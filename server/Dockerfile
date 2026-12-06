@@ -32,8 +32,31 @@ RUN cd server && uv export --frozen --no-dev --extra redis --no-emit-project \
     && uv pip install --python /venv/bin/python --require-hashes -r /requirements.txt \
     && uv pip install --python /venv/bin/python --no-deps /wheels/*.whl
 
+# --- pg_dump of PostgreSQL 18, like the compose database: an older pg_dump refuses a newer
+# server, and Debian has 17. From the PostgreSQL project's own repository. Only the programs and
+# libpq go into the image: the client package brings Perl (50 MB) for its wrappers.
+FROM python:3.14-slim AS pgclient
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends ca-certificates curl \
+    && install -d /usr/share/postgresql-common/pgdg \
+    && curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+        https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+    && . /etc/os-release \
+    && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $VERSION_CODENAME-pgdg main" \
+        > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update \
+    && apt-get install --yes --no-install-recommends postgresql-client-18
+
 # --- the image
 FROM python:3.14-slim
+# pg_dump and pg_restore for `taflor backup`, from the client stage above: libpq's Kerberos and
+# LDAP libraries from Debian, libpq and the two programs from that stage.
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends libgssapi-krb5-2 libldap2 \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=pgclient /usr/lib/x86_64-linux-gnu/libpq.so.5* /usr/lib/x86_64-linux-gnu/
+COPY --from=pgclient /usr/lib/postgresql/18/bin/pg_dump /usr/lib/postgresql/18/bin/pg_restore \
+    /usr/local/bin/
 # A fixed uid, so a host directory mounted at /data can be given to it (chown 10001).
 RUN groupadd --system --gid 10001 taflor \
     && useradd --system --uid 10001 --gid taflor --home-dir /data --no-create-home taflor \
@@ -48,8 +71,9 @@ ENV PATH=/venv/bin:$PATH \
     STATIC_ROOT=/var/lib/taflor/static
 # The static files belong to the image's version, so they live in the image, not in /data.
 # collectstatic reads no secret and no database; the key only satisfies the settings.
-RUN SECRET_KEY=collectstatic-only django-admin collectstatic --noinput --verbosity 0 \
-    && python -m compileall -q /venv/lib
+RUN SECRET_KEY=collectstatic-only taflor manage collectstatic --noinput --verbosity 0 \
+    && python -m compileall -q /venv/lib \
+    && pg_dump --version && pg_restore --version
 USER taflor
 WORKDIR /data
 VOLUME /data

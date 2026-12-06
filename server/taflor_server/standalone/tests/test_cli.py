@@ -1,0 +1,365 @@
+"""The console script ``taflor`` (``standalone.cli``), its commands, the setup state
+(``standalone.setup.state``) and the image entrypoint (M1-5)."""
+
+import io
+import os
+import shutil
+import subprocess
+import tarfile
+import tempfile
+from pathlib import Path
+from unittest import mock
+
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.test import SimpleTestCase, TestCase, override_settings
+
+from taflor_server.standalone import cli
+from taflor_server.standalone.management.commands import backup, serve
+from taflor_server.standalone.models import InstanceSetting
+from taflor_server.standalone.setup import state
+
+SERVER = Path(__file__).resolve().parents[3]
+ENTRYPOINT = SERVER / "docker" / "entrypoint.sh"
+
+
+class TempDataDirMixin:
+    def setUp(self):
+        super().setUp()
+        self.data = Path(tempfile.mkdtemp(prefix="taflor-cli-"))
+        self.addCleanup(shutil.rmtree, self.data, ignore_errors=True)
+        settings = override_settings(
+            TABLE_DATA_DIR=self.data, MEDIA_ROOT=self.data / "media"
+        )
+        settings.enable()
+        self.addCleanup(settings.disable)
+
+    def run_command(self, *args, stdin=None):
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch("sys.stdin", stdin or io.StringIO()):
+            call_command(*args, stdout=out, stderr=err)
+        return out.getvalue()
+
+
+class SetupStateTests(TempDataDirMixin, TestCase):
+    def test_open_by_default_with_a_token_kept_over_restarts(self):
+        self.assertFalse(state.is_complete())
+        token = state.ensure_token()
+        self.assertEqual(len(token), 43)
+        path = self.data / "setup-token"
+        self.assertEqual(path.read_text(), token + "\n")
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        # Only the digest is stored.
+        stored = InstanceSetting.objects.get(key=state.TOKEN_DIGEST).value
+        self.assertEqual(stored, state.digest(token))
+        self.assertNotIn(
+            token, str(InstanceSetting.objects.values_list("value", flat=True))
+        )
+        self.assertTrue(state.check_token(token))
+        self.assertFalse(state.check_token(token[:-1]))
+        self.assertFalse(state.check_token(""))
+        self.assertFalse(state.check_token(None))
+        # A restart prints the same token.
+        self.assertEqual(state.ensure_token(), token)
+
+    def test_a_lost_or_changed_file_gets_a_new_token(self):
+        first = state.ensure_token()
+        (self.data / "setup-token").unlink()
+        second = state.ensure_token()
+        self.assertNotEqual(first, second)
+        self.assertFalse(state.check_token(first))
+        (self.data / "setup-token").write_text("forged\n")
+        third = state.ensure_token()
+        self.assertNotIn(third, (second, "forged"))
+        self.assertTrue(state.check_token(third))
+
+    def test_complete_locks_and_reset_reopens(self):
+        token = state.ensure_token()
+        done = state.complete()
+        self.assertEqual(state.completed_at(), done)
+        self.assertFalse(state.check_token(token))
+        self.assertFalse((self.data / "setup-token").exists())
+        self.assertIsNone(state.ensure_token())
+        # A leftover file goes once setup is complete.
+        (self.data / "setup-token").write_text("old\n")
+        state.ensure_token()
+        self.assertFalse((self.data / "setup-token").exists())
+        new = state.reset()
+        self.assertFalse(state.is_complete())
+        self.assertTrue(state.check_token(new))
+        self.assertEqual(state.ensure_token(), new)
+
+
+class SetupCommandTests(TempDataDirMixin, TestCase):
+    def test_reset_and_status(self):
+        state.complete()
+        self.assertTrue(self.run_command("setup", "status").startswith("completed at "))
+        out = self.run_command("setup", "reset")
+        token = (self.data / "setup-token").read_text().strip()
+        self.assertIn(token, out)
+        self.assertTrue(state.check_token(token))
+        self.assertEqual(self.run_command("setup", "status"), "open\n")
+
+    def test_an_action_is_required(self):
+        with self.assertRaises(CommandError):
+            call_command("setup")
+
+
+@mock.patch.dict(os.environ, {"TAFLOR_WORKERS": ""})
+class ServeTests(TempDataDirMixin, TestCase):
+    def serve(self, *args):
+        with mock.patch.object(serve.Command, "exec") as exec_:
+            out = self.run_command("serve", *args)
+        (command,) = exec_.call_args.args
+        return out, command
+
+    @override_settings(REDIS_URL="")
+    def test_one_worker_and_the_token(self):
+        out, command = self.serve()
+        self.assertEqual(
+            command[1:],
+            [
+                "-m",
+                "hypercorn",
+                "--bind",
+                "127.0.0.1:8000",
+                "--workers",
+                "1",
+                "taflor_server.standalone.asgi:application",
+            ],
+        )
+        token = (self.data / "setup-token").read_text().strip()
+        self.assertIn(token, out)
+        state.complete()
+        out, command = self.serve("--bind", "0.0.0.0:9000")
+        self.assertNotIn("setup token", out)
+        self.assertIn("0.0.0.0:9000", command)
+
+    @override_settings(REDIS_URL="")
+    def test_more_workers_need_redis(self):
+        for args, env in ((("--workers", "2"), ""), ((), "3")):
+            with (
+                self.subTest(args=args, env=env),
+                mock.patch.dict(os.environ, {"TAFLOR_WORKERS": env}),
+                self.assertRaises(CommandError) as raised,
+            ):
+                self.serve(*args)
+            self.assertEqual(raised.exception.returncode, serve.EXIT_CONFIG)
+            self.assertIn("need REDIS_URL", str(raised.exception))
+
+    @override_settings(REDIS_URL="redis://redis:6379/0")
+    def test_workers_with_redis(self):
+        _, command = self.serve("--workers", "3")
+        self.assertEqual(command[command.index("--workers") + 1], "3")
+
+    @override_settings(REDIS_URL="")
+    def test_migrate_after_the_worker_check(self):
+        with mock.patch(f"{serve.__name__}.call_command") as migrate:
+            with self.assertRaises(CommandError):
+                self.serve("--migrate", "--workers", "2")
+            migrate.assert_not_called()
+            self.serve("--migrate")
+        self.assertEqual(migrate.call_args.args, ("migrate",))
+        self.assertIs(migrate.call_args.kwargs["interactive"], False)
+
+    def test_bad_worker_counts(self):
+        for value in ("two", "0", "-1", ""):
+            with self.subTest(value=value), self.assertRaises(CommandError) as raised:
+                self.serve("--workers", value)
+            self.assertEqual(raised.exception.returncode, serve.EXIT_CONFIG)
+
+
+class DoctorTests(TempDataDirMixin, TestCase):
+    def test_all_well(self):
+        out = self.run_command("doctor")
+        lines = out.splitlines()
+        for name in ("database", "migrations", "data_dir", "disk", "redis"):
+            self.assertTrue(
+                any(line.split()[:2] == ["ok", name] for line in lines), out
+            )
+        self.assertIn("process model: single process", out)
+        self.assertIn("setup: open", out)
+
+    def test_a_failing_check_with_its_fix(self):
+        with override_settings(TABLE_DATA_DIR=self.data / "gone"):
+            out = io.StringIO()
+            with self.assertRaises(CommandError):
+                call_command("doctor", stdout=out)
+        text = out.getvalue()
+        self.assertIn("fail  data_dir", text)
+        self.assertIn("fix: Mount a volume", text)
+
+
+class CreateAdminTests(TempDataDirMixin, TestCase):
+    def test_from_stdin(self):
+        out = self.run_command(
+            "createadmin",
+            "olga",
+            "--email",
+            "olga@example.org",
+            "--password-stdin",
+            stdin=io.StringIO("a long enough passphrase\n"),
+        )
+        self.assertIn("olga", out)
+        user = get_user_model().objects.get(username="olga")
+        self.assertTrue(user.is_superuser and user.is_staff)
+        self.assertTrue(user.check_password("a long enough passphrase"))
+
+    def test_refusals(self):
+        get_user_model().objects.create_user("taken")
+        cases = (
+            (
+                ("taken", "--password-stdin"),
+                "a long enough passphrase\n",
+                "exists already",
+            ),
+            (("weak", "--password-stdin"), "123\n", "too short"),
+            (("empty", "--password-stdin"), "\n", "empty"),
+            (("mail", "--email", "nope", "--password-stdin"), "x" * 20, "no e-mail"),
+            (("notty",), "", "--password-stdin"),
+        )
+        for args, stdin, message in cases:
+            with self.subTest(args=args), self.assertRaises(CommandError) as raised:
+                self.run_command("createadmin", *args, stdin=io.StringIO(stdin))
+            self.assertIn(message, str(raised.exception))
+        self.assertEqual(get_user_model().objects.filter(is_superuser=True).count(), 0)
+
+
+class BackupTests(TempDataDirMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        (self.data / "media" / "table").mkdir(parents=True)
+        (self.data / "media" / "table" / "a.png").write_bytes(b"\x89PNG")
+
+    def fake_dump(self, command, env, **kwargs):
+        self.dumped = (command, env)
+        path = next(arg for arg in command if arg.startswith("--file=")).removeprefix(
+            "--file="
+        )
+        Path(path).write_bytes(b"PGDMP")
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    @mock.patch("shutil.which", return_value="/usr/bin/pg_dump")
+    def test_archive_with_dump_and_media(self, _):
+        with mock.patch("subprocess.run", side_effect=self.fake_dump):
+            out = self.run_command("backup")
+        (archive,) = (self.data / "backups").glob("taflor-*.tar")
+        self.assertIn(str(archive), out)
+        self.assertEqual(archive.stat().st_mode & 0o777, 0o600)
+        self.assertEqual((self.data / "backups").stat().st_mode & 0o777, 0o700)
+        with tarfile.open(archive) as tar:
+            names = tar.getnames()
+            self.assertEqual(tar.extractfile(backup.DUMP_NAME).read(), b"PGDMP")
+        self.assertIn("media/table/a.png", names)
+        # Nothing but the archive is left behind.
+        self.assertEqual(list((self.data / "backups").iterdir()), [archive])
+        command, env = self.dumped
+        self.assertIn("--format=custom", command)
+        self.assertFalse(
+            any("password" in arg.lower() for arg in command[1:] if "=" in arg)
+        )
+
+    @mock.patch("shutil.which", return_value="/usr/bin/pg_dump")
+    def test_failures(self, _):
+        failed = subprocess.CompletedProcess([], 1, "", "server version mismatch")
+        with (
+            mock.patch("subprocess.run", return_value=failed),
+            self.assertRaises(CommandError) as raised,
+        ):
+            self.run_command("backup")
+        self.assertIn("server version mismatch", str(raised.exception))
+        self.assertEqual(list((self.data / "backups").iterdir()), [])
+        with self.assertRaises(CommandError) as raised:
+            self.run_command("backup", "--output", str(self.data / "media" / "b"))
+        self.assertIn("inside MEDIA_ROOT", str(raised.exception))
+        with (
+            mock.patch("shutil.which", return_value=None),
+            self.assertRaises(CommandError),
+        ):
+            self.run_command("backup")
+
+    def test_real_pg_dump(self):
+        if not shutil.which("pg_dump"):
+            self.skipTest("no pg_dump here; the image run covers it")
+        try:
+            self.run_command("backup")
+        except CommandError as error:
+            if "version mismatch" in str(error):
+                self.skipTest(f"pg_dump older than the server: {error}")
+            raise
+        (archive,) = (self.data / "backups").glob("taflor-*.tar")
+        with tarfile.open(archive) as tar:
+            dump = tar.extractfile(backup.DUMP_NAME).read()
+        self.assertTrue(dump.startswith(b"PGDMP"))
+
+
+class MainTests(SimpleTestCase):
+    def test_usage_and_unknown_commands(self):
+        with mock.patch("sys.stdout", io.StringIO()) as out:
+            self.assertEqual(cli.main(["--help"]), 0)
+        self.assertIn("createadmin", out.getvalue())
+        with mock.patch("sys.stdout", io.StringIO()):
+            self.assertEqual(cli.main([]), 2)
+        with mock.patch("sys.stderr", io.StringIO()) as err:
+            self.assertEqual(cli.main(["runserver"]), 2)
+            self.assertEqual(cli.main(["manage"]), 2)
+        self.assertIn("unknown command 'runserver'", err.getvalue())
+
+    def test_dispatch(self):
+        with mock.patch("django.core.management.execute_from_command_line") as run:
+            self.assertEqual(cli.main(["doctor"]), 0)
+            run.assert_called_with(["taflor", "doctor"])
+            cli.main(["migrate"])
+            run.assert_called_with(["taflor", "migrate", "--noinput"])
+            cli.main(["manage", "shell", "-c", "1"])
+            run.assert_called_with(["taflor", "shell", "-c", "1"])
+            run.side_effect = SystemExit(1)
+            self.assertEqual(cli.main(["doctor"]), 1)
+
+    def test_help_of_each_command(self):
+        for command in ("serve", "migrate", "createadmin", "setup", "doctor", "backup"):
+            with (
+                self.subTest(command=command),
+                mock.patch("sys.stdout", io.StringIO()) as out,
+            ):
+                self.assertEqual(cli.main([command, "--help"]), 0)
+            self.assertIn(f"usage: taflor {command}", out.getvalue())
+
+
+class EntrypointTests(SimpleTestCase):
+    """The image's entrypoint, with ``taflor`` replaced by a stub that prints its arguments."""
+
+    def run_entrypoint(self, *args):
+        bin_dir = Path(tempfile.mkdtemp(prefix="taflor-entry-"))
+        self.addCleanup(shutil.rmtree, bin_dir, ignore_errors=True)
+        stub = bin_dir / "taflor"
+        stub.write_text('#!/bin/sh\necho "taflor $*"\n')
+        stub.chmod(0o755)
+        return subprocess.run(
+            ["sh", str(ENTRYPOINT), *args],
+            env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"},
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+
+    def test_serve_migrates_then_serves(self):
+        for args in ((), ("serve",)):
+            with self.subTest(args=args):
+                done = self.run_entrypoint(*args)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(
+                    done.stdout, "taflor serve --migrate --bind 0.0.0.0:8000\n"
+                )
+        done = self.run_entrypoint("serve", "--workers", "2")
+        self.assertEqual(
+            done.stdout, "taflor serve --migrate --bind 0.0.0.0:8000 --workers 2\n"
+        )
+
+    def test_taflor_commands_and_others(self):
+        self.assertEqual(self.run_entrypoint("doctor").stdout, "taflor doctor\n")
+        self.assertEqual(
+            self.run_entrypoint("setup", "reset").stdout, "taflor setup reset\n"
+        )
+        self.assertEqual(self.run_entrypoint("echo", "hi").stdout, "hi\n")

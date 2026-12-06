@@ -1,22 +1,18 @@
-"""The standalone instance's checks (``standalone.checks``), ``/healthz``, the uploads it serves
-itself (``standalone.media``) and the image entrypoint's worker guard (M1-2)."""
+"""The standalone instance's checks (``standalone.checks``), ``/healthz`` and the uploads it
+serves itself (``standalone.media``) (M1-2). The entrypoint is in ``test_cli``."""
 
-import os
 import shutil
-import subprocess
 import tempfile
 from collections import namedtuple
 from pathlib import Path
 from unittest import mock
 
 from django.db import DatabaseError
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.test import TestCase, override_settings
 
 from taflor_server.standalone import checks, media
 
 Usage = namedtuple("Usage", "total used free")
-SERVER = Path(__file__).resolve().parents[3]
-ENTRYPOINT = SERVER / "docker" / "entrypoint.sh"
 
 
 class TempDataDirMixin:
@@ -219,64 +215,3 @@ class MediaTests(TempDataDirMixin, TestCase):
         pattern = media.urlpatterns_for("/uploads/files/")[0]
         self.assertIsNotNone(pattern.resolve("uploads/files/a/b.png"))
         self.assertIsNone(pattern.resolve("uploads/a.png"))
-
-
-@mock.patch.dict(os.environ, {"REDIS_URL": "", "TAFLOR_WORKERS": ""})
-class EntrypointTests(SimpleTestCase):
-    """The worker guard, with ``django-admin`` and ``hypercorn`` replaced by stubs that print
-    their arguments."""
-
-    def run_entrypoint(self, *args, **env):
-        bin_dir = Path(tempfile.mkdtemp(prefix="taflor-entry-"))
-        self.addCleanup(shutil.rmtree, bin_dir, ignore_errors=True)
-        for name in ("django-admin", "hypercorn"):
-            stub = bin_dir / name
-            stub.write_text(f'#!/bin/sh\necho "{name} $*"\n')
-            stub.chmod(0o755)
-        environ = {**os.environ, **env, "PATH": f"{bin_dir}:{os.environ['PATH']}"}
-        return subprocess.run(
-            ["sh", str(ENTRYPOINT), *args],
-            env=environ,
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-
-    def test_serve_migrates_then_serves_one_worker(self):
-        done = self.run_entrypoint()
-        self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(
-            done.stdout.splitlines(),
-            [
-                "django-admin migrate --noinput",
-                "hypercorn --bind 0.0.0.0:8000 --workers 1 "
-                "taflor_server.standalone.asgi:application",
-            ],
-        )
-
-    def test_second_worker_needs_redis(self):
-        done = self.run_entrypoint("serve", TAFLOR_WORKERS="2")
-        self.assertEqual(done.returncode, 64)
-        self.assertIn("TAFLOR_WORKERS=2 needs REDIS_URL", done.stderr)
-        self.assertEqual(done.stdout, "")
-
-    def test_workers_with_redis(self):
-        done = self.run_entrypoint(
-            "serve", TAFLOR_WORKERS="3", REDIS_URL="redis://redis:6379/0"
-        )
-        self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertIn("--workers 3", done.stdout)
-
-    def test_bad_worker_counts(self):
-        for value in ("two", "0", "-1"):
-            with self.subTest(value=value):
-                done = self.run_entrypoint("serve", TAFLOR_WORKERS=value)
-                self.assertEqual(done.returncode, 64)
-                self.assertIn("TAFLOR_WORKERS must be", done.stderr)
-
-    def test_other_commands(self):
-        self.assertEqual(
-            self.run_entrypoint("migrate").stdout, "django-admin migrate --noinput\n"
-        )
-        done = self.run_entrypoint("django-admin", "createsuperuser")
-        self.assertEqual(done.stdout, "django-admin createsuperuser\n")
