@@ -77,6 +77,8 @@ with hashes or from the tag on lorebase (§14.4). With such a pin it can rely on
   `collectstatic` installs the client of the same release, and the protocol versions agree.
 - **The public surface is `taflor_server.api`** (and the `TableHost` interface it implements).
   Imports from anywhere else in `taflor_server` may break in any release.
+  [Host interface](../reference/host.md) lists what is stable since 0.5: it changes only as an
+  announced break in a MINOR release.
 - **PATCH releases are safe to take:** no change to an interface, no breaking change, no
   migration that changes existing data in a way the release before didn't expect.
 - **Every other change is in the changelog**, with breaking changes marked, deprecations with

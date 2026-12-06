@@ -1,6 +1,6 @@
 """What the host adds to objects, cached so that hot paths never ask it (P-7).
 
-An object's wire shape (protocol v2, SPEC §6.5) needs three things from the
+An object's wire shape (protocol v3, SPEC §6.5) needs three things from the
 host: the record of its source (``owner``, the token picture), the host's
 ``meta`` (``TableHost.extend_object``) and the data-key policies of the
 table's providers. Moves, previews and cursors must not call the host

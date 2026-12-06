@@ -39,6 +39,7 @@ nav:
       - Hooks: reference/hooks.md
       - Plugin API (ctx): reference/plugin-api.md
       - Bundled plugins: reference/bundled-plugins.md
+      - Host interface: reference/host.md
       - Server API: reference/api.md
 
 theme:
@@ -106,6 +107,7 @@ plugins:
           - reference/hooks.md: The client hook catalogue (generated from hooks.json)
           - reference/plugin-api.md: The ctx object and the @taflor/api module of plugin API 1.0
           - reference/bundled-plugins.md: The plugins bundled with Taflor (generated from their manifests)
+          - reference/host.md: The host interface - TableHost, providers, page config v1, host settings, what is stable
           - reference/api.md: The server's public API, taflor_server.api - operations, links to games, tables and objects
 
 # Tables generated from the repository (bundled plugins, hooks) and checked against it

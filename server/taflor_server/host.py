@@ -12,9 +12,24 @@ the core uses ``DefaultHost``. ``get_host()`` returns the one instance.
 Hosts subclass ``DefaultHost`` and override what they need: every method but
 ``role_for`` has a core default. The core caches what a socket needs again
 and again (role, capabilities) per connection and never calls the host per
-frame or per preview message (P-7).
+frame (P-7). The one call a preview can cause is ``controls``, for a player
+previewing a token they neither control nor own, at most once per 2 seconds
+per connection.
 
 This module imports no models, so ``models`` can import it.
+
+The stable surface (frozen with 0.5, SPEC §12.2): ``TableHost`` and
+``DefaultHost``'s defaults, ``TokenSourceProvider``, ``LibraryProvider``,
+``DiceSystem``, ``RollLog``, the types they speak in (``Role`` and the
+``ROLE_*`` names, ``Member``, ``SourceRef``, ``SourceKind``, ``SourceFilter``,
+``SourceEntry``, ``SourceRecord``, ``InitiativeSpec``, ``DataKeyPolicy``,
+``DieFace``, ``RollResult``) and ``get_host``. After 0.5 they change only as
+an announced, versioned break: a MINOR release whose changelog marks it and
+says what a host has to change. ``SheetProvider`` is not part of it: the
+core doesn't call it, and the sheet contract is the page config's
+``host.sheets`` (``TableHost.page_config``). The other names here
+(``policies_for``, ``visible_data``, ``WHEN_FIELDS``, the constants) are the
+core's. docs/reference/host.md lists every method with its contract.
 """
 
 import functools
@@ -292,7 +307,7 @@ def visible_data(obj, policies, for_gm):
 @runtime_checkable
 class TokenSourceProvider(Protocol):
     """Where tokens come from: characters, foes, actors in the document
-    store, a host's records."""
+    store, a host's records. Stable since 0.5."""
 
     id: str
 
@@ -323,13 +338,15 @@ class TokenSourceProvider(Protocol):
 #: An entry of a library: ``{"id", "name", "kind", "image_url"?, ...}``.
 LibraryEntry = dict
 #: What a library adds: the fields of one object to create (kind, name,
-#: size, data, file or url, source); the core places and creates it.
+#: size, data, source, hidden, a file); the core places and creates it and
+#: never fetches a URL.
 ObjectSpec = dict
 
 
 @runtime_checkable
 class LibraryProvider(Protocol):
     """Content a GM can add to a table: plot elements, wiki pages, packs.
+    Stable since 0.5.
 
     ``keep_kinds`` (optional) lists what ``keep_as`` turns table objects into,
     as ``[{"kind", "label", "objects"?}]``: ``kind`` is the ``kind`` the client
@@ -357,8 +374,9 @@ class LibraryProvider(Protocol):
 
 @runtime_checkable
 class SheetProvider(Protocol):
-    """Sheet and panel pages for sources (§7.14). A draft: the sheet protocol
-    work (T7 and later) settles it."""
+    """Sheet and panel pages for sources (§7.14). Not stable: a draft the
+    core doesn't call. A host gives its sheet and panel URLs in the page
+    config (``host.sheets`` from ``TableHost.page_config``)."""
 
     def sheet_url(self, table: "Table", user, ref: SourceRef) -> str | None: ...
 
@@ -395,6 +413,8 @@ RollPlan = Any
 
 @runtime_checkable
 class DiceSystem(Protocol):
+    """A game's dice rules on the server (§8.5). Stable since 0.5."""
+
     id: str
     spec: dict
 
@@ -411,6 +431,8 @@ class DiceSystem(Protocol):
 
 @runtime_checkable
 class RollLog(Protocol):
+    """Where a game's rolls are kept (§8.5). Stable since 0.5."""
+
     def record(
         self,
         game,
@@ -441,11 +463,16 @@ class RollLog(Protocol):
 
 @runtime_checkable
 class TableHost(Protocol):
-    """What the core asks of its host (§5.8).
+    """What the core asks of its host (§5.8). Stable since 0.5.
 
     Hosts MUST subclass ``DefaultHost``: the core also uses its helpers
     (``token_provider``, ``resolve``, ``policies``), which this protocol does
-    not list."""
+    not list. ``sheet_provider`` is part of the protocol but not stable (see
+    ``SheetProvider``)."""
+
+    #: The key of the host's additions in object shapes (``meta.<id>``) and
+    #: the page config's ``host_id``.
+    id: str
 
     # identity and roles (§4.3)
     def role_for(self, table: "Table", user) -> Role: ...
@@ -501,7 +528,8 @@ class TableHost(Protocol):
 
 
 class DefaultHost:
-    """The core's defaults for every host method.
+    """The core's defaults for every host method. Stable since 0.5: a
+    host that leaves a method to it gets this behaviour.
 
     ``role_for`` is the one method a real host must answer itself. The
     default lets superusers in as GM and nobody else, so an instance without
@@ -518,7 +546,11 @@ class DefaultHost:
         return ROLE_DENIED
 
     def recheck_role(self, table, user, role) -> Role:
-        """The role of a connected user, asked again while they stay."""
+        """The role of a connected player or viewer, asked again at most
+        every 10 seconds while they act at the table. Never for a GM: a GM's
+        role is read again only when they reconnect. A changed role ends the
+        connection, except that a viewer who becomes a player keeps viewing,
+        and a player who may still view comes back as a viewer."""
         return self.role_for(table, user)
 
     def gm_user_ids(self, table):

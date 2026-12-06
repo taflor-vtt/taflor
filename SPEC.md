@@ -2278,6 +2278,7 @@ What a host for a game platform does, as PhaseSix's adapter and the stand-in hos
 - Object links: the host keeps the link from a table object to its own records in its own table, with its own foreign keys and cascades. What a plot item adds to an object comes from the object-shape hook.
 - Hooks: `table_created` seeds the default layout. Copying a master plot's tables into a campaign uses `api.clone_table` with a remap of the source references. The host's signals call `api.sync_source` and `api.object_changed` when its records change.
 - Pages: the table page, preview (`api.snapshot`, client `SnapshotSync`), sandbox and dice log MAY stay host pages that render the Taflor client with the host's `ClientHost` configuration (§3.5).
+- Stability: the host interface (`TableHost`, the providers, `DiceSystem`, `RollLog`, page config v1 and the host settings) is frozen with 0.5, and `taflor_server.api` (every name in `__all__`) with 0.6.0. Changes to them after that come only as announced, versioned breaks, marked in the changelog of the MINOR release that brings them (docs: Host interface).
 - SAS6 §1 mapped every table feature of PhaseSix onto these interfaces. §5-§9 contain the eight additions it found missing: capabilities, snapshot/clone, provider filters and footprints, token-patch write-back, data-key policies, object-shape hook and `object_changed`, inbound rolls and broadcasts, the docs layer.
 
 ### 12.3 MCP

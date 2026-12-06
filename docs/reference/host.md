@@ -1,0 +1,181 @@
+---
+id: host-interface
+summary: The server's host interface - TableHost, the providers, the dice system and roll log, the page config v1, the API functions a host calls and the settings it sets - with the contract of each part and what is stable since 0.5.
+kind: reference
+since: unreleased
+applies_to: pre-release
+---
+
+# The host interface { #host-interface }
+
+A host is the application a table lives in: the standalone Taflor instance, or a platform such as
+PhaseSix that embeds `taflor_server` as a Django app (§5.8, §12). This page lists what a host
+implements, what it calls and what it configures.
+
+## What is stable { #stable }
+
+The parts below marked *stable* are frozen since the release the table names. After that they
+change only as an announced, versioned break: a MINOR release whose changelog marks the change as breaking and says
+what a host has to do. A host that pins a release (see [Pinning a release](../explanation/releases.md#pinning))
+can build against them. Optional additions (a new method with a default in `DefaultHost`, a new
+optional argument, a new optional page config field) are not breaks.
+
+| part | where | state |
+|---|---|---|
+| `TableHost`, `DefaultHost`'s defaults | `taflor_server.host` | stable since 0.5 |
+| `TokenSourceProvider`, `LibraryProvider`, `DiceSystem`, `RollLog` | `taflor_server.host` | stable since 0.5 |
+| the types they use (`Role`, `ROLE_*`, `Member`, `SourceRef`, `SourceKind`, `SourceFilter`, `SourceEntry`, `SourceRecord`, `InitiativeSpec`, `DataKeyPolicy`, `DieFace`, `RollResult`), `get_host` | `taflor_server.host` | stable since 0.5 |
+| the page config, version 1 | `protocol/schemas/page-config/v1.json` | stable since 0.5 |
+| the settings in [Settings](#settings) | the host's Django settings | stable since 0.5, `TABLE_HOST_PLUGIN_DIRS` since 0.6.0 |
+| the public API, every name in `api.__all__` | `taflor_server.api`, see [Server API](api.md) | stable since 0.6.0 |
+| `Game`, `Table`, `TableObject` and `TableProp` as foreign key targets | `taflor_server.models` | stable since 0.5 (name, primary key, app label `table`, database table) |
+| the model fields a host may read | listed on [Server API](api.md#stable-fields) | stable since 0.6.0 |
+| a host's own client plugins (its system, skins, panels) | `TABLE_HOST_PLUGIN_DIRS`, see [A host's own plugins](../how-to/host-plugins.md) | stable since 0.6.0 |
+| `SheetProvider` | `taflor_server.host` | not stable: a draft the core doesn't call. Sheets go through the page config's `host.sheets` |
+
+Everything else in `taflor_server` is private and may change in any release.
+
+## `TableHost` { #tablehost }
+
+The setting `TABLE_HOST` names the host class as a dotted path. `get_host()` returns its one
+instance, or a `DefaultHost` without the setting. A host MUST subclass `DefaultHost`, which
+gives every method below except `role_for` a default and carries helpers the core uses. The core
+never calls the host per frame: it caches roles and capabilities per connection, and asks
+`controls` at most once per 2 seconds per connection while a player previews a token they neither
+control nor own. Records, `meta` and data-key policies stay cached for 300 seconds, or until a
+host call from [the API](api.md#sync) tells the core that something changed.
+
+| member | contract | default |
+|---|---|---|
+| `id: str` | the key of the host's additions in object shapes (`meta.<id>`), and the page config's `host_id` | `"host"` |
+| `role_for(table, user) -> Role` | `"gm"`, `"player"`, `"viewer"` or `"denied"` for `user` at `table`. `user` may be anonymous. Asked when a page or socket opens | superusers are GM, everyone else denied |
+| `recheck_role(table, user, role) -> Role` | the role of a connected player or viewer, asked again at most every 10 seconds while they act at the table. Never asked for a GM: a GM's role is read again only when they reconnect. A changed role ends the connection, except that a viewer who becomes a player keeps viewing until they reconnect, and a player who may still view is closed with an ordinary code and comes back as a viewer | `role_for` |
+| `gm_user_ids(table) -> list[int]` | the users whose role at `table` is GM: whose markers count as the GM's | `[]` |
+| `members(table) -> list[Member]` | the people at `table` for presence, pings and `controlled_by`: `user_id`, `name`, `role` and `color` (blank for the automatic colour) | `[]` |
+| `controls(obj, user) -> bool \| None` | asked only when the core rule (a user in `controlled_by`, or an owner of the object's source) says no. True grants control. A host can grant control this way, never take it | `None` (the core rule) |
+| `table_capabilities(table) -> set[str]` | the capabilities `table` offers, names from `protocol/data/capabilities.json` (§6.4) | every capability but `docs` and `rolls`, plus `rolls` when `roll_log` gives a log |
+| `extend_object(obj, for_gm) -> dict` | what the host adds to an object's shape as `meta.<id>`, once for the GM and once for players. JSON only. Cached until `api.object_changed(obj)` | `{}` |
+| `token_providers(table) -> list[TokenSourceProvider]` | where tokens of `table` come from. Ids unique per table | `[]` |
+| `library_providers(table) -> list[LibraryProvider]` | what the GM can add from libraries | `[]` |
+| `sheet_provider(table)` | not stable, the core doesn't call it | `None` |
+| `dice_system(table) -> DiceSystem \| None` | the game's dice rules. None: the core's own dice | `None` |
+| `roll_log(table) -> RollLog \| None` | where rolls are kept. None: rolls are not logged, and the table has no `rolls` capability | `None` |
+| `page_config(request, table) -> dict` | the host's part of the table page's config, see [Page config](#page-config) | `{}` |
+| `table_props(table, props)` | the 3D props `table` offers: a subset of `props`, a queryset of the active props | `props` |
+| `table_created(table, user) -> None` | called by the core when it creates a table, inside that transaction: the place for a starting layout | nothing |
+
+### Token sources { #token-sources }
+
+A `TokenSourceProvider` links tokens to the host's records (characters, foes, vehicles). A
+token stores the reference `{"provider", "kind", "id"}` (`SourceRef`, all non-empty strings,
+opaque to the core) in `TableObject.source`.
+
+| member | contract |
+|---|---|
+| `id: str` | the provider's id, the `provider` of its references |
+| `kinds(table) -> list[SourceKind]` | the token picker's groups: `id`, `label`, a heading `group` that gathers several kinds, and `filters` (`SourceFilter`: `id`, `label`, `choices` as `(value, label)` pairs) |
+| `list(table, user, query, kind, filters) -> list[SourceEntry]` | the picker's entries for the GM, filtered by the search text, a kind id (or None) and `{filter id: value}`. An entry's `group` is the `SourceKind.id` it is listed under, empty for its `ref.kind`, so an NPC can be listed apart and still be referenced as a `character`. The rest is what the line shows: `detail` and `type` as text (a foe's creature type, say), `role` and `tier` as badges (`role_display` is the role's name, else the client labels `role`) and `health` as `(value, max)`. Defaults: `type` `""`, the others None |
+| `resolve(table, ref) -> SourceRecord` | the record of `ref`, `LookupError` if it isn't in the table's game. The record gives the token's `name`, `image_url` (sent to everyone at the table), `footprint` in grid cells, initial `data`, `mirrored_keys` (the keys kept equal to the source), `owner_user_ids` (they control its tokens), `frame_user_id` (whose token frame it wears), `initiative` (`InitiativeSpec`: a dice expression and tie-breaks) and `reveals_fog`. An owned source's tokens are never fogged, and they reveal fog while `reveals_fog` is true (the default). A host sets it false for sources that belong to players without exploring for them, such as pets or vehicles. Cached per table and reference |
+| `image(table, ref, user, size) -> str \| None` | the source's whole portrait for `user`, permission-checked, or None. `size` is the portrait size the core asks for, in pixels (1024 today). This one may be private, unlike `image_url` |
+| `apply_token_patch(token, patch) -> dict` | called inside the core's transaction when a client changes a linked token's `data`, never for moves. Write the mirrored keys that the source takes to the source, and return the patch to store |
+| `policies() -> list[DataKeyPolicy]` | who may write each `data` key and who sees it (§5.3): `kind` (`"*"` for every kind), `key`, `writable_by` (`server`, `gm`, `controller` or `player-permission:<switch>`), `visible_to` (`all` or `gm`), `hidden_by` (a GM switch key in the same `data`) and `when` (`{"source.provider" or "source.kind": value}`). The providers' policies come first, then the server extensions' and the core's, and the first policy per key wins. A key in the record's `mirrored_keys` without a policy is writable by the token's controllers and visible to all, so a patch to it goes to `apply_token_patch`. Any other key without a policy is refused on write |
+
+When a source changes or goes away, the host calls `api.sync_source` or `api.source_removed`
+([Server API](api.md#sync)).
+
+### Libraries { #libraries }
+
+A `LibraryProvider` offers content the GM can add to a table: plot elements, wiki pages, packs.
+
+| member | contract |
+|---|---|
+| `id: str`, `label: str` | the library's id (unique per table) and its name in the library panel |
+| `keep_kinds` (optional) | what `keep_as` turns objects into: `[{"kind", "label", "objects"?}]`, `objects` being the table object kinds it takes (any kind without it). Without it the client offers no keeping. A malformed entry is left out and logged |
+| `browse(table, user, query, path) -> list[dict]` | the entries under `path` (None for the top) that match `query`: `{"id", "name", "kind", "image_url"?, …}` |
+| `add(table, user, entry_id, at) -> list[dict]` | the objects an entry becomes, at `at` (`{"x", "y"}`): each `{"kind", "name"?, "width"?, "height"?, "data"?, "source"?, "hidden"?, "file"?, "content_type"?}`, with `file` as bytes or a file object. The core checks, places and creates them, all or none, and never fetches a URL. `LookupError` for an unknown entry |
+| `keep_as(table, user, obj, kind, name) -> dict \| None` (optional) | turn `obj` into library content of a `keep_kinds` kind. None: not kept. The core sends the object again afterwards, with what `extend_object` now adds |
+
+### Dice and the roll log { #dice }
+
+| member | contract |
+|---|---|
+| `DiceSystem.id: str`, `.spec: dict` | the system's id (also the key of its `RollResult.ext`) and its dice spec (§8.5) |
+| `DiceSystem.parse(expression)` | the parsed roll, the system's own type. `ValueError` on bad input |
+| `DiceSystem.evaluate(plan, context, rng) -> RollResult` | roll `plan` with `rng`. The result has `expression`, `dice` (`DieFace`: `sides`, `value`, `exploded`, `rerolled`), `total`, `classes`, `detail` and `ext` (JSON for the system's client plugin, keyed by the system's id, at most 4096 bytes encoded) |
+| `DiceSystem.initiative(record, token) -> InitiativeSpec \| None` | how `token` rolls initiative, with its source's record (or None) |
+| `RollLog.record(game, table, user, actor, result, visibility, entry)` | keep a roll. `actor` is the token's `SourceRef` or None, `entry` the roll's log entry as JSON (with `roll_id` and `at`). Store `entry` as given. Returns the stored record, or None when the roll isn't logged |
+| `RollLog.history(game, user, cursor, limit)` | a page of the rolls `user` may see, newest first: `{"records": [entry, …], "cursor": <the next older page's> or None}`, at most `limit` entries as `record` got them. The cursor is the host's own text, None asks for the newest page |
+
+Rolls made outside the table reach it through `api.broadcast_roll`, and a host that logs them
+itself stores `api.roll_log_entry` of the returned message ([Server API](api.md#sync)).
+
+## Page config, version 1 { #page-config }
+
+The table page renders its config as JSON into `<script id="table-config">`. Its schema is
+`protocol/schemas/page-config/v1.json` in `@taflor/protocol`, and it is stable: a change that a
+v1 reader can't take comes as `page-config/v2`. A host page that renders the Taflor client itself
+(a preview, a sandbox) writes a config valid against v1.
+
+On Taflor's own table page the core fills the config, and `TableHost.page_config(request, table)`
+gives the host's part, a fragment with only these keys:
+
+| key | contract |
+|---|---|
+| `identity.backUrl`, `identity.backLabel` | the way back to the host's pages and its text. The page also renders it as a link for browsers without JavaScript |
+| `identity.myActors` | the user's own characters: `[{"id", "name", "image_url"?, "full_image_url"?}]`. Only the GM and players get it |
+| `identity.me.locked` | the table opens locked (a master table) |
+| `host.sheets` | the sheet and panel pages (§7.14): URL templates `character`, `foe`, `pet` and `vehicle` with `{id}` (a character's id, or the token's id for the others), and `origins`, the origins the sheets may come from besides the table's own. Only the GM and players get it. A kind without a URL has no panel. This is the sheet contract, in place of `SheetProvider` |
+| `host.theme` | `{"skin": "<plugin>:<name>"}`, a skins registry entry, or an empty `skin` for the core's own look |
+
+Any other key raises `ImproperlyConfigured`. The rest (members, token sources, libraries, roll
+log, props, preferences, files, plugins) the core fills from the methods above.
+
+## The API a host calls { #api }
+
+[Server API](api.md) lists `taflor_server.api`: the operations that change tables and objects,
+the helpers that link a host's records to games, tables and objects, the model fields a host may
+read, and the functions that keep tables in step with the host (`sync_source`,
+`source_removed`, `object_changed`, `members_changed`, `clone_table`, `snapshot`,
+`broadcast_roll`, `roll_log_entry` and the others). Every name in its `__all__` is stable since
+0.6.0.
+
+## Link tables { #link-tables }
+
+A host links its own records to Taflor's in tables of its own, with its own foreign keys and
+cascades: a campaign or master plot to its `Game` (one to one), an object to the character or
+plot item it stands for, a prop to the host's own content. These foreign key targets in
+`taflor_server.models` keep their model names, primary keys and database tables:
+
+| model | reference | database table |
+|---|---|---|
+| `Game` | `"table.Game"` | `table_game` |
+| `Table` | `"table.Table"` | `table_table` |
+| `TableObject` | `"table.TableObject"` | `table_tableobject` |
+| `TableProp` | `"table.TableProp"` | `table_tableprop` |
+
+The fields a host may read, and helpers such as `create_game`, `tables` and
+`objects_with_source`, are on [Server API](api.md#links). Everything else on the models is
+private.
+
+A token's link to its source is not a foreign key but the reference in `TableObject.source`:
+`{"provider": <the provider's id>, "kind": <the provider's kind>, "id": <the record's id>}`, all
+three non-empty strings (`SourceRef`). A host whose records have integer keys stores
+`str(pk)` as `id`, and keeps `kind` to the kinds its provider resolves, for example
+`character`, `foe`, `pet` and `vehicle`. `api.sync_source`, `api.source_removed` and
+`api.clone_table`'s `remap` take the same `SourceRef`.
+
+## Settings { #settings }
+
+| setting | what |
+|---|---|
+| `TABLE_HOST` | the host class as a dotted path. Without it, `DefaultHost` |
+| `TABLE_HOST_PLUGIN_DIRS` | the directories of the host's own table plugins. The server reads them with Taflor's bundled plugins as one set, and a plugin id taken twice stops the start. See [A host's own plugins](../how-to/host-plugins.md) |
+| `STATICFILES_FINDERS` | lists `taflor_server.bundled.BundledPluginsFinder` next to Django's two finders. It serves the bundled plugins, the host's included, as `table/plugins/<id>/…`. Without it, `manage.py check` reports `taflor_server.E001` |
+| `TABLE_TRUSTED_PROXIES` | the addresses or networks of the reverse proxies in front of the server, whose `X-Forwarded-For` names the client. Empty (the default): the client is `REMOTE_ADDR`. Name only the proxies, never a network clients sit in. A bad entry stops the start |
+| `TABLE_ADOPTED_MIGRATIONS` | the migration names of a previous app with the label `table`, for `manage.py taflor_adopt_tables`, which records `table.0001_taflor_initial` on a database whose tables match it (§14.3) |
+| `TABLE_CSP` | the table page's Content Security Policy (§10.9): `"report-only"` (the default) reports violations and blocks nothing, `"enforce"` blocks and reports them, `False` sends no policy. `True` means `"report-only"`, any other value stops the start |
+| logger `taflor_server.csp` | the CSP reports, as warnings, rate-limited per client and in total. Route it into the host's web log |
+| `CSRF_FAILURE_VIEW` (optional) | `"taflor_server.csrf.csrf_failure"` answers a refused JSON request with the code `csrf.failed` (403), which the table client reads as "reload for a new token". Without it the host's own view answers |
+
+The app is `taflor_server` in `INSTALLED_APPS`. Its URLs are `taflor_server.urls` (namespace
+`table`), its websocket routes `taflor_server.routing.websocket_urlpatterns`.
