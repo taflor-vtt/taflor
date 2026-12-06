@@ -48,6 +48,7 @@ from django.utils.translation import gettext as _
 from taflor_server import (
     capabilities,
     dice,
+    docs,
     operations,
     placement,
     presence,
@@ -84,6 +85,7 @@ __all__ = [
     "create_object",
     "create_table",
     "delete_object",
+    "docs",
     "get_object",
     "keep_from_table",
     "max_upload_bytes",
