@@ -1,1 +1,0 @@
-An upload's `data` keeps to the data-key policies as a game master's patch does: a key without a policy is refused and a key only the server writes is dropped. The kind's own data, such as a map's grid, is not checked, and `api.create_file_object` still writes a host's data as it comes.

@@ -30,7 +30,7 @@ dependencies = [
     # The protocol's JSON Schemas and catalogues (SPEC §6.10), with jsonschema for validating.
     # Pinned to the product version, since both come from one release; scripts/version.py keeps
     # the pin in sync. In the repository uv takes it from ../protocol ([tool.uv.sources]).
-    "taflor-protocol[validate]==0.7.0.dev0",
+    "taflor-protocol[validate]==0.7.0",
 ]
 
 [project.urls]

@@ -1,1 +1,0 @@
-Each browser's one-time conversion of the looks it remembers to the plugin ids of 0.5.0 (`crystal` to `token-frames:crystal`) stays until 0.8.0, not 0.7.0 as the 0.5.0 changelog announced. Tables that switched from PhaseSix's own table app only now still find the old ids in their players' browsers.
