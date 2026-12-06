@@ -56,7 +56,8 @@
         {
           "type": "null"
         }
-      ]
+      ],
+      "description": "Whose colour the log row shows: the player the rolled-for source belongs to, the roller without a source, null for a source of no single player and, for players, a token hidden from them."
     },
     "header": {
       "type": "string"

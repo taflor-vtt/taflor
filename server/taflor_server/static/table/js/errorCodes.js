@@ -19,6 +19,7 @@ export const ERROR = Object.freeze({
   dieThrottled: "die.throttled",
   flingThrottled: "fling.throttled",
   combatManual: "combat.manual",
+  rollManual: "roll.manual",
   combatInactive: "combat.inactive",
   docInvalid: "doc.invalid",
   docConflict: "doc.conflict",

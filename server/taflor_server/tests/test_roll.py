@@ -1,11 +1,20 @@
 """``roll`` (SPEC §6.6): a roll through the game's dice system, e.g. for a sheet."""
 
+from types import SimpleNamespace
+from unittest.mock import patch
+
 from django.test import TestCase
 from taflor_protocol import validator
 
-from taflor_server.host import DEFAULT_CAPABILITIES
+from taflor_server import dice
+from taflor_server.host import DEFAULT_CAPABILITIES, get_host
 from taflor_server.testing.sockets import TableSocketTestMixin, receive_until
-from taflor_server.tests.utils import create_table_world, has_message, make_public
+from taflor_server.tests.utils import (
+    add_source,
+    create_table_world,
+    has_message,
+    make_public,
+)
 
 SERVER_MESSAGE = validator("protocol/v3/server-message.json")
 CLIENT_MESSAGE = validator("protocol/v3/client-message.json")
@@ -55,6 +64,7 @@ class RollTests(TableSocketTestMixin, TestCase):
         self.assertEqual(mine["actor"], self.character.as_dict())
         self.assertEqual(mine["roller"], "Player character")
         self.assertEqual(mine["by_user_id"], self.player.pk)
+        self.assertEqual(mine["color_user_id"], self.player.pk)
         self.assertEqual(len(mine["dice"]), 2)
         self.assertEqual(mine["total"], sum(die["value"] for die in mine["dice"]) + 1)
         # The others get the same roll, without the request.
@@ -99,6 +109,15 @@ class RollTests(TableSocketTestMixin, TestCase):
         rolled = self.answer(gm, "dice.rolled")
         self.assertEqual(rolled["actor"], self.other_character.as_dict())
         self.assertEqual(rolled["roller"], "Other character")
+        # In the colour of the character's player, not the GM's.
+        self.assertEqual(rolled["color_user_id"], self.other_player.pk)
+        self.assertEqual(rolled["by_user_id"], self.gm.pk)
+        # A source of no player has no colour, a roll of the GM's own theirs.
+        npc = add_source(self, "character", "Ferryman")
+        self.roll(gm, actor=npc.as_dict())
+        self.assertIsNone(self.answer(gm, "dice.rolled")["color_user_id"])
+        self.roll(gm)
+        self.assertEqual(self.answer(gm, "dice.rolled")["color_user_id"], self.gm.pk)
         # A source that doesn't exist is no roll.
         self.roll(gm, actor={**self.character.as_dict(), "id": "nobody"})
         self.assertEqual(self.answer(gm, "error")["code"], "payload.invalid")
@@ -142,8 +161,92 @@ class RollTests(TableSocketTestMixin, TestCase):
         self.roll(player)
         self.assertEqual(self.answer(player, "error")["code"], "capability.missing")
 
+    def test_a_game_that_rolls_everything_by_hand_refuses_rolls(self):
+        player = self.join(self.player)
+        # Initiative by hand leaves other rolls to the server.
+        self.game.settings = {"manual_rolls": "initiative"}
+        self.game.save()
+        self.roll(player)
+        self.answer(player, "dice.rolled")
+        for setting, override in (("all", None), ("none", "all")):
+            with self.subTest(setting=setting, override=override):
+                self.game.settings = {"manual_rolls": setting}
+                self.game.save()
+                with patch.object(
+                    self.host,
+                    "manual_rolls",
+                    **(
+                        {"return_value": override}
+                        if override
+                        else {"wraps": self.host.manual_rolls}
+                    ),
+                ):
+                    self.roll(player, request="r7")
+                    error = self.answer(player, "error")
+                self.assertEqual(error["code"], "roll.manual")
+                self.assertEqual(error["request"], "r7")
+                self.assertEqual(
+                    error["message"],
+                    "This game rolls real dice: roll and enter the result",
+                )
+        self.assertEqual(len(self.host.rolls.records), 1)
+
     def test_viewers_are_refused(self):
         make_public(self)
         viewer = self.join(self.stranger)
         self.roll(viewer)
         self.assertEqual(self.answer(viewer, "error")["code"], "role.viewer")
+
+
+class ManualRollsTests(TestCase):
+    """``dice.manual_rolls``: the game's setting, the host's override and
+    what the dice system asks for at least."""
+
+    @classmethod
+    def setUpTestData(cls):
+        create_table_world(cls)
+
+    def setUp(self):
+        # The host itself, not the copy TestCase makes of class attributes.
+        self.host = get_host()
+
+    def manual(self, setting=None, system=None):
+        self.game.settings = {} if setting is None else {"manual_rolls": setting}
+        self.game.save()
+        with patch.object(self.host, "dice_system", return_value=system):
+            return dice.manual_rolls(self.table)
+
+    def test_the_games_setting_by_default(self):
+        self.assertEqual(self.manual(), "none")
+        for setting in ("none", "initiative", "all"):
+            with self.subTest(setting=setting):
+                self.assertEqual(self.manual(setting), setting)
+        # A setting the core doesn't know rolls on the server.
+        for setting in ("everything", 1, None, ["all"]):
+            with self.subTest(setting=setting):
+                self.assertEqual(self.manual(setting), "none")
+
+    def test_a_dice_system_asks_for_at_least_its_own(self):
+        cards = SimpleNamespace(manual_rolls="all")
+        initiative = SimpleNamespace(manual_rolls="initiative")
+        self.assertEqual(self.manual("none", cards), "all")
+        self.assertEqual(self.manual("initiative", cards), "all")
+        self.assertEqual(self.manual("none", initiative), "initiative")
+        # It never takes the game's real dice away, and its own odd value counts
+        # for nothing.
+        self.assertEqual(self.manual("all", initiative), "all")
+        self.assertEqual(
+            self.manual("all", SimpleNamespace(manual_rolls="none")), "all"
+        )
+        self.assertEqual(
+            self.manual("initiative", SimpleNamespace(manual_rolls="x")), "initiative"
+        )
+        self.assertEqual(self.manual("initiative", SimpleNamespace()), "initiative")
+
+    def test_a_host_answer_the_core_doesnt_know_rolls_on_the_server(self):
+        with (
+            patch.object(self.host, "manual_rolls", return_value="sometimes"),
+            self.assertLogs("taflor_server.dice", "WARNING") as logs,
+        ):
+            self.assertEqual(self.manual(), "none")
+        self.assertIn("'sometimes'", logs.output[0])

@@ -224,6 +224,11 @@ msgctxt "table"
 msgid "Roll your dice and enter the result"
 msgstr "Würfle selbst und trage das Ergebnis ein"
 
+#: consumers.py:996
+msgctxt "table"
+msgid "This game rolls real dice: roll and enter the result"
+msgstr "In diesem Spiel wird mit echten Würfeln gewürfelt: Würfle selbst und trage das Ergebnis ein"
+
 #: consumers.py:1290
 msgid "Initiative"
 msgstr "Initiative"

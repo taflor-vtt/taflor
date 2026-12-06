@@ -117,6 +117,9 @@ DIE_THROTTLED = "die.throttled"
 FLING_THROTTLED = "fling.throttled"
 #: The roll is up to the player: roll by hand and enter the result.
 COMBAT_MANUAL = "combat.manual"
+#: The game rolls with real dice (``manual_rolls`` "all", SPEC §8.5): the
+#: server rolls nothing for ``roll``.
+ROLL_MANUAL = "roll.manual"
 #: No combat is running, or it has not started yet.
 COMBAT_INACTIVE = "combat.inactive"
 #: The table lacks the capability (``capabilities.MISSING``).
@@ -147,6 +150,7 @@ ERROR_CODES = frozenset(
         DIE_THROTTLED,
         FLING_THROTTLED,
         COMBAT_MANUAL,
+        ROLL_MANUAL,
         COMBAT_INACTIVE,
         CAPABILITY_MISSING,
         RATE_LIMITED,

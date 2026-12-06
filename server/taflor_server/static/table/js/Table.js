@@ -726,9 +726,10 @@ export class Table {
         this._refreshMarkers();
         return;
       }
-      // The server rolls no dice for this campaign: the tracker asks for the result instead.
+      // The server rolls no initiative for this game (no token named) or for one token: the
+      // tracker asks for the result instead.
       if (message.type === "error" && message.code === ERROR.combatManual) {
-        this.combat.manualNeeded();
+        this.combat.manualNeeded(typeof message.id === "string" ? message.id : null);
         return;
       }
       // Prop definitions first, so the prop objects of the state find theirs.

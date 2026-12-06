@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from django.test import TestCase
 
-from taflor_server import combat
+from taflor_server import combat, dice
 from taflor_server.host import InitiativeSpec, get_host
 from taflor_server.models import Combat, Combatant, TableObject
 from taflor_server.protocol import ProtocolError
@@ -370,7 +370,7 @@ class CombatTests(TestCase):
         self.assertIsNone(self.last_sent(group_send, self.table.gm_group))
         self.assertIsNone(self.last_sent(group_send, self.table.players_group))
 
-    def test_rolling_for_npcs_skips_owned_rolled_and_specless_tokens(self, *_):
+    def test_rolling_for_npcs_skips_owned_and_rolled_tokens(self, *_):
         # The player's pet rolls too, but its player rolls for it.
         pet = add_source(
             self,
@@ -396,8 +396,10 @@ class CombatTests(TestCase):
             self.table, {"who": "npcs"}, self.gm, True
         )
 
+        # Those without a way to roll too: they ask for a manual entry.
         self.assertEqual(
-            [c.token for c in combatants], [self.npc_token, self.hidden_wolf]
+            [c.token for c in combatants],
+            [self.npc_token, guard, self.hidden_wolf, self.plain],
         )
         with self.assertRaises(ProtocolError):
             combat.combatants_to_roll(self.table, {"who": "pcs"}, self.gm, True)
@@ -615,6 +617,154 @@ class CombatSocketTests(TableSocketTestMixin, TestCase):
         self.assertEqual([e.get("code") for e in errors], ["combat.manual"])
         self.assertEqual(self.host.rolls.records, [])
         self.assertIsNone(Combatant.objects.get(token=self.pc).initiative)
+
+    def errors(self, messages):
+        return [(e["code"], e.get("id")) for e in self.of_type(messages, "error")]
+
+    def test_a_game_that_rolls_initiative_by_hand_rolls_nothing(self):
+        # Game.settings["manual_rolls"]: "initiative" and "all" alike.
+        for setting in ("initiative", "all"):
+            with self.subTest(setting=setting):
+                self.game.settings = {"manual_rolls": setting}
+                self.game.save()
+                gm, _state = self.join(self.gm)
+                gm.send_json_to(
+                    {"type": "combat.add", "token_ids": ids(self.npc_token, self.pc)}
+                )
+                self.drain(gm, self.count("combat", 1))
+                for request in (
+                    {"who": "npcs"},
+                    {"token_ids": ids(self.npc_token, self.pc)},
+                ):
+                    gm.send_json_to({"type": "combat.roll", **request})
+                    messages = self.drain(gm, self.count("error", 1))
+                    # One refusal without a token: the client enters them all.
+                    self.assertEqual(self.errors(messages), [("combat.manual", None)])
+                    self.assertEqual(self.of_type(messages, "dice.rolled"), [])
+                self.assertEqual(self.host.rolls.records, [])
+                gm.send_json_to({"type": "combat.end"})
+                self.drain(gm, self.count("combat", 1))
+                gm.disconnect()
+
+    def test_the_host_decides_over_the_games_setting(self):
+        self.game.settings = {"manual_rolls": "initiative"}
+        self.game.save()
+        gm, _state = self.join(self.gm)
+        gm.send_json_to({"type": "combat.add", "token_ids": ids(self.npc_token)})
+        self.drain(gm, self.count("combat", 1))
+        # A host that keeps the setting itself (PhaseSix: "roll on site").
+        with (
+            patch.object(self.host, "manual_rolls", return_value="none"),
+            fixed_dice(4),
+        ):
+            gm.send_json_to({"type": "combat.roll", "who": "npcs"})
+            messages = self.drain(gm, self.count("combat", 1))
+        self.assertEqual(self.errors(messages), [])
+        self.assertEqual(
+            [r["total"] for r in self.of_type(messages, "dice.rolled")], [4]
+        )
+
+    def test_a_manual_spec_asks_for_its_token_and_the_others_roll(self):
+        self.host.provider.change(self.npc, initiative=InitiativeSpec(manual=True))
+        self.host.provider.change(
+            self.wolf,
+            initiative=InitiativeSpec("1d20", label="Initiative (*Dexterity*d20)"),
+        )
+        self.addCleanup(
+            self.host.provider.change, self.npc, initiative=InitiativeSpec("1d6")
+        )
+        self.addCleanup(
+            self.host.provider.change, self.wolf, initiative=WOLF_INITIATIVE
+        )
+        gm, _state = self.join(self.gm)
+        gm.send_json_to(
+            {
+                "type": "combat.add",
+                "token_ids": ids(self.npc_token, self.wolf_token, self.plain),
+            }
+        )
+        self.drain(gm, self.count("combat", 1))
+        with fixed_dice(11):
+            gm.send_json_to({"type": "combat.roll", "who": "npcs"})
+            messages = self.drain(gm, self.count("error", 2))
+
+        (rolled,) = self.of_type(messages, "dice.rolled")
+        self.assertEqual(
+            (rolled["token_id"], rolled["total"], rolled["initiative"]),
+            (str(self.wolf_token.pk), 11, True),
+        )
+        self.assertEqual(rolled["header"], "Initiative")
+        self.assertEqual(rolled["description"], "Initiative (*Dexterity*d20)")
+        # The NPC with a manual spec and the plain token, each with a refusal
+        # of its own: the client enters only those by hand.
+        self.assertEqual(
+            self.errors(messages),
+            [
+                ("combat.manual", str(self.npc_token.pk)),
+                ("combat.manual", str(self.plain.pk)),
+            ],
+        )
+        # The roll log can tell an initiative roll and gets its label.
+        (record,) = self.host.rolls.records
+        self.assertTrue(record["entry"]["initiative"])
+        self.assertEqual(record["entry"]["description"], "Initiative (*Dexterity*d20)")
+        self.assertEqual(Combatant.objects.get(token=self.wolf_token).initiative, 11)
+        self.assertIsNone(Combatant.objects.get(token=self.npc_token).initiative)
+
+    def test_the_log_row_has_the_colour_of_the_tokens_player(self):
+        gm, _state = self.join(self.gm)
+        player, _state = self.join(self.player)
+        hidden_pc = make_object(
+            self.table,
+            kind=TableObject.KIND_TOKEN,
+            name="Scouting",
+            source=self.character,
+            hidden=True,
+        )
+        gm.send_json_to(
+            {
+                "type": "combat.add",
+                "token_ids": ids(self.pc, self.wolf_token, hidden_pc),
+            }
+        )
+        self.drain(gm, self.count("combat", 1))
+        self.drain(player, self.count("combat", 1))
+        # The GM rolls for all three: the player's character in the player's
+        # colour, the wolf in nobody's.
+        with fixed_dice(1, 2, 3, 4, 5):
+            gm.send_json_to(
+                {
+                    "type": "combat.roll",
+                    "token_ids": ids(self.pc, self.wolf_token, hidden_pc),
+                }
+            )
+            gm_messages = self.drain(gm, self.count("combat", 3))
+        player_messages = self.drain(player, self.count("combat", 3))
+        colours = [
+            (r["total"], r["color_user_id"], r["by_user_id"])
+            for r in self.of_type(gm_messages, "dice.rolled")
+        ]
+        self.assertEqual(
+            colours,
+            [
+                (3, self.player.pk, self.gm.pk),
+                (3, None, self.gm.pk),
+                (9, self.player.pk, self.gm.pk),
+            ],
+        )
+        self.assertEqual(
+            [record["entry"]["color_user_id"] for record in self.host.rolls.records],
+            [self.player.pk, None, self.player.pk],
+        )
+        # Players get no colour for the hidden token: it would tell whose it is.
+        self.assertEqual(
+            [r["color_user_id"] for r in self.of_type(player_messages, "dice.rolled")],
+            [self.player.pk, None, None],
+        )
+        (_pc, _wolf, hidden) = dice.roll_history(self.table, self.player)["records"][
+            ::-1
+        ]
+        self.assertIsNone(hidden["color_user_id"])
 
     def test_deleting_the_active_token_hands_the_turn_on(self):
         gm, _state = self.join(self.gm)

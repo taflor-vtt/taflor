@@ -36,9 +36,10 @@ class DiceLogViewTests(TestCase):
         # The entries of the dice.rolled messages, with their roll ids.
         self.assertEqual([r["roll_id"] for r in records], self.ids[::-1])
         self.assertEqual(records[0]["header"], f"Roll {len(self.ids)}")
+        # Every field but "initiative", which only initiative rolls carry.
         self.assertEqual(
             sorted(records[0]),
-            sorted(dice.LOG_ENTRY_FIELDS),
+            sorted(set(dice.LOG_ENTRY_FIELDS) - {"initiative"}),
         )
 
     def test_strangers_and_bad_cursors_are_refused(self):
