@@ -112,6 +112,34 @@ def lay_out_harbour(table, user, harbour_png):
         )
 ```
 
+### Combat { #combat }
+
+Since 0.7.0 a host can put a token into the table's combat tracker, as the game master does at the
+table: a sheet that sends a pet into combat, say. These functions act as the game master and
+check no role, like the operations above. They change the same combat the table's `combat.add`,
+`combat.set_initiative` and `combat.remove` messages change, and every change reaches the table
+as one `combat` message per group, players never learning of hidden tokens.
+
+| function | what it does | returns |
+|---|---|---|
+| `add_combatant(table, object_id, initiative=None)` | puts the token into the combat, which starts when none runs. A token that is in it already stays one combatant. `initiative`, a whole number from -99 to 999, is stored as if rolled or entered, for a new combatant and an existing one, and the combat begins once every combatant has one. A hidden token is added as a GM adds it: players see neither it nor its turn | `True` when the token joined, `False` when it was in the combat |
+| `set_initiative(table, object_id, value)` | sets a combatant's initiative, as an entered roll. The combat begins once every combatant has one. `combat.inactive` without a combat, `payload.invalid` for a token outside it | `None` |
+| `remove_combatant(table, object_id)` | takes the token out of the combat. An active combatant hands the turn to the next | `False`, with nothing sent, when the token wasn't in a combat |
+
+- `object_id` is the token's UUID or its text. Anything that is no token of `table` (an object of
+  another table, a note, an unknown id) is a `ProtocolError` with `object.unknown`, and a value
+  out of range one with `payload.invalid`. Nothing changes then.
+- Each takes the table's fog lock (`table_lock`) first, then the combat's row, then the
+  combatants, the order every change of a table keeps.
+- `broadcast_roll(..., initiative=True)` only marks a roll in the dice tray. To put its total into
+  the tracker, call `add_combatant` or `set_initiative` with it:
+
+```python
+with transaction.atomic():
+    api.broadcast_roll(table, result, user, token=pet_token, initiative=True)
+    api.add_combatant(table, pet_token.pk, initiative=result.total)
+```
+
 ## Links to games, tables and objects { #links }
 
 A host keeps its own records (campaigns, characters, handouts) and links them to the table's

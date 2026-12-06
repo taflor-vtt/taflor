@@ -28,7 +28,7 @@ page config field) are not breaks.
 | the types they use (`Role`, `ROLE_*`, `Member`, `SourceRef`, `SourceKind`, `SourceFilter`, `SourceEntry`, `SourceRecord`, `InitiativeSpec`, `DataKeyPolicy`, `DieFace`, `RollResult`), `get_host` | `taflor_server.host` | stable since 0.5 |
 | the page config, version 1 | `protocol/schemas/page-config/v1.json` | stable since 0.5 |
 | the settings in [Settings](#settings) | the host's Django settings | stable since 0.5, `TABLE_HOST_PLUGIN_DIRS` and the upload and prop limits since 0.6.0. The settings under [Not stable](#settings-not-stable) are not |
-| the public API, every name in `api.__all__` | `taflor_server.api`, see [Server API](api.md) | stable since 0.6.0 |
+| the public API, every name in `api.__all__` | `taflor_server.api`, see [Server API](api.md) | stable since 0.6.0, the [combat functions](api.md#combat) since 0.7.0 |
 | `Game`, `Table`, `TableObject` and `TableProp` as foreign key targets | `taflor_server.models` | stable since 0.5 (name, primary key, app label `table`, database table) |
 | the model fields a host may read | listed on [Server API](api.md#stable-fields) | stable since 0.6.0 |
 | the table page's view at a host address (`TableDetailView` with `table_kwarg`, `host_redirect` and `get_table()`) | `taflor_server.views`, see [The table page at a host address](#host-address) | stable since 0.6.0 |
@@ -190,8 +190,9 @@ plot in it) subclasses the view and overrides `get_table()`, which returns the t
 the helpers that link a host's records to games, tables and objects, the model fields a host may
 read, and the functions that keep tables in step with the host (`sync_source`,
 `source_removed`, `object_changed`, `members_changed`, `clone_table`, `snapshot`,
-`broadcast_roll`, `roll_log_entry` and the others). Every name in its `__all__` is stable since
-0.6.0.
+`broadcast_roll`, `roll_log_entry` and the others), and the combat tracker's
+`add_combatant`, `set_initiative` and `remove_combatant`. Every name in its `__all__` is stable
+since 0.6.0, or since the release api.md names for it (the combat functions: 0.7.0).
 
 ## Link tables { #link-tables }
 

@@ -1,10 +1,11 @@
 """The combat tracker: permissions, order, turns, hidden tokens and initiative rolls."""
 
+import uuid
 from unittest.mock import patch
 
 from django.test import TestCase
 
-from taflor_server import combat, dice
+from taflor_server import api, combat, dice, fog
 from taflor_server.host import InitiativeSpec, get_host
 from taflor_server.models import Combat, Combatant, TableObject
 from taflor_server.protocol import ProtocolError
@@ -857,3 +858,144 @@ class CombatSocketTests(TableSocketTestMixin, TestCase):
             [e["message"] for e in errors], ["this table does not offer this"]
         )
         self.assertFalse(Combat.objects.exists())
+
+
+class ApiCombatTests(TestCase):
+    """A host puts tokens into the combat and sets their initiative
+    (``api.add_combatant``, ``set_initiative``, ``remove_combatant``), as
+    the GM does at the table, with one broadcast per change."""
+
+    @classmethod
+    def setUpTestData(cls):
+        create_combat_world(cls)
+
+    def setUp(self):
+        self.host = get_host()
+        self.group_send = self.enterContext(patch("taflor_server.protocol.group_send"))
+
+    def call(self, function, *args, **kwargs):
+        """``function``, committed; the combat snapshots sent, per group."""
+        self.group_send.reset_mock()
+        with self.captureOnCommitCallbacks(execute=True):
+            result = function(self.table, *args, **kwargs)
+        sent = {"gm": [], "players": []}
+        for call in self.group_send.call_args_list:
+            group, message = call.args[0], call.args[1]
+            if message["type"] == "combat":
+                key = "gm" if group == self.table.gm_group else "players"
+                sent[key].append(message["combat"])
+        return result, sent
+
+    def entries(self, snapshot):
+        return {c["token_id"]: c["initiative"] for c in snapshot["combatants"]}
+
+    def test_a_host_adds_a_token_once_and_everyone_hears_it_once(self):
+        added, sent = self.call(api.add_combatant, self.pc.pk)
+        self.assertTrue(added)
+        self.assertEqual(len(sent["gm"]), 1)
+        self.assertEqual(len(sent["players"]), 1)
+        self.assertEqual(self.entries(sent["gm"][0]), {str(self.pc.pk): None})
+        self.assertEqual(sent["gm"][0]["round"], 1)
+        # Adding it again updates it: still one combatant.
+        added, sent = self.call(api.add_combatant, str(self.pc.pk), initiative=12)
+        self.assertFalse(added)
+        self.assertEqual(Combatant.objects.filter(token=self.pc).count(), 1)
+        self.assertEqual(self.entries(sent["gm"][0]), {str(self.pc.pk): 12})
+        self.assertEqual(len(sent["gm"]), 1)
+        # Its only combatant has an initiative: the combat began.
+        self.assertTrue(sent["gm"][0]["started"])
+        self.assertEqual(sent["gm"][0]["active"], str(self.pc.pk))
+
+    def test_an_initiative_counts_as_rolled_and_the_combat_begins_when_all_have_one(
+        self,
+    ):
+        self.call(api.add_combatant, self.pc.pk)
+        _added, sent = self.call(api.add_combatant, self.wolf_token.pk, initiative=7)
+        self.assertFalse(sent["gm"][0]["started"])
+        self.assertEqual(
+            self.entries(sent["gm"][0]),
+            {str(self.wolf_token.pk): 7, str(self.pc.pk): None},
+        )
+        _none, sent = self.call(api.set_initiative, self.pc.pk, 15)
+        self.assertTrue(sent["gm"][0]["started"])
+        self.assertEqual(
+            [c["token_id"] for c in sent["gm"][0]["combatants"]],
+            [str(self.pc.pk), str(self.wolf_token.pk)],
+        )
+        self.assertEqual(len(sent["players"]), 1)
+
+    def test_hidden_tokens_follow_the_gms_rules(self):
+        self.call(api.add_combatant, self.pc.pk)
+        _added, sent = self.call(api.add_combatant, self.hidden_wolf.pk, initiative=20)
+        self.assertEqual(
+            self.entries(sent["gm"][0]),
+            {str(self.pc.pk): None, str(self.hidden_wolf.pk): 20},
+        )
+        self.assertEqual(self.entries(sent["players"][0]), {str(self.pc.pk): None})
+        # The hidden wolf goes first: the players learn only that someone acts.
+        _none, sent = self.call(api.set_initiative, self.pc.pk, 10)
+        self.assertEqual(sent["gm"][0]["active"], str(self.hidden_wolf.pk))
+        self.assertEqual(sent["players"][0]["active"], "hidden")
+        self.assertEqual(self.entries(sent["players"][0]), {str(self.pc.pk): 10})
+
+    def test_only_tokens_of_the_table_are_refused_cleanly(self):
+        other_table = api.create_table(self.game, "Other")
+        elsewhere = make_object(other_table, kind=TableObject.KIND_TOKEN, name="Far")
+        for object_id in (elsewhere.pk, self.note.pk, uuid.uuid4(), "not an id"):
+            for function, args in (
+                (api.add_combatant, ()),
+                (api.set_initiative, (3,)),
+                (api.remove_combatant, ()),
+            ):
+                with self.subTest(object_id=object_id, function=function.__name__):
+                    with self.assertRaises(ProtocolError) as refused:
+                        self.call(function, object_id, *args)
+                    self.assertEqual(refused.exception.code, "object.unknown")
+        self.assertFalse(Combat.objects.exists())
+        for value in (1000, -100, 2.5, True, "3"):
+            with self.subTest(value=value), self.assertRaises(ProtocolError) as bad:
+                self.call(api.add_combatant, self.pc.pk, initiative=value)
+            self.assertEqual(bad.exception.code, "payload.invalid")
+        self.assertFalse(Combat.objects.exists())
+        self.group_send.assert_not_called()
+
+    def test_setting_an_initiative_needs_the_token_in_the_combat(self):
+        with self.assertRaises(ProtocolError) as refused:
+            self.call(api.set_initiative, self.pc.pk, 3)
+        self.assertEqual(refused.exception.code, "combat.inactive")
+        self.call(api.add_combatant, self.wolf_token.pk)
+        with self.assertRaises(ProtocolError) as refused:
+            self.call(api.set_initiative, self.pc.pk, 3)
+        self.assertEqual(refused.exception.code, "payload.invalid")
+
+    def test_a_host_removes_a_combatant_and_the_turn_moves_on(self):
+        self.call(api.add_combatant, self.pc.pk, initiative=15)
+        self.call(api.add_combatant, self.wolf_token.pk, initiative=7)
+        self.assertEqual(combat.get_combat(self.table).active.token, self.pc)
+        removed, sent = self.call(api.remove_combatant, self.pc.pk)
+        self.assertTrue(removed)
+        self.assertEqual(self.entries(sent["gm"][0]), {str(self.wolf_token.pk): 7})
+        self.assertEqual(sent["gm"][0]["active"], str(self.wolf_token.pk))
+        self.assertEqual(len(sent["players"]), 1)
+        # Not in the combat: nothing changes, nobody hears of it.
+        removed, sent = self.call(api.remove_combatant, self.pc.pk)
+        self.assertFalse(removed)
+        self.assertEqual(sent, {"gm": [], "players": []})
+
+    def test_the_fog_lock_comes_before_the_combat_row(self):
+        taken = []
+        fog_lock, combat_lock = fog.lock, combat.lock
+
+        def take_fog(table):
+            taken.append("fog")
+            return fog_lock(table)
+
+        def take_combat(table):
+            taken.append("combat")
+            return combat_lock(table)
+
+        self.enterContext(patch("taflor_server.fog.lock", take_fog))
+        self.enterContext(patch("taflor_server.combat.lock", take_combat))
+        self.call(api.add_combatant, self.pc.pk, initiative=4)
+        self.call(api.set_initiative, self.pc.pk, 5)
+        self.assertEqual(taken, ["fog", "combat", "fog", "combat"])
