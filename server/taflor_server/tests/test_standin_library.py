@@ -797,6 +797,41 @@ class KeepAsTests(LibraryTestMixin, TableSocketTestMixin, TestCase):
         ):
             self.assertEqual(self.gm_page_libraries()[0]["kept"], {})
 
+    def test_a_kept_link_that_is_not_a_web_address_is_dropped(self):
+        image = str(self.image.pk)
+        for url in (
+            "javascript:alert(1)",
+            "data:text/html,x",
+            " /media/map.png",
+            "/a\nb",
+        ):
+            with (
+                self.subTest(url=url),
+                mock.patch.object(
+                    standin_host.AdventureLibrary,
+                    "kept",
+                    return_value={image: {"name": "Map", "url": url}},
+                ),
+                self.assertLogs("taflor_server.views", "WARNING") as logs,
+            ):
+                # The name stays, the link goes.
+                self.assertEqual(
+                    self.gm_page_libraries()[0]["kept"], {image: {"name": "Map"}}
+                )
+            self.assertIn("kept url", logs.output[0])
+
+    def test_a_kept_that_raises_costs_only_the_kept_line(self):
+        with (
+            mock.patch.object(
+                standin_host.AdventureLibrary, "kept", side_effect=RuntimeError("bug")
+            ),
+            self.assertLogs("taflor_server.views", "ERROR") as logs,
+        ):
+            adventure, _world = self.gm_page_libraries()
+        self.assertEqual(adventure["kept"], {})
+        self.assertEqual(adventure["keep"][0]["kind"], "handout")
+        self.assertIn("kept failed", logs.output[0])
+
     def test_a_duplicated_plot_item_stays_one(self):
         self.keep(self.image)
         gm = self.join(self.gm)

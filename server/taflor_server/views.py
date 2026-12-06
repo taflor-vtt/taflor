@@ -981,11 +981,19 @@ def library_kept(provider, table, object_ids):
     for the GM's page config: ``{object id: {"name", "url"?}}``.
 
     Asked once per page load with the ids of all the table's objects. Only
-    those ids are kept, and of each answer its text ``name`` and ``url``. A
-    malformed answer or entry is left out and logged, like ``keep_kinds``,
-    so a host's mistake costs the "Kept as" line, not the table page."""
+    those ids are kept, and of each answer its text ``name`` and its ``url``
+    when that is a path or an http(s) URL (``host_url_ok``). A malformed
+    answer or entry is left out and logged, like ``keep_kinds``, and so is
+    an error ``kept`` raises: a host's mistake costs the "Kept as" line, not
+    the table page."""
     library = getattr(provider, "id", provider)
-    answer = provider.kept(table, list(object_ids))
+    try:
+        answer = provider.kept(table, list(object_ids))
+    except Exception:
+        logger.exception(
+            "Library %r: kept failed, the table shows nothing kept", library
+        )
+        return {}
     if not isinstance(answer, dict):
         if answer is not None:
             logger.warning(
@@ -1008,6 +1016,14 @@ def library_kept(provider, table, object_ids):
                 value,
             )
             continue
+        if url and not host_url_ok(url):
+            logger.warning(
+                "Library %r: kept url of %s left out, not a path or http(s) URL: %r",
+                library,
+                object_id,
+                url,
+            )
+            url = None
         kept[object_id] = {"name": name, **({"url": url} if url else {})}
     return kept
 
