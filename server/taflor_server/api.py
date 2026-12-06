@@ -519,14 +519,17 @@ def broadcast_game_roll(
     batch=None,
     initiative=False,
     tables=None,
+    tokens=None,
 ):
     """Show one roll made outside the tables (a sheet) at every table of
     ``game``, or at ``tables`` (tables, pks or a queryset) of it: one
     ``dice.rolled`` message with one ``roll_id``, so each table's dice log
     shows it once. The arguments are ``broadcast_roll``'s.
 
-    On each table the dice land on a token that links ``actor`` (a visible
-    one if there is one). Once that token is hidden from the players at any
+    On each table the dice land on a token that links ``actor``: the one
+    ``tokens`` (``{table id: object id}``) names for that table, if it is a
+    token of ``actor`` there, else a visible one if there is one. Once that
+    token is hidden from the players at any
     of the tables, the players of every table without a visible token of
     ``actor`` get the roll without token, roller, actor, colour and
     ``ext``, as ``broadcast_roll`` sends it for a hidden token.
@@ -553,13 +556,22 @@ def broadcast_game_roll(
         message["initiative"] = True
     landing = {}
     if actor is not None:
-        tokens = TableObject.objects.with_source(actor).filter(
+        named = {
+            str(table_id): str(object_id)
+            for table_id, object_id in (tokens or {}).items()
+        }
+        linked = TableObject.objects.with_source(actor).filter(
             table__in=[table.pk for table in chosen]
         )
-        for token in tokens.order_by("pk"):
+        for token in linked.order_by("pk"):
             current = landing.get(token.table_id)
-            if current is None or (
-                current.hidden_from_players and not token.hidden_from_players
+            wanted = named.get(str(token.table_id))
+            if wanted is not None and current is not None and str(current.pk) == wanted:
+                continue
+            if (
+                current is None
+                or str(token.pk) == wanted
+                or (current.hidden_from_players and not token.hidden_from_players)
             ):
                 landing[token.table_id] = token
     hidden = any(token.hidden_from_players for token in landing.values())
