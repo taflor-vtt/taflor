@@ -1,6 +1,6 @@
 version = 1
 SPDX-PackageName = "Taflor"
-SPDX-PackageDownloadLocation = "https://lorebase.eu/sven/taflor"
+SPDX-PackageDownloadLocation = "https://lorebase.eu/taflor/taflor"
 
 # Licences by path (SPEC §3.1, OD-4). Where several annotations match a file, the last one wins,
 # so the general ones come first. A file's own SPDX header takes precedence over this file.

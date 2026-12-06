@@ -14,5 +14,6 @@ applies_to: pre-release
 
 A server extension is an ordinary Django app, installed from pip, a Git URL or a local path. It runs
 with the server's full rights, talks to the core only through `taflor_server.api` and its
-registries, and needs a restart to activate. §9 of the [design specification](https://lorebase.eu/taflor/taflor/src/branch/main/SPEC.md)
-describes the extension descriptor, the hooks and the versioned server API.
+registries, and needs a restart to activate. §9 of the [design
+specification](https://lorebase.eu/taflor/taflor/src/branch/main/SPEC.md) describes the extension
+descriptor, the hooks and the versioned server API.

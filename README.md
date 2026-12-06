@@ -23,8 +23,8 @@ is in [SPEC.md](SPEC.md), the documentation at [taflor.org/docs](https://taflor.
 
 Taflor is maintained alongside PhaseSix, **without a support promise**. The repository is
 https://lorebase.eu/taflor/taflor: issues and changes go there and are triaged when time allows.
-https://github.com/taflor-vtt/taflor is a read-only mirror. Report security problems by e-mail as described in
-[SECURITY.md](SECURITY.md), not in issues.
+https://github.com/taflor-vtt/taflor is a read-only mirror. Report security problems by e-mail as
+described in [SECURITY.md](SECURITY.md), not in issues.
 
 Releases, versions and what a host that pins one can rely on: `docs/explanation/releases.md`.
 Changes: [CHANGELOG.md](CHANGELOG.md).
