@@ -390,6 +390,48 @@ class RevealTests(TestCase):
                 self.move(token, 700, 700)
                 self.assert_unexplored()
 
+    def test_a_source_that_doesnt_reveal_explores_nothing_but_stays_unfogged(
+        self, group_send
+    ):
+        # The player's pet reveals by default, like their character.
+        pet = add_source(self, "pet", "Ash", owner_user_ids=(self.player.pk,))
+        token = self.token(100, 100, source=pet.as_dict())
+        self.move(token, 500, 500)
+        self.assertTrue(self.explored(500, 500))
+        self.clear()
+
+        # A host turns it off for a source (SourceRecord.reveals_fog): its
+        # token reveals nothing when placed, moved, shown, on fog switched on
+        # or on a reset, and is still never fogged, being the player's.
+        cart = add_source(
+            self,
+            "vehicle",
+            "Cart",
+            owner_user_ids=(self.player.pk,),
+            reveals_fog=False,
+        )
+        with self.captureOnCommitCallbacks(execute=True):
+            placed = operations.create_object(
+                self.table,
+                self.gm,
+                TableObject.KIND_TOKEN,
+                {"source": cart.as_dict(), "x": 500, "y": 500},
+            )
+        self.assert_unexplored()
+        placed.refresh_from_db()
+        self.assertFalse(placed.fogged)
+        self.move(placed, 800, 800)
+        self.assert_unexplored()
+        hidden = self.token(300, 300, source=cart.as_dict(), hidden=True)
+        self.update(hidden, hidden=False)
+        self.assert_unexplored()
+        self.update(self.map, data={"fog": {"enabled": False}})
+        self.update(self.map, data={"fog": {"enabled": True}})
+        self.assert_unexplored()
+        with self.captureOnCommitCallbacks(execute=True):
+            operations.reset_fog(self.table, self.map)
+        self.assert_unexplored()
+
     def test_a_new_map_with_fog_on_reveals_around_the_pcs_under_it(self, group_send):
         self.pc(2300, 300)
         with self.captureOnCommitCallbacks(execute=True):

@@ -11,6 +11,9 @@ import { button, message } from "./ui.js";
 
 /** Drag data type of a token source. */
 const DRAG_TYPE = "application/x-taflor-token-source";
+/** How long the search waits after the last key before it asks the provider. */
+const SEARCH_DELAY_MS = 250;
+/** The groups of a picker whose provider lists no kinds (the offline pages). */
 const GROUPS = /** @type {const} */ ([
   ["character", "tokens.characters"],
   ["pet", "tokens.pets"],
@@ -24,10 +27,12 @@ const MASTER_GROUP_LABELS = /** @type {Record<string, import("./i18n.js").LabelK
 const GROUP_HINTS = /** @type {Record<string, import("./i18n.js").LabelKey>} */ ({ plot_foe: "tokens.plotFoesHint" });
 
 /**
- * GM side panel listing the campaign's characters, pets and NPCs, and the foes of the campaign
- * plot. A source dragged onto the table (or clicked: view centre) becomes a token via
- * `object.create`; the server fills in name, image, size, border and owner. Every placed plot
- * foe is a token with its own health; a plot foe's row shows its role and tier.
+ * GM side panel listing what the host's token source providers offer, under the provider's kinds
+ * (`SourceKind`: label, the group that gathers kinds, filters). The search, the chosen kind and
+ * its filters go to the provider, which does the narrowing. A source dragged onto the table (or
+ * clicked: view centre) becomes a token via `object.create`; the server fills in name, image,
+ * size, border and owner. A row shows the source's type and detail, its role and tier as badges
+ * and its health.
  */
 export class TokenPicker {
   /**
@@ -51,7 +56,17 @@ export class TokenPicker {
     this.onError = onError;
     /** @type {TokenSource[] | null} */
     this.sources = null;
+    /** @type {import("./types.js").SourceKindInfo[]} */
+    this.kinds = [];
+    /** The kind the GM narrowed the list to ("" for all) and its filters' values. */
+    this.kind = "";
+    /** @type {Record<string, string>} */
+    this.filters = {};
     this._loading = false;
+    /** The answer of the newest request counts, older ones are dropped. */
+    this._request = 0;
+    /** @type {number | undefined} */
+    this._searchTimer = undefined;
 
     this.element = document.createElement("aside");
     this.element.className = "table-panel table-token-picker";
@@ -72,7 +87,14 @@ export class TokenPicker {
     this.search.className = "table-token-picker__search";
     this.search.placeholder = t("tokens.search");
     this.search.setAttribute("aria-label", t("tokens.search"));
-    this.search.addEventListener("input", () => this.render());
+    this.search.addEventListener("input", () => {
+      window.clearTimeout(this._searchTimer);
+      this._searchTimer = window.setTimeout(() => this.load(), SEARCH_DELAY_MS);
+    });
+
+    /** The kind select and the chosen kind's filters; empty while the provider lists no kinds. */
+    this.narrow = document.createElement("div");
+    this.narrow.className = "table-token-picker__narrow";
 
     const hint = document.createElement("div");
     hint.className = "table-panel__muted";
@@ -81,7 +103,7 @@ export class TokenPicker {
     this.list = document.createElement("div");
     this.list.className = "table-token-picker__list";
 
-    this.element.append(header, this.search, hint, this.list);
+    this.element.append(header, this.search, this.narrow, hint, this.list);
     root.append(this.element);
 
     viewport.addEventListener("dragover", (event) => {
@@ -113,34 +135,120 @@ export class TokenPicker {
     if (open) this.search.focus({ preventScroll: true });
   }
 
+  /** What the list is narrowed to: the search, the chosen kind and its filters. */
+  get where() {
+    return { q: this.search.value.trim(), kind: this.kind, filters: { ...this.filters } };
+  }
+
+  /** Ask the provider for the sources of `where` and show them. */
   async load() {
+    window.clearTimeout(this._searchTimer);
+    const request = ++this._request;
     this._loading = true;
-    this._message(t("tokens.loading"));
+    // A new search or filter keeps the old list until the answer replaces it.
+    if (!this.sources) this._message(t("tokens.loading"));
     try {
-      this.sources = this.tokens ? await this.tokens.list() : [];
+      const answer = this.tokens ? await this.tokens.list(this.where) : { kinds: [], sources: [] };
+      if (request !== this._request) return;
+      this.kinds = answer.kinds;
+      this.sources = answer.sources;
     } catch (error) {
+      if (request !== this._request) return;
       this.sources = null;
       const message = t("tokens.error", { message: error instanceof Error ? error.message : String(error) });
       this._message(message);
       this.onError(message);
       return;
     } finally {
-      this._loading = false;
+      if (request === this._request) this._loading = false;
     }
+    this.renderNarrow();
     this.render();
   }
 
+  /**
+   * The kind select and the chosen kind's filters, each a select of its choices (a text field
+   * without choices). A change asks the provider again.
+   */
+  renderNarrow() {
+    this.narrow.replaceChildren();
+    if (!this.kinds.length) return;
+    if (this.kind && !this.kinds.some((kind) => kind.kind === this.kind)) {
+      this.kind = "";
+      this.filters = {};
+    }
+    const kinds = /** @type {[string, string][]} */ ([["", t("tokens.allKinds")], ...this.kinds.map((kind) => /** @type {[string, string]} */ ([kind.kind, kind.label]))]);
+    this.narrow.append(
+      this._select(t("tokens.allKinds"), kinds, this.kind, (value) => {
+        this.kind = value;
+        this.filters = {};
+        this.load();
+      }),
+    );
+    const chosen = this.kinds.find((kind) => kind.kind === this.kind);
+    for (const filter of chosen?.filters ?? []) {
+      const value = this.filters[filter.id] ?? "";
+      const change = (/** @type {string} */ next) => {
+        if (next) this.filters[filter.id] = next;
+        else delete this.filters[filter.id];
+        this.load();
+      };
+      if (filter.choices.length) {
+        this.narrow.append(this._select(filter.label, [["", `${filter.label}: ${t("tokens.anyChoice")}`], ...filter.choices], value, change));
+      } else {
+        const input = document.createElement("input");
+        input.type = "search";
+        input.className = "table-token-picker__filter";
+        input.placeholder = filter.label;
+        input.setAttribute("aria-label", filter.label);
+        input.value = value;
+        input.dataset.filter = filter.id;
+        input.addEventListener("change", () => change(input.value.trim()));
+        this.narrow.append(input);
+      }
+    }
+  }
+
+  /**
+   * A select of `[value, label]` options.
+   * @param {string} label  its accessible name
+   * @param {[string, string][]} options
+   * @param {string} value
+   * @param {(value: string) => void} onChange
+   */
+  _select(label, options, value, onChange) {
+    const select = document.createElement("select");
+    select.className = "table-token-picker__filter";
+    select.setAttribute("aria-label", label);
+    for (const [optionValue, optionLabel] of options) {
+      const option = document.createElement("option");
+      option.value = optionValue;
+      option.textContent = optionLabel;
+      option.selected = optionValue === value;
+      select.append(option);
+    }
+    select.addEventListener("change", () => onChange(select.value));
+    return select;
+  }
+
+  /**
+   * The sources under their headings: the provider's kinds in its order, a kind that starts
+   * another group of kinds marked (`is-group-start`); without kinds, the fallback groups.
+   */
   render() {
     if (!this.sources) return;
-    const query = this.search.value.trim().toLowerCase();
-    const matching = this.sources.filter((source) => !query || source.name.toLowerCase().includes(query));
+    const sources = this.sources;
     this.list.replaceChildren();
-    if (!matching.length) {
+    if (!sources.length) {
       this._message(t("tokens.empty"));
       return;
     }
+    if (this.kinds.length) {
+      this._renderKinds(sources);
+      return;
+    }
     for (const [name, label] of GROUPS) {
-      const group = matching.filter((source) => sourceGroup(source) === name);
+      const group = sources.filter((source) => sourceGroup(source) === name);
       if (!group.length) continue;
       const heading = document.createElement("div");
       heading.className = "table-token-picker__group";
@@ -153,6 +261,44 @@ export class TokenPicker {
         text.textContent = t(hint);
         this.list.append(text);
       }
+      for (const source of group) this.list.append(this._row(source));
+    }
+  }
+
+  /**
+   * The sources under the provider's kinds. A source whose kind the provider didn't list comes
+   * last, under its group's id.
+   * @param {TokenSource[]} sources
+   */
+  _renderKinds(sources) {
+    const listed = new Set();
+    let lastGroup = null;
+    /** @type {Map<string, TokenSource[]>} */
+    const rest = new Map();
+    for (const kind of this.kinds) {
+      const group = sources.filter((source) => source.provider === kind.provider && sourceGroup(source) === kind.kind);
+      if (!group.length) continue;
+      const heading = document.createElement("div");
+      heading.className = "table-token-picker__group";
+      if (lastGroup !== null && kind.group !== lastGroup) heading.classList.add("is-group-start");
+      lastGroup = kind.group;
+      heading.textContent = kind.label;
+      this.list.append(heading);
+      for (const source of group) {
+        listed.add(source);
+        this.list.append(this._row(source));
+      }
+    }
+    for (const source of sources) {
+      if (listed.has(source)) continue;
+      const name = sourceGroup(source);
+      rest.set(name, [...(rest.get(name) ?? []), source]);
+    }
+    for (const [name, group] of rest) {
+      const heading = document.createElement("div");
+      heading.className = "table-token-picker__group is-group-start";
+      heading.textContent = name;
+      this.list.append(heading);
       for (const source of group) this.list.append(this._row(source));
     }
   }
@@ -215,11 +361,19 @@ export class TokenPicker {
     const name = document.createElement("span");
     name.className = "table-token-picker__name";
     name.textContent = source.name;
-    const badges = sourceGroup(source) === "plot_foe" ? foeBadges(source) : null;
-    if (badges) {
+    const about = [source.type, source.detail].filter(Boolean).join(" · ");
+    const badges = foeBadges(source);
+    if (about || badges) {
       const text = document.createElement("span");
       text.className = "table-token-picker__text";
-      text.append(name, badges);
+      text.append(name);
+      if (about) {
+        const line = document.createElement("span");
+        line.className = "table-token-picker__about";
+        line.textContent = about;
+        text.append(line);
+      }
+      if (badges) text.append(badges);
       item.append(portrait, text);
     } else {
       item.append(portrait, name);

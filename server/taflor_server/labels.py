@@ -593,6 +593,8 @@ def table_labels() -> dict[str, str]:
         "tokens.title": pgettext("table", "Campaign tokens"),
         "tokens.search": pgettext("table", "Search…"),
         "tokens.reload": pgettext("table", "Reload"),
+        "tokens.allKinds": pgettext("table", "All kinds"),
+        "tokens.anyChoice": pgettext("table", "Any"),
         "tokens.loading": pgettext("table", "Loading…"),
         "tokens.empty": pgettext("table", "No matching characters"),
         "tokens.error": pgettext("table", "Could not load the token list: {message}"),

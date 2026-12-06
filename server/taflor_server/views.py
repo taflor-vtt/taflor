@@ -472,6 +472,15 @@ class TableSourcesView(JsonRefusalsMixin, View):
                         "image_url": entry.image_url,
                         "group": entry.group,
                         "detail": entry.detail,
+                        "type": entry.type,
+                        "role": entry.role,
+                        "role_display": entry.role_display,
+                        "tier": entry.tier,
+                        "health": (
+                            {"value": entry.health[0], "max": entry.health[1]}
+                            if entry.health is not None
+                            else None
+                        ),
                     }
                 )
                 if len(entries) >= MAX_SOURCES:

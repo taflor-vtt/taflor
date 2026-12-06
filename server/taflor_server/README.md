@@ -719,8 +719,10 @@ its kinds and, with the request's `?q=` (search, at most 100 characters), `?kind
 kind's filters as `?filter.<id>=`, for its sources (`TokenSourceProvider.list`), at most 200:
 
 - `kinds`: `[{provider, kind, label, group, filters: [{id, label, choices: [[value, label]]}]}]`;
-- `sources`: `[{provider, kind, id, name, image_url, group, detail}]`, each entry the
-  reference's fields flat with what the picker shows. The client sends `provider`, `kind` and
+- `sources`: `[{provider, kind, id, name, image_url, group, detail, type, role, role_display,
+  tier, health}]`, each entry the reference's fields flat with what the picker shows
+  (`SourceEntry`): `type` and `detail` as text, `role` (with its label `role_display`) and
+  `tier` as badges, `health` as `{value, max}` or null. The client sends `provider`, `kind` and
   `id` back unchanged as the new token's `source`. A picker kind (`SourceKind.id`) need not be
   the kind of the references it lists (PhaseSix's world foes are kind `foe`), so the client
   infers nothing from it.
@@ -1459,9 +1461,12 @@ revealed: there are no walls and no line of sight. All of it is per map object.
   bit i in byte `i >> 3` at position `i & 7` (LSB first), `zlib.compress`ed, then standard
   padded base64. Clients decode it with `DecompressionStream("deflate")`.
 - **Revealing.** Players' tokens reveal: a visible token whose source has owners
-  (`SourceRecord.owner_user_ids`: a player's character, pet or vehicle; `fog.reveals`, read from
-  the cache, so a move never asks the host). Tokens of unowned sources (NPCs, foes), tokens
-  without a source and hidden tokens reveal nothing. On
+  (`SourceRecord.owner_user_ids`) and doesn't turn revealing off (`SourceRecord.reveals_fog`,
+  true by default). `fog.reveals` reads the record from the cache, so a move never asks the
+  host. A host turns it off for sources that belong to a player without exploring for them: the
+  stand-in host does so for pets and vehicles, so only characters reveal there. Their tokens
+  are still never fogged. Tokens of unowned sources (NPCs, foes), tokens without a source and
+  hidden tokens reveal nothing. On
   the fog map under its centre a token reveals the samples whose centre lies within
   `range px + width / 2` of the way it took (`Mask.reveal`, a capsule):
   - placed (`object.create`, the MCP) or shown by the GM: around its centre;
@@ -2767,13 +2772,18 @@ everything again.
   or key, or the time running out, disarms it. There is no browser dialog. The panel then offers
   "Use as battlemap" again. A fog change sends the whole `data.fog`, keeping a missing range and
   style missing.
-- **`TokenPicker`** is the GM side panel. It loads `sources_url` and groups the sources by
-  PhaseSix's kinds (PCs, companions, vehicles, NPCs, foes and adventure foes, `plot_foe`), with a
-  search filter. A source dragged onto the table, or clicked to place it at the view centre,
-  sends `object.create` with `kind: "token"` and PhaseSix's id (`character_id`,
-  `character_foe_id`, `character_vehicle_id`, or `foe_id` for an adventure foe) where the server
-  now takes the entry's `source` (see "HTTP endpoints"), at a point snapped into the cell of a
-  battlemap that snaps (`Table._snapDrop`).
+- **`TokenPicker`** is the GM side panel. It asks the host's `tokens.list({q, kind, filters})`
+  (`sources_url` with `?q=`, `?kind=` and `?filter.<id>=`) and lists the sources under the
+  provider's kinds in its order, a kind of another `group` starting a new section. Below the
+  search are a select of the kinds and, once one is chosen, its filters (a select of the
+  choices, a text field for a filter without choices). The search (after 250 ms without a key),
+  the kind and the filters ask the provider again, and only the newest answer counts. A line
+  shows the entry's type and detail, its role and tier as badges (`foeBadges`) and its health.
+  Offline pages have no provider kinds: there the sources stay under the fallback groups
+  (characters, pregens on master tables, pets, vehicles, NPCs, foes, plot foes) and the search
+  narrows the sync's sources. A source dragged onto the table, or clicked to place it at the
+  view centre, sends `object.create` with `kind: "token"` and the entry's `source`, at a point
+  snapped into the cell of a battlemap that snaps (`Table._snapDrop`).
 - **`SoundGate`** collects media whose playback the browser blocked and retries them on the
   next user gesture. Until then the HUD shows "Click to enable sound".
 - **`Emitter`** is a minimal typed event emitter used by the classes above.

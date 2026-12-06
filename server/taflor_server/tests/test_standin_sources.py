@@ -81,10 +81,19 @@ class PickerTests(SourcesTestMixin, TestCase):
             },
         )
         wolf = next(e for e in listing["sources"] if e["name"] == "Wolf")
+        line = ("provider", "kind", "id", "role", "role_display", "tier", "health")
         self.assertEqual(
-            {k: wolf[k] for k in ("provider", "kind", "id", "detail")},
-            {**ref(self.foe), "detail": "Skirmisher, tier 2"},
+            {k: wolf[k] for k in line},
+            {
+                **ref(self.foe),
+                "role": "skirmisher",
+                "role_display": "Skirmisher",
+                "tier": 2,
+                "health": {"value": self.foe.health, "max": self.foe.health},
+            },
         )
+        pip = next(e for e in listing["sources"] if e["name"] == "Pip")
+        self.assertEqual(pip["detail"], self.pet.owner.name)
 
     def test_kinds_queries_and_filters_narrow_the_list(self):
         def names(**params):
@@ -156,6 +165,11 @@ class RecordTests(SourcesTestMixin, TestCase):
         self.assertEqual(vehicle.owner_user_ids, (self.other_player.pk,))
         self.assertEqual(vehicle.footprint, (2, 3))
         self.assertEqual(pet.mirrored_keys, ("health",))
+        # They explore nothing for the player: only characters reveal fog.
+        character = tokens.resolve(self.table, standin_host.ref_of(self.character))
+        self.assertTrue(character.reveals_fog)
+        self.assertFalse(pet.reveals_fog)
+        self.assertFalse(vehicle.reveals_fog)
 
     def test_foes_own_their_tokens_health(self):
         record = standin_host.StandInTokens().resolve(

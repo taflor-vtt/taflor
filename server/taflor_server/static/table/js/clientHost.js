@@ -148,9 +148,13 @@ export function readClientHost(config, { readOnly = () => false } = {}) {
   if (isObject(host.tokens) && text(host.tokens.sourcesUrl)) {
     const sourcesUrl = host.tokens.sourcesUrl;
     clientHost.tokens = {
-      async list() {
-        const json = await http.get(sourcesUrl);
-        return Array.isArray(json?.sources) ? json.sources : [];
+      async list(where = {}) {
+        const query = sourcesQuery(where);
+        const json = await http.get(query ? `${sourcesUrl}?${query}` : sourcesUrl);
+        return {
+          kinds: Array.isArray(json?.kinds) ? json.kinds.filter(isSourceKind) : [],
+          sources: Array.isArray(json?.sources) ? json.sources : [],
+        };
       },
       portrait: portraitReader(text(host.tokens.portraitUrl)),
     };
@@ -336,7 +340,12 @@ export function offlineClientHost(sync, options = {}) {
   const fetchPortrait = sync.fetchPortrait?.bind(sync);
   if (fetchSources || fetchPortrait) {
     clientHost.tokens = {
-      list: fetchSources || (async () => []),
+      // No provider kinds offline: the picker falls back to its own groups.
+      async list(where = {}) {
+        const sources = fetchSources ? await fetchSources() : [];
+        const query = (where.q || "").trim().toLowerCase();
+        return { kinds: [], sources: query ? sources.filter((source) => source.name.toLowerCase().includes(query)) : sources };
+      },
       portrait: fetchPortrait || (async () => null),
     };
   }
@@ -351,4 +360,32 @@ export function offlineClientHost(sync, options = {}) {
     };
   }
   return clientHost;
+}
+
+/**
+ * The query of the sources endpoint (`TableSourcesView`): `q`, `kind` and the kind's filters as
+ * `filter.<id>`, each only when set.
+ * @param {import("./types.js").SourcesQuery} where
+ */
+export function sourcesQuery({ q = "", kind = "", filters = {} }) {
+  const params = new URLSearchParams();
+  if (q.trim()) params.set("q", q.trim());
+  if (kind) params.set("kind", kind);
+  for (const [id, value] of Object.entries(filters)) if (value) params.set(`filter.${id}`, value);
+  return params.toString();
+}
+
+/**
+ * Whether `value` is a kind of the sources endpoint, with its filters.
+ * @param {unknown} value
+ * @returns {value is import("./types.js").SourceKindInfo}
+ */
+function isSourceKind(value) {
+  return (
+    isObject(value) &&
+    typeof value.provider === "string" &&
+    typeof value.kind === "string" &&
+    typeof value.label === "string" &&
+    Array.isArray(value.filters)
+  );
 }

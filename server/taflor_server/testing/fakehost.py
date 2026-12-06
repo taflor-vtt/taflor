@@ -94,6 +94,11 @@ class FakeSource:
     private_portrait: bool = False
     tags: dict = field(default_factory=dict)
     initiative: InitiativeSpec | None = None
+    #: ``SourceRecord.reveals_fog``.
+    reveals_fog: bool = True
+    #: What the picker's line shows besides the name: ``SourceEntry``'s
+    #: ``detail``, ``type``, ``role``, ``role_display``, ``tier``, ``health``.
+    entry: dict = field(default_factory=dict)
 
 
 class FakeProvider:
@@ -173,6 +178,7 @@ class FakeProvider:
                     name=source.name,
                     image_url=self.image(table, ref, user, 64),
                     group=source.kind,
+                    **source.entry,
                 )
             )
         return sorted(entries, key=lambda entry: (entry.name, entry.ref.id))
@@ -195,6 +201,7 @@ class FakeProvider:
             owner_user_ids=source.owner_user_ids,
             frame_user_id=source.frame_user_id,
             initiative=source.initiative,
+            reveals_fog=source.reveals_fog,
         )
 
     def image(self, table, ref, user, size):

@@ -2664,6 +2664,16 @@ msgctxt "table"
 msgid "Search…"
 msgstr "Suchen…"
 
+#: labels.py:597
+msgctxt "table"
+msgid "All kinds"
+msgstr "Alle Arten"
+
+#: labels.py:598
+msgctxt "table"
+msgid "Any"
+msgstr "Beliebig"
+
 #: labels.py:596
 msgctxt "table"
 msgid "Reload"
