@@ -347,6 +347,24 @@ class TableObject(TimestampedModel):
     def controller_ids(self):
         return sorted(user.pk for user in self.controlled_by.all())
 
+    @staticmethod
+    def controller_ids_of(objects):
+        """``{pk: controller_ids()}`` for ``objects``, in one query, for a
+        batch that is shaped together (``api._publish``). Nothing is kept
+        on the objects, so they read their controllers anew afterwards."""
+        ids = {obj.pk: [] for obj in objects}
+        if ids:
+            rows = (
+                TableObject.controlled_by.through.objects.filter(
+                    tableobject_id__in=list(ids)
+                )
+                .order_by("user_id")
+                .values_list("tableobject_id", "user_id")
+            )
+            for object_id, user_id in rows:
+                ids[object_id].append(user_id)
+        return ids
+
     def is_controlled_by(self, user):
         """Whether ``user`` is one of ``controlled_by``. Owners of the
         object's source (``SourceRecord.owner_user_ids``) and the host's
@@ -376,7 +394,16 @@ class TableObject(TimestampedModel):
         a GM switch that is on."""
         return visible_data(self, policies, for_gm=False)
 
-    def as_dict(self, for_gm=False, *, policies=(), owner=None, meta=None, url=None):
+    def as_dict(
+        self,
+        for_gm=False,
+        *,
+        policies=(),
+        owner=None,
+        meta=None,
+        url=None,
+        controllers=None,
+    ):
         """The only shape of a table object the client ever sees (protocol v2,
         SPEC §6.5).
 
@@ -386,6 +413,8 @@ class TableObject(TimestampedModel):
         ``TableHost.extend_object``) and ``url`` (a token's picture from its
         source, where it has no file) come from the host and its providers;
         the caller works them out once per object, not per message.
+        ``controllers``: ``controller_ids()`` when the caller read them
+        already (both shapes of one broadcast, a batch); read here if None.
 
         A note and GM info also carry ``html``, their text rendered by the
         server: it is outside ``data``, so no client can write it. A map-layer
@@ -408,7 +437,9 @@ class TableObject(TimestampedModel):
             "fogged": self.fogged,
             "locked": self.locked,
             "url": self.get_url() or url,
-            "controlled_by": self.controller_ids(),
+            "controlled_by": (
+                self.controller_ids() if controllers is None else list(controllers)
+            ),
             "source": self.source,
             "owner": owner,
             "data": visible_data(self, policies, for_gm=for_gm),
