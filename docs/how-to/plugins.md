@@ -124,8 +124,8 @@ entry back.
 Without `gate` or `when`, an entry shows while the table is not read-only. Labels are your label
 keys or plain text. Ids are short names: the core stores them as `<plugin>:<name>`, so the entry
 `{id: "tide"}` of the plugin `lantern` is `lantern:tide`. A bare id belongs to the core, and the
-mount points refuse it from a plugin. `mount` must be synchronous: a returned promise is not awaited, and its
-teardown would be lost.
+mount points refuse it from a plugin. `mount` must be synchronous: a returned promise is not
+awaited, and its teardown would be lost.
 
 ## Tools and keys { #tools }
 
@@ -136,11 +136,11 @@ plugins) are in it like yours.
 - The chain asks tools by `slot` - `modal`, `draw`, `object`, `background` - then in registration
   order, the core's first: a press until a `pointerDown` returns `true`, a key until a binding
   takes it, Escape until an `escape` returns `true`.
-- A tool with `activate` gets presses, moves and releases only while it is **the** active tool.
-  A tool's `id` is a short name that the core stores as `<plugin>:<name>`, as with mount entries.
-  One tool is active at a time; `ctx.tools.activate(id)` switches, and a tool with a `label` also
-  gets a HUD button in the `tools` group. A tool in the `modal` slot must have `activate` when it
-  takes presses or Escape.
+- A tool with `activate` gets presses, moves and releases only while it is **the** active tool. A
+  tool's `id` is a short name that the core stores as `<plugin>:<name>`, as with mount entries. One
+  tool is active at a time; `ctx.tools.activate(id)` switches, and a tool with a `label` also gets a
+  HUD button in the `tools` group. A tool in the `modal` slot must have `activate` when it takes
+  presses or Escape.
 - A key binding is `{key, mod?, run}`: `key` as in `KeyboardEvent.key`, `mod` `ctrl` (⌘ too),
   `alt`, `shift`, combined with `+`, or `any`. Without `mod` the key counts without Ctrl/⌘ and
   Alt. `run` returning `false` leaves the key to the rest of the chain.
@@ -286,6 +286,7 @@ npx esbuild main.js --bundle --format=esm --outfile=dist/main.js \
 - Test what you ship: `mountPlugin` with `dir` imports the manifest's `entry`, so it runs the
   bundle (see [Testing a plugin](testing.md)).
 
-Taflor's own bundled plugins are bundled the same way when a release is built: the server runs
-them from their bundles in production and from their sources while you develop. The format of
-those release bundles is described in the [design specification](https://lorebase.eu/taflor/taflor/src/branch/main/SPEC.md) (§10.8).
+Taflor's own bundled plugins are bundled the same way when a release is built: the server runs them
+from their bundles in production and from their sources while you develop. The format of those
+release bundles is described in the [design
+specification](https://lorebase.eu/taflor/taflor/src/branch/main/SPEC.md) (§10.8).
