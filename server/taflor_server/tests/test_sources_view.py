@@ -1,5 +1,7 @@
 """The GM's token picker (``TableSourcesView``): the host's kinds and sources."""
 
+from unittest import mock
+
 from django.test import TestCase
 from django.urls import reverse
 
@@ -88,6 +90,19 @@ class SourcesViewTests(TestCase):
         self.assertEqual(names(self.get(self.gm, kind="character")), ["Mira"])
         self.assertEqual(names(self.get(self.gm, **{"filter.tier": "2"})), ["Wolf"])
         self.assertEqual(names(self.get(self.gm, **{"filter.tier": "3"})), [])
+
+    def test_a_kind_no_provider_lists_gives_no_sources(self):
+        # The core asks only the providers that list the kind, so the answer
+        # doesn't depend on what a provider does with a kind it doesn't know.
+        with mock.patch.object(
+            self.host.provider, "list", wraps=self.host.provider.list
+        ) as listed:
+            data = self.get(self.gm, kind="dragon").json()
+            self.assertEqual(data["sources"], [])
+            self.assertTrue(data["kinds"], "the picker still gets every kind")
+            listed.assert_not_called()
+            self.get(self.gm, kind="character")
+            listed.assert_called_once()
 
     def test_type_badges_and_health(self):
         # What the picker's line shows of a foe (SourceEntry): its type, its
