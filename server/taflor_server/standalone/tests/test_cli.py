@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ImproperlyConfigured
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import SimpleTestCase, TestCase, override_settings
@@ -316,6 +317,10 @@ class MainTests(SimpleTestCase):
             run.assert_called_with(["taflor", "shell", "-c", "1"])
             run.side_effect = SystemExit(1)
             self.assertEqual(cli.main(["doctor"]), 1)
+            run.side_effect = ImproperlyConfigured("Set SECRET_KEY.")
+            with mock.patch("sys.stderr", io.StringIO()) as err:
+                self.assertEqual(cli.main(["doctor"]), 1)
+            self.assertEqual(err.getvalue(), "taflor: Set SECRET_KEY.\n")
 
     def test_help_of_each_command(self):
         for command in ("serve", "migrate", "createadmin", "setup", "doctor", "backup"):
@@ -325,6 +330,24 @@ class MainTests(SimpleTestCase):
             ):
                 self.assertEqual(cli.main([command, "--help"]), 0)
             self.assertIn(f"usage: taflor {command}", out.getvalue())
+
+
+class ImageTests(SimpleTestCase):
+    def test_restore_into_an_empty_database(self):
+        # --clean leaves a newer release's tables behind, and the next migrate fails.
+        text = backup.Command.help
+        self.assertNotIn("--clean ", text.replace("no --clean:", ""))
+        self.assertIn("dropdb", text)
+        self.assertIn("createdb", text)
+
+    def test_the_pgdg_key_is_committed(self):
+        dockerfile = (SERVER / "Dockerfile").read_text()
+        key = SERVER / "docker" / "apt.postgresql.org.asc"
+        self.assertTrue(
+            key.read_text().startswith("-----BEGIN PGP PUBLIC KEY BLOCK-----")
+        )
+        self.assertIn("COPY server/docker/apt.postgresql.org.asc", dockerfile)
+        self.assertNotIn("curl", dockerfile)
 
 
 class EntrypointTests(SimpleTestCase):

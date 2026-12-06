@@ -29,9 +29,12 @@ class Command(BaseCommand):
     help = (
         "Write a backup of the instance: a tar archive with the database (pg_dump's custom "
         f"format, as {DUMP_NAME}) and the uploads (media/). It goes to <TABLE_DATA_DIR>/backups/ "
-        "as taflor-<time>.tar, readable only by this user. Restore: unpack it, `pg_restore "
-        f"--clean --if-exists --no-owner -d <database> {DUMP_NAME}`, and put media/ back as "
-        "MEDIA_ROOT. Needs pg_dump of the server's PostgreSQL version or newer."
+        "as taflor-<time>.tar, readable only by this user. Restore into an empty database, "
+        "with Taflor stopped: unpack the archive, drop and recreate the database as its owner "
+        "(`dropdb <database>`, `createdb <database>`), then `pg_restore --no-owner -d "
+        f"<database> {DUMP_NAME}` (no --clean: it would leave the tables of a newer release "
+        "behind), and put media/ back as MEDIA_ROOT. Needs pg_dump of the server's PostgreSQL "
+        "version or newer."
     )
     requires_system_checks = []
 

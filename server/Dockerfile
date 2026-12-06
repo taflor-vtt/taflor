@@ -35,12 +35,14 @@ RUN cd server && uv export --frozen --no-dev --extra redis --no-emit-project \
 # --- pg_dump of PostgreSQL 18, like the compose database: an older pg_dump refuses a newer
 # server, and Debian has 17. From the PostgreSQL project's own repository. Only the programs and
 # libpq go into the image: the client package brings Perl (50 MB) for its wrappers.
+# The repository's signing key is committed (docker/apt.postgresql.org.asc, from
+# https://www.postgresql.org/media/keys/ACCC4CF8.asc, fingerprint
+# B97B 0AFC AA1A 47F0 44F2 44A0 7FCC 7D46 ACCC 4CF8), so a changed key at the source can't sign
+# what goes into the image.
 FROM python:3.14-slim AS pgclient
+COPY server/docker/apt.postgresql.org.asc /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
 RUN apt-get update \
-    && apt-get install --yes --no-install-recommends ca-certificates curl \
-    && install -d /usr/share/postgresql-common/pgdg \
-    && curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
-        https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+    && apt-get install --yes --no-install-recommends ca-certificates \
     && . /etc/os-release \
     && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $VERSION_CODENAME-pgdg main" \
         > /etc/apt/sources.list.d/pgdg.list \

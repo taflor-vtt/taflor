@@ -46,10 +46,15 @@ def main(argv=None):
     if command == "migrate" and "--noinput" not in rest and "--no-input" not in rest:
         rest = ["--noinput", *rest]
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "taflor_server.standalone.settings")
+    from django.core.exceptions import ImproperlyConfigured
     from django.core.management import execute_from_command_line
 
     try:
         execute_from_command_line(["taflor", command, *rest])
+    except ImproperlyConfigured as error:
+        # A missing SECRET_KEY or a bad setting: the operator's to fix, no traceback needed.
+        sys.stderr.write(f"taflor: {error}\n")
+        return 1
     except SystemExit as exit:
         return (
             exit.code if isinstance(exit.code, int) else (0 if exit.code is None else 1)
