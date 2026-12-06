@@ -2,7 +2,7 @@
 id: plugin-authoring
 summary: Writing a client or skin plugin for Taflor - the manifest, the entry module and ctx, registries, menus and other mount points, tools and keys, hooks, per-frame drawing, the experimental @taflor/api helpers and bundling the code into one module for release.
 kind: how-to
-since: 0.3.0
+since: 0.1.0
 applies_to: pre-release
 ---
 

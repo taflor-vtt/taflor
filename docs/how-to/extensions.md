@@ -2,7 +2,7 @@
 id: server-extensions
 summary: Extending the Taflor server with Django apps. Placeholder until milestone M4.
 kind: how-to
-since: unreleased
+since: 0.1.0
 applies_to: pre-release
 ---
 

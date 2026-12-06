@@ -2,7 +2,7 @@
 id: systems
 summary: Dice systems in Taflor 0.3.0 - the server's DiceSystem and RollResult (with ext), the roll log, the browser's diceSystems registry, and the dice.classify and dice.summary providers of a system's client plugin.
 kind: how-to
-since: 0.3.0
+since: 0.1.0
 applies_to: pre-release
 ---
 

@@ -2,7 +2,7 @@
 id: concepts
 summary: The terms used throughout Taflor and its documentation.
 kind: explanation
-since: unreleased
+since: 0.1.0
 applies_to: pre-release
 ---
 

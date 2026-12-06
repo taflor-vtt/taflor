@@ -2,7 +2,7 @@
 id: releases
 summary: How Taflor is versioned and released, how the product version relates to the protocol, API and manifest versions, and what a host that pins a version can rely on.
 kind: explanation
-since: unreleased
+since: 0.1.0
 applies_to: pre-release
 ---
 
@@ -84,6 +84,7 @@ with hashes or from the tag on lorebase (§14.4). With such a pin it can rely on
 - **Every other change is in the changelog**, with breaking changes marked, deprecations with
   their `since` and `until`, and new interface versions named. Upgrading means reading the
   sections between the two releases, bumping the pin, `manage.py migrate` and `collectstatic`.
+  [Upgrading a host](../how-to/upgrading.md) says what to check for each minor release.
 - **Migrations are append-only once released**, from the release that freezes the initial
   migration (`0001_taflor_initial`, planned for 0.2.0) on. Before that, the initial migration
   may still be regenerated, and no host should run it on data it wants to keep.

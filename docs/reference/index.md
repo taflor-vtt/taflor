@@ -2,7 +2,7 @@
 id: reference
 summary: Where Taflor's reference lives - the registries, hooks, plugin API and bundled plugins pages, and the schemas and catalogues they come from.
 kind: reference
-since: 0.3.0
+since: 0.1.0
 applies_to: pre-release
 ---
 

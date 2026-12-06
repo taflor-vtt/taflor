@@ -2,7 +2,7 @@
 id: getting-started
 summary: How to start a first table. Placeholder until milestone M1.
 kind: tutorial
-since: unreleased
+since: 0.1.0
 applies_to: pre-release
 ---
 
