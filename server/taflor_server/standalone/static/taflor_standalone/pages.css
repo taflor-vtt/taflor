@@ -1,0 +1,145 @@
+/* The standalone host's pages (home, game page, forms): plain, readable, on the core's base. */
+.taflor-pages {
+  margin: 0;
+  font: 1rem/1.5 system-ui, sans-serif;
+  color: #1f2328;
+  background: #f6f7f9;
+}
+.taflor-pages .taflor-header {
+  padding: 0.75rem 1.5rem;
+  background: #1f2a36;
+}
+.taflor-pages .taflor-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 48rem;
+  margin: 0 auto;
+}
+.taflor-pages .taflor-nav a,
+.taflor-pages .taflor-nav button {
+  color: #fff;
+  font: inherit;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.taflor-pages main {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+.taflor-pages h1 {
+  margin: 0.25rem 0;
+  font-size: 1.75rem;
+}
+.taflor-pages h2 {
+  font-size: 1.2rem;
+  margin: 0 0 0.5rem;
+}
+.taflor-page-subtitle,
+.taflor-muted {
+  color: #59636e;
+}
+.taflor-section {
+  margin: 2rem 0;
+}
+.taflor-list {
+  padding: 0;
+  list-style: none;
+}
+.taflor-list li {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid #d8dde3;
+}
+.taflor-pages a {
+  color: #1d5fa8;
+}
+.taflor-button {
+  display: inline-block;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  color: #fff;
+  text-decoration: none;
+  background: #1d5fa8;
+  border: 0;
+  border-radius: 0.3rem;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.taflor-pages a.taflor-button {
+  color: #fff;
+}
+.taflor-button--quiet {
+  min-height: 2.25rem;
+  color: #a33a2b;
+  background: transparent;
+  border: 1px solid currentColor;
+}
+.taflor-button:focus-visible,
+.taflor-pages a:focus-visible,
+.taflor-pages input:focus-visible {
+  outline: 3px solid #f0b429;
+  outline-offset: 2px;
+}
+.taflor-members {
+  width: 100%;
+  border-collapse: collapse;
+}
+.taflor-members th,
+.taflor-members td {
+  padding: 0.5rem 0.25rem;
+  text-align: left;
+  border-bottom: 1px solid #d8dde3;
+}
+.taflor-members form {
+  margin: 0;
+  text-align: right;
+}
+.taflor-form div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+}
+.taflor-form input {
+  max-width: 24rem;
+  padding: 0.5rem;
+  font: inherit;
+  border: 1px solid #8c959f;
+  border-radius: 0.3rem;
+}
+.taflor-form .errorlist {
+  margin: 0;
+  padding: 0;
+  color: #a33a2b;
+  list-style: none;
+}
+.taflor-messages {
+  padding: 0;
+  list-style: none;
+}
+.taflor-message {
+  padding: 0.6rem 1rem;
+  border-left: 4px solid #1d5fa8;
+  background: #fff;
+}
+.taflor-message--error {
+  border-color: #a33a2b;
+}
+.taflor-back {
+  margin: 0;
+}
+.taflor-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

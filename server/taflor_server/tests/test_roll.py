@@ -73,9 +73,12 @@ class RollTests(TableSocketTestMixin, TestCase):
             self.assertNotIn("request", theirs)
             self.assertEqual(theirs, {k: v for k, v in mine.items() if k != "request"})
         self.assertTrue(player.receive_nothing())
+        # Recorded once, for everyone: the core has no rolls for the GM alone.
         (record,) = self.host.rolls.records
         self.assertEqual(record["actor"], self.character.as_dict())
         self.assertEqual(record["user_id"], self.player.pk)
+        self.assertEqual(record["visibility"], "all")
+        self.assertNotIn("hidden", record["entry"])
 
     def test_without_an_actor_the_roll_is_the_users_own(self):
         player = self.join(self.player)

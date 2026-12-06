@@ -336,17 +336,17 @@ class TableConsumer(WebsocketConsumer):
     }
 
     def is_still_member(self):
-        """Ask the host for the player's or viewer's role again
-        (``TableHost.recheck_role``), closing the socket if it changed.
+        """Ask the host for the user's role again (``TableHost.recheck_role``),
+        a GM's too, closing the socket if it changed (SPEC §4.3).
 
         Throttled to one question per ``MEMBERSHIP_CHECK_SECONDS``, so
         previews at ~20/s stay cheap. Once removed, everything is dropped
-        until the socket is gone. A viewer who becomes a player keeps viewing
-        until they reconnect; a player who may still view is closed with an
-        ordinary code, so the client reconnects as a viewer.
+        until the socket is gone. A user who lost access is closed with 4403.
+        A viewer who becomes a player keeps viewing until they reconnect; any
+        other new role (a player who may still view, a GM who is a player
+        now) closes the socket with an ordinary code, so the client
+        reconnects with that role.
         """
-        if self.is_gm:
-            return True
         if self.removed:
             return False
         now = time.monotonic()
@@ -362,7 +362,7 @@ class TableConsumer(WebsocketConsumer):
         self.removed = True
         with translation.override(self.language):
             self.send_error(_("not a member of this table"), protocol.ROLE_DENIED)
-        self.close(code=None if role == Table.ROLE_VIEWER else CLOSE_DENIED)
+        self.close(code=CLOSE_DENIED if role == ROLE_DENIED else None)
         return False
 
     def receive(self, text_data=None, bytes_data=None):
