@@ -25,11 +25,11 @@ import zipfile
 from dataclasses import dataclass, field
 from urllib.parse import quote, urlsplit
 
-from django.conf import settings
 from django.core.cache import cache
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
+from taflor_server import conf
 from taflor_server.models import TableProp
 from taflor_server.prop_import import glb
 from taflor_server.prop_import.fetch import FetchError, fetch, fetch_json
@@ -41,7 +41,7 @@ MAX_ARCHIVE_FILES = 400
 
 
 def max_model_bytes():
-    return int(settings.TABLE_PROP_MAX_MB * 1024 * 1024)
+    return int(conf.setting("TABLE_PROP_MAX_MB") * 1024 * 1024)
 
 
 class ImportRefused(Exception):
@@ -138,7 +138,7 @@ class PolyPizza:
 
     @classmethod
     def available(cls):
-        return bool(settings.POLY_PIZZA_API_KEY)
+        return bool(conf.setting("POLY_PIZZA_API_KEY"))
 
     @classmethod
     def match(cls, url):
@@ -151,7 +151,7 @@ class PolyPizza:
             raise ImportRefused(
                 _("Poly Pizza needs an API key (setting POLY_PIZZA_API_KEY).")
             )
-        return {"X-Auth-Token": settings.POLY_PIZZA_API_KEY}
+        return {"X-Auth-Token": conf.setting("POLY_PIZZA_API_KEY")}
 
     @classmethod
     def _remote(cls, data):
@@ -317,11 +317,11 @@ class Sketchfab:
 
     @classmethod
     def all_hosts(cls):
-        return (*cls.hosts, *getattr(settings, "TABLE_PROP_IMPORT_EXTRA_HOSTS", ()))
+        return (*cls.hosts, *conf.setting("TABLE_PROP_IMPORT_EXTRA_HOSTS"))
 
     @classmethod
     def available(cls):
-        return bool(settings.SKETCHFAB_API_TOKEN)
+        return bool(conf.setting("SKETCHFAB_API_TOKEN"))
 
     @classmethod
     def match(cls, url):
@@ -373,7 +373,7 @@ class Sketchfab:
         links = fetch_json(
             f"{cls.api}/models/{remote.remote_id}/download",
             cls.all_hosts(),
-            {"Authorization": f"Token {settings.SKETCHFAB_API_TOKEN}"},
+            {"Authorization": f"Token {conf.setting('SKETCHFAB_API_TOKEN')}"},
         )
         if (links.get("glb") or {}).get("url"):
             return fetch(links["glb"]["url"], cls.all_hosts(), max_model_bytes())

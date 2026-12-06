@@ -27,7 +27,7 @@ page config field) are not breaks.
 | `TokenSourceProvider`, `LibraryProvider`, `DiceSystem`, `RollLog` | `taflor_server.host` | stable since 0.5 |
 | the types they use (`Role`, `ROLE_*`, `Member`, `SourceRef`, `SourceKind`, `SourceFilter`, `SourceEntry`, `SourceRecord`, `InitiativeSpec`, `DataKeyPolicy`, `DieFace`, `RollResult`), `get_host` | `taflor_server.host` | stable since 0.5 |
 | the page config, version 1 | `protocol/schemas/page-config/v1.json` | stable since 0.5 |
-| the settings in [Settings](#settings) | the host's Django settings | stable since 0.5, `TABLE_HOST_PLUGIN_DIRS` since 0.6.0 |
+| the settings in [Settings](#settings) | the host's Django settings | stable since 0.5, `TABLE_HOST_PLUGIN_DIRS` and the upload and prop limits since 0.6.0. The settings under [Not stable](#settings-not-stable) are not |
 | the public API, every name in `api.__all__` | `taflor_server.api`, see [Server API](api.md) | stable since 0.6.0 |
 | `Game`, `Table`, `TableObject` and `TableProp` as foreign key targets | `taflor_server.models` | stable since 0.5 (name, primary key, app label `table`, database table) |
 | the model fields a host may read | listed on [Server API](api.md#stable-fields) | stable since 0.6.0 |
@@ -215,6 +215,28 @@ three non-empty strings (`SourceRef`). A host whose records have integer keys st
 | `TABLE_CSP` | the table page's Content Security Policy (§10.9): `"report-only"` (the default) reports violations and blocks nothing, `"enforce"` blocks and reports them, `False` sends no policy. `True` means `"report-only"`, any other value stops the start |
 | logger `taflor_server.csp` | the CSP reports, as warnings, rate-limited per client and in total. Route it into the host's web log |
 | `CSRF_FAILURE_VIEW` (optional) | `"taflor_server.csrf.csrf_failure"` answers a refused JSON request with the code `csrf.failed` (403), which the table client reads as "reload for a new token". Without it the host's own view answers |
+| `TABLE_MAX_UPLOAD_MB` | the largest file a table takes, in MiB (`TABLE_MAX_UPLOAD_MB * 1024 * 1024` bytes): uploads, library adds and `api.create_file_object`. A larger file is refused with `payload.too_large` (413 when the request is already too large). The page config passes it on as `host.files.maxUploadMb`, and `api.max_upload_bytes()` gives it in bytes. Default `50`. Since 0.6.0 |
+| `TABLE_MAX_IMAGE_PX` | the longest side of a stored image, in pixels. A larger upload is scaled down to it, an animated one is kept as it is. Default `4096`. Since 0.6.0 |
+| `TABLE_MAX_IMAGE_PIXELS` | the most pixels (width times height) an uploaded image may have. A larger one is refused with `payload.too_large` before it is decoded, against decompression bombs. Default `64_000_000`. Since 0.6.0 |
+| `TABLE_PROP_MAX_MB` | the largest 3D model the prop import in the admin downloads, in MiB. Default `30`. Since 0.6.0 |
+
+A host sets only the settings it changes: every one of them has a default, except that
+`STATICFILES_FINDERS` has to list Taflor's finder.
+
+### Not stable { #settings-not-stable }
+
+These settings work today but may change in any release.
+
+| setting | what |
+|---|---|
+| `TABLE_STATIC_ORIGIN` | a separate origin the static files come from, added to the table page's CSP (scripts, styles, images, fonts, fetches). Default: the origin of `STATIC_URL` when that is absolute, else none |
+| `TABLE_MEDIA_ORIGIN` | the same for uploaded files (images, audio, video, fetches of 3D props). Default: the origin of `MEDIA_URL` when that is absolute, else none |
+| `TABLE_FRAMES_ORIGIN` | where plugin frames come from (§10.10), in the CSP's `frame-src`. Default: `/plugin-frames/` on the table page's own scheme and host |
+| `TABLE_PROP_IMPORT_EXTRA_HOSTS` | more hosts the prop import may download Sketchfab's models from, next to Sketchfab's own (its signed downloads point to its storage). Default `()` |
+| `POLY_PIZZA_API_KEY` | the prop import's key for Poly Pizza. Default `""`: Poly Pizza is switched off, and an import from it says which setting it needs |
+| `SKETCHFAB_API_TOKEN` | the admin's token for Sketchfab's downloads. Default `""`: Sketchfab's downloads are switched off, and an import says which setting it needs |
+
+The prop import sends a key only to its site's API host and never puts it in a message or a log.
 
 The app is `taflor_server` in `INSTALLED_APPS`. Its URLs are `taflor_server.urls` (namespace
 `table`), its websocket routes `taflor_server.routing.websocket_urlpatterns`.

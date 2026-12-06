@@ -58,6 +58,7 @@ from django.utils.translation import gettext as _
 from taflor_server import (
     bundled,
     capabilities,
+    conf,
     dice,
     docs,
     operations,
@@ -809,7 +810,7 @@ def offline_config(user=None, *, skin="", labels=None):
         "props": [prop.as_dict() for prop in TableProp.objects.active()],
         "prefs": preferences.preferences(user),
         "dice_prefs": dice.dice_preferences(user),
-        "max_upload_mb": settings.TABLE_MAX_UPLOAD_MB,
+        "max_upload_mb": conf.setting("TABLE_MAX_UPLOAD_MB"),
         "host_id": getattr(get_host(), "id", "host"),
         "debug": settings.DEBUG,
         "theme": {"skin": skin or ""},
