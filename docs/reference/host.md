@@ -129,8 +129,8 @@ The core calls `RollLog.record` once per roll, before the roll goes out to the t
 - a roll from the dice tray (`roll`);
 - each token's initiative roll of a `combat.roll`, one call per token that rolled;
 - `api.broadcast_roll(..., record=True)`;
-- `api.broadcast_game_roll(..., record=True)`, once for all the tables, with the first table by
-  name as `table`.
+- `api.broadcast_game_roll(..., record=True)`, once for all the tables, with the first of them
+  by name as `table` (of the chosen ones when the host passes `tables=`).
 
 Nothing else reaches it. The dice placed on the table (`die.roll`, a toss) aren't logged, and
 neither is an initiative entered by hand (`combat.set_initiative`, or a game that rolls real dice,
@@ -145,8 +145,9 @@ and a game roll has it when its token is hidden at any of the tables.
 Whether `record` runs inside a transaction depends on the path:
 
 - A tray roll and an initiative roll come from the table's websocket. Its sync consumer handles
-  them without an atomic block, so `record` runs in autocommit, and `transaction.on_commit`
-  runs its callback at once.
+  them without an atomic block, so `record` runs in autocommit. There `transaction.on_commit`
+  runs its callback at once, unless `record` opens its own `transaction.atomic()` and registers
+  it inside, which runs it when that block ends. Both happen on the same thread.
 - `api.broadcast_roll` and `api.broadcast_game_roll` run in the caller's transaction: inside one
   when the host calls them in `transaction.atomic` or from a view with `ATOMIC_REQUESTS`, in
   autocommit otherwise. There `on_commit` waits for the commit, so a roll that rolls back posts
@@ -157,6 +158,11 @@ that Channels gives all sync consumers of a process. Until it returns, the roll 
 every table socket of that worker waits. So `record` must return fast: store the entry and hand
 slow work, such as posting the roll to a chat webhook, to a queue (a Celery task, for example).
 `on_commit` alone doesn't move that work off the thread.
+
+An exception in `record` stops the roll. On the websocket the core logs it, sends the roller an
+error with the code `internal.error` and broadcasts nothing. In a `combat.roll` for several
+tokens, the tokens before the failing one are rolled and stored, and the rest aren't. A webhook
+call that can fail is one more reason for the queue.
 
 ## Page config, version 1 { #page-config }
 
