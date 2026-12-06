@@ -2,7 +2,7 @@
 id: home
 summary: What the Taflor documentation covers and how far it is.
 kind: explanation
-since: unreleased
+since: 0.1.0
 applies_to: pre-release
 ---
 

@@ -2,7 +2,7 @@
 id: host-plugins
 summary: Shipping a host's own table plugins (system plugin, skins, panels) with TABLE_HOST_PLUGIN_DIRS, bundled like Taflor's base plugins, served by the same finder, on for every table, no id taken twice.
 kind: how-to
-since: unreleased
+since: 0.6.0
 applies_to: pre-release
 ---
 

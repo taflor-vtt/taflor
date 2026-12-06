@@ -2,7 +2,7 @@
 id: plugin-authoring
 summary: Writing a client or skin plugin for Taflor - the manifest, the entry module and ctx, registries, menus and other mount points, tools and keys, hooks, per-frame drawing, the experimental @taflor/api helpers and bundling the code into one module for release.
 kind: how-to
-since: 0.3.0
+since: 0.1.0
 applies_to: pre-release
 ---
 
@@ -220,7 +220,8 @@ font, each value checked against its token's type (see [skin tokens](../referenc
 and the `harbour-skin` example). The host picks the table's skin by its id in the page config
 (`host.theme.skin`, such as `harbour-skin:harbour`). The table page then sets the skin's tokens on
 the table, links its `stylesheet` and marks the table's root with `data-skin="harbour-skin--harbour"`
-for the skin's own CSS. A skin that registers late applies then, and one whose plugin stops is
+for the skin's own CSS. Select it as `.table-root[data-skin="harbour-skin--harbour"]`: the dice
+cards and the dice panel carry a `data-skin` of their own, for the dice skins. A skin that registers late applies then, and one whose plugin stops is
 taken off again. An id that no plugin registers keeps the core's look, with one warning in the
 console. The skin's `defaults` (a token frame and a cloth pattern) are not applied yet. A skin's CSS may also colour the dice effects with
 `--dice-<event>` (`one`, `six`, `explode`, `crit`, `megacrit`): write them as `#rrggbb`, since a

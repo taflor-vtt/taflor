@@ -385,3 +385,33 @@ test("a style switched during the wait, to another and back, builds only the one
   assertCovered(overlay, RED, "C");
   assertHiddenOpaque(overlay, mask, "C");
 });
+
+test("invalidate draws the same view again, with the theme's colours as they are now (a skin)", (t) => {
+  const id = `themed-${++styles}`;
+  /** @type {string[]} */
+  const seen = [];
+  registries.registry("fogStyles").register(id, {
+    id,
+    paint({ ctx, width, height, colors }) {
+      seen.push(colors.fog);
+      ctx.fillStyle = "rgb(200, 0, 0)";
+      ctx.fillRect(0, 0, width, height);
+    },
+  });
+  let fog = "";
+  const computed = globalThis.getComputedStyle;
+  globalThis.getComputedStyle = /** @type {any} */ (() => ({ getPropertyValue: (name) => (name === "--table-fog-rgb" ? fog : "") }));
+  t.after(() => { globalThis.getComputedStyle = computed; });
+  const overlay = new FogOverlay();
+  overlay.update({ wire: null, style: id, ...MAP });
+  nextFrame();
+  idle();
+  assert.deepEqual(seen, ["22, 26, 34"]);
+  // A skin sets --table-fog-rgb: the same view draws nothing new until it is invalidated.
+  fog = "16, 32, 40";
+  overlay.update({ wire: null, style: id, ...MAP });
+  assert.deepEqual(seen, ["22, 26, 34"]);
+  overlay.invalidate();
+  overlay.update({ wire: null, style: id, ...MAP });
+  assert.deepEqual(seen, ["22, 26, 34", "16, 32, 40"]);
+});

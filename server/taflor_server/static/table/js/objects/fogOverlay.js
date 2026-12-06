@@ -117,6 +117,11 @@ export class FogOverlay {
       });
   }
 
+  /** The next `update` draws again, even of the same view: the theme's colours changed. */
+  invalidate() {
+    this._key = "";
+  }
+
   /** The layer leaves the map for good: let go of its mask image. */
   destroy() {
     this._version += 1;

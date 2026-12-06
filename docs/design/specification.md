@@ -2,7 +2,7 @@
 id: specification
 summary: "The Taflor design specification (draft): requirements, architecture, protocols, decisions and the migration from PhaseSix."
 kind: explanation
-since: unreleased
+since: 0.1.0
 applies_to: pre-release
 ---
 
