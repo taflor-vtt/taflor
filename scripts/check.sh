@@ -109,8 +109,9 @@ units() {
             *.md | LICENSES/* | REUSE.toml | .forgejo/* | .gitignore) continue ;;
             server/taflor_server/static/*) set -- server client ;;
             server/taflor_server/tests/js/* | server/taflor_server/tests/*.mjs) set -- client server ;;
-            # A fixture plugin's own tests run in the client unit (through the testkit).
-            server/taflor_server/tests/fixtures/plugins/*) set -- server client ;;
+            # A fixture plugin's own tests run in the client unit (through the testkit), and the
+            # host's fixture plugins start there too (test_host_plugins.mjs).
+            server/taflor_server/tests/fixtures/plugins/* | server/taflor_server/tests/fixtures/host-plugins/*) set -- server client ;;
             server/*) set -- server ;;
             *) continue ;;
         esac

@@ -1,8 +1,15 @@
-"""The bundled base plugins (SPEC §3.1, §7.16): ``taflor_server/plugins/<id>/``.
+"""The bundled plugins (SPEC §2.3, §3.1, §7.16): Taflor's base plugins in
+``taflor_server/plugins/<id>/`` and the host's own, in the directories the
+setting ``TABLE_HOST_PLUGIN_DIRS`` lists (``host_plugin_dirs``).
+
+Both are bundled plugins under the same rules: trusted, checked alike, their
+ids stored as ``<plugin>:<name>``, served and bundled alike and on for every
+table. A host plugin can't take the id of one of Taflor's, nor two host
+plugins one id.
 
 Each folder holds a plugin with its manifest ``table-plugin.json``. They are
-read once, when this module is imported, so a broken manifest stops the
-server from starting:
+read once, when this module is imported, so a broken manifest, a missing
+host directory or an id taken twice stops the server from starting:
 
 - every manifest is checked (``manifests.check_manifest``), its ``id`` must
   be its folder's name, an ``entry`` must exist, a ``protocol`` list must
@@ -50,8 +57,11 @@ from jsonschema.exceptions import SchemaError
 
 from taflor_server import manifests, protocol
 
-#: Where the bundled plugins live.
+#: Where Taflor's bundled plugins live.
 PLUGINS_DIR = Path(__file__).resolve().parent / "plugins"
+
+#: The setting that lists the host's plugin directories (``host_plugin_dirs``).
+HOST_PLUGIN_DIRS = "TABLE_HOST_PLUGIN_DIRS"
 
 #: Their static path: ``table/plugins/<id>/<path>``.
 STATIC_PREFIX = "table/plugins/"
@@ -610,26 +620,64 @@ def bundle_of(plugin):
     ), None
 
 
-def discover(directory):
-    """The plugins in ``directory``, checked and ordered; ``BundledPluginError``
-    with every error otherwise. A missing directory has none."""
-    directory = Path(directory)
-    if not directory.is_dir():
-        return Bundle()
-    plugins, errors = [], []
-    for folder in sorted(directory.iterdir()):
-        if not folder.is_dir() or folder.name.startswith(("_", ".")):
+def discover(*directories):
+    """The plugins in ``directories`` together, checked and ordered as one
+    set; ``BundledPluginError`` with every error otherwise. A missing
+    directory has none. An id may be taken once among all of them."""
+    directories = [Path(directory) for directory in directories]
+    plugins, errors, found_in = [], [], {}
+    for directory in directories:
+        if not directory.is_dir():
             continue
-        plugin = _read(folder, errors)
-        if plugin is not None:
+        for folder in sorted(directory.iterdir()):
+            if not folder.is_dir() or folder.name.startswith(("_", ".")):
+                continue
+            plugin = _read(folder, errors)
+            if plugin is None:
+                continue
+            if plugin.id in found_in:
+                errors.append(
+                    f"{plugin.id}: {found_in[plugin.id]} and {directory} both have "
+                    "a plugin of this id"
+                )
+                continue
+            found_in[plugin.id] = directory
             plugins.append(plugin)
     if not errors:
         plugins = _ordered(plugins, errors)
     if errors:
-        raise BundledPluginError(
-            f"bundled plugins in {directory}:\n" + "\n".join(errors)
-        )
+        where = ", ".join(str(directory) for directory in directories)
+        raise BundledPluginError(f"bundled plugins in {where}:\n" + "\n".join(errors))
     return Bundle(plugins)
+
+
+def host_plugin_dirs():
+    """The host's plugin directories, ``TABLE_HOST_PLUGIN_DIRS`` (a list of
+    paths), resolved; ``()`` without the setting or before settings are
+    configured (a script that reads the plugins alone).
+    ``BundledPluginError`` unless each is an existing directory."""
+    if not settings.configured:
+        return ()
+    value = getattr(settings, HOST_PLUGIN_DIRS, ())
+    if isinstance(value, (str, Path)) or not all(
+        isinstance(item, (str, Path)) for item in value
+    ):
+        raise BundledPluginError(
+            f"{HOST_PLUGIN_DIRS} is {value!r}: a list of directories was expected"
+        )
+    directories = tuple(Path(item).resolve() for item in value)
+    missing = [str(directory) for directory in directories if not directory.is_dir()]
+    if missing:
+        raise BundledPluginError(
+            f"{HOST_PLUGIN_DIRS} names what is no directory: {', '.join(missing)}"
+        )
+    return directories
+
+
+def load():
+    """Taflor's bundled plugins and the host's (``host_plugin_dirs``), as
+    the server runs them."""
+    return discover(PLUGINS_DIR, *host_plugin_dirs())
 
 
 def _read(folder, errors):
@@ -866,7 +914,7 @@ def asset_version(served):
 
 
 # Read once, at import, after everything ``discover`` calls is defined.
-_bundle = discover(PLUGINS_DIR)
+_bundle = load()
 
 
 def page_preloads():
@@ -970,8 +1018,8 @@ class _PluginStorage(FileSystemStorage):
 
 class BundledPluginsFinder(BaseFinder):
     """A staticfiles finder for the bundled plugins: ``table/plugins/<id>/<path>``
-    is ``taflor_server/plugins/<id>/<path>``, for the plugins ``discover``
-    accepted, as ``served_file`` allows."""
+    is ``<path>`` in the plugin's folder, Taflor's or the host's, for the
+    plugins ``discover`` accepted, as ``served_file`` allows."""
 
     def check(self, **kwargs):
         return []
@@ -1033,7 +1081,9 @@ def check_plugin_bundles(app_configs=None, **kwargs):
                 "A release of taflor-server ships the bundles. In a checkout or "
                 "a git install, build them with `npm ci --ignore-scripts --prefix "
                 "scripts/bundle` "
-                "and `node scripts/bundle/bundle-plugins.mjs`, or set "
+                "and `node scripts/bundle/bundle-plugins.mjs`, and a host's own "
+                "plugins with `node scripts/bundle/bundle-plugins.mjs --plugins "
+                "<directory>`, or set "
                 'TAFLOR_PLUGIN_BUNDLES = "off" to run the sources on purpose.'
             ),
             id="taflor_server.W001",

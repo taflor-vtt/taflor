@@ -1,0 +1,39 @@
+{
+  "manifestVersion": 2,
+  "id": "host-lantern",
+  "version": "0.1.0",
+  "kind": "client",
+  "title": {
+    "en": "Host lantern"
+  },
+  "description": {
+    "en": "A host's code plugin outside taflor-server (TABLE_HOST_PLUGIN_DIRS): the docs' lantern, requiring the bundled dice."
+  },
+  "license": "MPL-2.0",
+  "api": "^1.0",
+  "entry": "main.js",
+  "labels": {
+    "en": "i18n/en.json",
+    "de": "i18n/de.json"
+  },
+  "contributes": {
+    "tableEffects": [
+      "glow"
+    ]
+  },
+  "performance": [
+    {
+      "key": "glow",
+      "cost": {
+        "blink": "low",
+        "gecko": "medium"
+      }
+    }
+  ],
+  "requires": [
+    {
+      "id": "dice",
+      "version": "^1.0"
+    }
+  ]
+}
