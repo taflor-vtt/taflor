@@ -699,12 +699,16 @@ def create_object(table, user, kind, values):
     (``None`` for the host's own content). A new die takes their dice skin
     unless ``values`` name one. A marker gets no colour of its own, so the
     clients derive it from its creator. A kind the table's capabilities
-    leave out (dice, paths, GM info) is refused, as at the socket."""
+    leave out (dice, paths, GM info) is refused, as at the socket.
+
+    It acts as the server: ``data`` may hold the keys a policy reserves for
+    the server (``writable_by="server"``), which clients never write. A
+    token's mirrored keys still come from its source."""
     if capabilities.missing_for_kind(kind, get_host().table_capabilities(table)):
         raise ProtocolError(
             _("this table does not offer this"), code=capabilities.MISSING
         )
-    return operations.create_object(table, user, kind, values)
+    return operations.create_object(table, user, kind, values, as_server=True)
 
 
 def create_file_object(
@@ -750,8 +754,12 @@ def update_object(table, object_id, patch, *, by=None):
 
     A linked token's mirrored keys go through its provider
     (``TokenSourceProvider.apply_token_patch``). ``by`` is the id of the
-    user the clients show as the one who made the change."""
-    return operations.update_object(table, object_id, patch, by=by)
+    user the clients show as the one who made the change.
+
+    It acts as the server: the patch may write the data keys a policy
+    reserves for the server (``writable_by="server"``), which clients
+    never write."""
+    return operations.update_object(table, object_id, patch, by=by, as_server=True)
 
 
 def change_die(table, object_id, value=None, *, roll=False, by=None):

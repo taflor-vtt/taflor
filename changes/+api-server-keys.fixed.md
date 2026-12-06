@@ -1,0 +1,1 @@
+`api.create_object` and `api.update_object` act as the server for the data-key policies, so a host writes keys with `writable_by="server"` (a foe's spent protection) through them again. Patches from clients, the game master's included, still can't write those keys.

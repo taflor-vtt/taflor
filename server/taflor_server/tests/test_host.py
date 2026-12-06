@@ -595,6 +595,72 @@ class SnapshotTests(TestCase):
         self.assertEqual(wolf["data"], {})
 
 
+@mock.patch("taflor_server.protocol.group_send")
+class ServerKeyTests(TestCase):
+    """Data keys only the server writes (``writable_by="server"``): the host
+    writes them through ``api``, no client patch does, the GM's neither."""
+
+    def setUp(self):
+        from taflor_server import operations
+
+        self.operations = operations
+        self.fixture = make_table(seats={"gm": ROLE_GM, "ann": ROLE_PLAYER})
+        self.table = self.fixture.table
+        self.wolf = get_host().provider.add(self.fixture.game, "foe", "Wolf")
+        self.token = make_object(
+            self.table,
+            kind="token",
+            source=self.wolf.as_dict(),
+            data={"protection_used": 1},
+        )
+
+    def stored(self, obj):
+        obj.refresh_from_db()
+        return obj.data.get("protection_used")
+
+    def values(self, used):
+        return {
+            "source": self.wolf.as_dict(),
+            "x": 0,
+            "y": 0,
+            "data": {"protection_used": used},
+        }
+
+    def test_api_update_object_writes_a_server_key(self, _send):
+        api.update_object(self.table, self.token.pk, {"data": {"protection_used": 2}})
+        self.assertEqual(self.stored(self.token), 2)
+
+    def test_a_client_patch_does_not(self, _send):
+        # The socket's call: as the GM, and as a player.
+        for as_gm in (True, False):
+            with self.subTest(as_gm=as_gm):
+                self.operations.update_object(
+                    self.table,
+                    self.token.pk,
+                    {"data": {"protection_used": 5, "health": 3}},
+                    as_gm=as_gm,
+                )
+                self.assertEqual(self.stored(self.token), 1)
+                self.assertEqual(self.token.data["health"], 3)
+
+    def test_api_create_object_writes_a_server_key(self, _send):
+        token = api.create_object(self.table, None, api.KIND_TOKEN, self.values(4))
+        self.assertEqual(self.stored(token), 4)
+
+    def test_a_client_create_does_not(self, _send):
+        gm = self.fixture["gm"]
+        token = self.operations.create_object(self.table, gm, "token", self.values(4))
+        self.assertIsNone(self.stored(token))
+        tokens = self.operations.create_objects(
+            self.table, gm, "token", [self.values(4), self.values(5)]
+        )
+        self.assertEqual([self.stored(token) for token in tokens], [None, None])
+
+    def test_api_still_refuses_a_key_without_a_policy(self, _send):
+        with self.assertRaises(api.ProtocolError):
+            api.update_object(self.table, self.token.pk, {"data": {"nonsense": 1}})
+
+
 class HostFacingApiTests(TestCase):
     """``api.broadcast_roll``, ``show``, ``people``, ``tables_with_people``
     and ``place_free``: what hosts call besides the source hooks."""

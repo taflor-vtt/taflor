@@ -229,13 +229,15 @@ def clean_ext(value):
     return value
 
 
-def apply_data_policies(table, kind, source, patch, is_gm):
+def apply_data_policies(table, kind, source, patch, is_gm, *, as_server=False):
     """Check ``patch["data"]`` against the data-key policies, in place.
 
     A key without a policy is refused, except ``ext`` (the plugins'
     namespaces, ``clean_ext``). Keys a policy reserves for the server
     (``writable_by="server"``, kept in step with the source) are never
     written by a client: the stored value stays (``apply_patch`` merges).
+    ``as_server`` is the host's own write through ``api``, which may write
+    them; never set it for a patch that came from a client.
     Keys for the GM (``writable_by="gm"``) are dropped from a player's
     patch, even while they edit everything. A key that switches other keys
     off for players (``hidden_by``) must be a boolean. ``controller`` and
@@ -257,7 +259,7 @@ def apply_data_policies(table, kind, source, patch, is_gm):
                     code=PAYLOAD_INVALID,
                 )
             value = clean_ext(value)
-        elif policy.writable_by == "server":
+        elif policy.writable_by == "server" and not as_server:
             continue
         elif policy.writable_by == "gm" and not is_gm:
             continue
