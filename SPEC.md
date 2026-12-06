@@ -417,7 +417,7 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
 
 ```js
 { table_id, ws_url, csrf_token, debug, labels, host_id,
-  identity: { me: {userId, role, name, locked?}, members, gmIds, myActors, loginUrl?, backUrl?, backLabel? },
+  identity: { me: {userId, role, name, locked?}, members, gmIds, myActors, loginUrl?, backUrl?, backLabel?, links? },
   host: { tokens?: {sourcesUrl, portraitUrl}, library?: {url, providers}, sheets?: {character?, foe?,
           pet?, vehicle?, origins}, rolls?: {url}, props: {url}, prefs: {url, initial, dice: {url, initial}},
           files: {uploadUrl, clothUrl, maxUploadMb}, theme: {skin}, i18n: {lang} },
@@ -429,7 +429,8 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
   (`clientHost.js`). An optional provider is left out when the host has none (no token providers,
   no library for this user, no roll log), and the client hides its feature.
 - The core fills identity and its own providers from the other `TableHost` methods. The host's own
-  parts come from `TableHost.page_config()` (§5.8): the way back (`backUrl`, `backLabel`), the
+  parts come from `TableHost.page_config()` (§5.8): the way back (`backUrl`, `backLabel`) and the
+  links beside it (`links`), the
   user's actors, whether the table opens locked, sheets and the theme. Only the GM and the players
   get `myActors` and `sheets`.
 - A denied user's page carries only `table_id`, `identity` (`me` and `loginUrl`), `labels` and
@@ -644,12 +645,23 @@ class TableHost(Protocol):
     def roll_log(self, table) -> RollLog | None: ...                  # None: rolls are not logged
     # pages (§3.5)
     def page_config(self, request, table) -> dict: ...                # the host's part of the page config (§3.5)
+    def page_head(self, request, table) -> list[dict]: ...            # links in the page's head: stylesheets, icons
+    def table_page_redirect(self, request, table, role) -> str | None: ...  # the core's page address sends role elsewhere
 ```
 
 - `page_config` returns a fragment of the page config (§3.5) with only these keys:
-  `identity.backUrl`, `identity.backLabel`, `identity.myActors`, `identity.me.locked`,
-  `host.sheets` and `host.theme`. The core refuses any other key (a configuration error) and fills
-  the rest itself.
+  `identity.backUrl`, `identity.backLabel`, `identity.links`, `identity.myActors`,
+  `identity.me.locked`, `host.sheets` and `host.theme`. The core refuses any other key (a
+  configuration error) and fills the rest itself. `links` (`[{"url", "label"}]`) are more links
+  beside the way back, a preview of the table for instance.
+- `page_head` adds `[{"rel", "href", "type"?, "sizes"?}]` to the table page's `<head>` for every
+  role, after the core's stylesheets. `rel` MUST be `stylesheet`, `icon` or `apple-touch-icon`,
+  anything else is a configuration error. The page's CSP (§10.9) takes stylesheets and fonts from
+  the site and its static files only.
+- `table_page_redirect` is asked on every request of the core's address of the table page. A
+  URL sends the user there, None shows the page. A host MAY serve the page at an address of its
+  own (the core's view in its URLconf with `table_kwarg` and `host_redirect=False`), where the
+  page, its socket and its endpoints stay the core's and the redirect is not asked.
 - Every method except `role_for` MAY fall back to the core default (the standalone host's
   behaviour). Lifecycle events (`table_created`, cloning, source changes) are hooks and API
   calls (§9.3, §9.4), not host methods.

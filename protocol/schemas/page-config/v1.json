@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://taflor.org/schemas/page-config/v1.json",
   "title": "Table page configuration (#table-config), version 1",
-  "description": "SPEC §3.5, §5.8. The JSON document a table page renders into <script id=\"table-config\">: what the client builds its ClientHost from. The core view writes it; TableHost.page_config() fills the host's parts (identity: backUrl, backLabel, myActors, me.locked; host: sheets, theme). The provider parts are URLs and initial values, the client builds the provider objects. A missing provider hides its feature. A denied user gets only the table id, who they are, the labels and the debug flag. Unknown fields are refused everywhere.",
+  "description": "SPEC §3.5, §5.8. The JSON document a table page renders into <script id=\"table-config\">: what the client builds its ClientHost from. The core view writes it; TableHost.page_config() fills the host's parts (identity: backUrl, backLabel, links, myActors, me.locked; host: sheets, theme). The provider parts are URLs and initial values, the client builds the provider objects. A missing provider hides its feature. A denied user gets only the table id, who they are, the labels and the debug flag. Unknown fields are refused everywhere.",
   "oneOf": [
     {"$ref": "#/$defs/page"},
     {"$ref": "#/$defs/denied"}
@@ -77,6 +77,19 @@
             "backLabel": {
               "description": "The back link's text, from page_config.",
               "type": "string"
+            },
+            "links": {
+              "description": "More links of the host beside the way back (a preview of the table, say), from page_config. The page renders them next to the back link.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["url", "label"],
+                "additionalProperties": false,
+                "properties": {
+                  "url": {"type": "string", "minLength": 1},
+                  "label": {"type": "string", "minLength": 1}
+                }
+              }
             }
           }
         },

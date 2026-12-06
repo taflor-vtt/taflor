@@ -1,0 +1,234 @@
+"""The table page's host hooks (SPEC §3.5, §5.8): the page at a host's own address, the
+host's redirect of the core's address, its head links, its links beside the way back, and the
+stylesheets every table page links (``masterlock.css`` among them)."""
+
+import json
+import re
+
+from django.core.exceptions import ImproperlyConfigured
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from taflor_protocol import validator
+
+from taflor_server.host import ROLE_DENIED, ROLE_GM, ROLE_PLAYER, ROLE_VIEWER
+from taflor_server.tests.utils import create_table_world
+
+PAGE_CONFIG = validator("page-config/v1.json")
+HOST_ADDRESS = "taflor_server.tests.host_address_urls"
+
+
+def head(response):
+    return response.content.decode().split("</head>")[0]
+
+
+def body(response):
+    return response.content.decode().split("<body>")[1]
+
+
+def config(response):
+    config = json.loads(
+        response.content.decode()
+        .split('<script id="table-config" type="application/json">')[1]
+        .split("</script>")[0]
+    )
+    PAGE_CONFIG.validate(config)
+    return config
+
+
+class TablePageHookTests(TestCase):
+    def setUp(self):
+        create_table_world(self)
+        self.url = reverse("table:detail", kwargs={"pk": self.table.pk})
+        self.client.force_login(self.gm)
+
+    def test_every_table_page_links_the_lock_stylesheet(self):
+        for user in (self.gm, self.player, self.stranger):
+            with self.subTest(user=user.username):
+                self.client.force_login(user)
+                links = re.findall(
+                    r'<link rel="stylesheet" href="([^"]+)"',
+                    head(self.client.get(self.url)),
+                )
+                self.assertTrue(
+                    any("table/css/masterlock" in href for href in links), links
+                )
+                # After the core's own stylesheets, before the brand's.
+                names = [href.rsplit("/", 1)[-1].split(".")[0] for href in links]
+                self.assertLess(names.index("table"), names.index("masterlock"))
+                self.assertLess(names.index("masterlock"), names.index("brand"))
+
+    def test_the_hosts_head_links_follow_the_cores_for_every_role(self):
+        self.host.heads[self.table.pk] = [
+            {"rel": "stylesheet", "href": "/static/vendor/icons/all.min.css"},
+            {
+                "rel": "icon",
+                "href": "/static/favicon-32.png",
+                "type": "image/png",
+                "sizes": "32x32",
+            },
+        ]
+        for user in (self.gm, self.stranger):
+            with self.subTest(user=user.username):
+                self.client.force_login(user)
+                page = head(self.client.get(self.url))
+                self.assertIn(
+                    '<link rel="stylesheet" href="/static/vendor/icons/all.min.css">',
+                    page,
+                )
+                self.assertIn(
+                    '<link rel="icon" href="/static/favicon-32.png" type="image/png" sizes="32x32">',
+                    page,
+                )
+                self.assertLess(page.index("brand"), page.index("vendor/icons"))
+        # Escaped like any value of the page.
+        self.host.heads[self.table.pk] = [
+            {"rel": "stylesheet", "href": '/x.css"><script>alert(1)</script>'}
+        ]
+        self.assertNotIn("<script>alert(1)", head(self.client.get(self.url)))
+
+    def test_a_malformed_head_link_is_a_host_bug(self):
+        for links in (
+            [{"rel": "preload", "href": "/x.js"}],
+            [{"rel": "stylesheet"}],
+            [{"rel": "stylesheet", "href": ""}],
+            [{"rel": "icon", "href": "/x.png", "media": "print"}],
+            [{"rel": "icon", "href": "/x.png", "sizes": 32}],
+            ["/x.css"],
+            {"rel": "icon", "href": "/x.png"},
+        ):
+            with self.subTest(links=links):
+                self.host.heads[self.table.pk] = links
+                with self.assertRaises(ImproperlyConfigured):
+                    self.client.get(self.url)
+
+    def test_links_beside_the_way_back(self):
+        self.host.pages[self.table.pk] = {
+            "identity": {
+                "backUrl": "/plots/5/",
+                "backLabel": "The heist",
+                "links": [{"url": "/plots/5/preview/", "label": "Preview"}],
+            }
+        }
+        response = self.client.get(self.url)
+        page = body(response)
+        self.assertIn('<nav class="table-back-links" aria-label="Back">', page)
+        self.assertIn(
+            '<a class="table-back-link" href="/plots/5/">&larr; The heist</a>', page
+        )
+        self.assertIn(
+            '<a class="table-back-link table-back-link--more" href="/plots/5/preview/">Preview</a>',
+            page,
+        )
+        self.assertEqual(
+            config(response)["identity"]["links"],
+            [{"url": "/plots/5/preview/", "label": "Preview"}],
+        )
+        # One way back alone stays a single link, as before.
+        self.host.pages[self.table.pk]["identity"].pop("links")
+        page = body(self.client.get(self.url))
+        self.assertNotIn("table-back-links", page)
+        self.assertIn('<a class="table-back-link" href="/plots/5/">', page)
+        # A denied user gets no links of the host.
+        self.host.pages[self.table.pk]["identity"]["links"] = [
+            {"url": "/p/", "label": "Preview"}
+        ]
+        self.client.force_login(self.stranger)
+        self.assertNotIn("table-back-link", body(self.client.get(self.url)))
+
+    def test_malformed_links_are_a_host_bug(self):
+        for links in (
+            {"url": "/p/", "label": "Preview"},
+            [{"url": "/p/"}],
+            [{"url": "/p/", "label": ""}],
+            [{"url": "/p/", "label": "Preview", "rel": "x"}],
+        ):
+            with self.subTest(links=links):
+                self.host.pages[self.table.pk] = {"identity": {"links": links}}
+                with self.assertRaises(ImproperlyConfigured):
+                    self.client.get(self.url)
+
+    def test_the_host_sends_the_cores_address_elsewhere_by_role(self):
+        self.host.seats[self.table.pk][self.stranger.pk] = ROLE_VIEWER
+        self.host.redirects[self.table.pk] = {
+            ROLE_GM: f"/desk/plots/5/table/{self.table.pk}/",
+            ROLE_VIEWER: "/plots/5/preview/",
+        }
+        response = self.client.get(self.url)
+        self.assertRedirects(
+            response,
+            f"/desk/plots/5/table/{self.table.pk}/",
+            fetch_redirect_response=False,
+        )
+        self.client.force_login(self.stranger)
+        self.assertRedirects(
+            self.client.get(self.url),
+            "/plots/5/preview/",
+            fetch_redirect_response=False,
+        )
+        # A player is shown the page here, as is anyone the host sends nowhere.
+        self.client.force_login(self.player)
+        self.assertEqual(self.client.get(self.url).status_code, 200)
+
+    def test_the_redirect_is_asked_with_the_request_and_the_role(self):
+        calls = []
+        self.host.table_page_redirect = lambda request, table, role: calls.append(
+            (request.path, table.pk, role)
+        )
+        self.client.get(self.url)
+        self.client.logout()
+        self.client.get(self.url)
+        self.assertEqual(
+            calls,
+            [
+                (self.url, self.table.pk, ROLE_GM),
+                (self.url, self.table.pk, ROLE_DENIED),
+            ],
+        )
+
+
+@override_settings(ROOT_URLCONF=HOST_ADDRESS)
+class HostAddressTests(TestCase):
+    def setUp(self):
+        create_table_world(self)
+        self.url = reverse("desk_table", kwargs={"plot": 5, "table_pk": self.table.pk})
+        self.client.force_login(self.gm)
+
+    def test_the_page_is_served_at_the_hosts_address_without_its_redirect(self):
+        self.host.redirects[self.table.pk] = {ROLE_GM: self.url}
+        self.host.heads[self.table.pk] = [{"rel": "icon", "href": "/favicon.png"}]
+        self.host.pages[self.table.pk] = {
+            "identity": {
+                "backUrl": "/plots/5/",
+                "backLabel": "The heist",
+                "links": [{"url": "/plots/5/preview/", "label": "Preview"}],
+            }
+        }
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        page = config(response)
+        # The page is the core's: its socket and endpoints stay the core's.
+        self.assertEqual(page["table_id"], self.table.pk)
+        self.assertTrue(page["ws_url"].endswith(f"/ws/table/{self.table.pk}/"))
+        self.assertEqual(
+            page["host"]["files"]["uploadUrl"],
+            reverse("table:upload", kwargs={"pk": self.table.pk}),
+        )
+        self.assertIn('<link rel="icon" href="/favicon.png">', head(response))
+        self.assertIn("table-back-link--more", body(response))
+        # The core's address still asks the host and goes there.
+        core = reverse("table:detail", kwargs={"pk": self.table.pk})
+        self.assertRedirects(
+            self.client.get(core), self.url, fetch_redirect_response=False
+        )
+
+    def test_roles_hold_at_the_hosts_address(self):
+        self.client.force_login(self.player)
+        self.assertEqual(
+            config(self.client.get(self.url))["identity"]["me"]["role"], ROLE_PLAYER
+        )
+        self.client.force_login(self.stranger)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        missing = reverse(
+            "desk_table", kwargs={"plot": 5, "table_pk": self.table.pk + 999}
+        )
+        self.assertEqual(self.client.get(missing).status_code, 404)

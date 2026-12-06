@@ -30,6 +30,7 @@ optional argument, a new optional page config field) are not breaks.
 | the public API, every name in `api.__all__` | `taflor_server.api`, see [Server API](api.md) | stable since 0.6.0 |
 | `Game`, `Table`, `TableObject` and `TableProp` as foreign key targets | `taflor_server.models` | stable since 0.5 (name, primary key, app label `table`, database table) |
 | the model fields a host may read | listed on [Server API](api.md#stable-fields) | stable since 0.6.0 |
+| the table page's view at a host address (`TableDetailView` with `table_kwarg`, `host_redirect` and `get_table()`) | `taflor_server.views`, see [The table page at a host address](#host-address) | stable since 0.6.0 |
 | a host's own client plugins (its system, skins, panels) | `TABLE_HOST_PLUGIN_DIRS`, see [A host's own plugins](../how-to/host-plugins.md) | stable since 0.6.0 |
 | `SheetProvider` | `taflor_server.host` | not stable: a draft the core doesn't call. Sheets go through the page config's `host.sheets` |
 
@@ -61,6 +62,8 @@ host call from [the API](api.md#sync) tells the core that something changed.
 | `dice_system(table) -> DiceSystem \| None` | the game's dice rules. None: the core's own dice | `None` |
 | `roll_log(table) -> RollLog \| None` | where rolls are kept. None: rolls are not logged, and the table has no `rolls` capability | `None` |
 | `page_config(request, table) -> dict` | the host's part of the table page's config, see [Page config](#page-config) | `{}` |
+| `page_head(request, table) -> list[dict]` | links in the table page's `<head>` for every role, after the core's stylesheets: `[{"rel", "href", "type"?, "sizes"?}]`, `rel` being `stylesheet`, `icon` or `apple-touch-icon` (an icon font, a favicon). Anything else raises `ImproperlyConfigured`. The page's Content Security Policy takes stylesheets and fonts from the site and `STATIC_URL` only | `[]` |
+| `table_page_redirect(request, table, role) -> str \| None` | where the core's address of the table page (`table:detail`) sends `role` instead: a URL, or None to show the page there. Asked on every request of that address, never at the host's own address of the page, see [The table page at a host address](#host-address) | `None` |
 | `table_props(table, props)` | the 3D props `table` offers: a subset of `props`, a queryset of the active props | `props` |
 | `table_created(table, user) -> None` | called by the core when it creates a table, inside that transaction: the place for a starting layout | nothing |
 
@@ -93,7 +96,9 @@ A `LibraryProvider` offers content the GM can add to a table: plot elements, wik
 | `keep_kinds` (optional) | what `keep_as` turns objects into: `[{"kind", "label", "objects"?}]`, `objects` being the table object kinds it takes (any kind without it). Without it the client offers no keeping. A malformed entry is left out and logged |
 | `browse(table, user, query, path) -> list[dict]` | the entries under `path` (None for the top) that match `query`: `{"id", "name", "kind", "image_url"?, …}` |
 | `add(table, user, entry_id, at) -> list[dict]` | the objects an entry becomes, at `at` (`{"x", "y"}`): each `{"kind", "name"?, "width"?, "height"?, "data"?, "source"?, "hidden"?, "file"?, "content_type"?}`, with `file` as bytes or a file object. The core checks, places and creates them, all or none, and never fetches a URL. `LookupError` for an unknown entry |
-| `keep_as(table, user, obj, kind, name) -> dict \| None` (optional) | turn `obj` into library content of a `keep_kinds` kind. None: not kept. The core sends the object again afterwards, with what `extend_object` now adds |
+| `keep_as(table, user, obj, kind, name) -> dict \| None` (optional) | turn `obj` into library content of a `keep_kinds` kind and return what it kept. `name` and `url` in it let the table name it and link to it. None: not kept (`payload.invalid`). The core sends the object again afterwards, with what `extend_object` now adds. It runs inside the core's transaction when the GM keeps an upload in the same step (the upload's `keep_library` and `keep_as`), so what it stores rolls back with the object: store files with `api.save_file` inside `api.remove_files_on_error` |
+| `api.KeepRefused(message, code="payload.invalid", status=400)` | what `keep_as` raises to refuse with a reason (not a picture, no place for it, a file it can't read). The GM gets the message, the answer its code and status, and nothing is kept |
+| `api.AlreadyKept(kept)` | what `keep_as` raises for an object it kept before, with `kept`, what it kept then. The answer is 409 `keep.already` with `kept`, and the table names it with a link to its `url`. A provider MUST NOT keep an object a second time |
 
 ### Dice and the roll log { #dice }
 
@@ -122,6 +127,7 @@ gives the host's part, a fragment with only these keys:
 | key | contract |
 |---|---|
 | `identity.backUrl`, `identity.backLabel` | the way back to the host's pages and its text. The page also renders it as a link for browsers without JavaScript |
+| `identity.links` | more links beside the way back, `[{"url", "label"}]`: a preview of the table, say. Rendered next to the back link. A denied user gets none |
 | `identity.myActors` | the user's own characters: `[{"id", "name", "image_url"?, "full_image_url"?}]`. Only the GM and players get it |
 | `identity.me.locked` | the table opens locked (a master table) |
 | `host.sheets` | the sheet and panel pages (§7.14): URL templates `character`, `foe`, `pet` and `vehicle` with `{id}` (a character's id, or the token's id for the others), and `origins`, the origins the sheets may come from besides the table's own. Only the GM and players get it. A kind without a URL has no panel. This is the sheet contract, in place of `SheetProvider` |
@@ -129,6 +135,33 @@ gives the host's part, a fragment with only these keys:
 
 Any other key raises `ImproperlyConfigured`. The rest (members, token sources, libraries, roll
 log, props, preferences, files, plugins) the core fills from the methods above.
+
+### The table page at a host address { #host-address }
+
+The core serves the table page at `table:detail` (`/table/<id>/` in the standalone project). A
+host can serve the same page at an address of its own, a desk for its master tables for instance,
+with the core's view in its URLconf:
+
+```python
+from django.urls import path
+
+from taflor_server.views import TableDetailView
+
+urlpatterns = [
+    path(
+        "desk/plots/<int:plot>/table/<int:table_pk>/",
+        TableDetailView.as_view(table_kwarg="table_pk", host_redirect=False),
+        name="master_table",
+    ),
+]
+```
+
+`table_kwarg` names the URL's table id. The page, its socket and its endpoints stay the core's,
+and the role comes from `role_for` as at the core's address. `host_redirect=False` keeps
+`table_page_redirect` from being asked there, so the core's address can send a master table's
+GM to this one without a loop. A host that checks more of its URL (that the table belongs to the
+plot in it) subclasses the view and overrides `get_table()`, which returns the table or raises
+`Http404`.
 
 ## The API a host calls { #api }
 

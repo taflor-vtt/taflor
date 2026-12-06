@@ -1,9 +1,11 @@
-/* A master plot's table (templates/table/table_detail.html with `master_plot`, js/MasterLock.js):
-   it opens locked. A card in the top right corner says why and unlocks it; unlocked, a warning
-   pill takes its place for as long as editing is on. Like table.css it uses the Bootstrap
-   variables with PhaseSix-like fallbacks; the warning colour marks the caution in every brand. */
+/* A table that opens locked, such as a master table (the page config's `identity.me.locked`,
+   js/MasterLock.js), and the host's links beside the way back (`identity.links`). The table page
+   (templates/table/table_detail.html) always links this file. A card in the top right corner says
+   why the table is locked and unlocks it. Unlocked, a warning pill takes its place for as long as
+   editing is on. Like table.css it uses the Bootstrap variables with PhaseSix-like fallbacks, and
+   the warning colour marks the caution in every brand. */
 
-/* ---- Back links: the plot, and its preview beside it ---------------------------------------- */
+/* ---- Back links: the way back, and the host's links beside it (a preview, say) ------------- */
 
 .table-back-links {
   position: fixed;
@@ -23,13 +25,13 @@
   max-width: none;
 }
 
-.table-back-links .table-back-link--preview {
+.table-back-links .table-back-link--more {
   flex: none;
   color: var(--bs-secondary-color, #9aa4b2);
 }
 
-.table-back-links .table-back-link--preview:hover,
-.table-back-links .table-back-link--preview:focus-visible {
+.table-back-links .table-back-link--more:hover,
+.table-back-links .table-back-link--more:focus-visible {
   color: var(--bs-primary, #4f8fdb);
 }
 

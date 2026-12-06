@@ -688,12 +688,30 @@ ClientHost's configuration (SPEC §3.5), whose schema is `page-config/v1.json` i
   `labels`); empty until the loader (S4-B4b).
 
 The host fills its own parts with `page_config(request, table)`: a fragment with only
-`identity.backUrl`, `identity.backLabel`, `identity.myActors`, `identity.me.locked`,
-`host.sheets` (`character`, `foe`, `pet`, `vehicle` URLs with `{id}`, `origins`) and
-`host.theme`. Any other key is an `ImproperlyConfigured` error. Viewers get neither `myActors` nor
-`sheets`. `backUrl` and `backLabel` also become the page's back link, for browsers without
-JavaScript. A denied user's page carries only `table_id`, `identity` (`me`, `loginUrl`), `labels`
-and `debug`.
+`identity.backUrl`, `identity.backLabel`, `identity.links`, `identity.myActors`,
+`identity.me.locked`, `host.sheets` (`character`, `foe`, `pet`, `vehicle` URLs with `{id}`,
+`origins`) and `host.theme`. Any other key is an `ImproperlyConfigured` error. Viewers get
+neither `myActors` nor `sheets`. `backUrl` and `backLabel` also become the page's back link, for
+browsers without JavaScript, and `links` (`[{url, label}]`, a preview of the table, say) are
+links beside it. A denied user's page carries only `table_id`, `identity` (`me`, `loginUrl`),
+`labels` and `debug`, and shows no link of the host.
+
+More of the page is the host's:
+- `page_head(request, table)` adds links to the page's `<head>`, for every role and after the
+  core's stylesheets: `[{rel, href, type?, sizes?}]`, `rel` being `stylesheet`, `icon` or
+  `apple-touch-icon` (an icon font, a favicon). Anything else is `ImproperlyConfigured`. The
+  page's CSP takes stylesheets and fonts from the site and `STATIC_URL` only.
+- `table_page_redirect(request, table, role)` sends the core's address of the page
+  (`table:detail`) elsewhere: a URL, or None to show it there. A master table, say, goes to the
+  host's own address for its GM and to a preview for everyone else.
+- The host serves the page at its own address with
+  `TableDetailView.as_view(table_kwarg="table_pk", host_redirect=False)` in its URLconf. The page,
+  its socket and its endpoints stay the core's, and `table_page_redirect` is not asked there. A
+  host that checks more of its URL (the table belongs to the plot in it) subclasses the view and
+  overrides `get_table()`.
+
+Every table page links `css/masterlock.css` (the lock card and pill of a table that opens
+locked, and the row of back links).
 
 Upload rules:
 - size up to `TABLE_MAX_UPLOAD_MB` (413 above);
