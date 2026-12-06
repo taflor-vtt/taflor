@@ -1,4 +1,7 @@
-/* The harbour skin's own rules, loaded with the skin: plain CSS, no code. */
-.table-root .table-hud {
+/* The harbour skin's own rules, loaded with the skin: plain CSS, no code.
+   The table's root carries data-skin="harbour-skin--harbour" while the skin is on. Selecting it
+   keeps the rules off other tables and outweighs a plugin's rule of equal specificity, which
+   may be linked after this stylesheet. */
+.table-root[data-skin="harbour-skin--harbour"] .table-hud {
   border-color: rgba(var(--table-accent-rgb), 0.4);
 }

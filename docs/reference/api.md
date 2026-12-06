@@ -295,7 +295,9 @@ it, so the host imports nothing private. Each config is what `readPage()` reads 
 | `theme` | `{"skin": skin}`: a `skins` entry (`<plugin>:<name>`), `""` for the core's look |
 
 A sandbox adds its scene (`table`, `me`, `objects`, `views`, `sources`, `players`, `looks`, `roll`
-and the rest that `static/table/js/sandbox/main.js` reads) and passes its skin.
+and the rest that `static/table/js/sandbox/main.js` reads) and passes its skin. The templates
+around these configs, with the elements the scripts look for, are in
+[Preview and sandbox pages](../how-to/offline-pages.md).
 
 `preview_config(request, table, *, portrait_url=None, skin=None, labels=None)` gives the whole
 config of `static/table/js/preview/main.js`: `offline_config` with the table as its game master

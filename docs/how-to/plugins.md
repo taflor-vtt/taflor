@@ -220,8 +220,10 @@ font, each value checked against its token's type (see [skin tokens](../referenc
 and the `harbour-skin` example). The host picks the table's skin by its id in the page config
 (`host.theme.skin`, such as `harbour-skin:harbour`). The table page then sets the skin's tokens on
 the table, links its `stylesheet` and marks the table's root with `data-skin="harbour-skin--harbour"`
-for the skin's own CSS. Select it as `.table-root[data-skin="harbour-skin--harbour"]`: the dice
-cards and the dice panel carry a `data-skin` of their own, for the dice skins. A skin that registers late applies then, and one whose plugin stops is
+for the skin's own CSS. Select it as `.table-root[data-skin="harbour-skin--harbour"]`, as the
+example's `harbour.css` does: the dice cards and the dice panel carry a `data-skin` of their own,
+for the dice skins, and the attribute selector outweighs a plugin's rule of the same shape, whose
+stylesheet may be linked after the skin's. A skin that registers late applies then, and one whose plugin stops is
 taken off again. An id that no plugin registers keeps the core's look, with one warning in the
 console. The skin's `defaults` (a token frame and a cloth pattern) are not applied yet. A skin's CSS may also colour the dice effects with
 `--dice-<event>` (`one`, `six`, `explode`, `crit`, `megacrit`): write them as `#rrggbb`, since a
