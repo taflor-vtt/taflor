@@ -31,8 +31,8 @@ foe's spent protection. A client never writes those keys, its game master includ
 socket's patches go through the same functions without that authority. Keys without a policy are
 still refused, and a token's mirrored keys still come from its source when it is created.
 
-`create_objects` (since 0.7.0) seeds a table in one go, for example a campaign table with the players' tokens
-and the hidden NPCs and foes:
+`create_objects` (since 0.7.0) seeds a table in one go, for example a campaign table with the
+players' tokens and the hidden NPCs and foes:
 
 ```python
 api.create_objects(table, [

@@ -16,9 +16,10 @@ checks for each minor release. In the changelog, the entries a host has to look 
 
 ## From 0.6 to 0.7 { #from-0-6 }
 
-0.7.0 asks nothing of a host. It has no new migration, the protocol stays at 3 and the page
-config at version 1, and everything new is optional: one `LibraryProvider` method, new `api`
-functions and a few optional fields. A host bumps the pin and runs `migrate` and `collectstatic`.
+0.7.0 breaks nothing a host relies on. It has no new migration, the protocol stays at 3 and
+the page config at version 1, and everything new is optional: one `LibraryProvider` method, new
+`api` functions and a few optional fields. A host bumps the pin, runs `migrate` and
+`collectstatic`, and checks its skin's `defaults` if it has a skin with them.
 
 ### Skins fill in what nobody chose { #skin-defaults }
 
@@ -47,7 +48,7 @@ whose pattern was changed before 0.7.0 stored every key, so it keeps its pattern
   `ProtocolError` with its `index`. Use it to seed a campaign table instead of a loop of
   `create_object` calls ([Operations](../reference/api.md#operations)).
 - The combat tracker: `api.add_combatant`, `api.set_initiative` and `api.remove_combatant` change
-  a table's combat as the game master's tracker does, for a sheet that sends a pet into combat
+  a table's combat as the game master's tracker does, for a sheet that sends a pet into combat,
   say. Add every token first and set the initiatives after, because the combat begins as soon as
   every combatant has one ([Combat](../reference/api.md#combat)).
 - Kept after a reload: the optional `LibraryProvider.kept(table, object_ids)` says what the
