@@ -475,9 +475,26 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  */
 
 /**
+ * What the token picker asks the provider for: a name search, one kind and that kind's filters.
+ * @typedef {{q?: string, kind?: string, filters?: Record<string, string>}} SourcesQuery
+ */
+
+/**
+ * A filter of a source kind (`SourceFilter`): `choices` as `[value, label]` pairs.
+ * @typedef {{id: string, label: string, choices: [string, string][]}} SourceFilterInfo
+ */
+
+/**
+ * A kind the token picker lists (`SourceKind`): `kind` is the picker group its entries name in
+ * `group`, `group` the id of the heading that gathers several kinds.
+ * @typedef {{provider: string, kind: string, label: string, group: string, filters: SourceFilterInfo[]}} SourceKindInfo
+ */
+
+/**
  * Token sources and token portraits.
  * @typedef {Object} TokensProvider
- * @property {() => Promise<TokenSource[]>} list  what can become a token (GM only)
+ * @property {(where?: SourcesQuery) => Promise<{kinds: SourceKindInfo[], sources: TokenSource[]}>} list
+ *   what can become a token (GM only), and the kinds the provider lists them under (none offline)
  * @property {(tokenId: string) => Promise<string | null>} portrait  the whole image of a token the
  *   user sees, null without one
  */
@@ -612,6 +629,8 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * @property {number} [cells]  a vehicle's cells across by its kind and catalog size (1 to 6)
  * @property {number} [cells_down]  a vehicle's cells down by its catalog size (1 to 3)
  * @property {{value: number, max: number} | null} health
+ * @property {string} [detail]  a line of text the provider adds
+ * @property {string} [type]  e.g. a foe's creature type
  * @property {string | null} [role]  plot foes: as in `FoeInfo`
  * @property {string | null} [role_display]
  * @property {number | null} [tier]

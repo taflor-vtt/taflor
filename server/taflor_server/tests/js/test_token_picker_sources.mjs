@@ -1,0 +1,128 @@
+// The token picker on the provider's kinds (TokenPicker): headings from the kinds' labels in the
+// provider's order, the kind select and the chosen kind's filters, the search, kind and filters
+// sent to the provider instead of narrowing locally, and a row's type, badges and health.
+import assert from "node:assert/strict";
+import test from "node:test";
+
+const { Element } = await import("./dom.mjs");
+const { TokenPicker } = await import("../../static/table/js/TokenPicker.js");
+
+const ROLE = { id: "role", label: "Role", choices: [["bruiser", "Bruiser"], ["skulk", "Skulk"]] };
+const TIER = { id: "tier", label: "Tier", choices: [] };
+const KINDS = [
+  { provider: "p", kind: "character", label: "Heroes", group: "people", filters: [] },
+  { provider: "p", kind: "npc", label: "Townsfolk", group: "people", filters: [] },
+  { provider: "p", kind: "world_foe", label: "World foes", group: "foes", filters: [ROLE, TIER] },
+];
+const SOURCES = [
+  { provider: "p", kind: "foe", group: "world_foe", id: "7", name: "Ghoul", type: "Undead", role: "bruiser", role_display: "Bruiser", tier: 3, health: { value: 12, max: 15 } },
+  { provider: "p", kind: "character", id: "1", name: "Mira", detail: "Ann's" },
+  { provider: "p", kind: "character", group: "npc", id: "2", name: "Innkeeper" },
+  { provider: "q", kind: "beast", id: "9", name: "Owl" },
+];
+
+/** A picker whose provider answers `KINDS` and `SOURCES`; `asked` collects what it was asked. */
+function picker() {
+  const asked = [];
+  const tokens = {
+    async list(where) {
+      asked.push(where);
+      return { kinds: KINDS, sources: SOURCES };
+    },
+    portrait: async () => null,
+  };
+  const root = new Element("div");
+  const viewport = new Element("div");
+  const camera = { center: () => ({ x: 0, y: 0 }), screenToWorld: () => ({ x: 0, y: 0 }) };
+  const sync = { create() {} };
+  const instance = new TokenPicker({ root, viewport, camera, sync, tokens, onError: (message) => assert.fail(message) });
+  return { picker: instance, asked };
+}
+
+/** The texts of `root`'s descendants with `className`. */
+function texts(root, className) {
+  return root.querySelectorAll(`.${className}`).map((node) => node.textContent);
+}
+
+/** Choose `value` in `select` and fire its change. */
+function choose(select, value) {
+  select.value = value;
+  for (const listener of select.listeners?.change ?? []) listener({});
+}
+
+test("the provider's kinds head the list in its order; a new group of kinds is marked", async () => {
+  const { picker: tokens } = picker();
+  await tokens.load();
+  const headings = tokens.list.querySelectorAll(".table-token-picker__group");
+  assert.deepEqual(
+    headings.map((node) => node.textContent),
+    ["Heroes", "Townsfolk", "World foes", "beast"],
+  );
+  // "World foes" starts the group "foes", the unlisted kind comes last on its own.
+  assert.deepEqual(
+    headings.map((node) => node.classList.contains("is-group-start")),
+    [false, false, true, true],
+  );
+  assert.deepEqual(texts(tokens.list, "table-token-picker__name"), ["Mira", "Innkeeper", "Ghoul", "Owl"]);
+});
+
+test("the search, the kind and its filters go to the provider", async () => {
+  const { picker: tokens, asked } = picker();
+  await tokens.load();
+  assert.deepEqual(asked, [{ q: "", kind: "", filters: {} }]);
+  // Without a kind chosen there is only the kind select.
+  let selects = tokens.narrow.querySelectorAll("select");
+  assert.equal(selects.length, 1);
+  assert.deepEqual(selects[0].options.map((option) => option.textContent), ["All kinds", "Heroes", "Townsfolk", "World foes"]);
+
+  choose(selects[0], "world_foe");
+  await tokens.load();
+  assert.deepEqual(asked.at(-1), { q: "", kind: "world_foe", filters: {} });
+  // The chosen kind's filters: a select for one with choices, a text field for one without.
+  selects = tokens.narrow.querySelectorAll("select");
+  assert.deepEqual(selects[1].options.map((option) => option.textContent), ["Role: Any", "Bruiser", "Skulk"]);
+  choose(selects[1], "bruiser");
+  const tier = tokens.narrow.querySelector("input");
+  assert.equal(tier.dataset.filter, "tier");
+  tier.value = "3";
+  for (const listener of tier.listeners.change) listener({});
+  tokens.search.value = " ghoul ";
+  await tokens.load();
+  assert.deepEqual(asked.at(-1), { q: "ghoul", kind: "world_foe", filters: { role: "bruiser", tier: "3" } });
+
+  // Another kind drops the filters; "Any" drops one.
+  choose(tokens.narrow.querySelectorAll("select")[1], "");
+  await tokens.load();
+  assert.deepEqual(asked.at(-1).filters, { tier: "3" });
+  choose(tokens.narrow.querySelectorAll("select")[0], "npc");
+  await tokens.load();
+  assert.deepEqual(asked.at(-1), { q: "ghoul", kind: "npc", filters: {} });
+});
+
+test("a row shows the source's type and detail, its role and tier as badges, and its health", async () => {
+  const { picker: tokens } = picker();
+  await tokens.load();
+  assert.deepEqual(texts(tokens.list, "table-token-picker__about"), ["Ann's", "Undead"]);
+  const ghoul = tokens.list.querySelectorAll(".table-token-picker__item").find((item) => item.dataset.sourceId === "7");
+  assert.deepEqual(texts(ghoul, "table-foe-badge").length, 2);
+  assert.equal(ghoul.querySelector(".table-foe-badge").textContent, "Bruiser");
+  assert.ok(ghoul.querySelector(".table-foe-tier").classList.contains("is-tier-3"));
+  assert.equal(ghoul.querySelector(".table-token-picker__health").textContent, "12/15");
+  // A character without role or tier has no badges.
+  const mira = tokens.list.querySelectorAll(".table-token-picker__item").find((item) => item.dataset.sourceId === "1");
+  assert.equal(mira.querySelector(".table-foe-badges"), null);
+});
+
+test("an answer that arrives after a newer request is dropped", async () => {
+  const { picker: tokens } = picker();
+  /** @type {((value: any) => void)[]} */
+  const pending = [];
+  tokens.tokens = { list: () => new Promise((resolve) => pending.push(resolve)), portrait: async () => null };
+  const first = tokens.load();
+  const second = tokens.load();
+  pending[1]({ kinds: [], sources: [{ provider: "p", kind: "character", id: "2", name: "New" }] });
+  await second;
+  pending[0]({ kinds: [], sources: [{ provider: "p", kind: "character", id: "1", name: "Old" }] });
+  await first;
+  assert.deepEqual(tokens.sources.map((source) => source.name), ["New"]);
+});

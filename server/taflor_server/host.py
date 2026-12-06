@@ -131,13 +131,23 @@ class SourceKind:
 class SourceEntry:
     """One line of the token picker. ``group`` is the ``SourceKind.id`` it is
     listed under, which may differ from ``ref.kind`` (the provider's own kind,
-    §8.4); empty means ``ref.kind``."""
+    §8.4); empty means ``ref.kind``.
+
+    The rest is what the line shows: ``detail`` and ``type`` as text (e.g. a
+    foe's creature type), ``role`` and ``tier`` as badges (``role_display``
+    is the role's name, else the client labels ``role``), and ``health`` as
+    ``(value, max)``."""
 
     ref: SourceRef
     name: str
     image_url: str | None = None
     group: str = ""
     detail: str = ""
+    type: str = ""
+    role: str | None = None
+    role_display: str | None = None
+    tier: int | None = None
+    health: tuple[int, int] | None = None
 
 
 @dataclass
@@ -149,7 +159,11 @@ class SourceRecord:
 
     ``image_url`` is the token's picture, sent to everyone at the table
     (players and viewers included); a private portrait belongs behind
-    ``TokenSourceProvider.image``."""
+    ``TokenSourceProvider.image``.
+
+    An owned source's tokens are never fogged, and they reveal fog while
+    ``reveals_fog`` is true. A host sets it false for sources that belong to
+    players without exploring for them, such as pets or vehicles."""
 
     ref: SourceRef
     name: str
@@ -160,6 +174,7 @@ class SourceRecord:
     owner_user_ids: tuple[int, ...] = ()
     frame_user_id: int | None = None
     initiative: InitiativeSpec | None = None
+    reveals_fog: bool = True
 
     def owner(self):
         """The object's ``owner`` on the wire (§6.5), or None without owners."""

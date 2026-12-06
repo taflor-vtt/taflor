@@ -14,10 +14,11 @@ resized map stretches its mask and stays aligned. It is stored as a header
 (cols, rows) followed by the zlib-compressed bitmask, so ``wire`` turns it
 into the clients' format without unpacking it.
 
-Player character tokens reveal (``reveals``): the capsule they swept, with
-the reveal range plus half their width as radius. ``operations`` calls the
-reveals when such a token is placed or moved, when fog is switched on or its
-range grows (``newly_revealing``), and on a reset.
+Player tokens whose source reveals (``reveals``, ``SourceRecord.reveals_fog``)
+reveal the capsule they swept, with the reveal range plus half their width as
+radius. ``operations`` calls the reveals when such a token is placed or
+moved, when fog is switched on or its range grows (``newly_revealing``), and
+on a reset.
 
 An object whose centre lies in unexplored fog is ``fogged`` (``is_fogged``)
 and never reaches players, like a hidden one, unless players already know
@@ -286,14 +287,12 @@ def is_owned(obj, shaper=None):
     return (shaper or shaping.Shaper(obj.table)).is_owned(obj)
 
 
-def is_pc_token(obj, shaper=None):
-    """Whether ``obj`` is a player's token: a token that is owned."""
-    return obj.kind == TableObject.KIND_TOKEN and is_owned(obj, shaper)
-
-
-def reveals(token):
-    """Whether ``token`` reveals fog: a visible token of a player."""
-    return not token.hidden and is_pc_token(token)
+def reveals(token, shaper=None):
+    """Whether ``token`` reveals fog: a visible token of a player whose
+    source reveals (``SourceRecord.reveals_fog``)."""
+    if token.hidden or token.kind != TableObject.KIND_TOKEN or not token.source:
+        return False
+    return (shaper or shaping.Shaper(token.table)).reveals_fog(token)
 
 
 def centre(obj):
@@ -433,7 +432,8 @@ def fog_map_at(maps, x, y, exclude=None):
 
 
 def reveal_present(battlemap):
-    """Reveal around every visible PC token on ``battlemap``; whether it changed.
+    """Reveal around every visible PC token on ``battlemap`` whose source
+    reveals (``reveals``); whether it changed.
 
     A token is on the map when the map is the battlemap at its centre. The
     new mask goes into ``battlemap.fog_explored``; the caller saves it.
@@ -453,7 +453,7 @@ def reveal_present(battlemap):
         LINKED, kind=TableObject.KIND_TOKEN, hidden=False
     )
     for token in tokens.only("x", "y", "width", "height", "source"):
-        if not shaper.is_owned(token):
+        if not shaper.reveals_fog(token):
             continue
         point = centre(token)
         if protocol.battlemap_at(maps, *point) is battlemap:
