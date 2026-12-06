@@ -7,8 +7,9 @@
 #   CSRF_TRUSTED_ORIGINS=https://table.example.org
 #   TABLE_BEHIND_PROXY=true                  # behind a proxy that terminates TLS
 #
-# Every setting of taflor_server/standalone/settings.py may go into .env. Taflor listens on
-# 127.0.0.1:8000 for a reverse proxy on the same machine; TAFLOR_BIND and TAFLOR_PORT change that.
+# Every setting of taflor_server/standalone/settings.py may go into .env. Leave MEDIA_ROOT unset:
+# everything in it is served, so it must never be /data itself. Taflor listens on 127.0.0.1:8000
+# for a reverse proxy on the same machine; TAFLOR_BIND and TAFLOR_PORT change that.
 # Without TLS (a LAN, or a first try on localhost) set TABLE_SECURE_COOKIES=false.
 # `docker compose build` builds the image from this checkout instead of pulling it.
 name: taflor

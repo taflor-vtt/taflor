@@ -1,8 +1,11 @@
 # The build context of the images (server/Dockerfile, website/Dockerfile). BuildKit reads
 # website/Dockerfile.dockerignore for the website instead; the legacy builder reads only this one.
 # Both Dockerfiles copy single paths, so this keeps out what a checkout has besides git's files:
-# virtual environments, node packages, caches, built bundles and packages, local data.
+# virtual environments, node packages, caches, built bundles and packages, local data, and the
+# operator's .env with its secrets, which compose would otherwise send to the daemon.
 .git
+**/.env
+**/.env.*
 .claude-herdr
 **/__pycache__
 **/node_modules

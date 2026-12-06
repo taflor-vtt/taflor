@@ -69,6 +69,21 @@ class ChecksTests(TempDataDirMixin, TestCase):
         self.assertIn("is not a directory", result.detail)
         self.assertIn("/data", result.hint)
 
+    def test_media_root_holds_the_data_dir(self):
+        for media_root in (self.data, self.data.parent):
+            with (
+                self.subTest(media_root=media_root),
+                override_settings(MEDIA_ROOT=media_root),
+            ):
+                self.assertTrue(checks.media_exposes_data())
+                result = checks.data_dir()
+                self.assertEqual(result.status, checks.FAIL)
+                self.assertIn("setup token", result.detail)
+                self.assertIn("MEDIA_ROOT", result.hint)
+        # Beside the data directory is fine (a web server's folder, say).
+        with override_settings(MEDIA_ROOT=self.data.parent / "elsewhere"):
+            self.assertFalse(checks.media_exposes_data())
+
     @mock.patch(
         "tempfile.NamedTemporaryFile", side_effect=PermissionError(13, "denied")
     )
@@ -188,6 +203,13 @@ class MediaTests(TempDataDirMixin, TestCase):
             # Django's serve refuses a path out of MEDIA_ROOT as suspicious.
             self.assertEqual(self.client.get("/media/../settings.py").status_code, 400)
             self.assertEqual(self.client.get("/media/maps/").status_code, 404)
+
+    def test_nothing_served_while_media_root_holds_the_data_dir(self):
+        with (
+            override_settings(MEDIA_ROOT=self.data),
+            self.assertLogs("taflor_server.standalone.media", "ERROR"),
+        ):
+            self.assertEqual(media.urlpatterns_for("/media/"), [])
 
     def test_urlpatterns_for(self):
         self.assertEqual(len(media.urlpatterns_for("/media/")), 1)

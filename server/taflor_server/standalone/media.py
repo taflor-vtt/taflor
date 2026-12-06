@@ -6,12 +6,17 @@ Uploads are checked images, audio, video and 3D props, but each answer also carr
 runs no script and loads nothing, should a file ever be opened as a page.
 """
 
+import logging
 import re
 from urllib.parse import urlparse
 
 from django.conf import settings
 from django.urls import re_path
 from django.views.static import serve
+
+from taflor_server.standalone import checks
+
+logger = logging.getLogger(__name__)
 
 #: For a file opened on its own: no script, no plugins, no subresources, a unique origin.
 MEDIA_CSP = "default-src 'none'; sandbox"
@@ -25,9 +30,16 @@ def media(request, path):
 
 
 def urlpatterns_for(media_url):
-    """The URL pattern of the uploads under ``media_url``, none for one on another origin."""
+    """The URL pattern of the uploads under ``media_url``, none for one on another origin, and
+    none while ``MEDIA_ROOT`` holds the data directory: that would serve the setup token and the
+    backups. The ``data_dir`` check then fails, so ``/healthz`` and ``taflor doctor`` say why."""
     parsed = urlparse(media_url)
     if parsed.netloc or not parsed.path.strip("/"):
+        return []
+    if checks.media_exposes_data():
+        logger.error(
+            "MEDIA_ROOT holds the data directory (TABLE_DATA_DIR): the uploads are not served."
+        )
         return []
     prefix = re.escape(parsed.path.strip("/"))
     return [re_path(rf"^{prefix}/(?P<path>.+)$", media, name="media")]

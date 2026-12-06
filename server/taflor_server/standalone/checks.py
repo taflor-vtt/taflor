@@ -84,8 +84,27 @@ def _writable(path):
     return None
 
 
+def media_exposes_data():
+    """Whether ``MEDIA_ROOT`` is the data directory or holds it. Everything below ``MEDIA_ROOT``
+    is served to anyone with the URL (``standalone.media``), and the data directory keeps what
+    must stay private: the setup token and the backups."""
+    media = Path(settings.MEDIA_ROOT).resolve()
+    data = Path(settings.TABLE_DATA_DIR).resolve()
+    return data == media or media in data.parents
+
+
 def data_dir():
-    """The data directory (``TABLE_DATA_DIR``) and its uploads (``MEDIA_ROOT``) take files."""
+    """The data directory (``TABLE_DATA_DIR``) and its uploads (``MEDIA_ROOT``) take files, and
+    the uploads are a folder of their own inside it, not the data directory itself."""
+    if media_exposes_data():
+        return Check(
+            "data_dir",
+            FAIL,
+            f"MEDIA_ROOT {settings.MEDIA_ROOT} holds the data directory "
+            f"{settings.TABLE_DATA_DIR}, so the uploads would serve the setup token and backups",
+            "Leave MEDIA_ROOT unset (it defaults to media/ in the data directory) or point it at "
+            "a folder of its own.",
+        )
     problems = [_writable(settings.TABLE_DATA_DIR)]
     # The uploads' directory is made by the first upload; until then the data directory counts.
     if Path(settings.MEDIA_ROOT).exists():
