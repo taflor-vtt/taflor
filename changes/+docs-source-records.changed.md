@@ -1,0 +1,1 @@
+The table documents (`api.docs`) take the names of the tokens' sources from the records the table's clients get: one `TokenSourceProvider.resolve` per source, cached until the host syncs or removes the source, instead of one per token and read.
