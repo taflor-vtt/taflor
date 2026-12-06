@@ -773,3 +773,156 @@ class FogLockRaceTests(TransactionTestCase):
         # The move saw the cleared mask: the foe stands in unexplored fog.
         self.wolf_token.refresh_from_db()
         self.assertEqual((self.wolf_token.x, self.wolf_token.fogged), (75, True))
+
+
+class HostLockOrderTests(TransactionTestCase):
+    """A host's transaction that calls several ``api`` functions takes the fog
+    lock before any row, as the socket does: a socket's change that comes in
+    between waits for the host instead of deadlocking with it."""
+
+    def setUp(self):
+        fog_world(self)
+        self.die = TableObject.objects.create(
+            table=self.table, kind=TableObject.KIND_DIE, x=500, y=500, data={}
+        )
+
+    def assert_no_deadlock(self, host_first, host_then, socket_change):
+        """``host_first()`` and then ``host_then()`` in one transaction, with
+        ``socket_change()`` arriving in between in a second connection."""
+        ready, go = threading.Event(), threading.Event()
+        errors = {}
+
+        def host():
+            try:
+                with transaction.atomic():
+                    host_first()
+                    ready.set()
+                    go.wait(10)
+                    host_then()
+            except Exception as error:
+                errors["host"] = error
+            finally:
+                ready.set()
+                connection.close()
+
+        def socket():
+            try:
+                with transaction.atomic():
+                    socket_change()
+            except Exception as error:
+                errors["socket"] = error
+            finally:
+                connection.close()
+
+        first = threading.Thread(target=host)
+        first.start()
+        self.assertTrue(ready.wait(10))
+        second = threading.Thread(target=socket)
+        second.start()
+        # Long enough for the socket to block on whatever lock it waits for.
+        second.join(0.5)
+        go.set()
+        first.join(15)
+        second.join(15)
+        self.assertFalse(first.is_alive() or second.is_alive(), "still waiting")
+        self.assertEqual(errors, {})
+
+    def move(self, obj):
+        return lambda: operations.update_object(self.table, obj.pk, {"x": 120})
+
+    def test_sync_source_then_object_changed(self):
+        self.assert_no_deadlock(
+            lambda: api.sync_source(self.wolf, {"health": 3}),
+            lambda: api.object_changed(self.wolf_token),
+            self.move(self.wolf_token),
+        )
+        self.wolf_token.refresh_from_db()
+        self.assertEqual((self.wolf_token.data["health"], self.wolf_token.x), (3, 120))
+
+    def test_sync_source_then_source_removed(self):
+        self.assert_no_deadlock(
+            lambda: api.sync_source(self.wolf, {"health": 3}),
+            lambda: api.source_removed(self.wolf),
+            self.move(self.wolf_token),
+        )
+
+    def test_change_die_then_a_fog_change(self):
+        self.assert_no_deadlock(
+            lambda: api.change_die(self.table, self.die.pk, 4),
+            lambda: api.table_lock(self.table),
+            self.move(self.die),
+        )
+
+    def test_update_table_then_a_fog_change(self):
+        self.assert_no_deadlock(
+            lambda: api.update_table(self.table, {"name": "Harbour"}),
+            lambda: api.table_lock(self.table),
+            lambda: api.place_free(self.table, 0, 0, 50, 50),
+        )
+
+
+@mock.patch("taflor_server.protocol.group_send")
+class SourceOwnersAndFogTests(TestCase):
+    """A token's owners come from its source: when the host repoints, unlinks
+    or changes the owners, the token goes into or out of the fog."""
+
+    @classmethod
+    def setUpTestData(cls):
+        fog_world(cls)
+
+    def setUp(self):
+        self.enterContext(translation.override("en"))
+        self.players = self.table.players_group
+        # The player's pet out in the fog: owned, so not fogged.
+        self.pet_token = token(self, 800, 700, source=self.pet)
+        self.wolf_token.refresh_from_db()
+        self.assertTrue(self.wolf_token.fogged)
+
+    def run_api(self, call):
+        with self.captureOnCommitCallbacks(execute=True):
+            return call()
+
+    def test_an_unlinked_token_goes_into_the_fog(self, group_send):
+        with CaptureQueriesContext(connection) as queries:
+            self.run_api(lambda: api.source_removed(self.pet))
+        assert_fog_lock_first(self, queries)
+        self.pet_token.refresh_from_db()
+        self.assertTrue(self.pet_token.fogged)
+        self.assertIn(str(self.pet_token.pk), deleted_ids(group_send, self.players))
+
+    def test_a_repointed_token_follows_its_new_owners(self, group_send):
+        with CaptureQueriesContext(connection) as queries:
+            self.run_api(lambda: api.repoint_sources({self.wolf: self.pet}))
+        assert_fog_lock_first(self, queries)
+        self.wolf_token.refresh_from_db()
+        self.assertFalse(self.wolf_token.fogged)
+        self.assertIn(str(self.wolf_token.pk), upserted_ids(group_send, self.players))
+        group_send.reset_mock()
+        self.run_api(lambda: api.repoint_sources({self.pet: self.npc}))
+        self.pet_token.refresh_from_db()
+        self.assertTrue(self.pet_token.fogged)
+        self.assertIn(str(self.pet_token.pk), deleted_ids(group_send, self.players))
+
+    def test_object_changed_reads_where_the_token_stands_now(self, group_send):
+        # The host loaded the pet by the player's character, then it moved
+        # out into the fog. Losing its owner fogs it where it stands now.
+        stale = token(self, 150, 100, source=self.pet)
+        TableObject.objects.filter(pk=stale.pk).update(x=775, y=675)
+        self.host.provider.change(self.pet, owner_user_ids=())
+        self.run_api(lambda: api.object_changed(stale))
+        self.assertTrue(stale.fogged)
+        stale.refresh_from_db()
+        self.assertTrue(stale.fogged)
+
+    def test_an_owner_change_reaches_the_fog_through_object_changed(self, group_send):
+        self.host.provider.change(self.wolf, owner_user_ids=(self.player.pk,))
+        self.run_api(lambda: api.object_changed(self.wolf_token))
+        self.wolf_token.refresh_from_db()
+        self.assertFalse(self.wolf_token.fogged)
+        self.assertIn(str(self.wolf_token.pk), upserted_ids(group_send, self.players))
+        group_send.reset_mock()
+        self.host.provider.change(self.wolf, owner_user_ids=())
+        self.run_api(lambda: api.object_changed(self.wolf_token))
+        self.wolf_token.refresh_from_db()
+        self.assertTrue(self.wolf_token.fogged)
+        self.assertIn(str(self.wolf_token.pk), deleted_ids(group_send, self.players))

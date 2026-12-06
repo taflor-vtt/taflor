@@ -64,6 +64,11 @@ Errors:
 - Django's `ValidationError`: an invalid table name in `create_table`, an invalid game in
   `create_game`.
 
+Who controls an object (moves it as a player) is its `controlled_by`, a list of user ids. A host
+hands a token over or relinks it with `update_object(table, obj.pk, {"controlled_by": [user ids]})`.
+Every id must be a member of the table (`TableHost.members`), the fog follows, and the clients get
+the change after the commit. `[]` takes the control away again.
+
 ```python
 from django.db import transaction
 
@@ -100,7 +105,8 @@ class HandoutLink(models.Model):
 
 | name | what it gives |
 |---|---|
-| `create_game(key, name, *, system="")` | a new game: `key` a unique slug, `system` the plugin id of its game system or blank |
+| `create_game(key, name, *, system="")` | a new game: `key` a unique slug, `name` at most `GAME_NAME_MAX_LENGTH` (128) characters, `system` the plugin id of its game system or blank |
+| `update_game(game, *, name=None, public_view=None)` | renames a game or lets everyone watch its tables as viewers. `None` leaves a field as it is, an invalid name raises `ValidationError` and leaves the game as it was. Open pages show the new name in their title on the next load. Viewers already at a table that is no longer public lose it at their next heartbeat, within about a minute |
 | `tables(games)` | the tables of a game or of several (games, their pks or a queryset of either), a `Table` queryset ordered by name |
 | `source_of(obj)` | the `SourceRef` a token links, or `None` |
 | `objects_with_source(ref, table=None)` | the objects that link the source `ref`, of `table` only if given, a `TableObject` queryset |
@@ -120,9 +126,12 @@ through the operations above.
 
 | model (label) | stable fields |
 |---|---|
-| `Game` (`table.Game`) | `pk`, `key`, `name`, `system` |
-| `Table` (`table.Table`) | `pk`, `game` (`game_id`), `name` |
-| `TableObject` (`table.TableObject`) | `pk` (a UUID), `table` (`table_id`), `kind`, `name`, `x`, `y`, `width`, `height`, `hidden`, `data`, `file` |
+| `Game` (`table.Game`) | `pk`, `key`, `name`, `system`, `created_at`, `modified_at` |
+| `Table` (`table.Table`) | `pk`, `game` (`game_id`), `name`, `created_at`, `modified_at` |
+| `TableObject` (`table.TableObject`) | `pk` (a UUID), `table` (`table_id`), `kind`, `name`, `x`, `y`, `width`, `height`, `hidden`, `data`, `file`, `created_by` (`created_by_id`, None for the host's own content), `created_at`, `modified_at` |
+
+`modified_at` changes when the core saves the row with `save()`. Some writes go through
+`QuerySet.update()` (the `fogged` flag, for example) and leave it as it was, so it is no change log.
 
 The deletion signals of `Table` and `TableObject` (`pre_delete`, `post_delete`) are stable, so a
 host can connect to them with the label as sender (`sender="table.TableObject"`). Save signals are
@@ -130,17 +139,18 @@ not: the core writes some fields with `QuerySet.update()`, which sends none. A l
 `on_delete=CASCADE` usually needs no signal at all.
 
 A deleted table takes its cloth image along and a deleted object its file, however the row goes
-(`delete_object`, a cascade from its game, the admin), once the transaction commits. Copies made
-by `clone_table` or by a client's duplicate own their files.
+(`delete_object`, a cascade from its game, the admin, or a host's own `QuerySet.delete()`, such as
+`api.tables(game).delete()`), once the transaction commits. Copies made by `clone_table` or by a
+client's duplicate own their files.
 
 ## Keeping tables in step with the host { #sync }
 
 | function | what it does |
 |---|---|
 | `sync_source(ref, values, *, keys=None, for_table=None, dry_run=False)` | writes `values` into the data of every token that links `ref`. A `None` value removes the key. See below |
-| `source_removed(ref)` | the source is gone: its tokens lose the link and keep their last data |
-| `repoint_sources(mapping, tables=None)` | points the tokens of each old `SourceRef` in `mapping` to its new one (`None` unlinks), on `tables` only if given. The tokens keep their data, so call `sync_source` when the new source mirrors other values |
-| `object_changed(obj)` | sends the object again after something the host shows of it changed |
+| `source_removed(ref)` | the source is gone: its tokens lose the link and keep their last data. Tokens no player owns any more go into the fog where it is unexplored |
+| `repoint_sources(mapping, tables=None)` | points the tokens of each old `SourceRef` in `mapping` to its new one (`None` unlinks), on `tables` only if given. The tokens keep their data, so call `sync_source` when the new source mirrors other values. A token whose owners change goes into or out of the fog |
+| `object_changed(obj)` | sends the object again after something the host shows of it changed: a name, a picture or the owners. After an owner change the token goes into or out of the fog, so call it for every token of a record whose owners changed |
 | `members_changed(table)` | tells the table's clients that its members changed |
 | `clone_table(table, to_game, remap=None, keep=None, *, name=None, created_by=None, object_map=None)` | copies a table with its objects into another game |
 | `table_lock(table)` | holds the table's lock until the transaction ends (SPEC §5.7) |
@@ -152,6 +162,15 @@ by `clone_table` or by a client's duplicate own their files.
 | `save_file(...)`, `remove_files_on_error()` | storing files with the core's rollback rules |
 
 Their docstrings in `taflor_server/api.py` give the details.
+
+A host may call several of these functions in one transaction. Each takes the table's lock
+(`table_lock`) before it locks a row, as the socket does, so a player's change that comes in
+between waits for the host's commit. A transaction that touches several tables takes their locks
+in pk order: call `table_lock` for each of them first, lowest pk first. Otherwise two such
+transactions can deadlock each other.
+
+`object_changed` reads the token where it stands now, so the host's instance may be older than a
+move. For a linked token it works out the fog around it, which costs one query per call.
 
 `sync_source` takes three optional arguments for hosts whose tables show a source differently:
 
@@ -301,9 +320,16 @@ and the rest that `static/table/js/sandbox/main.js` reads) and passes its skin.
 config of `static/table/js/preview/main.js`: `offline_config` with the table as its game master
 would receive it (`table`, `capabilities`, every object, hidden ones and GM info included), the
 table's `props`, `looks` and `gm_user_ids`, the visitor's own `saved_views`, `portrait_url` (a host
-endpoint with `{id}`) and `me` as nobody at the table (role `preview`). The skin is the table
-page's (`TableHost.page_config`'s `host.theme.skin`) unless `skin` is given. The host checks
-first that the visitor may see the table.
+endpoint with `{id}`) and `me` as nobody at the table (role `preview`). `looks` leaves out the
+table's other game masters.
+
+The config holds everything the game master sees: hidden objects, what lies in fog, GM info and
+the host's GM-only `meta`. Call it only for visitors who may see all of that, such as a plot's
+staff or someone who accepted its spoilers. The page's spoiler switch hides it only on screen.
+
+The skin is the table page's (`TableHost.page_config`'s `host.theme.skin`, checked as for the
+table page) unless `skin` is given. Pass `skin` when the host knows it, so its `page_config`
+doesn't run for a visitor who isn't at the table.
 
 ```python
 config = api.preview_config(

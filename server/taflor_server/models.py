@@ -45,7 +45,8 @@ class Game(TimestampedModel):
     viewer, where the host allows that.
 
     For hosts (SPEC §9.4): a foreign key to ``"table.Game"``, reading
-    ``pk``, ``key``, ``name`` and ``system``. Create one with
+    ``pk``, ``key``, ``name``, ``system``, ``created_at`` and
+    ``modified_at``. Create one with
     ``api.create_game``. Everything else here is the core's.
     """
 
@@ -86,7 +87,8 @@ class Table(TimestampedModel):
     ``table_capabilities``; SPEC §5.8), not the table's.
 
     For hosts (SPEC §9.4): a foreign key to ``"table.Table"``, reading
-    ``pk``, ``game`` (``game_id``) and ``name``, and its deletion signals.
+    ``pk``, ``game`` (``game_id``), ``name``, ``created_at`` and
+    ``modified_at``, and its deletion signals.
     Find them with ``api.tables``, change them with ``api.create_table`` and
     ``api.update_table``. Everything else here is the core's.
     """
@@ -208,8 +210,9 @@ class TableObject(TimestampedModel):
 
     For hosts (SPEC §9.4): a foreign key to ``"table.TableObject"``, reading
     ``pk`` (a UUID), ``table`` (``table_id``), ``kind``, ``name``, ``x``,
-    ``y``, ``width``, ``height``, ``hidden``, ``data`` and ``file``, and its
-    deletion signals. The kinds are ``api.KIND_*``, a token's source is
+    ``y``, ``width``, ``height``, ``hidden``, ``data``, ``file``,
+    ``created_by``, ``created_at`` and ``modified_at``, and its deletion
+    signals. ``modified_at`` changes on ``save()`` only. The kinds are ``api.KIND_*``, a token's source is
     ``api.source_of``, and hosts write through the ``api`` operations. Everything else
     here is the core's.
     """
