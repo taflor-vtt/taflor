@@ -43,6 +43,10 @@ class Game(TimestampedModel):
     none. ``settings`` holds the plugin lock and the game-scope plugin
     settings (§7.4, §7.12). ``public_view``: anyone may watch its tables as a
     viewer, where the host allows that.
+
+    For hosts (SPEC §9.4): a foreign key to ``"table.Game"``, reading
+    ``pk``, ``key``, ``name`` and ``system``. Create one with
+    ``api.create_game``. Everything else here is the core's.
     """
 
     key = models.SlugField(_("key"), max_length=60, unique=True)
@@ -80,6 +84,11 @@ class Table(TimestampedModel):
 
     Who may do what at it is the host's to say (``TableHost.role_for``,
     ``table_capabilities``; SPEC §5.8), not the table's.
+
+    For hosts (SPEC §9.4): a foreign key to ``"table.Table"``, reading
+    ``pk``, ``game`` (``game_id``) and ``name``, and its deletion signals.
+    Find them with ``api.tables``, change them with ``api.create_table`` and
+    ``api.update_table``. Everything else here is the core's.
     """
 
     game = models.ForeignKey(
@@ -182,7 +191,8 @@ class TableObjectQuerySet(models.QuerySet):
         return self.prefetch_related("controlled_by")
 
     def with_source(self, ref):
-        """The objects that link the source ``ref`` (a ``SourceRef``)."""
+        """The objects that link the source ``ref`` (a ``SourceRef``). The
+        core's, hosts call ``api.objects_with_source``."""
         return self.filter(source=ref.as_dict())
 
     def visible_to_players(self):
@@ -194,6 +204,16 @@ class TableObjectQuerySet(models.QuerySet):
 
 
 class TableObject(TimestampedModel):
+    """An object on a table: an image, map, token, note, prop or a plugin's.
+
+    For hosts (SPEC §9.4): a foreign key to ``"table.TableObject"``, reading
+    ``pk`` (a UUID), ``table`` (``table_id``), ``kind``, ``name``, ``x``,
+    ``y``, ``width``, ``height``, ``hidden``, ``data`` and ``file``, and its
+    deletion signals. The kinds are ``api.KIND_*``, a token's source is
+    ``api.source_of``, and hosts write through the ``api`` operations. Everything else
+    here is the core's.
+    """
+
     # The core's kinds (SPEC §5.2) are bare. ``kind`` is an open string: a
     # plugin's kind is ``<plugin>:<name>`` (§7.7) and is checked against the
     # kind registry at run time, so a new kind needs no migration.
@@ -334,7 +354,8 @@ class TableObject(TimestampedModel):
 
     @property
     def source_ref(self):
-        """``source`` as a ``SourceRef``, or None."""
+        """``source`` as a ``SourceRef``, or None. The core's, hosts call
+        ``api.source_of``."""
         return SourceRef.from_dict(self.source) if self.source else None
 
     @source_ref.setter

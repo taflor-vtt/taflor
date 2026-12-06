@@ -14,6 +14,7 @@ applies_to: pre-release
 | [Hooks](hooks.md) | the client hook catalogue | generated from `protocol/data/hooks.json` |
 | [Plugin API (ctx)](plugin-api.md) | the `ctx` of plugin API 1.0 and the `@taflor/api` module | the JSDoc of `static/table/js/api/index.js` |
 | [Bundled plugins](bundled-plugins.md) | the plugins that ship with Taflor | generated from their manifests, tested against `bundled.plugin_ids()` |
+| [Server API](api.md) | `taflor_server.api`: the operations a host calls, the links to games, tables and objects, the model fields a host may read | `taflor_server/api.py`, tested in `test_api_operations.py` |
 
 The machine-readable sources are in `@taflor/protocol` (`protocol/` in the repository):
 
@@ -26,6 +27,6 @@ The machine-readable sources are in `@taflor/protocol` (`protocol/` in the repos
 - `conformance/v3/`: the conformance scenarios ([Testing a plugin](../how-to/testing.md#conformance))
 
 The server's host interface (`TableHost`, `DiceSystem`, `RollLog`, the providers) is documented
-in the docstrings of `taflor_server/host.py`, its public functions in `taflor_server/api.py`.
+in the docstrings of `taflor_server/host.py`, its public functions on [Server API](api.md).
 Generated pages for the protocol messages, the client API (from JSDoc) and the server API (from
 docstrings) follow with milestone M4.
