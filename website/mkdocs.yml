@@ -38,6 +38,7 @@ nav:
       - Hooks: reference/hooks.md
       - Plugin API (ctx): reference/plugin-api.md
       - Bundled plugins: reference/bundled-plugins.md
+      - Host interface: reference/host.md
 
 theme:
   name: material

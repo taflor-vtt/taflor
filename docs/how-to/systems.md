@@ -26,7 +26,8 @@ dice plus one, and the tray says "Go aggro: weak hit, at a cost". Both halves ar
 ## On the server: a dice system { #dice-system }
 
 The server never runs plugin code; the dice system is Python that the **host** provides
-(`TableHost.dice_system(table)`), from its own code or from a server extension. Without one, the
+(`TableHost.dice_system(table)`, see [Host interface](../reference/host.md#dice)), from its own
+code or from a server extension. Without one, the
 core rolls standard expressions itself: `NdS` and `NdS±M`, summed, nothing explodes, no classes.
 
 ```python
