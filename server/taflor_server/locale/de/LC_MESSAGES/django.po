@@ -6432,3 +6432,90 @@ msgstr "Instanz-Einstellungen"
 #: standalone/models.py
 msgid "This name is taken in this game."
 msgstr "Dieser Name ist in diesem Spiel schon vergeben."
+
+#: standalone/games/views.py
+#, python-format
+msgid "%(name)s is no longer a member."
+msgstr "%(name)s ist kein Mitglied mehr."
+
+#: standalone/games/views.py
+msgid "A game needs a game master."
+msgstr "Ein Spiel braucht eine Spielleitung."
+
+#: standalone/games/forms.py
+msgid "Give the game a name."
+msgstr "Gib dem Spiel einen Namen."
+
+#: standalone/games/forms.py
+msgid "Give the table a name."
+msgstr "Gib dem Spieltisch einen Namen."
+
+#: standalone/host.py
+msgid "Your games"
+msgstr "Deine Spiele"
+
+#: standalone/templates/taflor_standalone/home.html
+msgid "You aren't in a game yet."
+msgstr "Du bist noch in keinem Spiel."
+
+#: standalone/templates/taflor_standalone/home.html
+msgid "A game master can invite you with a link."
+msgstr "Eine Spielleitung kann dich mit einem Link einladen."
+
+#: standalone/templates/taflor_standalone/home.html
+msgid "New game"
+msgstr "Neues Spiel"
+
+#: standalone/templates/taflor_standalone/game.html
+#, python-format
+msgid "Your role: %(role)s"
+msgstr "Deine Rolle: %(role)s"
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "Tables"
+msgstr "Spieltische"
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "No tables yet."
+msgstr "Noch keine Spieltische."
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "New table"
+msgstr "Neuer Spieltisch"
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "Members"
+msgstr "Mitglieder"
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "Role"
+msgstr "Rolle"
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "Actions"
+msgstr "Aktionen"
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "you"
+msgstr "du"
+
+#: standalone/templates/taflor_standalone/game.html
+#, python-format
+msgid "Remove %(name)s from the game"
+msgstr "%(name)s aus dem Spiel entfernen"
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "Remove"
+msgstr "Entfernen"
+
+#: standalone/templates/taflor_standalone/new_game.html
+msgid "You lead the game you create: you add its tables and invite its players."
+msgstr "Du leitest das Spiel, das du anlegst, legst seine Spieltische an und lädst die Spieler ein."
+
+#: standalone/templates/taflor_standalone/new_game.html
+msgid "Create game"
+msgstr "Spiel anlegen"
+
+#: standalone/templates/taflor_standalone/new_table.html
+msgid "Create table"
+msgstr "Spieltisch anlegen"

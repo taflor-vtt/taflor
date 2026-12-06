@@ -1,0 +1,22 @@
+{% extends "taflor_standalone/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Your games" %} · Taflor{% endblock %}
+{% block in_page_title %}{% translate "Your games" %}{% endblock %}
+{% block content %}
+  {% if memberships %}
+    <ul class="taflor-list">
+      {% for membership in memberships %}
+        <li>
+          <a href="{% url 'games:game' membership.game.key %}">{{ membership.game.name }}</a>
+          <span class="taflor-muted">{{ membership.get_role_display }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>{% translate "You aren't in a game yet." %}
+      {% if not may_create %}{% translate "A game master can invite you with a link." %}{% endif %}</p>
+  {% endif %}
+  {% if may_create %}
+    <p><a class="taflor-button" href="{% url 'games:new_game' %}">{% translate "New game" %}</a></p>
+  {% endif %}
+{% endblock %}

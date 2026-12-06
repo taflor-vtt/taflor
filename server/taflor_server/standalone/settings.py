@@ -22,7 +22,8 @@ Everything an operator sets comes from the environment:
   the channel layer is in memory and the cache local, which only holds within one process.
 - ``TABLE_DATA_DIR``: the data directory (SPEC §2.3), default ``.data`` next to ``manage.py``;
   uploads go to its ``media/``.
-- ``TABLE_HOST``: the dotted path of the ``TableHost`` implementation (SPEC §5.8).
+- ``TABLE_HOST``: the dotted path of the ``TableHost`` implementation (SPEC §5.8), default the
+  standalone host (``taflor_server.standalone.host.StandaloneHost``).
 - The table page's Content Security Policy (SPEC §10.9, ``taflor_server.csp``): ``TABLE_CSP`` is
   ``report-only`` (the default: browsers report violations, nothing is blocked), ``enforce``
   (violations are blocked and reported) or ``false`` (no policy). ``true`` means ``report-only``.
@@ -188,8 +189,10 @@ else:
     CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 
-# The TableHost implementation (SPEC §5.8).
-TABLE_HOST = os.environ.get("TABLE_HOST") or "taflor_server.host.DefaultHost"
+# The TableHost implementation (SPEC §5.8): the standalone host, roles from game membership.
+TABLE_HOST = (
+    os.environ.get("TABLE_HOST") or "taflor_server.standalone.host.StandaloneHost"
+)
 
 AUTH_PASSWORD_VALIDATORS = [
     {

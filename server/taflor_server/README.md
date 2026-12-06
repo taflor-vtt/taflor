@@ -2336,7 +2336,10 @@ locked" with "Unlock editing"), a preview (a read-only snapshot, role `preview`,
 
 - **Roles.** `TableHost.role_for(table, user)` is `gm`, `player`, `viewer` or `denied`. The
   socket asks it once, at connect; every HTTP request asks it again. Who is what is the host's:
-  `DefaultHost` lets superusers in as GM and denies everyone else, `FakeHost` (the tests) seats
+  `DefaultHost` lets superusers in as GM and denies everyone else. The standalone host
+  (`standalone.host.StandaloneHost`, the standalone project's default) takes the role from the
+  user's `Membership` in the table's game and lets anyone watch a game with `public_view`, which
+  only its members' page lists. `FakeHost` (the tests) seats
   users per table (`seat`) and lets everyone else watch a game with `public_view`. A preview
   page gives its client a fifth role, `preview`, which no socket ever has. The GM may change
   every field of every object.
