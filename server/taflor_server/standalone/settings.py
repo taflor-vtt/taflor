@@ -116,7 +116,11 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django.contrib.humanize",
     "channels",
+    # The core (app label "table").
     "taflor_server",
+    # The standalone host's own models (app label "taflor_standalone"): memberships, invites,
+    # game accounts, instance settings. A preconfigured host installs only the core.
+    "taflor_server.standalone",
 ]
 
 MIDDLEWARE = [

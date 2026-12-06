@@ -79,6 +79,8 @@ exclude = [
     "taflor_server.testing.tests*",
     "taflor_server.testing.standin",
     "taflor_server.testing.standin.*",
+    "taflor_server.standalone.tests",
+    "taflor_server.standalone.tests.*",
 ]
 
 # The table client, the templates and the message catalogues belong to the release like the code
@@ -110,6 +112,22 @@ name = "No PhaseSix imports"
 type = "forbidden"
 source_modules = ["taflor_server"]
 forbidden_modules = ["phasesix", "apps"]
+
+# The standalone host (taflor_server.standalone) sits on the core, never under it: a
+# preconfigured host installs the core without it (SPEC §2.1). The sources are the core's
+# modules one by one: with only "taflor_server", a forbidden module inside it is not checked.
+# Only settings modules may build on the standalone settings, and the CSP tests read them.
+[[tool.importlinter.contracts]]
+name = "The core doesn't import the standalone host"
+type = "forbidden"
+source_modules = ["taflor_server", "taflor_server.*"]
+forbidden_modules = ["taflor_server.standalone"]
+ignore_imports = [
+    "taflor_server.standalone.** -> taflor_server.standalone.**",
+    "taflor_server.testing.settings -> taflor_server.standalone.settings",
+    "taflor_server.testing.tests.smoke_settings -> taflor_server.standalone.settings",
+    "taflor_server.tests.test_csp -> taflor_server.standalone.settings",
+]
 
 [tool.ruff]
 # The project requires Python 3.14, but a py314 target makes the formatter rewrite
