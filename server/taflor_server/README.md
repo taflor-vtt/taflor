@@ -704,7 +704,10 @@ More of the page is the host's:
 - `page_head(request, table)` adds links to the page's `<head>`, for every role and after the
   core's stylesheets: `[{rel, href, type?, sizes?}]`, `rel` being `stylesheet`, `icon` or
   `apple-touch-icon` (an icon font, a favicon). Anything else is `ImproperlyConfigured`. The
-  page's CSP takes stylesheets and fonts from the site and `STATIC_URL` only.
+  page's CSP allows stylesheets and fonts only from the site and `STATIC_URL`. Enforced it blocks
+  others, under the default Report-Only it only reports them.
+- `backUrl`, the `links`' `url` and the head links' `href` are a path or an http(s) URL. A
+  `javascript:` or `data:` URL is `ImproperlyConfigured`.
 - `table_page_redirect(request, table, role)` sends the core's address of the page
   (`table:detail`) elsewhere: a URL, or None to show it there. A master table, say, goes to the
   host's own address for its GM and to a preview for everyone else.

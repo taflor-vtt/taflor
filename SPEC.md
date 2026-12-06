@@ -657,8 +657,11 @@ class TableHost(Protocol):
   beside the way back, a preview of the table for instance.
 - `page_head` adds `[{"rel", "href", "type"?, "sizes"?}]` to the table page's `<head>` for every
   role, after the core's stylesheets. `rel` MUST be `stylesheet`, `icon` or `apple-touch-icon`,
-  anything else is a configuration error. The page's CSP (§10.9) takes stylesheets and fonts from
-  the site and its static files only.
+  anything else is a configuration error. The page's CSP (§10.9) allows stylesheets and fonts
+  only from the site and its static files. Enforced it blocks others, Report-Only (the default) only
+  reports them.
+- The host's link URLs (`backUrl`, every `links` entry's `url`, every `page_head` entry's `href`)
+  MUST be a path or an http(s) URL. The core refuses any other scheme as a configuration error.
 - `table_page_redirect` is asked on every request of the core's address of the table page. A
   URL sends the user there, None shows the page. A host MAY serve the page at an address of its
   own (the core's view in its URLconf with `table_kwarg` and `host_redirect=False`), where the

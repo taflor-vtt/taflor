@@ -4,6 +4,7 @@ stylesheets every table page links (``masterlock.css`` among them)."""
 
 import json
 import re
+from unittest import mock
 
 from django.core.exceptions import ImproperlyConfigured
 from django.test import TestCase, override_settings
@@ -93,6 +94,8 @@ class TablePageHookTests(TestCase):
             [{"rel": "stylesheet", "href": ""}],
             [{"rel": "icon", "href": "/x.png", "media": "print"}],
             [{"rel": "icon", "href": "/x.png", "sizes": 32}],
+            [{"rel": "stylesheet", "href": "javascript:alert(1)"}],
+            [{"rel": "icon", "href": "data:image/png;base64,AAAA"}],
             ["/x.css"],
             {"rel": "icon", "href": "/x.png"},
         ):
@@ -141,11 +144,71 @@ class TablePageHookTests(TestCase):
             [{"url": "/p/"}],
             [{"url": "/p/", "label": ""}],
             [{"url": "/p/", "label": "Preview", "rel": "x"}],
+            [{"url": "", "label": "Preview"}],
+            [{"url": 5, "label": "Preview"}],
         ):
             with self.subTest(links=links):
                 self.host.pages[self.table.pk] = {"identity": {"links": links}}
                 with self.assertRaises(ImproperlyConfigured):
                     self.client.get(self.url)
+
+    def test_the_hosts_links_are_paths_or_http_urls(self):
+        good = (
+            "/plots/5/",
+            "plots/5/",
+            "?tab=2",
+            "#map",
+            "https://example.org/plots/5/",
+            "HTTP://example.org/",
+            "//example.org/plots/5/",
+        )
+        bad = (
+            "javascript:alert(1)",
+            "JavaScript:alert(1)",
+            "java\tscript:alert(1)",
+            " javascript:alert(1)",
+            "\x01javascript:alert(1)",
+            "data:text/html,<script>alert(1)</script>",
+            "vbscript:msgbox(1)",
+            "mailto:gm@example.org",
+            "http://[::1",
+            "",
+            None,
+        )
+        for url in good:
+            with self.subTest(url=url):
+                self.host.pages[self.table.pk] = {
+                    "identity": {
+                        "backUrl": url,
+                        "backLabel": "Back",
+                        "links": [{"url": url, "label": "Preview"}],
+                    }
+                }
+                self.host.heads[self.table.pk] = [{"rel": "icon", "href": url}]
+                self.assertEqual(self.client.get(self.url).status_code, 200)
+        self.host.heads.clear()
+        for url in bad:
+            for identity in (
+                {"backUrl": url, "backLabel": "Back"},
+                {"links": [{"url": url, "label": "Preview"}]},
+            ):
+                with self.subTest(url=url, identity=list(identity)):
+                    self.host.pages[self.table.pk] = {"identity": identity}
+                    with self.assertRaises(ImproperlyConfigured):
+                        self.client.get(self.url)
+
+    def test_a_label_with_markup_is_text(self):
+        self.host.pages[self.table.pk] = {
+            "identity": {
+                "backUrl": "/plots/5/",
+                "backLabel": "<b>The heist</b>",
+                "links": [{"url": "/p/", "label": '"><img src=x onerror=alert(1)>'}],
+            }
+        }
+        page = body(self.client.get(self.url))
+        self.assertNotIn("<b>The heist", page)
+        self.assertNotIn("<img src=x", page)
+        self.assertIn("&lt;b&gt;The heist&lt;/b&gt;", page)
 
     def test_the_host_sends_the_cores_address_elsewhere_by_role(self):
         self.host.seats[self.table.pk][self.stranger.pk] = ROLE_VIEWER
@@ -171,8 +234,15 @@ class TablePageHookTests(TestCase):
 
     def test_the_redirect_is_asked_with_the_request_and_the_role(self):
         calls = []
-        self.host.table_page_redirect = lambda request, table, role: calls.append(
-            (request.path, table.pk, role)
+        # Patched on the instance for this test only: the host is one per process.
+        self.enterContext(
+            mock.patch.object(
+                self.host,
+                "table_page_redirect",
+                lambda request, table, role: calls.append(
+                    (request.path, table.pk, role)
+                ),
+            )
         )
         self.client.get(self.url)
         self.client.logout()

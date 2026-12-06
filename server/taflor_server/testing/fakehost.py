@@ -286,6 +286,12 @@ class FakeHost(DefaultHost):
         from django.core.cache import cache
 
         cache.clear()
+        # The host is one per process: drop the methods a test replaced on
+        # the instance (``host.role_for = ...``), so they can't leak into
+        # the next test.
+        for name in list(vars(self)):
+            if callable(getattr(type(self), name, None)):
+                delattr(self, name)
         #: ``{table pk: {user pk: role}}``
         self.seats: dict[int, dict[int, str]] = {}
         #: ``{table pk: set of capabilities}``; tables without use the default.

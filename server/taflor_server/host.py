@@ -539,7 +539,8 @@ class TableHost(Protocol):
              "host": {"sheets", "theme"}}
 
         ``links`` are more links beside the way back, ``[{"url", "label"}]``
-        (a preview of the table, say). The core fills the rest from the
+        (a preview of the table, say). ``backUrl`` and each ``url`` are a path
+        or an http(s) URL. The core fills the rest from the
         other methods. It gives ``myActors`` and ``sheets`` only to the GM
         and the players, and refuses any other key (``ImproperlyConfigured``)."""
         ...
@@ -548,9 +549,11 @@ class TableHost(Protocol):
         """What the host adds to the table page's ``<head>``, for every role:
         ``[{"rel", "href", "type"?, "sizes"?}]`` with ``rel`` one of
         ``stylesheet``, ``icon`` and ``apple-touch-icon`` (the host's icon
-        font, its favicon). Rendered after the core's stylesheets. The page's
-        Content Security Policy takes stylesheets and fonts from the site and
-        ``STATIC_URL`` only. Any other key or ``rel`` raises
+        font, its favicon), ``href`` a path or an http(s) URL. Rendered after
+        the core's stylesheets. The page's Content Security Policy allows
+        stylesheets and fonts only from the site and ``STATIC_URL`` (blocked
+        when ``TABLE_CSP`` enforces it, reported under the default
+        Report-Only). Any other key, ``rel`` or scheme raises
         ``ImproperlyConfigured``."""
         ...
 

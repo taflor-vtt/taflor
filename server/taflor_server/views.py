@@ -10,8 +10,9 @@ offers its capabilities (``TableHost.table_capabilities``). Host pages
 import json
 import logging
 import posixpath
+import unicodedata
 import uuid
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -155,6 +156,25 @@ HOST_PAGE_CONFIG_KEYS = {
 PARTICIPANT_ONLY = {"identity": {"myActors"}, "host": {"sheets"}}
 
 
+#: The schemes a host's link may have (``identity.backUrl``, ``identity.links``,
+#: ``page_head``): none (a path) or http(s), so no ``javascript:`` or ``data:``.
+HOST_URL_SCHEMES = {"", "http", "https"}
+
+
+def host_url_ok(url):
+    """Whether ``url``, a link of the host's, is a non-empty text that is a
+    path or an http(s) URL. Control characters and spaces at its ends are
+    refused too, since browsers drop them before they read the scheme."""
+    if not isinstance(url, str) or not url or url != url.strip():
+        return False
+    if any(unicodedata.category(char) == "Cc" for char in url):
+        return False
+    try:
+        return urlsplit(url).scheme.lower() in HOST_URL_SCHEMES
+    except ValueError:
+        return False
+
+
 def host_page_config(host, request, table, participant):
     """The host's fragment of the page config (``page_config``), checked:
     a key outside ``HOST_PAGE_CONFIG_KEYS`` is a host bug."""
@@ -170,15 +190,24 @@ def host_page_config(host, request, table, participant):
             )
     if set(fragment.get("identity", {}).get("me", {})) - {"locked"}:
         raise ImproperlyConfigured(f"{name}: identity.me takes only 'locked'")
-    links = fragment.get("identity", {}).get("links", [])
+    identity = fragment.get("identity", {})
+    if "backUrl" in identity and not host_url_ok(identity["backUrl"]):
+        raise ImproperlyConfigured(
+            f"{name}: identity.backUrl is no path or http(s) URL: "
+            f"{identity['backUrl']!r}"
+        )
+    links = identity.get("links", [])
     if not isinstance(links, list) or not all(
         isinstance(link, dict)
         and set(link) == {"url", "label"}
-        and all(isinstance(link[key], str) and link[key] for key in link)
+        and isinstance(link["label"], str)
+        and link["label"]
+        and host_url_ok(link["url"])
         for link in links
     ):
         raise ImproperlyConfigured(
-            f"{name}: identity.links takes a list of {{'url', 'label'}} texts"
+            f"{name}: identity.links takes a list of {{'url', 'label'}} texts, "
+            "each url a path or an http(s) URL"
         )
     if participant:
         return fragment
@@ -199,8 +228,9 @@ PAGE_HEAD_KEYS = {"rel", "href", "type", "sizes"}
 
 def host_page_head(host, request, table):
     """The host's ``<head>`` links (``TableHost.page_head``), checked: a
-    ``rel`` outside ``PAGE_HEAD_RELS``, a key outside ``PAGE_HEAD_KEYS`` or a
-    value that is no text is a host bug."""
+    ``rel`` outside ``PAGE_HEAD_RELS``, a key outside ``PAGE_HEAD_KEYS``, a
+    value that is no text or an ``href`` that is no path or http(s) URL is a
+    host bug."""
     links = host.page_head(request, table) or []
     name = f"{type(host).__name__}.page_head"
     if not isinstance(links, list):
@@ -210,8 +240,7 @@ def host_page_head(host, request, table):
             not isinstance(link, dict)
             or set(link) - PAGE_HEAD_KEYS
             or link.get("rel") not in PAGE_HEAD_RELS
-            or not isinstance(link.get("href"), str)
-            or not link["href"]
+            or not host_url_ok(link.get("href"))
             or not all(isinstance(value, str) for value in link.values())
         ):
             raise ImproperlyConfigured(f"{name}: unknown link {link!r}")
