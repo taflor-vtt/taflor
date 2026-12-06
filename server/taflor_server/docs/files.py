@@ -266,10 +266,13 @@ class MapCreator(ImageCreator):
 
 
 class MediaCreator(FileCreator):
-    fields = {
-        "loop": "true plays it in a loop (default false).",
-        "volume": "Volume from 0 to 1 (default 0.8).",
-    }
+    @property
+    def fields(self):
+        return {
+            "loop": "true plays it in a loop (default false).",
+            "volume": "Volume from 0 to 1 (default 0.8).",
+        }
+
     #: The first part of the content types of this kind ("audio", "video").
     media = None
 
