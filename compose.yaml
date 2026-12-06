@@ -1,0 +1,58 @@
+# The default install of the standalone Taflor (SPEC §2.6): Taflor, PostgreSQL 18 and a volume for
+# each. Write an .env next to this file, then `docker compose up -d`:
+#
+#   SECRET_KEY=<a long random string, e.g. from `openssl rand -base64 48`>
+#   POSTGRES_PASSWORD=<another one>
+#   ALLOWED_HOSTS=table.example.org          # the names the instance is reached by
+#   CSRF_TRUSTED_ORIGINS=https://table.example.org
+#   TABLE_BEHIND_PROXY=true                  # behind a proxy that terminates TLS
+#
+# Every setting of taflor_server/standalone/settings.py may go into .env. Taflor listens on
+# 127.0.0.1:8000 for a reverse proxy on the same machine; TAFLOR_BIND and TAFLOR_PORT change that.
+# Without TLS (a LAN, or a first try on localhost) set TABLE_SECURE_COOKIES=false.
+# `docker compose build` builds the image from this checkout instead of pulling it.
+name: taflor
+
+services:
+  taflor:
+    image: lorebase.eu/sven/taflor:${TAFLOR_VERSION:-latest}
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: true
+    environment:
+      DATABASE_HOST: db
+      DATABASE_NAME: taflor
+      DATABASE_USER: taflor
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
+    ports:
+      - "${TAFLOR_BIND:-127.0.0.1}:${TAFLOR_PORT:-8000}:8000"
+    volumes:
+      - data:/data
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: taflor
+      POSTGRES_USER: taflor
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      # PostgreSQL 18 keeps its data in a versioned folder below this one (18/docker).
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready --username taflor --dbname taflor"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  data:
+  db:

@@ -22,6 +22,8 @@ dependencies = [
     "channels>=4.3",
     "psycopg[binary]>=3.2",
     "hypercorn>=0.17",
+    # The standalone image serves its static files itself (taflor_server.standalone.settings).
+    "whitenoise>=6.9",
     "Pillow>=11",
     "bleach>=6.2",
     "Markdown>=3.8",

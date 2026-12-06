@@ -250,11 +250,6 @@ jobs:
           tar -xzOf "$tarball" package/package.json | node -e '
             const p = JSON.parse(require("fs").readFileSync(0, "utf8"));
             if (p.private || p.publishConfig?.access !== "public") process.exit(1);'
-      # The container image of taflor-server comes with M1 (server/Dockerfile, a runner that can
-      # build images). Until then there is nothing to build.
-      - name: Container image
-        if: ${{ hashFiles('server/Dockerfile') != '' }}
-        run: echo "TODO(M1) build and tag lorebase.eu/sven/taflor:$RELEASE_TAG" && exit 1
       - name: Release notes and checksums
         run: |
           scripts/release.sh notes "$RELEASE_TAG" > dist/RELEASE_NOTES.md
@@ -264,6 +259,71 @@ jobs:
         with:
           name: release-${{ env.RELEASE_TAG }}
           path: dist/
+
+  image:
+    # The standalone image (server/Dockerfile, SPEC §2.6), amd64 only, built from the tag after the
+    # checks. It goes to lorebase.eu/sven/taflor as :X.Y.Z, and for a pushed tag as :latest too. A
+    # dispatch may name an older release, so it leaves :latest where it is. The push needs the
+    # repository secret IMAGE_REGISTRY_TOKEN: a lorebase.eu access token of the user sven with
+    # write access to packages (the image lives in sven's namespace, like the website's). Without
+    # it the job builds the image and stops there with a warning, so the release still finishes.
+    # Pushing an existing tag again replaces it, so a re-run is safe. Like website.yml: no job
+    # container, the runner's Docker CLI talks to the host's daemon.
+    needs: checks
+    runs-on: docker
+    env:
+      RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      EVENT: ${{ github.event_name }}
+      IMAGE: lorebase.eu/sven/taflor
+    steps:
+      # POSIX sh: the job image is the runner's, which need not have bash.
+      - name: The release tag
+        run: |
+          printf '%s\n' "$RELEASE_TAG" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || {
+            echo "::error::not a release tag X.Y.Z: $RELEASE_TAG"
+            exit 1
+          }
+      - uses: https://code.forgejo.org/actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+      - name: Build the image
+        run: |
+          docker build --platform linux/amd64 -f server/Dockerfile \
+            --label "org.opencontainers.image.version=$RELEASE_TAG" \
+            --label "org.opencontainers.image.source=https://lorebase.eu/taflor/taflor" \
+            --tag "$IMAGE:$RELEASE_TAG" .
+          size=$(docker image inspect --format '{{.Size}}' "$IMAGE:$RELEASE_TAG")
+          echo "image size: $((size / 1024 / 1024)) MB"
+          # The plan's ceiling (M1-2): a growing image is a sign of something that doesn't belong.
+          [ "$size" -lt $((400 * 1024 * 1024)) ] || {
+            echo "::error::the image is larger than 400 MB"
+            exit 1
+          }
+      - name: Push the image
+        env:
+          REGISTRY_PASSWORD: ${{ secrets.IMAGE_REGISTRY_TOKEN }}
+        run: |
+          if [ -z "$REGISTRY_PASSWORD" ]; then
+            echo "::warning::IMAGE_REGISTRY_TOKEN is not set: the image was built, not pushed"
+            exit 0
+          fi
+          # The login lands in a folder of this step's own, removed however the step ends, not
+          # in the runner's ~/.docker.
+          DOCKER_CONFIG=$(mktemp -d)
+          export DOCKER_CONFIG
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          printf '%s\n' "$REGISTRY_PASSWORD" | docker login lorebase.eu --username sven --password-stdin
+          docker push "$IMAGE:$RELEASE_TAG"
+          if [ "$EVENT" = push ]; then
+            docker tag "$IMAGE:$RELEASE_TAG" "$IMAGE:latest"
+            docker push "$IMAGE:latest"
+          else
+            echo "::notice::a dispatch: :latest stays where it is"
+          fi
+      - name: Cap the host's build cache at 10 GB
+        # As in website.yml: the build cache is the host's, shared with every job.
+        if: always()
+        run: docker builder prune -f --max-used-space 10GB
 
   publish:
     # The secrets (docs/explanation/releases.md#publishing): PYPI_TOKEN_PROTOCOL and
