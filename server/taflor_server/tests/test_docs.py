@@ -5,6 +5,7 @@ them today (PhaseSix's MCP shapes). ``UPDATE_GOLDEN=1`` rewrites them; review
 the diff before committing it.
 """
 
+import copy
 import os
 import re
 import uuid
@@ -19,6 +20,7 @@ from django.test import TestCase
 from django.urls import resolve
 
 from taflor_server import api, docs, fog, operations, protocol
+from taflor_server.docs import core as doc_core
 from taflor_server.docs import tables as doc_tables
 from taflor_server.models import TableObject
 from taflor_server.testing.fixtures import make_object
@@ -42,6 +44,9 @@ class DocsTestCase(TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         self.addCleanup(docs.set_host, None)
+        # The world is built once per class, but the host is one per process:
+        # a seat a test adds (seat()) must not outlive it.
+        self.addCleanup(setattr, self.host, "seats", copy.deepcopy(self.host.seats))
 
     def read(self, cls=docs.TableDoc, user=None, **kwargs):
         kwargs.setdefault("table", self.table.pk)
@@ -558,6 +563,19 @@ class NameTests(DocsTestCase):
         self.assertEqual(docs.read_frontmatter(text)["title"], self.FORGED)
         head = text.split("\n---\n")[0]
         self.assertEqual(head.splitlines(), head.split("\n"))
+
+    def test_a_backslash_at_the_end_of_a_name_keeps_its_link(self):
+        make_object(self.table, kind=TableObject.KIND_NOTE, name="end\\")
+        self.table.name = "C:\\maps\\"
+        self.table.save()
+        objects = self.read(docs.ObjectsIndex)
+        self.assertIn(
+            f"Objects of the table [C:\\\\maps\\\\](/tables/{self.table.pk}.md)",
+            objects,
+        )
+        (line,) = [line for line in objects.splitlines() if line.startswith("* [end")]
+        self.assertRegex(line, r"^\* \[end\\\\\]\(/tables/\d+/objects/[^)]+\.md\)")
+        self.assertEqual(doc_core.link_label("a\\[b]\\"), "a\\\\\\[b\\]\\\\")
 
 
 class UploadTests(DocsTestCase):

@@ -117,7 +117,8 @@ def inline(text):
 
 
 def link_label(text):
-    """``text`` as the label of a Markdown link: one line, brackets escaped."""
+    """``text`` as the label of a Markdown link: one line, backslashes and
+    brackets escaped."""
     return _label(inline(text))
 
 
@@ -135,7 +136,9 @@ def document(type, title, body="", *, description=None, resource=None, **extra):
 
 
 def _label(text):
-    return str(text).replace("[", "\\[").replace("]", "\\]")
+    """Backslashes and brackets escaped, so a name ending in ``\\`` doesn't
+    escape the label's closing bracket."""
+    return str(text).replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
 
 
 def bullet(entry):

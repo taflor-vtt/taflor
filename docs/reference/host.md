@@ -15,10 +15,11 @@ implements, what it calls and what it configures.
 ## What is stable { #stable }
 
 The parts below marked *stable* are frozen since the release the table names. After that they
-change only as an announced, versioned break: a MINOR release whose changelog marks the change as breaking and says
-what a host has to do. A host that pins a release (see [Pinning a release](../explanation/releases.md#pinning))
-can build against them. Optional additions (a new method with a default in `DefaultHost`, a new
-optional argument, a new optional page config field) are not breaks.
+change only as an announced, versioned break: a MINOR release whose changelog marks the change
+as breaking and says what a host has to do. A host that pins a release (see
+[Pinning a release](../explanation/releases.md#pinning)) can build against them. Optional
+additions (a new method with a default in `DefaultHost`, a new optional argument, a new optional
+page config field) are not breaks.
 
 | part | where | state |
 |---|---|---|
@@ -63,7 +64,7 @@ host call from [the API](api.md#sync) tells the core that something changed.
 | `roll_log(table) -> RollLog \| None` | where rolls are kept. None: rolls are not logged, and the table has no `rolls` capability | `None` |
 | `manual_rolls(table) -> str` | which rolls the game's players make with real dice: `"none"`, `"initiative"` or `"all"` (§8.5). Asked for every roll, so a change takes effect at once. Any other answer counts as `"none"` and is logged | the game's `Game.settings["manual_rolls"]`, `"none"` without one |
 | `page_config(request, table) -> dict` | the host's part of the table page's config, see [Page config](#page-config) | `{}` |
-| `page_head(request, table) -> list[dict]` | links in the table page's `<head>` for every role, after the core's stylesheets: `[{"rel", "href", "type"?, "sizes"?}]`, `rel` being `stylesheet`, `icon` or `apple-touch-icon` (an icon font, a favicon). Anything else raises `ImproperlyConfigured`. The page's Content Security Policy takes stylesheets and fonts from the site and `STATIC_URL` only | `[]` |
+| `page_head(request, table) -> list[dict]` | links in the table page's `<head>` for every role, after the core's stylesheets: `[{"rel", "href", "type"?, "sizes"?}]`, `rel` being `stylesheet`, `icon` or `apple-touch-icon` (an icon font, a favicon), and `href` a path or an http(s) URL. Anything else raises `ImproperlyConfigured`. The page's Content Security Policy allows stylesheets and fonts only from the site and `STATIC_URL`. With `TABLE_CSP = "enforce"` it blocks others, under the default Report-Only policy it only reports them | `[]` |
 | `table_page_redirect(request, table, role) -> str \| None` | where the core's address of the table page (`table:detail`) sends `role` instead: a URL, or None to show the page there. Asked on every request of that address, never at the host's own address of the page, see [The table page at a host address](#host-address) | `None` |
 | `table_props(table, props)` | the 3D props `table` offers: a subset of `props`, a queryset of the active props | `props` |
 | `table_created(table, user) -> None` | called by the core when it creates a table, inside that transaction: the place for a starting layout | nothing |
@@ -80,7 +81,7 @@ opaque to the core) in `TableObject.source`.
 | `kinds(table) -> list[SourceKind]` | the token picker's groups: `id`, `label`, a heading `group` that gathers several kinds, and `filters` (`SourceFilter`: `id`, `label`, `choices` as `(value, label)` pairs) |
 | `list(table, user, query, kind, filters) -> list[SourceEntry]` | the picker's entries for the GM, filtered by the search text, a kind id (or None) and `{filter id: value}`. An entry's `group` is the `SourceKind.id` it is listed under, empty for its `ref.kind`, so an NPC can be listed apart and still be referenced as a `character`. The rest is what the line shows: `detail` and `type` as text (a foe's creature type, say), `role` and `tier` as badges (`role_display` is the role's name, else the client labels `role`) and `health` as `(value, max)`. Defaults: `type` `""`, the others None |
 | `resolve(table, ref) -> SourceRecord` | the record of `ref`, `LookupError` if it isn't in the table's game. The record gives the token's `name`, `image_url` (sent to everyone at the table), `footprint` in grid cells, initial `data`, `mirrored_keys` (the keys kept equal to the source), `owner_user_ids` (they control its tokens), `frame_user_id` (whose token frame it wears), `initiative` (`InitiativeSpec`: a dice `expression`, `tiebreak` values, `manual` to have the result entered by hand, and `label`, the roll's description such as "Initiative (*Quickness*d6)") and `reveals_fog`. An owned source's tokens are never fogged, and they reveal fog while `reveals_fog` is true (the default). A host sets it false for sources that belong to players without exploring for them, such as pets or vehicles. Cached per table and reference |
-| `image(table, ref, user, size) -> str \| None` | the source's whole portrait for `user`, permission-checked, or None. `size` is the portrait size the core asks for, in pixels (1024 today). This one may be private, unlike `image_url` |
+| `image(table, ref, user, size) -> str \| None` | the source's whole portrait for `user`, permission-checked, or None. `size` is the longest side the core asks for, in pixels: 1024 for the portrait a user opens, 1600 when the GM shows it to the table (the showcase, §6.6). This one may be private, unlike `image_url`, but the URL of a showcase, asked for the GM, goes to everyone at the table |
 | `apply_token_patch(token, patch) -> dict` | called inside the core's transaction when a client changes a linked token's `data`, never for moves. Write the mirrored keys that the source takes to the source, and return the patch to store |
 | `policies() -> list[DataKeyPolicy]` | who may write each `data` key and who sees it (§5.3): `kind` (`"*"` for every kind), `key`, `writable_by` (`server`, `gm`, `controller` or `player-permission:<switch>`), `visible_to` (`all` or `gm`), `hidden_by` (a GM switch key in the same `data`) and `when` (`{"source.provider" or "source.kind": value}`). The providers' policies come first, then the server extensions' and the core's, and the first policy per key wins. A key in the record's `mirrored_keys` without a policy is writable by the token's controllers and visible to all, so a patch to it goes to `apply_token_patch`. Any other key without a policy is refused on write |
 
@@ -94,9 +95,9 @@ A `LibraryProvider` offers content the GM can add to a table: plot elements, wik
 | member | contract |
 |---|---|
 | `id: str`, `label: str` | the library's id (unique per table) and its name in the library panel |
-| `keep_kinds` (optional) | what `keep_as` turns objects into: `[{"kind", "label", "objects"?}]`, `objects` being the table object kinds it takes (any kind without it). Without it the client offers no keeping. A malformed entry is left out and logged |
 | `browse(table, user, query, path) -> list[dict]` | the entries under `path` (None for the top) that match `query`: `{"id", "name", "kind", "image_url"?, "path"?, "count"?, …}`. `kind` `"folder"` is a level the client opens with its `path`. `count`, a whole number from 1 to 99, makes the entry countable: the GM chooses how many tokens it places, starting there |
 | `add(table, user, entry_id, at) -> list[dict]` | the objects an entry becomes, at `at` (`{"x", "y"}`): each `{"kind", "name"?, "width"?, "height"?, "data"?, "source"?, "hidden"?, "file"?, "content_type"?}`, with `file` as bytes or a file object. The core checks, places and creates them, all or none, and never fetches a URL. Tokens snap to the drop cell and the free cells around it. For a countable entry, `add` gives tokens of one source (one is enough), and the core creates the first as many times as the GM asks, numbered after that source's tokens on the table ("Ghoul 1", "Ghoul 2"). `LookupError` for an unknown entry |
+| `keep_kinds` (optional) | what `keep_as` turns objects into: `[{"kind", "label", "objects"?}]`, `objects` being the table object kinds it takes (any kind without it). Without it the client offers no keeping. A malformed entry is left out and logged |
 | `keep_as(table, user, obj, kind, name) -> dict \| None` (optional) | turn `obj` into library content of a `keep_kinds` kind and return what it kept. `name` and `url` in it let the table name it and link to it. None: not kept (`payload.invalid`). The core sends the object again afterwards, with what `extend_object` now adds. It runs inside the core's transaction when the GM keeps an upload in the same step (the upload's `keep_library` and `keep_as`), so what it stores rolls back with the object: store files with `api.save_file` inside `api.remove_files_on_error` |
 | `api.KeepRefused(message, code="payload.invalid", status=400)` | what `keep_as` raises to refuse with a reason (not a picture, no place for it, a file it can't read). The GM gets the message, the answer its code and status, and nothing is kept |
 | `api.AlreadyKept(kept)` | what `keep_as` raises for an object it kept before, with `kept`, what it kept then. The answer is 409 `keep.already` with `kept`, and the table names it with a link to its `url`. A provider MUST NOT keep an object a second time |
@@ -130,13 +131,16 @@ gives the host's part, a fragment with only these keys:
 |---|---|
 | `identity.backUrl`, `identity.backLabel` | the way back to the host's pages and its text. The page also renders it as a link for browsers without JavaScript |
 | `identity.links` | more links beside the way back, `[{"url", "label"}]`: a preview of the table, say. Rendered next to the back link. A denied user gets none |
+
+`backUrl` and every link's `url` are a path or an http(s) URL. Another scheme (`javascript:`,
+`data:`) raises `ImproperlyConfigured`, as the other keys do.
 | `identity.myActors` | the user's own characters: `[{"id", "name", "image_url"?, "full_image_url"?}]`. Only the GM and players get it |
 | `identity.me.locked` | the table opens locked (a master table) |
 | `host.sheets` | the sheet and panel pages (§7.14): URL templates `character`, `foe`, `pet` and `vehicle` with `{id}` (a character's id, or the token's id for the others), and `origins`, the origins the sheets may come from besides the table's own. Only the GM and players get it. A kind without a URL has no panel. This is the sheet contract, in place of `SheetProvider` |
 | `host.theme` | `{"skin": "<plugin>:<name>"}`, a skins registry entry, or an empty `skin` for the core's own look |
 
-Any other key raises `ImproperlyConfigured`. The rest (members, token sources, libraries, roll
-log, props, preferences, files, plugins) the core fills from the methods above.
+A key not listed here raises `ImproperlyConfigured`. The rest (members, token sources,
+libraries, roll log, props, preferences, files, plugins) the core fills from the methods above.
 
 ### The table page at a host address { #host-address }
 
