@@ -12,7 +12,9 @@ the core uses ``DefaultHost``. ``get_host()`` returns the one instance.
 Hosts subclass ``DefaultHost`` and override what they need: every method but
 ``role_for`` has a core default. The core caches what a socket needs again
 and again (role, capabilities) per connection and never calls the host per
-frame or per preview message (P-7).
+frame (P-7). The one call a preview can cause is ``controls``, for a player
+previewing a token they neither control nor own, at most once per 2 seconds
+per connection.
 
 This module imports no models, so ``models`` can import it.
 
@@ -336,7 +338,8 @@ class TokenSourceProvider(Protocol):
 #: An entry of a library: ``{"id", "name", "kind", "image_url"?, ...}``.
 LibraryEntry = dict
 #: What a library adds: the fields of one object to create (kind, name,
-#: size, data, file or url, source); the core places and creates it.
+#: size, data, source, hidden, a file); the core places and creates it and
+#: never fetches a URL.
 ObjectSpec = dict
 
 
@@ -543,7 +546,11 @@ class DefaultHost:
         return ROLE_DENIED
 
     def recheck_role(self, table, user, role) -> Role:
-        """The role of a connected user, asked again while they stay."""
+        """The role of a connected player or viewer, asked again at most
+        every 10 seconds while they act at the table. Never for a GM: a GM's
+        role is read again only when they reconnect. A changed role ends the
+        connection, except that a viewer who becomes a player keeps viewing,
+        and a player who may still view comes back as a viewer."""
         return self.role_for(table, user)
 
     def gm_user_ids(self, table):

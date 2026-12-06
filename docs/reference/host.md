@@ -40,15 +40,16 @@ Everything else in `taflor_server` is private and may change in any release.
 The setting `TABLE_HOST` names the host class as a dotted path. `get_host()` returns its one
 instance, or a `DefaultHost` without the setting. A host MUST subclass `DefaultHost`, which
 gives every method below except `role_for` a default and carries helpers the core uses. The core
-never calls the host per frame or per preview message: it caches roles and capabilities per
-connection, and records, `meta` and data-key policies for 300 seconds, until a host call from
-[the API](api.md#sync) tells it that something changed.
+never calls the host per frame: it caches roles and capabilities per connection, and asks
+`controls` at most once per 2 seconds per connection while a player previews a token they neither
+control nor own. Records, `meta` and data-key policies stay cached for 300 seconds, or until a
+host call from [the API](api.md#sync) tells the core that something changed.
 
 | member | contract | default |
 |---|---|---|
 | `id: str` | the key of the host's additions in object shapes (`meta.<id>`), and the page config's `host_id` | `"host"` |
 | `role_for(table, user) -> Role` | `"gm"`, `"player"`, `"viewer"` or `"denied"` for `user` at `table`. `user` may be anonymous. Asked when a page or socket opens | superusers are GM, everyone else denied |
-| `recheck_role(table, user, role) -> Role` | the role of a connected user, asked again at most every 10 seconds while they act at the table. A changed role ends the connection, a viewer who becomes a player keeps viewing until they reconnect | `role_for` |
+| `recheck_role(table, user, role) -> Role` | the role of a connected player or viewer, asked again at most every 10 seconds while they act at the table. Never asked for a GM: a GM's role is read again only when they reconnect. A changed role ends the connection, except that a viewer who becomes a player keeps viewing until they reconnect, and a player who may still view is closed with an ordinary code and comes back as a viewer | `role_for` |
 | `gm_user_ids(table) -> list[int]` | the users whose role at `table` is GM: whose markers count as the GM's | `[]` |
 | `members(table) -> list[Member]` | the people at `table` for presence, pings and `controlled_by`: `user_id`, `name`, `role` and `color` (blank for the automatic colour) | `[]` |
 | `controls(obj, user) -> bool \| None` | asked only when the core rule (a user in `controlled_by`, or an owner of the object's source) says no. True grants control. A host can grant control this way, never take it | `None` (the core rule) |
@@ -73,11 +74,11 @@ opaque to the core) in `TableObject.source`.
 |---|---|
 | `id: str` | the provider's id, the `provider` of its references |
 | `kinds(table) -> list[SourceKind]` | the token picker's groups: `id`, `label`, a heading `group` that gathers several kinds, and `filters` (`SourceFilter`: `id`, `label`, `choices` as `(value, label)` pairs) |
-| `list(table, user, query, kind, filters) -> list[SourceEntry]` | the picker's entries for the GM, filtered by the search text, a kind id (or None) and `{filter id: value}`. An entry's `group` is the `SourceKind.id` it is listed under, empty for its `ref.kind`, so an NPC can be listed apart and still be referenced as a `character` |
-| `resolve(table, ref) -> SourceRecord` | the record of `ref`, `LookupError` if it isn't in the table's game. The record gives the token's `name`, `image_url` (sent to everyone at the table), `footprint` in grid cells, initial `data`, `mirrored_keys` (the keys kept equal to the source), `owner_user_ids` (they control its tokens), `frame_user_id` (whose token frame it wears) and `initiative` (`InitiativeSpec`: a dice expression and tie-breaks). Cached per table and reference |
+| `list(table, user, query, kind, filters) -> list[SourceEntry]` | the picker's entries for the GM, filtered by the search text, a kind id (or None) and `{filter id: value}`. An entry's `group` is the `SourceKind.id` it is listed under, empty for its `ref.kind`, so an NPC can be listed apart and still be referenced as a `character`. The rest is what the line shows: `detail` and `type` as text (a foe's creature type, say), `role` and `tier` as badges (`role_display` is the role's name, else the client labels `role`) and `health` as `(value, max)`. Defaults: `type` `""`, the others None |
+| `resolve(table, ref) -> SourceRecord` | the record of `ref`, `LookupError` if it isn't in the table's game. The record gives the token's `name`, `image_url` (sent to everyone at the table), `footprint` in grid cells, initial `data`, `mirrored_keys` (the keys kept equal to the source), `owner_user_ids` (they control its tokens), `frame_user_id` (whose token frame it wears), `initiative` (`InitiativeSpec`: a dice expression and tie-breaks) and `reveals_fog`. An owned source's tokens are never fogged, and they reveal fog while `reveals_fog` is true (the default). A host sets it false for sources that belong to players without exploring for them, such as pets or vehicles. Cached per table and reference |
 | `image(table, ref, user, size) -> str \| None` | the source's whole portrait for `user`, permission-checked, or None. `size` is the portrait size the core asks for, in pixels (1024 today). This one may be private, unlike `image_url` |
 | `apply_token_patch(token, patch) -> dict` | called inside the core's transaction when a client changes a linked token's `data`, never for moves. Write the mirrored keys that the source takes to the source, and return the patch to store |
-| `policies() -> list[DataKeyPolicy]` | who may write each `data` key and who sees it (§5.3): `kind` (`"*"` for every kind), `key`, `writable_by` (`server`, `gm`, `controller` or `player-permission:<switch>`), `visible_to` (`all` or `gm`), `hidden_by` (a GM switch key in the same `data`) and `when` (`{"source.provider" or "source.kind": value}`). The first policy per key wins. A key without a policy is refused on write |
+| `policies() -> list[DataKeyPolicy]` | who may write each `data` key and who sees it (§5.3): `kind` (`"*"` for every kind), `key`, `writable_by` (`server`, `gm`, `controller` or `player-permission:<switch>`), `visible_to` (`all` or `gm`), `hidden_by` (a GM switch key in the same `data`) and `when` (`{"source.provider" or "source.kind": value}`). The providers' policies come first, then the server extensions' and the core's, and the first policy per key wins. A key in the record's `mirrored_keys` without a policy is writable by the token's controllers and visible to all, so a patch to it goes to `apply_token_patch`. Any other key without a policy is refused on write |
 
 When a source changes or goes away, the host calls `api.sync_source` or `api.source_removed`
 ([Server API](api.md#sync)).
