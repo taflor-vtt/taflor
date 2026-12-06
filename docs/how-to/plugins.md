@@ -288,4 +288,4 @@ npx esbuild main.js --bundle --format=esm --outfile=dist/main.js \
 
 Taflor's own bundled plugins are bundled the same way when a release is built: the server runs
 them from their bundles in production and from their sources while you develop. The format of
-those release bundles is described in the design specification, which will be published later.
+those release bundles is described in the [design specification](https://lorebase.eu/taflor/taflor/src/branch/main/SPEC.md) (§10.8).

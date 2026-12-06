@@ -5,8 +5,9 @@ tokens, fog of war, dice and notes in the browser. Taflor runs standalone or ins
 application; [PhaseSix](https://phasesix.org) is the first host.
 
 Taflor is in development: the core was taken over from PhaseSix's virtual table and is being
-made independent of it. There is no release yet. The design is in [SPEC.md](SPEC.md), the
-documentation at [taflor.org/docs](https://taflor.org/docs/).
+made independent of it. The releases are listed in [CHANGELOG.md](CHANGELOG.md), and their
+packages are on PyPI (`taflor-server`, `taflor-protocol`) and npm (`@taflor/protocol`). The design
+is in [SPEC.md](SPEC.md), the documentation at [taflor.org/docs](https://taflor.org/docs/).
 
 ## Layout
 
@@ -20,8 +21,9 @@ documentation at [taflor.org/docs](https://taflor.org/docs/).
 
 ## Support
 
-Taflor is maintained alongside PhaseSix, **without a support promise**. Issues are welcome and
-are triaged when time allows. Report security problems by e-mail as described in
+Taflor is maintained alongside PhaseSix, **without a support promise**. The repository is
+https://lorebase.eu/taflor/taflor: issues and changes go there and are triaged when time allows.
+https://github.com/taflor-vtt/taflor is a read-only mirror. Report security problems by e-mail as described in
 [SECURITY.md](SECURITY.md), not in issues.
 
 Releases, versions and what a host that pins one can rely on: `docs/explanation/releases.md`.

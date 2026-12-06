@@ -11,7 +11,7 @@ applies_to: pre-release
 !!! note "Not available yet"
     The container image, the compose file and the setup wizard arrive with milestone M1.
 
-What is already decided (§2 of the design specification, published later):
+What is already decided (§2 of the [design specification](https://lorebase.eu/taflor/taflor/src/branch/main/SPEC.md)):
 
 - Two modes: standalone (one image or `pip install` plus the `taflor` CLI) and preconfigured
   (inside a host project, or the standalone image started with a preset).
