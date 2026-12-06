@@ -588,6 +588,7 @@ export class UploadDialog extends TableDialog {
     }
     input.addEventListener("input", () => {
       if (input.getAttribute("aria-invalid") && !nameProblem(input.value)) this._showProblem(row, null);
+      row.select?.setAttribute("aria-label", t("upload.keepThis", { name: input.value || file.name }));
     });
     return row;
   }
@@ -680,6 +681,9 @@ export class UploadDialog extends TableDialog {
       row.input.readOnly = false;
       if (row.select) row.select.disabled = false;
     }
+    // A keep the library refused can be changed (or dropped) before "Try again": the choice above
+    // sends only the failed rows again.
+    for (const input of this.choices?.inputs || []) input.disabled = false;
     this.cancelButton.hidden = false;
     this.cancelButton.textContent = t("upload.close");
     this.okButton.disabled = false;

@@ -451,6 +451,32 @@ test("with several pictures each has its own keep choice, set by the one above u
   stored.clear();
 });
 
+test("a keep the library refused can be changed before Try again; a row's choice follows its name", async () => {
+  stored.clear();
+  const dialog = new UploadDialog({ root: new Element("div") });
+  const sent = [];
+  const done = dialog.open([file("Poster.png", "image/png")], { keep: targets }, async (entry) => {
+    sent.push(entry.keep);
+    if (entry.keep) throw new Error("This table belongs to no plot.");
+  });
+  pick(dialog, keepValue(targets[0]));
+  await dialog._confirm();
+  assert.equal(dialog.phase, "failed");
+  assert.ok(dialog.choices.inputs.every((input) => !input.disabled));
+  pick(dialog, KEEP_NONE);
+  await dialog._confirm();
+  assert.equal(await done, "done");
+  assert.deepEqual(sent, [{ library: "adventure", kind: "handout" }, null]);
+
+  dialog.open([file("Poster.png", "image/png"), file("Harbour.png", "image/png")], { keep: targets }, async () => {});
+  const [poster] = dialog.rows;
+  poster.input.value = "Wanted";
+  poster.input.listeners.input[0]();
+  assert.equal(poster.select.getAttribute("aria-label"), "Keep Wanted");
+  dialog.cancel();
+  stored.clear();
+});
+
 test("several libraries are named in the choice; without a library that keeps pictures there is none", () => {
   const world = { id: "world", label: "World", keep: [] };
   const dialog = new UploadDialog({ root: new Element("div") });

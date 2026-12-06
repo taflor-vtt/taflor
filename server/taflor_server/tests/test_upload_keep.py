@@ -6,13 +6,16 @@ and what the library keeps come in one transaction, a refusal leaves neither,
 and a file the kind doesn't take (audio, video) goes on the table with a notice.
 """
 
+import shutil
+import tempfile
+from pathlib import Path
 from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from taflor_server import shaping
+from taflor_server import api, shaping
 from taflor_server.models import TableObject
 from taflor_server.testing.sockets import TableSocketTestMixin
 from taflor_server.testing.standin import host as standin_host
@@ -29,10 +32,17 @@ from taflor_server.tests.utils import media_bytes
 class UploadKeepTests(TableSocketTestMixin, TestCase):
     def setUp(self):
         super().setUp()
+        self.media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.media, ignore_errors=True)
+        self.enterContext(override_settings(MEDIA_ROOT=self.media))
         build_plot_table_world(self)
         self.client.force_login(self.gm)
         self.handouts = Handout.objects.count()
         self.locations = Location.objects.count()
+        self.files = self.stored_files()
+
+    def stored_files(self):
+        return {path for path in Path(self.media).rglob("*") if path.is_file()}
 
     def upload(self, file=None, **data):
         url = reverse("table:upload", kwargs={"pk": self.table.pk})
@@ -47,6 +57,8 @@ class UploadKeepTests(TableSocketTestMixin, TestCase):
         self.assertFalse(TableObject.objects.exists())
         self.assertEqual(Handout.objects.count(), self.handouts)
         self.assertEqual(Location.objects.count(), self.locations)
+        # Neither the object's file nor the item's copy stays.
+        self.assertEqual(self.stored_files(), self.files)
 
     def test_an_image_is_kept_as_a_handout_in_the_same_step(self):
         gm = self.join(self.gm)
@@ -142,8 +154,21 @@ class UploadKeepTests(TableSocketTestMixin, TestCase):
             response = self.upload(**keep)
         self.assert_nothing_made(response, 400, "payload.invalid")
         self.assertEqual(response.json()["error"], "The picture could not be read.")
+        # Refused after the library stored its copy: the copy goes with the rollback.
+        keep_as = standin_host.AdventureLibrary.keep_as
+
+        def keep_then_refuse(library, *args):
+            keep_as(library, *args)
+            self.assertGreater(len(self.stored_files()), len(self.files) + 1)
+            raise api.KeepRefused("Refused after keeping.")
+
+        with mock.patch.object(
+            standin_host.AdventureLibrary, "keep_as", keep_then_refuse
+        ):
+            self.assert_nothing_made(self.upload(**keep), 400, "payload.invalid")
         Plot.objects.all().delete()
         self.handouts = self.locations = 0
+        self.files = self.stored_files()
         response = self.upload(**keep)
         self.assert_nothing_made(response, 400, "payload.invalid")
         self.assertEqual(response.json()["error"], "This table belongs to no plot.")
