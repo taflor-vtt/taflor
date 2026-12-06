@@ -19,11 +19,12 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.http import Http404
 from django.test import TestCase
 from django.urls import resolve
+from django.utils import translation
 
 from taflor_server import api, docs, fog, operations, protocol
 from taflor_server.docs import core as doc_core
 from taflor_server.docs import tables as doc_tables
-from taflor_server.models import TableObject
+from taflor_server.models import TableObject, TableProp
 from taflor_server.testing.fixtures import make_object
 from taflor_server.tests.utils import create_table_world, image_bytes, seat
 
@@ -636,6 +637,82 @@ class SourceTests(DocsTestCase):
         self.assertIn(listed, self.read(docs.ObjectsIndex))
         provider.change(self.character, name="Renamed")
         self.assertIn("token, character Renamed, ", self.read(docs.ObjectsIndex))
+
+
+class HelperTests(DocsTestCase):
+    """What ``api.docs`` gives a host's own creators and documents."""
+
+    def test_the_props_a_table_offers_are_what_the_prop_creator_accepts(self):
+        TableProp.objects.all().delete()
+        for ordering, identifier in enumerate(("lantern", "chest", "barrel")):
+            TableProp.objects.create(
+                identifier=identifier,
+                names={"en": identifier.title(), "de": f"{identifier}-de"},
+                procedural=identifier,
+                ordering=ordering,
+            )
+        TableProp.objects.create(
+            identifier="crate",
+            names={"en": "Crate"},
+            procedural="crate",
+            is_active=False,
+        )
+        self.assertEqual(
+            api.docs.table_props(self.table),
+            [
+                {"identifier": "lantern", "name": "Lantern"},
+                {"identifier": "chest", "name": "Chest"},
+                {"identifier": "barrel", "name": "Barrel"},
+            ],
+        )
+        with translation.override("de"):
+            self.assertEqual(
+                api.docs.table_props(self.table)[0],
+                {"identifier": "lantern", "name": "lantern-de"},
+            )
+        # A host that narrows the props (say, to the game's world) narrows the
+        # list and the creator alike.
+        with mock.patch.object(
+            type(self.host),
+            "table_props",
+            lambda host, table, offered: offered.exclude(identifier="chest"),
+            create=True,
+        ):
+            listed = [prop["identifier"] for prop in api.docs.table_props(self.table)]
+            self.assertEqual(listed, ["lantern", "barrel"])
+            for identifier in listed:
+                self.assertEqual(
+                    self.create({"kind": "prop", "prop": identifier}).data["prop"],
+                    identifier,
+                )
+            for identifier in ("chest", "crate"):
+                self.assertInvalid(
+                    f"prop: no prop {identifier!r}",
+                    self.create,
+                    {"kind": "prop", "prop": identifier},
+                )
+
+    def test_grid_under_and_spot(self):
+        battlemap = make_object(
+            self.table,
+            kind=TableObject.KIND_MAP,
+            layer=TableObject.LAYER_MAP,
+            x=1000,
+            y=1000,
+            width=500,
+            height=500,
+            data={"grid": {"enabled": True, "size": 50}},
+        )
+        on_map = api.docs.parse_position({"on": str(battlemap.pk), "col": 1, "row": 2})
+        self.assertEqual(api.docs.grid_under(self.table, on_map), 50)
+        self.assertEqual(api.docs.spot(self.table, on_map), (1075, 1125))
+        corner = api.docs.parse_position({"x": 1200, "y": 1200})
+        self.assertEqual(api.docs.grid_under(self.table, corner), 50)
+        self.assertEqual(api.docs.spot(self.table, corner), (1200, 1200))
+        for value in ("auto", {"near": str(battlemap.pk)}):
+            position = api.docs.parse_position(value)
+            self.assertIsNone(api.docs.grid_under(self.table, position))
+            self.assertIsNone(api.docs.spot(self.table, position))
 
 
 class UploadTests(DocsTestCase):

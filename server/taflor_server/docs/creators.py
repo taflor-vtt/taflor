@@ -514,6 +514,18 @@ class DieCreator(Creator):
         )
 
 
+def table_props(table):
+    """The props ``table`` offers, as the prop creator accepts them: a list of
+    ``{"identifier", "name"}`` in library order, each name in the active
+    language. They are the active props the host lets the table have
+    (``TableHost.table_props``), so a host's document can list what a writer
+    may give as ``prop``."""
+    return [
+        {"identifier": prop.identifier, "name": prop.name}
+        for prop in props.offered(table)
+    ]
+
+
 class PropCreator(Creator):
     kind = TableObject.KIND_PROP
     description = (

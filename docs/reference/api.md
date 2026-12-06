@@ -270,6 +270,26 @@ A `DocHost` has these methods. A host without one gets `DefaultDocHost`, which a
 | `absolute_url(url)` | a URL of the site as the documents show it | the URL unchanged |
 | `upload_hint(kind)` | what to do instead of writing a map, image, audio or video to the object list: the host's upload | a sentence saying the kind comes from an uploaded file |
 
+### Helpers for a host's creators and documents { #docs-helpers }
+
+A creator that `register_creator` adds parses its `position` with `parse_position(value)`. Two
+functions then say what lies under that position, as the table's drop sees it, for example
+to size a token or a prop to the grid of the map it lands on:
+
+| function | what it gives |
+|---|---|
+| `grid_under(table, position)` | the cell size in px of the battlemap the position lands on: the map named by `on`, else the topmost gridded map under the corner. `None` without such a map, and for `auto` and `near`, which find their spot only when the object is placed |
+| `spot(table, position)` | the table point the position lands on as `(x, y)`: the centre of the map cell for `on`, else the corner. `None` for `auto` and `near` |
+
+`table_props(table)` lists the props a table offers, as the prop creator accepts them: a list of
+`{"identifier", "name"}` in library order, each name in the active language. These are the
+active props the host lets the table have (`TableHost.table_props`, for example the props of the
+game's world), so a host's sources document can list the values a writer may give as `prop`.
+
+```python
+lines = [f"* `{prop['identifier']}`: {prop['name']}" for prop in api.docs.table_props(table)]
+```
+
 ### Uploads { #docs-uploads }
 
 Maps, images, audio and video come from a file, so writing the object list refuses them with the

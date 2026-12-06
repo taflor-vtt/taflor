@@ -1,0 +1,1 @@
+`api.docs.grid_under` and `api.docs.spot` tell a host's own creators which map grid and which table point a position lands on, and `api.docs.table_props(table)` lists the props a table offers (identifier and localised name), the same ones the prop creator accepts.
