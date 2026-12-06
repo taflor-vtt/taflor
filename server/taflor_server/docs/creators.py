@@ -34,7 +34,7 @@ from taflor_server.models import TableObject
 from taflor_server.protocol import MAX_COORDINATE, ProtocolError
 from taflor_server.table_settings import grid_defaults
 
-from .core import choices, operation_errors
+from .core import choices, inline, operation_errors
 from .kinds import MAX_NOTE_CHARACTERS, color_ok, die_sides, die_value, note_keys
 from .placement import POSITION_HINT, parse_position, place, spot
 from .texts import DICE_RULE, DIE_BASICS, DIE_SET_AND_ROLL, DIE_SIDES_TEXT
@@ -517,11 +517,15 @@ class DieCreator(Creator):
 def table_props(table):
     """The props ``table`` offers, as the prop creator accepts them: a list of
     ``{"identifier", "name"}`` in library order, each name in the active
-    language. They are the active props the host lets the table have
-    (``TableHost.table_props``), so a host's document can list what a writer
-    may give as ``prop``."""
+    language and on one line (``core.inline``: imported props are named after
+    their source's titles). They are the active props the host lets the table
+    have (``TableHost.table_props``), so a host's document can list what a
+    writer may give as ``prop``.
+
+    It checks no role: a host calls it for the table's game master, after
+    ``gm_table``."""
     return [
-        {"identifier": prop.identifier, "name": prop.name}
+        {"identifier": prop.identifier, "name": inline(prop.name)}
         for prop in props.offered(table)
     ]
 

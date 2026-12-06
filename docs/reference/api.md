@@ -300,11 +300,14 @@ to size a token or a prop to the grid of the map it lands on:
 | `spot(table, position)` | the table point the position lands on as `(x, y)`: the centre of the map cell for `on`, else the corner. `None` for `auto` and `near` |
 
 `table_props(table)` lists the props a table offers, as the prop creator accepts them: a list of
-`{"identifier", "name"}` in library order, each name in the active language. These are the
+`{"identifier", "name"}` in library order, each name in the active language and on one line, as
+the documents write names (imported props carry their source's titles). These are the
 active props the host lets the table have (`TableHost.table_props`, for example the props of the
-game's world), so a host's sources document can list the values a writer may give as `prop`.
+game's world), so a host's sources document can list the values a writer may give as `prop`. It
+checks no role, so the host calls it after `gm_table(user, table_pk)`, as its documents do.
 
 ```python
+table = api.docs.gm_table(ctx.user, table_pk)
 lines = [f"* `{prop['identifier']}`: {prop['name']}" for prop in api.docs.table_props(table)]
 ```
 
@@ -320,6 +323,44 @@ host's `upload_hint`. The host serves the upload itself:
    the object and returns it.
 
 `api.max_upload_bytes()`, `api.MAX_IMAGE_SIDE` and `api.DEFAULT_SIZES` size its form.
+
+#### A host's own file creator { #docs-file-creators }
+
+A host that keeps more of an upload, such as a handout of its plot, subclasses a file creator and
+registers it in the core's place: `register_creator(MyImageCreator, replace=True)`. The creators
+are `api.docs.ImageCreator`, `MapCreator` (an image on the map layer, with `columns`, `grid` and
+`fog`), `AudioCreator` and `VideoCreator`, on `FileCreator` and `MediaCreator`. `upload` runs a
+creator's methods in this order, and a subclass overrides them and calls `super()` for the
+core's checks:
+
+| member | what it is |
+|---|---|
+| `kind`, `description`, `layer` | the kind it creates, its text in the object list, the layer of the new object. Keep the core's `kind` to replace its creator |
+| `fields` | the creator's own fields, `{name: hint}`, besides the common ones (`name`, `position`, `hidden`, `locked`, `layer`). The object list shows the hints, and a field that isn't named here is refused. `ImageCreator.fields` is a property, so a subclass extends it as `{**super().fields, ...}` |
+| `clean(own)` | the own fields the writer gave, checked and converted. Returns them, raises a `ValidationError`. It runs in `check_upload` before the host signs and again in `upload` |
+| `prepare(file)` | the uploaded file (a Django `File`) as `(content, content_type, width, height)`: a file or bytes for `api.create_file_object`, its MIME type and the object's natural size in px. `ImageCreator.prepare` checks the image, turns it upright and scales it to at most `api.MAX_IMAGE_SIDE` on its longest side. It raises a `ValidationError` or `UploadError` for a wrong file, and `upload` answers both as a `ValidationError` |
+| `box_size(table, own, width, height)` | the object's size from the natural size and the cleaned fields, such as `width` or `columns` |
+| `data(table, own)` | the object's `data` besides what the kind always gets, such as a map's grid and fog |
+
+`intro`, `size` and `create` answer the object list with the host's `upload_hint` and stay as
+they are. What the host keeps besides the object it does with the object `upload` returns, from
+the fields it signed.
+
+```python
+class HandoutImageCreator(api.docs.ImageCreator):
+    @property
+    def fields(self):
+        return {**super().fields, "handout": "true also keeps the picture as a handout of the plot."}
+
+    def clean(self, own):
+        own = super().clean(own)
+        if not isinstance(own.get("handout", False), bool):
+            raise ValidationError("handout: expected true or false")
+        return own
+
+
+api.docs.register_creator(HandoutImageCreator, replace=True)
+```
 
 ### Texts for the host's documents { #docs-texts }
 
