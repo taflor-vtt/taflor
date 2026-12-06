@@ -13,7 +13,7 @@ from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 
-from taflor_server import api, combat, protocol
+from taflor_server import api, combat, protocol, shaping
 from taflor_server.host import ROLE_GM, ROLE_PLAYER
 from taflor_server.models import TableObject
 from taflor_server.testing.fixtures import make_object, make_table
@@ -155,3 +155,75 @@ class StateQueriesTest(TableSocketTestMixin, TestCase):
         api.update_object(self.table, wolf.pk, {"controlled_by": [self.ann.pk]})
         self.assertEqual(wolf.controller_ids(), [self.ann.pk])
         self.assertEqual(token.controller_ids(), [self.ann.pk])
+
+
+class MetaPerRoleTest(TableSocketTestMixin, TestCase):
+    """The host's ``extend_object`` is asked for the role being shaped only,
+    and each role's answer has its own cache key (``shaping.meta_key``)."""
+
+    def setUp(self):
+        super().setUp()
+        self.host = fresh_host()
+        fixture = make_table(seats={"gm": ROLE_GM, "ann": ROLE_PLAYER})
+        self.table, self.game = fixture.table, fixture.game
+        self.gm, self.ann = fixture["gm"], fixture["ann"]
+        foe = self.host.provider.add(self.game, "foe", "Wolf")
+        self.wolves = [
+            make_object(self.table, kind=TableObject.KIND_TOKEN, source=foe, x=i * 64)
+            for i in range(5)
+        ]
+        for wolf in self.wolves:
+            self.host.set_meta(wolf, everyone={"tier": 2}, gm={"notes": "hungry"})
+
+    def cold_state(self, user):
+        cache.clear()
+        self.host.calls.clear()
+        socket = self.join(user)
+        socket.disconnect()
+        return self.host.calls["extend_object"]
+
+    def test_a_cold_state_asks_once_per_object_for_its_role(self):
+        self.assertEqual(self.cold_state(self.ann), 5)
+        self.assertEqual(self.cold_state(self.gm), 5)
+
+    def test_the_other_role_asks_for_its_own_and_both_are_kept(self):
+        self.cold_state(self.ann)
+        self.host.calls.clear()
+        self.join(self.gm).disconnect()
+        self.assertEqual(self.host.calls["extend_object"], 5)
+        self.host.calls.clear()
+        self.join(self.ann).disconnect()
+        self.join(self.gm).disconnect()
+        self.assertEqual(self.host.calls["extend_object"], 0)
+
+    def test_object_changed_forgets_both_roles(self):
+        wolf = self.wolves[0]
+        shaper = shaping.Shaper(self.table)
+        self.assertEqual(shaper.meta(wolf, False), {"fake": {"tier": 2}})
+        self.assertEqual(
+            shaper.meta(wolf, True), {"fake": {"tier": 2, "notes": "hungry"}}
+        )
+        self.assertTrue(all(cache.get(key) for key in shaping.meta_keys(wolf.pk)))
+        # The host's answer changes without telling the cache, then it says so.
+        self.host.meta[wolf.pk] = ({"tier": 3}, {"notes": "fed"})
+        self.assertEqual(shaper.meta(wolf, False), {"fake": {"tier": 2}})
+        with self.captureOnCommitCallbacks(execute=True), self.sockets.broadcasts():
+            api.object_changed(wolf)
+        fresh = shaping.Shaper(self.table)
+        self.assertEqual(fresh.meta(wolf, False), {"fake": {"tier": 3}})
+        self.assertEqual(fresh.meta(wolf, True), {"fake": {"tier": 3, "notes": "fed"}})
+
+    def test_shape_objects_reads_unprefetched_controllers_in_one_query(self):
+        for wolf in self.wolves:
+            wolf.controlled_by.set([self.ann])
+        objects = list(TableObject.objects.filter(table=self.table))
+        with CaptureQueriesContext(connection) as captured:
+            shapes = api.shape_objects(self.table, objects, True)
+        self.assertEqual(len(controller_queries(captured.captured_queries)), 1)
+        self.assertTrue(
+            all(shape["controlled_by"] == [self.ann.pk] for shape in shapes)
+        )
+        # Prefetched by for_state: its own query, no second one.
+        with CaptureQueriesContext(connection) as captured:
+            api.shape_objects(self.table, self.table.tableobject_set.for_state(), True)
+        self.assertEqual(len(controller_queries(captured.captured_queries)), 1)
