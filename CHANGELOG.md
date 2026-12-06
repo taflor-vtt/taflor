@@ -6,6 +6,20 @@ at the release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 0.7.1 (2026-12-07)
+
+### Added
+
+- Since 0.7.1 `api.set_initiative(..., keep_existing=True)` sets a combatant's initiative only when it has none yet and says whether it did, as the table's own rolls keep the first value, so a sheet's re-roll can't replace it. `api.initiative_of(table, object_id)` reads a token's initiative in the combat.
+- Since 0.7.1 a token source provider can build a token's starting data only when the token is created or copied, with the optional `TokenSourceProvider.initial_data(table, ref)`, so a table's state no longer pays for costly `SourceRecord.data` on every cold resolve. The record cache's lifetime is the new setting `TABLE_SOURCE_CACHE_SECONDS` (default 300).
+
+### Fixed
+
+- A broadcast reads an object's controllers once for the GM's and the players' shape instead of once per shape, and `api.sync_source` reads them for all the source's tokens in one query instead of two per token.
+- The table asks the host's `extend_object` only for the role it shapes an object for and caches each role's answer separately, so a cold state costs one `extend_object` call per object instead of two. `api.shape_objects` reads the controllers of objects that weren't prefetched in one query.
+- Two quick initiative rolls for the same combatant could both be stored, so the second replaced the first. The check for an existing roll now runs under the combat's lock: the second roll still shows in the dice tray but is no longer stored. A game master's entered value still replaces a rolled one.
+
+
 ## 0.7.0 (2026-12-06)
 
 ### Added

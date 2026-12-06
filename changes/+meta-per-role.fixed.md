@@ -1,1 +1,0 @@
-The table asks the host's `extend_object` only for the role it shapes an object for and caches each role's answer separately, so a cold state costs one `extend_object` call per object instead of two. `api.shape_objects` reads the controllers of objects that weren't prefetched in one query.
