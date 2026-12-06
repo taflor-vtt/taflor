@@ -1,6 +1,6 @@
 ---
 id: upgrading
-summary: What a host checks and changes when it moves its pin to the next Taflor release, starting with 0.5 to 0.6.
+summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6 and from 0.6 to 0.7.
 kind: how-to
 since: 0.6.0
 applies_to: pre-release
@@ -13,6 +13,58 @@ Moving the pin always takes the same steps: read the changelog sections between 
 bump the pin, run `manage.py migrate` and `manage.py collectstatic`. This page adds what a host
 checks for each minor release. In the changelog, the entries a host has to look at start with
 "Hosts upgrading from X.Y:".
+
+## From 0.6 to 0.7 { #from-0-6 }
+
+0.7.0 breaks nothing a host relies on. It has no new migration, the protocol stays at 3 and
+the page config at version 1, and everything new is optional: one `LibraryProvider` method, new
+`api` functions and a few optional fields. A host bumps the pin, runs `migrate` and
+`collectstatic`, and checks its skin's `defaults` if it has a skin with them.
+
+### Skins fill in what nobody chose { #skin-defaults }
+
+The table page now applies a skin's `defaults`. Its token frame goes on the tokens of members who
+chose no frame, and its cloth pattern on a table whose pattern was never set. A choice made on
+purpose wins, the core's own frame and pattern included. If your skin has `defaults`, check that
+they name the frame and pattern by their full id (`token-frames:rivets`,
+`cloth-patterns:planks`). A bare id that matches nothing applies nothing and logs a console warning.
+
+To tell a choice from a gap, the server marks what is unset. Both fields are optional additions
+to protocol v3, and a client that ignores them counts every value as chosen:
+
+| field | what it lists |
+|---|---|
+| `looks.frames_unset` | the users in `looks.frames` who chose no token frame |
+| `settings.unset` | the table settings never set, as `pattern.<key>` |
+
+A pattern change now stores only the keys it names, from a client and from `api.update_table`
+alike. So pass only the pattern keys you mean to set, and the skin fills in the rest. A table
+whose pattern was changed before 0.7.0 stored every key, so it keeps its pattern under any skin.
+
+### Use what is new where it helps { #new-in-0-7 }
+
+- Many objects at once: `api.create_objects(table, specs, *, user=None)` creates them all or
+  none, each spec checked as `api.create_object` checks it. A refused spec raises a
+  `ProtocolError` with its `index`. Use it to seed a campaign table instead of a loop of
+  `create_object` calls ([Operations](../reference/api.md#operations)).
+- The combat tracker: `api.add_combatant`, `api.set_initiative` and `api.remove_combatant` change
+  a table's combat as the game master's tracker does, for a sheet that sends a pet into combat,
+  say. Add every token first and set the initiatives after, because the combat begins as soon as
+  every combatant has one ([Combat](../reference/api.md#combat)).
+- Kept after a reload: the optional `LibraryProvider.kept(table, object_ids)` says what the
+  library kept of the table's objects, `{object_id: kept}` with what `keep_as` returned for each.
+  The GM's table then shows "Kept as" after a reload too. The core asks it once per load of the
+  GM's page, so answer it with one query.
+- Syncing: `api.sync_source` writes the tokens it changes with one `UPDATE`, however many tables
+  link the source. Nothing changes for the caller.
+
+### What a host may notice { #notice-0-7 }
+
+- An upload's `data` now keeps to the data-key policies as a game master's patch does: a key
+  without a policy is refused, a key only the server writes is dropped. `api.create_file_object`
+  writes a host's data as before.
+- A library entry's `label` loses its surrounding spaces, and a blank one is left out, so the
+  picker shows the entry's kind.
 
 ## From 0.5 to 0.6 { #from-0-5 }
 

@@ -4,7 +4,7 @@
  * browser kept from before (the remembered looks, the old device trail) names entries by their
  * bare or sea id. The server's data is migrated (`0003_plugin_ids`), localStorage can't be, so
  * the client maps it once through the same frozen table (`idsUpgrade.json`, generated from that
- * migration and held equal to it by its test). Goes in 0.7.0.
+ * migration and held equal to it by its test). Goes in 0.8.0.
  */
 
 /**
