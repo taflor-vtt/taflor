@@ -460,7 +460,10 @@ class AdventureLibrary:
     def browse(self, table, user, query, path):
         plots = self._plots(table, path)
         entries = []
-        for model, kind in ((Handout, "handout"), (Location, "location")):
+        for model, kind, label in (
+            (Handout, "handout", "Handout"),
+            (Location, "location", "Location"),
+        ):
             items = model.objects.filter(plot__in=plots).order_by("pk")
             if query:
                 items = items.filter(name__icontains=query)
@@ -470,6 +473,8 @@ class AdventureLibrary:
                         "id": f"{kind}:{item.pk}",
                         "name": item.name,
                         "kind": kind,
+                        "label": label,
+                        "icon": kind,
                         "image_url": item.image.url if item.image else None,
                         "path": str(item.plot_id),
                     }
@@ -485,6 +490,8 @@ class AdventureLibrary:
                     "id": f"foe:{scene_foe.pk}",
                     "name": scene_foe.foe.name,
                     "kind": "foe",
+                    "label": "Scene foe",
+                    "icon": "foe",
                     "count": scene_foe.count,
                     "image_url": scene_foe.foe.token_image or None,
                     "path": str(scene_foe.plot_id),
@@ -593,12 +600,20 @@ class WorldLibrary:
                         "id": f"image:{page.pk}",
                         "name": page.title,
                         "kind": "image",
+                        "label": "Wiki picture",
+                        "icon": "image",
                         "image_url": page.image.url,
                     }
                 )
             if page.text:
                 entries.append(
-                    {"id": f"text:{page.pk}", "name": page.title, "kind": "text"}
+                    {
+                        "id": f"text:{page.pk}",
+                        "name": page.title,
+                        "kind": "text",
+                        "label": "Wiki page",
+                        "icon": "text",
+                    }
                 )
         return entries[:MAX_ENTRIES]
 

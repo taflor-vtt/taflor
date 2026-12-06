@@ -41,7 +41,14 @@ from taflor_server import (
     shaping,
     table_settings,
 )
-from taflor_server.host import ROLE_DENIED, ROLE_GM, ROLE_PLAYER, ROLE_VIEWER, get_host
+from taflor_server.host import (
+    LIBRARY_ICONS,
+    ROLE_DENIED,
+    ROLE_GM,
+    ROLE_PLAYER,
+    ROLE_VIEWER,
+    get_host,
+)
 from taflor_server.labels import table_labels
 from taflor_server.markup import websocket_url
 from taflor_server.models import Table, TableObject
@@ -861,6 +868,23 @@ class TableClothView(TableUploadView):
 LIBRARY_FOLDER = "folder"
 
 
+def library_entry(entry):
+    """A listed entry as the client gets it: an ``icon`` outside
+    ``LIBRARY_ICONS`` and a ``label`` that is not text are left out, a long
+    label is cut to 100 characters."""
+    if not isinstance(entry, dict):
+        return entry
+    entry = dict(entry)
+    if entry.get("icon") not in LIBRARY_ICONS:
+        entry.pop("icon", None)
+    label = entry.get("label")
+    if isinstance(label, str) and label.strip():
+        entry["label"] = label[:100]
+    else:
+        entry.pop("label", None)
+    return entry
+
+
 def _is_count(value):
     return (
         isinstance(value, int)
@@ -1033,7 +1057,11 @@ class TableLibraryView(View):
 
     def entries(self, request, query, path):
         entries = self.library.browse(self.table, request.user, query, path or None)
-        return entries if isinstance(entries, list) else []
+        return (
+            [library_entry(entry) for entry in entries]
+            if isinstance(entries, list)
+            else []
+        )
 
     def browse(self, request):
         query = request.GET.get("q", "")[:100]

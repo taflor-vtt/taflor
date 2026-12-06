@@ -75,6 +75,7 @@ const { alreadyKept, FOLDER, isLibraryEntry, keepLabel, keepTargets, keptInfo, l
 const { HttpError } = await import("../../static/table/js/http.js");
 const { addHidden, entryIcon, LibraryPicker } = await import("../../static/table/js/LibraryPicker.js");
 const { offlineClientHost, readClientHost } = await import("../../static/table/js/clientHost.js");
+const { icon } = await import("../../static/table/js/objects/icons.js");
 const { OfflineSync } = await import("../../static/table/js/OfflineSync.js");
 const { fakeHost, fakeStore, fakeTable } = await import("./fakes.mjs");
 
@@ -434,6 +435,36 @@ test("an entry without a picture shows the sign of its kind", () => {
   assert.equal(entryIcon("text"), "note");
   assert.equal(entryIcon("foe"), "pawn");
   assert.equal(entryIcon("pack.widget"), "objects");
+});
+
+test("an entry's own icon and label win over its kind; an unknown icon is the generic one", async () => {
+  // Every icon of the server's vocabulary (LIBRARY_ICONS) is drawn.
+  const named = { image: "image", text: "note", foe: "pawn", map: "image", handout: "image", location: "image", folder: "book", note: "note", token: "pawn", generic: "objects" };
+  for (const [name, drawn] of Object.entries(named)) assert.equal(entryIcon("Gegner", name), drawn, name);
+  // A German kind alone gets the generic guess; with its icon it gets the right one.
+  assert.equal(entryIcon("Gegner"), "objects");
+  assert.equal(entryIcon("Gegner", "dragon"), "objects");
+  assert.equal(entryIcon("foe", "dragon"), "objects");
+  assert.equal(entryIcon("foe", ""), "pawn");
+
+  const entries = [
+    { id: "foe:1", name: "Wolf", kind: "foe", icon: "foe", label: "Szenengegner" },
+    { id: "page:2", name: "Hafen", kind: "Seite", icon: "text" },
+    { id: "x:3", name: "Truhe", kind: "x", icon: "dragon", label: "" },
+  ];
+  const { instance } = picker({ libraries: [WORLD], entries: { "world:": entries } });
+  instance.open({ x: 0, y: 0 });
+  await flush();
+  const [wolf, page, chest] = cards(instance);
+  const drawn = (card) => card.children[0].children[0].children[0].getAttribute("d");
+  const path = (name) => icon(name).children[0].getAttribute("d");
+  // The label is the shown text, the kind stays out of sight; without a label the kind shows.
+  assert.equal(wolf.children[2].textContent, "Szenengegner");
+  assert.equal(page.children[2].textContent, "Seite");
+  assert.equal(chest.children[2].textContent, "x");
+  assert.equal(drawn(wolf), path("pawn"));
+  assert.equal(drawn(page), path("note"));
+  assert.equal(drawn(chest), path("objects"));
 });
 
 test("Keep as … is offered to the GM for what a library keeps, asks the name and keeps it", async () => {

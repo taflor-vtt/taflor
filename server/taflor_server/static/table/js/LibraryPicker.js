@@ -43,11 +43,32 @@ function setAddHidden(hidden) {
 }
 
 /**
- * The picture of an entry without an image, by the words providers commonly use for their kinds.
+ * The icons a provider may name for an entry (`LibraryEntry.icon`, the server's `LIBRARY_ICONS`)
+ * and what the picker draws for each.
+ * @type {Record<string, IconName>}
+ */
+const ENTRY_ICONS = {
+  image: "image",
+  text: "note",
+  foe: "pawn",
+  map: "image",
+  handout: "image",
+  location: "image",
+  folder: "book",
+  note: "note",
+  token: "pawn",
+  generic: "objects",
+};
+
+/**
+ * The picture of an entry without an image: the icon it names, else (with none) a guess from the
+ * words providers commonly use for their kinds. An icon the picker doesn't know is the generic one.
  * @param {string} kind
+ * @param {unknown} [named]  the entry's `icon`
  * @returns {IconName}
  */
-export function entryIcon(kind) {
+export function entryIcon(kind, named) {
+  if (typeof named === "string" && named) return Object.hasOwn(ENTRY_ICONS, named) ? ENTRY_ICONS[named] : "objects";
   if (kind === FOLDER) return "book";
   if (/image|picture|map|location|handout|scene/i.test(kind)) return "image";
   if (/text|note|page|article/i.test(kind)) return "note";
@@ -390,14 +411,15 @@ export class LibraryPicker {
       thumb.append(img);
     } else {
       thumb.classList.add("is-empty");
-      thumb.append(icon(entryIcon(entry.kind)));
+      thumb.append(icon(entryIcon(entry.kind, entry.icon)));
     }
     const name = document.createElement("span");
     name.className = "table-library-picker__name";
     name.textContent = entry.name;
     const meta = document.createElement("span");
     meta.className = "table-library-picker__meta";
-    meta.textContent = folder ? t("library.folder") : entry.kind;
+    // The provider's word for the GM (`label`), else its kind.
+    meta.textContent = folder ? t("library.folder") : typeof entry.label === "string" && entry.label ? entry.label : entry.kind;
     card.append(thumb, name, meta);
     if (!countable) {
       card.setAttribute("aria-label", label());
