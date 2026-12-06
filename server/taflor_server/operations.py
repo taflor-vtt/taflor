@@ -72,7 +72,7 @@ from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.core.files.base import ContentFile
 from django.db import transaction
-from django.db.models import Max, Min
+from django.db.models import Max, Min, prefetch_related_objects
 from django.utils.translation import gettext as _
 
 from taflor_server import (
@@ -288,6 +288,66 @@ def create_object(
     ``as_gm=False`` creates it as a player (the data-key policies).
     Returns the saved object.
     """
+    patch = _clean_new(table, kind, values, fields, as_gm)
+    with transaction.atomic():
+        fog.lock(table)
+        patch = _complete_new(table, user, kind, patch, die_skin)
+        if check is not None:
+            check(patch)
+        if "z" not in patch:
+            patch["z"] = next_z(table)
+        obj, related = _new_object(table, user, kind, patch)
+        # Saved through apply_patch, which also bounds the size of data.
+        protocol.apply_patch(obj, related)
+        settle_new_objects(table, [obj])
+    _announce_new([obj])
+    return obj
+
+
+def create_objects(table, user, kind, values_list, *, as_gm=True, records=None):
+    """Create objects of ``kind`` from ``values_list`` at once and broadcast
+    them; the saved objects, in that order.
+
+    The same as ``create_object`` for each of ``values_list``, in one
+    transaction with one insert: ``z`` goes up from the top in their order,
+    the fog is settled once for all of them, and each is broadcast (and
+    reveals fog, a player's token) once committed. A token's source is
+    resolved once for all of them; ``records`` (``{SourceRef:
+    SourceRecord}``) holds those resolved already and gets the new ones.
+    For many copies of one token, such as a library entry placed 99 times.
+    """
+    patches = [
+        _clean_new(table, kind, values, protocol.CREATE_FIELDS, as_gm)
+        for values in values_list
+    ]
+    records = {} if records is None else records
+    objects = []
+    with transaction.atomic():
+        fog.lock(table)
+        top = next_z(table)
+        pending = []
+        for patch in patches:
+            patch = _complete_new(table, user, kind, patch, None, records)
+            patch.setdefault("z", top)
+            # As create_object one by one: the next goes above this one.
+            top = max(top, patch["z"] + 1)
+            obj, related = _new_object(table, user, kind, patch)
+            pending.append((obj, protocol.set_fields(obj, related)))
+            objects.append(obj)
+        TableObject.objects.bulk_create(objects)
+        for obj, controlled_by in pending:
+            if controlled_by is not None:
+                obj.controlled_by.set(controlled_by)
+        # One query for their controllers, which every shape reads.
+        prefetch_related_objects(objects, "controlled_by")
+        settle_new_objects(table, objects)
+    _announce_new(objects)
+    return objects
+
+
+def _clean_new(table, kind, values, fields, as_gm):
+    """The cleaned fields of a new object of ``kind``, its data checked
+    against the data-key policies."""
     if not protocol.kind_creatable(kind):
         raise ProtocolError(_("unknown kind"), code=protocol.KIND_UNAVAILABLE)
     patch = protocol.clean_patch(
@@ -297,44 +357,56 @@ def create_object(
     if source is not None and kind != TableObject.KIND_TOKEN:
         raise ProtocolError(_("only tokens link a token source"))
     protocol.apply_data_policies(table, kind, source, patch, as_gm)
-    with transaction.atomic():
-        fog.lock(table)
-        if kind == TableObject.KIND_TOKEN:
-            patch = token_patch(table, patch)
-        if kind == TableObject.KIND_MEASURE:
-            patch = measure_patch(patch)
-        if kind == TableObject.KIND_PROP:
-            patch = prop_patch(table, patch)
-        if kind == TableObject.KIND_PATH:
-            patch["data"] = protocol.path_data({}, patch.get("data", {}))
-        if kind == TableObject.KIND_NOTE and "data" in patch:
-            patch["data"] = protocol.note_data(patch["data"])
-        if kind == TableObject.KIND_MARKER:
-            patch = marker_patch(patch)
-        if kind == TableObject.KIND_GMINFO:
-            patch = gminfo_patch(patch)
-        if kind == TableObject.KIND_DIE:
-            patch = die_patch(patch, die_skin or dice.die_skin(user))
-        if check is not None:
-            check(patch)
-        # Saved through apply_patch, which also bounds the size of data.
-        related = {"data": patch.pop("data", {})}
-        if "controlled_by" in patch:
-            related["controlled_by"] = patch.pop("controlled_by")
-        if "z" not in patch:
-            patch["z"] = next_z(table)
-        obj = TableObject(
-            table=table,
-            kind=kind,
-            created_by=user,
-            **{**protocol.CREATE_DEFAULTS.get(kind, {}), **patch},
-        )
-        protocol.apply_patch(obj, related)
-        settle_new_objects(table, [obj])
-    after_commit(protocol.broadcast_upserted, obj, was_hidden=True)
-    if fog.reveals(obj):
-        after_commit(reveal_for_token, obj)
-    return obj
+    return patch
+
+
+def _complete_new(table, user, kind, patch, die_skin, records=None):
+    """``patch`` completed for its kind (a token from its source, a die
+    with its skin, …); inside the transaction, under the fog lock."""
+    if kind == TableObject.KIND_TOKEN:
+        patch = token_patch(table, patch, records)
+    if kind == TableObject.KIND_MEASURE:
+        patch = measure_patch(patch)
+    if kind == TableObject.KIND_PROP:
+        patch = prop_patch(table, patch)
+    if kind == TableObject.KIND_PATH:
+        patch["data"] = protocol.path_data({}, patch.get("data", {}))
+    if kind == TableObject.KIND_NOTE and "data" in patch:
+        patch["data"] = protocol.note_data(patch["data"])
+    if kind == TableObject.KIND_MARKER:
+        patch = marker_patch(patch)
+    if kind == TableObject.KIND_GMINFO:
+        patch = gminfo_patch(patch)
+    if kind == TableObject.KIND_DIE:
+        patch = die_patch(patch, die_skin or dice.die_skin(user))
+    return patch
+
+
+def _new_object(table, user, kind, patch):
+    """An unsaved object of ``kind`` from a completed ``patch`` (with ``z``),
+    and what is left to set through ``protocol.apply_patch`` or
+    ``protocol.set_fields``: its data (bounded in size there) and
+    ``controlled_by``."""
+    related = {"data": patch.pop("data", {})}
+    if "controlled_by" in patch:
+        related["controlled_by"] = patch.pop("controlled_by")
+    obj = TableObject(
+        table=table,
+        kind=kind,
+        created_by=user,
+        **{**protocol.CREATE_DEFAULTS.get(kind, {}), **patch},
+    )
+    return obj, related
+
+
+def _announce_new(objects):
+    """Once committed: broadcast new objects, and let a player's token among
+    them reveal the fog it stands in."""
+    shaper = shaping.Shaper(objects[0].table) if objects else None
+    for obj in objects:
+        after_commit(protocol.broadcast_upserted, obj, was_hidden=True)
+        if fog.reveals(obj, shaper):
+            after_commit(reveal_for_token, obj)
 
 
 def measure_patch(patch):
@@ -366,7 +438,7 @@ def prop_patch(table, patch):
     return patch
 
 
-def token_patch(table, patch):
+def token_patch(table, patch, records=None):
     """Fill a token from its source and centre it on x/y.
 
     The client sends the drop point. The token takes the cell size of the
@@ -375,7 +447,8 @@ def token_patch(table, patch):
     Other fields of the message win over the source's record (name), but
     the keys the source mirrors (``SourceRecord.mirrored_keys``) are always
     the source's: a pasted copy or an undone delete of an older state shows
-    the source as it is now.
+    the source as it is now. ``records`` (``{SourceRef: SourceRecord}``)
+    holds the sources resolved already and gets this one.
     """
     defaults = {}
     record_data = {}
@@ -383,10 +456,7 @@ def token_patch(table, patch):
     across, down = 1, 1
     source = patch.get(protocol.SOURCE_FIELD)
     if source is not None:
-        try:
-            record = get_host().resolve(table, SourceRef.from_dict(source))
-        except LookupError:
-            raise ProtocolError(_("unknown token source")) from None
+        record = resolve_source(table, SourceRef.from_dict(source), records)
         defaults["name"] = record.name[: TableObject._meta.get_field("name").max_length]
         record_data = dict(record.data or {})
         mirrored = tuple(record.mirrored_keys)
@@ -412,6 +482,21 @@ def token_patch(table, patch):
     patch = {**defaults, **patch, "data": data}
     patch["x"], patch["y"] = snapped or (x - width / 2, y - height / 2)
     return patch
+
+
+def resolve_source(table, ref, records=None):
+    """The host's ``SourceRecord`` of ``ref`` at ``table``, from ``records``
+    (``{SourceRef: SourceRecord}``) when it holds it, else resolved and kept
+    there. ``ProtocolError`` for a source the host doesn't know."""
+    if records is not None and ref in records:
+        return records[ref]
+    try:
+        record = get_host().resolve(table, ref)
+    except LookupError:
+        raise ProtocolError(_("unknown token source")) from None
+    if records is not None:
+        records[ref] = record
+    return record
 
 
 def max_upload_bytes():
@@ -1058,10 +1143,11 @@ def _counted_specs(specs, count):
     return [copy.deepcopy(specs[0]) for _number in range(count)]
 
 
-def _token_values(table, spec, x, y, hidden):
+def _token_values(table, spec, cell, hidden, records):
     """``(values, width, height, name)`` of a library token: its size from
-    its source's footprint in the grid cells under x/y, unless it gives one,
-    and its name (the spec's, else its source's)."""
+    its source's footprint in grid cells of ``cell`` (the cell under the
+    drop point, else ``TOKEN_SIZE``), unless it gives one, and its name (the
+    spec's, else its source's). ``records`` as for ``resolve_source``."""
     values = {
         key: spec[key]
         for key in ("name", "width", "height", "data", "source")
@@ -1072,11 +1158,10 @@ def _token_values(table, spec, x, y, hidden):
     if "source" in values:
         try:
             ref = SourceRef.from_dict(values["source"])
-            record = get_host().resolve(table, ref)
-        except (ValueError, LookupError):
+        except ValueError:
             raise ProtocolError(_("unknown token source")) from None
+        record = resolve_source(table, ref, records)
         name = name or record.name
-        cell = protocol.grid_cell_at(table, x, y) or TOKEN_SIZE
         across, down = (max(1, int(side)) for side in record.footprint)
         values.setdefault("width", cell * across)
         values.setdefault("height", cell * down)
@@ -1098,10 +1183,15 @@ def _create_tokens(table, user, tokens, x, y, numbered):
     Tokens of one size are placed together: the first on the grid cell
     under x/y (``protocol.snap_drop``) or the nearest free spot, the others
     on the free cells around it. With ``numbered`` (a counted entry) they
-    are named after the tokens of their source on the table."""
+    are named after the tokens of their source on the table. A group is
+    created at once (``create_objects``), and each source is resolved once."""
+    if not tokens:
+        return []
+    cell = protocol.grid_cell_at(table, x, y) or TOKEN_SIZE
+    records = {}
     groups = {}
     for index, spec, hidden in tokens:
-        values, width, height, name = _token_values(table, spec, x, y, hidden)
+        values, width, height, name = _token_values(table, spec, cell, hidden, records)
         groups.setdefault((width, height), []).append((index, values, name))
     created = []
     for (width, height), group in groups.items():
@@ -1134,14 +1224,22 @@ def _create_tokens(table, user, tokens, x, y, numbered):
                 group, names, strict=True
             ):
                 values["name"] = numbered_name
-        for (index, values, _name), (spot_left, spot_top) in zip(
+        for (_index, values, _name), (spot_left, spot_top) in zip(
             group, positions, strict=True
         ):
             # A token is centred on its x/y (``token_patch``).
             values["x"], values["y"] = spot_left + width / 2, spot_top + height / 2
-            created.append(
-                (index, create_object(table, user, TableObject.KIND_TOKEN, values))
-            )
+        objects = create_objects(
+            table,
+            user,
+            TableObject.KIND_TOKEN,
+            [values for _index, values, _name in group],
+            records=records,
+        )
+        created.extend(
+            (index, obj)
+            for (index, _values, _name), obj in zip(group, objects, strict=True)
+        )
     return created
 
 
