@@ -104,6 +104,96 @@ class TablePageHookTests(TestCase):
                 with self.assertRaises(ImproperlyConfigured):
                     self.client.get(self.url)
 
+    def deny_with_secrets(self):
+        """A host that fills ``page_config`` with what only the table's
+        people may see, and gives a denied visitor a plain way back."""
+        self.game.name = "Zorblax campaign"
+        self.game.save()
+        self.table.name = "Hidden vault"
+        self.table.save()
+        self.host.pages[self.table.pk] = {
+            "identity": {
+                "backUrl": "/campaigns/zorblax-campaign/",
+                "backLabel": "Zorblax campaign",
+                "links": [
+                    {"url": "/plots/zorblax/preview/", "label": "Zorblax preview"}
+                ],
+                "myActors": [{"id": 7, "name": "Zorblax actor"}],
+                "me": {"locked": True},
+            },
+            "host": {"theme": {"skin": "zorblax:skin"}},
+        }
+        self.host.denied[self.table.pk] = {
+            "backUrl": "/campaigns/",
+            "backLabel": "Back to the campaigns",
+        }
+
+    def test_a_denied_visitor_gets_the_hosts_way_back(self):
+        self.deny_with_secrets()
+        for user in (self.stranger, None):
+            with self.subTest(user=user and user.username):
+                self.client.logout()
+                if user is not None:
+                    self.client.force_login(user)
+                response = self.client.get(self.url)
+                self.assertEqual(response.status_code, 403)
+                self.assertIn(
+                    '<a class="table-back-link" href="/campaigns/">&larr; Back to the campaigns</a>',
+                    body(response),
+                )
+                identity = config(response)["identity"]
+                self.assertEqual(identity["backUrl"], "/campaigns/")
+                self.assertEqual(identity["backLabel"], "Back to the campaigns")
+
+    def test_a_denied_config_has_nothing_else_of_the_host_or_the_table(self):
+        self.deny_with_secrets()
+        page_config = mock.Mock(wraps=self.host.page_config)
+        self.enterContext(mock.patch.object(self.host, "page_config", page_config))
+        for user in (self.stranger, None):
+            with self.subTest(user=user and user.username):
+                self.client.logout()
+                if user is not None:
+                    self.client.force_login(user)
+                response = self.client.get(self.url)
+                page = config(response)
+                self.assertEqual(set(page), {"table_id", "identity", "labels", "debug"})
+                self.assertLessEqual(
+                    set(page["identity"]), {"me", "loginUrl", "backUrl", "backLabel"}
+                )
+                self.assertEqual(
+                    set(page["identity"]["me"]), {"userId", "role", "name"}
+                )
+                self.assertNotIn("zorblax", response.content.decode().lower())
+                self.assertNotIn("Hidden vault", response.content.decode())
+        # page_config is meant for the table's people: never asked for a denied page.
+        page_config.assert_not_called()
+        self.client.force_login(self.player)
+        self.client.get(self.url)
+        page_config.assert_called_once()
+
+    def test_without_denied_links_a_denied_visitor_gets_no_way_back(self):
+        self.deny_with_secrets()
+        del self.host.denied[self.table.pk]
+        self.client.force_login(self.stranger)
+        response = self.client.get(self.url)
+        self.assertNotIn("table-back-link", body(response))
+        self.assertNotIn("backUrl", config(response)["identity"])
+
+    def test_malformed_denied_links_are_a_host_bug(self):
+        self.client.force_login(self.stranger)
+        for links in (
+            {"backUrl": "javascript:alert(1)"},
+            {"backUrl": " /campaigns/"},
+            {"backUrl": "/campaigns/", "links": []},
+            {"backUrl": "/campaigns/", "myActors": []},
+            {"backUrl": "/campaigns/", "backLabel": 5},
+            ["/campaigns/"],
+        ):
+            with self.subTest(links=links):
+                self.host.denied[self.table.pk] = links
+                with self.assertRaises(ImproperlyConfigured):
+                    self.client.get(self.url)
+
     def test_links_beside_the_way_back(self):
         self.host.pages[self.table.pk] = {
             "identity": {

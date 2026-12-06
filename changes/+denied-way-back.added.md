@@ -1,0 +1,1 @@
+A visitor who may not open a table gets the host's way back: `TableHost.denied_links(request, table)` gives a `backUrl` and `backLabel` that the access dialog offers. The core asks the host for nothing else on that page and never calls `page_config` for it, so a denied visitor sees no table name, game data or other host data.

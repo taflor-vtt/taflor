@@ -222,6 +222,29 @@ def host_page_config(host, request, table, participant):
     }
 
 
+#: What ``TableHost.denied_links`` may give a denied visitor.
+DENIED_LINK_KEYS = {"backUrl", "backLabel"}
+
+
+def host_denied_links(host, request, table):
+    """The host's way back for a denied visitor (``TableHost.denied_links``),
+    checked: only ``DENIED_LINK_KEYS``, ``backUrl`` a path or an http(s) URL,
+    ``backLabel`` a text. Anything else is a host bug."""
+    links = host.denied_links(request, table) or {}
+    name = f"{type(host).__name__}.denied_links"
+    if not isinstance(links, dict) or set(links) - DENIED_LINK_KEYS:
+        raise ImproperlyConfigured(
+            f"{name}: takes only {sorted(DENIED_LINK_KEYS)}, not {links!r}"
+        )
+    if "backUrl" in links and not host_url_ok(links["backUrl"]):
+        raise ImproperlyConfigured(
+            f"{name}: backUrl is no path or http(s) URL: {links['backUrl']!r}"
+        )
+    if not isinstance(links.get("backLabel", ""), str):
+        raise ImproperlyConfigured(f"{name}: backLabel is no text")
+    return links
+
+
 #: What a host's ``page_head`` entries may be (``TableHost.page_head``).
 PAGE_HEAD_RELS = {"stylesheet", "icon", "apple-touch-icon"}
 PAGE_HEAD_KEYS = {"rel", "href", "type", "sizes"}
@@ -330,10 +353,15 @@ class TableDetailView(TemplateView):
         return context
 
     def denied_config(self):
-        """Who the user is and where they log in: nothing of the table."""
+        """Who the user is, where they log in and the host's way back
+        (``TableHost.denied_links``): nothing of the table. ``page_config``
+        is not asked, since what it gives is meant for the table's people."""
         return {
             "table_id": self.table.pk,
-            "identity": self.identity_base([]),
+            "identity": {
+                **self.identity_base([]),
+                **host_denied_links(self.host, self.request, self.table),
+            },
             "labels": table_labels(),
             "debug": settings.DEBUG,
         }

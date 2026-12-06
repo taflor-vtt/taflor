@@ -217,6 +217,21 @@
     },
     "labels": {},
     "debug": true
+   },
+   {
+    "table_id": 12,
+    "identity": {
+     "me": {
+      "userId": null,
+      "role": "denied",
+      "name": ""
+     },
+     "loginUrl": "/accounts/login/?next=%2Ftable%2F12%2F",
+     "backUrl": "/campaigns/",
+     "backLabel": "Back to the campaigns"
+    },
+    "labels": {},
+    "debug": true
    }
   ],
   "invalid": [
@@ -2152,6 +2167,49 @@
        }
       }
      ]
+    }
+   },
+   {
+    "why": "a denied page with the host's links beside the way back",
+    "data": {
+     "table_id": 12,
+     "identity": {
+      "me": {
+       "userId": null,
+       "role": "denied",
+       "name": ""
+      },
+      "loginUrl": "/accounts/login/?next=%2Ftable%2F12%2F",
+      "backUrl": "/campaigns/",
+      "backLabel": "Back to the campaigns",
+      "links": [
+       {
+        "url": "/plots/5/preview/",
+        "label": "Preview"
+       }
+      ]
+     },
+     "labels": {},
+     "debug": true
+    }
+   },
+   {
+    "why": "a denied page with the user's actors",
+    "data": {
+     "table_id": 12,
+     "identity": {
+      "me": {
+       "userId": null,
+       "role": "denied",
+       "name": ""
+      },
+      "loginUrl": "/accounts/login/?next=%2Ftable%2F12%2F",
+      "backUrl": "/campaigns/",
+      "backLabel": "Back to the campaigns",
+      "myActors": []
+     },
+     "labels": {},
+     "debug": true
     }
    }
   ]
