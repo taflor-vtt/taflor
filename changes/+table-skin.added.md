@@ -1,0 +1,1 @@
+The table page applies the skin its host names in the page config (`host.theme.skin`): the skin's colours, sizes and heading font, its stylesheet and a `data-skin` attribute on the table for its own CSS. A skin whose plugin stops is taken off again, and an unknown skin keeps the table's own look. The skin's default token frame and cloth pattern are not applied yet.

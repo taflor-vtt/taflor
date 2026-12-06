@@ -260,6 +260,8 @@ test("--plugins: a host's plugins are bundled in their folder and may import taf
     "host-art": { files: { "art.css": "body {}\n" } },
   });
   const clash = pluginsDir(t, { dice: { entry: "main.js", files: { "main.js": "export default {};\n" } } });
+  // papers is one of taflor-server's content plugins: its id is taken too.
+  const contentClash = pluginsDir(t, { papers: { entry: "main.js", files: { "main.js": "export default {};\n" } } });
   const errors = [];
   const logs = [];
   const { error, log } = console;
@@ -270,11 +272,12 @@ test("--plugins: a host's plugins are bundled in their folder and may import taf
     assert.equal(await main(["--plugins", dir, "--check"]), 0);
     assert.equal(await main(["--plugins", dir, "dice"]), 2);
     assert.equal(await main(["--plugins", clash]), 2);
+    assert.equal(await main(["--plugins", contentClash]), 2);
   } finally {
     Object.assign(console, { error, log });
   }
   assert.deepEqual(logs, ["bundled 1 plugin", "checked 1 plugin"]);
-  assert.deepEqual(errors, ["no bundled code plugin: dice", "taflor-server has plugins of these ids already: dice"]);
+  assert.deepEqual(errors, ["no bundled code plugin: dice", "taflor-server has plugins of these ids already: dice", "taflor-server has plugins of these ids already: papers"]);
   const bundle = readBundle(join(dir, "host-dice"), "host-dice");
   assert.equal(bundle.plugin, "host-dice");
   assert.match(readFileSync(join(dir, "host-dice", "_bundle", bundle.entry), "utf8"), new RegExp(`from "@plugin/dice/${diceEntry.replace(".", "\\.")}"`));

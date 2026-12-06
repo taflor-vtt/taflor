@@ -118,6 +118,7 @@ function table(sync, role = "player") {
     sync,
     access: { role },
     viewport: { focus: () => calls.push("focus") },
+    skin: { settle: () => calls.push("skin") },
     _applyAccess: () => calls.push("access"),
     denyAccess: () => calls.push("denied"),
   });
@@ -271,7 +272,7 @@ test("the table opens its socket while the plugins load and takes its messages o
   await plugins;
   await new Promise((resolve) => setImmediate(resolve));
   // The access is applied before the first status, as when start() opened the socket itself.
-  assert.deepEqual(calls, ["access", "focus"]);
+  assert.deepEqual(calls, ["skin", "access", "focus"]);
   assert.deepEqual(seen, ["status:connecting", "status:open", "protocol:true", "state", "object.upserted"]);
   assert.equal(sockets.length, opened + 1, "no second socket");
 });
@@ -291,6 +292,6 @@ test("a table without plugins connects at start as before", () => {
   const { table: page, calls } = table(sync);
   startTable(/** @type {any} */ ({}), page, {});
   assert.ok(!sync.held);
-  assert.deepEqual(calls, ["access", "focus"]);
+  assert.deepEqual(calls, ["skin", "access", "focus"]);
   assert.deepEqual(seen, ["status:connecting"]);
 });

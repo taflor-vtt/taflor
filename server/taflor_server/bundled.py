@@ -659,7 +659,7 @@ def host_plugin_dirs():
     if not settings.configured:
         return ()
     value = getattr(settings, HOST_PLUGIN_DIRS, ())
-    if isinstance(value, (str, Path)) or not all(
+    if not isinstance(value, (list, tuple)) or not all(
         isinstance(item, (str, Path)) for item in value
     ):
         raise BundledPluginError(

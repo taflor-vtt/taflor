@@ -78,6 +78,15 @@ export function codePlugins(pluginsDir = PLUGINS_DIR) {
 }
 
 /**
+ * The ids of every plugin in `pluginsDir`, code or not: the folders with a manifest.
+ * @param {string} [pluginsDir]
+ * @returns {Set<string>}
+ */
+export function pluginIds(pluginsDir = PLUGINS_DIR) {
+  return new Set(readdirSync(pluginsDir).filter((name) => !name.startsWith("_") && !name.startsWith(".") && existsSync(join(pluginsDir, name, MANIFEST))));
+}
+
+/**
  * An esbuild plugin that refuses every import a bundle can't keep equivalent to the sources:
  * anything but `@taflor/api`, another plugin's entry and relative `.js`/`.mjs` files inside the
  * plugin's folder (outside `tests/` and `_bundle/`).
@@ -318,7 +327,8 @@ export async function main(args) {
   const plugins = new Map(own);
   if (pluginsDir !== PLUGINS_DIR) {
     const taflors = codePlugins();
-    const taken = [...own.keys()].filter((id) => taflors.has(id));
+    const taflorIds = pluginIds();
+    const taken = [...own.keys()].filter((id) => taflorIds.has(id));
     if (taken.length) {
       console.error(`taflor-server has plugins of these ids already: ${taken.join(", ")}`);
       return 2;

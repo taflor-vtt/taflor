@@ -64,7 +64,9 @@ built.
 A `skins` def sets the core's custom properties, and only these. Each value must match its type
 exactly, or the def is refused and the plugin fails to start: nothing in a skin reaches the CSS as
 `url()`, `var()`, a second declaration or markup. `stylesheet` is a `.css` file of the plugin;
-`defaults` names a token frame and a cloth pattern by id.
+`defaults` names a token frame and a cloth pattern by id. The table page applies the skin the host
+names in its page config (`host.theme.skin`): its tokens on the table's root and its stylesheet. It
+doesn't apply `defaults` yet.
 
 | token | type | values |
 |---|---|---|

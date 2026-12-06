@@ -87,7 +87,7 @@ export function fakeStore({ me = {}, table = null, capabilities = null, objects 
 
 /** Every field `Table`'s constructor sets, in its order. */
 export const TABLE_FIELDS = Object.freeze([
-  "root", "sync", "host", "plugins", "access", "accessDialog", "_dialogLinks", "playerNames", "myCharacters", "viewport", "dots",
+  "root", "sync", "host", "plugins", "access", "accessDialog", "_dialogLinks", "playerNames", "myCharacters", "skin", "viewport", "dots",
   "world", "layers", "overlay", "marquee", "pings", "_glideTarget", "camera",
   "cloth", "clothPattern", "effects", "ghostCursors", "cursorsOn", "_online", "_syncStatus", "cursorShare", "store",
   "tokenMotion", "imageEffects", "offscreen", "propLayer", "rulers", "selection",
