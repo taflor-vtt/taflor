@@ -1,5 +1,5 @@
-// LooksPanel: the movement trail is saved like the frame and the ping style, and a trail this
-// browser still holds from the time it was a device setting goes to the server once.
+// LooksPanel: the movement trail is saved like the frame and the ping style. Of a trail this
+// browser still holds from the time it was a device setting, only "none" goes to the server once.
 import assert from "node:assert/strict";
 
 const storage = new Map();
@@ -31,9 +31,6 @@ globalThis.fetch = async (url, init = {}) => {
 const { LEGACY_TOKEN_TRAIL_STYLE_KEY: KEY } = await import("../static/table/js/effectSettings.js");
 const { LooksPanel } = await import("../static/table/js/LooksPanel.js");
 const { prefsEndpoint } = await import("../static/table/js/clientHost.js");
-const { readFile } = await import("node:fs/promises");
-/** The table the page fetches to give a device's bare ids their plugin's prefix (N1). */
-const IDS_UPGRADE = JSON.parse(await readFile(new URL("../static/table/js/idsUpgrade.json", import.meta.url), "utf-8"));
 
 /**
  * The panel's real methods on a panel without the DOM: what it shows and tells is recorded.
@@ -46,7 +43,6 @@ function panel({ url = "/table/preferences/", trail = "trails:steps" } = {}) {
     prefs: url ? prefsEndpoint({ url, csrfToken: "token", initial: null }) : { initial: null },
     saved: { token_frame: "classic", ping_style: "ripple", color: "", cursor_style: "arrow", trail_style: trail },
     _queue: Promise.resolve(),
-    _loadIdsUpgrade: async () => IDS_UPGRADE,
     _pending: 0,
     shown: [],
     told: [],
@@ -96,32 +92,33 @@ assert.deepEqual(looks.told, ["trails:rainbow"]);
 assert.equal(looks.saved.trail_style, "trails:rainbow");
 assert.equal(storage.size, 0, "the browser keeps no trail");
 
-// An old device choice goes to the server once, quietly, while the server has the default. It
-// is a bare id from before N1: it goes as its plugin's.
+// An old device choice of no trail goes to the server once, quietly, while the server has the
+// default.
 reset();
-storage.set(KEY, "wake");
+storage.set(KEY, "none");
 looks = panel();
 looks._adoptLegacyTrail();
 await looks._queue;
-assert.deepEqual(requests, [{ url: "/table/preferences/", method: "POST", body: { trail_style: "sea-pack:wake" }, csrf: "token" }]);
+assert.deepEqual(requests, [{ url: "/table/preferences/", method: "POST", body: { trail_style: "none" }, csrf: "token" }]);
 assert.equal(storage.has(KEY), false, "the key is dropped once the server has it");
-assert.equal(looks.saved.trail_style, "sea-pack:wake");
-assert.deepEqual(looks.told, ["sea-pack:wake"]);
-assert.deepEqual(looks.shown, ["sea-pack:wake"]);
+assert.equal(looks.saved.trail_style, "none");
+assert.deepEqual(looks.told, ["none"]);
+assert.deepEqual(looks.shown, ["none"]);
 assert.deepEqual(looks.statuses, [], "nobody asked for a save: no status");
 // The next page finds no key and sends nothing.
 requests.length = 0;
-looks = panel({ trail: "sea-pack:wake" });
+looks = panel({ trail: "none" });
 looks._adoptLegacyTrail();
 await looks._queue;
 assert.equal(requests.length, 0);
 
-// A trail chosen on the server since wins; the old default and a retired name are just dropped.
+// A trail chosen on the server since wins. Any other old value is a bare id from before N1, which
+// names nothing now (no aliases, SPEC §7.11): it is dropped, not sent.
 for (const [legacy, trail] of [
-  ["wake", "trails:sparks"],
-  ["wake", "none"],
-  ["steps", "trails:steps"],
-  ["obsolete", "trails:steps"],
+  ["none", "trails:sparks"],
+  ["wake", "trails:steps"],
+  ["stars", "trails:steps"],
+  ["trails:stars", "trails:steps"],
   ["", "trails:steps"],
 ]) {
   reset(trail);
@@ -137,13 +134,13 @@ for (const [legacy, trail] of [
 
 // A failed upload (offline, logged out) keeps the choice for the next visit and stays quiet.
 reset();
-storage.set(KEY, "stars");
+storage.set(KEY, "none");
 answer = () => ({ status: 403, body: { error: "Forbidden" } });
 looks = panel();
 looks._adoptLegacyTrail();
 await looks._queue;
 assert.equal(requests.length, 1);
-assert.equal(storage.get(KEY), "stars");
+assert.equal(storage.get(KEY), "none");
 assert.equal(looks.saved.trail_style, "trails:steps");
 assert.deepEqual([looks.told, looks.statuses, looks.notices], [[], [], []]);
 // The sandbox has no server: the choice waits for a real table.
@@ -152,14 +149,14 @@ looks = panel({ url: "" });
 looks._adoptLegacyTrail();
 await looks._queue;
 assert.equal(requests.length, 0);
-assert.equal(storage.get(KEY), "stars");
+assert.equal(storage.get(KEY), "none");
 // A save the user makes meanwhile is not overwritten on the tile by the upload's answer.
 reset();
 looks = panel();
 looks._adoptLegacyTrail();
 const saving = looks._save({ trail_style: "trails:rainbow" });
 await saving;
-assert.deepEqual(requests.map((request) => request.body.trail_style), ["trails:stars", "trails:rainbow"]);
+assert.deepEqual(requests.map((request) => request.body.trail_style), ["none", "trails:rainbow"]);
 assert.equal(looks.saved.trail_style, "trails:rainbow");
 assert.deepEqual(looks.shown, ["trails:rainbow"], "only the user's own save shows");
 assert.equal(looks.told.at(-1), "trails:rainbow");

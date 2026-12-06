@@ -3,7 +3,6 @@ import { cssId, shortName } from "./plugins/ids.js";
 import { isShown, LazyFill } from "./batch.js";
 import { dropLegacyTokenTrailStyle, legacyTokenTrailStyle } from "./effectSettings.js";
 import { SessionExpiredError } from "./http.js";
-import { loadIdsUpgrade, upgradeId } from "./idsUpgrade.js";
 import { t, tOr } from "./i18n.js";
 import { previewToken, readFrame, TOKEN_FRAMES, tokenFrameIds } from "./objects/tokenFrames.js";
 import { PING_MS, PING_STYLES, pingElement, pingStyleIds, readPingStyle } from "./Ping.js";
@@ -43,15 +42,13 @@ export class LooksPanel {
    *   onFrame: (frame: TokenFrame) => void, onPingStyle?: (style: PingStyle) => void,
    *   onColor?: (color: string) => void, onTrailStyle?: (style: string) => void,
    *   foreignGmFrame?: () => boolean,
-   *   userId?: () => number | null, notify: (message: string) => void,
-   *   loadIdsUpgrade?: () => Promise<import("./idsUpgrade.js").IdsUpgrade>}} options
+   *   userId?: () => number | null, notify: (message: string) => void}} options
    *   `prefs`: the host's preferences (without `save` they last for this page only);
    *   `foreignGmFrame`: the user is a game master here, but the GM's tokens wear the frame of
    *   the table's owner (another game master of a master plot's table)
    */
-  constructor({ prefs, previewName = "", onFrame, onPingStyle = () => {}, onColor = () => {}, onTrailStyle = () => {}, foreignGmFrame = () => false, userId = () => null, notify, loadIdsUpgrade: loadUpgrade = loadIdsUpgrade }) {
+  constructor({ prefs, previewName = "", onFrame, onPingStyle = () => {}, onColor = () => {}, onTrailStyle = () => {}, foreignGmFrame = () => false, userId = () => null, notify }) {
     this.prefs = prefs;
-    this._loadIdsUpgrade = loadUpgrade;
     const initial = prefs.initial;
     this.onFrame = onFrame;
     this.onPingStyle = onPingStyle;
@@ -347,30 +344,25 @@ export class LooksPanel {
   }
 
   /**
-   * The trail used to be a choice of the device, kept in this browser under its old id. Hand a
-   * choice that is still there to the server, once, as its id now (`idsUpgrade.js`): only while
-   * the server has the default (a trail chosen since, here or elsewhere, wins), and quietly, as
-   * nobody asked for a save. The browser's copy goes when the server has it or it no longer
-   * counts; a failed upload, or a table of ids that didn't load, keeps it for next time.
+   * The trail used to be a choice of the device, kept in this browser. Its one value that still
+   * names something is `none`: hand that to the server, once, only while the server has the
+   * default (a trail chosen since, here or elsewhere, wins), and quietly, as nobody asked for a
+   * save. Any other value is a trail's id from before N1, which names nothing now (readers keep
+   * no aliases, SPEC §7.11), so the browser's copy just goes. A failed upload keeps it for next
+   * time.
    */
   _adoptLegacyTrail() {
     const legacy = legacyTokenTrailStyle();
     // Without `save` (the sandbox) there is nowhere to send it: it waits for a real table.
     const save = this.prefs.save;
     if (legacy === null || !save) return;
-    if (this.saved.trail_style !== DEFAULT_TOKEN_TRAIL_STYLE) {
+    if (legacy !== NO_TRAIL || this.saved.trail_style !== DEFAULT_TOKEN_TRAIL_STYLE) {
       dropLegacyTokenTrailStyle();
       return;
     }
     this._queue = this._queue.then(async () => {
       try {
-        const style = legacy === NO_TRAIL ? NO_TRAIL : upgradeId(await this._loadIdsUpgrade(), "trails", legacy);
-        // An id the table doesn't name was never a trail; the default needs no save.
-        if ((style === legacy && legacy !== NO_TRAIL) || style === DEFAULT_TOKEN_TRAIL_STYLE) {
-          dropLegacyTokenTrailStyle();
-          return;
-        }
-        const body = await save({ trail_style: style });
+        const body = await save({ trail_style: NO_TRAIL });
         dropLegacyTokenTrailStyle();
         this.saved = normalise(body);
         // A choice the user made meanwhile is on its way and wins.

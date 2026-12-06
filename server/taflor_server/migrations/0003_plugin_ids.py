@@ -33,8 +33,7 @@ The model's choices for ``TableProp.procedural`` change with it. Their ``AlterFi
 only the state: the database has no constraint on them.
 
 The table below is this migration's own copy, frozen as the manifests were when it was written.
-``static/table/js/idsUpgrade.json`` is generated from it and 0002's table for the browser's
-remembered looks, and ``tests/test_plugin_ids_migration`` holds the three equal.
+Until 0.8.0 the browser converted its remembered looks through a copy of it, ``idsUpgrade.json``.
 """
 
 from django.db import migrations, models

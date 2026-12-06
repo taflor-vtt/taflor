@@ -8,7 +8,6 @@ unknown ids stay. The cases include the adopt path: a previous app's database th
 import importlib
 import json
 from io import StringIO
-from pathlib import Path
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
@@ -26,17 +25,6 @@ APP = "table"
 INITIAL = [(APP, "0001_taflor_initial")]
 BEFORE = [(APP, "0002_sea_pack_ids")]
 AFTER = [(APP, "0003_plugin_ids")]
-IDS_UPGRADE = Path(__file__).resolve().parent.parent / "static/table/js/idsUpgrade.json"
-#: The registries of the browser's remembered looks and its old trail (design N1 §2.3).
-LOOKS_REGISTRIES = (
-    "noteFonts",
-    "noteInks",
-    "notePapers",
-    "pathMarkers",
-    "pathMotions",
-    "pathStyles",
-    "trails",
-)
 #: The core's own entries and the reserved values, per registry: never renamed.
 CORE_VALUES = {
     "tokenFrames": ("classic",),
@@ -144,24 +132,6 @@ class TableTests(SimpleTestCase):
         for registry, names in sea_migration.SEA_IDS.items():
             with self.subTest(registry=registry):
                 self.assertFalse(set(names) & set(migration.FORWARD[registry]))
-
-    def test_the_browsers_upgrade_table_is_generated_from_0002_and_0003(self):
-        expected = {
-            registry: dict(
-                sorted(
-                    {
-                        **sea_migration.FORWARD.get(registry, {}),
-                        **migration.FORWARD.get(registry, {}),
-                    }.items()
-                )
-            )
-            for registry in LOOKS_REGISTRIES
-        }
-        text = IDS_UPGRADE.read_text(encoding="utf-8")
-        self.assertEqual(json.loads(text), expected)
-        # Byte for byte as generated, so a hand edit shows.
-        self.assertEqual(text, json.dumps(expected, indent=2) + "\n")
-        self.assertEqual(sum(len(names) for names in expected.values()), 101)
 
 
 class RenameTests(SimpleTestCase):
