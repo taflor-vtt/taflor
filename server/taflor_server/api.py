@@ -1,7 +1,7 @@
 """The public server API (SPEC §9.4): what hosts and server extensions call.
 
-Only names exported here are public; everything else in ``taflor_server`` is
-private. docs/reference/api.md lists every name with its contract.
+Only names exported here are public. Everything else in ``taflor_server``
+is private. docs/reference/api.md lists every name with its contract.
 
 - Operations: the game master's changes to a table, through the same
   validation as the protocol's messages (``create_table``,
@@ -14,7 +14,9 @@ private. docs/reference/api.md lists every name with its contract.
   an unusable file ``UploadError``.
 - Links to the host's records: the core's kinds (``KIND_*``), a game's
   tables (``tables``, ``create_game``), an object's source
-  (``source_of``) and the objects of a source (``objects_with_source``).
+  (``source_of``), the objects of a source (``objects_with_source``) and
+  the signal ``objects_duplicated``, where a host copies its links to
+  objects a client duplicated.
 - Keeping tables in step with the host's records (``sync_source``,
   ``source_removed``, ``object_changed``, ``members_changed``),
   serialising with the core (``table_lock``), copying tables between games
@@ -28,24 +30,34 @@ private. docs/reference/api.md lists every name with its contract.
 
 Changes reach the connected clients after the transaction commits, in the
 object shape of protocol version 3 (SPEC §6.5). What the host adds to that
-shape is cached (``shaping``); the functions here forget what they change.
+shape is cached (``shaping``), and the functions here forget what they change.
 
 The models: a host links its records to ``Game``, ``Table`` and
 ``TableObject`` with foreign keys to ``"table.Game"``, ``"table.Table"``
 and ``"table.TableObject"``. Of their fields, the ones docs/reference/api.md
-lists are stable for reading; write through the functions here.
+lists are stable for reading. Hosts write through the functions here.
 """
 
 import copy
 import posixpath
 
 from django.core.files.base import ContentFile
-from django.db import connection, transaction
+from django.db import IntegrityError, connection, transaction
+from django.utils.translation import gettext as _
 
-from taflor_server import dice, operations, placement, presence, protocol, shaping
+from taflor_server import (
+    capabilities,
+    dice,
+    operations,
+    placement,
+    presence,
+    protocol,
+    shaping,
+)
 from taflor_server.host import ROLE_GM, SourceRef, get_host
 from taflor_server.models import Game, Table, TableObject
 from taflor_server.protocol import ProtocolError
+from taflor_server.signals import objects_duplicated
 from taflor_server.uploads import UploadError, remove_files_on_error, save_file
 
 __all__ = [
@@ -77,6 +89,7 @@ __all__ = [
     "max_upload_bytes",
     "members_changed",
     "object_changed",
+    "objects_duplicated",
     "objects_with_source",
     "people",
     "place_free",
@@ -138,40 +151,64 @@ def table_lock(table):
         )
 
 
-def sync_source(ref, values):
+def sync_source(ref, values, *, keys=None, for_table=None, dry_run=False):
     """Write ``values`` (``{key: value}``) of the source ``ref`` into the
-    ``data`` of every token that links it; a None value removes the key.
+    ``data`` of every token that links it. A None value removes the key.
 
     Hosts call it when a source's mirrored keys change (health, conditions).
-    Tokens whose data already match are left alone. The tokens are locked in
-    pk order, so concurrent syncs of one token keep each other's writes.
-    Returns the changed tokens; clients get them after the commit.
+    ``keys`` limits the write to those keys, but a key of ``values`` that a
+    token's data lacks is always filled in. ``for_table(table, values)``
+    returns the values one table's tokens get (called once per table): it
+    may drop keys, so a table keeps its own, or set one to None to remove
+    it there. Tokens whose data already match are left alone.
+
+    The tokens are locked in pk order, so concurrent syncs of one token
+    keep each other's writes. Returns the changed tokens, and clients get
+    them after the commit. ``dry_run=True`` only finds the tokens that
+    would change: no lock, no write, no broadcast, their data untouched.
     """
     if not values:
         return []
+    keys = None if keys is None else frozenset(keys)
+    by_table = {}
     changed = []
     with transaction.atomic():
-        _forget_source(ref)
         tokens = (
-            TableObject.objects.with_source(ref)
-            .select_for_update(of=("self",))
-            .select_related("table")
-            .order_by("pk")
+            TableObject.objects.with_source(ref).select_related("table").order_by("pk")
         )
+        if not dry_run:
+            _forget_source(ref)
+            tokens = tokens.select_for_update(of=("self",))
         for token in tokens:
+            if for_table is None:
+                wanted = values
+            else:
+                if token.table_id not in by_table:
+                    by_table[token.table_id] = dict(
+                        for_table(token.table, dict(values))
+                    )
+                wanted = by_table[token.table_id]
             data = token.data if isinstance(token.data, dict) else {}
-            merged = {**data, **values}
+            if keys is not None:
+                wanted = {
+                    key: value
+                    for key, value in wanted.items()
+                    if key in keys or key not in data
+                }
+            merged = {**data, **wanted}
             merged = {
                 key: value
                 for key, value in merged.items()
-                if not (value is None and key in values)
+                if not (value is None and key in wanted)
             }
             if merged == data:
                 continue
-            token.data = merged
-            token.save(update_fields=["data", "modified_at"])
             changed.append(token)
-        _publish(changed)
+            if not dry_run:
+                token.data = merged
+                token.save(update_fields=["data", "modified_at"])
+        if not dry_run:
+            _publish(changed)
     return changed
 
 
@@ -450,7 +487,13 @@ def create_object(table, user, kind, values):
     there. Tokens, props, GM info and dice are centred on ``x``/``y``, and a new
     object goes on top unless ``z`` is given. ``user`` is its creator
     (``None`` for the host's own content). A new die takes their dice skin
-    unless ``values`` name one."""
+    unless ``values`` name one. A marker gets no colour of its own, so the
+    clients derive it from its creator. A kind the table's capabilities
+    leave out (dice, paths, GM info) is refused, as at the socket."""
+    if capabilities.missing_for_kind(kind, get_host().table_capabilities(table)):
+        raise ProtocolError(
+            _("this table does not offer this"), code=capabilities.MISSING
+        )
     return operations.create_object(table, user, kind, values)
 
 
@@ -529,7 +572,9 @@ def remove_battlemap(table, obj):
 def keep_from_table(table, user, provider, obj, kind, name):
     """Keep ``obj`` as ``provider``'s library content of ``kind``
     (``LibraryProvider.keep_as``) and send the object again. Returns what
-    the provider kept. ``ProtocolError`` when it keeps nothing."""
+    the provider kept. ``ProtocolError`` when it keeps nothing or ``obj``
+    is not an object of ``table``."""
+    obj = operations.get_object(table, obj.pk)
     return operations.keep_from_table(table, user, provider, obj, kind, name)
 
 
@@ -549,7 +594,14 @@ def create_game(key, name, *, system=""):
     ``ValidationError`` for an invalid or taken key or system."""
     game = Game(key=key, name=name, system=system)
     game.full_clean()
-    game.save()
+    try:
+        # A savepoint: a key taken since the check fails here alone.
+        with transaction.atomic():
+            game.save()
+    except IntegrityError:
+        # The model's own message for the key that is taken now.
+        game.validate_unique()
+        raise
     return game
 
 

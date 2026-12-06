@@ -113,6 +113,23 @@ class OperationTests(OperationTestCase):
             api.delete_object(self.table, other)
         self.assertTrue(TableObject.objects.filter(pk=other.pk).exists())
 
+        class Library:
+            def keep_as(self, *args):
+                raise AssertionError("kept another table's object")
+
+        with self.assertRaises(api.ProtocolError):
+            api.keep_from_table(self.table, self.gm, Library(), other, "handout", "")
+
+    def test_a_kind_the_table_does_not_offer_is_refused(self):
+        from taflor_server.host import get_host
+
+        get_host().capabilities[self.table.pk] = {"chat"}
+        with self.assertRaises(api.ProtocolError) as refused:
+            api.create_object(self.table, None, api.KIND_DIE, {"x": 0, "y": 0})
+        self.assertEqual(refused.exception.code, "capability.missing")
+        self.assertFalse(self.table.tableobject_set.exists())
+        api.create_object(self.table, None, api.KIND_NOTE, {"x": 0, "y": 0})
+
     def test_a_die_is_set_and_rolled(self):
         die = api.create_object(self.table, self.gm, api.KIND_DIE, {"x": 0, "y": 0})
         die, messages = self.sent(lambda: api.change_die(self.table, die.pk, 3))
@@ -184,6 +201,12 @@ class LinkTests(TestCase):
             (game.key, game.name, game.system),
             ("harbour-campaign", "Harbour", "phasesix"),
         )
+        # A key taken between the check and the save (a concurrent request).
+        with (
+            mock.patch.object(type(game), "full_clean"),
+            self.assertRaises(ValidationError),
+        ):
+            api.create_game("harbour-campaign", "Again")
         for key, system in (
             ("harbour-campaign", ""),
             ("no spaces", ""),

@@ -6,6 +6,7 @@
   (``api.object_changed``); a new player or GM tells the tables' clients
   (``api.members_changed``).
 - A deleted record unlinks its tokens (``api.source_removed``); they keep their last data.
+- A duplicated plot item stays one: its copy gets a link of its own (``api.objects_duplicated``).
 """
 
 from django.db import transaction
@@ -21,6 +22,7 @@ from taflor_server.testing.standin.models import (
     Pet,
     Plot,
     ScopeLink,
+    TokenLink,
     Vehicle,
 )
 
@@ -121,3 +123,19 @@ def editors_changed(sender, instance, action, **kwargs):
         for link in ScopeLink.objects.filter(plot=instance):
             for table in link.game.tables.all():
                 api.members_changed(table)
+
+
+@receiver(api.objects_duplicated)
+def copy_plot_item_links(sender, table, copies, **kwargs):
+    """A copy of a kept handout or location is the same plot item."""
+    links = {
+        link.table_object_id: link
+        for link in TokenLink.objects.filter(
+            table_object__in=[original for original, _copy in copies]
+        )
+    }
+    TokenLink.objects.bulk_create(
+        TokenLink(table_object=copy, handout=link.handout, location=link.location)
+        for original, copy in copies
+        if (link := links.get(original.pk)) is not None
+    )

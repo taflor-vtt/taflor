@@ -32,6 +32,7 @@ from taflor_server import (
     protocol,
     saved_views,
     shaping,
+    signals,
     table_settings,
     uploads,
 )
@@ -720,7 +721,8 @@ class TableConsumer(WebsocketConsumer):
         mirrored keys as they are now. Players copy what they may move and delete
         (``player_may_copy_or_delete``) but no object with an uploaded file, so
         they can't multiply what the table stores; their copies are theirs.
-        Combat state and explored fog of war are not copied. The sender alone
+        Combat state and explored fog of war are not copied. The host copies
+        its own links in ``signals.objects_duplicated``. The sender alone
         hears the new ids, in the order of ``ids``, after the upserts.
         """
         ids = protocol.clean_object_ids(content.get("ids"), protocol.MAX_DUPLICATE)
@@ -831,6 +833,15 @@ class TableConsumer(WebsocketConsumer):
                 copies.append(obj)
             # Copied maps reveal around the tokens on them, copies in fog are fogged.
             operations.settle_new_objects(self.table, copies)
+            signals.objects_duplicated.send(
+                sender=TableObject,
+                table=self.table,
+                copies=[
+                    (originals[object_id], obj)
+                    for object_id, obj in zip(ids, copies, strict=True)
+                ],
+                user=self.user,
+            )
         for obj in copies:
             protocol.broadcast_upserted(obj, was_hidden=True)
         self.reply_after_broadcasts(
