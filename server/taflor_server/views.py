@@ -728,6 +728,35 @@ class TableClothView(TableUploadView):
 LIBRARY_FOLDER = "folder"
 
 
+def _is_count(value):
+    return (
+        isinstance(value, int)
+        and not isinstance(value, bool)
+        and 1 <= value <= operations.MAX_LIBRARY_COUNT
+    )
+
+
+def library_count(entry, asked):
+    """How many tokens a library add places: ``asked`` (the GM's, 1 to
+    ``MAX_LIBRARY_COUNT``) or the entry's ``count`` for an entry that offers
+    one, None (the provider's objects as they are) for any other entry.
+    ``LibraryError`` for a count the entry doesn't take."""
+    offered = entry.get("count")
+    if asked is None:
+        return offered if _is_count(offered) else None
+    if not _is_count(offered):
+        raise LibraryError(
+            INVALID_CODE, _("This library entry cannot be placed several times."), 400
+        )
+    if not _is_count(asked):
+        raise LibraryError(
+            INVALID_CODE,
+            _("Place 1 to %(max)d at a time.") % {"max": operations.MAX_LIBRARY_COUNT},
+            400,
+        )
+    return asked
+
+
 def library_keep_kinds(provider):
     """A library's ``keep_kinds`` (``LibraryProvider``) for the page config:
     ``[{"kind", "label", "objects"?}]``, empty without them.
@@ -803,11 +832,13 @@ class TableLibraryView(View):
 
     - ``GET …/library/<provider>/?q=&path=``: ``{"entries": [...]}``, the
       provider's ``browse``.
-    - ``POST …/library/<provider>/add/`` ``{entry, x, y, q?, path?, hidden?}``:
-      adds the entry near x/y (``operations.add_from_library``); 201
-      ``{"objects": [GM shapes]}``. The entry must be one the same browse
+    - ``POST …/library/<provider>/add/`` ``{entry, x, y, q?, path?, hidden?,
+      count?}``: adds the entry near x/y (``operations.add_from_library``);
+      201 ``{"objects": [GM shapes]}``. The entry must be one the same browse
       (``q``, ``path``) lists; the client names it, the provider makes the
-      objects, so no URL or file comes from the client.
+      objects, so no URL or file comes from the client. An entry with a
+      ``count`` (1 to 99) places that many tokens, or ``count`` of them if
+      the GM gives one (1 to 99, only for such an entry).
     - ``POST …/library/<provider>/keep/`` ``{object, kind, name?}``: keeps a
       table object as library content (``LibraryProvider.keep_as``);
       ``{"kept": ..., "object": GM shape}``. Its refusals as ``keep_refusal``:
@@ -906,6 +937,7 @@ class TableLibraryView(View):
             raise LibraryError(INVALID_CODE, _("Invalid position."), 400) from None
         if not isinstance(body.get("hidden", False), bool):
             raise LibraryError(INVALID_CODE, _("Invalid request."), 400)
+        count = library_count(entry, body.get("count"))
         try:
             objects = operations.add_from_library(
                 self.table,
@@ -915,6 +947,7 @@ class TableLibraryView(View):
                 position["x"],
                 position["y"],
                 hidden=body.get("hidden", False),
+                count=count,
             )
         except LookupError:
             raise LibraryError(UNKNOWN_CODE, _("No such library entry."), 404) from None

@@ -231,8 +231,8 @@ test("the picker browses each library with its own search and folder, and adds u
   assert.equal(instance.trail.hidden, false);
   assert.equal(instance.trail.text, "Adventure›Chapter one");
   const [card] = cards(instance);
-  assert.equal(card.getAttribute("aria-label"), "Add Ghoul (3 objects)");
-  assert.match(card.text, /foe × 3/);
+  assert.equal(card.getAttribute("aria-label"), "Place 3 × Ghoul");
+  assert.match(card.text, /foe/);
   // The other library keeps its own place, and so does this one.
   instance.select("world");
   await flush();
@@ -243,7 +243,7 @@ test("the picker browses each library with its own search and folder, and adds u
   // Added under the folder it was listed in, hidden by default; the dialog closes.
   cards(instance)[0].click();
   await flush();
-  assert.deepEqual(calls.at(-1), ["add", "adventure", { entry: "foe:2", x: 40, y: 60, q: "", path: "3", hidden: true }]);
+  assert.deepEqual(calls.at(-1), ["add", "adventure", { entry: "foe:2", x: 40, y: 60, q: "", path: "3", hidden: true, count: 3 }]);
   assert.equal(added.length, 1);
   assert.equal(instance.isOpen, false);
   // Back at the top, from the trail.
@@ -253,6 +253,78 @@ test("the picker browses each library with its own search and folder, and adds u
   await flush();
   assert.deepEqual(calls.at(-1), ["browse", "adventure", { q: "", path: "" }]);
   assert.equal(instance.trail.hidden, true);
+});
+
+test("an entry with a count gets a field from 1 to 99: the card and Enter place that many", async () => {
+  stored.clear();
+  const ghouls = { id: "foe:2", name: "Ghoul", kind: "foe", count: 3 };
+  const letter = { id: "handout:1", name: "Letter", kind: "handout" };
+  const { instance, calls, errors } = picker({ libraries: [ADVENTURE], entries: { "adventure:": [ghouls, letter] } });
+  instance.open({ x: 5, y: 6 });
+  await flush();
+  // Only the entry with a count has the field, starting at its count.
+  const inputs = () => instance.list.querySelectorAll("input");
+  assert.equal(inputs().length, 1);
+  const [field] = inputs();
+  assert.equal(field.type, "number");
+  assert.equal(field.value, "3");
+  assert.equal([field.min, field.max, field.step].join(","), "1,99,1");
+  assert.equal(field.getAttribute("aria-label"), "How many Ghoul to place");
+  assert.equal(cards(instance)[1].getAttribute("aria-label"), "Add Letter");
+  // The card's label follows the field.
+  field.value = "12";
+  for (const listener of field.listeners.input) listener({});
+  assert.equal(cards(instance)[0].getAttribute("aria-label"), "Place 12 × Ghoul");
+  cards(instance)[0].click();
+  await flush();
+  assert.deepEqual(calls.at(-1), ["add", "adventure", { entry: "foe:2", x: 5, y: 6, q: "", path: "", hidden: true, count: 12 }]);
+
+  // Outside 1 to 99, or no whole number: the field is marked, a toast says why, nothing is sent.
+  for (const value of ["0", "100", "2.5", "", "x", "-3"]) {
+    instance.open({ x: 5, y: 6 });
+    await flush();
+    const [again] = inputs();
+    again.value = value;
+    const sent = calls.length;
+    const prevented = [];
+    for (const listener of again.listeners.keydown) listener({ key: "Enter", preventDefault: () => prevented.push(true) });
+    await flush();
+    assert.equal(calls.length, sent, value);
+    assert.equal(prevented.length, 1);
+    assert.equal(again.classList.contains("is-invalid"), true, value);
+    assert.equal(again.getAttribute("aria-invalid"), "true");
+    assert.equal(errors.at(-1), "Place 1 to 99 at a time.");
+    // Typing again clears the mark.
+    for (const listener of again.listeners.input) listener({});
+    assert.equal(again.classList.contains("is-invalid"), false);
+    assert.equal(again.getAttribute("aria-invalid"), null);
+  }
+  // Enter with a good number places, and 1 and 99 are both fine.
+  for (const value of ["1", "99"]) {
+    instance.open({ x: 5, y: 6 });
+    await flush();
+    const [again] = inputs();
+    again.value = value;
+    for (const listener of again.listeners.keydown) listener({ key: "Enter", preventDefault() {} });
+    await flush();
+    assert.equal(calls.at(-1)[2].count, Number(value));
+  }
+  // An entry without a count sends none.
+  instance.open({ x: 5, y: 6 });
+  await flush();
+  cards(instance)[1].click();
+  await flush();
+  assert.equal("count" in calls.at(-1)[2], false);
+});
+
+test("a count outside 1 to 99 offered by a library gets no field", async () => {
+  stored.clear();
+  const entries = [0, 100, 2.5, "3"].map((count, index) => ({ id: `foe:${index}`, name: `Foe ${index}`, kind: "foe", count }));
+  const { instance } = picker({ libraries: [ADVENTURE], entries: { "adventure:": entries } });
+  instance.open({ x: 0, y: 0 });
+  await flush();
+  assert.equal(instance.list.querySelectorAll("input").length, 0);
+  assert.deepEqual(cards(instance).map((card) => card.getAttribute("aria-label")), ["Add Foe 0", "Add Foe 1", "Add Foe 2", "Add Foe 3"]);
 });
 
 test("the search is sent with the add, and Add hidden is remembered off", async () => {

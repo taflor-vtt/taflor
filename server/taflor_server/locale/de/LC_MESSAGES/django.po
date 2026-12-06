@@ -3015,14 +3015,20 @@ msgstr "{name} hinzufügen"
 #: labels.py:670
 #, python-brace-format
 msgctxt "table"
-msgid "Add {name} ({count} objects)"
-msgstr "{name} hinzufügen ({count} Objekte)"
+msgid "Place {count} × {name}"
+msgstr "{count} × {name} platzieren"
 
 #: labels.py:671
 #, python-brace-format
 msgctxt "table"
-msgid "{kind} × {count}"
-msgstr "{kind} × {count}"
+msgid "How many {name} to place"
+msgstr "Wie viele {name} platziert werden"
+
+#: labels.py:672
+#, python-brace-format
+msgctxt "table"
+msgid "Place 1 to {max} at a time."
+msgstr "Platziere 1 bis {max} auf einmal."
 
 #: labels.py:672
 msgctxt "table"
@@ -5284,6 +5290,15 @@ msgstr "nur bei Würfeln lässt sich ein Wert setzen oder würfeln"
 #: operations.py:955 operations.py:961
 msgid "The library entry cannot be added."
 msgstr "Der Bibliothekseintrag lässt sich nicht hinzufügen."
+
+#: operations.py views.py
+#, python-format
+msgid "Place 1 to %(max)d at a time."
+msgstr "Platziere 1 bis %(max)d auf einmal."
+
+#: operations.py views.py
+msgid "This library entry cannot be placed several times."
+msgstr "Dieser Bibliothekseintrag lässt sich nicht mehrfach platzieren."
 
 #: operations.py:992
 msgid "Only images can be added from a library."

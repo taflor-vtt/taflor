@@ -361,14 +361,22 @@ class LibraryProvider(Protocol):
 
     def browse(
         self, table: "Table", user, query: str, path: str | None
-    ) -> list[LibraryEntry]: ...
+    ) -> list[LibraryEntry]:
+        """The entries under ``path`` that match ``query``. An entry's
+        ``count`` (1 to 99) lets the GM place its token that many times,
+        numbered (``add`` then gives tokens of one source)."""
+        ...
 
     def add(self, table: "Table", user, entry_id: str, at) -> list[ObjectSpec]: ...
 
     def keep_as(
         self, table: "Table", user, obj: "TableObject", kind: str, name: str
     ) -> dict | None:
-        """Turn ``obj`` into library content; optional (None: not offered)."""
+        """Turn ``obj`` into library content of ``kind``; optional. Returns
+        what was kept (``name`` and ``url`` let the client name and link
+        it), None for a kind it doesn't keep. Raises ``api.KeepRefused`` to
+        refuse with a reason and ``api.AlreadyKept(kept)`` for an object it
+        kept before, which it MUST NOT keep again."""
         ...
 
 

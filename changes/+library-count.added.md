@@ -1,0 +1,1 @@
+The GM chooses how many tokens a library entry with a count places, from 1 to 99, for example a scene's foes. The tokens are numbered after the ones of the same source already on the table ("Ghoul 4", "Ghoul 5"). Library tokens now snap to the grid cell they are dropped on and fill the free cells around it, instead of keeping 80 pixels apart.

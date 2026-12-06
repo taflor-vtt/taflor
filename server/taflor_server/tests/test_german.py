@@ -145,8 +145,6 @@ class GermanTextTests(SimpleTestCase):
                 "layer.tokens",
                 "tokens.open",
                 "perm.tokens",
-                # A library's own word for an entry, times how many objects it adds.
-                "library.kindCount",
             },
         )
 

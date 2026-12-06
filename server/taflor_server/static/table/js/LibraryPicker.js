@@ -16,6 +16,17 @@ import { button, message } from "./ui.js";
 const SEARCH_DELAY_MS = 250;
 /** The "Add hidden" switch: off is stored, on (hidden) is the default. */
 const ADD_HIDDEN_KEY = "table:add-hidden";
+/** The most tokens one add of an entry with a `count` places (the server's `MAX_LIBRARY_COUNT`). */
+export const MAX_COUNT = 99;
+
+/**
+ * Whether `value` is a count of tokens to place: a whole number from 1 to `MAX_COUNT`.
+ * @param {unknown} value
+ * @returns {value is number}
+ */
+export function isCount(value) {
+  return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= MAX_COUNT;
+}
 
 /** The switch as set on this page, for when storage refuses it. @type {boolean | null} */
 let addHiddenSetting = null;
@@ -345,19 +356,30 @@ export class LibraryPicker {
   }
 
   /**
-   * An entry: its picture (or the sign of its kind), its name, what it is and how many objects it
-   * adds. The whole card adds it (or opens a folder).
+   * An entry: its picture (or the sign of its kind), its name and what it is. The whole card adds
+   * it (or opens a folder). An entry with a `count` (a scene's foes) gets a number field below the
+   * card, from 1 to `MAX_COUNT`, starting at its count: the card places that many, and so does
+   * Enter in the field.
    * @param {LibraryEntry} entry
+   * @returns {HTMLElement}
    */
   _card(entry) {
     const folder = entry.kind === FOLDER;
-    const count = Number.isInteger(entry.count) && Number(entry.count) > 1 ? Number(entry.count) : 1;
-    const label = folder
-      ? t("library.open", { name: entry.name })
-      : count > 1 ? t("library.addCount", { name: entry.name, count }) : t("library.add", { name: entry.name });
-    const card = button("", () => (folder ? this.openFolder(entry) : this.add(entry)), `table-library-picker__item${folder ? " is-folder" : ""}`);
+    const countable = !folder && isCount(entry.count);
+    /** @type {HTMLInputElement | null} */
+    let countInput = null;
+    const card = button(
+      "",
+      () => (folder ? this.openFolder(entry) : countable ? this._placeCount(entry, /** @type {HTMLInputElement} */ (countInput)) : this.add(entry)),
+      `table-library-picker__item${folder ? " is-folder" : ""}`,
+    );
     card.title = entry.name;
-    card.setAttribute("aria-label", label);
+    const label = () => {
+      if (folder) return t("library.open", { name: entry.name });
+      if (!countable) return t("library.add", { name: entry.name });
+      const count = Number(countInput?.value);
+      return t("library.place", { name: entry.name, count: isCount(count) ? count : Number(entry.count) });
+    };
     const thumb = document.createElement("span");
     thumb.className = "table-library-picker__thumb";
     if (entry.image_url && !folder) {
@@ -375,16 +397,62 @@ export class LibraryPicker {
     name.textContent = entry.name;
     const meta = document.createElement("span");
     meta.className = "table-library-picker__meta";
-    meta.textContent = folder ? t("library.folder") : count > 1 ? t("library.kindCount", { kind: entry.kind, count }) : entry.kind;
+    meta.textContent = folder ? t("library.folder") : entry.kind;
     card.append(thumb, name, meta);
-    return card;
+    if (!countable) {
+      card.setAttribute("aria-label", label());
+      return card;
+    }
+    const item = document.createElement("div");
+    item.className = "table-library-picker__entry";
+    countInput = document.createElement("input");
+    countInput.type = "number";
+    countInput.className = "table-library-picker__count";
+    countInput.min = "1";
+    countInput.max = String(MAX_COUNT);
+    countInput.step = "1";
+    countInput.value = String(entry.count);
+    countInput.setAttribute("aria-label", t("library.count", { name: entry.name }));
+    const input = countInput;
+    input.addEventListener("input", () => {
+      input.classList.remove("is-invalid");
+      input.removeAttribute("aria-invalid");
+      card.setAttribute("aria-label", label());
+    });
+    input.addEventListener("keydown", (/** @type {KeyboardEvent} */ event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        this._placeCount(entry, input);
+      }
+    });
+    card.setAttribute("aria-label", label());
+    item.append(card, input);
+    return item;
   }
 
   /**
-   * Add an entry around the dialog's point, under the search and folder it was listed with.
+   * Place the number of tokens the field asks for, or say why not.
    * @param {LibraryEntry} entry
+   * @param {HTMLInputElement} input
    */
-  async add(entry) {
+  _placeCount(entry, input) {
+    const count = Number(input.value.trim() || NaN);
+    if (!isCount(count)) {
+      input.classList.add("is-invalid");
+      input.setAttribute("aria-invalid", "true");
+      this.onError(t("library.countInvalid", { max: MAX_COUNT }));
+      return;
+    }
+    this.add(entry, count);
+  }
+
+  /**
+   * Add an entry around the dialog's point, under the search and folder it was listed with;
+   * `count` tokens of an entry that offers a count.
+   * @param {LibraryEntry} entry
+   * @param {number} [count]
+   */
+  async add(entry, count) {
     const provider = this.provider;
     if (this._busy || !provider) return;
     this._setBusy(true);
@@ -399,6 +467,7 @@ export class LibraryPicker {
         q,
         path,
         hidden: this.hiddenInput.checked,
+        ...(count === undefined ? {} : { count }),
       });
       this.close();
       this.onAdded(objects);
@@ -418,8 +487,8 @@ export class LibraryPicker {
   _setBusy(busy) {
     this._busy = busy;
     this.element.classList.toggle("is-busy", busy);
-    for (const control of this.list.querySelectorAll("button")) {
-      /** @type {HTMLButtonElement} */ (control).disabled = busy;
+    for (const control of [...this.list.querySelectorAll("button"), ...this.list.querySelectorAll("input")]) {
+      /** @type {HTMLButtonElement | HTMLInputElement} */ (control).disabled = busy;
     }
   }
 }

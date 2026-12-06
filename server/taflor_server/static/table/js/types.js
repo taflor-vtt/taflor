@@ -360,7 +360,8 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
 
 /**
  * An entry a library lists (SPEC §8.6): `kind` is the provider's word for it, except "folder", a
- * level that is opened with its `path`; `count` how many objects it adds.
+ * level that is opened with its `path`; `count` (1 to 99) how many tokens it places, which the GM
+ * may change before placing them.
  * @typedef {Object} LibraryEntry
  * @property {string} id
  * @property {string} name
@@ -372,8 +373,8 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
 
 /**
  * Add a library entry near x/y, `hidden` from the players; `q` and `path` are those it was
- * listed under.
- * @typedef {{entry: string, x: number, y: number, q?: string, path?: string, hidden?: boolean}} LibraryAddRequest
+ * listed under. `count` (1 to 99) places that many tokens of an entry with a `count`.
+ * @typedef {{entry: string, x: number, y: number, q?: string, path?: string, hidden?: boolean, count?: number}} LibraryAddRequest
  */
 
 /**
