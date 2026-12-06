@@ -951,9 +951,9 @@ action):
 - **Keep** `POST …/keep/` `{object, kind, name?}`: `LibraryProvider.keep_as(table, user, obj,
   kind, name)` turns a table object into library content (PhaseSix: an image into a handout or
   location). None from the provider (it doesn't keep that) is `payload.invalid`. The provider
-  refuses with a reason by raising `operations.KeepRefused(message, code, status)`, and the
+  refuses with a reason by raising `api.KeepRefused(message, code, status)`, and the
   answer carries its text, code and status. An object it kept before is
-  `operations.AlreadyKept(kept)`: 409 `keep.already` with `kept`, what it kept then (`name` and
+  `api.AlreadyKept(kept)`: 409 `keep.already` with `kept`, what it kept then (`name` and
   `url` let the client name it and link to it). The object is sent again, so what the host now
   adds to its `meta` reaches the clients.
 

@@ -215,6 +215,11 @@ Rationale: in-memory channels and local-memory presence only hold within one pro
 Bundled plugins MUST resolve from the package (`taflor_server/plugins/<id>/`, or the host
 adapter's package) and MUST NOT be copied into `/data`. They ship with the
 image and are not installs, so `allow_tiers` (§10.10) does not apply to them.
+A host's own plugins are bundled plugins from the directories its setting
+`TABLE_HOST_PLUGIN_DIRS` lists. The server reads them with Taflor's as one set, under the same
+rules: the same manifest checks and load order (§7.4), ids as `<plugin>:<name>` (§7.11), served,
+bundled and on for every game alike (§10.8). A host plugin MUST NOT have the id of one of Taflor's
+bundled plugins or of another host plugin, and the server refuses to start if one does.
 
 ### 2.4 First-run wizard (standalone)
 
@@ -1719,7 +1724,9 @@ Every hook has a name, a payload schema, sync/async, whether it can cancel, and 
 ### 9.4 Public API
 
 - `taflor_server.api` is the only module server extensions and hosts may import. It is versioned with semver. Anything not exported there is private, and the docs say so. (SAS3 L-A2; SAS6 §1 #27: PhaseSix's MCP uses 102 internal names today)
-- Minimum surface: operations (`create_object`, `update_object`, `delete_object`, `create_table`, `update_table`, `change_die`, `reset_fog`, …), `place_free`, `snapshot(table, as_role)`, `clone_table(table, to_game, remap, keep)`, `sync_source`, `source_removed`, `object_changed`, `broadcast_roll`, `roll_log_entry`, `show(game, showcase)`, `people(table)`, `tables_with_people(game)`, `table_lock(table)` (§5.7), document store functions, registries and the testing helpers (§13.3).
+- Minimum surface: operations (`create_table`, `update_table`, `get_object`, `create_object`, `create_file_object`, `update_object`, `change_die`, `delete_object`, `reset_fog`, `remove_battlemap`, `keep_from_table`, with `require_gm` and `max_upload_bytes`), `place_free`, `snapshot(table, as_role)`, `clone_table(table, to_game, remap, keep)`, `sync_source`, `source_removed`, `object_changed`, `broadcast_roll`, `roll_log_entry`, `show(game, showcase)`, `people(table)`, `tables_with_people(game)`, `table_lock(table)` (§5.7), document store functions, registries and the testing helpers (§13.3).
+- The operations run the protocol's validation and broadcasts, act as the game master and check no role: a host checks it with `require_gm` first. Their signatures are smaller than the private `operations` functions behind them (no player path). Errors are `ProtocolError`, `UploadError` and Django's `ValidationError`, all importable from `api`.
+- Hosts link their records to the models by foreign keys to `"table.Game"`, `"table.Table"` and `"table.TableObject"` and never import `taflor_server.models`. `api` replaces the model queries a host needs: `create_game`, `tables(games)`, `source_of(obj)`, `objects_with_source(ref, table=None)` and the `KIND_*` constants. Stable for reading are `Game` `pk`, `key`, `name`, `system`, `Table` `pk`, `game`, `name`, and `TableObject` `pk`, `table`, `kind`, `name`, `x`, `y`, `width`, `height`, `hidden`, `data`, `file`, plus the deletion signals of `Table` and `TableObject`. Everything else on the models is private (docs/reference/api.md).
 - Deprecated API MUST keep working for at least one minor release, log a warning with `since` and `until`, and appear in the API changelog. (SAS3 L-C13)
 
 ### 9.5 Configuration and installation
@@ -1859,7 +1866,7 @@ it outside `frames`.
 | install T1 into one game | the game's GM only if `gm_may_install` includes `skin`; game-scoped | as configured |
 | install T0, T1 instance-wide | admin | admin, from allowed sources |
 | install T2 | admin | admin, from a catalogue; frames on the separate frames origin |
-| install T3 | admin, after confirming "I trust this code" on the review screen | off: the `hosted` preset and PhaseSix's preset MUST NOT allow installing T3 plugins, and code ships only bundled in the image |
+| install T3 | admin, after confirming "I trust this code" on the review screen | off: the `hosted` preset and PhaseSix's preset MUST NOT allow installing T3 plugins, and code ships only bundled in the image (Taflor's bundled plugins and the host's own, §2.3) |
 | install T4 | admin via UI or CLI; restart | the operator only, at image build time; the UI is read-only |
 | enable per game | the game's GM, from the installed and allowed set | the same; `required` plugins cannot be disabled |
 | settings | per §7.12 | `locked` keys are read-only |
@@ -1924,7 +1931,7 @@ confirmed again (SAS3 L-C12).
 | bundled base plugins (§7.16) | `/static/table/plugins/<id>/<path>?v=<asset version>` | site or static origin (with CORS) | as the core client modules |
 | T2 frame pages | a separate frames origin or `/plugin-frames/<id>/<version>/` | SHOULD be separate; a different **site** (registrable domain) wherever the host shares session cookies across subdomains (§12.5) | every response MUST carry `Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups; frame-ancestors <table origin>`, the same flags as the iframe attribute (§7.14) |
 
-Bundled base plugins ship with the server in `taflor_server/plugins/<id>/` and are served like the core client: a staticfiles finder (`taflor_server.bundled.BundledPluginsFinder`, which the host lists in `STATICFILES_FINDERS`) and `collectstatic` put them under `table/plugins/<id>/`; the `/plugins/` route is for installed plugins.
+Bundled base plugins ship with the server in `taflor_server/plugins/<id>/` and are served like the core client: a staticfiles finder (`taflor_server.bundled.BundledPluginsFinder`, which the host lists in `STATICFILES_FINDERS`) and `collectstatic` put them under `table/plugins/<id>/`; the `/plugins/` route is for installed plugins. A host's own plugins (`TABLE_HOST_PLUGIN_DIRS`, §2.3) are served the same way, from the host's directories, and `bundle-plugins.mjs --plugins <directory>` builds their bundles.
 
 **Plugin bundles.**
 - The release job bundles each bundled code plugin with a pinned esbuild

@@ -1,0 +1,11 @@
+{
+  "felt": {
+    "label": "pattern.felt",
+    "tile": "tiles/felt.svg",
+    "size": [
+      64,
+      64
+    ],
+    "detail": 64
+  }
+}

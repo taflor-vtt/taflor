@@ -10,8 +10,11 @@
  * check run it; hosts and development use the source modules and need no node.
  *
  *   npm ci --ignore-scripts --prefix scripts/bundle   (esbuild needs no install script)
- *   node scripts/bundle/bundle-plugins.mjs [--out DIR] [--check] [id ...]
+ *   node scripts/bundle/bundle-plugins.mjs [--plugins DIR] [--out DIR] [--check] [id ...]
  *
+ * `--plugins DIR` bundles the code plugins in DIR instead of taflor-server's: a host's own plugins
+ * (`TABLE_HOST_PLUGIN_DIRS`). They may import the entries of taflor-server's plugins, and an id
+ * may not be one of taflor-server's.
  * `--out DIR` writes the same bytes to `DIR/<id>/_bundle/` instead of the plugins' folders.
  * `--check` writes nothing and fails unless every `_bundle/` equals a fresh build.
  */
@@ -298,27 +301,40 @@ export function differences(dir, files) {
 export async function main(args) {
   let out = null;
   let check = false;
+  let pluginsDir = PLUGINS_DIR;
   const ids = [];
   for (let index = 0; index < args.length; index++) {
     const arg = args[index];
     if (arg === "--out") out = resolve(args[++index] ?? "");
+    else if (arg === "--plugins") pluginsDir = resolve(args[++index] ?? "");
     else if (arg === "--check") check = true;
     else if (arg.startsWith("-")) {
       console.error(`unknown option ${arg}`);
       return 2;
     } else ids.push(arg);
   }
-  const plugins = codePlugins();
-  const unknown = ids.filter((id) => !plugins.has(id));
+  const own = codePlugins(pluginsDir);
+  // A host's plugins may import taflor-server's entries, so the guard knows both.
+  const plugins = new Map(own);
+  if (pluginsDir !== PLUGINS_DIR) {
+    const taflors = codePlugins();
+    const taken = [...own.keys()].filter((id) => taflors.has(id));
+    if (taken.length) {
+      console.error(`taflor-server has plugins of these ids already: ${taken.join(", ")}`);
+      return 2;
+    }
+    for (const [id, entry] of taflors) plugins.set(id, entry);
+  }
+  const unknown = ids.filter((id) => !own.has(id));
   if (unknown.length) {
     console.error(`no bundled code plugin: ${unknown.join(", ")}`);
     return 2;
   }
   const failed = [];
-  for (const id of ids.length ? ids : plugins.keys()) {
+  for (const id of ids.length ? ids : own.keys()) {
     try {
-      const files = await buildPlugin(id, { plugins });
-      const dir = out ? join(out, id, BUNDLE_DIR) : join(PLUGINS_DIR, id, BUNDLE_DIR);
+      const files = await buildPlugin(id, { pluginsDir, plugins });
+      const dir = out ? join(out, id, BUNDLE_DIR) : join(pluginsDir, id, BUNDLE_DIR);
       if (check) {
         const differ = differences(dir, files);
         if (differ.length) throw new Error(`${id}: ${dir} is not a fresh build: ${differ.join(", ")}`);
@@ -328,7 +344,7 @@ export async function main(args) {
       console.error(/** @type {Error} */ (error).message);
     }
   }
-  const count = (ids.length || plugins.size) - failed.length;
+  const count = (ids.length || own.size) - failed.length;
   console.log(`${check ? "checked" : "bundled"} ${count} plugin${count === 1 ? "" : "s"}${out && !check ? ` into ${out}` : ""}${failed.length ? `; failed: ${failed.join(", ")}` : ""}`);
   return failed.length ? 1 : 0;
 }

@@ -45,8 +45,6 @@ from taflor_server.host import (
     SourceRecord,
     SourceRef,
 )
-from taflor_server.models import TableObject
-from taflor_server.operations import AlreadyKept, KeepRefused
 from taflor_server.testing.standin.models import (
     Character,
     Foe,
@@ -505,35 +503,35 @@ class AdventureLibrary:
         """Keep an image of the table as a handout or location of the plot
         of the table's scope (the master plot, or the campaign's newest).
 
-        An unknown ``kind`` keeps nothing (None). Refuses (``KeepRefused``)
+        An unknown ``kind`` keeps nothing (None). Refuses (``api.KeepRefused``)
         what isn't an image with a file, a table without a plot and a file it
-        can't read; ``AlreadyKept`` with the item (and its picture's ``url``)
-        for an image kept before."""
+        can't read; ``api.AlreadyKept`` with the item (and its picture's
+        ``url``) for an image kept before."""
         if kind not in self.KEEP_KINDS:
             return None
-        if obj.kind != TableObject.KIND_IMAGE or not obj.file:
-            raise KeepRefused("Only pictures can be kept as a handout or location.")
+        if obj.kind != api.KIND_IMAGE or not obj.file:
+            raise api.KeepRefused("Only pictures can be kept as a handout or location.")
         plot = self._plots(table, None).order_by("-pk").first()
         if plot is None:
-            raise KeepRefused("This table belongs to no plot.")
+            raise api.KeepRefused("This table belongs to no plot.")
         with api.remove_files_on_error(), transaction.atomic():
-            # The object's row is locked, so a second keep (a double click)
-            # waits and then finds the first one's link.
-            TableObject.objects.select_for_update().filter(pk=obj.pk).first()
+            # The table's lock, so a second keep (a double click) waits and
+            # then finds the first one's link.
+            api.table_lock(table)
             link = TokenLink.objects.filter(table_object=obj).first()
             if link is not None:
                 item = link.item
                 kept = describe(item)
                 if item.image:
                     kept["url"] = item.image.url
-                raise AlreadyKept(kept)
+                raise api.AlreadyKept(kept)
             model = Handout if kind == "handout" else Location
             item = model(plot=plot, name=(name or obj.name or kind)[:120])
             try:
                 with obj.file.open("rb") as handle:
                     content = ContentFile(handle.read())
             except OSError:
-                raise KeepRefused("The picture could not be read.") from None
+                raise api.KeepRefused("The picture could not be read.") from None
             api.save_file(
                 item.image, obj.file.name.rsplit("/", 1)[-1], content, save=False
             )
@@ -737,7 +735,7 @@ class StandInHost(DefaultHost):
             )
             if link is not None:
                 meta["plot_item"] = describe(link.item)
-        ref = obj.source_ref if obj.kind == TableObject.KIND_TOKEN else None
+        ref = api.source_of(obj) if obj.kind == api.KIND_TOKEN else None
         if ref is not None and ref.provider == PROVIDER_ID and ref.kind == "foe":
             foe = (
                 Foe.objects.filter(pk=int(ref.id)).first() if ref.id.isdigit() else None
@@ -774,16 +772,18 @@ class StandInHost(DefaultHost):
         scope = Scope.of(table)
         if scope.campaign is None:
             return
-        TableObject.objects.create(
-            table=table,
-            kind=TableObject.KIND_NOTE,
-            name=str(scope.campaign),
-            x=-160,
-            y=-80,
-            width=320,
-            height=160,
-            data={"text": f"Welcome to {scope.campaign}."},
-            created_by=user,
+        api.create_object(
+            table,
+            user,
+            api.KIND_NOTE,
+            {
+                "name": str(scope.campaign),
+                "x": -160,
+                "y": -80,
+                "width": 320,
+                "height": 160,
+                "data": {"text": f"Welcome to {scope.campaign}."},
+            },
         )
 
 
@@ -832,7 +832,7 @@ def clone_plot_tables(master, campaign, game, user=None):
 
     master_game = ScopeLink.objects.get(plot=master).game
     clones = []
-    for table in master_game.tables.order_by("pk"):
+    for table in api.tables(master_game).order_by("pk"):
         object_map = {}
         clone = api.clone_table(
             table, game, remap=remap, created_by=user, object_map=object_map
@@ -850,7 +850,7 @@ def clone_plot_tables(master, campaign, game, user=None):
 def forget(record):
     """Send ``record``'s tokens again: something the core cached of them
     changed (name, picture, owners, footprint, a foe's role or tier)."""
-    tokens = list(TableObject.objects.with_source(ref_of(record)))
+    tokens = list(api.objects_with_source(ref_of(record)))
     for token in tokens:
         api.object_changed(token)
     return tokens
