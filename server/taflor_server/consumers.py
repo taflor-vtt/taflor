@@ -1330,7 +1330,11 @@ class TableConsumer(WebsocketConsumer):
             dice.broadcast_roll(
                 self.table, message, token=token, batch=batch, initiative=True
             )
-            combat.store_initiative(self.table, token.pk, result.total)
+            # Checked again under the combat's lock: of two quick rolls for
+            # one token, only the first is stored.
+            combat.store_initiative(
+                self.table, token.pk, result.total, keep_rolled=True
+            )
         for token in by_hand:
             self.send_error(
                 manual_text, combat.MANUAL, str(token.pk), request_of(content)
