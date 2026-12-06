@@ -248,18 +248,25 @@ class StandInTokens:
                         name=record.name,
                         image_url=record.token_image or None,
                         group=picker_kind,
-                        detail=self._detail(record),
+                        **self._line(record),
                     )
                 )
         return entries
 
     @staticmethod
-    def _detail(record):
+    def _line(record):
+        """What the picker's line shows besides the name: a foe's role, tier
+        and health, a pet's or vehicle's owner."""
         if isinstance(record, Foe):
-            return f"{record.get_role_display()}, tier {record.tier}"
+            return {
+                "role": record.role,
+                "role_display": record.get_role_display(),
+                "tier": record.tier,
+                "health": (record.health, record.health),
+            }
         if isinstance(record, (Pet, Vehicle)):
-            return record.owner.name
-        return ""
+            return {"detail": record.owner.name}
+        return {}
 
     def _get(self, table, ref, scope=None):
         """The record of ``ref`` in ``table``'s scope; LookupError without."""
@@ -299,14 +306,20 @@ class StandInTokens:
                 ),
             }
         elif isinstance(record, Pet):
+            # Pets and vehicles belong to the player but explore nothing for
+            # them: only characters reveal fog.
             owner = record.owner.player_id
             fields = {
                 "data": {"health": health(record.health, record.max_health)},
                 "mirrored_keys": ("health",),
+                "reveals_fog": False,
             }
         elif isinstance(record, Vehicle):
             owner = record.owner.player_id
-            fields = {"footprint": (record.width, record.length)}
+            fields = {
+                "footprint": (record.width, record.length),
+                "reveals_fog": False,
+            }
         else:
             fields = {
                 "data": {"health": health(record.health, record.health)},

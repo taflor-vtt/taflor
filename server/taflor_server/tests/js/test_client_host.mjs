@@ -85,9 +85,13 @@ test("a denied user's page: who they are and where they log in, nothing to save 
   assert.deepEqual(readPlugins(deniedPage), []);
 });
 
+/** A kind of the sources endpoint, with a filter. */
+const KIND = { provider: "p", kind: "world_foe", label: "World foes", group: "foes", filters: [{ id: "tier", label: "Tier", choices: [["1", "1"]] }] };
+
 test("the providers ask the host's URLs; writes carry the CSRF token", async (context) => {
   const requests = serve(context, [
-    { sources: [{ id: 1 }] },
+    { kinds: [KIND, { provider: "p" }], sources: [{ id: 1 }] },
+    { kinds: [], sources: [] },
     { image_url: "/m/whole.png" },
     { props: [{ identifier: "crate" }] },
     { records: [], cursor: "c2" },
@@ -99,7 +103,9 @@ test("the providers ask the host's URLs; writes carry the CSRF token", async (co
     { id: 12 },
   ]);
   const host = readClientHost(gmPage);
-  assert.deepEqual(await host.tokens?.list(), [{ id: 1 }]);
+  // The kinds come along, a malformed one left out; the search, kind and filters go to the server.
+  assert.deepEqual(await host.tokens?.list(), { kinds: [KIND], sources: [{ id: 1 }] });
+  await host.tokens?.list({ q: " wolf ", kind: "world_foe", filters: { tier: "2", role: "" } });
   assert.equal(await host.tokens?.portrait("a b"), "/m/whole.png");
   assert.deepEqual(await host.props?.list(), [{ identifier: "crate" }]);
   await host.rolls?.page();
@@ -111,6 +117,7 @@ test("the providers ask the host's URLs; writes carry the CSRF token", async (co
   assert.deepEqual(await host.files?.setCloth?.(null), { id: 12 });
   assert.deepEqual(requests.map((request) => `${request.method} ${request.url}`), [
     "GET /table/12/sources/",
+    "GET /table/12/sources/?q=wolf&kind=world_foe&filter.tier=2",
     "GET /table/12/objects/a%20b/portrait/",
     "GET /table/12/props/",
     "GET /table/12/dice-log/",
@@ -121,10 +128,10 @@ test("the providers ask the host's URLs; writes carry the CSRF token", async (co
     "POST /table/12/upload/",
     "POST /table/12/cloth/",
   ]);
-  assert.deepEqual(requests[5].headers, { Accept: "application/json", "Content-Type": "application/json", "X-CSRFToken": "abc123" });
-  assert.equal(requests[8].headers["X-CSRFToken"], "abc123");
-  assert.deepEqual([requests[8].body.x, requests[8].body.y, requests[8].body.name], ["2", "2", "Map"]);
-  assert.deepEqual(requests[9].body, { clear: "1" });
+  assert.deepEqual(requests[6].headers, { Accept: "application/json", "Content-Type": "application/json", "X-CSRFToken": "abc123" });
+  assert.equal(requests[9].headers["X-CSRFToken"], "abc123");
+  assert.deepEqual([requests[9].body.x, requests[9].body.y, requests[9].body.name], ["2", "2", "Map"]);
+  assert.deepEqual(requests[10].body, { clear: "1" });
 });
 
 test("a read-only table refuses the table's writes before they go out; the user's preferences still save", async (context) => {
@@ -171,7 +178,7 @@ test("an offline host: the sync's providers, preferences for the page only", asy
   const uploads = [];
   const sync = {
     me: { user_id: 1 },
-    fetchSources: async () => [{ id: "s" }],
+    fetchSources: async () => [{ id: "s", name: "Sigrun" }, { id: "t", name: "Tor" }],
     fetchProps: async () => [{ identifier: "crate" }],
     upload: async (file, x, y) => (uploads.push([x, y]), { object: { id: "o" } }),
   };
@@ -183,7 +190,9 @@ test("an offline host: the sync's providers, preferences for the page only", asy
   });
   assert.deepEqual(host.identity.me, { userId: 1, role: "player", name: "", locked: false });
   assert.deepEqual(host.identity.members, [{ role: "player", userId: 2, name: "Mara" }]);
-  assert.deepEqual(await host.tokens?.list(), [{ id: "s" }]);
+  // Offline there are no provider kinds, and the search narrows the sync's sources here.
+  assert.deepEqual(await host.tokens?.list(), { kinds: [], sources: [{ id: "s", name: "Sigrun" }, { id: "t", name: "Tor" }] });
+  assert.deepEqual(await host.tokens?.list({ q: "SIG" }), { kinds: [], sources: [{ id: "s", name: "Sigrun" }] });
   assert.equal(await host.tokens?.portrait("x"), null);
   assert.deepEqual(await host.props?.list(), [{ identifier: "crate" }]);
   assert.equal(host.files?.maxUploadMb, 20);

@@ -504,6 +504,8 @@ const ENGLISH = {
   "tokens.title": "Campaign tokens",
   "tokens.search": "Search…",
   "tokens.reload": "Reload",
+  "tokens.allKinds": "All kinds",
+  "tokens.anyChoice": "Any",
   "tokens.loading": "Loading…",
   "tokens.empty": "No matching characters",
   "tokens.error": "Could not load the token list: {message}",

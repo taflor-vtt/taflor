@@ -7,6 +7,15 @@ from taflor_server.host import ROLE_GM, ROLE_PLAYER
 from taflor_server.testing.fixtures import make_game, make_table
 from taflor_server.tests.utils import fresh_host
 
+#: What an entry without a type, badges or health sends besides its name.
+NO_LINE = {
+    "type": "",
+    "role": None,
+    "role_display": None,
+    "tier": None,
+    "health": None,
+}
+
 
 class SourcesViewTests(TestCase):
     def setUp(self):
@@ -60,6 +69,7 @@ class SourcesViewTests(TestCase):
                     "image_url": "/mira.webp",
                     "group": "character",
                     "detail": "",
+                    **NO_LINE,
                 },
                 {
                     **self.wolf.as_dict(),
@@ -67,6 +77,7 @@ class SourcesViewTests(TestCase):
                     "image_url": None,
                     "group": "foe",
                     "detail": "",
+                    **NO_LINE,
                 },
             ],
         )
@@ -77,6 +88,40 @@ class SourcesViewTests(TestCase):
         self.assertEqual(names(self.get(self.gm, kind="character")), ["Mira"])
         self.assertEqual(names(self.get(self.gm, **{"filter.tier": "2"})), ["Wolf"])
         self.assertEqual(names(self.get(self.gm, **{"filter.tier": "3"})), [])
+
+    def test_type_badges_and_health(self):
+        # What the picker's line shows of a foe (SourceEntry): its type, its
+        # role and tier as badges, and its health.
+        ghoul = self.host.provider.add(
+            self.game,
+            "foe",
+            "Ghoul",
+            entry={
+                "type": "Undead",
+                "role": "bruiser",
+                "role_display": "Bruiser",
+                "tier": 3,
+                "health": (12, 15),
+            },
+        )
+        sources = self.get(self.gm, q="ghoul").json()["sources"]
+        self.assertEqual(
+            sources,
+            [
+                {
+                    **ghoul.as_dict(),
+                    "name": "Ghoul",
+                    "image_url": None,
+                    "group": "foe",
+                    "detail": "",
+                    "type": "Undead",
+                    "role": "bruiser",
+                    "role_display": "Bruiser",
+                    "tier": 3,
+                    "health": {"value": 12, "max": 15},
+                }
+            ],
+        )
 
     def test_only_the_gm(self):
         self.assertEqual(self.get(self.ann).status_code, 403)

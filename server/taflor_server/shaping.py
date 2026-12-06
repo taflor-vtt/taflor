@@ -155,6 +155,13 @@ class Shaper:
         fogged."""
         return bool(self.owner_user_ids(item))
 
+    def reveals_fog(self, item):
+        """Whether an object (or a ``source`` dict) reveals fog through its
+        source: it is owned and its record doesn't say otherwise
+        (``SourceRecord.reveals_fog``)."""
+        record = self.record(item)
+        return record is not None and bool(record.owner_user_ids) and record.reveals_fog
+
     def shape(self, obj, for_gm):
         """``obj``'s wire shape for the GM (``for_gm``) or a player."""
         record = self.record(obj)

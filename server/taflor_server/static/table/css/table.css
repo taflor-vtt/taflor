@@ -3346,7 +3346,8 @@ body.is-transforming .table-step-arrows {
 
 .table-panel__field input[type="text"],
 .table-panel__field select,
-.table-token-picker__search {
+.table-token-picker__search,
+.table-token-picker__filter {
   width: 100%;
   min-width: 0;
   padding: 3px 6px;
@@ -3358,7 +3359,8 @@ body.is-transforming .table-step-arrows {
 }
 
 .table-panel__field select option,
-.table-panel__field select optgroup {
+.table-panel__field select optgroup,
+.table-token-picker__filter option {
   color: #111;
 }
 
@@ -3882,6 +3884,29 @@ body.is-transforming .table-step-arrows {
   font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+
+/* The first kind of another group of kinds (SourceKind.group). */
+.table-token-picker__group.is-group-start {
+  margin-top: 14px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(var(--table-white-rgb), 0.12);
+}
+
+/* The kind select and the chosen kind's filters, below the search. */
+.table-token-picker__narrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.table-token-picker__narrow:empty {
+  display: none;
+}
+
+.table-token-picker__narrow .table-token-picker__filter {
+  flex: 1 1 8em;
+  width: auto;
 }
 
 .table-token-picker__item {
@@ -7976,7 +8001,7 @@ body:has(.table-root.is-denied) .table-back-link {
   background: var(--table-accent-text);
 }
 
-/* Token picker: a plot foe's role and tier under its name. */
+/* Token picker: a source's type and detail, and a foe's role and tier, under its name. */
 .table-token-picker__text {
   display: flex;
   flex: 1;
@@ -7987,6 +8012,14 @@ body:has(.table-root.is-denied) .table-back-link {
 
 .table-token-picker__text .table-token-picker__name {
   flex: none;
+}
+
+.table-token-picker__about {
+  overflow: hidden;
+  color: var(--table-muted);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 @media (prefers-reduced-motion: reduce) {

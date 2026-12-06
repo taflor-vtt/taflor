@@ -15,6 +15,7 @@ function headings(master, sources) {
   const list = { children: [], replaceChildren() { this.children = []; }, append(...nodes) { this.children.push(...nodes); } };
   const picker = Object.assign(Object.create(TokenPicker.prototype), {
     sources,
+    kinds: [],
     search: { value: "" },
     list,
     isMaster: () => master,
