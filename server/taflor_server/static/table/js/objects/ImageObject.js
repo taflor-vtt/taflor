@@ -97,6 +97,13 @@ export class ImageObject extends TableObject {
     super.destroy(fade);
   }
 
+  /** Draw the fog of war again as it is: the theme's colours it paints with changed (a skin). */
+  redrawFog() {
+    if (!this._fog) return;
+    this._fog.invalidate();
+    this.renderFog();
+  }
+
   /** Draw the frame again whatever it was drawn for: its plugin registered (again) or stopped. */
   redrawFrame() {
     this._frameKey = "";

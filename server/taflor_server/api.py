@@ -15,9 +15,10 @@ is private. docs/reference/api.md lists every name with its contract.
   ``KeepRefused``, and with ``AlreadyKept`` for an object it kept before.
 - Links to the host's records: the core's kinds (``KIND_*``), a game's
   tables (``tables``, ``create_game``), an object's source
-  (``source_of``), the objects of a source (``objects_with_source``) and
-  the signal ``objects_duplicated``, where a host copies its links to
-  objects a client duplicated.
+  (``source_of``), the objects of a source (``objects_with_source``),
+  tokens moved to another source (``repoint_sources``) and the signal
+  ``objects_duplicated``, where a host copies its links to objects a
+  client duplicated.
 - Keeping tables in step with the host's records (``sync_source``,
   ``source_removed``, ``object_changed``, ``members_changed``),
   serialising with the core (``table_lock``), copying tables between games
@@ -25,9 +26,14 @@ is private. docs/reference/api.md lists every name with its contract.
   Hosts also show rolls from outside (``broadcast_roll``, and
   ``roll_log_entry`` for the rolls they log themselves) and a showcase on
   every table of a game (``show``), ask who sits at which table
-  (``people``, ``tables_with_people``), find room for new objects
-  (``place_free``) and store files with the core's rollback rules
-  (``save_file`` inside ``remove_files_on_error``).
+  (``people``, ``tables_with_people``, ``user_at_any_table``), find room
+  for new objects (``place_free``) and store files with the core's
+  rollback rules (``save_file`` inside ``remove_files_on_error``).
+- Documents: tables and their objects as Markdown for a host's MCP
+  (``docs``, with its own registries and ``DocHost``). An upload view sizes
+  its form with ``max_upload_bytes``, ``MAX_IMAGE_SIDE`` and ``DEFAULT_SIZES``.
+- Pages without a socket: ``offline_config`` for a sandbox and
+  ``preview_config`` for a preview.
 
 Changes reach the connected clients after the transaction commits, in the
 object shape of protocol version 3 (SPEC §6.5). What the host adds to that
@@ -42,22 +48,29 @@ lists are stable for reading. Hosts write through the functions here.
 import copy
 import posixpath
 
+from django.conf import settings
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, connection, transaction
+from django.db.models import Q
 from django.utils.translation import gettext as _
 
 from taflor_server import (
+    bundled,
     capabilities,
     dice,
     docs,
     operations,
     placement,
+    preferences,
     presence,
+    props,
     protocol,
+    saved_views,
     shaping,
 )
 from taflor_server.host import ROLE_GM, SourceRef, get_host
-from taflor_server.models import Game, Table, TableObject
+from taflor_server.labels import table_labels
+from taflor_server.models import Game, Table, TableObject, TableProp
 from taflor_server.protocol import ProtocolError
 from taflor_server.signals import objects_duplicated
 from taflor_server.uploads import UploadError, remove_files_on_error, save_file
@@ -76,6 +89,8 @@ __all__ = [
     "KIND_PROP",
     "KIND_TOKEN",
     "KIND_VIDEO",
+    "DEFAULT_SIZES",
+    "MAX_IMAGE_SIDE",
     "KeepRefused",
     "ProtocolError",
     "SourceRef",
@@ -96,10 +111,13 @@ __all__ = [
     "object_changed",
     "objects_duplicated",
     "objects_with_source",
+    "offline_config",
     "people",
     "place_free",
+    "preview_config",
     "remove_battlemap",
     "remove_files_on_error",
+    "repoint_sources",
     "require_gm",
     "reset_fog",
     "roll_log_entry",
@@ -115,6 +133,7 @@ __all__ = [
     "tables_with_people",
     "update_object",
     "update_table",
+    "user_at_any_table",
 ]
 
 #: A library's refusals in ``LibraryProvider.keep_as`` (SPEC §6.9, §8.6).
@@ -236,6 +255,42 @@ def source_removed(ref):
         for token in tokens:
             token.source = None
             token.save(update_fields=["source", "modified_at"])
+            changed.append(token)
+        _publish(changed)
+    return changed
+
+
+def repoint_sources(mapping, tables=None):
+    """Point the tokens that link a source to another one: ``mapping`` is
+    ``{old SourceRef: new SourceRef}``, and a new ``None`` unlinks the
+    tokens like ``source_removed``. With ``tables`` (tables or their pks)
+    only their tokens change.
+
+    The tokens keep their data. Call ``sync_source`` afterwards when the
+    new source mirrors other values. The tokens are locked in pk order and
+    reach the clients after the commit. Returns the changed tokens."""
+    mapping = {old: new for old, new in mapping.items() if old != new}
+    if not mapping:
+        return []
+    linked = Q()
+    for old in mapping:
+        linked |= Q(source=old.as_dict())
+    changed = []
+    with transaction.atomic():
+        for ref in {*mapping, *(new for new in mapping.values() if new)}:
+            _forget_source(ref)
+        tokens = TableObject.objects.filter(linked)
+        if tables is not None:
+            tokens = tokens.filter(table__in=tables)
+        tokens = (
+            tokens.select_for_update(of=("self",))
+            .select_related("table")
+            .order_by("pk")
+        )
+        for token in tokens:
+            token.source_ref = mapping[token.source_ref]
+            token.save(update_fields=["source", "modified_at"])
+            shaping.forget_object(token)
             changed.append(token)
         _publish(changed)
     return changed
@@ -377,6 +432,8 @@ def broadcast_roll(
     token=None,
     actor=None,
     record=False,
+    batch=None,
+    initiative=False,
 ):
     """Show a roll made outside the table (``result``, a ``RollResult``) to
     everyone at ``table`` once committed, as a ``dice.rolled`` message with
@@ -393,7 +450,11 @@ def broadcast_roll(
     returned message, with the same ``token``: that entry has the message's
     ``roll_id`` and ``at``, so the dice log shows the roll once, and
     ``hidden`` for a hidden token, so the history keeps its roller and actor
-    from the players like the live message."""
+    from the players like the live message.
+
+    ``batch`` (a short text) groups the rolls of one request, so the dice
+    tray shows them together, and ``initiative=True`` marks an initiative
+    roll. Both go into the returned message as well."""
     if actor is None and token is not None:
         actor = token.source_ref
     message = dice.roll_message(
@@ -406,7 +467,11 @@ def broadcast_roll(
     )
     if record:
         dice.record_roll(table, user, actor, result, message, token=token)
-    dice.broadcast_roll(table, message, token=token)
+    dice.broadcast_roll(table, message, token=token, batch=batch, initiative=initiative)
+    if initiative:
+        message["initiative"] = True
+    if batch is not None:
+        message["batch"] = batch
     return message
 
 
@@ -443,6 +508,18 @@ def people(table):
 def tables_with_people(game):
     """The ids of ``game``'s tables someone is at now."""
     return presence.tables_with_people(tables(game).values_list("pk", flat=True))
+
+
+def user_at_any_table(user, tables):
+    """Whether ``user`` (a user or their id) has the page of one of
+    ``tables`` (tables, their pks or a queryset) open now. One cache read,
+    and no query beyond the one that yields the pks."""
+    user_id = getattr(user, "pk", user)
+    if hasattr(tables, "values_list"):
+        table_ids = list(tables.values_list("pk", flat=True))
+    else:
+        table_ids = [getattr(table, "pk", table) for table in tables]
+    return presence.user_at_any_table(user_id, table_ids)
 
 
 def place_free(table, x, y, width, height, layers=None):
@@ -593,6 +670,13 @@ def max_upload_bytes():
     return operations.max_upload_bytes()
 
 
+#: The longest side, in px, of the box a new image object gets (its picture
+#: keeps its own size).
+MAX_IMAGE_SIDE = operations.MAX_IMAGE_SIDE
+#: ``{kind: (width, height)}``: the box new audio and video players get.
+DEFAULT_SIZES = operations.DEFAULT_SIZES
+
+
 # -- the host's links to games, tables and objects --------------------------------
 
 
@@ -632,6 +716,64 @@ def objects_with_source(ref, table=None):
     ``table`` only if given. A queryset of ``TableObject``."""
     objects = TableObject.objects.with_source(ref)
     return objects if table is None else objects.filter(table=table)
+
+
+# -- pages without a socket (SPEC §9.4): previews and sandboxes ----------------------
+
+
+def offline_config(user=None, *, skin="", labels=None):
+    """The parts of an offline table page's config that come from the core,
+    for a page whose table lives in the browser (a sandbox, a demo).
+
+    ``labels`` (the table's texts) with ``labels`` over them, ``plugins``
+    (the plugin lock, as the table page has it), ``props`` (every active
+    prop), ``prefs`` and ``dice_prefs`` (``user``'s, defaults for anonymous
+    visitors), ``max_upload_mb``, ``host_id``, ``debug`` and ``theme``:
+    ``{"skin": skin}``, a ``skins`` entry (``<plugin>:<name>``) or "" for
+    the core's look. The host adds its scene: ``table``, ``me``,
+    ``objects`` and what its page's script reads besides."""
+    return {
+        "labels": {**table_labels(), **(labels or {})},
+        "plugins": bundled.page_entries(),
+        "props": [prop.as_dict() for prop in TableProp.objects.active()],
+        "prefs": preferences.preferences(user),
+        "dice_prefs": dice.dice_preferences(user),
+        "max_upload_mb": settings.TABLE_MAX_UPLOAD_MB,
+        "host_id": getattr(get_host(), "id", "host"),
+        "debug": settings.DEBUG,
+        "theme": {"skin": skin or ""},
+    }
+
+
+def preview_config(request, table, *, portrait_url=None, skin=None, labels=None):
+    """The config of a preview page (``static/table/js/preview/main.js``):
+    ``table`` as its game master would receive it, for a visitor who only
+    looks and is nobody at the table (role ``preview``).
+
+    ``offline_config`` with ``table``, ``capabilities``, ``objects`` (all of
+    them, hidden and fogged ones and GM info too), the table's ``props``,
+    ``looks`` and ``gm_user_ids``, the visitor's own ``saved_views`` and
+    ``portrait_url`` (a host endpoint with ``{id}`` for a token's whole
+    picture, or None). The skin is the table page's
+    (``TableHost.page_config``'s ``host.theme.skin``) unless ``skin`` is
+    given. A host checks first that ``request.user`` may see the table."""
+    host = get_host()
+    if skin is None:
+        fragment = host.page_config(request, table) or {}
+        skin = fragment.get("host", {}).get("theme", {}).get("skin", "")
+    shown = snapshot(table, ROLE_GM)
+    return {
+        **offline_config(request.user, skin=skin, labels=labels),
+        "table": shown["table"],
+        "capabilities": shown["capabilities"],
+        "objects": shown["objects"],
+        "me": {"user_id": None, "is_gm": False, "role": "preview"},
+        "props": list(props.state_props(table).values()),
+        "looks": preferences.table_looks(table),
+        "saved_views": saved_views.saved_views(table, request.user),
+        "gm_user_ids": host.gm_user_ids(table),
+        "portrait_url": portrait_url,
+    }
 
 
 def _forget_source(ref):

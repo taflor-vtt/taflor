@@ -11,10 +11,12 @@ class TableConfig(AppConfig):
         # Connects the reset of the cached host to ``setting_changed``.
         # Reads the bundled plugins: a broken manifest stops the start, and
         # registers the check of their staticfiles finder.
+        # Connects the removal of a deleted row's file (``file_cleanup``).
         from taflor_server import (
             bundled,  # noqa: F401
             client_ip,
             csp,
+            file_cleanup,  # noqa: F401
             host,  # noqa: F401
         )
 

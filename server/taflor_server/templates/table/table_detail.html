@@ -11,11 +11,21 @@
   <link rel="stylesheet" href="{% table_asset_url 'table/css/markers.css' %}">
   <link rel="stylesheet" href="{% table_asset_url 'table/css/marker-effects.css' %}">
   <link rel="stylesheet" href="{% table_asset_url 'table/css/token-trails.css' %}">
+  <link rel="stylesheet" href="{% table_asset_url 'table/css/masterlock.css' %}">
   <link rel="stylesheet" href="{% table_asset_url 'table/css/brand.css' %}">
+  {# The host's head links (TableHost.page_head): its stylesheets and icons, after the core's #}
+  {% for link in head_links %}
+    <link rel="{{ link.rel }}" href="{{ link.href }}"{% if link.type %} type="{{ link.type }}"{% endif %}{% if link.sizes %} sizes="{{ link.sizes }}"{% endif %}>
+  {% endfor %}
 </head>
 <body>
-  {# The host's way back (page_config: identity.backUrl, backLabel); without JavaScript too #}
-  {% if back_url %}
+  {# The host's way back (page_config: identity.backUrl, backLabel) and its links beside it (identity.links); without JavaScript too #}
+  {% if back_links %}
+    <nav class="table-back-links" aria-label="{% translate "Back" context "table" %}">
+      {% if back_url %}<a class="table-back-link" href="{{ back_url }}">&larr; {{ back_label }}</a>{% endif %}
+      {% for link in back_links %}<a class="table-back-link table-back-link--more" href="{{ link.url }}">{{ link.label }}</a>{% endfor %}
+    </nav>
+  {% elif back_url %}
     <a class="table-back-link" href="{{ back_url }}">&larr; {{ back_label }}</a>
   {% endif %}
   <div id="table-root"></div>

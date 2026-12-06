@@ -22,7 +22,6 @@ from django.db import transaction
 
 from taflor_server import api, protocol
 from taflor_server.models import TableObject
-from taflor_server.operations import DEFAULT_SIZES, MAX_IMAGE_SIDE
 from taflor_server.protocol import ProtocolError
 from taflor_server.table_settings import (
     MAX_GRID_SIZE,
@@ -119,11 +118,14 @@ class ImageCreator(FileCreator):
         f"A picture ({FORMATS[TableObject.KIND_IMAGE]}) uploaded as a file: a "
         "handout, portrait or scenery on the table."
     )
-    fields = {
-        "width": f"Width in px, up to {MAX_WIDTH}; the height follows the "
-        "picture. Default: its own size, at most "
-        f"{MAX_IMAGE_SIDE} px on its longest side.",
-    }
+
+    @property
+    def fields(self):
+        return {
+            "width": f"Width in px, up to {MAX_WIDTH}; the height follows the "
+            "picture. Default: its own size, at most "
+            f"{api.MAX_IMAGE_SIDE} px on its longest side.",
+        }
 
     def clean(self, own):
         if "width" in own:
@@ -132,7 +134,7 @@ class ImageCreator(FileCreator):
 
     def prepare(self, file):
         extension, width, height, content = prepare_image(file)
-        scale = min(1, MAX_IMAGE_SIDE / max(width, height, 1))
+        scale = min(1, api.MAX_IMAGE_SIDE / max(width, height, 1))
         return content, f"image/{extension}", width * scale, height * scale
 
     def box_size(self, table, own, width, height):
@@ -154,7 +156,7 @@ class MapCreator(ImageCreator):
     @property
     def fields(self):
         return {
-            **ImageCreator.fields,
+            **super().fields,
             "columns": "How many cells of the table grid the map is wide, e.g. the "
             "squares drawn across the picture: the map becomes that wide and its "
             "grid is on, with the table grid's cell size, so tokens fit the "
@@ -264,7 +266,7 @@ class MediaCreator(FileCreator):
             if content_type.startswith(f"{self.media}/") and media_matches_type(
                 file, content_type
             ):
-                return file, content_type, *DEFAULT_SIZES[self.kind]
+                return file, content_type, *api.DEFAULT_SIZES[self.kind]
         raise ValidationError(
             f"The file is not {self.media} in a supported format ({FORMATS[self.kind]})."
         )
@@ -334,6 +336,9 @@ def upload(table, user, fields, file, filename=""):
     Runs inside the caller's transaction (``place`` locks the table row),
     which the caller wraps in ``remove_files_on_error``. The name defaults to
     the file name without its suffix, as on the table.
+
+    It checks no role: the host's upload view calls ``gm_table(user,
+    table.pk)`` first, as before it signed the fields.
     """
     found, own, values, position = check_fields(fields)
     with operation_errors():

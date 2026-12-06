@@ -417,7 +417,7 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
 
 ```js
 { table_id, ws_url, csrf_token, debug, labels, host_id,
-  identity: { me: {userId, role, name, locked?}, members, gmIds, myActors, loginUrl?, backUrl?, backLabel? },
+  identity: { me: {userId, role, name, locked?}, members, gmIds, myActors, loginUrl?, backUrl?, backLabel?, links? },
   host: { tokens?: {sourcesUrl, portraitUrl}, library?: {url, providers}, sheets?: {character?, foe?,
           pet?, vehicle?, origins}, rolls?: {url}, props: {url}, prefs: {url, initial, dice: {url, initial}},
           files: {uploadUrl, clothUrl, maxUploadMb}, theme: {skin}, i18n: {lang} },
@@ -429,7 +429,8 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
   (`clientHost.js`). An optional provider is left out when the host has none (no token providers,
   no library for this user, no roll log), and the client hides its feature.
 - The core fills identity and its own providers from the other `TableHost` methods. The host's own
-  parts come from `TableHost.page_config()` (§5.8): the way back (`backUrl`, `backLabel`), the
+  parts come from `TableHost.page_config()` (§5.8): the way back (`backUrl`, `backLabel`) and the
+  links beside it (`links`), the
   user's actors, whether the table opens locked, sheets and the theme. Only the GM and the players
   get `myActors` and `sheets`.
 - A denied user's page carries only `table_id`, `identity` (`me` and `loginUrl`), `labels` and
@@ -645,12 +646,23 @@ class TableHost(Protocol):
     def manual_rolls(self, table) -> str: ...                         # "none", "initiative", "all" (§8.5)
     # pages (§3.5)
     def page_config(self, request, table) -> dict: ...                # the host's part of the page config (§3.5)
+    def page_head(self, request, table) -> list[dict]: ...            # links in the page's head: stylesheets, icons
+    def table_page_redirect(self, request, table, role) -> str | None: ...  # the core's page address sends role elsewhere
 ```
 
 - `page_config` returns a fragment of the page config (§3.5) with only these keys:
-  `identity.backUrl`, `identity.backLabel`, `identity.myActors`, `identity.me.locked`,
-  `host.sheets` and `host.theme`. The core refuses any other key (a configuration error) and fills
-  the rest itself.
+  `identity.backUrl`, `identity.backLabel`, `identity.links`, `identity.myActors`,
+  `identity.me.locked`, `host.sheets` and `host.theme`. The core refuses any other key (a
+  configuration error) and fills the rest itself. `links` (`[{"url", "label"}]`) are more links
+  beside the way back, a preview of the table for instance.
+- `page_head` adds `[{"rel", "href", "type"?, "sizes"?}]` to the table page's `<head>` for every
+  role, after the core's stylesheets. `rel` MUST be `stylesheet`, `icon` or `apple-touch-icon`,
+  anything else is a configuration error. The page's CSP (§10.9) takes stylesheets and fonts from
+  the site and its static files only.
+- `table_page_redirect` is asked on every request of the core's address of the table page. A
+  URL sends the user there, None shows the page. A host MAY serve the page at an address of its
+  own (the core's view in its URLconf with `table_kwarg` and `host_redirect=False`), where the
+  page, its socket and its endpoints stay the core's and the redirect is not asked.
 - Every method except `role_for` MAY fall back to the core default (the standalone host's
   behaviour). Lifecycle events (`table_created`, cloning, source changes) are hooks and API
   calls (§9.3, §9.4), not host methods.
@@ -1616,7 +1628,7 @@ class TokenSourceProvider(Protocol):
 - The core ships the `docs` provider: actors in the document store are token sources. Hosts add their own (§12).
 - `resolve` MUST refuse references outside the table's game. (SAS2 §1.5: today's `resolve_source` never leaves the campaign)
 - Tokens of an owned source (`owner_user_ids`) are never fogged. They reveal fog while `reveals_fog` is true, the default. A host sets it false for sources that belong to a player but explore nothing for them, such as pets or vehicles.
-- The token picker shows the provider's kinds under their labels, a new `SourceKind.group` starting a section, and the chosen kind's filters. The search, the kind and the filters go to `list` (`?q=`, `?kind=`, `?filter.<id>=`), and the client narrows nothing itself. A line shows the entry's `type` and `detail`, its `role` and `tier` as badges and its `health`.
+- The token picker shows the provider's kinds under their labels, a new `SourceKind.group` starting a section, and the chosen kind's filters. The search, the kind and the filters go to `list` (`?q=`, `?kind=`, `?filter.<id>=`), and the client narrows nothing itself. With a kind, the core asks only the providers whose `kinds` list it, so a kind that no provider lists gives no sources. A line shows the entry's `type` and `detail`, its `role` and `tier` as badges and its `health`.
 - `SourceRef.kind` is the provider's own kind of record, and only the provider interprets it. The ids of `kinds()` are the picker's groups and may differ from it: an entry names both (`kind` for the reference, `group` for the picker), so a provider can list NPCs as a group of their own and still reference them as `character`. The core and the client never derive one from the other.
 - What a host adds to an object lives under `meta.<host id>` (§6.5). The host id is the host's `id` (default `host`), and the table page passes it to the client as `host_id` in the page configuration. The core names no host: neither the server nor the client hard-codes `phasesix` or any other host id.
 
@@ -1648,7 +1660,7 @@ class RollLog(Protocol):
 ```
 
 - **One roll, one id.** The core gives every roll its `roll_id` (text) and `at` (server time, ms) when it builds the `dice.rolled` message. `RollLog.record` receives the roll's log entry `entry`: the fields of its `dice.rolled` that the dice log shows, as the GM gets them (`roll_id`, `at`, `roller`, `actor`, `color_user_id`, `by_user_id`, `header`, `description`, `roll_string`, `modifier`, `total`, `classes`, `dice`, `ext`, and `initiative: true` for an initiative roll, so a host can keep a character's latest initiative), plus `hidden: true` when the roll was for a token hidden from the players. The host stores the entry as given.
-- **The history.** `RollLog.history` returns a `RollLogPage`, `{"records": [entry, …], "cursor": <text> | null}`. The records are the entries `record` got, the rolls `user` may see, newest first (by `at`), at most `limit`. `cursor` is the host's own text for the next older page, and `null` on the last one. `history` with `cursor=None` answers the newest page. The core passes the page on and shapes it per reader (§6.7). Other readers than the GM get `roller`, `actor` and `ext` null for a `hidden` entry, and never see `hidden`. Fields outside the entry are dropped. The table's dice log endpoint (`GET …/dice-log/[?cursor=<cursor>]`, capability `rolls`) answers this page (`protocol/v3/roll-log.json`). The client keys its rows by `roll_id`, so a roll that arrived live and comes again in a page shows once, and orders them by `at`. A host that maps rolls it stored before log entries existed leaves `roller` and `actor` null where it can't tell whether the roll's token was hidden (or sets `hidden: true` where it can).
+- **The history.** `RollLog.history` returns a `RollLogPage`, `{"records": [entry, …], "cursor": <text> | null}`. The records are the entries `record` got, the rolls `user` may see, newest first (by `at`), at most `limit`. `cursor` is the host's own text for the next older page, and `null` on the last one. `history` with `cursor=None` answers the newest page. The core passes the page on and shapes it per reader (§6.7). Other readers than the GM get `roller`, `actor`, `color_user_id` and `ext` null for a `hidden` entry, and never see `hidden`. Fields outside the entry are dropped. The table's dice log endpoint (`GET …/dice-log/[?cursor=<cursor>]`, capability `rolls`) answers this page (`protocol/v3/roll-log.json`). The client keys its rows by `roll_id`, so a roll that arrived live and comes again in a page shows once, and orders them by `at`. A host that maps rolls it stored before log entries existed leaves `roller` and `actor` null where it can't tell whether the roll's token was hidden (or sets `hidden: true` where it can).
 - **The system's own data.** `RollResult.ext` is a JSON object keyed by dice system ids (the system's own `id`, e.g. `phasesix`), at most 4096 bytes encoded and 16 levels deep; the core refuses anything else (`ValueError`). A `RollLog` stores `entry["ext"]` (the checked copy, in the entry it stores as given), never the raw `result.ext`. It goes with the roll as `ext` in `dice.rolled` and in its log entry, and the client passes it, inside a frozen copy of the roll, to the system plugin's `dice.classify` and `dice.summary` (§7.10.2). It is shaped like the roll's identity: players get `ext` null for a roll on a token hidden from them, live and in the history, because a system's data (a skill's minimum) may tell whose roll it was. Rolls from older servers have no `ext`; clients read it as `{}`.
 - **Rolls from outside the table.** `api.broadcast_roll(..., record=True)` logs the roll through `RollLog.record` like a table roll. A host that logs such rolls itself stores `api.roll_log_entry(message, token)` of the `dice.rolled` message it returns, with the same `token`: the entry with the message's `roll_id` and `at`, and `hidden` for a token hidden from the players.
 
@@ -1747,6 +1759,7 @@ Every hook has a name, a payload schema, sync/async, whether it can cancel, and 
 - The operations run the protocol's validation and broadcasts, act as the game master and check no role: a host checks it with `require_gm` first. Their signatures are smaller than the private `operations` functions behind them (no player path). Errors are `ProtocolError`, `UploadError` and Django's `ValidationError`, all importable from `api`.
 - Hosts link their records to the models by foreign keys to `"table.Game"`, `"table.Table"` and `"table.TableObject"` and never import `taflor_server.models`. `api` replaces the model queries a host needs: `create_game`, `tables(games)`, `source_of(obj)`, `objects_with_source(ref, table=None)` and the `KIND_*` constants. Stable for reading are `Game` `pk`, `key`, `name`, `system`, `Table` `pk`, `game`, `name`, and `TableObject` `pk`, `table`, `kind`, `name`, `x`, `y`, `width`, `height`, `hidden`, `data`, `file`, plus the deletion signals of `Table` and `TableObject`. Everything else on the models is private (docs/reference/api.md).
 - `sync_source(ref, values, *, keys=None, for_table=None, dry_run=False)` lets a host vary what each table's tokens get: `keys` limits the write but always fills a key a token lacks, `for_table(table, values)` gives one table's values, `dry_run` only finds the tokens that would change. The signal `objects_duplicated` (`table`, `copies` as `(original, copy)` pairs, `user`) is sent inside the duplicate's transaction, so a host copies its link rows with the copies.
+- Hosts also repoint tokens to another source (`repoint_sources(mapping, tables=None)`), send outside rolls in a batch or as initiative (`broadcast_roll(..., batch=, initiative=)`), ask whether a user has one of some tables open (`user_at_any_table`) and build the config of pages without a socket: `offline_config(user, skin=, labels=)` for a sandbox, `preview_config(request, table, portrait_url=, skin=, labels=)` for a preview. Both carry the skin as `theme.skin`, the table page's `host.theme.skin` by default for a preview.
 - Deprecated API MUST keep working for at least one minor release, log a warning with `since` and `until`, and appear in the API changelog. (SAS3 L-C13)
 
 ### 9.5 Configuration and installation

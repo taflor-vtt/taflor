@@ -203,7 +203,9 @@ export class Table {
     this.myCharacters = myCharacters;
     root.classList.add("table-root");
     /** The page's skin (`host.theme.skin`): its tokens and stylesheet, once its plugin registers it. */
-    this.skin = new TableSkin(root, registries.registry("skins"), host.theme?.skin ?? "");
+    this.skin = new TableSkin(root, registries.registry("skins"), host.theme?.skin ?? "", {
+      changed: () => this._refreshFog(),
+    });
 
     this.viewport = div("table-viewport");
     this.viewport.tabIndex = 0;
@@ -2603,6 +2605,13 @@ export class Table {
   _refreshFrames() {
     for (const object of this.store.all()) {
       if (object instanceof TokenObject) object.renderContent();
+    }
+  }
+
+  /** Draw every map's fog of war again: the skin changed the colours it paints with. */
+  _refreshFog() {
+    for (const object of this.store?.all() ?? []) {
+      if (object instanceof ImageObject) object.redrawFog();
     }
   }
 

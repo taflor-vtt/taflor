@@ -41,6 +41,10 @@ They act as the game master and check no role. When a person asks for the change
 | `keep_from_table(table, user, provider, obj, kind, name)` | keeps the object as library content (`LibraryProvider.keep_as`) and sends it again. An object of another table is refused | what the provider kept |
 | `max_upload_bytes()` | the largest file `create_file_object` takes (`TABLE_MAX_UPLOAD_MB`), for a host's upload form | bytes |
 
+`MAX_IMAGE_SIDE` is the longest side, in px, that a new image object's box gets, and
+`DEFAULT_SIZES` maps `KIND_AUDIO` and `KIND_VIDEO` to the `(width, height)` their players start
+with. A host's upload form can show both.
+
 `user` is the person the object is created for: its `created_by`, and for a new die the dice skin
 it gets. Pass `None` for content the host lays out itself.
 
@@ -125,20 +129,25 @@ host can connect to them with the label as sender (`sender="table.TableObject"`)
 not: the core writes some fields with `QuerySet.update()`, which sends none. A link row with
 `on_delete=CASCADE` usually needs no signal at all.
 
+A deleted table takes its cloth image along and a deleted object its file, however the row goes
+(`delete_object`, a cascade from its game, the admin), once the transaction commits. Copies made
+by `clone_table` or by a client's duplicate own their files.
+
 ## Keeping tables in step with the host { #sync }
 
 | function | what it does |
 |---|---|
 | `sync_source(ref, values, *, keys=None, for_table=None, dry_run=False)` | writes `values` into the data of every token that links `ref`. A `None` value removes the key. See below |
 | `source_removed(ref)` | the source is gone: its tokens lose the link and keep their last data |
+| `repoint_sources(mapping, tables=None)` | points the tokens of each old `SourceRef` in `mapping` to its new one (`None` unlinks), on `tables` only if given. The tokens keep their data, so call `sync_source` when the new source mirrors other values |
 | `object_changed(obj)` | sends the object again after something the host shows of it changed |
 | `members_changed(table)` | tells the table's clients that its members changed |
 | `clone_table(table, to_game, remap=None, keep=None, *, name=None, created_by=None, object_map=None)` | copies a table with its objects into another game |
 | `table_lock(table)` | holds the table's lock until the transaction ends (SPEC §5.7) |
 | `snapshot(table, as_role)` and `shape_objects(table, objects, for_gm)` | the table as a role would receive it, for pages that only show it |
-| `broadcast_roll(...)`, `roll_log_entry(message, token=None)` | a roll made outside the table, and its log entry |
+| `broadcast_roll(table, result, user=None, *, name=None, header="", description="", token=None, actor=None, record=False, batch=None, initiative=False)`, `roll_log_entry(message, token=None)` | a roll made outside the table, and its log entry. `batch` (a short text) groups the rolls of one request in the dice tray, `initiative=True` marks an initiative roll |
 | `show(game, showcase)` | a showcase on every table of a game |
-| `people(table)`, `tables_with_people(game)` | who sits at which table now |
+| `people(table)`, `tables_with_people(game)`, `user_at_any_table(user, tables)` | who sits at which table now, and whether a user (or user id) has one of the tables (tables, pks or a queryset) open |
 | `place_free(table, x, y, width, height, layers=None)` | room for a new object |
 | `save_file(...)`, `remove_files_on_error()` | storing files with the core's rollback rules |
 
@@ -169,7 +178,9 @@ api.sync_source(ref, {"health": 3, "status_effects": ["prone"]}, for_table=for_t
 `objects_duplicated` is sent when a client duplicates objects (`object.duplicate`). It arrives
 inside the transaction, once the copies are saved, with `table`, `copies` (a list of
 `(original, copy)` pairs in the order the client asked for) and `user`. A host copies its own
-links to the originals there. A receiver that raises rolls the whole duplicate back.
+links to the originals there. A receiver that raises rolls the whole duplicate back. To refuse a
+copy, raise `ProtocolError` with a text for the user: any other exception reaches the client as
+an invalid message.
 
 ```python
 @receiver(api.objects_duplicated)
@@ -183,3 +194,122 @@ def copy_handout_links(sender, table, copies, **kwargs):
 ```
 
 `clone_table` needs no signal: its `object_map` gives the copies.
+
+## Table documents (`api.docs`) { #docs }
+
+`api.docs` serves a table, its object list and each object as Markdown documents, for a host's MCP
+server or another agent tool. Only the table's game master reads and writes them: a player or a
+viewer gets `PermissionDenied`, anyone else `Http404`. Writes go through the operations above.
+
+### Mounting { #docs-mounting }
+
+A document is a class built as `DocClass(ctx, **route_kwargs)`, where `ctx` needs a `user`. It has
+`read()`, which returns the Markdown, `write(fields)`, which returns the path the answer names,
+and `delete()`. It raises only Django's `Http404`, `PermissionDenied` and `ValidationError`, and
+the host's MCP turns those into its own errors. `api.docs.urlpatterns` holds the routes:
+
+| route | name | document |
+|---|---|---|
+| `tables/<int:table>.md` | `table` | `TableDoc`: the settings, the grid and an overview of the objects. Writing it changes the settings |
+| `tables/<int:table>/objects/index.md` | `table-objects` | `ObjectsIndex`: every object by kind, and in its intro how to create each kind. Writing it creates an object |
+| `tables/<int:table>/objects/<uuid:id>.md` | `table-object` | `ObjectDoc`: one object with its data. Writing it changes the object, deleting it removes the object |
+
+```python
+# myhost/documents.py, the host's document router
+from types import SimpleNamespace
+
+from django.urls import path, resolve
+
+from taflor_server import api
+
+urlpatterns = [path("campaigns/<slug:slug>.md", CampaignDoc, name="campaign"), *api.docs.urlpatterns]
+
+
+def read(user, doc_path):
+    match = resolve(f"/{doc_path}", urlconf="myhost.documents")
+    return match.func(SimpleNamespace(user=user), **match.kwargs).read()
+```
+
+Register what the host adds in an app's `ready()`, before its urlconf copies `urlpatterns`.
+
+### What a host adds { #docs-hooks }
+
+| name | what it does |
+|---|---|
+| `set_host(doc_host)` | sets the host's `DocHost`. `None` restores the default |
+| `register_kind(KindDoc(kind, title, data_keys, ...))` | what the documents know about a kind: its section in the object list, the `data` keys an object write may change, its summary line, extra checks and `Action` fields such as `roll`. A kind registered twice raises |
+| `register_creator(CreatorClass, *, replace=False)` | a kind the object list creates. `replace=True` takes the place of a core creator, for example an image creator with more fields |
+| `register_document(route, DocClass, name)` | one more document below `tables/`. The table and its object list link a document named `table-sources` as `sources` |
+
+A `DocHost` has these methods. A host without one gets `DefaultDocHost`, which adds nothing:
+
+| method | what it gives | default |
+|---|---|---|
+| `table_frontmatter(table, ctx)` | more frontmatter keys of the table document, after `editable` and `fields`, such as links to the host's records. A key the core writes too is replaced, a `None` value is left out | `{}` |
+| `table_owner(table)` | whose table it is, for "Virtual table of the <owner>, N objects." | `game <name>` |
+| `object_frontmatter(obj, ctx)` | more frontmatter keys of an object document | `{}` |
+| `absolute_url(url)` | a URL of the site as the documents show it | the URL unchanged |
+| `upload_hint(kind)` | what to do instead of writing a map, image, audio or video to the object list: the host's upload | a sentence saying the kind comes from an uploaded file |
+
+### Uploads { #docs-uploads }
+
+Maps, images, audio and video come from a file, so writing the object list refuses them with the
+host's `upload_hint`. The host serves the upload itself:
+
+1. Its view checks the game master with `api.docs.gm_table(user, table_pk)` and the fields with
+   `api.docs.check_upload(table, fields)`, then signs the fields.
+2. When the file arrives, it calls `api.docs.upload(table, user, fields, file, filename)` inside
+   `api.remove_files_on_error()` and `transaction.atomic()`. That checks the fields again, places
+   the object and returns it.
+
+`api.max_upload_bytes()`, `api.MAX_IMAGE_SIDE` and `api.DEFAULT_SIZES` size its form.
+
+### Texts for the host's documents { #docs-texts }
+
+`tables_index(title, tables, intro)` builds a host's list of tables, and
+`create_table(game, fields, user, default_name)` creates a table when that list is written. It
+checks no role, so the host first checks that the user may add a table to the game.
+`tables_line`, `TABLE_HOLDS`, `DICE_HELP` and `PROMPT_NOTES` are the sentences a host's campaign
+documents and prompts share with the table documents.
+
+Players name the objects they control. The documents write every name on one line: control
+characters and line breaks become spaces, so a name can't add a heading or an entry to the game
+master's documents.
+
+## Pages without a socket { #offline-pages }
+
+A preview (a table shown to someone who only looks) and a sandbox (a table that lives in the
+browser) are host pages whose config the core can't build from a connection. Two functions build
+it, so the host imports nothing private. Each config is what `readPage()` reads from the page's
+`#table-config` element.
+
+`offline_config(user=None, *, skin="", labels=None)` gives the core's part:
+
+| key | what |
+|---|---|
+| `labels` | the table's texts, with `labels` over them (the offline status text, for example) |
+| `plugins` | the plugin lock, as the table page has it |
+| `props` | every active prop |
+| `prefs`, `dice_prefs` | `user`'s preferences, the defaults for an anonymous visitor |
+| `max_upload_mb`, `host_id`, `debug` | as on the table page |
+| `theme` | `{"skin": skin}`: a `skins` entry (`<plugin>:<name>`), `""` for the core's look |
+
+A sandbox adds its scene (`table`, `me`, `objects`, `views`, `sources`, `players`, `looks`, `roll`
+and the rest that `static/table/js/sandbox/main.js` reads) and passes its skin.
+
+`preview_config(request, table, *, portrait_url=None, skin=None, labels=None)` gives the whole
+config of `static/table/js/preview/main.js`: `offline_config` with the table as its game master
+would receive it (`table`, `capabilities`, every object, hidden ones and GM info included), the
+table's `props`, `looks` and `gm_user_ids`, the visitor's own `saved_views`, `portrait_url` (a host
+endpoint with `{id}`) and `me` as nobody at the table (role `preview`). The skin is the table
+page's (`TableHost.page_config`'s `host.theme.skin`) unless `skin` is given. The host checks
+first that the visitor may see the table.
+
+```python
+config = api.preview_config(
+    request,
+    table,
+    portrait_url=reverse("plots:preview_portrait", kwargs={"pk": table.pk, "object_id": "0"}).replace("/0/", "/{id}/"),
+    labels={"status.offline": pgettext("table", "Preview")},
+)
+```

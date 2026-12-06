@@ -4,7 +4,10 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
+await import("./dom.mjs");
 const { mountPlugin, readManifest } = await import("../../../../testkit/index.js");
+const { Table } = await import("../../static/table/js/Table.js");
+const { ImageObject } = await import("../../static/table/js/objects/ImageObject.js");
 const { Registries } = await import("../../static/table/js/plugins/registry.js");
 const { TableSkin } = await import("../../static/table/js/skin.js");
 const { offlineClientHost } = await import("../../static/table/js/clientHost.js");
@@ -124,4 +127,33 @@ test("offlineClientHost takes the page's skin (preview, sandbox)", () => {
   const sync = { me: { user_id: 1, role: "gm" } };
   assert.deepEqual(offlineClientHost(/** @type {any} */ (sync)).theme, { skin: "" });
   assert.deepEqual(offlineClientHost(/** @type {any} */ (sync), { skin: "harbour-skin:harbour" }).theme, { skin: "harbour-skin:harbour" });
+});
+
+test("changed runs when the skin comes or goes after the table was made, not for others", () => {
+  const skins = new Registries().registry("skins");
+  const { root } = page();
+  let changes = 0;
+  const off = skins.register("harbour-skin:harbour", { label: "skin.harbour", tokens: TOKENS }, "harbour-skin");
+  new TableSkin(/** @type {any} */ (root), skins, "harbour-skin:harbour", { ...warnings(), changed: () => (changes += 1) });
+  assert.equal(changes, 0, "the table draws with it from the start");
+  skins.register("harbour-skin:other", { label: "skin.other" }, "harbour-skin");
+  assert.equal(changes, 0);
+  off();
+  assert.equal(changes, 1);
+  skins.register("harbour-skin:harbour", { label: "skin.harbour", tokens: TOKENS }, "harbour-skin");
+  assert.equal(changes, 2);
+});
+
+test("a skin change draws every map's fog again, with the colours it paints with now", () => {
+  /** @type {string[]} */
+  const calls = [];
+  const map = Object.assign(Object.create(ImageObject.prototype), {
+    _fog: { invalidate: () => calls.push("invalidate") },
+    renderFog: () => calls.push("render"),
+  });
+  const bare = Object.assign(Object.create(ImageObject.prototype), { _fog: null, renderFog: () => calls.push("bare") });
+  const note = { redrawFog: () => calls.push("note") };
+  const table = Object.assign(Object.create(Table.prototype), { store: { all: () => [map, bare, note] } });
+  table._refreshFog();
+  assert.deepEqual(calls, ["invalidate", "render"], "only maps with a fog layer, and nothing else");
 });

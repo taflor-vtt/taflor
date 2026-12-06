@@ -19,7 +19,7 @@ from django.core.exceptions import ImproperlyConfigured, PermissionDenied
 from django.db import transaction
 from django.http import Http404, JsonResponse
 from django.middleware.csrf import get_token
-from django.shortcuts import get_object_or_404, resolve_url
+from django.shortcuts import get_object_or_404, redirect, resolve_url
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.translation import get_language
@@ -147,7 +147,7 @@ def object_url(name, table):
 #: What ``TableHost.page_config`` may fill (§3.5, §5.8): a fragment of the page
 #: config with only these keys. ``identity.me`` takes only ``locked``.
 HOST_PAGE_CONFIG_KEYS = {
-    "identity": {"me", "backUrl", "backLabel", "myActors"},
+    "identity": {"me", "backUrl", "backLabel", "links", "myActors"},
     "host": {"sheets", "theme"},
 }
 
@@ -170,6 +170,16 @@ def host_page_config(host, request, table, participant):
             )
     if set(fragment.get("identity", {}).get("me", {})) - {"locked"}:
         raise ImproperlyConfigured(f"{name}: identity.me takes only 'locked'")
+    links = fragment.get("identity", {}).get("links", [])
+    if not isinstance(links, list) or not all(
+        isinstance(link, dict)
+        and set(link) == {"url", "label"}
+        and all(isinstance(link[key], str) and link[key] for key in link)
+        for link in links
+    ):
+        raise ImproperlyConfigured(
+            f"{name}: identity.links takes a list of {{'url', 'label'}} texts"
+        )
     if participant:
         return fragment
     return {
@@ -180,6 +190,32 @@ def host_page_config(host, request, table, participant):
         }
         for part, values in fragment.items()
     }
+
+
+#: What a host's ``page_head`` entries may be (``TableHost.page_head``).
+PAGE_HEAD_RELS = {"stylesheet", "icon", "apple-touch-icon"}
+PAGE_HEAD_KEYS = {"rel", "href", "type", "sizes"}
+
+
+def host_page_head(host, request, table):
+    """The host's ``<head>`` links (``TableHost.page_head``), checked: a
+    ``rel`` outside ``PAGE_HEAD_RELS``, a key outside ``PAGE_HEAD_KEYS`` or a
+    value that is no text is a host bug."""
+    links = host.page_head(request, table) or []
+    name = f"{type(host).__name__}.page_head"
+    if not isinstance(links, list):
+        raise ImproperlyConfigured(f"{name}: not a list")
+    for link in links:
+        if (
+            not isinstance(link, dict)
+            or set(link) - PAGE_HEAD_KEYS
+            or link.get("rel") not in PAGE_HEAD_RELS
+            or not isinstance(link.get("href"), str)
+            or not link["href"]
+            or not all(isinstance(value, str) for value in link.values())
+        ):
+            raise ImproperlyConfigured(f"{name}: unknown link {link!r}")
+    return links
 
 
 @method_decorator(csp.table_page_policy, name="dispatch")
@@ -199,17 +235,40 @@ class TableDetailView(TemplateView):
     Report-Only unless ``TABLE_CSP`` says otherwise: the import map and the
     entry script carry ``csp_nonce``, and the sheet pages it frames are
     allowed in ``frame-src``.
+
+    A host serves the page at an address of its own with
+    ``TableDetailView.as_view(table_kwarg=..., host_redirect=False)`` in its
+    URLconf: ``table_kwarg`` names the URL's table id, and the page at the
+    host's address doesn't ask ``TableHost.table_page_redirect``. A host
+    that checks more of its URL (the table belongs to the page's plot, say)
+    subclasses the view and overrides ``get_table``. The page's socket and
+    endpoints stay the core's.
     """
 
     template_name = "table/table_detail.html"
+    #: The URL keyword argument that holds the table's id.
+    table_kwarg = "pk"
+    #: Whether the host may send this address elsewhere
+    #: (``TableHost.table_page_redirect``): the core's address only.
+    host_redirect = True
+
+    def get_table(self):
+        """The table of this page, 404 for an unknown one."""
+        return get_table(self.kwargs[self.table_kwarg])
 
     def dispatch(self, request, *args, **kwargs):
         # With DEBUG the page renders here, inside one look at the plugin and
         # core files for its config, import map and preloads.
         with bundled.render_snapshot():
-            self.table = get_table(kwargs["pk"])
+            self.table = self.get_table()
             self.host = get_host()
             self.role = self.host.role_for(self.table, request.user)
+            if self.host_redirect:
+                elsewhere = self.host.table_page_redirect(
+                    request, self.table, self.role
+                )
+                if elsewhere:
+                    return redirect(elsewhere)
             response = super().dispatch(request, *args, **kwargs)
             if settings.DEBUG and hasattr(response, "render"):
                 response.render()
@@ -236,6 +295,8 @@ class TableDetailView(TemplateView):
         identity = context["config"]["identity"]
         context["back_url"] = identity.get("backUrl")
         context["back_label"] = identity.get("backLabel")
+        context["back_links"] = identity.get("links", [])
+        context["head_links"] = host_page_head(self.host, self.request, self.table)
         return context
 
     def denied_config(self):
@@ -426,7 +487,11 @@ class TablePortraitView(JsonRefusalsMixin, View):
 class TableSourcesView(JsonRefusalsMixin, View):
     """The GM's token picker: the kinds of the host's token source providers
     (``kinds``) and their sources (``sources``; ``?q=``, ``?kind=`` and the
-    kind's filters as ``?filter.<id>=``)."""
+    kind's filters as ``?filter.<id>=``).
+
+    With ``?kind=``, only the providers that list that kind are asked for
+    sources. A kind no provider lists gives no sources, whatever a provider
+    would do with a kind it doesn't know."""
 
     http_method_names = ["get"]
 
@@ -445,7 +510,8 @@ class TableSourcesView(JsonRefusalsMixin, View):
         }
         kinds, entries = [], []
         for provider in host.token_providers(table):
-            for source_kind in provider.kinds(table):
+            provider_kinds = provider.kinds(table)
+            for source_kind in provider_kinds:
                 kinds.append(
                     {
                         "provider": provider.id,
@@ -462,6 +528,8 @@ class TableSourcesView(JsonRefusalsMixin, View):
                         ],
                     }
                 )
+            if kind is not None and all(k.id != kind for k in provider_kinds):
+                continue
             for entry in provider.list(table, request.user, query, kind, filters):
                 # The reference's fields, flat: the client sends them back
                 # as the token's ``source``.

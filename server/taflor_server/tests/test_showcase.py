@@ -158,15 +158,18 @@ class ShowcaseTests(TableSocketTestMixin, TestCase):
             shown(self.character),
             ("character", "Player character", "/media/sources/hero.png"),
         )
-        # A source without any picture has nothing to show.
-        self.assertEqual(
-            self.show(gm, self.statue),
-            {
-                "type": "error",
-                "code": "payload.invalid",
-                "message": "unknown token source",
-            },
-        )
+        # A source without any picture shows a card with its name's initial.
+        self.assertEqual(shown(self.statue), ("character", "Statue", None))
+        self.assertIsNone(protocol.get_showcase(self.table)["image_url"])
+
+    def test_it_asks_the_provider_for_1600_px(self):
+        gm, _state = self.join(self.gm)
+        provider = type(self.host.provider)
+        with mock.patch.object(provider, "image", return_value="/big.png") as image:
+            self.assertEqual(
+                self.show(gm, self.npc)["showcase"]["image_url"], "/big.png"
+            )
+        self.assertEqual(image.call_args.args[-1], 1600)
 
     def test_players_may_not_show_or_hide(self):
         gm, _state = self.join(self.gm)
