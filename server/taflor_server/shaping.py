@@ -168,8 +168,9 @@ class Shaper:
         record = self.record(item)
         return record is not None and bool(record.owner_user_ids) and record.reveals_fog
 
-    def shape(self, obj, for_gm):
-        """``obj``'s wire shape for the GM (``for_gm``) or a player."""
+    def shape(self, obj, for_gm, controllers=None):
+        """``obj``'s wire shape for the GM (``for_gm``) or a player.
+        ``controllers``: its ``controller_ids()``, if the caller has them."""
         record = self.record(obj)
         return obj.as_dict(
             for_gm,
@@ -177,6 +178,7 @@ class Shaper:
             owner=record.owner() if record is not None else None,
             meta=self.meta(obj, for_gm),
             url=record.image_url if record is not None else None,
+            controllers=controllers,
         )
 
 

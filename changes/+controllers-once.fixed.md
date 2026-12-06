@@ -1,0 +1,1 @@
+A broadcast reads an object's controllers once for the GM's and the players' shape instead of once per shape, and `api.sync_source` reads them for all the source's tokens in one query instead of two per token.

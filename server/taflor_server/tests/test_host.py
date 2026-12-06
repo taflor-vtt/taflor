@@ -426,7 +426,8 @@ class SyncSourceTests(TestCase):
         with mock.patch.object(api, "_broadcast_upserted") as broadcast:
             with self.captureOnCommitCallbacks(execute=True):
                 api.object_changed(self.unrelated)
-        broadcast.assert_called_once_with(self.unrelated)
+        # With its controllers, read once for the batch (none here).
+        broadcast.assert_called_once_with(self.unrelated, [])
 
 
 class TableLockTests(TestCase):
