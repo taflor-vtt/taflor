@@ -720,10 +720,14 @@ More of the page is the host's:
 Every table page links `css/masterlock.css` (the lock card and pill of a table that opens
 locked, and the row of back links).
 
-Upload rules:
-- size up to `TABLE_MAX_UPLOAD_MB` (413 above);
-- images must be PNG/JPEG/GIF/WEBP, checked with Pillow (SVG is rejected), and are scaled so
-  the longer side is ≤ 1024 world px;
+Upload rules (the settings, their defaults and `taflor_server.conf`: docs/reference/host.md,
+Settings):
+- size up to `TABLE_MAX_UPLOAD_MB` (default 50; `payload.too_large`, 413 for a request that is
+  already too large);
+- images must be PNG/JPEG/GIF/WEBP, checked with Pillow (SVG is rejected). One with more than
+  `TABLE_MAX_IMAGE_PIXELS` pixels (default 64 million) is refused before decoding, and the
+  stored picture is scaled down to `TABLE_MAX_IMAGE_PX` (default 4096) on its longer side. The
+  object is scaled so its longer side is ≤ 1024 world px;
 - video/audio are accepted by an allowlist of the content type the client declares (the file
   itself is not sniffed; the stored extension, and so the served type, comes from the
   allowlist). Default sizes: video 480×270, audio 320×112;
@@ -1937,8 +1941,9 @@ switched them on, one by one or with the "Activate"/"Deactivate" bulk actions.
 - **Safety** (`fetch.py`): https only, port 443, a host allowlist per site (any public host
   for a direct link), no private/loopback/link-local/reserved addresses (checked on every
   redirect hop, at most 5), connect/read timeouts, a 90 s deadline and streamed size caps
-  (`TABLE_PROP_MAX_MB`, 30). API keys only from settings, sent only to the API host (dropped
-  on redirects), never in error messages. The address check runs before requests connects
+  (`TABLE_PROP_MAX_MB`, default 30). API keys only from settings (`POLY_PIZZA_API_KEY`,
+  `SKETCHFAB_API_TOKEN`, default empty, which switches that site off), sent only to the API host
+  (dropped on redirects), never in error messages or logs. The address check runs before requests connects
   (which resolves again), so DNS rebinding has a short window that the allowlists keep
   small.
 - **Validation** (`glb.py`): glTF 2.0 binary, complete chunks, at least one mesh, no
