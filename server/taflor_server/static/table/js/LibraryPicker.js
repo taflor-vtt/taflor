@@ -426,7 +426,13 @@ export class LibraryPicker {
       }
     });
     card.setAttribute("aria-label", label());
-    item.append(card, input);
+    // Said on screen too, not only to a screen reader; its words start the field's name.
+    const amount = document.createElement("label");
+    amount.className = "table-library-picker__amount";
+    const words = document.createElement("span");
+    words.textContent = t("library.countLabel");
+    amount.append(words, input);
+    item.append(card, amount);
     return item;
   }
 

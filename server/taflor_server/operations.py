@@ -1181,8 +1181,9 @@ def _create_tokens(table, user, tokens, x, y, numbered):
     ``[(index, object)]``.
 
     Tokens of one size are placed together: the first on the grid cell
-    under x/y (``protocol.snap_drop``) or the nearest free spot, the others
-    on the free cells around it. With ``numbered`` (a counted entry) they
+    under x/y (``protocol.drop_grid``) or, when a token takes it, the
+    nearest free cell of that grid, the others on the free cells around it.
+    Without a snapping battlemap there, side by side around x/y. With ``numbered`` (a counted entry) they
     are named after the tokens of their source on the table. A group is
     created at once (``create_objects``), and each source is resolved once."""
     if not tokens:
@@ -1194,9 +1195,15 @@ def _create_tokens(table, user, tokens, x, y, numbered):
         values, width, height, name = _token_values(table, spec, cell, hidden, records)
         groups.setdefault((width, height), []).append((index, values, name))
     created = []
+    dropped = protocol.drop_grid(table, x, y)
     for (width, height), group in groups.items():
-        snapped = protocol.snap_drop(table, x, y, width, height)
-        left, top = snapped or (x - width / 2, y - height / 2)
+        left, top = x - width / 2, y - height / 2
+        grid = None
+        if dropped is not None:
+            # The cell under x/y, and around it only cells of that grid.
+            step, snap = dropped
+            left, top = snap(left, top, width, height)
+            grid = (step, functools.partial(_snapped, snap, width, height))
         # Each group is created before the next is placed, so the next keeps
         # clear of it.
         positions = placement.place_free_many(
@@ -1208,6 +1215,7 @@ def _create_tokens(table, user, tokens, x, y, numbered):
             height,
             layers=(TableObject.LAYER_TOKENS,),
             margin=LIBRARY_TOKEN_MARGIN,
+            grid=grid,
         )
         if numbered:
             # Under the table lock ``place_free_many`` took, so two placements
@@ -1241,6 +1249,10 @@ def _create_tokens(table, user, tokens, x, y, numbered):
             for (index, _values, _name), obj in zip(group, objects, strict=True)
         )
     return created
+
+
+def _snapped(snap, width, height, left, top):
+    return snap(left, top, width, height)
 
 
 def numbered_names(name, count, taken):

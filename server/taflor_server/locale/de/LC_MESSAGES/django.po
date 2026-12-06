@@ -3029,6 +3029,11 @@ msgctxt "table"
 msgid "How many {name} to place"
 msgstr "Wie viele {name} platziert werden"
 
+#: labels.py:671
+msgctxt "table"
+msgid "How many"
+msgstr "Wie viele"
+
 #: labels.py:672
 #, python-brace-format
 msgctxt "table"
