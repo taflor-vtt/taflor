@@ -10,6 +10,7 @@ import { IMAGE_FRAMES, readImageFrame } from "./objects/imageFrames.js";
 import { isLabel, LABEL_SIZES, NOTE_ALIGNS, NOTE_SIZES, noteFonts, noteInks, notePapers, pickerIds, readNoteLook } from "./objects/noteStyles.js";
 import { MAX_BORDER_WIDTH, readBorder, readShape, SHAPES } from "./objects/token.js";
 import { readTokenFrame, tokenLooks } from "./objects/tokenFrames.js";
+import { hideSwitches, hideSwitchHint, hideSwitchLabel, hideSwitchTokens } from "./objects/tokenOverlays.js";
 import { readStoredFlag, writeStoredFlag } from "./storedFlag.js";
 import { appendEffectOptions, isEffectKind, TABLE_EFFECTS } from "./TableEffects.js";
 import { ARRANGE_ACTIONS, minCount } from "./selectionGeometry.js";
@@ -144,14 +145,16 @@ export class Inspector {
     this.lockedInput = input("checkbox");
     this.lockedInput.addEventListener("change", () => this.actions.setLocked(this._ids(), this.lockedInput.checked));
     /**
-     * Character tokens: whether players see their status effect icons and civic stars (the GM's
-     * switches `hide_status` / `hide_civic`; checked while players see them).
-     * @type {Record<"hide_status" | "hide_civic", HTMLInputElement>}
+     * The GM's "Players see …" switches of the token overlays (`hideSwitches`), one checkbox each,
+     * checked while players see it. They lie in the panel's flow (`data-player-view`, `display:
+     * contents`) and are built again when the overlays change.
      */
-    this.playerViewInputs = { hide_status: input("checkbox"), hide_civic: input("checkbox") };
-    for (const [key, box] of /** @type {["hide_status" | "hide_civic", HTMLInputElement][]} */ (Object.entries(this.playerViewInputs))) {
-      box.addEventListener("change", () => this.actions.setTokenHide(this._playerViewIds(key), key, !box.checked));
-    }
+    this.playerView = document.createElement("div");
+    this.playerView.dataset.playerView = "";
+    /** @type {{field: HTMLElement, box: HTMLInputElement, hideSwitch: import("./objects/tokenOverlays.js").HideSwitch}[]} */
+    this.playerViewFields = [];
+    /** The switches the fields were built for. @type {readonly object[] | null} */
+    this.playerViewFor = null;
 
     this.layerSelect = select(LAYERS.map((layer) => [layer, t(`layer.${layer}`)]));
     this.layerField = field(t("inspector.layer"), this.layerSelect);
@@ -343,11 +346,7 @@ export class Inspector {
     // Visibility, lock, layer and controllers stay the GM's (`is-editor` hides them).
     const hiddenField = field(t("inspector.hidden"), this.hiddenInput, "is-check");
     const lockedField = field(t("inspector.locked"), this.lockedInput, "is-check");
-    this.playerViewFields = {
-      hide_status: field(t("menu.playersSeeStatus"), this.playerViewInputs.hide_status, "is-check"),
-      hide_civic: field(t("menu.playersSeeCivic"), this.playerViewInputs.hide_civic, "is-check"),
-    };
-    for (const gmOnly of [hiddenField, lockedField, this.layerField, ...Object.values(this.playerViewFields)]) {
+    for (const gmOnly of [hiddenField, lockedField, this.layerField]) {
       gmOnly.classList.add("table-inspector__gm");
     }
     this.element.append(head);
@@ -570,12 +569,12 @@ export class Inspector {
       ["name", { kind: "*", element: this.nameField, when: single, show: (objects) => setValue(this.nameInput, objects[0].data.name, true) }],
       ["hidden", { kind: "*", element: hiddenField, show: (objects) => setCheck(this.hiddenInput, objects.map((object) => object.data.hidden)) }],
       ["locked", { kind: "*", element: lockedField, show: (objects) => setCheck(this.lockedInput, objects.map((object) => object.data.locked)) }],
-      ...(/** @type {const} */ (["hide_status", "hide_civic"])).map((key) => /** @type {[string, InspectorDef]} */ ([`player-view-${key}`, {
+      ["player-view", {
         kind: "*",
-        element: this.playerViewFields[key],
-        when: (_objects, access) => gm(access) && this._playerViewTokens(key).length > 0,
-        show: () => setCheck(this.playerViewInputs[key], this._playerViewTokens(key).map((object) => object.data.data?.[key] !== true)),
-      }])),
+        element: this.playerView,
+        when: (objects, access) => gm(access) && hideSwitches().some((hideSwitch) => hideSwitchTokens(hideSwitch, objects).length > 0),
+        show: (objects) => this._showPlayerView(objects),
+      }],
       // Kinds that always lie on their layer (measures) offer no choice.
       ["layer", {
         kind: "*",
@@ -886,17 +885,31 @@ export class Inspector {
   }
 
   /**
-   * The selected character tokens that have what `key` hides from players.
-   * @param {"hide_status" | "hide_civic"} key
+   * The "Players see …" switches for the selected tokens: each shown where one of them has its
+   * data, checked while players see it on all of them.
+   * @param {TableObject[]} objects
    */
-  _playerViewTokens(key) {
-    const shown = key === "hide_status" ? "status_effects" : "civic";
-    return this.objects.filter((object) => object.kind === "token" && object.data.data?.[shown] != null);
-  }
-
-  /** @param {"hide_status" | "hide_civic"} key */
-  _playerViewIds(key) {
-    return this._playerViewTokens(key).map((object) => object.id);
+  _showPlayerView(objects) {
+    const switches = hideSwitches();
+    if (this.playerViewFor !== switches) {
+      this.playerViewFor = switches;
+      this.playerViewFields = switches.map((hideSwitch) => {
+        const box = input("checkbox");
+        box.addEventListener("change", () => {
+          const ids = hideSwitchTokens(hideSwitch, this.objects).map((object) => object.id);
+          this.actions.setTokenHide(ids, hideSwitch.key, !box.checked);
+        });
+        const label = field(hideSwitchLabel(hideSwitch), box, "is-check table-inspector__gm");
+        label.title = hideSwitchHint();
+        return { field: label, box, hideSwitch };
+      });
+      this.playerView.replaceChildren(...this.playerViewFields.map(({ field }) => field));
+    }
+    for (const { field, box, hideSwitch } of this.playerViewFields) {
+      const tokens = hideSwitchTokens(hideSwitch, objects);
+      field.hidden = tokens.length === 0;
+      if (tokens.length) setCheck(box, tokens.map((object) => object.data.data?.[hideSwitch.key] !== true));
+    }
   }
 
 

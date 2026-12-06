@@ -2789,7 +2789,7 @@ msgstr "Bürgerwert: unbewertet"
 
 #: labels.py:622
 msgctxt "table"
-msgid "Civic stars"
+msgid "civic stars"
 msgstr "Bürgerwert-Sterne"
 
 #: labels.py:615
@@ -2805,18 +2805,23 @@ msgstr "{count} weitere Statuseffekte"
 
 #: labels.py:625
 msgctxt "table"
-msgid "Status effects"
+msgid "status effects"
 msgstr "Statuseffekte"
 
-#: labels.py:617
+#: labels.py:626
+#, python-brace-format
 msgctxt "table"
-msgid "Players see status effects"
-msgstr "Spieler sehen Statuseffekte"
+msgid "Players see {label}"
+msgstr "Spieler sehen {label}"
 
-#: labels.py:618
+#: labels.py:627
 msgctxt "table"
-msgid "Players see civic stars"
-msgstr "Spieler sehen Bürgerwert-Sterne"
+msgid ""
+"Hidden from players only where the host's data policy uses this switch. "
+"Otherwise it only looks dimmed to you."
+msgstr ""
+"Vor Spielern verborgen nur dort, wo die Datenregeln des Hosts diesen "
+"Schalter nutzen. Sonst wirkt es nur für dich abgeblendet."
 
 #: labels.py:619
 msgctxt "table"

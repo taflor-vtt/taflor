@@ -3332,6 +3332,16 @@ body.is-transforming .table-step-arrows {
   display: none;
 }
 
+/* The "Players see …" switches (Inspector._showPlayerView): their box stays out of the layout, so
+   each switch is a field of the panel like the others. */
+.table-inspector [data-player-view] {
+  display: contents;
+}
+
+.table-inspector [data-player-view][hidden] {
+  display: none;
+}
+
 .table-inspector__head {
   display: flex;
   align-items: center;
