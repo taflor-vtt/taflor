@@ -1,0 +1,6 @@
+{
+  "effect.glow": "Lantern glow",
+  "menu.here": "Light a lantern here",
+  "tool": "Lantern",
+  "lit": "A lantern burns at {x}, {y}."
+}

@@ -14,7 +14,8 @@ applies_to: pre-release
 | [Hooks](hooks.md) | the client hook catalogue | generated from `protocol/data/hooks.json` |
 | [Plugin API (ctx)](plugin-api.md) | the `ctx` of plugin API 1.0 and the `@taflor/api` module | the JSDoc of `static/table/js/api/index.js` |
 | [Bundled plugins](bundled-plugins.md) | the plugins that ship with Taflor | generated from their manifests, tested against `bundled.plugin_ids()` |
-| [Host interface](host.md) | what a host implements, calls and configures, and what is stable since 0.5 | the docstrings of `taflor_server/host.py` and `taflor_server/api.py`, `page-config/v1.json` |
+| [Host interface](host.md) | what a host implements, calls and configures, and what is stable | the docstrings of `taflor_server/host.py`, `page-config/v1.json` |
+| [Server API](api.md) | `taflor_server.api`: the operations a host calls, the links to games, tables and objects, the model fields a host may read | `taflor_server/api.py`, tested in `test_api_operations.py` |
 
 The machine-readable sources are in `@taflor/protocol` (`protocol/` in the repository):
 
@@ -26,7 +27,8 @@ The machine-readable sources are in `@taflor/protocol` (`protocol/` in the repos
   permission catalogues
 - `conformance/v3/`: the conformance scenarios ([Testing a plugin](../how-to/testing.md#conformance))
 
-The server's host interface (`TableHost`, `DiceSystem`, `RollLog`, the providers) and the public
-functions a host calls are listed on [Host interface](host.md), with the details in the
-docstrings of `taflor_server/host.py` and `taflor_server/api.py`. Generated pages for the protocol messages, the client API (from JSDoc) and the server API (from
+The server's host interface (`TableHost`, `DiceSystem`, `RollLog`, the providers) is listed on
+[Host interface](host.md), with the details in the docstrings of `taflor_server/host.py`, and its
+public functions on [Server API](api.md).
+Generated pages for the protocol messages, the client API (from JSDoc) and the server API (from
 docstrings) follow with milestone M4.

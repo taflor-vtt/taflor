@@ -6,7 +6,7 @@ directory = "changes"
 filename = "CHANGELOG.md"
 start_string = "<!-- towncrier release notes start -->\n"
 title_format = "## {version} ({project_date})"
-issue_format = "[#{issue}](https://lorebase.eu/sven/taflor/issues/{issue})"
+issue_format = "[#{issue}](https://lorebase.eu/taflor/taflor/issues/{issue})"
 orphan_prefix = "+"
 ignore = ["README.md"]
 

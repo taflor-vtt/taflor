@@ -14,25 +14,24 @@ implements, what it calls and what it configures.
 
 ## What is stable { #stable }
 
-The parts below marked *stable* are frozen since 0.5. After that they change only as an
-announced, versioned break: a MINOR release whose changelog marks the change as breaking and says
+The parts below marked *stable* are frozen since the release the table names. After that they
+change only as an announced, versioned break: a MINOR release whose changelog marks the change as breaking and says
 what a host has to do. A host that pins a release (see [Pinning a release](../explanation/releases.md#pinning))
 can build against them. Optional additions (a new method with a default in `DefaultHost`, a new
 optional argument, a new optional page config field) are not breaks.
 
 | part | where | state |
 |---|---|---|
-| `TableHost`, `DefaultHost`'s defaults | `taflor_server.host` | stable |
-| `TokenSourceProvider`, `LibraryProvider`, `DiceSystem`, `RollLog` | `taflor_server.host` | stable |
-| the types they use (`Role`, `ROLE_*`, `Member`, `SourceRef`, `SourceKind`, `SourceFilter`, `SourceEntry`, `SourceRecord`, `InitiativeSpec`, `DataKeyPolicy`, `DieFace`, `RollResult`), `get_host` | `taflor_server.host` | stable |
-| the page config, version 1 | `protocol/schemas/page-config/v1.json` | stable |
-| the public API as of 0.5 | `taflor_server.api` | stable |
-| the settings in [Settings](#settings) | the host's Django settings | stable |
-| `Game`, `Table`, `TableObject` and `TableProp` as foreign key targets | `taflor_server.models` | stable (name, primary key, app label `table`, database table) |
+| `TableHost`, `DefaultHost`'s defaults | `taflor_server.host` | stable since 0.5 |
+| `TokenSourceProvider`, `LibraryProvider`, `DiceSystem`, `RollLog` | `taflor_server.host` | stable since 0.5 |
+| the types they use (`Role`, `ROLE_*`, `Member`, `SourceRef`, `SourceKind`, `SourceFilter`, `SourceEntry`, `SourceRecord`, `InitiativeSpec`, `DataKeyPolicy`, `DieFace`, `RollResult`), `get_host` | `taflor_server.host` | stable since 0.5 |
+| the page config, version 1 | `protocol/schemas/page-config/v1.json` | stable since 0.5 |
+| the settings in [Settings](#settings) | the host's Django settings | stable since 0.5, `TABLE_HOST_PLUGIN_DIRS` since 0.6.0 |
+| the public API, every name in `api.__all__` | `taflor_server.api`, see [Server API](api.md) | stable since 0.6.0 |
+| `Game`, `Table`, `TableObject` and `TableProp` as foreign key targets | `taflor_server.models` | stable since 0.5 (name, primary key, app label `table`, database table) |
+| the model fields a host may read | listed on [Server API](api.md#stable-fields) | stable since 0.6.0 |
+| a host's own client plugins (its system, skins, panels) | `TABLE_HOST_PLUGIN_DIRS`, see [A host's own plugins](../how-to/host-plugins.md) | stable since 0.6.0 |
 | `SheetProvider` | `taflor_server.host` | not stable: a draft the core doesn't call. Sheets go through the page config's `host.sheets` |
-| table and object operations (`create_table`, `create_object`, …) | `taflor_server.api` | coming in 0.6.x |
-| the rest of the models (fields, querysets, constants) | `taflor_server.models` | coming in 0.6.x |
-| client plugins that a host ships (its system, skins, panels) | | coming in 0.6.x |
 
 Everything else in `taflor_server` is private and may change in any release.
 
@@ -43,7 +42,7 @@ instance, or a `DefaultHost` without the setting. A host MUST subclass `DefaultH
 gives every method below except `role_for` a default and carries helpers the core uses. The core
 never calls the host per frame or per preview message: it caches roles and capabilities per
 connection, and records, `meta` and data-key policies for 300 seconds, until a host call from
-[the API](#api) tells it that something changed.
+[the API](api.md#sync) tells it that something changed.
 
 | member | contract | default |
 |---|---|---|
@@ -81,7 +80,7 @@ opaque to the core) in `TableObject.source`.
 | `policies() -> list[DataKeyPolicy]` | who may write each `data` key and who sees it (§5.3): `kind` (`"*"` for every kind), `key`, `writable_by` (`server`, `gm`, `controller` or `player-permission:<switch>`), `visible_to` (`all` or `gm`), `hidden_by` (a GM switch key in the same `data`) and `when` (`{"source.provider" or "source.kind": value}`). The first policy per key wins. A key without a policy is refused on write |
 
 When a source changes or goes away, the host calls `api.sync_source` or `api.source_removed`
-([below](#api)).
+([Server API](api.md#sync)).
 
 ### Libraries { #libraries }
 
@@ -107,7 +106,7 @@ A `LibraryProvider` offers content the GM can add to a table: plot elements, wik
 | `RollLog.history(game, user, cursor, limit)` | a page of the rolls `user` may see, newest first: `{"records": [entry, …], "cursor": <the next older page's> or None}`, at most `limit` entries as `record` got them. The cursor is the host's own text, None asks for the newest page |
 
 Rolls made outside the table reach it through `api.broadcast_roll`, and a host that logs them
-itself stores `api.roll_log_entry` of the returned message ([below](#api)).
+itself stores `api.roll_log_entry` of the returned message ([Server API](api.md#sync)).
 
 ## Page config, version 1 { #page-config }
 
@@ -132,28 +131,12 @@ log, props, preferences, files, plugins) the core fills from the methods above.
 
 ## The API a host calls { #api }
 
-`taflor_server.api` is the public server API (§9.4). The names it exports in 0.5 are stable.
-
-| function | what |
-|---|---|
-| `sync_source(ref, values)` | a source's mirrored keys changed: write `values` (`{key: value}`, None removes the key) into the `data` of every token that links `ref`. Tokens that already match are left alone, tokens are locked in primary key order, and clients get the changed tokens after the commit. Returns the changed tokens. Call it from the host's signals |
-| `source_removed(ref)` | the source is gone: its tokens lose the link and keep their last data |
-| `object_changed(obj)` | send `obj` again after something the host shows of it changed (`extend_object`, a source's name or picture) |
-| `members_changed(table)` | the members of `table` changed (who plays, whose frame tokens wear): clients get fresh looks, and the data-key policies are read again |
-| `clone_table(table, to_game, remap=None, keep=None, *, name=None, created_by=None, object_map=None)` | copy `table` with its objects into `to_game` and return the copy. Files are copied, controllers and combat are not, battlemaps keep their fog settings but start unexplored. `remap(ref)` gives each source's reference in the new game, None drops the object. `keep(obj)` drops others. `object_map` is filled with `{original pk: copy}` for the host's own links |
-| `snapshot(table, as_role="gm")` | the table as someone with that role would get it: table, capabilities and the visible objects in their shape, for pages without a socket |
-| `shape_objects(table, objects, for_gm, host=None)` | the wire shapes of `objects` |
-| `broadcast_roll(table, result, user=None, *, name=None, header="", description="", token=None, actor=None, record=False)` | show a roll made outside the table, as `dice.rolled`, once committed. Returns the message. With `record` the core logs it in the host's `RollLog` |
-| `roll_log_entry(message, token=None)` | the log entry of a message `broadcast_roll` returned, for a host that logs the roll itself |
-| `show(game, showcase)` | show a showcase (`{"kind", "name", "image_url"}`) on every table of `game`, or hide it with None |
-| `people(table)`, `tables_with_people(game)` | who is at a table now, and which of a game's tables have someone at them |
-| `place_free(table, x, y, width, height, layers=None)` | a free spot for a new object, inside the transaction that creates it |
-| `table_lock(table)` | the table's advisory lock until the transaction ends (§5.7) |
-| `save_file(field_file, name, content, save=True)`, `remove_files_on_error()` | store a file so that a rolled-back transaction removes it again |
-| `SourceRef` | the source reference type, as in `taflor_server.host` |
-
-The operations that create and change tables and objects (`create_table`, `create_object`, …)
-are coming in 0.6.x.
+[Server API](api.md) lists `taflor_server.api`: the operations that change tables and objects,
+the helpers that link a host's records to games, tables and objects, the model fields a host may
+read, and the functions that keep tables in step with the host (`sync_source`,
+`source_removed`, `object_changed`, `members_changed`, `clone_table`, `snapshot`,
+`broadcast_roll`, `roll_log_entry` and the others). Every name in its `__all__` is stable since
+0.6.0.
 
 ## Link tables { #link-tables }
 
@@ -169,7 +152,9 @@ plot item it stands for, a prop to the host's own content. These foreign key tar
 | `TableObject` | `"table.TableObject"` | `table_tableobject` |
 | `TableProp` | `"table.TableProp"` | `table_tableprop` |
 
-Their other fields, querysets and constants are coming in 0.6.x.
+The fields a host may read, and helpers such as `create_game`, `tables` and
+`objects_with_source`, are on [Server API](api.md#links). Everything else on the models is
+private.
 
 A token's link to its source is not a foreign key but the reference in `TableObject.source`:
 `{"provider": <the provider's id>, "kind": <the provider's kind>, "id": <the record's id>}`, all
@@ -183,7 +168,8 @@ three non-empty strings (`SourceRef`). A host whose records have integer keys st
 | setting | what |
 |---|---|
 | `TABLE_HOST` | the host class as a dotted path. Without it, `DefaultHost` |
-| `STATICFILES_FINDERS` | lists `taflor_server.bundled.BundledPluginsFinder` next to Django's two finders. It serves the bundled plugins as `table/plugins/<id>/…`. Without it, `manage.py check` reports `taflor_server.E001` |
+| `TABLE_HOST_PLUGIN_DIRS` | the directories of the host's own table plugins. The server reads them with Taflor's bundled plugins as one set, and a plugin id taken twice stops the start. See [A host's own plugins](../how-to/host-plugins.md) |
+| `STATICFILES_FINDERS` | lists `taflor_server.bundled.BundledPluginsFinder` next to Django's two finders. It serves the bundled plugins, the host's included, as `table/plugins/<id>/…`. Without it, `manage.py check` reports `taflor_server.E001` |
 | `TABLE_TRUSTED_PROXIES` | the addresses or networks of the reverse proxies in front of the server, whose `X-Forwarded-For` names the client. Empty (the default): the client is `REMOTE_ADDR`. Name only the proxies, never a network clients sit in. A bad entry stops the start |
 | `TABLE_ADOPTED_MIGRATIONS` | the migration names of a previous app with the label `table`, for `manage.py taflor_adopt_tables`, which records `table.0001_taflor_initial` on a database whose tables match it (§14.3) |
 | `TABLE_CSP` | the table page's Content Security Policy (§10.9): `"report-only"` (the default) reports violations and blocks nothing, `"enforce"` blocks and reports them, `False` sends no policy. `True` means `"report-only"`, any other value stops the start |

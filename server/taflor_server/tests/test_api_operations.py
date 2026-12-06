@@ -1,0 +1,246 @@
+"""``api``'s operations and link helpers (SPEC §9.4), called as a host calls them."""
+
+import shutil
+import tempfile
+import uuid
+from unittest import mock
+
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.test import TestCase, override_settings
+
+from taflor_server import api
+from taflor_server.host import ROLE_GM, ROLE_PLAYER, DefaultHost, SourceRef
+from taflor_server.models import Table, TableObject
+from taflor_server.testing.fixtures import make_game, make_object, make_table
+from taflor_server.tests.utils import image_bytes
+
+FAKE_HOST = "taflor_server.testing.fakehost.FakeHost"
+
+
+class ExportTests(TestCase):
+    def test_every_exported_name_exists(self):
+        for name in api.__all__:
+            with self.subTest(name=name):
+                self.assertTrue(hasattr(api, name))
+
+    def test_the_kinds_are_the_models(self):
+        kinds = {getattr(api, name) for name in api.__all__ if name.startswith("KIND_")}
+        self.assertEqual(kinds, {*TableObject.CORE_KINDS, *TableObject.BUNDLED_KINDS})
+
+
+class OperationTestCase(TestCase):
+    def setUp(self):
+        self.media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.media, ignore_errors=True)
+        self.enterContext(override_settings(MEDIA_ROOT=self.media))
+        self.fixture = make_table(seats={"gm": ROLE_GM, "ann": ROLE_PLAYER})
+        self.table, self.game = self.fixture.table, self.fixture.game
+        self.gm = self.fixture["gm"]
+
+    def sent(self, run):
+        """What ``run`` sends to the table's groups once it commits, and its result."""
+        with (
+            mock.patch("taflor_server.protocol.group_send") as group_send,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            result = run()
+        return result, [call.args[1] for call in group_send.call_args_list]
+
+
+@override_settings(TABLE_HOST=FAKE_HOST)
+class OperationTests(OperationTestCase):
+    def test_require_gm(self):
+        api.require_gm(self.table, self.gm)
+        with self.assertRaises(PermissionDenied):
+            api.require_gm(self.table, self.fixture["ann"])
+
+    def test_create_and_update_a_table(self):
+        with mock.patch.object(DefaultHost, "table_created") as created:
+            table = api.create_table(self.game, "Harbour", self.gm)
+        created.assert_called_once_with(table, self.gm)
+        self.assertEqual((table.game, table.name), (self.game, "Harbour"))
+        with self.assertRaises(ValidationError):
+            api.create_table(self.game, "x" * 81)
+        with (
+            mock.patch("taflor_server.table_settings.group_send") as group_send,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            api.update_table(table, {"name": "Dock"})
+        table.refresh_from_db()
+        self.assertEqual(table.name, "Dock")
+        self.assertEqual(group_send.call_args.args[1]["type"], "table.updated")
+
+    def test_create_get_update_and_delete_an_object(self):
+        note, messages = self.sent(
+            lambda: api.create_object(
+                self.table, None, api.KIND_NOTE, {"x": 10, "y": 20, "name": "Hello"}
+            )
+        )
+        self.assertEqual(
+            (note.kind, note.name, note.created_by), ("note", "Hello", None)
+        )
+        self.assertEqual(messages[0]["type"], "object.upserted")
+        self.assertEqual(api.get_object(self.table, str(note.pk)), note)
+        (moved, carried), messages = self.sent(
+            lambda: api.update_object(self.table, note.pk, {"x": 50}, by=self.gm.pk)
+        )
+        self.assertEqual((moved.x, carried), (50, []))
+        self.assertEqual(messages[0]["by"], self.gm.pk)
+        _, messages = self.sent(lambda: api.delete_object(self.table, note))
+        self.assertEqual(messages[0]["type"], "object.deleted")
+        with self.assertRaises(api.ProtocolError):
+            api.get_object(self.table, note.pk)
+
+    def test_the_protocol_checks_what_a_host_writes(self):
+        cases = (
+            lambda: api.create_object(self.table, None, "nobody:thing", {}),
+            lambda: api.create_object(self.table, None, "die", {}),
+            lambda: api.create_object(
+                self.table, None, api.KIND_NOTE, {"source": {"provider": "x"}}
+            ),
+            lambda: api.update_object(self.table, uuid.uuid4(), {"x": 1}),
+        )
+        for case in cases:
+            with self.subTest(case=case), self.assertRaises(api.ProtocolError):
+                case()
+        self.assertFalse(self.table.tableobject_set.exists())
+
+    def test_an_object_of_another_table_is_unknown(self):
+        other = make_object(make_table().table, kind=api.KIND_NOTE)
+        with self.assertRaises(api.ProtocolError):
+            api.get_object(self.table, other.pk)
+        with self.assertRaises(api.ProtocolError):
+            api.delete_object(self.table, other)
+        self.assertTrue(TableObject.objects.filter(pk=other.pk).exists())
+
+    def test_a_die_is_set_and_rolled(self):
+        die = api.create_object(self.table, self.gm, api.KIND_DIE, {"x": 0, "y": 0})
+        die, messages = self.sent(lambda: api.change_die(self.table, die.pk, 3))
+        self.assertEqual(die.data["value"], 3)
+        self.assertEqual(messages[0]["die"], {"action": "set", "value": 3})
+        die, messages = self.sent(
+            lambda: api.change_die(self.table, die.pk, roll=True, by=self.gm.pk)
+        )
+        self.assertEqual(messages[0]["die"]["action"], "roll")
+        self.assertEqual(messages[0]["by"], self.gm.pk)
+
+    def test_files_battlemaps_and_fog(self):
+        image = api.create_file_object(
+            self.table, self.gm, image_bytes((40, 20)), "image/png", 0, 0, name="Bay"
+        )
+        self.assertEqual((image.kind, image.name), (api.KIND_IMAGE, "Bay"))
+        battlemap = api.create_file_object(
+            self.table,
+            self.gm,
+            image_bytes((40, 20)),
+            "image/png",
+            0,
+            0,
+            kind=api.KIND_MAP,
+            hidden=True,
+            fields={"data": {"fog": {"enabled": True}}},
+        )
+        self.assertEqual(
+            (battlemap.kind, battlemap.layer, battlemap.hidden),
+            (api.KIND_MAP, TableObject.LAYER_MAP, True),
+        )
+        battlemap.fog_explored = b"\x01"
+        battlemap.save(update_fields=["fog_explored"])
+        self.assertEqual(api.reset_fog(self.table, battlemap).fog_explored, b"")
+        plain = api.remove_battlemap(self.table, battlemap)
+        self.assertEqual(plain.layer, TableObject.LAYER_OBJECTS)
+        with self.assertRaises(api.UploadError):
+            api.create_file_object(self.table, self.gm, b"no png", "image/png", 0, 0)
+        self.assertGreater(api.max_upload_bytes(), 0)
+
+    def test_keep_from_table(self):
+        image = api.create_file_object(
+            self.table, self.gm, image_bytes(), "image/png", 0, 0
+        )
+
+        class Library:
+            id = "handouts"
+
+            def keep_as(self, table, user, obj, kind, name):
+                return {"kind": kind, "name": name} if kind == "handout" else None
+
+        kept, messages = self.sent(
+            lambda: api.keep_from_table(
+                self.table, self.gm, Library(), image, "handout", "Map"
+            )
+        )
+        self.assertEqual(kept, {"kind": "handout", "name": "Map"})
+        self.assertEqual(messages[0]["type"], "object.upserted")
+        with self.assertRaises(api.ProtocolError):
+            api.keep_from_table(self.table, self.gm, Library(), image, "pin", "")
+
+
+class LinkTests(TestCase):
+    """What a host's link tables and signals use instead of the models."""
+
+    def test_create_game(self):
+        game = api.create_game("harbour-campaign", "Harbour", system="phasesix")
+        self.assertEqual(
+            (game.key, game.name, game.system),
+            ("harbour-campaign", "Harbour", "phasesix"),
+        )
+        for key, system in (
+            ("harbour-campaign", ""),
+            ("no spaces", ""),
+            ("ok", "Bad!"),
+        ):
+            with (
+                self.subTest(key=key, system=system),
+                self.assertRaises(ValidationError),
+            ):
+                api.create_game(key, "x", system=system)
+
+    def test_tables(self):
+        game, other = make_game(), make_game()
+        second = Table.objects.create(game=game, name="B")
+        first = Table.objects.create(game=game, name="A")
+        elsewhere = Table.objects.create(game=other, name="C")
+        self.assertEqual(list(api.tables(game)), [first, second])
+        self.assertEqual(
+            list(api.tables([game.pk, other.pk])), [first, second, elsewhere]
+        )
+        self.assertEqual(
+            list(api.tables(type(game).objects.filter(pk=other.pk))), [elsewhere]
+        )
+
+    def test_sources(self):
+        ref = SourceRef("fake", "character", "7")
+        table, other = make_table().table, make_table().table
+        token = make_object(table, kind=api.KIND_TOKEN, source=ref)
+        far = make_object(other, kind=api.KIND_TOKEN, source=ref)
+        note = make_object(table, kind=api.KIND_NOTE)
+        self.assertEqual(api.source_of(token), ref)
+        self.assertIsNone(api.source_of(note))
+        self.assertEqual(set(api.objects_with_source(ref)), {token, far})
+        self.assertEqual(list(api.objects_with_source(ref, table)), [token])
+        self.assertFalse(api.objects_with_source(SourceRef("fake", "character", "8")))
+
+
+@override_settings(TABLE_HOST=FAKE_HOST)
+class DeletionSignalTests(OperationTestCase):
+    def test_a_host_hears_deletions_by_label(self):
+        from django.db.models.signals import post_delete
+
+        deleted = []
+
+        def heard(sender, instance, **kwargs):
+            deleted.append((sender._meta.label, instance.pk))
+
+        post_delete.connect(heard, sender="table.TableObject")
+        post_delete.connect(heard, sender="table.Table")
+        self.addCleanup(post_delete.disconnect, heard, sender="table.TableObject")
+        self.addCleanup(post_delete.disconnect, heard, sender="table.Table")
+        note = api.create_object(self.table, None, api.KIND_NOTE, {"x": 0, "y": 0})
+        other = api.create_object(self.table, None, api.KIND_NOTE, {"x": 9, "y": 9})
+        api.delete_object(self.table, note)
+        self.assertEqual(deleted, [("table.TableObject", note.pk)])
+        table_pk = self.table.pk
+        self.table.delete()
+        self.assertEqual(
+            deleted[1:], [("table.TableObject", other.pk), ("table.Table", table_pk)]
+        )
