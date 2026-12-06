@@ -760,7 +760,7 @@ class KeepAsTests(LibraryTestMixin, TableSocketTestMixin, TestCase):
                 for pk in self.table.tableobject_set.values_list("pk", flat=True)
             ),
         )
-        # A library without the hook says nothing, as before 0.6.1.
+        # A library without the hook says nothing, as before 0.7.0.
         self.assertNotIn("kept", world)
         with mock.patch.object(standin_host.AdventureLibrary, "kept", None):
             self.assertNotIn("kept", self.gm_page_libraries()[0])

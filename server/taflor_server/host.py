@@ -410,7 +410,7 @@ class LibraryProvider(Protocol):
         ...
 
     def kept(self, table: "Table", object_ids: list[str]) -> dict[str, dict]:
-        """What the library kept of the table's objects; optional, since 0.6.1.
+        """What the library kept of the table's objects; optional, since 0.7.0.
         ``object_ids`` are the ids of all of ``table``'s objects; the answer
         maps those it kept to what ``keep_as`` returned for them (``name``,
         ``url``). Asked once per load of the GM's table page, so the table

@@ -161,7 +161,7 @@ test("what the libraries kept when the page was built is where the table's kept 
   ]);
   assert.deepEqual(adventure.kept, { o1: { name: "Letter", url: "https://table.example/media/letter.png" }, o2: { name: "", url: null } });
   assert.deepEqual(world.kept, { o4: { name: "Harbour", url: null } });
-  // A library that says nothing (no hook, as before 0.6.1) has no `kept`.
+  // A library that says nothing (no hook, as before 0.7.0) has no `kept`.
   assert.equal("kept" in pack, false);
   assert.equal("kept" in readLibraries([ADVENTURE])[0], false);
   assert.deepEqual([...keptByLibraries([adventure, world, pack]).entries()], [
