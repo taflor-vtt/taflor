@@ -1,0 +1,1 @@
+Two quick initiative rolls for the same combatant could both be stored, so the second replaced the first. The check for an existing roll now runs under the combat's lock: the second roll still shows in the dice tray but is no longer stored. A game master's entered value still replaces a rolled one.

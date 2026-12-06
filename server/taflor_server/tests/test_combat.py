@@ -557,6 +557,39 @@ class CombatSocketTests(TableSocketTestMixin, TestCase):
             ],
         )
 
+    def test_a_second_roll_for_a_rolled_combatant_stores_nothing(self):
+        """Two quick rolls both pass the "already rolled" check before either
+        stores: the second is shown but the first stays. The GM's entry still
+        replaces it."""
+        gm, _state = self.join(self.gm)
+        player, _state = self.join(self.player)
+        gm.send_json_to(
+            {"type": "combat.add", "token_ids": ids(self.pc, self.wolf_token)}
+        )
+        self.drain(gm, self.count("combat", 1))
+        self.drain(player, self.count("combat", 1))
+        # The second roll's check saw the combatant unrolled.
+        stale = combat.combatants_to_roll(
+            self.table, {"token_ids": ids(self.pc)}, self.player, False
+        )
+        with fixed_dice(5, 3):
+            player.send_json_to({"type": "combat.roll", "token_ids": ids(self.pc)})
+            self.drain(player, self.count("combat", 1))
+        self.drain(gm, self.count("combat", 1))
+        with (
+            patch.object(combat, "combatants_to_roll", return_value=stale),
+            fixed_dice(6, 6),
+        ):
+            player.send_json_to({"type": "combat.roll", "token_ids": ids(self.pc)})
+            messages = self.drain(player, self.count("dice.rolled", 1))
+        self.assertEqual(self.of_type(messages, "combat"), [])
+        self.assertEqual(Combatant.objects.get(token=self.pc).initiative, 8)
+        gm.send_json_to(
+            {"type": "combat.set_initiative", "token_id": str(self.pc.pk), "value": 15}
+        )
+        self.drain(gm, self.count("combat", 1))
+        self.assertEqual(Combatant.objects.get(token=self.pc).initiative, 15)
+
     def test_the_rolls_of_one_request_share_a_batch(self):
         gm, _state = self.join(self.gm)
         player, _state = self.join(self.player)
