@@ -1,0 +1,1 @@
+Since 0.7.0 a host can put tokens into a table's combat tracker: `api.add_combatant(table, object_id, initiative=None)`, `api.set_initiative` and `api.remove_combatant` change the same combat as the game master's tracker, with one broadcast per change and hidden tokens kept from the players. A pet sheet can send its pet into combat again.

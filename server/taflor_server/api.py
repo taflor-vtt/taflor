@@ -13,6 +13,8 @@ is private. docs/reference/api.md lists every name with its contract.
   ``ProtocolError`` (its message is translated and meant for the user),
   an unusable file ``UploadError``. A library's ``keep_as`` refuses with
   ``KeepRefused``, and with ``AlreadyKept`` for an object it kept before.
+- The combat tracker, as the game master changes it: ``add_combatant``,
+  ``set_initiative`` and ``remove_combatant`` (since 0.7.0).
 - Links to the host's records: the core's kinds (``KIND_*``), a game's
   tables (``tables``, ``create_game``), an object's source
   (``source_of``), the objects of a source (``objects_with_source``),
@@ -60,6 +62,7 @@ from django.utils.translation import gettext as _
 from taflor_server import (
     bundled,
     capabilities,
+    combat,
     conf,
     dice,
     docs,
@@ -100,6 +103,7 @@ __all__ = [
     "ProtocolError",
     "SourceRef",
     "UploadError",
+    "add_combatant",
     "broadcast_game_roll",
     "broadcast_roll",
     "change_die",
@@ -124,6 +128,7 @@ __all__ = [
     "place_free",
     "preview_config",
     "remove_battlemap",
+    "remove_combatant",
     "remove_files_on_error",
     "repoint_sources",
     "require_gm",
@@ -131,6 +136,7 @@ __all__ = [
     "roll_log_entry",
     "save_file",
     "shape_objects",
+    "set_initiative",
     "show",
     "snapshot",
     "source_of",
@@ -817,6 +823,57 @@ def change_die(table, object_id, value=None, *, roll=False, by=None):
         # with a change that takes the fog lock, so take it first here.
         _lock_tables([table.pk])
         return operations.change_die(table, object_id, value, roll=roll, by=by)
+
+
+def add_combatant(table, object_id, initiative=None):
+    """Put the token ``object_id`` of ``table`` into the table's combat, as
+    the game master's "add to combat" does, and tell everyone. A combat
+    starts when none runs. A token already in it stays one combatant, and
+    gets ``initiative`` when that is given. ``initiative`` (a whole number
+    from -99 to 999) is stored as if rolled or entered, and the combat
+    begins once every combatant has one. Hidden tokens are added as a GM
+    adds them: players see neither them nor their turn. Returns True when
+    the token joined, False when it was in the combat already.
+
+    ``ProtocolError`` with ``object.unknown`` for an object that is no
+    token of ``table``, and with ``payload.invalid`` for an initiative out
+    of range. Since 0.7.0."""
+    token_id = combat.clean_token_id(object_id)
+    if initiative is not None:
+        initiative = combat.clean_initiative(initiative)
+    with transaction.atomic():
+        # The fog lock first (``table_lock``), then the combat and its rows.
+        _lock_tables([table.pk])
+        (token,) = combat.tokens_for(table, [token_id], None, True)
+        return bool(combat.join(table, [token], initiative))
+
+
+def set_initiative(table, object_id, value):
+    """Set the initiative of the combatant ``object_id`` of ``table`` to
+    ``value`` (a whole number from -99 to 999), as an entered roll, and tell
+    everyone. The combat begins once every combatant has one.
+    ``ProtocolError``: ``object.unknown`` for no token of ``table``,
+    ``combat.inactive`` without a combat, ``payload.invalid`` for a token
+    outside the combat or a value out of range. Since 0.7.0."""
+    token_id = combat.clean_token_id(object_id)
+    value = combat.clean_initiative(value)
+    with transaction.atomic():
+        _lock_tables([table.pk])
+        (token,) = combat.tokens_for(table, [token_id], None, True)
+        combat.store_initiative(table, token.pk, value)
+
+
+def remove_combatant(table, object_id):
+    """Take the token ``object_id`` of ``table`` out of the table's combat,
+    as the game master's "remove from combat" does, and tell everyone. An
+    active combatant hands the turn to the next. Returns False, and changes
+    nothing, when the token wasn't in a combat. ``ProtocolError`` with
+    ``object.unknown`` for no token of ``table``. Since 0.7.0."""
+    token_id = combat.clean_token_id(object_id)
+    with transaction.atomic():
+        _lock_tables([table.pk])
+        (token,) = combat.tokens_for(table, [token_id], None, True)
+        return combat.leave(table, token)
 
 
 def delete_object(table, obj):

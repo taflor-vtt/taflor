@@ -235,23 +235,42 @@ def _step(combat, order, index, direction):
 
 
 def add(table, token_ids, user, is_gm):
-    tokens = tokens_for(table, clean_token_ids(token_ids), user, is_gm)
+    join(table, tokens_for(table, clean_token_ids(token_ids), user, is_gm))
+
+
+def join(table, tokens, initiative=None):
+    """Put ``tokens`` (checked, of ``table``) into the table's combat, which
+    starts when none runs. A token already in it stays one combatant. With
+    ``initiative`` (a ``clean_initiative`` value) each of them gets it, as
+    if rolled or entered, and the combat begins once everyone has one.
+    Locks the combat row, then the combatants. One broadcast once
+    committed. Returns the tokens that were not in the combat before."""
     shaper = shaping.Shaper(table)
     with transaction.atomic():
         Combat.objects.get_or_create(table=table)
         combat = lock(table)
         present = set(combat.combatants.values_list("token_id", flat=True))
+        new = [token for token in tokens if token.pk not in present]
         Combatant.objects.bulk_create(
             Combatant(
                 combat=combat,
                 token=token,
+                initiative=initiative,
                 tiebreak=tiebreak(token, shaper),
                 joined_round=combat.round,
             )
-            for token in tokens
-            if token.pk not in present
+            for token in new
         )
+        if initiative is not None:
+            for combatant in combat.combatants.select_for_update().filter(
+                token__in=[token for token in tokens if token.pk in present]
+            ):
+                combatant.initiative = initiative
+                combatant.save(update_fields=["initiative", "modified_at"])
+            _begin_when_all_rolled(combat)
+            combat.save()
     broadcast(table)
+    return new
 
 
 def _drop(combat, combatants):
@@ -296,6 +315,15 @@ def forget_token(table, token):
         if not combatants:
             return False
         _drop(combat, combatants)
+    return True
+
+
+def leave(table, token):
+    """Take ``token`` out of the table's combat, as ``combat.remove`` does,
+    and tell everyone. False (and no broadcast) when it wasn't in one."""
+    if not forget_token(table, token):
+        return False
+    broadcast(table)
     return True
 
 
