@@ -93,6 +93,7 @@ table-preview-page`. The host's skin needs no link: the page applies the config'
 A view that takes one checks it first:
 
 ```python
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
 back = request.GET.get("back", "")
@@ -106,9 +107,8 @@ context = {"config": config, "table": table, "back_url": back, "back_label": plo
 The preview's config is `api.preview_config(request, table, portrait_url=..., labels=...)`, the
 whole of it. It holds everything the game master sees: hidden objects, what lies in fog, GM info
 and the host's GM-only `meta`. So the host renders the page only for visitors who may see all of
-that, such as a
-plot's staff or someone who accepted its spoilers. The spoiler switch hides that content only on
-screen. `labels` may name the status line's text, such as
+that, such as a plot's staff or someone who accepted its spoilers. The spoiler switch hides that
+content only on screen. `labels` may name the status line's text, such as
 `{"status.offline": pgettext("table", "Preview")}`.
 
 The bar's two elements are optional, and a page without them shows the table sealed:
