@@ -277,6 +277,7 @@ def create_object(
     check=None,
     die_skin=None,
     as_gm=True,
+    as_server=False,
 ):
     """Create an object of ``kind`` from ``values`` and broadcast it.
 
@@ -286,9 +287,11 @@ def create_object(
     them or add ``controlled_by``. ``die_skin`` is the skin a new die gets
     unless ``values`` name one; without it, ``user``'s dice skin is read.
     ``as_gm=False`` creates it as a player (the data-key policies).
+    ``as_server=True`` is the host's own call through ``api``: it may write
+    the data keys only the server writes. The socket never sets it.
     Returns the saved object.
     """
-    patch = _clean_new(table, kind, values, fields, as_gm)
+    patch = _clean_new(table, kind, values, fields, as_gm, as_server)
     with transaction.atomic():
         fog.lock(table)
         patch = _complete_new(table, user, kind, patch, die_skin)
@@ -304,7 +307,9 @@ def create_object(
     return obj
 
 
-def create_objects(table, user, kind, values_list, *, as_gm=True, records=None):
+def create_objects(
+    table, user, kind, values_list, *, as_gm=True, records=None, as_server=False
+):
     """Create objects of ``kind`` from ``values_list`` at once and broadcast
     them; the saved objects, in that order.
 
@@ -317,7 +322,7 @@ def create_objects(table, user, kind, values_list, *, as_gm=True, records=None):
     For many copies of one token, such as a library entry placed 99 times.
     """
     patches = [
-        _clean_new(table, kind, values, protocol.CREATE_FIELDS, as_gm)
+        _clean_new(table, kind, values, protocol.CREATE_FIELDS, as_gm, as_server)
         for values in values_list
     ]
     records = {} if records is None else records
@@ -345,7 +350,7 @@ def create_objects(table, user, kind, values_list, *, as_gm=True, records=None):
     return objects
 
 
-def _clean_new(table, kind, values, fields, as_gm):
+def _clean_new(table, kind, values, fields, as_gm, as_server=False):
     """The cleaned fields of a new object of ``kind``, its data checked
     against the data-key policies."""
     if not protocol.kind_creatable(kind):
@@ -356,7 +361,7 @@ def _clean_new(table, kind, values, fields, as_gm):
     source = patch.get(protocol.SOURCE_FIELD)
     if source is not None and kind != TableObject.KIND_TOKEN:
         raise ProtocolError(_("only tokens link a token source"))
-    protocol.apply_data_policies(table, kind, source, patch, as_gm)
+    protocol.apply_data_policies(table, kind, source, patch, as_gm, as_server=as_server)
     return patch
 
 
@@ -630,6 +635,7 @@ def update_object(
     fling=None,
     roll_check=None,
     as_gm=True,
+    as_server=False,
 ):
     """Apply an ``object.update`` patch and broadcast the change.
 
@@ -651,7 +657,9 @@ def update_object(
     ``roll_check(obj)`` allowed it (it refuses the whole toss), like
     ``change_die``: the upsert also carries ``die: {action: "roll", value}``.
 
-    ``as_gm=False`` applies it as a player (the data-key policies).
+    ``as_gm=False`` applies it as a player (the data-key policies), and
+    ``as_server=True`` as the host's own call through ``api``, which may
+    write the data keys only the server writes. The socket never sets it.
     """
     die = None
     with transaction.atomic():
@@ -666,7 +674,9 @@ def update_object(
         if fling is not None:
             protocol.check_fling(obj, patch, fling)
         patch = clean_object_patch(table, obj, patch, allowed)
-        protocol.apply_data_policies(table, obj.kind, obj.source, patch, as_gm)
+        protocol.apply_data_policies(
+            table, obj.kind, obj.source, patch, as_gm, as_server=as_server
+        )
         if check is not None:
             check(obj, patch)
         patch = write_back(obj, patch)

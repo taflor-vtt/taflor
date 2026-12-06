@@ -25,6 +25,12 @@ They act as the game master and check no role. When a person asks for the change
 `require_gm(table, user)` first. It raises Django's `PermissionDenied` unless the host's
 `role_for` makes them the game master.
 
+`create_object` and `update_object` also act as the server for the data-key policies (§5.3): their
+`data` may write the keys a policy reserves for the server (`writable_by="server"`), such as a
+foe's spent protection. A client never writes those keys, its game master included, since the
+socket's patches go through the same functions without that authority. Keys without a policy are
+still refused, and a token's mirrored keys still come from its source when it is created.
+
 | function | what it does | returns |
 |---|---|---|
 | `require_gm(table, user)` | `PermissionDenied` unless `user` is the table's game master | `None` |

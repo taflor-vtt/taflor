@@ -10,7 +10,7 @@ Taflor interfaces (§5.3, §5.4, §8.4): ``TokenSourceProvider``, ``api.sync_sou
 from django.test import TestCase
 from django.urls import reverse
 
-from taflor_server import shaping
+from taflor_server import api, shaping
 from taflor_server.models import TableObject
 from taflor_server.testing.fixtures import make_object
 from taflor_server.testing.sockets import TableSocketTestMixin
@@ -335,6 +335,44 @@ class TokenTests(SourcesTestMixin, TableSocketTestMixin, TestCase):
         # Players never see it on a foe.
         self.assertNotIn("protection_used", shaping.shape(wolf, False)["data"])
         self.assertEqual(shaping.shape(wolf, True)["data"]["protection_used"], 1)
+
+    def test_no_client_creates_a_token_with_the_spent_protection(self):
+        gm = self.join(self.gm)
+        with self.captureOnCommitCallbacks(execute=True):
+            gm.send_json_to(
+                {
+                    "type": "object.create",
+                    "kind": "token",
+                    "source": ref(self.foe),
+                    "x": 0,
+                    "y": 0,
+                    "data": {"protection_used": 3},
+                }
+            )
+        (message,) = self.receive(gm)
+        wolf = TableObject.objects.get(pk=message["object"]["id"])
+        self.assertNotIn("protection_used", wolf.data)
+
+    def test_the_host_writes_the_spent_protection_through_api(self):
+        wolf = self.token(self.foe, data={"protection_used": 1})
+        with self.captureOnCommitCallbacks(execute=True):
+            api.update_object(self.table, wolf.pk, {"data": {"protection_used": 2}})
+            created = api.create_object(
+                self.table,
+                None,
+                api.KIND_TOKEN,
+                {
+                    "source": ref(self.foe),
+                    "x": 0,
+                    "y": 0,
+                    "data": {"protection_used": 1},
+                },
+            )
+        wolf.refresh_from_db()
+        created.refresh_from_db()
+        self.assertEqual(
+            (wolf.data["protection_used"], created.data["protection_used"]), (2, 1)
+        )
 
     def test_the_gm_hides_status_effects_and_civic_standing_from_players(self):
         self.character.status_effects = ["blessed"]
