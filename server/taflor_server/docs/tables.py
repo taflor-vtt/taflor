@@ -5,7 +5,7 @@ Only the table's game master reads them (``gm_table``), because they show
 hidden objects, GM info and every token source. A player or viewer gets a
 403, anyone else a 404.
 
-Writes go through ``taflor_server.operations``, so they are checked like the
+Writes go through the operations of ``taflor_server.api``, so they are checked like the
 socket's messages and reach open tables after the commit: writing a table
 changes its settings, writing the object list creates an object
 (``docs.creators``), writing an object changes it (the ``data`` keys of its
@@ -24,7 +24,7 @@ from django.db.models import Count
 from django.http import Http404
 from django.urls import path
 
-from taflor_server import operations, protocol
+from taflor_server import api, protocol
 from taflor_server.models import Table, TableObject
 from taflor_server.permissions import player_permissions
 from taflor_server.protocol import ProtocolError
@@ -204,7 +204,7 @@ def create_table(game, fields, user, default_name):
     """
     name = table_name(fields, default_name[:MAX_TABLE_NAME])
     with operation_errors():
-        table = operations.create_table(game, name, user)
+        table = api.create_table(game, name, user)
     return table_path(table)
 
 
@@ -353,7 +353,7 @@ class TableDoc(Doc):
         if settings:
             patch["settings"] = settings
         with transaction.atomic(), operation_errors():
-            operations.update_table(table, patch)
+            api.update_table(table, patch)
         return table_path(table)
 
 
@@ -497,7 +497,7 @@ class ObjectDoc(Doc):
             if fields or not acting:
                 patch = object_patch(table, obj, fields)
                 with operation_errors():
-                    obj, carried = operations.update_object(
+                    obj, carried = api.update_object(
                         table, obj.pk, patch, by=self.user.pk
                     )
                 if carried:
@@ -513,7 +513,7 @@ class ObjectDoc(Doc):
         table = gm_table(self.user, self.table)
         obj = get_table_object(table, self.id)
         with transaction.atomic(), operation_errors():
-            operations.delete_object(table, obj)
+            api.delete_object(table, obj)
 
 
 def object_fields(kind):

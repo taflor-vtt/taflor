@@ -11,13 +11,13 @@ the creator for the object's size at the parsed position, turns ``position``
 into a box (``docs.placement``) and hands the creator its own fields and the
 ``values`` every object gets: the box plus ``name``, ``hidden``, ``locked``
 and ``layer``. The creator makes the object through the operations (the
-socket's cleaning, broadcast to open tables after the commit) as its last
+socket's cleaning, broadcast to open tables after the commit, ``api``) as its last
 step and returns it. ``ProtocolError`` and ``UploadError`` become a
 ``ValidationError`` (``operation_errors``), so creators just call the
 operations.
 
 Positions here are top-left corners, like everything the documents show and
-the database stores. ``operations.create_object`` takes the top-left corner
+the database stores. ``api.create_object`` takes the top-left corner
 for notes, maps, measures and paths, but the *centre* for tokens, props, GM
 info and dice: their creators pass ``centred(values)``, with ``width`` and
 ``height``, so the operation keeps the placed box.
@@ -29,7 +29,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.http import Http404
 
-from taflor_server import convert, dice, operations, path_styles, props, protocol
+from taflor_server import api, convert, dice, path_styles, props, protocol
 from taflor_server.models import TableObject
 from taflor_server.protocol import MAX_COORDINATE, ProtocolError
 from taflor_server.table_settings import grid_defaults
@@ -131,7 +131,7 @@ def centred(values):
 def get_table_object(table, object_id):
     """The object ``object_id`` of ``table`` (hidden ones included); 404 when unknown."""
     try:
-        return operations.get_object(table, object_id)
+        return api.get_object(table, object_id)
     except ProtocolError:
         raise Http404("No such object on this table.") from None
 
@@ -278,9 +278,7 @@ class NoteCreator(Creator):
                 data[name] = _choice(fields, name, options)
         if "color" in fields:
             data["color"] = _color(fields)
-        return operations.create_object(
-            table, user, self.kind, {**values, "data": data}
-        )
+        return api.create_object(table, user, self.kind, {**values, "data": data})
 
 
 class GmInfoCreator(Creator):
@@ -311,7 +309,7 @@ class GmInfoCreator(Creator):
                 raise ValidationError("section: expected true or false")
             data["section"] = fields["section"]
         # The operation takes the anchor (the box's centre), like for tokens.
-        return operations.create_object(
+        return api.create_object(
             table, user, self.kind, {**centred(values), "data": data}
         )
 
@@ -479,9 +477,7 @@ class PathCreator(Creator):
                     f"label: at most {protocol.PATH_MAX_LABEL} characters"
                 )
             data["label"] = fields["label"]
-        return operations.create_object(
-            table, user, self.kind, {**values, "data": data}
-        )
+        return api.create_object(table, user, self.kind, {**values, "data": data})
 
 
 class DieCreator(Creator):
@@ -513,7 +509,7 @@ class DieCreator(Creator):
             data["value"] = die_value("value", fields["value"], sides)
         if "skin" in fields:
             data["skin"] = _choice(fields, "skin", dice.SKINS)
-        return operations.create_object(
+        return api.create_object(
             table, user, self.kind, {**centred(values), "data": data}
         )
 
@@ -558,7 +554,7 @@ class PropCreator(Creator):
         if not patch["name"]:
             # The prop's name.
             del patch["name"]
-        return operations.create_object(table, user, TableObject.KIND_PROP, patch)
+        return api.create_object(table, user, TableObject.KIND_PROP, patch)
 
 
 for _creator in (NoteCreator, GmInfoCreator, PathCreator, DieCreator, PropCreator):

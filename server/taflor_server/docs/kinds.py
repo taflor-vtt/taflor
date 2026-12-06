@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 
 from django.core.exceptions import ValidationError
 
-from taflor_server import convert, dice, path_styles, protocol
+from taflor_server import api, convert, dice, path_styles, protocol
 from taflor_server.models import TableObject
 from taflor_server.table_settings import COLOR_RE
 
@@ -265,32 +265,26 @@ def _summary_gminfo(obj, data):
 
 
 def _roll(table, obj, value, user):
-    from taflor_server import operations
-
     if not flag("roll", value):
         return None
     with operation_errors():
-        obj = operations.change_die(table, obj.pk, roll=True, by=user.pk)
+        obj = api.change_die(table, obj.pk, roll=True, by=user.pk)
     return f"; it rolled a {obj.data['value']}"
 
 
 def _reset_fog(table, obj, value, user):
-    from taflor_server import operations
-
     if not flag("reset_fog", value):
         return None
     with operation_errors():
-        operations.reset_fog(table, obj)
+        api.reset_fog(table, obj)
     return "; its fog of war is explored afresh"
 
 
 def _remove_battlemap(table, obj, value, user):
-    from taflor_server import operations
-
     if not flag("remove_battlemap", value):
         return None
     with operation_errors():
-        operations.remove_battlemap(table, obj)
+        api.remove_battlemap(table, obj)
     return "; it is a plain image now"
 
 

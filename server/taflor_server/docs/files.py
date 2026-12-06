@@ -5,7 +5,7 @@ object list does not create one: its creator answers with the host's way to
 upload (``DocHost.upload_hint``). The host signs the fields and serves the
 upload; ``check_upload`` checks them before it signs, and ``upload`` checks
 them again when the file arrives, places the object (the table may have
-changed since) and makes it with ``operations.create_file_object`` (the
+changed since) and makes it with ``api.create_file_object`` (the
 upload checks of the file, broadcast to open tables) as its last step.
 
 What a host keeps of an upload besides the object (a handout of its plot)
@@ -20,8 +20,9 @@ from pathlib import PurePosixPath
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
-from taflor_server import operations, protocol
+from taflor_server import api, protocol
 from taflor_server.models import TableObject
+from taflor_server.operations import DEFAULT_SIZES, MAX_IMAGE_SIDE
 from taflor_server.protocol import ProtocolError
 from taflor_server.table_settings import (
     MAX_GRID_SIZE,
@@ -121,7 +122,7 @@ class ImageCreator(FileCreator):
     fields = {
         "width": f"Width in px, up to {MAX_WIDTH}; the height follows the "
         "picture. Default: its own size, at most "
-        f"{operations.MAX_IMAGE_SIDE} px on its longest side.",
+        f"{MAX_IMAGE_SIDE} px on its longest side.",
     }
 
     def clean(self, own):
@@ -131,7 +132,7 @@ class ImageCreator(FileCreator):
 
     def prepare(self, file):
         extension, width, height, content = prepare_image(file)
-        scale = min(1, operations.MAX_IMAGE_SIDE / max(width, height, 1))
+        scale = min(1, MAX_IMAGE_SIDE / max(width, height, 1))
         return content, f"image/{extension}", width * scale, height * scale
 
     def box_size(self, table, own, width, height):
@@ -263,7 +264,7 @@ class MediaCreator(FileCreator):
             if content_type.startswith(f"{self.media}/") and media_matches_type(
                 file, content_type
             ):
-                return file, content_type, *operations.DEFAULT_SIZES[self.kind]
+                return file, content_type, *DEFAULT_SIZES[self.kind]
         raise ValidationError(
             f"The file is not {self.media} in a supported format ({FORMATS[self.kind]})."
         )
@@ -340,7 +341,7 @@ def upload(table, user, fields, file, filename=""):
         width, height = found.box_size(table, own, width, height)
         box = place(table, position, width, height)
         name = values["name"] or PurePosixPath(filename).stem[:MAX_NAME]
-        return operations.create_file_object(
+        return api.create_file_object(
             table,
             user,
             content,
