@@ -434,7 +434,9 @@ def _content_type(name):
 
 class AdventureLibrary:
     """The plots of the table's scope: their handouts and locations (images
-    with their text) and their scene foes (``count`` tokens each).
+    with their text) and their scene foes. A scene foe's entry offers its
+    ``count``: ``add`` gives one token, and the core places as many as the
+    GM asks (the scene's count unless they change it), numbered.
 
     Entry ids: ``handout:<pk>``, ``location:<pk>``, ``foe:<scene foe pk>``;
     ``path`` is a plot's pk (all of the scope's plots without one)."""
@@ -515,11 +517,7 @@ class AdventureLibrary:
             )
             if scene_foe is None:
                 raise LookupError(entry_id)
-            ref = ref_of(scene_foe.foe)
-            return [
-                {"kind": "token", "source": ref.as_dict()}
-                for _ in range(scene_foe.count)
-            ]
+            return [{"kind": "token", "source": ref_of(scene_foe.foe).as_dict()}]
         raise LookupError(entry_id)
 
     def keep_as(self, table, user, obj, kind, name):

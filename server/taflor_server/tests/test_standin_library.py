@@ -10,12 +10,12 @@ import json
 from unittest import mock
 
 from django.db import connection
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from PIL import Image
 
-from taflor_server import shaping
+from taflor_server import operations, shaping
 from taflor_server.host import DEFAULT_CAPABILITIES
 from taflor_server.models import TableObject
 from taflor_server.testing.sockets import TableSocketTestMixin, receive_until
@@ -409,10 +409,11 @@ class SceneFoeTests(LibraryTestMixin, TableSocketTestMixin, TestCase):
         tokens = self.added("adventure", f"foe:{self.scene_foe.pk}", x=200, y=100)
         self.assertEqual(len(tokens), 3)
         ref = standin_host.ref_of(self.foe).as_dict()
+        self.assertEqual(
+            [(token.kind, token.name, token.source) for token in tokens],
+            [("token", f"Wolf {number}", ref) for number in (1, 2, 3)],
+        )
         for token in tokens:
-            self.assertEqual(
-                (token.kind, token.name, token.source), ("token", "Wolf", ref)
-            )
             self.assertEqual(token.data["health"], {"value": 7, "max": 7})
             self.assertEqual(token.layer, TableObject.LAYER_TOKENS)
         # They stand next to each other, none on another.
@@ -422,6 +423,109 @@ class SceneFoeTests(LibraryTestMixin, TableSocketTestMixin, TestCase):
         self.assertEqual(
             shape["meta"], {"standin": {"foe": {"role": "skirmisher", "tier": 2}}}
         )
+
+    def foe_entry(self):
+        return f"foe:{self.scene_foe.pk}"
+
+    def names(self):
+        return list(
+            TableObject.objects.filter(table=self.table)
+            .order_by("z", "name")
+            .values_list("name", flat=True)
+        )
+
+    def test_the_gm_chooses_how_many_from_1_to_99(self):
+        self.assertEqual(len(self.added("adventure", self.foe_entry(), count=1)), 1)
+        self.assertEqual(len(self.added("adventure", self.foe_entry(), count=5)), 5)
+        many = self.added("adventure", self.foe_entry(), count=99)
+        self.assertEqual(len(many), 99)
+        self.assertEqual(len({(token.x, token.y) for token in many}), 99)
+
+    def test_a_count_outside_1_to_99_or_not_a_number_is_refused(self):
+        for count in (0, -1, 100, 2.5, "3", True, [3]):
+            with self.subTest(count=count):
+                body = {"entry": self.foe_entry(), "x": 0, "y": 0, "count": count}
+                response = self.post("adventure", "add", body)
+                self.assertEqual(response.status_code, 400, response.content)
+                self.assertEqual(response.json()["code"], "payload.invalid")
+        self.assertFalse(TableObject.objects.filter(table=self.table).exists())
+
+    def test_only_an_entry_with_a_count_takes_one(self):
+        response = self.add("adventure", f"handout:{self.handout.pk}", count=2)
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertEqual(response.json()["code"], "payload.invalid")
+        self.assertFalse(TableObject.objects.filter(table=self.table).exists())
+
+    def test_the_numbers_go_on_from_the_foes_tokens_on_the_table(self):
+        self.added("adventure", self.foe_entry(), count=1)
+        self.assertEqual(self.names(), ["Wolf"])
+        self.added("adventure", self.foe_entry(), count=1)
+        self.assertEqual(self.names(), ["Wolf", "Wolf 1"])
+        self.added("adventure", self.foe_entry(), count=3)
+        self.assertEqual(self.names(), ["Wolf", "Wolf 1", "Wolf 2", "Wolf 3", "Wolf 4"])
+        # A token renamed by the GM, or another source's, doesn't count.
+        TableObject.objects.filter(table=self.table, name="Wolf 4").update(name="Rex")
+        self.added("adventure", self.foe_entry(), count=2)
+        self.assertEqual(
+            self.names(),
+            ["Wolf", "Wolf 1", "Wolf 2", "Wolf 3", "Rex", "Wolf 4", "Wolf 5"],
+        )
+
+    def grid_map(self, size=50, x=0, y=0):
+        return TableObject.objects.create(
+            table=self.table,
+            kind="image",
+            layer="map",
+            x=x,
+            y=y,
+            width=1000,
+            height=1000,
+            data={"grid": {"enabled": True, "size": size}},
+        )
+
+    def boxes(self, tokens):
+        # A token's x/y is its top left.
+        return sorted((token.x, token.y, token.width) for token in tokens)
+
+    def test_the_tokens_snap_to_the_drop_cell_and_its_neighbours(self):
+        self.grid_map()
+        # Dropped inside the cell 200-250 x 100-150.
+        tokens = self.added("adventure", self.foe_entry(), x=231, y=112, count=5)
+        boxes = self.boxes(tokens)
+        self.assertIn((200, 100, 50), boxes)
+        for left, top, width in boxes:
+            self.assertEqual(width, 50)
+            self.assertEqual((left % 50, top % 50), (0, 0))
+            # Each next to the drop cell or diagonal to it.
+            self.assertLessEqual(max(abs(left - 200), abs(top - 100)), 50)
+        self.assertEqual(len(set(boxes)), 5)
+
+    def test_a_token_on_the_drop_cell_moves_the_first_to_a_neighbour(self):
+        self.grid_map()
+        TableObject.objects.create(
+            table=self.table,
+            kind="token",
+            layer=TableObject.LAYER_TOKENS,
+            x=200,
+            y=100,
+            width=50,
+            height=50,
+        )
+        tokens = self.added("adventure", self.foe_entry(), x=231, y=112, count=1)
+        [(left, top, width)] = self.boxes(tokens)
+        self.assertNotEqual((left, top), (200, 100))
+        self.assertEqual((left % 50, top % 50), (0, 0))
+        self.assertLessEqual(max(abs(left - 200), abs(top - 100)), 50)
+
+    def test_without_a_grid_the_tokens_stand_side_by_side_around_the_drop(self):
+        tokens = self.added("adventure", self.foe_entry(), x=300, y=300, count=3)
+        size = tokens[0].width
+        self.assertIn((300 - size / 2, 300 - size / 2, size), self.boxes(tokens))
+        for left, top, _width in self.boxes(tokens):
+            # One token apart, no gap.
+            self.assertEqual(
+                ((left - 300 + size / 2) % size, (top - 300 + size / 2) % size), (0, 0)
+            )
 
     def test_only_the_gm_places_foes_of_the_tables_plot(self):
         other_plot = build_other_campaign(self)
@@ -653,3 +757,27 @@ def build_other_campaign(test):
         name="Other campaign", gm=make_user("other_gm"), world=world
     )
     return Plot.objects.create(name="Other plot", campaign=campaign)
+
+
+class NumberedNamesTests(SimpleTestCase):
+    def test_numbers_go_on_from_the_highest(self):
+        names = operations.numbered_names
+        self.assertEqual(names("Ghoul", 1, []), ["Ghoul"])
+        self.assertEqual(names("Ghoul", 3, []), ["Ghoul 1", "Ghoul 2", "Ghoul 3"])
+        self.assertEqual(names("Ghoul", 1, ["Ghoul"]), ["Ghoul 1"])
+        self.assertEqual(
+            names("Ghoul", 2, ["Ghoul 1", "Ghoul 3"]), ["Ghoul 4", "Ghoul 5"]
+        )
+        self.assertEqual(names("Ghoul", 1, ["Ghoul king 2", "Ghoulish"]), ["Ghoul"])
+
+    def test_a_long_name_is_cut_for_its_number(self):
+        length = TableObject._meta.get_field("name").max_length
+        long = "x" * length
+        self.assertEqual(operations.numbered_names(long, 1, []), [long])
+        first, second = operations.numbered_names(long, 2, [])
+        self.assertEqual((len(first), len(second)), (length, length))
+        self.assertEqual((first[-2:], second[-2:]), (" 1", " 2"))
+        # A cut name counts as the same name.
+        self.assertEqual(
+            operations.numbered_names(long, 1, [first, second])[0][-2:], " 3"
+        )

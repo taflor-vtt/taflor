@@ -65,6 +65,7 @@ leave them at their defaults for the game master.
 
 import copy
 import functools
+import re
 import uuid
 
 from django.conf import settings
@@ -958,6 +959,13 @@ def delete_object(table, obj):
 
 #: How many objects one library entry may add.
 MAX_LIBRARY_OBJECTS = 50
+#: How many tokens the GM may place of an entry that offers a ``count``.
+MAX_LIBRARY_COUNT = 99
+#: Gap between the tokens a library entry places and other tokens: none, so
+#: tokens of one grid cell take neighbouring cells.
+LIBRARY_TOKEN_MARGIN = 0
+#: A numbered token name: the name, a space and a number ("Ghoul 3").
+NUMBERED_NAME = re.compile(r"(.+) ([0-9]+)")
 #: The fields of an object spec (``host.ObjectSpec``) the core takes.
 SPEC_FIELDS = frozenset(
     {
@@ -975,26 +983,34 @@ SPEC_FIELDS = frozenset(
 SPEC_FILE_KINDS = (TableObject.KIND_IMAGE, TableObject.KIND_MAP)
 
 
-def add_from_library(table, user, provider, entry_id, x, y, *, hidden=False):
+def add_from_library(
+    table, user, provider, entry_id, x, y, *, hidden=False, count=None
+):
     """Add the library entry ``entry_id`` of ``provider`` near x/y and return
     the new objects (the GM's; call ``require_gm`` first).
 
-    ``provider.add`` gives the object specs; each is placed where it covers
-    nothing (``placement.place_free``: tokens keep clear of tokens, the rest
-    of everything) and created like the GM's own: files through the upload
-    checks (``create_file_object``), the rest through ``create_object``.
-    ``hidden`` hides them all. A spec carries ``kind`` and optionally
-    ``name``, ``width``, ``height``, ``data``, ``source`` (tokens),
-    ``hidden``, and for images and maps ``file`` (bytes or a file) with its
-    ``content_type``; the core never fetches a URL. All or nothing:
-    ``ProtocolError``, ``UploadError`` or ``LookupError`` (an unknown entry)
-    leave the table as it was.
+    ``provider.add`` gives the object specs, which are created like the GM's
+    own: files through the upload checks (``create_file_object``), the rest
+    through ``create_object``. Tokens snap to the grid cell under x/y and take
+    the free cells around it (``placement.place_free_many`` over the tokens
+    layer, no gap), the rest goes where it covers nothing
+    (``placement.place_free``). ``hidden`` hides them all. A spec carries
+    ``kind`` and optionally ``name``, ``width``, ``height``, ``data``,
+    ``source`` (tokens), ``hidden``, and for images and maps ``file`` (bytes
+    or a file) with its ``content_type``; the core never fetches a URL.
+
+    ``count`` (1 to ``MAX_LIBRARY_COUNT``) is for an entry that offers one
+    (its ``count``, e.g. a scene's foes): its specs must be tokens of one
+    source, and the first is placed ``count`` times, numbered after the
+    tokens of that source already on the table (``numbered_names``).
+
+    All or nothing: ``ProtocolError``, ``UploadError`` or ``LookupError``
+    (an unknown entry) leave the table as it was.
     """
     specs = provider.add(table, user, entry_id, {"x": x, "y": y})
     if not isinstance(specs, list) or len(specs) > MAX_LIBRARY_OBJECTS:
         raise ProtocolError(_("The library entry cannot be added."))
     offered = get_host().table_capabilities(table)
-    objects = []
     with remove_files_on_error(), transaction.atomic():
         for spec in specs:
             if not isinstance(spec, dict) or not SPEC_FIELDS.issuperset(spec):
@@ -1006,12 +1022,164 @@ def add_from_library(table, user, provider, entry_id, x, y, *, hidden=False):
                 raise ProtocolError(
                     _("this table does not offer this"), code=capabilities.MISSING
                 )
+        if count is not None:
+            specs = _counted_specs(specs, count)
+        objects = [None] * len(specs)
+        tokens = []
+        for index, spec in enumerate(specs):
             hide = bool(hidden or spec.get("hidden"))
             if "file" in spec:
-                objects.append(_create_file_from_spec(table, user, spec, x, y, hide))
+                objects[index] = _create_file_from_spec(table, user, spec, x, y, hide)
+            elif spec.get("kind") == TableObject.KIND_TOKEN:
+                tokens.append((index, spec, hide))
             else:
-                objects.append(_create_from_spec(table, user, spec, x, y, hide))
+                objects[index] = _create_from_spec(table, user, spec, x, y, hide)
+        for index, obj in _create_tokens(table, user, tokens, x, y, count is not None):
+            objects[index] = obj
     return objects
+
+
+def _counted_specs(specs, count):
+    """``count`` copies of the first of ``specs``, which must all be tokens
+    of one source."""
+    if (
+        isinstance(count, bool)
+        or not isinstance(count, int)
+        or not 1 <= count <= MAX_LIBRARY_COUNT
+    ):
+        raise ProtocolError(
+            _("Place 1 to %(max)d at a time.") % {"max": MAX_LIBRARY_COUNT}
+        )
+    if not specs or any(
+        spec.get("kind") != TableObject.KIND_TOKEN
+        or "file" in spec
+        or not spec.get("source")
+        or spec.get("source") != specs[0].get("source")
+        for spec in specs
+    ):
+        raise ProtocolError(_("This library entry cannot be placed several times."))
+    return [copy.deepcopy(specs[0]) for _number in range(count)]
+
+
+def _token_values(table, spec, x, y, hidden):
+    """``(values, width, height, name)`` of a library token: its size from
+    its source's footprint in the grid cells under x/y, unless it gives one,
+    and its name (the spec's, else its source's)."""
+    values = {
+        key: spec[key]
+        for key in ("name", "width", "height", "data", "source")
+        if key in spec
+    }
+    values["hidden"] = hidden
+    name = values.get("name", "")
+    if "source" in values:
+        try:
+            ref = SourceRef.from_dict(values["source"])
+            record = get_host().resolve(table, ref)
+        except (ValueError, LookupError):
+            raise ProtocolError(_("unknown token source")) from None
+        name = name or record.name
+        cell = protocol.grid_cell_at(table, x, y) or TOKEN_SIZE
+        across, down = (max(1, int(side)) for side in record.footprint)
+        values.setdefault("width", cell * across)
+        values.setdefault("height", cell * down)
+    defaults = protocol.CREATE_DEFAULTS.get(TableObject.KIND_TOKEN, {})
+    width = values.get("width", defaults.get("width", TOKEN_SIZE))
+    height = values.get("height", defaults.get("height", TOKEN_SIZE))
+    if not all(
+        isinstance(side, (int, float)) and not isinstance(side, bool) and side > 0
+        for side in (width, height)
+    ):
+        raise ProtocolError(_("invalid size"))
+    return values, width, height, name
+
+
+def _create_tokens(table, user, tokens, x, y, numbered):
+    """Create the library tokens ``[(index, spec, hidden)]`` around x/y:
+    ``[(index, object)]``.
+
+    Tokens of one size are placed together: the first on the grid cell
+    under x/y (``protocol.snap_drop``) or the nearest free spot, the others
+    on the free cells around it. With ``numbered`` (a counted entry) they
+    are named after the tokens of their source on the table."""
+    groups = {}
+    for index, spec, hidden in tokens:
+        values, width, height, name = _token_values(table, spec, x, y, hidden)
+        groups.setdefault((width, height), []).append((index, values, name))
+    created = []
+    for (width, height), group in groups.items():
+        snapped = protocol.snap_drop(table, x, y, width, height)
+        left, top = snapped or (x - width / 2, y - height / 2)
+        # Each group is created before the next is placed, so the next keeps
+        # clear of it.
+        positions = placement.place_free_many(
+            table,
+            len(group),
+            left,
+            top,
+            width,
+            height,
+            layers=(TableObject.LAYER_TOKENS,),
+            margin=LIBRARY_TOKEN_MARGIN,
+        )
+        if numbered:
+            # Under the table lock ``place_free_many`` took, so two placements
+            # at once don't hand out the same numbers.
+            _index, first, name = group[0]
+            names = numbered_names(
+                name,
+                len(group),
+                TableObject.objects.with_source(SourceRef.from_dict(first["source"]))
+                .filter(table=table)
+                .values_list("name", flat=True),
+            )
+            for (_index, values, _name), numbered_name in zip(
+                group, names, strict=True
+            ):
+                values["name"] = numbered_name
+        for (index, values, _name), (spot_left, spot_top) in zip(
+            group, positions, strict=True
+        ):
+            # A token is centred on its x/y (``token_patch``).
+            values["x"], values["y"] = spot_left + width / 2, spot_top + height / 2
+            created.append(
+                (index, create_object(table, user, TableObject.KIND_TOKEN, values))
+            )
+    return created
+
+
+def numbered_names(name, count, taken):
+    """The names of ``count`` new tokens named ``name``, next to the names
+    ``taken`` by the tokens of their source already on the table.
+
+    The numbers go on from the highest among ``taken``: with "Ghoul 1" to
+    "Ghoul 3" on the table, three more are "Ghoul 4" to "Ghoul 6". One token
+    alone keeps the plain name, unless a token has it or a number already: a
+    plain "Ghoul" and one more makes "Ghoul" and "Ghoul 1". Tokens on the
+    table keep their names. A name too long for its number is cut to make
+    room for it (``TableObject.name``'s length).
+    """
+    max_length = TableObject._meta.get_field("name").max_length
+    highest, plain = 0, False
+    for other in taken:
+        if other == name:
+            plain = True
+            continue
+        match = NUMBERED_NAME.fullmatch(other)
+        # A name cut for its number is the start of ``name``, as long as a
+        # name can be.
+        if match and (
+            match[1] == name or (len(other) == max_length and name.startswith(match[1]))
+        ):
+            highest = max(highest, int(match[2]))
+    if count == 1 and not plain and not highest:
+        return [name[:max_length]]
+    return [
+        f"{name[: max_length - len(suffix)]}{suffix}"
+        for suffix in (
+            f" {number}" for number in range(highest + 1, highest + count + 1)
+        )
+    ]
 
 
 def _create_file_from_spec(table, user, spec, x, y, hidden):
@@ -1062,18 +1230,6 @@ def _create_from_spec(table, user, spec, x, y, hidden):
     }
     values["hidden"] = hidden
     defaults = protocol.CREATE_DEFAULTS.get(kind, {})
-    layers = None
-    if kind == TableObject.KIND_TOKEN and "source" in values:
-        try:
-            ref = SourceRef.from_dict(values["source"])
-            record = get_host().resolve(table, ref)
-        except (ValueError, LookupError):
-            raise ProtocolError(_("unknown token source")) from None
-        cell = protocol.grid_cell_at(table, x, y) or TOKEN_SIZE
-        across, down = (max(1, int(side)) for side in record.footprint)
-        values.setdefault("width", cell * across)
-        values.setdefault("height", cell * down)
-        layers = (TableObject.LAYER_TOKENS,)
     width = values.get("width", defaults.get("width", TOKEN_SIZE))
     height = values.get("height", defaults.get("height", TOKEN_SIZE))
     if not all(
@@ -1082,13 +1238,9 @@ def _create_from_spec(table, user, spec, x, y, hidden):
     ):
         raise ProtocolError(_("invalid size"))
     left, top = placement.place_free(
-        table, x - width / 2, y - height / 2, width, height, layers=layers
+        table, x - width / 2, y - height / 2, width, height
     )
-    if kind == TableObject.KIND_TOKEN:
-        # A token is centred on its x/y (``token_patch``).
-        values["x"], values["y"] = left + width / 2, top + height / 2
-    else:
-        values["x"], values["y"] = left, top
+    values["x"], values["y"] = left, top
     return create_object(table, user, kind, values)
 
 

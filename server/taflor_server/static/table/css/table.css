@@ -7953,6 +7953,38 @@ body:has(.table-root.is-denied) .table-back-link {
   box-shadow: 0 0 0 2px rgba(var(--table-accent-rgb), 0.35);
 }
 
+/* An entry with a count: the card, and below it how many it places. */
+.table-library-picker__entry {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.table-library-picker__entry .table-library-picker__item {
+  flex: 1;
+}
+
+.table-library-picker__count {
+  width: 100%;
+  padding: 4px 8px;
+  color: var(--table-text);
+  font: inherit;
+  font-size: 12px;
+  background: rgba(var(--table-black-rgb), 0.25);
+  border: 1px solid rgba(var(--table-white-rgb), 0.16);
+  border-radius: 6px;
+}
+
+.table-library-picker__count:focus-visible {
+  border-color: var(--table-accent);
+  outline: none;
+}
+
+.table-library-picker__count.is-invalid {
+  border-color: var(--table-danger);
+}
+
 .table-library-picker__thumb {
   display: flex;
   align-items: center;
@@ -7996,6 +8028,10 @@ body:has(.table-root.is-denied) .table-back-link {
   .table-library-picker__close,
   .table-library-picker__crumb {
     min-width: 44px;
+    min-height: 44px;
+  }
+
+  .table-library-picker__count {
     min-height: 44px;
   }
 }
