@@ -557,7 +557,8 @@ class TableHost(Protocol):
         ...
 
     def page_head(self, request, table: "Table") -> list[dict]:
-        """What the host adds to the table page's ``<head>``, for every role:
+        """What the host adds to the table page's ``<head>``, for every role
+        but ``denied`` (an href can name what a stranger may not know):
         ``[{"rel", "href", "type"?, "sizes"?}]`` with ``rel`` one of
         ``stylesheet``, ``icon`` and ``apple-touch-icon`` (the host's icon
         font, its favicon), ``href`` a path or an http(s) URL. Rendered after

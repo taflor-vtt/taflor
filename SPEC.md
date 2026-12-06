@@ -664,7 +664,8 @@ class TableHost(Protocol):
   name the table, its game or anything else the visitor may not know. Any other key or value is
   a configuration error. The default gives nothing.
 - `page_head` adds `[{"rel", "href", "type"?, "sizes"?}]` to the table page's `<head>` for every
-  role, after the core's stylesheets. `rel` MUST be `stylesheet`, `icon` or `apple-touch-icon`,
+  role but `denied` (an `href` can name what a stranger may not know), after the core's
+  stylesheets. `rel` MUST be `stylesheet`, `icon` or `apple-touch-icon`,
   anything else is a configuration error. The page's CSP (§10.9) allows stylesheets and fonts
   only from the site and its static files. Enforced it blocks others, Report-Only (the default) only
   reports them.

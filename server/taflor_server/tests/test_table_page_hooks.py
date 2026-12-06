@@ -68,7 +68,8 @@ class TablePageHookTests(TestCase):
                 "sizes": "32x32",
             },
         ]
-        for user in (self.gm, self.stranger):
+        self.host.seats[self.table.pk][self.stranger.pk] = "viewer"
+        for user in (self.gm, self.player, self.stranger):
             with self.subTest(user=user.username):
                 self.client.force_login(user)
                 page = head(self.client.get(self.url))
@@ -86,6 +87,25 @@ class TablePageHookTests(TestCase):
             {"rel": "stylesheet", "href": '/x.css"><script>alert(1)</script>'}
         ]
         self.assertNotIn("<script>alert(1)", head(self.client.get(self.url)))
+
+    def test_a_denied_visitor_gets_no_head_links_and_page_head_isnt_asked(self):
+        self.host.heads[self.table.pk] = [
+            {"rel": "stylesheet", "href": "/static/campaigns/zorblax/look.css"},
+            {"rel": "icon", "href": "/static/campaigns/zorblax/icon.png"},
+        ]
+        page_head = mock.Mock(wraps=self.host.page_head)
+        self.enterContext(mock.patch.object(self.host, "page_head", page_head))
+        for user in (self.stranger, None):
+            with self.subTest(user=user and user.username):
+                self.client.logout()
+                if user is not None:
+                    self.client.force_login(user)
+                response = self.client.get(self.url)
+                self.assertEqual(response.status_code, 403)
+                self.assertNotIn("zorblax", response.content.decode())
+                # The core's own stylesheets are still there.
+                self.assertIn("table/css/table", head(response))
+        page_head.assert_not_called()
 
     def test_a_malformed_head_link_is_a_host_bug(self):
         for links in (
@@ -178,6 +198,25 @@ class TablePageHookTests(TestCase):
         response = self.client.get(self.url)
         self.assertNotIn("table-back-link", body(response))
         self.assertNotIn("backUrl", config(response)["identity"])
+
+    def test_a_way_back_without_a_label_reads_back(self):
+        back = '<a class="table-back-link" href="/campaigns/">&larr; Back</a>'
+        self.host.denied[self.table.pk] = {"backUrl": "/campaigns/"}
+        self.client.force_login(self.stranger)
+        self.assertIn(back, body(self.client.get(self.url)))
+        for label in (None, ""):
+            with self.subTest(label=label):
+                identity = {"backUrl": "/campaigns/"}
+                if label is not None:
+                    identity["backLabel"] = label
+                self.host.pages[self.table.pk] = {"identity": identity}
+                self.client.force_login(self.gm)
+                self.assertIn(back, body(self.client.get(self.url)))
+        self.host.pages[self.table.pk]["identity"]["links"] = [
+            {"url": "/p/", "label": "Preview"}
+        ]
+        self.assertIn(back, body(self.client.get(self.url)))
+        self.assertNotIn("None", body(self.client.get(self.url)).split("<script")[0])
 
     def test_malformed_denied_links_are_a_host_bug(self):
         self.client.force_login(self.stranger)
