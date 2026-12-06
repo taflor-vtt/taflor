@@ -224,6 +224,9 @@ class ColorPreferencesTests(TestCase):
             {str(self.player.pk): "#ff6b6b"},
         )
 
+        # The player chose the default frame on purpose (``frames_unset``).
+        with self.captureOnCommitCallbacks(execute=True):
+            preferences.save_preferences(self.player, {"token_frame": "classic"})
         group_send.reset_mock()
         with self.captureOnCommitCallbacks(execute=True):
             preferences.save_preferences(self.player, {"color": "#ff6b6b"})
@@ -238,6 +241,31 @@ class ColorPreferencesTests(TestCase):
                 self.stranger, {"trail_style": "sea-pack:wake"}
             )
         group_send.assert_not_called()
+
+    @patch("taflor_server.protocol.group_send")
+    def test_choosing_the_default_frame_on_purpose_is_sent(self, group_send):
+        # The default frame chosen on purpose reads as before ("classic"), yet
+        # the user leaves ``frames_unset``: a skin's frame no longer applies.
+        # Likewise for a frame chosen over one no plugin offers any more.
+        UserPrefs.objects.create(
+            user=self.player, values={"token-frames.frame": "retired:frame"}
+        )
+        for user in (self.gm, self.player):
+            with self.subTest(user=user):
+                group_send.reset_mock()
+                with self.captureOnCommitCallbacks(execute=True):
+                    preferences.save_preferences(user, {"token_frame": "classic"})
+
+                sent = {
+                    call.args[0]: call.args[1] for call in group_send.call_args_list
+                }
+                self.assertEqual(
+                    set(sent), {self.table.gm_group, self.table.players_group}
+                )
+                looks = sent[self.table.players_group]["looks"]
+                self.assertEqual(looks["frames"][str(user.pk)], "classic")
+                self.assertNotIn(user.pk, looks["frames_unset"])
+                self.assertIn(self.other_player.pk, looks["frames_unset"])
 
     @patch("taflor_server.protocol.group_send")
     def test_a_new_trail_is_sent_to_the_users_tables(self, group_send):

@@ -363,6 +363,26 @@ class TableUpdateTests(TableSocketTests):
         self.assertEqual(table.as_dict()["settings"]["grid_defaults"], DEFAULTS)
         self.assertIsNone(table.start_view)
 
+    def test_the_default_pattern_chosen_on_purpose_is_sent(self):
+        # Set to the values it read already, the pattern changes nobody's
+        # cloth, yet its keys leave ``unset``: a skin's pattern no longer
+        # applies, and everyone is told.
+        gm, _ = self.join(self.gm)
+        player, _ = self.join(self.player)
+        default = {"enabled": False, "key": "cloth-patterns:linen"}
+        gm.send_json_to(
+            {"type": "table.update", "patch": {"settings": {"pattern": default}}}
+        )
+        for socket in (gm, player):
+            with self.subTest(socket=socket):
+                settings = socket.receive_json_from()["table"]["settings"]
+                self.assertEqual(settings["pattern"], PATTERN)
+                self.assertEqual(
+                    settings["unset"],
+                    ["pattern.color", "pattern.opacity", "pattern.scale"],
+                )
+        self.assertEqual(self.refreshed().settings["pattern"], default)
+
     def test_grid_measurement_is_validated(self):
         def create_map():
             return TableObject.objects.create(

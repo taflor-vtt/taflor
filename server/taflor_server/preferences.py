@@ -222,13 +222,25 @@ def save_preferences(user, data):
         for field, value in cleaned.items()
     }
     with transaction.atomic():
-        before = preferences(user)
+        stored_before = user_prefs(user)
         set_user_prefs(user, values)
-        after = preferences(user)
-        # Compared as read, defaults included: storing a default changes nothing.
-        if any(before[field] != after[field] for field in LOOKS_FIELDS):
+        stored_after = user_prefs(user)
+        before, after = _values(stored_before), _values(stored_after)
+        # Compared as read, defaults included: storing a default changes
+        # nothing, except that a frame chosen now (or no longer) moves the
+        # user in or out of ``looks.frames_unset``, which a skin's default
+        # frame follows.
+        if any(before[field] != after[field] for field in LOOKS_FIELDS) or (
+            _frame_chosen(stored_before) != _frame_chosen(stored_after)
+        ):
             transaction.on_commit(lambda: broadcast_looks(user))
     return after
+
+
+def _frame_chosen(values):
+    """Whether a user's stored preferences name a token frame a plugin offers:
+    if not, their tokens wear the default, which a skin may replace."""
+    return values.get(CORE_KEYS["token_frame"]) in TOKEN_FRAMES
 
 
 def table_looks(table, members=None):
@@ -262,11 +274,7 @@ def table_looks(table, members=None):
     stored = user_prefs_of(user_ids, table.game_id)
     values = {user_id: _values(prefs) for user_id, prefs in stored.items()}
     frames = {user_id: value["token_frame"] for user_id, value in values.items()}
-    chosen = {
-        user_id
-        for user_id, prefs in stored.items()
-        if prefs.get(CORE_KEYS["token_frame"]) in TOKEN_FRAMES
-    }
+    chosen = {user_id for user_id, prefs in stored.items() if _frame_chosen(prefs)}
     return {
         "colors": {
             str(user_id): value["color"]
