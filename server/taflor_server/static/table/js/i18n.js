@@ -575,6 +575,7 @@ const ENGLISH = {
   "library.add": "Add {name}",
   "library.place": "Place {count} × {name}",
   "library.count": "How many {name} to place",
+  "library.countLabel": "How many",
   "library.countInvalid": "Place 1 to {max} at a time.",
   "library.keep": "Keep",
   "library.openKept": "Open",

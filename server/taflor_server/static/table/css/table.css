@@ -7965,8 +7965,18 @@ body:has(.table-root.is-denied) .table-back-link {
   flex: 1;
 }
 
+.table-library-picker__amount {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--table-muted);
+  font-size: 12px;
+}
+
 .table-library-picker__count {
+  flex: 1;
   width: 100%;
+  min-width: 0;
   padding: 4px 8px;
   color: var(--table-text);
   font: inherit;

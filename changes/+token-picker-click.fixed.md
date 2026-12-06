@@ -1,0 +1,1 @@
+A token placed by a click in the token picker no longer lands on top of a token that already stands in the middle of the view. It takes the nearest free cell of the battlemap there, or without a grid the nearest free spot one token apart.

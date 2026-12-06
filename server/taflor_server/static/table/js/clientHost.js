@@ -176,8 +176,11 @@ export function readClientHost(config, { readOnly = () => false } = {}) {
         const answer = await http.get(`${libraryUrl(library)}?${new URLSearchParams({ q, path })}`);
         return Array.isArray(answer?.entries) ? answer.entries.filter(isLibraryEntry) : [];
       },
-      async add(library, { entry, x, y, q = "", path = "", hidden = false }) {
+      async add(library, { entry, x, y, q = "", path = "", hidden = false, count }) {
+        /** @type {Record<string, unknown>} */
         const body = { entry, x: Math.round(x), y: Math.round(y), q, path, hidden };
+        // How many of an entry with a count the GM places; the entry's own count without it.
+        if (Number.isInteger(count)) body.count = count;
         const answer = await http.postJson(libraryUrl(library, "add"), body);
         return Array.isArray(answer?.objects) ? answer.objects : [];
       },

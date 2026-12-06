@@ -223,6 +223,51 @@ export function snapDrop(objects, at) {
   return battlemapAt(all, centre.x, centre.y)?.map.id === found.map.id ? centre : null;
 }
 
+/** A token's side without a grid, as the server makes it (`TOKEN_SIZE`). */
+const TOKEN_SIZE = 100;
+/** How many cells (or token sides) `freeDrop` looks each way from the point. */
+const FREE_REACH = 6;
+
+/**
+ * The centre of a new token placed at a world point without being dropped there (the token
+ * picker's click places it in the middle of the view): the cell `snapDrop` gives, or, when a token
+ * takes that cell, the nearest cell of the same battlemap that no token takes. Without a snapping
+ * battlemap the same, one token side (100 px) apart around the point. A token takes a spot when it
+ * covers the spot's centre or its own centre lies in the spot. When everything around is taken,
+ * the first spot.
+ * @param {Iterable<ObjectData>} objects
+ * @param {{x: number, y: number}} at
+ * @returns {{x: number, y: number}}
+ */
+export function freeDrop(objects, at) {
+  const all = [...objects];
+  const tokens = all.filter((object) => object.layer === "tokens");
+  const snapped = snapDrop(all, at);
+  const found = snapped ? battlemapAt(all, snapped.x, snapped.y) : null;
+  const start = snapped || at;
+  const size = found ? found.grid.size : TOKEN_SIZE;
+  const rotation = found ? found.map.rotation : 0;
+  const local = found ? toLocal(found.map, start.x, start.y) : start;
+  /** @type {[number, number][]} */
+  const offsets = [];
+  for (let row = -FREE_REACH; row <= FREE_REACH; row++) {
+    for (let column = -FREE_REACH; column <= FREE_REACH; column++) offsets.push([column, row]);
+  }
+  offsets.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]) || a[1] - b[1] || a[0] - b[0]);
+  for (const [column, row] of offsets) {
+    const centre = found
+      ? toWorld(found.map, local.x + column * size, local.y + row * size)
+      : { x: start.x + column * size, y: start.y + row * size };
+    if (found && battlemapAt(all, centre.x, centre.y)?.map.id !== found.map.id) continue;
+    const spot = { x: centre.x - size / 2, y: centre.y - size / 2, width: size, height: size, rotation };
+    const taken = tokens.some(
+      (token) => contains(token, centre.x, centre.y) || contains(spot, token.x + token.width / 2, token.y + token.height / 2),
+    );
+    if (!taken) return { x: round2(centre.x), y: round2(centre.y) };
+  }
+  return start;
+}
+
 /**
  * A token's box on another grid: it keeps its number of cells across, `n = max(1, round(width /
  * from))` (1 without a grid), becomes `n` cells of the new grid wide, keeps its aspect ratio and

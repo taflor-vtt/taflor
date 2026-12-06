@@ -162,20 +162,28 @@ test("the host's library browses, adds and keeps on the library URLs, as JSON wi
   // Entries without a name are left out.
   assert.deepEqual(await library.browse("adventure", { q: "let", path: "3" }), [{ id: "handout:1", name: "Letter", kind: "handout" }]);
   assert.deepEqual(await library.add("adventure", { entry: "handout:1", x: 10.4, y: -3.6, q: "let", path: "3", hidden: true }), [{ id: "o1" }, { id: "o2" }]);
+  answers.unshift({ objects: [] }, { objects: [] });
+  // The GM's count goes with the add (S060: it was dropped); none without one.
+  await library.add("adventure", { entry: "foe:2", x: 0, y: 0, count: 32 });
+  await library.add("adventure", { entry: "foe:2", x: 0, y: 0, count: undefined });
   assert.deepEqual(await library.keep("adventure", { object: "o9", kind: "handout", name: "Letter" }), { id: "o9", meta: { standin: { plot_item: {} } } });
   assert.deepEqual(requests.map((request) => [request.method, request.url]), [
     ["GET", "/api/v1/tables/7/library/adventure/?q=let&path=3"],
     ["POST", "/api/v1/tables/7/library/adventure/add/"],
+    ["POST", "/api/v1/tables/7/library/adventure/add/"],
+    ["POST", "/api/v1/tables/7/library/adventure/add/"],
     ["POST", "/api/v1/tables/7/library/adventure/keep/"],
   ]);
   assert.deepEqual(requests[1].body, { entry: "handout:1", x: 10, y: -4, q: "let", path: "3", hidden: true });
-  assert.deepEqual(requests[2].body, { object: "o9", kind: "handout", name: "Letter" });
+  assert.deepEqual(requests[2].body, { entry: "foe:2", x: 0, y: 0, q: "", path: "", hidden: false, count: 32 });
+  assert.deepEqual(requests[3].body, { entry: "foe:2", x: 0, y: 0, q: "", path: "", hidden: false });
+  assert.deepEqual(requests[4].body, { object: "o9", kind: "handout", name: "Letter" });
   assert.deepEqual(requests[1].headers, { Accept: "application/json", "Content-Type": "application/json", "X-CSRFToken": "tok" });
   // Read-only (a locked master table): adding and keeping are refused before they go out.
   readOnly = true;
   await assert.rejects(library.add("adventure", { entry: "handout:1", x: 0, y: 0 }), /read-only/);
   await assert.rejects(library.keep("adventure", { object: "o9", kind: "handout", name: "Letter" }), /read-only/);
-  assert.equal(requests.length, 3);
+  assert.equal(requests.length, 5);
   // Without a library in the page, or one without providers: none.
   assert.equal(readClientHost({}).library, undefined);
   assert.equal(readClientHost({ host: { library: { url: "/l/{provider}/", providers: [] } } }).library, undefined);
@@ -270,6 +278,11 @@ test("an entry with a count gets a field from 1 to 99: the card and Enter place 
   assert.equal(field.value, "3");
   assert.equal([field.min, field.max, field.step].join(","), "1,99,1");
   assert.equal(field.getAttribute("aria-label"), "How many Ghoul to place");
+  // Its label is on screen too, and its words start the field's name.
+  const [amount] = instance.list.querySelectorAll("label");
+  assert.equal(amount.classList.contains("table-library-picker__amount"), true);
+  assert.equal(amount.children[0].textContent, "How many");
+  assert.equal(amount.children[1], field);
   assert.equal(cards(instance)[1].getAttribute("aria-label"), "Add Letter");
   // The card's label follows the field.
   field.value = "12";

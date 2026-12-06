@@ -1339,6 +1339,23 @@ def snap_drop(table, x, y, width, height=None):
     return snap_position(battlemap, _grid_size(battlemap), x, y, width, height or width)
 
 
+def drop_grid(table, x, y):
+    """``(cell size, snap)`` of the battlemap at x/y if it snaps, else None:
+    ``snap(left, top, width, height)`` is the top left of that box snapped to
+    the map's cells (``snap_position``), for many boxes with one query."""
+    battlemap = battlemap_at(_battlemaps(table), x, y)
+    if battlemap is None or not _grid_snaps(battlemap):
+        return None
+    size = _grid_size(battlemap)
+
+    def snap(left, top, width, height):
+        return snap_position(
+            battlemap, size, left + width / 2, top + height / 2, width, height
+        )
+
+    return size, snap
+
+
 def grid_cell_at(table, x, y):
     """Cell size of the topmost gridded map-layer object under x/y, or None."""
     obj = battlemap_at(_battlemaps(table), x, y)

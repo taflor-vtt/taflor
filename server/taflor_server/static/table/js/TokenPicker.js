@@ -38,15 +38,18 @@ export class TokenPicker {
   /**
    * @param {{root: HTMLElement, viewport: HTMLElement, camera: Camera, sync: Sync,
    *   tokens?: import("./types.js").TokensProvider, onError: (message: string) => void, onShowcase?: (source: import("./types.js").SourceRef) => void,
-   *   snapDrop?: (at: {x: number, y: number}) => {x: number, y: number}, isMaster?: () => boolean}} options
+   *   snapDrop?: (at: {x: number, y: number}) => {x: number, y: number},
+   *   freeDrop?: (at: {x: number, y: number}) => {x: number, y: number}, isMaster?: () => boolean}} options
    *   `tokens`: the host's token sources (none without); `snapDrop`: where a token dropped at a
-   *   point goes (the table's snapping); `isMaster`: whether it is a master plot's table, whose
-   *   characters are its pregens
+   *   point goes (the table's snapping); `freeDrop`: where a clicked one goes, placed in the middle
+   *   of the view (the nearest cell there no token takes); `isMaster`: whether it is a master
+   *   plot's table, whose characters are its pregens
    */
-  constructor({ root, viewport, camera, sync, tokens, onError, onShowcase, snapDrop = (at) => at, isMaster = () => false }) {
+  constructor({ root, viewport, camera, sync, tokens, onError, onShowcase, snapDrop = (at) => at, freeDrop = snapDrop, isMaster = () => false }) {
     /** Shows the source's image to everyone; the button is left out without it. */
     this.onShowcase = onShowcase;
     this.snapDrop = snapDrop;
+    this.freeDrop = freeDrop;
     this.isMaster = isMaster;
     this.root = root;
     this.viewport = viewport;
@@ -197,7 +200,9 @@ export class TokenPicker {
         this.load();
       };
       if (filter.choices.length) {
-        this.narrow.append(this._select(`filter.${filter.id}`, filter.label, [["", `${filter.label}: ${t("tokens.anyChoice")}`], ...filter.choices], value, change));
+        // Each choice under the filter's name ("Tier: 3"), as "Tier: Any": a bare "3" says nothing.
+        const choices = filter.choices.map(([choice, label]) => /** @type {[string, string]} */ ([choice, `${filter.label}: ${label}`]));
+        this.narrow.append(this._select(`filter.${filter.id}`, filter.label, [["", `${filter.label}: ${t("tokens.anyChoice")}`], ...choices], value, change));
       } else {
         const input = document.createElement("input");
         input.type = "search";
@@ -312,13 +317,16 @@ export class TokenPicker {
 
   /**
    * Ask the server for a token of the source at a world position (the token's centre), in the
-   * cell there when the battlemap snaps.
+   * cell there when the battlemap snaps. `free` (a click, not a drop): in the nearest cell there
+   * that no token takes, so tokens placed one after the other don't stack.
    * @param {{provider: string, kind: string, id: number | string}} source  a `TokenSource`, or a dragged one
    * @param {{x: number, y: number}} at
+   * @param {boolean} [free]
    */
-  place(source, at) {
+  place(source, at, free = false) {
     if (typeof source.provider !== "string" || typeof source.kind !== "string" || source.id == null || source.id === "") return;
-    const position = this.snapDrop({ x: Math.round(at.x), y: Math.round(at.y) });
+    const point = { x: Math.round(at.x), y: Math.round(at.y) };
+    const position = free ? this.freeDrop(point) : this.snapDrop(point);
     this.sync.create("token", { ...position, source: sourceRef(source.provider, source.kind, source.id) });
   }
 
@@ -393,7 +401,7 @@ export class TokenPicker {
       item.append(health);
     }
 
-    item.addEventListener("click", () => this.place(source, this.camera.center()));
+    item.addEventListener("click", () => this.place(source, this.camera.center(), true));
     item.addEventListener("dragstart", (event) => {
       if (!event.dataTransfer) return;
       event.dataTransfer.effectAllowed = "copy";
