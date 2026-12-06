@@ -626,8 +626,8 @@ def table_labels() -> dict[str, str]:
         "menu.playersSee": pgettext("table", "Players see {label}"),
         "menu.playersSeeHint": pgettext(
             "table",
-            "Hidden from players only where the host's data policy uses this switch. "
-            "Otherwise it only looks dimmed to you.",
+            "Players don't get this data where the host's data policy uses this "
+            "switch. Otherwise they still see it, and it only looks dimmed to you.",
         ),
         "step.title": pgettext("table", "Move token"),
         "step.up": pgettext("table", "Move up one square"),

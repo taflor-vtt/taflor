@@ -2817,11 +2817,12 @@ msgstr "Spieler sehen {label}"
 #: labels.py:627
 msgctxt "table"
 msgid ""
-"Hidden from players only where the host's data policy uses this switch. "
-"Otherwise it only looks dimmed to you."
+"Players don't get this data where the host's data policy uses this switch. "
+"Otherwise they still see it, and it only looks dimmed to you."
 msgstr ""
-"Vor Spielern verborgen nur dort, wo die Datenregeln des Hosts diesen "
-"Schalter nutzen. Sonst wirkt es nur für dich abgeblendet."
+"Spieler bekommen diese Daten nicht, wo die Datenregeln des Hosts diesen "
+"Schalter nutzen. Sonst sehen sie sie weiter, und nur für dich wirkt es "
+"abgeblendet."
 
 #: labels.py:619
 msgctxt "table"

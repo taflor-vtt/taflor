@@ -166,44 +166,52 @@ class SourceBadge:
     text, ``title`` as its tooltip, and an optional ``meter`` ``(value, max)``
     drawn as ``max`` bars of which ``value`` are filled, e.g. a foe's tier as
     ``SourceBadge("Tier 2", meter=(2, 4))``. Screen readers hear the meter as
-    "value of max". The host chooses and translates the texts; the core knows
-    no roles or tiers. ValueError for a badge it can't draw."""
+    "value of max", or as ``title`` when it has one. The host chooses and
+    translates the texts. The core knows no roles or tiers. A badge the
+    picker can't draw (``problem()``) is left out of the ``/sources/`` answer
+    and logged as a warning, and the rest of the line still shows."""
 
     label: str
     title: str = ""
     meter: tuple[int, int] | None = None
 
     def __post_init__(self):
+        # A meter given as a list is kept as a tuple. Anything else stays as
+        # given, for ``problem()`` to name.
+        if isinstance(self.meter, list) and len(self.meter) == 2:
+            object.__setattr__(self, "meter", tuple(self.meter))
+
+    def problem(self):
+        """Why the picker can't draw this badge, or None when it can."""
         if not isinstance(self.label, str) or not self.label.strip():
-            raise ValueError("SourceBadge.label must be a non-empty string")
+            return "the label is not a non-empty string"
         if not isinstance(self.title, str):
-            raise ValueError("SourceBadge.title must be a string")
+            return "the title is not a string"
         for name in ("label", "title"):
             if len(getattr(self, name)) > BADGE_TEXT_MAX:
-                raise ValueError(
-                    f"SourceBadge.{name} is longer than {BADGE_TEXT_MAX} characters"
-                )
-        if self.meter is not None:
-            try:
-                value, maximum = self.meter
-            except (TypeError, ValueError):
-                raise ValueError("SourceBadge.meter is (value, max)") from None
-            numbers = all(
-                isinstance(n, int) and not isinstance(n, bool) for n in (value, maximum)
+                return f"the {name} is longer than {BADGE_TEXT_MAX} characters"
+        if self.meter is None:
+            return None
+        if not isinstance(self.meter, tuple) or len(self.meter) != 2:
+            return "the meter is not (value, max)"
+        value, maximum = self.meter
+        numbers = all(
+            isinstance(n, int) and not isinstance(n, bool) for n in (value, maximum)
+        )
+        if (
+            not numbers
+            or not 1 <= maximum <= BADGE_METER_MAX
+            or not 0 <= value <= maximum
+        ):
+            return (
+                f"the meter is not (value, max) with 0 <= value <= max and "
+                f"1 <= max <= {BADGE_METER_MAX}"
             )
-            if (
-                not numbers
-                or not 1 <= maximum <= BADGE_METER_MAX
-                or not 0 <= value <= maximum
-            ):
-                raise ValueError(
-                    f"SourceBadge.meter is (value, max) with 0 <= value <= max and "
-                    f"1 <= max <= {BADGE_METER_MAX}, not {self.meter!r}"
-                )
-            object.__setattr__(self, "meter", (value, maximum))
+        return None
 
     def as_dict(self):
-        """The badge on the wire (the ``/sources/`` answer)."""
+        """The badge on the wire (the ``/sources/`` answer). Only for a badge
+        without a ``problem()``."""
         return {
             "label": self.label,
             "title": self.title,
@@ -223,8 +231,9 @@ class SourceEntry:
 
     The rest is what the line shows: ``detail`` and ``type`` as text (e.g. a
     foe's creature type), ``badges`` (``SourceBadge``, since 0.8.0) in their
-    order, and ``health`` as ``(value, max)``. ValueError for ``badges`` that
-    aren't ``SourceBadge``.
+    order, and ``health`` as ``(value, max)``. ``badges`` that aren't
+    ``SourceBadge`` are left out of the ``/sources/`` answer and logged as a
+    warning, as are badges the picker can't draw.
 
     ``role``, ``role_display`` and ``tier`` are deprecated since 0.8.0 and go
     in a later release: the picker draws them as a role and a tier badge only
@@ -243,17 +252,10 @@ class SourceEntry:
     badges: tuple[SourceBadge, ...] = ()
 
     def __post_init__(self):
-        try:
-            badges = () if isinstance(self.badges, str) else tuple(self.badges)
-        except TypeError:
-            badges = None
-        if (
-            badges is None
-            or isinstance(self.badges, str)
-            or not all(isinstance(badge, SourceBadge) for badge in badges)
-        ):
-            raise ValueError("SourceEntry.badges is a sequence of SourceBadge")
-        object.__setattr__(self, "badges", badges)
+        # A list of badges is kept as a tuple. Anything else stays as given,
+        # and the view leaves it out.
+        if isinstance(self.badges, list):
+            object.__setattr__(self, "badges", tuple(self.badges))
 
 
 @dataclass

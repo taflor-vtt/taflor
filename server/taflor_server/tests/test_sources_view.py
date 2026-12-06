@@ -171,6 +171,42 @@ class SourcesViewTests(TestCase):
         )
         self.assertEqual((wight["role"], wight["tier"]), (None, None))
 
+    def test_bad_badges_are_left_out(self):
+        # A badge the picker can't draw costs only itself, with a warning: the
+        # line and the list still show.
+        self.host.provider.add(
+            self.game,
+            "foe",
+            "Ghast",
+            entry={
+                "badges": [
+                    SourceBadge(""),
+                    SourceBadge("Tier 9", meter=(9, 4)),
+                    {"label": "Raw"},
+                    SourceBadge("Brute"),
+                ]
+            },
+        )
+        self.host.provider.add(self.game, "foe", "Ghoul", entry={"badges": "Solo"})
+        with self.assertLogs("taflor_server.views", "WARNING") as logs:
+            response = self.get(self.gm, q="gh")
+        self.assertEqual(response.status_code, 200)
+        badges = {
+            source["name"]: source["badges"] for source in response.json()["sources"]
+        }
+        self.assertEqual(
+            badges,
+            {
+                "Ghast": [{"label": "Brute", "title": "", "meter": None}],
+                "Ghoul": [],
+            },
+        )
+        self.assertEqual(len(logs.output), 4)
+        self.assertIn("the label is not a non-empty string", logs.output[0])
+        self.assertIn("the meter is not (value, max)", logs.output[1])
+        self.assertIn("no SourceBadge", logs.output[2])
+        self.assertIn("badges is no sequence of SourceBadge", logs.output[3])
+
     def test_only_the_gm(self):
         self.assertEqual(self.get(self.ann).status_code, 403)
 
@@ -181,6 +217,7 @@ class SourceBadgeTests(TestCase):
     def test_valid(self):
         badge = SourceBadge("Tier 1", meter=[0, 1])
         self.assertEqual(badge.meter, (0, 1))
+        self.assertIsNone(badge.problem())
         self.assertEqual(
             badge.as_dict(),
             {"label": "Tier 1", "title": "", "meter": {"value": 0, "max": 1}},
@@ -188,7 +225,7 @@ class SourceBadgeTests(TestCase):
         SourceBadge("x" * BADGE_TEXT_MAX, title="y" * BADGE_TEXT_MAX)
         SourceBadge("Full", meter=(BADGE_METER_MAX, BADGE_METER_MAX))
 
-    def test_invalid(self):
+    def test_problems(self):
         for kwargs in (
             {"label": ""},
             {"label": "  "},
@@ -206,14 +243,13 @@ class SourceBadgeTests(TestCase):
             {"label": "a", "meter": (True, 4)},
             {"label": "a", "meter": ("1", "4")},
         ):
-            with self.subTest(**kwargs), self.assertRaises(ValueError):
-                SourceBadge(**kwargs)
+            with self.subTest(**kwargs):
+                self.assertIsNotNone(SourceBadge(**kwargs).problem())
 
     def test_entry_badges(self):
         ref = SourceRef("p", "foe", "1")
         badge = SourceBadge("Solo")
         self.assertEqual(SourceEntry(ref, "A", badges=[badge]).badges, (badge,))
         self.assertEqual(SourceEntry(ref, "A").badges, ())
-        for badges in ("Solo", [{"label": "Solo"}], None, 3):
-            with self.subTest(badges=badges), self.assertRaises(ValueError):
-                SourceEntry(ref, "A", badges=badges)
+        # Anything else is kept as given, for the view to leave out.
+        self.assertEqual(SourceEntry(ref, "A", badges="Solo").badges, "Solo")

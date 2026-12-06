@@ -129,7 +129,16 @@ as one `combat` message per group, players never learning of hidden tokens.
 
 - Add every token first and set the initiatives after. The combat begins as soon as every
   combatant has an initiative, so the first token added with one would begin it on its own, and
-  the others would join a combat that has begun.
+  the others would join a combat that has begun:
+
+  ```python
+  with transaction.atomic():
+      for token in tokens:
+          api.add_combatant(table, token.pk)
+      for token, total in initiatives:
+          api.set_initiative(table, token.pk, total)
+  ```
+
 - `object_id` is the token's UUID or its text. Anything that is no token of `table` (an object of
   another table, a note, an unknown id) is a `ProtocolError` with `object.unknown`, and a value
   out of range one with `payload.invalid`. Nothing changes then.

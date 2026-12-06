@@ -148,8 +148,21 @@ test("an entry with badges shows exactly those, labels as text, a meter as 'N of
   assert.deepEqual(meter.children.map((bar) => bar.classList.contains("is-on")), [true, true, false, false]);
   assert.equal(tier.children[1].textContent, "Tier 2");
   assert.equal(tier.querySelector(".table-visually-hidden").textContent, "2 of 4");
+  assert.equal(tier.children[1].getAttribute("aria-hidden"), null, "without a title the label is read");
   assert.equal(odd.querySelector(".table-picker-badge__meter"), null);
   assert.equal(odd.children[0].textContent, "Odd meter");
+});
+
+test("a badge with a meter and a title is read by its title alone", async () => {
+  const { pickerBadge } = await import("../../static/table/js/pickerBadges.js");
+  const tier = pickerBadge({ label: "Tier 2", title: "Tier 2 of 4", meter: { value: 2, max: 4 } });
+  assert.equal(tier.title, "Tier 2 of 4");
+  const [meter, label, spoken] = tier.children;
+  assert.equal(meter.getAttribute("aria-hidden"), "true");
+  assert.equal(label.textContent, "Tier 2");
+  assert.equal(label.getAttribute("aria-hidden"), "true", "not 'Tier 2, Tier 2 of 4'");
+  assert.equal(spoken.textContent, "Tier 2 of 4");
+  assert.equal(spoken.className, "table-visually-hidden");
 });
 
 test("badges that draw nothing leave no empty row of badges", async () => {

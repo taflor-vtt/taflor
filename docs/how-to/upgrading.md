@@ -42,9 +42,9 @@ SourceEntry(
 
 `role`, `role_display` and `tier` are deprecated since 0.8.0. Until a later release removes
 them, the picker draws them as before for an entry without `badges`, so a provider that sends
-them keeps its badges on 0.8. An entry with `badges` shows only those. A label or title longer
-than 60 characters, an empty label, or a meter outside 1 to 10 bars raises ValueError when the
-badge is made.
+them keeps its badges on 0.8. An entry with `badges` shows only those. Screen readers hear the tier
+badge by its title, "Tier 2 of 4". A label or title longer than 60 characters, an empty label, or a
+meter outside 1 to 10 bars leaves the badge out of the picker, with a warning in the server's log.
 
 ## From 0.6 to 0.7 { #from-0-6 }
 

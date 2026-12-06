@@ -59,7 +59,10 @@ test("the core's overlays give today's two switches, status effects first", () =
       ["hide_civic", ["civic"], "Players see civic stars"],
     ],
   );
-  assert.match(hideSwitchHint(), /only where the host's data policy uses this switch/);
+  assert.equal(
+    hideSwitchHint(),
+    "Players don't get this data where the host's data policy uses this switch. Otherwise they still see it, and it only looks dimmed to you.",
+  );
 });
 
 test("a switch is for the tokens with its data, set or still empty", () => {
