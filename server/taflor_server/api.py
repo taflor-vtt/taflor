@@ -23,7 +23,7 @@ import posixpath
 from django.core.files.base import ContentFile
 from django.db import connection, transaction
 
-from taflor_server import dice, placement, presence, protocol, shaping
+from taflor_server import dice, docs, placement, presence, protocol, shaping
 from taflor_server.host import ROLE_GM, SourceRef, get_host
 from taflor_server.models import Table, TableObject
 from taflor_server.uploads import remove_files_on_error, save_file
@@ -32,6 +32,7 @@ __all__ = [
     "SourceRef",
     "broadcast_roll",
     "clone_table",
+    "docs",
     "members_changed",
     "object_changed",
     "people",

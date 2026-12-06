@@ -1,0 +1,1 @@
+Hosts can serve tables and their objects as Markdown documents through `api.docs`: a table with its settings and objects, its object list and each object, which the game master reads, writes and deletes, for example over MCP. Hosts and server extensions add their own kinds, creators and documents through its registries, and their own frontmatter through a `DocHost`.
