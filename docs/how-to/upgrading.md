@@ -57,6 +57,7 @@ exports what hosts used to import from elsewhere ([Server API](../reference/api.
 | `TableObject.KIND_TOKEN`, `KIND_IMAGE`, ... | `api.KIND_TOKEN`, `api.KIND_IMAGE`, ... |
 | `obj.source_ref` | `api.source_of(obj)` |
 | `TableObject.objects.filter(source=...)` | `api.objects_with_source(ref, table=None)` |
+| a query over `source` for many sources (a game's foe tokens, a set of ids) | `api.objects_with_sources(provider, kind=None, ids=None, *, games=None, tables=None)` |
 | `Table.objects.filter(game=...)` | `api.tables(games)` |
 | `Game.objects.create(...)` | `api.create_game(key, name, *, system="")`, e.g. `api.create_game(key, name, system="phasesix")` |
 | `Game.objects.filter(...).update(name=...)`, `public_view=...` | `api.update_game(game, *, name=None, public_view=None)`, names at most `api.GAME_NAME_MAX_LENGTH` (128) characters |
@@ -167,7 +168,8 @@ class PlatformHost(DefaultHost):
   ([Table documents](../reference/api.md#docs)).
 - Rolls from outside the tables: `api.broadcast_game_roll(game, result, ...)` shows one roll, a
   character sheet's say, at every table of a game with one `roll_id`, so it is logged once. Use
-  it instead of one `broadcast_roll` per table.
+  it instead of one `broadcast_roll` per table. `tokens={table id: object id}` names the token
+  the dice land on at each table.
 - Moving tokens to another source: `api.repoint_sources(mapping, tables=None)` points the tokens
   of each old `SourceRef` to a new one, or unlinks them with `None`. The tokens keep their data,
   so call `sync_source` when the new source mirrors other values.
