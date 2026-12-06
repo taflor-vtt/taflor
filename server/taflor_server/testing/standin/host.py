@@ -567,6 +567,21 @@ class AdventureLibrary:
             TokenLink.objects.create(table_object=obj, **{kind: item})
         return describe(item)
 
+    def kept(self, table, object_ids):
+        """The plot items the table's objects were kept as, with their
+        pictures as ``url``, as ``api.AlreadyKept`` gives them."""
+        links = TokenLink.objects.filter(
+            table_object__table=table, table_object_id__in=object_ids
+        ).select_related("handout", "location")
+        kept = {}
+        for link in links:
+            item = link.item
+            kept[str(link.table_object_id)] = {
+                **describe(item),
+                **({"url": item.image.url} if item.image else {}),
+            }
+        return kept
+
 
 def describe(item):
     """A plot item as ``meta.standin.plot_item`` and ``keep_as`` give it."""

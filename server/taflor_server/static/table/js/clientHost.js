@@ -1,7 +1,7 @@
 // @ts-check
 import { fetchJson } from "./http.js";
 import { t } from "./i18n.js";
-import { isLibraryEntry, readLibraries } from "./library.js";
+import { isLibraryEntry, keptInfo, readLibraries } from "./library.js";
 
 /**
  * The ClientHost (SPEC §3.5): what the page's host offers the table, built from the page config
@@ -187,8 +187,11 @@ export function readClientHost(config, { readOnly = () => false } = {}) {
       async keep(library, { object, kind, name }) {
         const answer = await http.postJson(libraryUrl(library, "keep"), { object, kind, name });
         // A host that answers without the object (`{}`, `null`) kept nothing the table shows.
-        const kept = answer?.object;
-        return kept && typeof kept === "object" && !Array.isArray(kept) ? kept : null;
+        const shape = answer?.object;
+        return {
+          object: shape && typeof shape === "object" && !Array.isArray(shape) ? shape : null,
+          kept: keptInfo(answer?.kept),
+        };
       },
     };
   }
