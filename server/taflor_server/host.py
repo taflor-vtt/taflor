@@ -534,13 +534,31 @@ class TableHost(Protocol):
         """The host's part of the table page's config (``#table-config``,
         ``page-config/v1.json``): a fragment of it, with only these keys::
 
-            {"identity": {"backUrl", "backLabel", "myActors",
+            {"identity": {"backUrl", "backLabel", "links", "myActors",
                           "me": {"locked"}},
              "host": {"sheets", "theme"}}
 
-        The core fills the rest from the other methods. It gives
-        ``myActors`` and ``sheets`` only to the GM and the players, and
-        refuses any other key (``ImproperlyConfigured``)."""
+        ``links`` are more links beside the way back, ``[{"url", "label"}]``
+        (a preview of the table, say). The core fills the rest from the
+        other methods. It gives ``myActors`` and ``sheets`` only to the GM
+        and the players, and refuses any other key (``ImproperlyConfigured``)."""
+        ...
+
+    def page_head(self, request, table: "Table") -> list[dict]:
+        """What the host adds to the table page's ``<head>``, for every role:
+        ``[{"rel", "href", "type"?, "sizes"?}]`` with ``rel`` one of
+        ``stylesheet``, ``icon`` and ``apple-touch-icon`` (the host's icon
+        font, its favicon). Rendered after the core's stylesheets. The page's
+        Content Security Policy takes stylesheets and fonts from the site and
+        ``STATIC_URL`` only. Any other key or ``rel`` raises
+        ``ImproperlyConfigured``."""
+        ...
+
+    def table_page_redirect(self, request, table: "Table", role: Role) -> str | None:
+        """Where the core's address of the table page (``table:detail``)
+        sends ``role`` instead: a URL, or None to show the page there. Asked
+        on every request of that address, never at a host's own address of
+        the page (``TableDetailView`` with ``host_redirect=False``)."""
         ...
 
     def table_props(self, table: "Table", props):
@@ -638,6 +656,14 @@ class DefaultHost:
     def page_config(self, request, table):
         """Nothing of its own: no way back, no actors, no sheets."""
         return {}
+
+    def page_head(self, request, table):
+        """Nothing in the page's head."""
+        return []
+
+    def table_page_redirect(self, request, table, role):
+        """Every table page is shown at the core's address."""
+        return None
 
     def table_props(self, table, props):
         """Every active prop."""
