@@ -215,6 +215,11 @@ Rationale: in-memory channels and local-memory presence only hold within one pro
 Bundled plugins MUST resolve from the package (`taflor_server/plugins/<id>/`, or the host
 adapter's package) and MUST NOT be copied into `/data`. They ship with the
 image and are not installs, so `allow_tiers` (§10.10) does not apply to them.
+A host's own plugins are bundled plugins from the directories its setting
+`TABLE_HOST_PLUGIN_DIRS` lists. The server reads them with Taflor's as one set, under the same
+rules: the same manifest checks and load order (§7.4), ids as `<plugin>:<name>` (§7.11), served,
+bundled and on for every game alike (§10.8). A host plugin MUST NOT have the id of one of Taflor's
+bundled plugins or of another host plugin, and the server refuses to start if one does.
 
 ### 2.4 First-run wizard (standalone)
 
@@ -1859,7 +1864,7 @@ it outside `frames`.
 | install T1 into one game | the game's GM only if `gm_may_install` includes `skin`; game-scoped | as configured |
 | install T0, T1 instance-wide | admin | admin, from allowed sources |
 | install T2 | admin | admin, from a catalogue; frames on the separate frames origin |
-| install T3 | admin, after confirming "I trust this code" on the review screen | off: the `hosted` preset and PhaseSix's preset MUST NOT allow installing T3 plugins, and code ships only bundled in the image |
+| install T3 | admin, after confirming "I trust this code" on the review screen | off: the `hosted` preset and PhaseSix's preset MUST NOT allow installing T3 plugins, and code ships only bundled in the image (Taflor's bundled plugins and the host's own, §2.3) |
 | install T4 | admin via UI or CLI; restart | the operator only, at image build time; the UI is read-only |
 | enable per game | the game's GM, from the installed and allowed set | the same; `required` plugins cannot be disabled |
 | settings | per §7.12 | `locked` keys are read-only |
@@ -1924,7 +1929,7 @@ confirmed again (SAS3 L-C12).
 | bundled base plugins (§7.16) | `/static/table/plugins/<id>/<path>?v=<asset version>` | site or static origin (with CORS) | as the core client modules |
 | T2 frame pages | a separate frames origin or `/plugin-frames/<id>/<version>/` | SHOULD be separate; a different **site** (registrable domain) wherever the host shares session cookies across subdomains (§12.5) | every response MUST carry `Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups; frame-ancestors <table origin>`, the same flags as the iframe attribute (§7.14) |
 
-Bundled base plugins ship with the server in `taflor_server/plugins/<id>/` and are served like the core client: a staticfiles finder (`taflor_server.bundled.BundledPluginsFinder`, which the host lists in `STATICFILES_FINDERS`) and `collectstatic` put them under `table/plugins/<id>/`; the `/plugins/` route is for installed plugins.
+Bundled base plugins ship with the server in `taflor_server/plugins/<id>/` and are served like the core client: a staticfiles finder (`taflor_server.bundled.BundledPluginsFinder`, which the host lists in `STATICFILES_FINDERS`) and `collectstatic` put them under `table/plugins/<id>/`; the `/plugins/` route is for installed plugins. A host's own plugins (`TABLE_HOST_PLUGIN_DIRS`, §2.3) are served the same way, from the host's directories, and `bundle-plugins.mjs --plugins <directory>` builds their bundles.
 
 **Plugin bundles.**
 - The release job bundles each bundled code plugin with a pinned esbuild
