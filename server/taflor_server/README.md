@@ -2226,10 +2226,10 @@ The GM shows a token source's whole picture large to everyone: from a token's ri
 
 - The client only names the source: `showcase.show` `{source: {provider, kind, id}}`. The
   consumer asks its provider for the picture as the GM may see it (`protocol.source_showcase`:
-  `TokenSourceProvider.image(table, ref, user, 1024)`, and the record's name) and sends
+  `TokenSourceProvider.image(table, ref, user, 1600)`, the longest side, never enlarged, and the record's name) and sends
   `{key, kind, name, image_url}`: `kind` is the reference's, `key` is new for every showcase, so
-  clients tell a new one from the same one again. A source the provider doesn't know, or one without a picture, answers "unknown
-  token source". A URL from the client is never used.
+  clients tell a new one from the same one again. A source without a picture is shown as a card with the first letter of its name
+  (`image_url` null). A source the provider doesn't know answers "unknown token source". A URL from the client is never used.
 - The current showcase is kept in the cache (`table:<id>:showcase`, 12 h timeout), so it reaches
   everyone who connects or reconnects through `state`. It doesn't need to survive a cache flush.
 - **From the host:** `api.show(game, {"kind", "name", "image_url"})` (a `key` is added) shows a picture in the showcase of every

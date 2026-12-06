@@ -50,6 +50,7 @@ from .core import (
     flag,
     gm_table,
     index,
+    link_label,
     object_path,
     objects_path,
     operation_errors,
@@ -142,6 +143,10 @@ def register_document(route, doc_class, name):
     For documents of a table besides the core's: a host's ``sources.md``
     (``table-sources``, which the table document then links as ``sources``),
     an extension's own. A name registered twice raises.
+
+    Register before the host's urlconf is imported: a urlconf that copies
+    ``urlpatterns`` (``*api.docs.urlpatterns``) misses a later one. An app's
+    ``ready()`` is the place.
     """
     if not route.startswith("tables/"):
         raise ValueError(f"a table document lies below tables/: {route!r}")
@@ -201,6 +206,9 @@ def create_table(game, fields, user, default_name):
     ``fields`` is what was written (``{"name": ...}``, ``TABLE_LIST_FIELDS``),
     ``default_name`` the name without one. The host's ``table_created`` lays
     out its starting content in the same transaction.
+
+    It checks no role: the host's list (a campaign's, a plot's) checks that
+    ``user`` may add a table to ``game`` before it calls this.
     """
     name = table_name(fields, default_name[:MAX_TABLE_NAME])
     with operation_errors():
@@ -312,9 +320,11 @@ class TableDoc(Doc):
             "player_permissions": player_permissions(table),
         }
         extra = host.table_frontmatter(table, self.ctx)
-        # The host's keys come first (its links), then the core's; a key the
-        # host names replaces the core's in its place.
-        ordered = {**extra, **{k: v for k, v in values.items() if k not in extra}}
+        # The host's keys (its links) follow "editable" and "fields", as
+        # PhaseSix serves them; a key the host names replaces the core's.
+        head = {k: values[k] for k in ("editable", "fields") if k not in extra}
+        rest = {k: v for k, v in values.items() if k not in extra and k not in head}
+        ordered = {**head, **extra, **rest}
         return document(
             "table",
             table.name,
@@ -397,7 +407,7 @@ class ObjectsIndex(Doc):
         if others:
             sections[OTHER_TITLE] = others
         intro = (
-            f"Objects of the table [{table.name}]({table_path(table)}), "
+            f"Objects of the table [{link_label(table.name)}]({table_path(table)}), "
             f"positions in cells of its {px(layout.grid['size'])} px grid."
         )
         if registered("table-sources"):

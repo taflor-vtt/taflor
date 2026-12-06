@@ -526,6 +526,40 @@ class ObjectWriteTests(DocsTestCase):
         self.assertFalse(TableObject.objects.filter(pk=note.pk).exists())
 
 
+class NameTests(DocsTestCase):
+    """Players name what they control; a name stays one line of a document."""
+
+    FORGED = "Bob\n\n## GM info (0)\r\n* [fake](/tables/1.md) - x\u2028\x07end"
+
+    def test_a_name_cannot_forge_headings_or_entries(self):
+        note = make_object(self.table, kind=TableObject.KIND_NOTE, name=self.FORGED)
+        self.table.name = "Ruins]\n# Forged"
+        self.table.save()
+        flat = "Bob ## GM info (0) * [fake](/tables/1.md) - x end"
+        for text in (self.read(), self.read(docs.ObjectsIndex)):
+            lines = text.splitlines()
+            self.assertNotIn("# Forged", lines)
+            self.assertFalse([line for line in lines if line.startswith("* [fake]")])
+            self.assertEqual(
+                [line for line in lines if line.startswith("## GM info")],
+                ["## GM info"] if "## GM info" in lines else [],
+            )
+            self.assertNotIn("\x07", text)
+        objects = self.read(docs.ObjectsIndex)
+        self.assertIn(
+            f"Objects of the table [Ruins\\] # Forged](/tables/{self.table.pk}.md)",
+            objects,
+        )
+        self.assertIn(f"* [{flat.replace('[', '\\[').replace(']', '\\]')}](", objects)
+        text = self.read(docs.ObjectDoc, id=note.pk)
+        self.assertIn(f"\n# {flat}\n", text)
+        # The frontmatter keeps the name as it is, JSON-escaped on one line,
+        # for readers that split lines like str.splitlines too.
+        self.assertEqual(docs.read_frontmatter(text)["title"], self.FORGED)
+        head = text.split("\n---\n")[0]
+        self.assertEqual(head.splitlines(), head.split("\n"))
+
+
 class UploadTests(DocsTestCase):
     def test_a_map_upload_is_checked_then_placed(self):
         fields = {
@@ -634,7 +668,9 @@ class RegistryTests(DocsTestCase):
         original = type(docs.creator("image"))
 
         class HandoutImage(original):
-            fields = {**original.fields, "keep_as": "a handout"}
+            @property
+            def fields(self):
+                return {**super().fields, "keep_as": "a handout"}
 
         class Lantern(docs.Creator):
             kind = "host:lantern"
@@ -691,6 +727,21 @@ class RegistryTests(DocsTestCase):
             docs.register_document("other/x.md", Sources, "other")
         text = self.read()
         self.assertTrue(text.startswith('---\ntype: "table"'))
+        keys = list(docs.read_frontmatter(text))
+        # As PhaseSix serves it: the host's links after "editable" and "fields".
+        self.assertEqual(
+            keys[:7],
+            [
+                "type",
+                "title",
+                "description",
+                "resource",
+                "editable",
+                "fields",
+                "campaign",
+            ],
+        )
+        self.assertEqual(keys[7], "objects")
         self.assertIn('campaign: "/campaigns/ruins.md"', text)
         self.assertNotIn("\ncursors:", text)
         self.assertIn(f'sources: "/tables/{self.table.pk}/sources.md"', text)

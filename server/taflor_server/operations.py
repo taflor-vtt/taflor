@@ -941,11 +941,8 @@ def delete_object(table, obj):
         object_id, was_hidden = obj.pk, obj.hidden_from_players
         in_combat = combat.forget_token(table, obj)
         obj.delete()
+        # Its file goes after the commit (``file_cleanup``).
         after_commit(shaping.forget_object, obj)
-        if obj.file:
-            # The row comes back if the caller's transaction rolls back, so
-            # the file must stay until it commits.
-            after_commit(obj.file.storage.delete, obj.file.name)
         after_commit(protocol.broadcast_deleted, table, object_id, was_hidden)
         if in_combat:
             after_commit(combat.broadcast, table)

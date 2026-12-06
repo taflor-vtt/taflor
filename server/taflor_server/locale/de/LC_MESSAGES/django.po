@@ -5118,6 +5118,11 @@ msgstr "Elektrische Lampe"
 msgid "names"
 msgstr "Namen"
 
+#: forms.py:39
+#, python-format
+msgid "Name (%(language)s)"
+msgstr "Name (%(language)s)"
+
 #: models.py:672
 msgid "One name per language, like {\"en\": \"Candle\", \"de\": \"Kerze\"}."
 msgstr "Ein Name je Sprache, etwa {\"en\": \"Candle\", \"de\": \"Kerze\"}."

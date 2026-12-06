@@ -13,6 +13,7 @@ of links, without frontmatter.
 """
 
 import json
+import unicodedata
 from collections import namedtuple
 from contextlib import contextmanager
 
@@ -59,15 +60,25 @@ class Doc:
         raise PermissionDenied("This document cannot be deleted.")
 
 
+# Line breaks to ``str.splitlines`` and others that JSON leaves unescaped.
+LINE_BREAKS = {"\x85": "\\u0085", "\u2028": "\\u2028", "\u2029": "\\u2029"}
+
+
+def _json(value):
+    text = json.dumps(value, ensure_ascii=False, default=str)
+    for char, escape in LINE_BREAKS.items():
+        text = text.replace(char, escape)
+    return text
+
+
 def frontmatter(**values):
     """``key: <json>`` lines between ``---`` fences; ``None`` values are left out.
 
-    Values JSON cannot encode (lazy strings, dates, decimals) are written as ``str``.
+    Values JSON cannot encode (lazy strings, dates, decimals) are written as
+    ``str``. Every value stays on its line, whatever line breaks it holds.
     """
     lines = [
-        f"{key}: {json.dumps(value, ensure_ascii=False, default=str)}"
-        for key, value in values.items()
-        if value is not None
+        f"{key}: {_json(value)}" for key, value in values.items() if value is not None
     ]
     return "---\n" + "".join(f"{line}\n" for line in lines) + "---\n"
 
@@ -80,7 +91,7 @@ def read_frontmatter(text):
     if not fence:
         return {}
     values = {}
-    for line in head.splitlines():
+    for line in head.split("\n")[:-1]:
         key, _sep, value = line.partition(": ")
         values[key] = json.loads(value)
     return values
@@ -89,6 +100,25 @@ def read_frontmatter(text):
 def absolute_url(url):
     """``url`` as the host writes it into documents (``DocHost.absolute_url``)."""
     return get_doc_host().absolute_url(url) if url else url
+
+
+def inline(text):
+    """``text`` on one line: control characters and line breaks become spaces,
+    runs of whitespace one space.
+
+    Names come from players too (they rename what they control), so a name
+    must not start a heading or a list entry in the game master's documents.
+    """
+    text = "".join(
+        " " if unicodedata.category(char) in ("Cc", "Zl", "Zp") else char
+        for char in str(text)
+    )
+    return " ".join(text.split())
+
+
+def link_label(text):
+    """``text`` as the label of a Markdown link: one line, brackets escaped."""
+    return _label(inline(text))
 
 
 def document(type, title, body="", *, description=None, resource=None, **extra):
@@ -101,7 +131,7 @@ def document(type, title, body="", *, description=None, resource=None, **extra):
         **extra,
     )
     body = body.strip()
-    return f"{head}\n# {title}\n" + (f"\n{body}\n" if body else "")
+    return f"{head}\n# {inline(title)}\n" + (f"\n{body}\n" if body else "")
 
 
 def _label(text):
@@ -111,21 +141,23 @@ def _label(text):
 def bullet(entry):
     """``* [title](/path) - description``; just the title without a path."""
     line = (
-        f"* [{_label(entry.title)}]({entry.path})" if entry.path else f"* {entry.title}"
+        f"* [{link_label(entry.title)}]({entry.path})"
+        if entry.path
+        else f"* {inline(entry.title)}"
     )
     if entry.description:
-        line += f" - {' '.join(str(entry.description).split())}"
+        line += f" - {inline(entry.description)}"
     return line
 
 
 def index(title, sections, intro=""):
     """An index: a heading, an optional intro and one bullet list per section."""
-    parts = [f"# {title}"]
+    parts = [f"# {inline(title)}"]
     if intro:
         parts.append(intro.strip())
     for heading, entries in sections.items():
         lines = [bullet(entry) for entry in entries] or ["Nothing here yet."]
-        parts.append(f"## {heading}\n\n" + "\n".join(lines))
+        parts.append(f"## {inline(heading)}\n\n" + "\n".join(lines))
     return "\n\n".join(parts) + "\n"
 
 
