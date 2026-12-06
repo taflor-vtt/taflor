@@ -817,10 +817,12 @@ wins; keys without a policy are visible.
   only the GM sees) keeps `status_effects` from players: neither the key nor the switch reaches
   them in `state` or any upsert. The GM gets everything.
 
-The client draws status effects (`data.status_effects`, `TokenObject.renderStatus`: up to four
-small discs down the token's right edge, a fifth place counting the rest) and PhaseSix's civic
-stars (`data.civic`, `renderCivic`), and shows what the GM hides (`hide_status`, `hide_civic`)
-dimmed in a dashed outline for the GM. What a host mirrors into those keys is its own.
+The client draws status effects (`data.status_effects`, the token overlay `status` in
+`objects/builtinOverlays.js`: up to four small discs down the token's right edge, a fifth place
+counting the rest) and PhaseSix's civic stars (`data.civic`, the overlay `civic`), and shows what
+the GM hides (`hide_status`, `hide_civic`) dimmed in a dashed outline for the GM. A plugin's
+token overlay for the same key takes their place (`tokenOverlays`, since 0.8.0). What a host
+mirrors into those keys is its own.
 
 ## Token protection
 
