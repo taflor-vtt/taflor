@@ -142,6 +142,19 @@
                             "objects": {"type": "array", "items": {"type": "string"}}
                           }
                         }
+                      },
+                      "kept": {
+                        "description": "What the library kept of the table's objects (LibraryProvider.kept, SPEC §6.9), by object id: the name and link of what keep_as made. Only when the host's library says it.",
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "object",
+                          "required": ["name"],
+                          "additionalProperties": false,
+                          "properties": {
+                            "name": {"type": "string"},
+                            "url": {"type": "string", "minLength": 1}
+                          }
+                        }
                       }
                     }
                   }

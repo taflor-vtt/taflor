@@ -355,7 +355,10 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * A library of the host as the page config names it (SPEC §6.9): `keep` lists what it keeps the
  * table's objects as, each `objects` the object kinds it takes (any without).
  * @typedef {{kind: string, label: string, objects?: string[]}} LibraryKeepKind
- * @typedef {{id: string, label: string, keep: LibraryKeepKind[]}} LibraryInfo
+ * `kept`: what the library kept of the table's objects, by object id (the GM's page config,
+ * `LibraryProvider.kept`), without the field when the host doesn't say.
+ * @typedef {{id: string, label: string, keep: LibraryKeepKind[],
+ *   kept?: Record<string, {name: string, url: string | null}>}} LibraryInfo
  */
 
 /**
@@ -512,9 +515,10 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * @property {(library: string, request: LibraryAddRequest) => Promise<ObjectData[]>} add  add an
  *   entry; the server places its objects where they cover nothing, answers with them and
  *   broadcasts them
- * @property {(library: string, request: {object: string, kind: string, name: string}) => Promise<ObjectData | null>} keep
+ * @property {(library: string, request: {object: string, kind: string, name: string}) =>
+ *   Promise<{object: ObjectData | null, kept: {name: string, url: string | null}}>} keep
  *   keep an object of the table in a library as one of its `keep` kinds; resolves with the object
- *   as it is now
+ *   as it is now and what the library kept (`keptInfo`)
  */
 
 /**

@@ -407,18 +407,29 @@ class TableDetailView(TemplateView):
         # keeps table objects as what ``keep`` lists.
         libraries = host.library_providers(table) if self.role == ROLE_GM else []
         if libraries:
+            # What each library kept of the table's objects (``kept``): the
+            # ids are read once, for the libraries that answer it.
+            object_ids = None
+            entries = []
+            for provider in libraries:
+                entry = {
+                    "id": provider.id,
+                    "label": str(provider.label),
+                    "keep": library_keep_kinds(provider),
+                }
+                if callable(getattr(provider, "kept", None)):
+                    if object_ids is None:
+                        object_ids = [
+                            str(pk)
+                            for pk in table.tableobject_set.values_list("pk", flat=True)
+                        ]
+                    entry["kept"] = library_kept(provider, table, object_ids)
+                entries.append(entry)
             providers["library"] = {
                 "url": reverse(
                     "table:library", kwargs={"pk": table.pk, "provider": "provider"}
                 ).replace("/provider/", "/{provider}/"),
-                "providers": [
-                    {
-                        "id": provider.id,
-                        "label": str(provider.label),
-                        "keep": library_keep_kinds(provider),
-                    }
-                    for provider in libraries
-                ],
+                "providers": entries,
             }
         if "rolls" in host.table_capabilities(table):
             providers["rolls"] = {
@@ -963,6 +974,42 @@ def _keep_kind(entry):
     if objects:
         kind["objects"] = list(objects)
     return kind
+
+
+def library_kept(provider, table, object_ids):
+    """What a library kept of the table's objects (``LibraryProvider.kept``),
+    for the GM's page config: ``{object id: {"name", "url"?}}``.
+
+    Asked once per page load with the ids of all the table's objects. Only
+    those ids are kept, and of each answer its text ``name`` and ``url``. A
+    malformed answer or entry is left out and logged, like ``keep_kinds``,
+    so a host's mistake costs the "Kept as" line, not the table page."""
+    library = getattr(provider, "id", provider)
+    answer = provider.kept(table, list(object_ids))
+    if not isinstance(answer, dict):
+        if answer is not None:
+            logger.warning(
+                "Library %r: kept is not a dict, ignored: %r", library, answer
+            )
+        return {}
+    known = set(object_ids)
+    kept = {}
+    for key, value in answer.items():
+        object_id = str(key)
+        if object_id not in known:
+            continue
+        name = value.get("name", "") if isinstance(value, dict) else None
+        url = value.get("url") if isinstance(value, dict) else None
+        if not isinstance(name, str) or not (url is None or isinstance(url, str)):
+            logger.warning(
+                "Library %r: malformed kept entry left out: %r: %r",
+                library,
+                key,
+                value,
+            )
+            continue
+        kept[object_id] = {"name": name, **({"url": url} if url else {})}
+    return kept
 
 
 #: ``keep_as`` of an upload that keeps nothing, as an empty one.

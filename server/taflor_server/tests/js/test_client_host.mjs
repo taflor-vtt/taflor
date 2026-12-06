@@ -68,12 +68,18 @@ test("a missing provider is missing from the host", () => {
   assert.equal(host.identity.backUrl, null);
 });
 
-test("library.keep: the kept object, or null when the host answers without one", async (context) => {
-  serve(context, [{ object: { id: "o9" } }, {}, { object: null }, { object: "o9" }, { object: [] }]);
+test("library.keep: the kept object, or null when the host answers without one, and what it kept", async (context) => {
+  serve(context, [{ object: { id: "o9" }, kept: { name: "Letter", url: "/plots/4/" } }, {}, { object: null }, { object: "o9" }, { object: [] }]);
+  // The link is read against the page's address (keptInfo).
+  const before = globalThis.window;
+  globalThis.window = /** @type {any} */ ({ location: { href: "https://table.example.org/table/12/" } });
+  context.after(() => {
+    globalThis.window = before;
+  });
   const host = readClientHost(gmPage);
   const keep = () => host.library?.keep("adventure", { object: "o9", kind: "handout", name: "A" });
-  assert.deepEqual(await keep(), { id: "o9" });
-  for (let i = 0; i < 4; i++) assert.equal(await keep(), null);
+  assert.deepEqual(await keep(), { object: { id: "o9" }, kept: { name: "Letter", url: "https://table.example.org/plots/4/" } });
+  for (let i = 0; i < 4; i++) assert.deepEqual(await keep(), { object: null, kept: { name: "", url: null } });
 });
 
 test("a denied user's page: who they are and where they log in, nothing to save or upload", () => {

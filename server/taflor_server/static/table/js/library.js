@@ -18,7 +18,8 @@ export const FOLDER = "folder";
 
 /**
  * The page config's `library`, cleaned: libraries with an `id` and a `label`, each with the kinds
- * it keeps objects as (`keep`, empty when it keeps nothing).
+ * it keeps objects as (`keep`, empty when it keeps nothing) and, when the host says it, what it
+ * kept of the table's objects (`kept`, by object id, `keptInfo`).
  * @param {unknown} list
  * @returns {LibraryInfo[]}
  */
@@ -35,9 +36,41 @@ export function readLibraries(list) {
       const objects = Array.isArray(kind.objects) ? kind.objects.filter((/** @type {unknown} */ name) => typeof name === "string") : null;
       keep.push({ kind: kind.kind, label: typeof kind.label === "string" && kind.label ? kind.label : kind.kind, ...(objects ? { objects } : {}) });
     }
-    libraries.push({ id: item.id, label: typeof item.label === "string" && item.label ? item.label : item.id, keep });
+    const label = typeof item.label === "string" && item.label ? item.label : item.id;
+    const kept = readKept(item.kept);
+    libraries.push({ id: item.id, label, keep, ...(kept ? { kept } : {}) });
   }
   return libraries;
+}
+
+/**
+ * A library's `kept` in the page config (`LibraryProvider.kept`, SPEC §6.9): what it kept of the
+ * table's objects, by object id, each as `keptInfo` reads it. Null without one.
+ * @param {unknown} kept
+ * @returns {Record<string, {name: string, url: string | null}> | null}
+ */
+function readKept(kept) {
+  if (!kept || typeof kept !== "object" || Array.isArray(kept)) return null;
+  /** @type {Record<string, {name: string, url: string | null}>} */
+  const read = {};
+  for (const [id, record] of Object.entries(kept)) {
+    if (id && record && typeof record === "object" && !Array.isArray(record)) read[id] = keptInfo(record);
+  }
+  return read;
+}
+
+/**
+ * What the libraries kept of the table's objects as the page was built (`LibraryInfo.kept`), by
+ * object id: where the table's `keptObjects` start. A later library wins for an object two kept.
+ * @param {LibraryInfo[]} libraries
+ * @returns {Map<string, {name: string, url: string | null}>}
+ */
+export function keptByLibraries(libraries) {
+  const kept = new Map();
+  for (const library of libraries) {
+    for (const [id, info] of Object.entries(library.kept ?? {})) kept.set(id, info);
+  }
+  return kept;
 }
 
 /**

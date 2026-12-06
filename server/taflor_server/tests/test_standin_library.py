@@ -14,6 +14,7 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from PIL import Image
+from taflor_protocol import validator
 
 from taflor_server import operations, shaping
 from taflor_server.host import DEFAULT_CAPABILITIES
@@ -92,6 +93,7 @@ class AdventureLibraryTests(LibraryTestMixin, TableSocketTestMixin, TestCase):
                         {"kind": "handout", "label": "Handout", "objects": ["image"]},
                         {"kind": "location", "label": "Location", "objects": ["image"]},
                     ],
+                    "kept": {},
                 },
                 {"id": "world", "label": "World", "keep": []},
             ],
@@ -720,6 +722,80 @@ class KeepAsTests(LibraryTestMixin, TableSocketTestMixin, TestCase):
         handout = Handout.objects.get(name="Kept")
         self.assertEqual(answer["kept"], {**first, "url": handout.image.url})
         self.assertFalse(Location.objects.exists())
+
+    def gm_page_libraries(self):
+        detail = reverse("table:detail", kwargs={"pk": self.table.pk})
+        config = self.client.get(detail).context["config"]
+        validator("page-config/v1.json").validate(json.loads(json.dumps(config)))
+        return config["host"].get("library", {}).get("providers")
+
+    def test_the_gm_page_says_what_was_kept_after_a_reload(self):
+        self.keep(self.image)
+        handout = Handout.objects.get(name="Kept")
+        second = self.added("adventure", f"handout:{handout.pk}")[0]
+        self.keep(second, "location", "Harbour")
+        location = Location.objects.get(name="Harbour")
+        with mock.patch.object(
+            standin_host.AdventureLibrary,
+            "kept",
+            autospec=True,
+            side_effect=standin_host.AdventureLibrary.kept,
+        ) as kept:
+            adventure, world = self.gm_page_libraries()
+        self.assertEqual(
+            adventure["kept"],
+            {
+                str(self.image.pk): {"name": "Kept", "url": handout.image.url},
+                str(second.pk): {"name": "Harbour", "url": location.image.url},
+            },
+        )
+        # One call per page load, with every object of the table.
+        self.assertEqual(kept.call_count, 1)
+        _library, table, object_ids = kept.call_args.args
+        self.assertEqual(table, self.table)
+        self.assertEqual(
+            sorted(object_ids),
+            sorted(
+                str(pk)
+                for pk in self.table.tableobject_set.values_list("pk", flat=True)
+            ),
+        )
+        # A library without the hook says nothing, as before 0.6.1.
+        self.assertNotIn("kept", world)
+        with mock.patch.object(standin_host.AdventureLibrary, "kept", None):
+            self.assertNotIn("kept", self.gm_page_libraries()[0])
+        # Players and viewers get no library at all, so nothing of it.
+        with mock.patch.object(standin_host.AdventureLibrary, "kept") as kept:
+            self.client.force_login(self.player)
+            self.assertIsNone(self.gm_page_libraries())
+        kept.assert_not_called()
+
+    def test_a_malformed_kept_answer_is_left_out_and_logged(self):
+        image = str(self.image.pk)
+        answer = {
+            image: {"name": "Map", "url": "/media/map.png", "plot_id": 3},
+            "not-on-this-table": {"name": "Elsewhere"},
+            self.added("adventure", f"handout:{self.handout.pk}")[0].pk: {"url": 5},
+        }
+        with (
+            mock.patch.object(
+                standin_host.AdventureLibrary, "kept", return_value=answer, create=True
+            ),
+            self.assertLogs("taflor_server.views", "WARNING") as logs,
+        ):
+            adventure = self.gm_page_libraries()[0]
+        # Only the table's ids, and of each only its name and link.
+        self.assertEqual(
+            adventure["kept"], {image: {"name": "Map", "url": "/media/map.png"}}
+        )
+        self.assertEqual(len(logs.records), 1)
+        with (
+            mock.patch.object(
+                standin_host.AdventureLibrary, "kept", return_value=[image]
+            ),
+            self.assertLogs("taflor_server.views", "WARNING"),
+        ):
+            self.assertEqual(self.gm_page_libraries()[0]["kept"], {})
 
     def test_a_duplicated_plot_item_stays_one(self):
         self.keep(self.image)

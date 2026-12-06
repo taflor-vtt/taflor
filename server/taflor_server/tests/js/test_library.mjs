@@ -69,7 +69,7 @@ globalThis.document = {
   createElementNS: (_ns, tag) => new Element(tag),
 };
 
-const { alreadyKept, FOLDER, isLibraryEntry, keepLabel, keepTargets, keptInfo, libraryErrorText, readLibraries } = await import(
+const { alreadyKept, FOLDER, isLibraryEntry, keepLabel, keepTargets, keptByLibraries, keptInfo, libraryErrorText, readLibraries } = await import(
   "../../static/table/js/library.js"
 );
 const { HttpError } = await import("../../static/table/js/http.js");
@@ -152,6 +152,26 @@ test("keptInfo: the name and the web link of what a library kept, from whatever 
   for (const kept of [null, undefined, "Letter", ["Letter"]]) assert.deepEqual(keptInfo(kept), { name: "", url: null });
 });
 
+test("what the libraries kept when the page was built is where the table's kept objects start", () => {
+  window.location = { href: "https://table.example/tables/3/" };
+  const [adventure, world, pack] = readLibraries([
+    { ...ADVENTURE, kept: { o1: { name: "Letter", url: "/media/letter.png" }, o2: { name: "" }, o3: "x", "": { name: "No id" } } },
+    { ...WORLD, kept: { o4: { name: "Harbour", url: "javascript:alert(1)" } } },
+    { id: "pack", kept: ["o5"] },
+  ]);
+  assert.deepEqual(adventure.kept, { o1: { name: "Letter", url: "https://table.example/media/letter.png" }, o2: { name: "", url: null } });
+  assert.deepEqual(world.kept, { o4: { name: "Harbour", url: null } });
+  // A library that says nothing (no hook, as before 0.6.1) has no `kept`.
+  assert.equal("kept" in pack, false);
+  assert.equal("kept" in readLibraries([ADVENTURE])[0], false);
+  assert.deepEqual([...keptByLibraries([adventure, world, pack]).entries()], [
+    ["o1", { name: "Letter", url: "https://table.example/media/letter.png" }],
+    ["o2", { name: "", url: null }],
+    ["o4", { name: "Harbour", url: null }],
+  ]);
+  assert.equal(keptByLibraries([]).size, 0);
+});
+
 test("the host's library browses, adds and keeps on the library URLs, as JSON with the CSRF token", async () => {
   const requests = [];
   const answers = [
@@ -175,7 +195,10 @@ test("the host's library browses, adds and keeps on the library URLs, as JSON wi
   // The GM's count goes with the add (S060: it was dropped); none without one.
   await library.add("adventure", { entry: "foe:2", x: 0, y: 0, count: 32 });
   await library.add("adventure", { entry: "foe:2", x: 0, y: 0, count: undefined });
-  assert.deepEqual(await library.keep("adventure", { object: "o9", kind: "handout", name: "Letter" }), { id: "o9", meta: { standin: { plot_item: {} } } });
+  assert.deepEqual(await library.keep("adventure", { object: "o9", kind: "handout", name: "Letter" }), {
+    object: { id: "o9", meta: { standin: { plot_item: {} } } },
+    kept: { name: "", url: null },
+  });
   assert.deepEqual(requests.map((request) => [request.method, request.url]), [
     ["GET", "/api/v1/tables/7/library/adventure/?q=let&path=3"],
     ["POST", "/api/v1/tables/7/library/adventure/add/"],
@@ -476,7 +499,10 @@ test("Keep as … is offered to the GM for what a library keeps, asks the name a
     providers: [ADVENTURE, WORLD],
     async keep(id, request) {
       kept.push([id, request]);
-      return { id: "img", kind: "image", name: request.name, meta: { standin: { plot_item: { id: 4 } } } };
+      return {
+        object: { id: "img", kind: "image", name: request.name, meta: { standin: { plot_item: { id: 4 } } } },
+        kept: { name: "", url: null },
+      };
     },
   };
   const upserts = [];
@@ -504,6 +530,12 @@ test("Keep as … is offered to the GM for what a library keeps, asks the name a
   assert.deepEqual(table.keptObjects.get("img"), { name: "The old map", url: null });
   assert.deepEqual(table.keepActions(image), []);
   assert.deepEqual(table.tableMenu.keepItems([image]), []);
+  table.keptObjects.clear();
+  // The library's own name and link win: the inspector links to what it kept at once.
+  library.keep = async () => ({ object: null, kept: { name: "Poster", url: "https://table.example/media/poster.png" } });
+  await table.keepInLibrary(image, { library: ADVENTURE, kind: ADVENTURE.keep[0] });
+  assert.deepEqual(table.keptObjects.get("img"), { name: "Poster", url: "https://table.example/media/poster.png" });
+  assert.equal(upserts.length, 1);
   table.keptObjects.clear();
   // A refusal is said in words.
   library.keep = async () => { throw refusal("payload.invalid"); };
