@@ -441,6 +441,56 @@ class SceneFoeTests(LibraryTestMixin, TableSocketTestMixin, TestCase):
         self.assertEqual(len(many), 99)
         self.assertEqual(len({(token.x, token.y) for token in many}), 99)
 
+    def test_99_cost_as_many_queries_as_1_beyond_the_hosts_meta(self):
+        # The host's extend_object runs once per new object (its meta is then
+        # cached); everything else is done once for all of them.
+        def queries(count):
+            with CaptureQueriesContext(connection) as captured:
+                response = self.add("adventure", self.foe_entry(), count=count)
+            self.assertEqual(len(response.json()["objects"]), count)
+            return len(captured)
+
+        with mock.patch.object(
+            standin_host.StandInHost, "extend_object", return_value={}
+        ):
+            queries(1)  # the first request reads the session
+            one, many = queries(1), queries(99)
+        self.assertEqual(many, one)
+        self.assertLessEqual(one, 40)
+        with mock.patch.object(
+            standin_host.StandInHost,
+            "resolve",
+            autospec=True,
+            side_effect=standin_host.StandInHost.resolve,
+        ) as resolve:
+            shaping.forget_source([self.table.pk], standin_host.ref_of(self.foe))
+            self.added("adventure", self.foe_entry(), count=20)
+        # Once for the placing and once for the shapes' cache.
+        self.assertEqual(resolve.call_count, 2)
+
+    def test_counted_tokens_go_on_top_in_order_and_are_broadcast_each(self):
+        TableObject.objects.create(
+            table=self.table, kind="token", layer=TableObject.LAYER_TOKENS, z=5
+        )
+        gm = self.join(self.gm)
+        player = self.join(self.player)
+        tokens = self.added("adventure", self.foe_entry(), count=3)
+        self.assertEqual([token.z for token in tokens], [6, 7, 8])
+        self.assertEqual(
+            [token.name for token in tokens], ["Wolf 1", "Wolf 2", "Wolf 3"]
+        )
+        for socket, for_gm in ((gm, True), (player, False)):
+            shapes = [
+                message["object"]
+                for message in socket.receive_all()
+                if message["type"] == "object.upserted"
+            ]
+            self.assertEqual(shapes, [shaping.shape(token, for_gm) for token in tokens])
+        hidden = self.added("adventure", self.foe_entry(), count=2, hidden=True)
+        self.assertTrue(all(token.hidden for token in hidden))
+        self.assertEqual(len(gm.receive_all()), 2)
+        self.assertEqual(player.receive_all(), [])
+
     def test_a_count_outside_1_to_99_or_not_a_number_is_refused(self):
         for count in (0, -1, 100, 2.5, "3", True, [3]):
             with self.subTest(count=count):

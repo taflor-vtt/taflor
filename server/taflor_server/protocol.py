@@ -1633,6 +1633,15 @@ def participant_ids(table):
 
 def apply_patch(obj, patch):
     """Apply a cleaned patch to ``obj`` and save it."""
+    controlled_by = set_fields(obj, patch)
+    obj.save()
+    if controlled_by is not None:
+        obj.controlled_by.set(controlled_by)
+
+
+def set_fields(obj, patch):
+    """Apply a cleaned patch to ``obj`` without saving it, and return its
+    ``controlled_by`` (None: not in the patch), which needs a saved object."""
     controlled_by = patch.pop("controlled_by", None)
     for field, value in patch.items():
         if field == "data":
@@ -1649,9 +1658,7 @@ def apply_patch(obj, patch):
             obj.data = merged
         else:
             setattr(obj, field, value)
-    obj.save()
-    if controlled_by is not None:
-        obj.controlled_by.set(controlled_by)
+    return controlled_by
 
 
 def group_send(group, message, exclude=None, reply_to=None):
