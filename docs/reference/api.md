@@ -110,13 +110,22 @@ class HandoutLink(models.Model):
 | `tables(games)` | the tables of a game or of several (games, their pks or a queryset of either), a `Table` queryset ordered by name |
 | `source_of(obj)` | the `SourceRef` a token links, or `None` |
 | `objects_with_source(ref, table=None)` | the objects that link the source `ref`, of `table` only if given, a `TableObject` queryset |
+| `objects_with_sources(provider, kind=None, ids=None, *, games=None, tables=None)` | the objects that link a source of `provider`, of `kind` and with an id in `ids` only if given, of `games` or `tables` only if given, a `TableObject` queryset. Empty `ids` find nothing |
 | `KIND_IMAGE`, `KIND_MAP`, `KIND_TOKEN`, `KIND_NOTE`, `KIND_PROP` | the core's kinds, bare |
 | `KIND_AUDIO`, `KIND_VIDEO`, `KIND_MEASURE`, `KIND_PATH`, `KIND_MARKER`, `KIND_GMINFO`, `KIND_DIE` | the bundled plugins' kinds, `<plugin>:<name>` (`media:audio`, `dice:die`, ...) |
 
 ```python
 tables = api.tables(CampaignGame.objects.filter(campaign=campaign).values("game"))
 tokens = api.objects_with_source(SourceRef("campaigns", "character", str(character.pk)))
+foes = api.objects_with_sources("lore", "foe", games=game)
+picked = api.objects_with_sources("lore", "foe", [str(pk) for pk in foe_pks])
 ```
+
+How a source is stored stays the core's, so query tokens by source only through these two
+functions. `objects_with_sources` with `kind` and `ids` finds the tokens through the database's
+index of sources. Without `ids`, give `games` or `tables`, so it reads only their objects. `ids`
+without `kind` reads every linked object of the tables in question, so pass `kind` where you know
+it.
 
 ### What a host may read { #stable-fields }
 
@@ -161,7 +170,7 @@ client's duplicate own their files.
 | `table_lock(table)` | holds the table's lock until the transaction ends (SPEC §5.7) |
 | `snapshot(table, as_role)` and `shape_objects(table, objects, for_gm)` | the table as a role would receive it, for pages that only show it |
 | `broadcast_roll(table, result, user=None, *, name=None, header="", description="", token=None, actor=None, record=False, batch=None, initiative=False)`, `roll_log_entry(message, token=None)` | a roll made outside the table, and its log entry. `batch` (a short text) groups the rolls of one request in the dice tray, `initiative=True` marks an initiative roll |
-| `broadcast_game_roll(game, result, user=None, *, name=None, header="", description="", actor=None, record=False, batch=None, initiative=False, tables=None)` | one roll at every table of a game, or at `tables` of it: one message with one `roll_id`, so each table's dice log shows it once. Returns the roll's log entry. See below |
+| `broadcast_game_roll(game, result, user=None, *, name=None, header="", description="", actor=None, record=False, batch=None, initiative=False, tables=None, tokens=None)` | one roll at every table of a game, or at `tables` of it: one message with one `roll_id`, so each table's dice log shows it once. Returns the roll's log entry. See below |
 | `show(game, showcase)` | a showcase on every table of a game |
 | `people(table)`, `tables_with_people(game)`, `user_at_any_table(user, tables)` | who sits at which table now, and whether a user (or user id) has one of the tables (tables, pks or a queryset) open |
 | `place_free(table, x, y, width, height, layers=None)` | room for a new object |
@@ -184,7 +193,10 @@ each table its own `roll_id`, so a dice log can show the same roll twice until t
 again. The game form sends one message to every table of the game, whether anyone is there or
 not, since all of them read the same history:
 
-- On each table the dice land on a token that links `actor`, a visible one if there is one. Once
+- On each table the dice land on a token that links `actor`. `tokens` (`{table id: object id}`)
+  names the one for a table, so a roll from a foe's panel lands on "Wolf 4", not "Wolf 1". A named
+  object that isn't a token of `actor` on that table is ignored. Without a name the core takes a
+  visible token if there is one. Once
   that token is hidden from the players at any of the tables, the players of every table without
   a visible token of `actor` get the roll without token, roller, actor, colour and `ext`, as
   `broadcast_roll` does for a hidden token. That includes tables where `actor` has no token at

@@ -2,6 +2,7 @@
 
 import shutil
 import tempfile
+import uuid
 from unittest import mock
 
 import psycopg
@@ -773,6 +774,62 @@ class HostFacingApiTests(TestCase):
             )[self.other.players_group]["roller"],
             "Mira",
         )
+
+    def test_broadcast_game_roll_lands_on_the_token_the_host_names(self):
+        from taflor_server.host import DieFace, RollResult
+
+        foe = SourceRef("fake", "foe", "9")
+        wolf_1 = make_object(self.table, kind="token", name="Wolf 1", source=foe)
+        wolf_4 = make_object(self.table, kind="token", name="Wolf 4", source=foe)
+        hidden_wolf = make_object(self.table, kind="token", hidden=True, source=foe)
+        other_wolf = make_object(self.other, kind="token", source=foe)
+        bear = make_object(
+            self.other, kind="token", source=SourceRef("fake", "foe", "2")
+        )
+        result = RollResult("1d20", [DieFace(20, 5)], 5)
+
+        def landed(tokens):
+            sent = dict(
+                self.sent(
+                    lambda: api.broadcast_game_roll(
+                        self.game, result, name="Wolf", actor=foe, tokens=tokens
+                    )
+                )
+            )
+            return {
+                group: (message.get("token_id"), message.get("roller"))
+                for group, message in sent.items()
+            }
+
+        # The named token, with pks as numbers, text or UUIDs.
+        for tokens in (
+            {self.table.pk: wolf_4.pk},
+            {str(self.table.pk): str(wolf_4.pk)},
+        ):
+            with self.subTest(tokens=tokens):
+                shown = landed(tokens)
+                self.assertEqual(shown[self.table.players_group][0], str(wolf_4.pk))
+                self.assertEqual(shown[self.other.players_group][0], str(other_wolf.pk))
+        # Another table's token, another source's or an unknown id: the core's
+        # own choice, the visible token first by pk.
+        first_visible = min((wolf_1, wolf_4), key=lambda token: str(token.pk))
+        for tokens in (
+            {self.table.pk: other_wolf.pk},
+            {self.other.pk: bear.pk},
+            {self.table.pk: uuid.uuid4()},
+        ):
+            with self.subTest(tokens=tokens):
+                shown = landed(tokens)
+                self.assertEqual(
+                    shown[self.table.players_group][0], str(first_visible.pk)
+                )
+                self.assertEqual(shown[self.other.players_group][0], str(other_wolf.pk))
+        # A hidden named token: that table's players learn nothing, the GMs
+        # see where the dice fell. The other table has a visible wolf.
+        shown = landed({self.table.pk: hidden_wolf.pk})
+        self.assertEqual(shown[self.table.gm_group], (str(hidden_wolf.pk), "Wolf"))
+        self.assertEqual(shown[self.table.players_group], (None, None))
+        self.assertEqual(shown[self.other.players_group], (str(other_wolf.pk), "Wolf"))
 
     def test_broadcast_game_roll_to_some_tables(self):
         from taflor_server.host import DieFace, RollResult
