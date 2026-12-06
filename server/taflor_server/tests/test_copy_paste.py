@@ -3,10 +3,12 @@
 import uuid
 
 from django.core.files.base import ContentFile
+from django.db import transaction
 from django.test import TestCase
 
-from taflor_server import protocol
+from taflor_server import api, protocol
 from taflor_server.models import Combat, Combatant, Table, TableObject
+from taflor_server.protocol import ProtocolError
 from taflor_server.testing.sockets import TableSocketTestMixin, receive_until
 from taflor_server.tests.utils import create_table_world, has_message, image_bytes
 
@@ -72,6 +74,43 @@ class DuplicateTests(TableSocketTestMixin, TestCase):
                 "controlled_by"
             )
         }
+
+    def test_the_host_hears_each_copy_with_its_original(self):
+        first = self.make(name="First", x=0, y=0, width=10, height=10)
+        second = self.make(name="Second", x=50, y=0, width=10, height=10)
+        heard = []
+
+        def copied(sender, table, copies, user, **kwargs):
+            # Inside the transaction: the copies are saved, nothing is sent yet.
+            self.assertTrue(transaction.get_connection().in_atomic_block)
+            heard.append((table, [(o.pk, c.pk) for o, c in copies], user))
+
+        api.objects_duplicated.connect(copied)
+        self.addCleanup(api.objects_duplicated.disconnect, copied)
+        gm = self.join(self.gm)
+        reply = self.reply(self.duplicate(gm, [second, first]))
+        ((table, pairs, user),) = heard
+        self.assertEqual((table, user), (self.table, self.gm))
+        self.assertEqual(
+            pairs,
+            [
+                (second.pk, uuid.UUID(reply["ids"][0])),
+                (first.pk, uuid.UUID(reply["ids"][1])),
+            ],
+        )
+
+    def test_a_host_that_fails_rolls_the_copies_back(self):
+        note = self.make(name="Note", x=0, y=0, width=10, height=10)
+
+        def fails(**kwargs):
+            raise ProtocolError("the host refuses")
+
+        api.objects_duplicated.connect(fails)
+        self.addCleanup(api.objects_duplicated.disconnect, fails)
+        gm = self.join(self.gm)
+        messages = self.duplicate(gm, [note])
+        self.assertIn("error", [m["type"] for m in messages])
+        self.assertEqual(self.table.tableobject_set.count(), 1)
 
     def test_gm_copies_an_image_with_its_own_file(self):
         image = self.make_image(

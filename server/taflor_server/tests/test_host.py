@@ -291,6 +291,70 @@ class SyncSourceTests(TestCase):
         self.tokens[0].refresh_from_db()
         self.assertEqual(self.tokens[0].data, {"health": 5, "mood": "ok"})
 
+    def sync(self, *args, **kwargs):
+        with (
+            mock.patch.object(api, "_broadcast_upserted") as broadcast,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            changed = api.sync_source(*args, **kwargs)
+        return changed, [call.args[0] for call in broadcast.call_args_list]
+
+    def stored(self):
+        for token in self.tokens:
+            token.refresh_from_db()
+        return [token.data for token in self.tokens]
+
+    def test_keys_limit_the_write_but_a_missing_key_is_filled(self):
+        changed, sent = self.sync(self.ref, {"health": 2, "civic": 3}, keys=("civic",))
+        self.assertCountEqual(changed, self.tokens)
+        self.assertCountEqual(sent, self.tokens)
+        self.assertEqual(
+            self.stored(),
+            [{"health": 5, "mood": "ok", "civic": 3}, {"health": 5, "civic": 3}],
+        )
+        # Every token has both keys now: only civic is written.
+        changed, _sent = self.sync(self.ref, {"health": 1, "civic": 3}, keys=["civic"])
+        self.assertEqual(changed, [])
+        # A key no token has is filled even when ``keys`` leaves it out.
+        self.sync(self.ref, {"health": 1, "status": ["prone"]}, keys=())
+        self.assertEqual(
+            [(data["health"], data["status"]) for data in self.stored()],
+            [(5, ["prone"]), (5, ["prone"])],
+        )
+
+    def test_each_table_gets_its_own_values(self):
+        first, second = (token.table for token in self.tokens)
+        asked = []
+
+        def for_table(table, values):
+            asked.append(table)
+            if table == second:
+                # This table keeps its own health and shows no civic score.
+                return {
+                    **{k: v for k, v in values.items() if k != "health"},
+                    "civic": None,
+                }
+            return values
+
+        api.sync_source(self.ref, {"civic": 4})
+        changed, _sent = self.sync(
+            self.ref, {"health": 2, "civic": 3}, for_table=for_table
+        )
+        self.assertCountEqual(changed, self.tokens)
+        self.assertCountEqual(asked, [first, second])
+        self.assertEqual(
+            self.stored(),
+            [{"health": 2, "mood": "ok", "civic": 3}, {"health": 5}],
+        )
+
+    def test_a_dry_run_only_finds_the_tokens(self):
+        changed, sent = self.sync(self.ref, {"health": 2}, dry_run=True)
+        self.assertCountEqual(changed, self.tokens)
+        self.assertEqual(sent, [])
+        self.assertEqual(self.stored(), [{"health": 5, "mood": "ok"}, {"health": 5}])
+        changed, _sent = self.sync(self.ref, {"health": 5}, dry_run=True)
+        self.assertEqual(changed, [])
+
     def test_source_removed(self):
         with mock.patch.object(api, "_broadcast_upserted") as broadcast:
             with self.captureOnCommitCallbacks(execute=True):

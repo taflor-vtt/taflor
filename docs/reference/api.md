@@ -1,6 +1,6 @@
 ---
 id: server-api
-summary: The server's public API, taflor_server.api - the operations a host calls to change tables, the helpers that link its records to games, tables and objects, and which model fields it may read.
+summary: The server's public API, taflor_server.api, with the operations a host calls to change tables, the helpers that link its records to games, tables and objects, and which model fields it may read.
 kind: reference
 since: 0.6.0
 applies_to: pre-release
@@ -31,14 +31,14 @@ They act as the game master and check no role. When a person asks for the change
 | `create_table(game, name, user=None)` | a new table. `TableHost.table_created(table, user)` lays out its starting content in the same transaction | the table |
 | `update_table(table, patch)` | a `table.update` patch: name, cloth, battlemap defaults, start view and the other table settings | the table |
 | `get_object(table, object_id)` | the object with that UUID (or its text), hidden ones included | the object |
-| `create_object(table, user, kind, values)` | an object from the fields of an `object.create` message without `type`, `kind` and `request`. Tokens, props, GM info and dice are centred on `x`/`y`. A new object goes on top unless `z` is given | the object |
+| `create_object(table, user, kind, values)` | an object from the fields of an `object.create` message without `type`, `kind` and `request`. Tokens, props, GM info and dice are centred on `x`/`y`. A new object goes on top unless `z` is given. A kind the table's capabilities leave out (dice, paths, GM info) is refused, as at the socket. A marker gets no colour of its own, so the clients take its creator's | the object |
 | `create_file_object(table, user, content, content_type, x, y, *, name="", kind=None, hidden=False, fields=None)` | an image, map, audio or video object from a file or bytes, checked like an upload. `kind=KIND_MAP` makes an image a battlemap with the table's default grid. `fields` may set `width`, `height`, `rotation`, `layer`, `locked` and `data` | the object |
 | `update_object(table, object_id, patch, *, by=None)` | an `object.update` patch. Tokens on a moved battlemap move with it. A linked token's mirrored keys go to its provider (`apply_token_patch`). `by` is the user id the clients show as the author | `(obj, carried)`, carried being the tokens the map took along |
 | `change_die(table, object_id, value=None, *, roll=False, by=None)` | sets a placed die, or rolls it (1 to its sides). No `Roll` is recorded | the die |
 | `delete_object(table, obj)` | deletes the object with its file and its place in combat | `None` |
 | `reset_fog(table, obj)` | clears a battlemap's explored fog. The players' tokens on it reveal around them again | the map |
 | `remove_battlemap(table, obj)` | makes a battlemap a plain image on the objects layer, without grid or fog | the image |
-| `keep_from_table(table, user, provider, obj, kind, name)` | keeps the object as library content (`LibraryProvider.keep_as`) and sends it again | what the provider kept |
+| `keep_from_table(table, user, provider, obj, kind, name)` | keeps the object as library content (`LibraryProvider.keep_as`) and sends it again. An object of another table is refused | what the provider kept |
 | `max_upload_bytes()` | the largest file `create_file_object` takes (`TABLE_MAX_UPLOAD_MB`), for a host's upload form | bytes |
 
 `user` is the person the object is created for: its `created_by`, and for a new die the dice skin
@@ -46,8 +46,9 @@ it gets. Pass `None` for content the host lays out itself.
 
 Errors:
 
-- `ProtocolError`: invalid input, an unknown kind or an object the table doesn't have. Its message
-  is translated and meant for the user.
+- `ProtocolError`: invalid input, an unknown kind, a kind the table doesn't offer (code
+  `capability.missing`) or an object the table doesn't have. Its message is translated and meant
+  for the user.
 - `UploadError`: an unusable file (too large, the wrong type, an image that doesn't decode).
 - Django's `ValidationError`: an invalid table name in `create_table`, an invalid game in
   `create_game`.
@@ -121,7 +122,7 @@ not: the core writes some fields with `QuerySet.update()`, which sends none. A l
 
 | function | what it does |
 |---|---|
-| `sync_source(ref, values)` | writes `values` into the data of every token that links `ref`. A `None` value removes the key |
+| `sync_source(ref, values, *, keys=None, for_table=None, dry_run=False)` | writes `values` into the data of every token that links `ref`. A `None` value removes the key. See below |
 | `source_removed(ref)` | the source is gone: its tokens lose the link and keep their last data |
 | `object_changed(obj)` | sends the object again after something the host shows of it changed |
 | `members_changed(table)` | tells the table's clients that its members changed |
@@ -135,3 +136,43 @@ not: the core writes some fields with `QuerySet.update()`, which sends none. A l
 | `save_file(...)`, `remove_files_on_error()` | storing files with the core's rollback rules |
 
 Their docstrings in `taflor_server/api.py` give the details.
+
+`sync_source` takes three optional arguments for hosts whose tables show a source differently:
+
+- `keys` limits the write to those keys. A key of `values` that a token's data lacks is filled in
+  all the same, since a missing key is no value someone set by hand.
+- `for_table(table, values)` returns the values that one table's tokens get. It is called once per
+  table and may drop a key (the table keeps its own value) or set it to `None` (the table shows
+  none).
+- `dry_run=True` returns the tokens that would change and changes nothing: no lock, no write, no
+  broadcast.
+
+```python
+def for_table(table, values):
+    if is_master_table(table):
+        return {key: values[key] for key in ("status_effects",) if key in values}
+    return values
+
+
+api.sync_source(ref, {"health": 3, "status_effects": ["prone"]}, for_table=for_table)
+```
+
+## Signals { #signals }
+
+`objects_duplicated` is sent when a client duplicates objects (`object.duplicate`). It arrives
+inside the transaction, once the copies are saved, with `table`, `copies` (a list of
+`(original, copy)` pairs in the order the client asked for) and `user`. A host copies its own
+links to the originals there. A receiver that raises rolls the whole duplicate back.
+
+```python
+@receiver(api.objects_duplicated)
+def copy_handout_links(sender, table, copies, **kwargs):
+    links = {link.table_object_id: link for link in HandoutLink.objects.filter(
+        table_object__in=[original for original, _copy in copies])}
+    HandoutLink.objects.bulk_create(
+        HandoutLink(table_object=copy, handout=links[original.pk].handout)
+        for original, copy in copies if original.pk in links
+    )
+```
+
+`clone_table` needs no signal: its `object_map` gives the copies.

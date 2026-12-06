@@ -18,7 +18,7 @@ from PIL import Image
 from taflor_server import shaping
 from taflor_server.host import DEFAULT_CAPABILITIES
 from taflor_server.models import TableObject
-from taflor_server.testing.sockets import TableSocketTestMixin
+from taflor_server.testing.sockets import TableSocketTestMixin, receive_until
 from taflor_server.testing.standin import host as standin_host
 from taflor_server.testing.standin.fixtures import (
     build_plot_table_world,
@@ -33,6 +33,7 @@ from taflor_server.testing.standin.models import (
     TokenLink,
     WikiPage,
 )
+from taflor_server.tests.utils import has_message
 
 
 class LibraryTestMixin:
@@ -501,6 +502,28 @@ class KeepAsTests(LibraryTestMixin, TableSocketTestMixin, TestCase):
         self.assertEqual(first, second)
         self.assertEqual(Handout.objects.filter(name="Kept").count(), 1)
         self.assertFalse(Location.objects.exists())
+
+    def test_a_duplicated_plot_item_stays_one(self):
+        self.keep(self.image)
+        gm = self.join(self.gm)
+        with self.captureOnCommitCallbacks(execute=True):
+            gm.send_json_to(
+                {
+                    "type": "object.duplicate",
+                    "ids": [str(self.image.pk)],
+                    "x": 0,
+                    "y": 0,
+                    "request": "r1",
+                }
+            )
+            messages = receive_until(gm, has_message("object.upserted"))
+        (message,) = [m for m in messages if m["type"] == "object.upserted"]
+        handout = Handout.objects.get(name="Kept")
+        self.assertEqual(
+            TokenLink.objects.get(table_object_id=message["object"]["id"]).handout,
+            handout,
+        )
+        self.assertEqual(TokenLink.objects.filter(handout=handout).count(), 2)
 
     def test_both_sides_are_deleted_on_their_own(self):
         self.keep(self.image)
