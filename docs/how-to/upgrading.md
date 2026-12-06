@@ -21,7 +21,8 @@ page config at version 1, and everything new in `taflor_server.host` is optional
 in `DefaultHost`. A host that only uses `taflor_server.api` and the host interface bumps the pin
 and runs `collectstatic`. Behaviour did change in a few places, though, and three of them need a
 look at the host's code: the token picker's search and filters, private imports, and files the
-host removes itself.
+host removes itself. A host that changes several tables in one transaction checks its lock order,
+and the page config's links take only paths and http(s) URLs.
 
 ### Check your token source provider { #provider-filters }
 
@@ -58,11 +59,13 @@ exports what hosts used to import from elsewhere ([Server API](../reference/api.
 | `TableObject.objects.filter(source=...)` | `api.objects_with_source(ref, table=None)` |
 | `Table.objects.filter(game=...)` | `api.tables(games)` |
 | `Game.objects.create(...)` | `api.create_game(key, name, *, system="")`, e.g. `api.create_game(key, name, system="phasesix")` |
+| `Game.objects.filter(...).update(name=...)`, `public_view=...` | `api.update_game(game, *, name=None, public_view=None)`, names at most `api.GAME_NAME_MAX_LENGTH` (128) characters |
+| `obj.controlled_by.set(users)` | `api.update_object(table, obj.pk, {"controlled_by": [user ids]})`, which checks the ids against the table's members and moves the fog |
 | `TableObject.objects.select_for_update()` on a row to serialise a change | `api.table_lock(table)` |
 
 Foreign keys to the table's models stay as they are, named by label (`"table.Game"`,
 `"table.TableObject"`). [What a host may read](../reference/api.md#stable-fields) lists the model
-fields that are stable.
+fields that are stable, now with `created_at`, `modified_at` and `TableObject.created_by`.
 
 A host that built the config of a preview or a sandbox page from private modules switches to
 `api.offline_config` and `api.preview_config` ([Pages without a socket](#offline-pages-hosts)).
@@ -79,11 +82,31 @@ the object on every delete: when the table or object goes with its game, in a ca
 admin. In 0.5 only an object deleted on its own lost its file. A host that removed these files
 itself, in a `post_delete` receiver say, can drop that code.
 
+### Lock tables in order { #lock-order }
+
+The API functions take the table's lock (`table_lock`) before they lock an object, as the socket
+does, so a player's change that comes in during a host's transaction waits for its commit. A
+transaction that changes several tables, a host's own clone of a campaign say, takes their locks
+first: `api.table_lock` for each of them, lowest pk first. Otherwise two such transactions can
+deadlock each other ([Keeping tables in step](../reference/api.md#sync)).
+
+### Drop settings you only copied { #settings-defaults }
+
+`TABLE_MAX_UPLOAD_MB`, `TABLE_MAX_IMAGE_PX`, `TABLE_MAX_IMAGE_PIXELS`, `TABLE_PROP_MAX_MB`,
+`POLY_PIZZA_API_KEY` and `SKETCHFAB_API_TOKEN` have defaults now (50 MiB, 4096 px, 64 million
+pixels, 30 MiB, and no keys, which switches those prop sites off). In 0.5 an upload or prop
+import without them failed. A host keeps only the ones it changes. The four limits are stable
+since 0.6.0. The two keys, like `TABLE_STATIC_ORIGIN`, `TABLE_MEDIA_ORIGIN`,
+`TABLE_FRAMES_ORIGIN` and `TABLE_PROP_IMPORT_EXTRA_HOSTS`, are not stable and may change in any
+release ([Settings](../reference/host.md#settings)).
+
 ### Decide on fog and real dice { #new-settings }
 
 - Fog: `SourceRecord.reveals_fog` is true by default, so every owned source reveals fog as in
   0.5. Set it false for sources that belong to a player but explore nothing for them, such as
-  pets or vehicles. Their tokens are still never fogged.
+  pets or vehicles. Their tokens are still never fogged. When a record's owners change, call
+  `api.object_changed` for each of its tokens: the token then goes into or out of the fog at
+  once, as it does after `repoint_sources` and `source_removed`.
 - Real dice: `Game.settings["manual_rolls"]` says which rolls the players make with real dice:
   `"none"` (the default), `"initiative"` or `"all"`. A host that keeps this setting itself
   overrides `DefaultHost.manual_rolls(table)`. The core asks it for every roll, so a change
@@ -102,6 +125,12 @@ class PlatformHost(DefaultHost):
 ```
 
 ### Use what is new where it helps { #new-hooks }
+
+- Owners control: players control the tokens of the sources they own, in the browser too (SPEC
+  §5.4). In 0.5 the browser only let a player move or roll for a token whose `controlled_by`
+  named them, although the server allowed the owners. A host that set `controlled_by` only for
+  that can stop. "Roll for all NPCs" leaves every token a player controls or owns to its player,
+  so a token with a controller but no owned source is no longer rolled as an NPC.
 
 - Your own client plugins: `TABLE_HOST_PLUGIN_DIRS` lists directories of plugins the host
   ships (its system plugin, skins, panels). The server runs them like its bundled plugins, on for
@@ -125,6 +154,10 @@ class PlatformHost(DefaultHost):
   a character's latest initiative from it. `color_user_id` is now the colour of the rolled-for
   source's player (`frame_user_id`, else its only owner), null for a source without exactly
   one player (NPCs, foes), and the roller's own for a roll without a source.
+- Showcase pictures: when the GM shows a source to the table, the core asks
+  `TokenSourceProvider.image(table, ref, user, size)` with `size` 1600 instead of 1024. The
+  URL it returns for the GM goes to everyone at the table, so it mustn't depend on the GM's own
+  session. A source without a picture is shown as a card with its initial.
 - Table documents: `api.docs` serves tables and their objects as Markdown documents, for
   example to an MCP server, with registries for a host's own kinds and documents.
 - Moving tokens to another source: `api.repoint_sources(mapping, tables=None)` points the tokens
@@ -150,15 +183,19 @@ class PlatformHost(DefaultHost):
   ([The table page at a host address](../reference/host.md#host-address)).
 - More links: the page config's `identity.links`, `[{"url", "label"}]`, puts links such as
   "Preview" beside the way back.
+- Link schemes: `identity.backUrl`, every `identity.links` URL and every `page_head` `href` must
+  be a path or an http(s) URL. Another scheme, such as `javascript:`, raises
+  `ImproperlyConfigured` when the page is built.
 
 ### Pages without a socket { #offline-pages-hosts }
 
 `api.offline_config(user=None, *, skin="", labels=None)` builds the core's part of a sandbox
 page's config: labels, plugins, props, preferences and the skin. `api.preview_config(request,
 table, ...)` builds a whole preview: the table as its game master receives it, with every object,
-hidden ones and GM info included. A preview therefore shows spoilers, and the host checks first
-that the visitor may see the table at that level
-([Pages without a socket](../reference/api.md#offline-pages)).
+hidden ones and GM info included, and its `looks` leave out the table's other game masters. A
+preview therefore shows spoilers, and the host checks first that the visitor may see the table at
+that level ([Pages without a socket](../reference/api.md#offline-pages)). The templates around
+both configs are in [Preview and sandbox pages](offline-pages.md).
 
 ### What players and game masters notice { #visible-changes }
 
@@ -166,7 +203,8 @@ These need nothing from the host, but its users will see them:
 
 - The token picker groups sources under the host's kinds and offers their filters.
 - A roll for a character shows in its player's colour, also when the GM rolls it.
-- "Roll all NPCs" asks for the combatants without a way to roll instead of skipping them.
+- Players move and roll for their characters as soon as the GM places them from the picker.
+- "Roll for all NPCs" asks for the combatants without a way to roll instead of skipping them.
 - An upload can be kept in a library in the same step, and a second keep names the first.
 - A library entry with a count asks how many tokens to place, numbers them and snaps them to the
   grid around the drop.
@@ -182,6 +220,9 @@ These need nothing from the host, but its users will see them:
    platform keeps its own real-dice setting.
 5. Remove your own cleanup of table and object files after a delete, and build preview and
    sandbox configs with `api.preview_config` and `api.offline_config`.
-6. If you link your records to table objects, connect `api.objects_duplicated`.
-7. If you set `host.theme.skin`, check that the skin's plugin is there, shipped through
+6. If you link your records to table objects, connect `api.objects_duplicated`, and call
+   `api.object_changed` for their tokens when the records' owners change.
+7. If one transaction of yours changes several tables, lock them with `api.table_lock` in pk
+   order first.
+8. If you set `host.theme.skin`, check that the skin's plugin is there, shipped through
    `TABLE_HOST_PLUGIN_DIRS` if it is your own.

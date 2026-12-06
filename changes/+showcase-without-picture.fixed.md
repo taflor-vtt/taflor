@@ -1,1 +1,1 @@
-The game master can show a token source without a picture: the showcase shows a card with the first letter of its name. Showcase pictures are asked for at 1600 px instead of 1024.
+Hosts upgrading from 0.5: the game master can show a token source without a picture, and the showcase then shows a card with the first letter of its name. For a showcase the core asks `TokenSourceProvider.image` for 1600 px instead of 1024, and the URL it returns for the GM goes to everyone at the table.

@@ -2,7 +2,7 @@
 id: changelog
 summary: What changed in each Taflor release, newest first, taken from the repository's CHANGELOG.md.
 kind: reference
-since: 0.1.0
+since: 0.4.0
 applies_to: pre-release
 ---
 
