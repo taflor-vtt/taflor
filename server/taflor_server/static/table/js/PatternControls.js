@@ -1,6 +1,6 @@
 // @ts-check
 import { cssId } from "./plugins/ids.js";
-import { clothPatterns, derivedPatternColor, IMAGE_PATTERN, patternDef, patternKeys, readPattern } from "./clothPatterns.js";
+import { clothPatterns, derivedPatternColor, IMAGE_PATTERN, patternDef, patternKeys, tablePattern } from "./clothPatterns.js";
 import { t } from "./i18n.js";
 import { field, setValue } from "./ui.js";
 
@@ -131,7 +131,7 @@ export class PatternControls {
   /** @param {TableSettings} settings  `table.settings` */
   show(settings) {
     this.settings = settings;
-    const pattern = readPattern(settings.pattern);
+    const pattern = tablePattern(settings);
     const background = settings.background_color || "#171b22";
     const derived = derivedPatternColor(background);
     const hasImage = !!settings.cloth_image_url;

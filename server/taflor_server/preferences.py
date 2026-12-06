@@ -222,13 +222,25 @@ def save_preferences(user, data):
         for field, value in cleaned.items()
     }
     with transaction.atomic():
-        before = preferences(user)
+        stored_before = user_prefs(user)
         set_user_prefs(user, values)
-        after = preferences(user)
-        # Compared as read, defaults included: storing a default changes nothing.
-        if any(before[field] != after[field] for field in LOOKS_FIELDS):
+        stored_after = user_prefs(user)
+        before, after = _values(stored_before), _values(stored_after)
+        # Compared as read, defaults included: storing a default changes
+        # nothing, except that a frame chosen now (or no longer) moves the
+        # user in or out of ``looks.frames_unset``, which a skin's default
+        # frame follows.
+        if any(before[field] != after[field] for field in LOOKS_FIELDS) or (
+            _frame_chosen(stored_before) != _frame_chosen(stored_after)
+        ):
             transaction.on_commit(lambda: broadcast_looks(user))
     return after
+
+
+def _frame_chosen(values):
+    """Whether a user's stored preferences name a token frame a plugin offers:
+    if not, their tokens wear the default, which a skin may replace."""
+    return values.get(CORE_KEYS["token_frame"]) in TOKEN_FRAMES
 
 
 def table_looks(table, members=None):
@@ -243,6 +255,11 @@ def table_looks(table, members=None):
     automatic colour. ``trails`` maps the id of every member who chose
     another trail than the default to it: what the tokens that member moves
     leave behind, for everyone.
+
+    ``frames_unset`` lists, in order, the members in ``frames`` who chose no
+    frame (or one no plugin offers any more): their frame is the default,
+    which the page's skin may replace with its own (its ``defaults.frame``,
+    SPEC §7.6). A frame chosen on purpose, "classic" too, is not in it.
     """
     host = get_host()
     if members is None:
@@ -254,11 +271,10 @@ def table_looks(table, members=None):
     gm_id = gm_ids[0] if gm_ids else None
     if gm_id is not None:
         user_ids.add(gm_id)
-    values = {
-        user_id: _values(prefs)
-        for user_id, prefs in user_prefs_of(user_ids, table.game_id).items()
-    }
+    stored = user_prefs_of(user_ids, table.game_id)
+    values = {user_id: _values(prefs) for user_id, prefs in stored.items()}
     frames = {user_id: value["token_frame"] for user_id, value in values.items()}
+    chosen = {user_id for user_id, prefs in stored.items() if _frame_chosen(prefs)}
     return {
         "colors": {
             str(user_id): value["color"]
@@ -276,6 +292,7 @@ def table_looks(table, members=None):
             str(user_id): frames.get(user_id, DEFAULT_TOKEN_FRAME)
             for user_id in sorted(user_ids)
         },
+        "frames_unset": sorted(user_ids - chosen),
     }
 
 

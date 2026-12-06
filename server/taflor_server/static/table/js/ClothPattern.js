@@ -1,5 +1,5 @@
 // @ts-check
-import { bakePattern, derivedPatternColor, patternDef, patternImage, readPattern } from "./clothPatterns.js";
+import { bakePattern, derivedPatternColor, patternDef, patternImage, tablePattern } from "./clothPatterns.js";
 import { browserEngine, EFFECTS_EVENT, effectSwitchedOn } from "./effectSettings.js";
 import { mod } from "./math.js";
 
@@ -114,7 +114,7 @@ export class ClothPattern {
 
   /** @param {TableSettings} settings  `table.settings` */
   apply(settings) {
-    const pattern = readPattern(settings.pattern);
+    const pattern = tablePattern(settings);
     // A pattern of a plugin that isn't running shows none (the stored key stays).
     const def = pattern.enabled ? patternDef(pattern.key) : null;
     this.viewport.classList.toggle("has-cloth-pattern", pattern.enabled);

@@ -156,8 +156,14 @@ def clean_pattern_value(key, value):
 
 def pattern(table):
     """The cloth's pattern, complete and valid (``PATTERN_DEFAULTS`` fill in)."""
+    return {**PATTERN_DEFAULTS, **stored_pattern(table)}
+
+
+def stored_pattern(table):
+    """The keys of the cloth's pattern the table set itself, valid ones only;
+    ``pattern`` fills in the others."""
     stored = (table.settings or {}).get("pattern")
-    result = dict(PATTERN_DEFAULTS)
+    result = {}
     if isinstance(stored, dict):
         for key, value in stored.items():
             try:
@@ -167,11 +173,20 @@ def pattern(table):
     return result
 
 
+def pattern_unset(table):
+    """The settings of ``table`` it never set, as ``"pattern.<key>"`` in the
+    order of ``PATTERN_DEFAULTS``: the client may take the skin's default
+    pattern for them (its ``defaults.pattern``, SPEC §7.6)."""
+    stored = stored_pattern(table)
+    return [f"pattern.{key}" for key in PATTERN_DEFAULTS if key not in stored]
+
+
 def clean_pattern(table, value):
-    """A (partial) pattern change merged over the table's current pattern."""
+    """A (partial) pattern change merged over the keys the table set: a key
+    it never set stays unset (``pattern_unset``)."""
     if not isinstance(value, dict):
         raise ProtocolError(_("pattern must be an object"))
-    merged = pattern(table)
+    merged = stored_pattern(table)
     for key, item in value.items():
         merged[key] = clean_pattern_value(key, item)
     return merged
@@ -293,6 +308,8 @@ def table_settings(table):
         "effect": table_effect(table),
         "player_permissions": player_permissions(table),
         "cursors": cursors_enabled(table),
+        # What the table never set, which the page's skin may fill in.
+        "unset": pattern_unset(table),
     }
 
 

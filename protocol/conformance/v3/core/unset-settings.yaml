@@ -1,0 +1,43 @@
+scenario: unset-settings
+title: The table's settings say which of the pattern's keys the table never set
+description: >-
+  A new table set none of its pattern, so `settings.unset` names them all and a client may take
+  the skin's default pattern for them (SPEC §7.6). A pattern change sets only the keys it names:
+  the others stay unset.
+capability: core
+protocol: 3
+spec: ["§6.4", "§7.6"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+steps:
+  - expect:
+      to: all
+      message:
+        type: state
+        table:
+          settings:
+            unset: {"@contains": [pattern.enabled, pattern.key, pattern.color, pattern.opacity, pattern.scale]}
+  - send:
+      from: gm
+      message: {type: table.update, patch: {settings: {pattern: {opacity: 0.5}}}}
+  - expect:
+      to: all
+      message:
+        type: table.updated
+        table:
+          settings:
+            pattern: {opacity: 0.5}
+            unset: {"@contains": [pattern.enabled, pattern.key], "@excludes": [pattern.opacity]}
+  - send:
+      from: gm
+      message: {type: table.update, patch: {settings: {pattern: {enabled: true, scale: 2}}}}
+  - expect:
+      to: all
+      message:
+        type: table.updated
+        table:
+          settings:
+            pattern: {enabled: true, scale: 2}
+            unset: {"@contains": [pattern.key], "@excludes": [pattern.enabled, pattern.opacity, pattern.scale]}

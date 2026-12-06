@@ -2060,6 +2060,10 @@ server or other people at the table, and every change applies at once.
 
 A pattern over the cloth's colour, stored as `Table.settings["pattern"]` and always read complete
 (`table_settings.pattern`: missing or broken values fall back to `PATTERN_DEFAULTS`, off).
+Only the keys the GM set are stored (`clean_pattern` merges a change over `stored_pattern`), and
+`settings.unset` lists the others (`pattern_unset`), so the page's skin may fill them in with its
+`defaults.pattern` (SPEC §7.6). A table whose pattern was changed before 0.7.0 stored all five keys
+and so counts as chosen.
 `key` is one of `table_settings.pattern_keys()`:
 
 - a pattern of the `clothPatterns` registry. The bundled content plugin `cloth-patterns`

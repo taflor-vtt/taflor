@@ -24,6 +24,7 @@ const { clientMessageValidator, loadScenarios, runScenario, serverMessageValidat
 const SERVER_ONLY = new Map([
   ["core/gm-only-key", "OfflineSync has no data-key policies (SPEC §5.3): a table can't declare the fixture's policies offline, so nothing filters a `visible_to: gm` key."],
   ["core/protocol-mismatch", "OfflineSync is the client's own code: there is no `?v=` handshake and no socket to close with 4426 (SPEC §6.2)."],
+  ["core/unset-frames", "OfflineSync's looks come from its page (`looks`), members' preferences included: it has no users' preferences of its own to say who chose no frame (`frames_unset`)."],
 ]);
 
 /**

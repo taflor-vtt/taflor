@@ -620,6 +620,13 @@ class TableConsumerTests(TableSocketTestMixin, TestCase):
                     "effect": {"kind": "none", "layer": "below", "intensity": 0.6},
                     "player_permissions": PERMISSION_DEFAULTS,
                     "cursors": True,
+                    "unset": [
+                        "pattern.enabled",
+                        "pattern.key",
+                        "pattern.color",
+                        "pattern.opacity",
+                        "pattern.scale",
+                    ],
                 },
                 "ext": {},
             },

@@ -9,6 +9,7 @@ import { CharacterPanel } from "./CharacterPanel.js";
 import { takeCapabilities } from "./clientHost.js";
 import { Cloth } from "./Cloth.js";
 import { ClothPattern } from "./ClothPattern.js";
+import { setSkinPattern } from "./clothPatterns.js";
 import { CombatTracker } from "./CombatTracker.js";
 import { ContextMenu } from "./ContextMenu.js";
 import { DiceLog } from "./DiceLog.js";
@@ -204,7 +205,10 @@ export class Table {
     root.classList.add("table-root");
     /** The page's skin (`host.theme.skin`): its tokens and stylesheet, once its plugin registers it. */
     this.skin = new TableSkin(root, registries.registry("skins"), host.theme?.skin ?? "", {
-      changed: () => this._refreshFog(),
+      changed: () => {
+        this._refreshFog();
+        this._applySkinDefaults();
+      },
     });
 
     this.viewport = div("table-viewport");
@@ -2636,6 +2640,17 @@ export class Table {
   }
 
   /** Draw every map's fog of war again: the skin changed the colours it paints with. */
+  /**
+   * The skin's defaults (SPEC §7.6): its frame on the tokens of whoever chose none, its pattern on
+   * a cloth whose pattern nobody set. They follow the skin as it comes and goes.
+   */
+  _applySkinDefaults() {
+    const defaults = this.skin.applied?.defaults ?? {};
+    setSkinPattern(defaults.pattern);
+    tokenLooks.setSkinFrame(defaults.frame);
+    if (this.store?.table) this._applyTable(this.store.table);
+  }
+
   _refreshFog() {
     for (const object of this.store?.all() ?? []) {
       if (object instanceof ImageObject) object.redrawFog();
@@ -2667,7 +2682,13 @@ export class Table {
    * @param {import("./objects/tokenFrames.js").TokenFrame} frame
    */
   _showOwnFrame(frame) {
-    const looks = { gm: tokenLooks.gm, gm_id: tokenLooks.gmId, frames: Object.fromEntries(tokenLooks.frames) };
+    const looks = {
+      gm: tokenLooks.gm,
+      gm_id: tokenLooks.gmId,
+      frames: Object.fromEntries(tokenLooks.frames),
+      // Chosen now: the own frame is no longer the skin's.
+      frames_unset: [...tokenLooks.unset].filter((id) => id !== this.store.me.user_id),
+    };
     const me = this.store.me.user_id;
     if (this.access.isGm) {
       if (tokenLooks.gmId !== null && tokenLooks.gmId !== me) return;

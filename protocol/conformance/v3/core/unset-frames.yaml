@@ -1,0 +1,21 @@
+scenario: unset-frames
+title: The looks say who chose no token frame
+description: >-
+  Nobody at a new table chose a token frame, so `looks.frames_unset` names every member, the GM
+  too: a client may give their tokens the skin's default frame (SPEC §7.6).
+capability: core
+protocol: 3
+spec: ["§6.4", "§7.6"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+steps:
+  - expect:
+      to: all
+      message:
+        type: state
+        looks:
+          gm: classic
+          gm_id: "@gm"
+          frames_unset: {"@contains": ["@gm", "@alice"]}

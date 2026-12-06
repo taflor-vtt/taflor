@@ -95,6 +95,10 @@ class TokenLooks extends Emitter {
     this.gmId = null;
     /** @type {Map<number, string>} user id -> the frame id they chose for the tokens they own */
     this.frames = new Map();
+    /** The users in `frames` who chose no frame (`looks.frames_unset`). @type {Set<number>} */
+    this.unset = new Set();
+    /** The page's skin's default frame (`defaults.frame`, SPEC §7.6), for them. @type {string | null} */
+    this.skinFrame = null;
     // A frame's plugin that registers after the looks arrived (or stops): the frames change, once
     // per batch of registrations (the tokens draw again on it).
     TOKEN_FRAMES.on("change", perBatch(() => this.emit("change", undefined)));
@@ -111,7 +115,30 @@ class TokenLooks extends Emitter {
         ([id, frame]) => [Number(id), typeof frame === "string" ? frame : DEFAULT_FRAME],
       ),
     );
+    // Without `frames_unset` (an older server, the sandbox's own looks) every frame is chosen.
+    this.unset = new Set(Array.isArray(looks?.frames_unset) ? looks.frames_unset.filter(Number.isInteger) : []);
     this.emit("change", undefined);
+  }
+
+  /**
+   * The page's skin's default frame, worn instead of the default by the tokens of whoever chose
+   * none (`unset`); null: none.
+   * @param {string | null | undefined} frame
+   */
+  setSkinFrame(frame) {
+    const next = typeof frame === "string" && frame ? frame : null;
+    if (next === this.skinFrame) return;
+    this.skinFrame = next;
+    this.emit("change", undefined);
+  }
+
+  /**
+   * The frame a user's tokens wear without one of their own: the one they chose, else the skin's.
+   * @param {number} user
+   * @param {string} chosen  their frame as the looks name it
+   */
+  _of(user, chosen) {
+    return this.skinFrame && this.unset.has(user) ? this.skinFrame : chosen;
   }
 
   /**
@@ -131,7 +158,9 @@ class TokenLooks extends Emitter {
    */
   defaultFor(object) {
     const user = ownerOf(object).frameUserId;
-    return readFrame((user !== null && this.frames.get(user)) || this.gm);
+    const own = user !== null ? this.frames.get(user) : undefined;
+    if (user !== null && own) return readFrame(this._of(user, own));
+    return readFrame(this.gmId !== null ? this._of(this.gmId, this.gm) : this.gm);
   }
 }
 

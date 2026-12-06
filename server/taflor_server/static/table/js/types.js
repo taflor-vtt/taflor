@@ -148,6 +148,8 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  *   create and change (see permissions.js)
  * @property {boolean} [cursors]  whether everyone's ghost cursors are shared (on unless the GM
  *   switched them off)
+ * @property {string[]} [unset]  the settings the table never set (`"pattern.<key>"`, since 0.7.0):
+ *   the page's skin may fill them in (`tablePattern`); without it every value counts as chosen
  */
 
 /**
@@ -593,9 +595,10 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * whose it is, with several game masters on a master plot's table) and, by user id, the frame each
  * member chose for the tokens whose `owner.frame_user_id` they are; and the colours and the
  * movement trails the members chose, by user id (a member without an entry has the automatic
- * colour, the default trail).
+ * colour, the default trail). `frames_unset` (since 0.7.0) lists the members in `frames` who chose
+ * no frame: the page's skin's default frame goes on their tokens (`TokenLooks.setSkinFrame`).
  * @typedef {{gm: string, gm_id?: number | null, frames: Record<string, string>,
- *   colors?: Record<string, string>, trails?: Record<string, string>}} TableLooks
+ *   colors?: Record<string, string>, trails?: Record<string, string>, frames_unset?: number[]}} TableLooks
  */
 
 /**
