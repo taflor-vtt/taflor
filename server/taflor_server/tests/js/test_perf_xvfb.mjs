@@ -74,6 +74,19 @@ function pids() {
   return readdirSync("/proc").filter((name) => /^\d+$/.test(name)).map(Number);
 }
 
+/**
+ * Whether process `pid` runs the fake Xvfb of `dir`. Other checks on the host run their own fake
+ * Xvfb processes at the same time, each from its own scratch dir, so only this test's script counts.
+ */
+function runsFakeXvfbOf(pid, dir) {
+  try {
+    return readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0").includes(path.join(dir, "fake-xvfb.mjs"));
+  } catch {
+    // It ended in between.
+    return false;
+  }
+}
+
 function scratch(t) {
   const dir = mkdtempSync(path.join(tmpdir(), "test-xvfb-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -157,7 +170,7 @@ test("a missing or silent Xvfb rejects, and the silent one is stopped", async (t
   await assert.rejects(startXvfb({ dir, width: 800, height: 600, command: path.join(dir, "no-such-xvfb"), lockDir: dir }), /no .*no-such-xvfb on this host/);
   const before = new Set(pids());
   await assert.rejects(startXvfb({ dir, width: 800, height: 600, command: fakeXvfb(dir, "silent"), lockDir: dir, timeout: 300 }), /no display after 300 ms/);
-  const left = pids().filter((pid) => !before.has(pid) && running(pid) && readFileSync(`/proc/${pid}/cmdline`, "utf8").includes("fake-xvfb.mjs"));
+  const left = pids().filter((pid) => !before.has(pid) && running(pid) && runsFakeXvfbOf(pid, dir));
   assert.deepEqual(left, []);
 });
 

@@ -1,5 +1,6 @@
 """Plain Django admin for the table models, until the management UI (SPEC §11)."""
 
+from django.conf import settings
 from django.contrib import admin, messages
 from django.contrib.admin import ModelAdmin, TabularInline
 from django.templatetags.static import static
@@ -8,6 +9,7 @@ from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 
+from taflor_server.forms import TablePropForm, prop_name_field
 from taflor_server.models import (
     Combat,
     Combatant,
@@ -96,7 +98,8 @@ class TablePropAdmin(ModelAdmin):
 
     ``import/`` brings models in from Poly Pizza, Poly Haven, Sketchfab, .glb
     links or an upload; see ``prop_import``. Imported props start inactive
-    and are switched on after a look at the live preview.
+    and are switched on after a look at the live preview. The list links it
+    (``admin/table/tableprop/change_list.html``).
     """
 
     list_display = (
@@ -117,6 +120,7 @@ class TablePropAdmin(ModelAdmin):
     readonly_fields = ("preview_large",)
     actions = ("activate", "deactivate")
     fieldsets = [
+        # ``names`` stands for one name field per language (``get_fieldsets``).
         (None, {"fields": ("names", "identifier")}),
         (
             _("Model"),
@@ -155,6 +159,27 @@ class TablePropAdmin(ModelAdmin):
         ),
         (None, {"fields": (("ordering", "is_active"),)}),
     ]
+
+    def get_form(self, request, obj=None, **kwargs):
+        kwargs.setdefault("form", TablePropForm.for_languages())
+        return super().get_form(request, obj, **kwargs)
+
+    def get_fieldsets(self, request, obj=None):
+        names = tuple(prop_name_field(code) for code, _label in settings.LANGUAGES)
+        return [
+            (
+                title,
+                {
+                    **options,
+                    "fields": tuple(
+                        field
+                        for item in options["fields"]
+                        for field in (names if item == "names" else (item,))
+                    ),
+                },
+            )
+            for title, options in super().get_fieldsets(request, obj)
+        ]
 
     @admin.display(description=_("model"))
     def model_kind(self, obj):

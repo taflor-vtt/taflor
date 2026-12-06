@@ -1736,16 +1736,16 @@ def get_showcase(table):
 def source_showcase(table, user, ref):
     """The showcase of the source ``ref``'s whole picture as ``user`` may see
     it (``TokenSourceProvider.image``): ``{key, kind, name, image_url}``, a
-    new ``key`` each time (§6.6); LookupError without a picture."""
+    new ``key`` each time (§6.6). Without a picture ``image_url`` is None and
+    clients show a card with the name's initial; LookupError for a source the
+    provider doesn't know."""
     host = get_host()
     provider = host.token_provider(table, ref.provider)
     if provider is None:
         raise LookupError(ref)
     record = host.resolve(table, ref)
     url = provider.image(table, ref, user, SHOWCASE_IMAGE_SIZE)
-    if not url:
-        raise LookupError(ref)
-    return new_showcase(ref.kind, record.name, url)
+    return new_showcase(ref.kind, record.name, url or None)
 
 
 def new_showcase(kind, name, image_url):
@@ -1759,8 +1759,9 @@ def new_showcase(kind, name, image_url):
     }
 
 
-#: The size a showcase asks its source's picture in.
-SHOWCASE_IMAGE_SIZE = 1024
+#: The size a showcase asks its source's picture in: the longest side in px
+#: (a provider doesn't enlarge a smaller picture).
+SHOWCASE_IMAGE_SIZE = 1600
 
 
 def set_showcase(table, showcase):

@@ -28,6 +28,9 @@ is private. docs/reference/api.md lists every name with its contract.
   (``people``, ``tables_with_people``), find room for new objects
   (``place_free``) and store files with the core's rollback rules
   (``save_file`` inside ``remove_files_on_error``).
+- Documents: tables and their objects as Markdown for a host's MCP
+  (``docs``, with its own registries and ``DocHost``). An upload view sizes
+  its form with ``max_upload_bytes``, ``MAX_IMAGE_SIDE`` and ``DEFAULT_SIZES``.
 
 Changes reach the connected clients after the transaction commits, in the
 object shape of protocol version 3 (SPEC §6.5). What the host adds to that
@@ -76,6 +79,8 @@ __all__ = [
     "KIND_PROP",
     "KIND_TOKEN",
     "KIND_VIDEO",
+    "DEFAULT_SIZES",
+    "MAX_IMAGE_SIDE",
     "KeepRefused",
     "ProtocolError",
     "SourceRef",
@@ -591,6 +596,13 @@ def max_upload_bytes():
     """The largest file ``create_file_object`` takes, in bytes (the setting
     ``TABLE_MAX_UPLOAD_MB``): for a host's upload form or view."""
     return operations.max_upload_bytes()
+
+
+#: The longest side, in px, of the box a new image object gets (its picture
+#: keeps its own size).
+MAX_IMAGE_SIDE = operations.MAX_IMAGE_SIDE
+#: ``{kind: (width, height)}``: the box new audio and video players get.
+DEFAULT_SIZES = operations.DEFAULT_SIZES
 
 
 # -- the host's links to games, tables and objects --------------------------------
