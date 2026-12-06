@@ -397,16 +397,15 @@ class RateLimitTests(AccountTestCase):
         self.assertIsNone(authenticate(None, username="bert", password="x"))
 
 
-class ProxyRateLimitTests(AccountTestCase):
-    """review-M1-4: behind a proxy without ``TABLE_TRUSTED_PROXIES`` every
-    browser has the proxy's address."""
+BEHIND_PROXY = {"SECURE_PROXY_SSL_HEADER": ("HTTP_X_FORWARDED_PROTO", "https")}
 
-    @override_settings(
-        SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https"),
-        TABLE_TRUSTED_PROXIES=[],
-    )
-    def test_no_per_address_limit_when_addresses_are_the_proxys(self):
-        self.assertFalse(limits.addresses_tell_clients_apart())
+
+class ProxyRateLimitTests(AccountTestCase):
+    """review-M1-4: behind a proxy, a request from an address
+    ``TABLE_TRUSTED_PROXIES`` doesn't name has the proxy's address, the same
+    for every browser."""
+
+    def assert_only_per_name(self):
         # Nine wrong tries for made-up names from the proxy's address ...
         for number in range(limits.FAILURES):
             self.log_in(f"nobody{number}", "wrong")
@@ -423,13 +422,32 @@ class ProxyRateLimitTests(AccountTestCase):
             self.log_in(password="wrong")
         self.assertContains(self.log_in(), "Too many wrong passwords")
 
-    def test_the_address_counts_where_it_tells_clients_apart(self):
-        self.assertTrue(limits.addresses_tell_clients_apart())
-        with override_settings(
-            SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https"),
-            TABLE_TRUSTED_PROXIES=["127.0.0.1"],
-        ):
-            self.assertTrue(limits.addresses_tell_clients_apart())
+    @override_settings(**BEHIND_PROXY, TABLE_TRUSTED_PROXIES=[])
+    def test_unset_trusted_proxies_count_per_name_only(self):
+        self.assert_only_per_name()
+
+    @override_settings(**BEHIND_PROXY, TABLE_TRUSTED_PROXIES=["172.18.0.1"])
+    def test_a_wrong_gateway_counts_per_name_only(self):
+        # The proxy reaches Taflor from 172.19.0.1, not the named 172.18.0.1.
+        self.client.defaults["REMOTE_ADDR"] = "172.19.0.1"
+        self.assert_only_per_name()
+
+    @override_settings(**BEHIND_PROXY, TABLE_TRUSTED_PROXIES=["172.19.0.1"])
+    def test_a_named_proxy_passes_the_browsers_address_on(self):
+        proxy = {"REMOTE_ADDR": "172.19.0.1"}
+        for number in range(limits.FAILURES):
+            self.log_in(
+                f"nobody{number}", "wrong", HTTP_X_FORWARDED_FOR="203.0.113.5", **proxy
+            )
+        # That browser waits, others don't.
+        response = self.log_in(HTTP_X_FORWARDED_FOR="203.0.113.5", **proxy)
+        self.assertContains(response, "Too many wrong passwords")
+        response = self.log_in(HTTP_X_FORWARDED_FOR="203.0.113.6", **proxy)
+        self.assertEqual(response.status_code, 302)
+
+    def test_without_a_proxy_the_address_counts(self):
+        request = self.client.get("/").wsgi_request
+        self.assertTrue(limits.address_tells_client_apart(request))
 
 
 class RenameTests(AccountTestCase):

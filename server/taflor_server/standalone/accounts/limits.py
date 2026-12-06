@@ -7,12 +7,15 @@ at the password until the window ends. The window starts at the first wrong
 password. Without ``REDIS_URL`` the cache is per process, which is what the
 one-worker instance has anyway (SPEC §2.2).
 
-Behind a proxy (``TABLE_BEHIND_PROXY``) without ``TABLE_TRUSTED_PROXIES`` every
-browser has the proxy's address, so a per-address limit would lock everyone
-out after anyone's wrong passwords: then only the per-username limit counts.
+Behind a proxy (``TABLE_BEHIND_PROXY``) a request that doesn't come from an
+address ``TABLE_TRUSTED_PROXIES`` names has the proxy's address, the same for
+every browser (the setting is unset, or names the wrong gateway). A
+per-address limit would then lock everyone out after anyone's wrong
+passwords, so only the per-username limit counts for such a request.
 """
 
 import hashlib
+import ipaddress
 
 from django.conf import settings
 from django.core.cache import cache
@@ -24,16 +27,23 @@ FAILURES = 9
 WINDOW_SECONDS = 15 * 60
 
 
-def addresses_tell_clients_apart():
-    """Whether ``client_ip`` names the browser: not behind a proxy, or behind
-    one whose address ``TABLE_TRUSTED_PROXIES`` names."""
-    behind_proxy = getattr(settings, "SECURE_PROXY_SSL_HEADER", None) is not None
-    return not behind_proxy or bool(trusted_networks())
+def address_tells_client_apart(request):
+    """Whether ``client_ip(request)`` names the browser: not behind a proxy,
+    or the request came from a proxy ``TABLE_TRUSTED_PROXIES`` names, which
+    passed the browser's address on."""
+    if getattr(settings, "SECURE_PROXY_SSL_HEADER", None) is None:
+        return True
+    try:
+        remote = ipaddress.ip_address(request.META.get("REMOTE_ADDR", "").strip())
+    except ValueError:
+        return False
+    remote = getattr(remote, "ipv4_mapped", None) or remote
+    return any(remote in network for network in trusted_networks())
 
 
 def _keys(request, username_key):
     keys = []
-    if addresses_tell_clients_apart():
+    if address_tells_client_apart(request):
         keys.append(f"taflor-login:ip:{client_ip(request)}")
     if username_key:
         # Hashed: a username may hold characters a cache key must not.
