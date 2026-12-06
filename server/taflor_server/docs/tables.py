@@ -458,7 +458,7 @@ class ObjectDoc(Doc):
             "fogged": obj.fogged,
             "grid": map_grid(obj),
             "fog": map_fog(obj),
-            "source": token_source(obj),
+            "source": token_source(obj, layout.shaper),
             **get_doc_host().object_frontmatter(obj, self.ctx),
             "url": absolute_url(obj.get_url()),
             "controlled_by": sorted(

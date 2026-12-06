@@ -12,6 +12,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
+from django.core.cache import cache
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.http import Http404
@@ -560,6 +561,65 @@ class NameTests(DocsTestCase):
         self.assertEqual(head.splitlines(), head.split("\n"))
 
 
+class SourceTests(DocsTestCase):
+    """The provider's names of the tokens' sources, once per source."""
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def test_each_source_is_resolved_once_per_list(self):
+        for number in range(5):
+            make_object(
+                self.table,
+                kind=TableObject.KIND_TOKEN,
+                name=f"Goblin {number}",
+                source=self.character,
+            )
+        for number in range(2):
+            make_object(
+                self.table,
+                kind=TableObject.KIND_TOKEN,
+                name=f"Wolf {number}",
+                source=self.other_character,
+            )
+        make_object(
+            self.table,
+            kind=TableObject.KIND_TOKEN,
+            name="Ghost",
+            source={"provider": "fake", "kind": "character", "id": "999"},
+        )
+        provider = type(self.host.provider)
+        with mock.patch.object(
+            provider, "resolve", autospec=True, side_effect=provider.resolve
+        ) as resolve:
+            objects = self.read(docs.ObjectsIndex)
+            self.assertEqual(resolve.call_count, 3)
+            # Later lists take the records the table's clients get, from the cache.
+            self.read()
+            self.read(docs.ObjectsIndex)
+            self.assertEqual(resolve.call_count, 3)
+        self.assertEqual(objects.count("token, character Player character, "), 5)
+        self.assertEqual(objects.count("token, character Other character, "), 2)
+        # A source the provider doesn't know keeps the token's own name.
+        self.assertIn("token, character Ghost, ", objects)
+
+    def test_a_renamed_source_shows_once_the_host_says_so(self):
+        make_object(
+            self.table, kind=TableObject.KIND_TOKEN, name="Hero", source=self.character
+        )
+        listed = "token, character Player character, "
+        self.assertIn(listed, self.read(docs.ObjectsIndex))
+        provider = self.host.provider
+        provider.sources[self.character].name = "Renamed"
+        self.addCleanup(provider.change, self.character, name="Player character")
+        # The cached record stands until the host says the source changed.
+        self.assertIn(listed, self.read(docs.ObjectsIndex))
+        provider.change(self.character, name="Renamed")
+        self.assertIn("token, character Renamed, ", self.read(docs.ObjectsIndex))
+
+
 class UploadTests(DocsTestCase):
     def test_a_map_upload_is_checked_then_placed(self):
         fields = {
@@ -753,6 +813,54 @@ class RegistryTests(DocsTestCase):
         )
         match = resolve(f"/tables/{self.table.pk}/sources.md", urlconf=doc_tables)
         self.assertIs(match.func, Sources)
+
+
+class FrontmatterOrderTests(DocsTestCase):
+    def test_the_table_frontmatter_has_phasesixs_order(self):
+        """PhaseSix's table document (knowledge/kinds/tables.py TableDoc.read)
+        writes its scope and ``master`` after ``fields`` and before ``objects``,
+        and leaves ``player_permissions`` out for a master table."""
+
+        class PhaseSixHost(docs.DefaultDocHost):
+            def table_frontmatter(self, table, ctx):
+                return {
+                    "campaign": "/campaigns/ruins.md",
+                    "image_prompt": "/worlds/eldor/image-prompt.md",
+                    "master": True,
+                    "player_permissions": None,
+                }
+
+        docs.set_host(PhaseSixHost())
+        docs.register_document(
+            "tables/<int:table>/sources.md", docs.Doc, "table-sources"
+        )
+        self.addCleanup(docs.unregister_document, "table-sources")
+        self.table.cloth_image = "table/cloth.png"
+        self.table.start_view = {"x": 0, "y": 0, "scale": 1}
+        self.table.save()
+        self.assertEqual(
+            list(docs.read_frontmatter(self.read())),
+            [
+                "type",
+                "title",
+                "description",
+                "resource",
+                "editable",
+                "fields",
+                "campaign",
+                "image_prompt",
+                "master",
+                "objects",
+                "sources",
+                "background_color",
+                "cloth_image",
+                "pattern",
+                "grid_defaults",
+                "start_view",
+                "effect",
+                "cursors",
+            ],
+        )
 
 
 class RouteTests(TestCase):

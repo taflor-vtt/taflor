@@ -10,8 +10,9 @@ map's own grid (``protocol.battlemap_at``, as the table's token rule finds it).
 import math
 
 from taflor_server import fog, protocol
-from taflor_server.host import SourceRef, get_host
+from taflor_server.host import SourceRef
 from taflor_server.models import TableObject
+from taflor_server.shaping import Shaper
 from taflor_server.table_settings import grid_defaults
 
 from .core import Entry, object_path
@@ -34,11 +35,14 @@ def object_title(obj):
     return obj.name or f"Unnamed {obj.kind}"
 
 
-def token_source(obj):
+def token_source(obj, shaper=None):
     """``{provider, kind, id, name}`` of the source a token shows, else ``None``.
 
     The name is the provider's (``TokenSourceProvider.resolve``); a source
-    the provider no longer knows keeps the object's own name.
+    the provider no longer knows keeps the object's own name. The record
+    comes from ``shaper`` (a ``shaping.Shaper`` of the object's table), as
+    the table's clients get it: one ``resolve`` per source and list, cached
+    until the host syncs or removes the source.
     """
     if not obj.source:
         return None
@@ -46,10 +50,8 @@ def token_source(obj):
         ref = SourceRef.from_dict(obj.source)
     except ValueError:
         return None
-    try:
-        name = get_host().resolve(obj.table, ref).name
-    except LookupError:
-        name = obj.name
+    record = (shaper or Shaper(obj.table)).record(ref)
+    name = record.name if record is not None else obj.name
     return {**ref.as_dict(), "name": name}
 
 
@@ -128,6 +130,8 @@ class Layout:
         self.table = table
         self.objects = list(objects)
         self.grid = grid_defaults(table)
+        # The host's records of the sources, once per source (``token_source``).
+        self.shaper = Shaper(table)
         # Topmost first, ties to the newest, as ``protocol._battlemaps`` sorts.
         maps = [o for o in self.objects if o.layer == TableObject.LAYER_MAP]
         maps.sort(key=lambda o: o.created_at, reverse=True)
@@ -157,7 +161,7 @@ class Layout:
     def describe(self, obj):
         """One line: kind, source, what the kind adds, position, grid, flags."""
         parts = [obj.kind]
-        source = token_source(obj)
+        source = token_source(obj, self.shaper)
         if source:
             parts.append(f"{source['kind']} {source['name']}")
         col, row = self.table_cell(obj)
