@@ -719,11 +719,12 @@ class DefaultHost:
         return ROLE_DENIED
 
     def recheck_role(self, table, user, role) -> Role:
-        """The role of a connected player or viewer, asked again at most
-        every 10 seconds while they act at the table. Never for a GM: a GM's
-        role is read again only when they reconnect. A changed role ends the
-        connection, except that a viewer who becomes a player keeps viewing,
-        and a player who may still view comes back as a viewer."""
+        """The role of a connected user, a GM too, asked again at most every
+        10 seconds while they act at the table. A changed role ends the
+        connection, except that a viewer who becomes a player keeps viewing:
+        with 4403 when access ended, else with an ordinary close, so the
+        client comes back with the new role (a player who may still view as a
+        viewer, a GM who is a player now as a player)."""
         return self.role_for(table, user)
 
     def gm_user_ids(self, table):

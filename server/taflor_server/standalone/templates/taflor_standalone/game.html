@@ -1,0 +1,45 @@
+{% extends "taflor_standalone/base.html" %}
+{% load i18n %}
+{% block title %}{{ game.name }} · Taflor{% endblock %}
+{% block back %}{% if not user.game_account %}<p class="taflor-back"><a href="{% url 'games:home' %}">{% translate "Your games" %}</a></p>{% endif %}{% endblock %}
+{% block in_page_title %}{{ game.name }}{% endblock %}
+{% block in_page_subtitle %}{% blocktranslate with role=membership.get_role_display %}Your role: {{ role }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+  <section class="taflor-section" aria-labelledby="tables-heading">
+    <h2 id="tables-heading">{% translate "Tables" %}</h2>
+    {% if tables %}
+      <ul class="taflor-list">
+        {% for table in tables %}<li><a href="{% url 'table:detail' table.pk %}">{{ table.name }}</a></li>{% endfor %}
+      </ul>
+    {% else %}
+      <p class="taflor-muted">{% translate "No tables yet." %}</p>
+    {% endif %}
+    {% if is_gm %}
+      <p><a class="taflor-button" href="{% url 'games:new_table' game.key %}">{% translate "New table" %}</a></p>
+    {% endif %}
+  </section>
+  <section class="taflor-section" aria-labelledby="members-heading">
+    <h2 id="members-heading">{% translate "Members" %}</h2>
+    <table class="taflor-members">
+      <thead><tr><th scope="col">{% translate "Name" %}</th><th scope="col">{% translate "Role" %}</th>{% if is_gm %}<th scope="col"><span class="taflor-visually-hidden">{% translate "Actions" %}</span></th>{% endif %}</tr></thead>
+      <tbody>
+        {% for member in members %}
+          <tr>
+            <td>{{ member.name }}{% if member.is_me %} <span class="taflor-muted">({% translate "you" %})</span>{% endif %}</td>
+            <td>{{ member.role }}</td>
+            {% if is_gm %}
+              <td>
+                {% if member.removable %}
+                  <form method="post" action="{% url 'games:remove_member' game.key member.user_id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="taflor-button taflor-button--quiet" aria-label="{% blocktranslate with name=member.name %}Remove {{ name }} from the game{% endblocktranslate %}">{% translate "Remove" %}</button>
+                  </form>
+                {% endif %}
+              </td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endblock %}

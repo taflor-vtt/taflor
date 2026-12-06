@@ -1,0 +1,83 @@
+"""The standalone host (SPEC §4.3, §4.5, §5.8): roles from game membership.
+
+A member of a table's game plays with the role of their ``Membership``. If
+the game allows public viewing, anyone else may watch, logged in or not, as a
+viewer. Everyone else is denied: an instance admin too, who leads only the
+games they belong to.
+"""
+
+from django.urls import reverse
+from django.utils.translation import gettext as _
+
+from taflor_server.host import (
+    ROLE_DENIED,
+    ROLE_GM,
+    ROLE_PLAYER,
+    ROLE_VIEWER,
+    DefaultHost,
+    Member,
+)
+from taflor_server.standalone.models import Membership
+
+ROLES = {ROLE_GM, ROLE_PLAYER, ROLE_VIEWER}
+
+
+def member_name(user):
+    """The name people see: a game account's own username, else the user's."""
+    account = getattr(user, "game_account", None)
+    return account.username if account is not None else user.get_username()
+
+
+class StandaloneHost(DefaultHost):
+    id = "standalone"
+
+    def role_for(self, table, user):
+        if user is not None and user.is_authenticated:
+            role = (
+                Membership.objects.filter(game_id=table.game_id, user=user)
+                .values_list("role", flat=True)
+                .first()
+            )
+            if role in ROLES:
+                return role
+        # The core reads ``public_view`` afresh before each role check of a
+        # connected socket (``is_still_member``).
+        return ROLE_VIEWER if table.game.public_view else ROLE_DENIED
+
+    def gm_user_ids(self, table):
+        """The game's GMs, the earliest first."""
+        return list(
+            Membership.objects.filter(game_id=table.game_id, role=ROLE_GM)
+            .order_by("created_at", "pk")
+            .values_list("user_id", flat=True)
+        )
+
+    def members(self, table):
+        """Everyone in the game, GMs first, then by name."""
+        memberships = Membership.objects.filter(game_id=table.game_id).select_related(
+            "user__game_account"
+        )
+        order = {ROLE_GM: 0, ROLE_PLAYER: 1, ROLE_VIEWER: 2}
+        members = [Member(m.user_id, member_name(m.user), m.role) for m in memberships]
+        return sorted(members, key=lambda m: (order[m.role], m.name.lower(), m.user_id))
+
+    def page_config(self, request, table):
+        """The way back: a member to the table's game page, a visitor who
+        watches a public game to their own games (the game page is for
+        members only), an anonymous one nowhere."""
+        user = getattr(request, "user", None)
+        if user is None or not user.is_authenticated:
+            return {}
+        game = table.game
+        if not Membership.objects.filter(game=game, user=user).exists():
+            return {"identity": self.denied_links(request, table)}
+        return {
+            "identity": {
+                "backUrl": reverse("games:game", args=[game.key]),
+                "backLabel": game.name,
+            }
+        }
+
+    def denied_links(self, request, table):
+        """Back to the visitor's own games, without naming this one."""
+        return {"backUrl": reverse("games:home"), "backLabel": _("Your games")}

@@ -31,7 +31,7 @@ The settings (`taflor_server/standalone/settings.py`) come from the environment:
 | `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, `SECURE_HSTS_PRELOAD` | off | Django's settings of the same names |
 | `REDIS_URL` | none | Redis channel layer and cache; without it, both are in-process |
 | `TABLE_DATA_DIR` | `server/.data` | uploads go to its `media/` |
-| `TABLE_HOST` | `taflor_server.host.DefaultHost` | the `TableHost` implementation (SPEC §5.8) |
+| `TABLE_HOST` | `taflor_server.standalone.host.StandaloneHost` | the `TableHost` implementation (SPEC §5.8): the standalone host takes roles from game membership |
 | `TABLE_CSP` | `report-only` | the table page's Content Security Policy (SPEC §10.9): `report-only` reports violations and blocks nothing, `enforce` blocks and reports them, `false` sends no policy |
 
 A host project with its own settings lists `taflor_server.bundled.BundledPluginsFinder` in

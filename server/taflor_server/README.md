@@ -2340,7 +2340,10 @@ locked" with "Unlock editing"), a preview (a read-only snapshot, role `preview`,
 
 - **Roles.** `TableHost.role_for(table, user)` is `gm`, `player`, `viewer` or `denied`. The
   socket asks it once, at connect; every HTTP request asks it again. Who is what is the host's:
-  `DefaultHost` lets superusers in as GM and denies everyone else, `FakeHost` (the tests) seats
+  `DefaultHost` lets superusers in as GM and denies everyone else. The standalone host
+  (`standalone.host.StandaloneHost`, the standalone project's default) takes the role from the
+  user's `Membership` in the table's game and lets anyone watch a game with `public_view`, which
+  only its members' page lists. `FakeHost` (the tests) seats
   users per table (`seat`) and lets everyone else watch a game with `public_view`. A preview
   page gives its client a fifth role, `preview`, which no socket ever has. The GM may change
   every field of every object.
@@ -2359,14 +2362,15 @@ locked" with "Unlock editing"), a preview (a read-only snapshot, role `preview`,
   this way, not take it). They may change transform fields only, past "Player permissions". To
   a player, a hidden object is the same "unknown object" as an id that doesn't exist.
 - **Create and delete** are GM only. Deleting a hidden object is announced to the GM group only.
-- **Membership re-check.** The GM role is fixed at connect. A player's or viewer's role is asked
-  again (`TableHost.recheck_role`) before every message they send and every broadcast
+- **Membership re-check.** Everyone's role, the GM's too, is asked again
+  (`TableHost.recheck_role`) before every message they send and every broadcast
   (`table_message`) their socket would forward, throttled to one call per
   `MEMBERSHIP_CHECK_SECONDS` (10 s). If it changed, the event is dropped, they get "not a member
-  of this table" and the socket closes; a `removed` flag drops everything that arrives before
-  the disconnect. So a removed player sees at most 10 s of further changes. A player who may
-  still watch is closed with an ordinary close and reconnects as a viewer; a denied one gets
-  4403. A viewer who may still watch (or now plays) keeps viewing until they reconnect.
+  of this table" and the socket closes. A `removed` flag drops everything that arrives before
+  the disconnect. So a removed player or GM sees at most 10 s of further changes. A denied user
+  gets 4403. Any other new role gets an ordinary close, and the client reconnects with it: a
+  player who may still watch as a viewer, a GM who is a player now as a player. A viewer who may
+  still watch (or now plays) keeps viewing until they reconnect.
 
 The client mirrors these rules only to hide controls the server would refuse. Players never get
 the `data` editors, the inspector or the map panel.
