@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/cursor.leave.json",
+  "title": "cursor.leave (client → server)",
+  "description": "The sender's pointer left the table. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type"
+  ],
+  "properties": {
+    "type": {
+      "const": "cursor.leave"
+    }
+  }
+}

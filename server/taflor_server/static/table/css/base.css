@@ -1,0 +1,7 @@
+/* The pages that extend table/base.html. */
+
+/* A page that sets no title or subtitle leaves the elements empty. */
+.taflor-page-title:empty,
+.taflor-page-subtitle:empty {
+  display: none;
+}

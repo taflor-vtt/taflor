@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/server/object.duplicated.json",
+  "title": "object.duplicated (server → client)",
+  "description": "Answer to object.duplicate, ids in the order of the request. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type",
+    "request",
+    "ids"
+  ],
+  "properties": {
+    "type": {
+      "const": "object.duplicated"
+    },
+    "request": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"
+    },
+    "ids": {
+      "type": "array",
+      "items": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId"
+      }
+    }
+  }
+}

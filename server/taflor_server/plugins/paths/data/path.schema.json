@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The data of a new path (protocol.path_data)",
+  "description": "Styles, motions and end markers come from plugins (the registries), so any well-formed id passes here and the server takes only the ones it knows. The server cuts a longer label to 120 characters.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["nodes"],
+  "properties": {
+    "nodes": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["x", "y"],
+        "properties": {
+          "x": { "$ref": "#/$defs/coordinate" },
+          "y": { "$ref": "#/$defs/coordinate" },
+          "in": { "$ref": "#/$defs/handle" },
+          "out": { "$ref": "#/$defs/handle" },
+          "type": { "enum": ["smooth", "corner"] }
+        }
+      }
+    },
+    "closed": { "type": "boolean" },
+    "style": { "$ref": "#/$defs/id" },
+    "motion": { "$ref": "#/$defs/id" },
+    "start": { "$ref": "#/$defs/id" },
+    "end": { "$ref": "#/$defs/id" },
+    "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+    "width": { "type": "number", "minimum": 1, "maximum": 80 },
+    "spacing": { "type": "number", "minimum": 0.25, "maximum": 4 },
+    "opacity": { "type": "number", "minimum": 0.1, "maximum": 1 },
+    "motion_speed": { "type": "number", "minimum": 0.25, "maximum": 4 },
+    "label": { "type": "string" },
+    "label_side": { "enum": ["above", "below"] }
+  },
+  "$defs": {
+    "coordinate": { "type": "number", "minimum": -1000000, "maximum": 1000000 },
+    "handle": {
+      "oneOf": [
+        { "type": "null" },
+        { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/coordinate" } }
+      ]
+    },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9:._-]{0,63}$" }
+  }
+}

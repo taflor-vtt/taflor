@@ -1,0 +1,79 @@
+# Asset inventory
+
+Every bundled third-party asset (fonts, icons, libraries, patterns, sounds, images) with its
+source and licence (SPEC §3.1). An asset without a known source is replaced or removed
+before the first public release.
+
+This is a stub. It starts with the assets whose status was decided at the cut; the remaining
+bundled assets still need entries.
+
+## Entries
+
+| file | source | licence |
+|---|---|---|
+| `server/taflor_server/static/table/sandbox/yavonian-folk-music.mp3` | Frank Kröner ("Yavonian Folk Music", credited as "efka" in the sandbox) | CC0 1.0 (`LICENSES/CC0-1.0.txt`) |
+
+## Website
+
+The product page and the docs site (`website/`) serve two fonts of their own. Both come from the
+fontsource npm packages, latin subset, variable woff2; the licence texts sit next to them.
+
+| file | source | licence |
+|---|---|---|
+| `website/src/assets/fonts/familjen-grotesk.woff2` | Familjen Grotesk by Familjen STHLM, via `@fontsource-variable/familjen-grotesk` 5.3.0 (`familjen-grotesk-latin-wght-normal.woff2`) | SIL OFL 1.1, `OFL-familjen-grotesk.txt` |
+| `website/src/assets/fonts/source-serif-4.woff2`, `source-serif-4-italic.woff2` | Source Serif 4 by Adobe, via `@fontsource-variable/source-serif-4` 5.3.1 (`source-serif-4-latin-opsz-normal.woff2`, `-italic.woff2`) | SIL OFL 1.1, `OFL-source-serif-4.txt` |
+
+To check: the copyright line in fontsource's copy of the Source Serif 4 licence reads "Google Inc."
+instead of naming Adobe. Replace `OFL-source-serif-4.txt` with the licence file of Adobe's
+upstream repository before the first public release.
+
+## Note fonts
+
+The `papers` plugin (`server/taflor_server/plugins/papers/fonts/`) bundles four fonts that the
+table used to load from the PhaseSix theme (D14): the Google Fonts latin subsets of the same fonts,
+weight 400, woff2, fetched on 2026-12-05 from the Google Fonts CSS API
+(`https://fonts.googleapis.com/css2?family=<Family>:wght@400`, the `/* latin */` face). Their
+licence texts come from `https://raw.githubusercontent.com/google/fonts/main/ofl/<name>/OFL.txt`.
+
+| file | source | licence |
+|---|---|---|
+| `playfair-display-latin.woff2` | Playfair Display by Claus Eggers Sørensen, Google Fonts `playfairdisplay/v40`, font version 1.203 | SIL OFL 1.1 with Reserved Font Name "Playfair Display", `PlayfairDisplay-OFL.txt` |
+| `metamorphous-latin.woff2` | Metamorphous by Sorkin Type, Google Fonts `metamorphous/v22`, font version 1.001 | SIL OFL 1.1 with Reserved Font Name "Metamorphous", `Metamorphous-OFL.txt` |
+| `noto-sans-latin.woff2` | Noto Sans by the Noto Project Authors, Google Fonts `notosans/v42`, font version 2.015 | SIL OFL 1.1, `NotoSans-OFL.txt` |
+| `oxanium-latin.woff2` | Oxanium by Severin Meyer, Google Fonts `oxanium/v21`, font version 2.000 | SIL OFL 1.1, `Oxanium-OFL.txt` |
+
+The latin subset is a modified version in the strict reading of the OFL, and two of the fonts
+carry a Reserved Font Name. The sea-pack plugin ships Pirata One (RFN "Pirata") the same way, and
+the CSS names them "Table Playfair", "Table MetaMorphous" and so on, not by the reserved names.
+
+## Demo table
+
+The demo table at `/demo/` (`website/demo/`) uses the table client's fonts (the note fonts above) and cloth patterns listed
+below under "Still to inventory", the sandbox battlemap and one picture of its own. It has no
+music and no token pictures.
+
+| file | source | licence |
+|---|---|---|
+| `website/demo/travel-map.svg` | own work, drawn from code by `website/demo/travel_map.py` (no outside artwork) | GPL-3.0-or-later (REUSE.toml default) |
+| `server/taflor_server/static/table/sandbox/battlemap.svg`, `battlemap.jpg` | Sven Bröckling (the JPG is the SVG's 2× raster) | CC0 1.0 (`LICENSES/CC0-1.0.txt`) |
+| `website/src/assets/table-1122.webp`, `table-1122.jpg`, `table-2244.webp` | screenshots of the demo table (own work: the battlemap above, the table client's fonts and cloth patterns) | GPL-3.0-or-later (REUSE.toml default) |
+
+## Removed at the cut
+
+These files had no known source. They were left out of the imported history (see
+`CUT_POINT.md`) and need a replacement of known source:
+
+| file | used by | stand-in until replaced |
+|---|---|---|
+| `server/taflor_server/static/table/sandbox/region.jpg` (1800 × 1208, travel map) | the sandbox scene (`sandbox.py`, `REGION_IMAGE`) | `sandbox/region-placeholder.svg` |
+| `server/taflor_server/static/table/dev-media/drone.ogg` (audio) | `dev.html` audio demo object (`js/dev/demoObjects.js`, `DEV_MEDIA.audio`) | none, the object is skipped |
+| `server/taflor_server/static/table/dev-media/scene.webm` (video) | `dev.html` video demo object (`DEV_MEDIA.video`) | none, the object is skipped |
+
+## Still to inventory
+
+Assets that carry source and licence notes next to them but are not listed here yet: the other
+fonts in `plugins/papers/fonts/` and Pirata One in `plugins/sea-pack/fonts/` (OFL / Apache licence
+files), the cloth pattern tiles in `plugins/cloth-patterns/tiles/`
+(`plugins/cloth-patterns/LICENSE.md`, CC0), the vendored three.js and cannon-es in
+`static/table/js/vendor/` (`README.md`, MIT) and `static/table/dev-media/crate.glb` (CC0,
+`dev-media/README.md`).

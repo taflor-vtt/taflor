@@ -1,0 +1,1960 @@
+[
+ {
+  "schema": "protocol/v3/server/protocol.json",
+  "valid": [
+   {
+    "type": "protocol",
+    "version": 2
+   }
+  ],
+  "invalid": [
+   {
+    "why": "version missing",
+    "data": {
+     "type": "protocol"
+    }
+   },
+   {
+    "why": "version a string",
+    "data": {
+     "type": "protocol",
+     "version": "2"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/object.upserted.json",
+  "valid": [
+   {
+    "type": "object.upserted",
+    "object": {
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "kind": "token",
+     "name": "Mira",
+     "x": 120,
+     "y": 80,
+     "width": 64,
+     "height": 64,
+     "rotation": 0,
+     "z": 12,
+     "layer": "tokens",
+     "hidden": false,
+     "fogged": false,
+     "locked": false,
+     "url": "/media/table/7/mira.webp",
+     "controlled_by": [
+      5
+     ],
+     "source": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "owner": {
+      "user_ids": [
+       5
+      ],
+      "frame_user_id": 5
+     },
+     "data": {
+      "health": {
+       "value": 9,
+       "max": 12
+      },
+      "ext": {
+       "pbta": {
+        "conditions": [
+         "angry"
+        ]
+       }
+      }
+     },
+     "meta": {
+      "phasesix": {
+       "plot_item": {
+        "kind": "handout",
+        "id": 3,
+        "name": "Map",
+        "url": "/m"
+       }
+      }
+     }
+    }
+   },
+   {
+    "type": "object.upserted",
+    "object": {
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "kind": "token",
+     "name": "Mira",
+     "x": 120,
+     "y": 80,
+     "width": 64,
+     "height": 64,
+     "rotation": 0,
+     "z": 12,
+     "layer": "tokens",
+     "hidden": false,
+     "fogged": false,
+     "locked": false,
+     "url": "/media/table/7/mira.webp",
+     "controlled_by": [
+      5
+     ],
+     "source": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "owner": {
+      "user_ids": [
+       5
+      ],
+      "frame_user_id": 5
+     },
+     "data": {
+      "health": {
+       "value": 9,
+       "max": 12
+      },
+      "ext": {
+       "pbta": {
+        "conditions": [
+         "angry"
+        ]
+       }
+      }
+     },
+     "meta": {
+      "phasesix": {
+       "plot_item": {
+        "kind": "handout",
+        "id": 3,
+        "name": "Map",
+        "url": "/m"
+       }
+      }
+     }
+    },
+    "by": 5,
+    "die": {
+     "action": "roll",
+     "value": 4
+    },
+    "fling": {
+     "ms": 600
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "object missing",
+    "data": {
+     "type": "object.upserted"
+    }
+   },
+   {
+    "why": "object without meta",
+    "data": {
+     "type": "object.upserted",
+     "object": {
+      "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+      "kind": "token",
+      "name": "Mira",
+      "x": 120,
+      "y": 80,
+      "width": 64,
+      "height": 64,
+      "rotation": 0,
+      "z": 12,
+      "layer": "tokens",
+      "hidden": false,
+      "fogged": false,
+      "locked": false,
+      "url": "/media/table/7/mira.webp",
+      "controlled_by": [
+       5
+      ],
+      "source": {
+       "provider": "phasesix",
+       "kind": "character",
+       "id": "12"
+      },
+      "owner": {
+       "user_ids": [
+        5
+       ],
+       "frame_user_id": 5
+      },
+      "data": {
+       "health": {
+        "value": 9,
+        "max": 12
+       },
+       "ext": {
+        "pbta": {
+         "conditions": [
+          "angry"
+         ]
+        }
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "unknown die action",
+    "data": {
+     "type": "object.upserted",
+     "object": {
+      "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+      "kind": "token",
+      "name": "Mira",
+      "x": 120,
+      "y": 80,
+      "width": 64,
+      "height": 64,
+      "rotation": 0,
+      "z": 12,
+      "layer": "tokens",
+      "hidden": false,
+      "fogged": false,
+      "locked": false,
+      "url": "/media/table/7/mira.webp",
+      "controlled_by": [
+       5
+      ],
+      "source": {
+       "provider": "phasesix",
+       "kind": "character",
+       "id": "12"
+      },
+      "owner": {
+       "user_ids": [
+        5
+       ],
+       "frame_user_id": 5
+      },
+      "data": {
+       "health": {
+        "value": 9,
+        "max": 12
+       },
+       "ext": {
+        "pbta": {
+         "conditions": [
+          "angry"
+         ]
+        }
+       }
+      },
+      "meta": {
+       "phasesix": {
+        "plot_item": {
+         "kind": "handout",
+         "id": 3,
+         "name": "Map",
+         "url": "/m"
+        }
+       }
+      }
+     },
+     "die": {
+      "action": "flip",
+      "value": 1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/object.deleted.json",
+  "valid": [
+   {
+    "type": "object.deleted",
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "id missing",
+    "data": {
+     "type": "object.deleted"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/object.preview.json",
+  "valid": [
+   {
+    "type": "object.preview",
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "patch": {
+     "x": 3
+    },
+    "by": 5
+   }
+  ],
+  "invalid": [
+   {
+    "why": "by missing",
+    "data": {
+     "type": "object.preview",
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "patch": {
+      "x": 3
+     }
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/object.created.json",
+  "valid": [
+   {
+    "type": "object.created",
+    "request": "c1",
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "id missing",
+    "data": {
+     "type": "object.created",
+     "request": "c1"
+    }
+   },
+   {
+    "why": "no request: object.created only answers a create that carried one",
+    "data": {
+     "type": "object.created",
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/object.duplicated.json",
+  "valid": [
+   {
+    "type": "object.duplicated",
+    "request": "d1",
+    "ids": [
+     "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "1c6a3e8f-7b2d-4d2f-8b54-4e1a7a1c2b02"
+    ]
+   }
+  ],
+  "invalid": [
+   {
+    "why": "request missing",
+    "data": {
+     "type": "object.duplicated",
+     "ids": [
+      "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/object.converted.json",
+  "valid": [
+   {
+    "type": "object.converted",
+    "request": "v1",
+    "ids": [
+     "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+    ]
+   }
+  ],
+  "invalid": [
+   {
+    "why": "ids not a list",
+    "data": {
+     "type": "object.converted",
+     "ids": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/tokens.gathered.json",
+  "valid": [
+   {
+    "type": "tokens.gathered",
+    "moved": 3,
+    "locked": 1
+   }
+  ],
+  "invalid": [
+   {
+    "why": "negative",
+    "data": {
+     "type": "tokens.gathered",
+     "moved": -1,
+     "locked": 0
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/presence.json",
+  "valid": [
+   {
+    "type": "presence",
+    "people": [
+     {
+      "key": "u5",
+      "user_id": 5,
+      "name": "Alice",
+      "role": "player",
+      "color": "#aa3300",
+      "rtt": 40,
+      "count": 2
+     },
+     {
+      "key": "a1b2c3d4e5f6",
+      "user_id": null,
+      "name": null,
+      "role": "viewer",
+      "color": null,
+      "rtt": null,
+      "count": 1
+     }
+    ]
+   }
+  ],
+  "invalid": [
+   {
+    "why": "count 0",
+    "data": {
+     "type": "presence",
+     "people": [
+      {
+       "key": "u5",
+       "user_id": 5,
+       "name": "Alice",
+       "role": "player",
+       "color": "#aa3300",
+       "rtt": 40,
+       "count": 0
+      }
+     ]
+    }
+   },
+   {
+    "why": "people missing",
+    "data": {
+     "type": "presence"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/presence.pong.json",
+  "valid": [
+   {
+    "type": "presence.pong",
+    "t": 1733400000123
+   }
+  ],
+  "invalid": [
+   {
+    "why": "t missing",
+    "data": {
+     "type": "presence.pong"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/cursor.json",
+  "valid": [
+   {
+    "type": "cursor",
+    "x": 1,
+    "y": 2,
+    "by": 5,
+    "name": "Alice",
+    "gm": false,
+    "style": "arrow"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "by missing",
+    "data": {
+     "type": "cursor",
+     "x": 1,
+     "y": 2
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/cursor.leave.json",
+  "valid": [
+   {
+    "type": "cursor.leave",
+    "by": 5
+   }
+  ],
+  "invalid": [
+   {
+    "why": "by not a user id",
+    "data": {
+     "type": "cursor.leave",
+     "by": "alice"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/ping.json",
+  "valid": [
+   {
+    "type": "ping",
+    "x": 1,
+    "y": 2,
+    "by": 5,
+    "name": "Alice",
+    "gm": false,
+    "style": "ripple"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "x missing",
+    "data": {
+     "type": "ping",
+     "y": 2,
+     "by": 5
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/ruler.json",
+  "valid": [
+   {
+    "type": "ruler",
+    "by": 5,
+    "name": "Alice",
+    "gm": false,
+    "clear": true
+   },
+   {
+    "type": "ruler",
+    "by": 5,
+    "from": {
+     "x": 0,
+     "y": 0
+    },
+    "to": {
+     "x": 3,
+     "y": 4
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "neither clear nor points",
+    "data": {
+     "type": "ruler",
+     "by": 5
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/view.pull.json",
+  "valid": [
+   {
+    "type": "view.pull",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 800,
+     "height": 600
+    },
+    "by": 1
+   }
+  ],
+  "invalid": [
+   {
+    "why": "rect missing",
+    "data": {
+     "type": "view.pull",
+     "by": 1
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/showcase.json",
+  "valid": [
+   {
+    "type": "showcase",
+    "showcase": null
+   },
+   {
+    "type": "showcase",
+    "showcase": {
+     "key": "4f2a",
+     "kind": "character",
+     "name": "Mira",
+     "image_url": "/media/mira.webp"
+    }
+   },
+   {
+    "type": "showcase",
+    "showcase": {
+     "key": "9c1d",
+     "kind": "handout",
+     "name": "Map",
+     "image_url": null
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "showcase key missing",
+    "data": {
+     "type": "showcase"
+    }
+   },
+   {
+    "why": "T5's {name, url} without key and kind",
+    "data": {
+     "type": "showcase",
+     "showcase": {
+      "name": "Mira",
+      "url": "/media/mira.webp"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/table.updated.json",
+  "valid": [
+   {
+    "type": "table.updated",
+    "table": {
+     "id": 7,
+     "name": "Ruins",
+     "settings": {
+      "background_color": "#1d2b33",
+      "cloth_image_url": null,
+      "pattern": {
+       "enabled": false,
+       "key": "cloth-patterns:linen",
+       "color": null,
+       "opacity": 0.3,
+       "scale": 1.0
+      },
+      "grid_defaults": {
+       "size": 64,
+       "color": "#000000",
+       "opacity": 0.4,
+       "unit": "m",
+       "amount": 1
+      },
+      "start_view": null,
+      "effect": {
+       "kind": "none",
+       "layer": "below",
+       "intensity": 0.6
+      },
+      "player_permissions": {
+       "token": {
+        "move": true
+       }
+      },
+      "cursors": true
+     },
+     "ext": {
+      "effects-weather": {
+       "rain": 0.4
+      }
+     }
+    }
+   },
+   {
+    "type": "table.updated",
+    "table": {
+     "id": 7,
+     "name": "Ruins",
+     "settings": {
+      "background_color": "#1d2b33",
+      "cloth_image_url": null,
+      "pattern": {
+       "enabled": false,
+       "key": "cloth-patterns:linen",
+       "color": null,
+       "opacity": 0.3,
+       "scale": 1.0
+      },
+      "grid_defaults": {
+       "size": 64,
+       "color": "#000000",
+       "opacity": 0.4,
+       "unit": "m",
+       "amount": 1
+      },
+      "start_view": {
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      "effect": {
+       "kind": "none",
+       "layer": "below",
+       "intensity": 0.6
+      },
+      "player_permissions": {
+       "token": {
+        "move": true
+       }
+      },
+      "cursors": true
+     },
+     "ext": {}
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "v1 flat table",
+    "data": {
+     "type": "table.updated",
+     "table": {
+      "id": 7,
+      "name": "Ruins",
+      "background_color": "#000000",
+      "cursors": true
+     }
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/saved_views.updated.json",
+  "valid": [
+   {
+    "type": "saved_views.updated",
+    "saved_views": []
+   }
+  ],
+  "invalid": [
+   {
+    "why": "saved_views missing",
+    "data": {
+     "type": "saved_views.updated"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/looks.json",
+  "valid": [
+   {
+    "type": "looks",
+    "looks": {
+     "gm": "classic",
+     "gm_id": 1,
+     "frames": {
+      "5": "sea-pack:porthole"
+     },
+     "colors": {
+      "5": "#aa3300"
+     },
+     "trails": {
+      "5": "trails:sparks"
+     }
+    }
+   },
+   {
+    "type": "looks",
+    "looks": {
+     "gm": "classic",
+     "gm_id": null,
+     "frames": {},
+     "colors": {},
+     "trails": {}
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "looks not an object",
+    "data": {
+     "type": "looks",
+     "looks": []
+    }
+   },
+   {
+    "why": "frames keyed by name",
+    "data": {
+     "type": "looks",
+     "looks": {
+      "gm": "classic",
+      "gm_id": 1,
+      "frames": {
+       "alice": "sea-pack:porthole"
+      },
+      "colors": {
+       "5": "#aa3300"
+      },
+      "trails": {
+       "5": "trails:sparks"
+      }
+     }
+    }
+   },
+   {
+    "why": "v1 characters instead of frames",
+    "data": {
+     "type": "looks",
+     "looks": {
+      "gm": "classic",
+      "gm_id": 1,
+      "colors": {
+       "5": "#aa3300"
+      },
+      "trails": {
+       "5": "trails:sparks"
+      },
+      "characters": {
+       "12": "helm"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/combat.json",
+  "valid": [
+   {
+    "type": "combat",
+    "combat": null
+   },
+   {
+    "type": "combat",
+    "combat": {
+     "round": 2,
+     "started": true,
+     "active": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "combatants": [
+      {
+       "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+       "initiative": null,
+       "rolled": false
+      }
+     ]
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "active is a name",
+    "data": {
+     "type": "combat",
+     "combat": {
+      "round": 2,
+      "started": true,
+      "active": "Mira",
+      "combatants": []
+     }
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/dice.rolled.json",
+  "valid": [
+   {
+    "type": "dice.rolled",
+    "roll_id": "4f0c2a",
+    "at": 1796480000000,
+    "roller": "Mira",
+    "actor": {
+     "provider": "phasesix",
+     "kind": "character",
+     "id": "12"
+    },
+    "color_user_id": 5,
+    "header": "Attack",
+    "description": "",
+    "roll_string": "2d6+1",
+    "modifier": 1,
+    "total": 9,
+    "classes": [
+     "success"
+    ],
+    "dice": [
+     {
+      "value": 3,
+      "sides": 6,
+      "exploded": false
+     },
+     {
+      "value": 5,
+      "sides": 6,
+      "exploded": false
+     }
+    ],
+    "by_user_id": 5,
+    "skin": "dice-skins:bone",
+    "effects": {
+     "six": "dice-effects:burst"
+    },
+    "effect_tint": "event",
+    "player_color": null,
+    "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "ext": {
+     "phasesix": {
+      "minimum": 5,
+      "can_crit": true
+     }
+    }
+   },
+   {
+    "type": "dice.rolled",
+    "roll_id": "4f0c2a",
+    "at": 1796480000000,
+    "roller": null,
+    "actor": null,
+    "color_user_id": 5,
+    "header": "Attack",
+    "description": "",
+    "roll_string": "2d6+1",
+    "modifier": 1,
+    "total": 9,
+    "classes": [
+     "success"
+    ],
+    "dice": [
+     {
+      "value": 3,
+      "sides": 6,
+      "exploded": false
+     },
+     {
+      "value": 5,
+      "sides": 6,
+      "exploded": false
+     }
+    ],
+    "by_user_id": 5,
+    "skin": "dice-skins:bone",
+    "effects": {
+     "six": "dice-effects:burst"
+    },
+    "effect_tint": "event",
+    "player_color": null,
+    "token_id": null,
+    "initiative": true,
+    "batch": "b1",
+    "ext": null
+   },
+   {
+    "type": "dice.rolled",
+    "roll_id": "4f0c2a",
+    "at": 1796480000000,
+    "roller": "Mira",
+    "actor": {
+     "provider": "phasesix",
+     "kind": "character",
+     "id": "12"
+    },
+    "color_user_id": null,
+    "header": "Attack",
+    "description": "",
+    "roll_string": "2d6+1",
+    "modifier": 1,
+    "total": null,
+    "classes": [],
+    "dice": [],
+    "by_user_id": null,
+    "skin": "dice-skins:bone",
+    "effects": {
+     "six": "dice-effects:burst"
+    },
+    "effect_tint": "event",
+    "player_color": null,
+    "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+   },
+   {
+    "type": "dice.rolled",
+    "roll_id": "4f0c2a",
+    "at": 1796480000000,
+    "roller": "Mira",
+    "actor": {
+     "provider": "phasesix",
+     "kind": "character",
+     "id": "12"
+    },
+    "color_user_id": 5,
+    "header": "Attack",
+    "description": "",
+    "roll_string": "2d6+1",
+    "modifier": 1,
+    "total": 9,
+    "classes": [
+     "success"
+    ],
+    "dice": [
+     {
+      "value": 3,
+      "sides": 6,
+      "exploded": false
+     },
+     {
+      "value": 5,
+      "sides": 6,
+      "exploded": false
+     }
+    ],
+    "by_user_id": 5,
+    "skin": "dice-skins:bone",
+    "effects": {
+     "six": "dice-effects:burst"
+    },
+    "effect_tint": "event",
+    "player_color": null,
+    "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "request": "q1"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "v1 character_id instead of actor",
+    "data": {
+     "type": "dice.rolled",
+     "roll_id": "4f0c2a",
+     "at": 1796480000000,
+     "roller": "Mira",
+     "color_user_id": 5,
+     "header": "Attack",
+     "description": "",
+     "roll_string": "2d6+1",
+     "modifier": 1,
+     "total": 9,
+     "classes": [
+      "success"
+     ],
+     "dice": [
+      {
+       "value": 3,
+       "sides": 6,
+       "exploded": false
+      },
+      {
+       "value": 5,
+       "sides": 6,
+       "exploded": false
+      }
+     ],
+     "by_user_id": 5,
+     "skin": "dice-skins:bone",
+     "effects": {
+      "six": "dice-effects:burst"
+     },
+     "effect_tint": "event",
+     "player_color": null,
+     "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "character_id": 12
+    }
+   },
+   {
+    "why": "die face without sides",
+    "data": {
+     "type": "dice.rolled",
+     "roll_id": "4f0c2a",
+     "at": 1796480000000,
+     "roller": "Mira",
+     "actor": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "color_user_id": 5,
+     "header": "Attack",
+     "description": "",
+     "roll_string": "2d6+1",
+     "modifier": 1,
+     "total": 9,
+     "classes": [
+      "success"
+     ],
+     "dice": [
+      {
+       "value": 3,
+       "exploded": false
+      }
+     ],
+     "by_user_id": 5,
+     "skin": "dice-skins:bone",
+     "effects": {
+      "six": "dice-effects:burst"
+     },
+     "effect_tint": "event",
+     "player_color": null,
+     "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+    }
+   },
+   {
+    "why": "total a string",
+    "data": {
+     "type": "dice.rolled",
+     "roll_id": "4f0c2a",
+     "at": 1796480000000,
+     "roller": "Mira",
+     "actor": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "color_user_id": 5,
+     "header": "Attack",
+     "description": "",
+     "roll_string": "2d6+1",
+     "modifier": 1,
+     "total": "9",
+     "classes": [
+      "success"
+     ],
+     "dice": [
+      {
+       "value": 3,
+       "sides": 6,
+       "exploded": false
+      },
+      {
+       "value": 5,
+       "sides": 6,
+       "exploded": false
+      }
+     ],
+     "by_user_id": 5,
+     "skin": "dice-skins:bone",
+     "effects": {
+      "six": "dice-effects:burst"
+     },
+     "effect_tint": "event",
+     "player_color": null,
+     "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+    }
+   },
+   {
+    "why": "initiative false (only true is sent)",
+    "data": {
+     "type": "dice.rolled",
+     "roll_id": "4f0c2a",
+     "at": 1796480000000,
+     "roller": "Mira",
+     "actor": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "color_user_id": 5,
+     "header": "Attack",
+     "description": "",
+     "roll_string": "2d6+1",
+     "modifier": 1,
+     "total": 9,
+     "classes": [
+      "success"
+     ],
+     "dice": [
+      {
+       "value": 3,
+       "sides": 6,
+       "exploded": false
+      },
+      {
+       "value": 5,
+       "sides": 6,
+       "exploded": false
+      }
+     ],
+     "by_user_id": 5,
+     "skin": "dice-skins:bone",
+     "effects": {
+      "six": "dice-effects:burst"
+     },
+     "effect_tint": "event",
+     "player_color": null,
+     "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "initiative": false
+    }
+   },
+   {
+    "why": "actor with an integer id",
+    "data": {
+     "type": "dice.rolled",
+     "roll_id": "4f0c2a",
+     "at": 1796480000000,
+     "roller": "Mira",
+     "actor": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": 12
+     },
+     "color_user_id": 5,
+     "header": "Attack",
+     "description": "",
+     "roll_string": "2d6+1",
+     "modifier": 1,
+     "total": 9,
+     "classes": [
+      "success"
+     ],
+     "dice": [
+      {
+       "value": 3,
+       "sides": 6,
+       "exploded": false
+      },
+      {
+       "value": 5,
+       "sides": 6,
+       "exploded": false
+      }
+     ],
+     "by_user_id": 5,
+     "skin": "dice-skins:bone",
+     "effects": {
+      "six": "dice-effects:burst"
+     },
+     "effect_tint": "event",
+     "player_color": null,
+     "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+    }
+   },
+   {
+    "why": "no at (server time)",
+    "data": {
+     "type": "dice.rolled",
+     "roll_id": "4f0c2a",
+     "roller": "Mira",
+     "actor": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "color_user_id": 5,
+     "header": "Attack",
+     "description": "",
+     "roll_string": "2d6+1",
+     "modifier": 1,
+     "total": 9,
+     "classes": [
+      "success"
+     ],
+     "dice": [
+      {
+       "value": 3,
+       "sides": 6,
+       "exploded": false
+      },
+      {
+       "value": 5,
+       "sides": 6,
+       "exploded": false
+      }
+     ],
+     "by_user_id": 5,
+     "skin": "dice-skins:bone",
+     "effects": {
+      "six": "dice-effects:burst"
+     },
+     "effect_tint": "event",
+     "player_color": null,
+     "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+    }
+   },
+   {
+    "why": "ext keyed by no dice system id",
+    "data": {
+     "type": "dice.rolled",
+     "roll_id": "4f0c2a",
+     "at": 1796480000000,
+     "roller": "Mira",
+     "actor": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "color_user_id": 5,
+     "header": "Attack",
+     "description": "",
+     "roll_string": "2d6+1",
+     "modifier": 1,
+     "total": 9,
+     "classes": [
+      "success"
+     ],
+     "dice": [
+      {
+       "value": 3,
+       "sides": 6,
+       "exploded": false
+      },
+      {
+       "value": 5,
+       "sides": 6,
+       "exploded": false
+      }
+     ],
+     "by_user_id": 5,
+     "skin": "dice-skins:bone",
+     "effects": {
+      "six": "dice-effects:burst"
+     },
+     "effect_tint": "event",
+     "player_color": null,
+     "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "ext": {
+      "PhaseSix": {
+       "minimum": 5
+      }
+     }
+    }
+   },
+   {
+    "why": "ext a list",
+    "data": {
+     "type": "dice.rolled",
+     "roll_id": "4f0c2a",
+     "at": 1796480000000,
+     "roller": "Mira",
+     "actor": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "color_user_id": 5,
+     "header": "Attack",
+     "description": "",
+     "roll_string": "2d6+1",
+     "modifier": 1,
+     "total": 9,
+     "classes": [
+      "success"
+     ],
+     "dice": [
+      {
+       "value": 3,
+       "sides": 6,
+       "exploded": false
+      },
+      {
+       "value": 5,
+       "sides": 6,
+       "exploded": false
+      }
+     ],
+     "by_user_id": 5,
+     "skin": "dice-skins:bone",
+     "effects": {
+      "six": "dice-effects:burst"
+     },
+     "effect_tint": "event",
+     "player_color": null,
+     "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "ext": [
+      "phasesix"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/roll-log.json",
+  "valid": [
+   {
+    "records": [
+     {
+      "roll_id": "4f0c2a",
+      "at": 1796480000000,
+      "roller": "Mira",
+      "actor": {
+       "provider": "phasesix",
+       "kind": "character",
+       "id": "12"
+      },
+      "color_user_id": 5,
+      "header": "Attack",
+      "description": "",
+      "roll_string": "2d6+1",
+      "modifier": 1,
+      "total": 9,
+      "classes": [
+       "success"
+      ],
+      "dice": [
+       {
+        "value": 3,
+        "sides": 6,
+        "exploded": false
+       },
+       {
+        "value": 5,
+        "sides": 6,
+        "exploded": false
+       }
+      ],
+      "by_user_id": 5,
+      "ext": {
+       "phasesix": {
+        "minimum": 5
+       }
+      }
+     },
+     {
+      "roll_id": "4f0c2a",
+      "at": 1796480000000,
+      "roller": "Wolf",
+      "actor": {
+       "provider": "phasesix",
+       "kind": "character",
+       "id": "12"
+      },
+      "color_user_id": 5,
+      "header": "Attack",
+      "description": "",
+      "roll_string": "2d6+1",
+      "modifier": 1,
+      "total": 9,
+      "classes": [
+       "success"
+      ],
+      "dice": [
+       {
+        "value": 3,
+        "sides": 6,
+        "exploded": false
+       },
+       {
+        "value": 5,
+        "sides": 6,
+        "exploded": false
+       }
+      ],
+      "by_user_id": 5,
+      "hidden": true
+     }
+    ],
+    "cursor": "20"
+   },
+   {
+    "records": [
+     {
+      "roll_id": "4f0c2a",
+      "at": 1796480000000,
+      "roller": null,
+      "actor": null,
+      "color_user_id": 5,
+      "header": "Attack",
+      "description": "",
+      "roll_string": "2d6+1",
+      "modifier": 1,
+      "total": 9,
+      "classes": [
+       "success"
+      ],
+      "dice": [
+       {
+        "value": 3,
+        "sides": 6,
+        "exploded": false
+       },
+       {
+        "value": 5,
+        "sides": 6,
+        "exploded": false
+       }
+      ],
+      "by_user_id": 5
+     }
+    ],
+    "cursor": null
+   },
+   {
+    "records": [],
+    "cursor": null
+   }
+  ],
+  "invalid": [
+   {
+    "why": "no cursor",
+    "data": {
+     "records": [
+      {
+       "roll_id": "4f0c2a",
+       "at": 1796480000000,
+       "roller": "Mira",
+       "actor": {
+        "provider": "phasesix",
+        "kind": "character",
+        "id": "12"
+       },
+       "color_user_id": 5,
+       "header": "Attack",
+       "description": "",
+       "roll_string": "2d6+1",
+       "modifier": 1,
+       "total": 9,
+       "classes": [
+        "success"
+       ],
+       "dice": [
+        {
+         "value": 3,
+         "sides": 6,
+         "exploded": false
+        },
+        {
+         "value": 5,
+         "sides": 6,
+         "exploded": false
+        }
+       ],
+       "by_user_id": 5
+      }
+     ]
+    }
+   },
+   {
+    "why": "a numeric cursor",
+    "data": {
+     "records": [
+      {
+       "roll_id": "4f0c2a",
+       "at": 1796480000000,
+       "roller": "Mira",
+       "actor": {
+        "provider": "phasesix",
+        "kind": "character",
+        "id": "12"
+       },
+       "color_user_id": 5,
+       "header": "Attack",
+       "description": "",
+       "roll_string": "2d6+1",
+       "modifier": 1,
+       "total": 9,
+       "classes": [
+        "success"
+       ],
+       "dice": [
+        {
+         "value": 3,
+         "sides": 6,
+         "exploded": false
+        },
+        {
+         "value": 5,
+         "sides": 6,
+         "exploded": false
+        }
+       ],
+       "by_user_id": 5
+      }
+     ],
+     "cursor": 20
+    }
+   },
+   {
+    "why": "an entry without roll_id",
+    "data": {
+     "records": [
+      {
+       "at": 1796480000000,
+       "roller": "Mira",
+       "actor": {
+        "provider": "phasesix",
+        "kind": "character",
+        "id": "12"
+       },
+       "color_user_id": 5,
+       "header": "Attack",
+       "description": "",
+       "roll_string": "2d6+1",
+       "modifier": 1,
+       "total": 9,
+       "classes": [
+        "success"
+       ],
+       "dice": [
+        {
+         "value": 3,
+         "sides": 6,
+         "exploded": false
+        },
+        {
+         "value": 5,
+         "sides": 6,
+         "exploded": false
+        }
+       ],
+       "by_user_id": 5
+      }
+     ],
+     "cursor": null
+    }
+   },
+   {
+    "why": "an entry with the tray's look",
+    "data": {
+     "records": [
+      {
+       "roll_id": "4f0c2a",
+       "at": 1796480000000,
+       "roller": "Mira",
+       "actor": {
+        "provider": "phasesix",
+        "kind": "character",
+        "id": "12"
+       },
+       "color_user_id": 5,
+       "header": "Attack",
+       "description": "",
+       "roll_string": "2d6+1",
+       "modifier": 1,
+       "total": 9,
+       "classes": [
+        "success"
+       ],
+       "dice": [
+        {
+         "value": 3,
+         "sides": 6,
+         "exploded": false
+        },
+        {
+         "value": 5,
+         "sides": 6,
+         "exploded": false
+        }
+       ],
+       "by_user_id": 5,
+       "skin": "dice-skins:bone"
+      }
+     ],
+     "cursor": null
+    }
+   },
+   {
+    "why": "hidden false (only true is sent)",
+    "data": {
+     "records": [
+      {
+       "roll_id": "4f0c2a",
+       "at": 1796480000000,
+       "roller": "Mira",
+       "actor": {
+        "provider": "phasesix",
+        "kind": "character",
+        "id": "12"
+       },
+       "color_user_id": 5,
+       "header": "Attack",
+       "description": "",
+       "roll_string": "2d6+1",
+       "modifier": 1,
+       "total": 9,
+       "classes": [
+        "success"
+       ],
+       "dice": [
+        {
+         "value": 3,
+         "sides": 6,
+         "exploded": false
+        },
+        {
+         "value": 5,
+         "sides": 6,
+         "exploded": false
+        }
+       ],
+       "by_user_id": 5,
+       "hidden": false
+      }
+     ],
+     "cursor": null
+    }
+   },
+   {
+    "why": "the v1 page shape",
+    "data": {
+     "rolls": [
+      {
+       "roll_id": "4f0c2a",
+       "at": 1796480000000,
+       "roller": "Mira",
+       "actor": {
+        "provider": "phasesix",
+        "kind": "character",
+        "id": "12"
+       },
+       "color_user_id": 5,
+       "header": "Attack",
+       "description": "",
+       "roll_string": "2d6+1",
+       "modifier": 1,
+       "total": 9,
+       "classes": [
+        "success"
+       ],
+       "dice": [
+        {
+         "value": 3,
+         "sides": 6,
+         "exploded": false
+        },
+        {
+         "value": 5,
+         "sides": 6,
+         "exploded": false
+        }
+       ],
+       "by_user_id": 5
+      }
+     ],
+     "next_before": 2
+    }
+   },
+   {
+    "why": "an entry with a string ext",
+    "data": {
+     "records": [
+      {
+       "roll_id": "4f0c2a",
+       "at": 1796480000000,
+       "roller": "Mira",
+       "actor": {
+        "provider": "phasesix",
+        "kind": "character",
+        "id": "12"
+       },
+       "color_user_id": 5,
+       "header": "Attack",
+       "description": "",
+       "roll_string": "2d6+1",
+       "modifier": 1,
+       "total": 9,
+       "classes": [
+        "success"
+       ],
+       "dice": [
+        {
+         "value": 3,
+         "sides": 6,
+         "exploded": false
+        },
+        {
+         "value": 5,
+         "sides": 6,
+         "exploded": false
+        }
+       ],
+       "by_user_id": 5,
+       "ext": "minimum 5"
+      },
+      {
+       "roll_id": "4f0c2a",
+       "at": 1796480000000,
+       "roller": "Wolf",
+       "actor": {
+        "provider": "phasesix",
+        "kind": "character",
+        "id": "12"
+       },
+       "color_user_id": 5,
+       "header": "Attack",
+       "description": "",
+       "roll_string": "2d6+1",
+       "modifier": 1,
+       "total": 9,
+       "classes": [
+        "success"
+       ],
+       "dice": [
+        {
+         "value": 3,
+         "sides": 6,
+         "exploded": false
+        },
+        {
+         "value": 5,
+         "sides": 6,
+         "exploded": false
+        }
+       ],
+       "by_user_id": 5,
+       "hidden": true
+      }
+     ],
+     "cursor": "20"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/doc.upserted.json",
+  "valid": [
+   {
+    "type": "doc.upserted",
+    "doc": {
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "revision": 13,
+     "access": 2,
+     "system": "dnd5e",
+     "type": "actor",
+     "subtype": "npc",
+     "name": "Goblin",
+     "data": {
+      "hp": {
+       "value": 7
+      }
+     }
+    }
+   },
+   {
+    "type": "doc.upserted",
+    "doc": {
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "revision": 13,
+     "access": 1,
+     "name": "Goblin"
+    },
+    "request": "r2"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "access 0 is never sent",
+    "data": {
+     "type": "doc.upserted",
+     "doc": {
+      "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+      "revision": 13,
+      "access": 0,
+      "system": "dnd5e",
+      "type": "actor",
+      "subtype": "npc",
+      "name": "Goblin",
+      "data": {
+       "hp": {
+        "value": 7
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "revision missing",
+    "data": {
+     "type": "doc.upserted",
+     "doc": {
+      "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+      "access": 2,
+      "system": "dnd5e",
+      "type": "actor",
+      "subtype": "npc",
+      "name": "Goblin",
+      "data": {
+       "hp": {
+        "value": 7
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/doc.deleted.json",
+  "valid": [
+   {
+    "type": "doc.deleted",
+    "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "id missing",
+    "data": {
+     "type": "doc.deleted"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/doc.subscribed.json",
+  "valid": [
+   {
+    "type": "doc.subscribed",
+    "request": "r1",
+    "docs": [
+     {
+      "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+      "revision": 3,
+      "access": 2,
+      "system": "dnd5e",
+      "type": "actor",
+      "subtype": "npc",
+      "schema_version": 1,
+      "name": "Goblin",
+      "data": {},
+      "parent": null
+     }
+    ]
+   },
+   {
+    "type": "doc.subscribed",
+    "request": "r1",
+    "docs": []
+   }
+  ],
+  "invalid": [
+   {
+    "why": "no request",
+    "data": {
+     "type": "doc.subscribed",
+     "docs": []
+    }
+   },
+   {
+    "why": "document without revision",
+    "data": {
+     "type": "doc.subscribed",
+     "request": "r1",
+     "docs": [
+      {
+       "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+       "access": 2,
+       "system": "dnd5e",
+       "type": "actor",
+       "subtype": "npc",
+       "schema_version": 1,
+       "name": "Goblin",
+       "data": {},
+       "parent": null
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

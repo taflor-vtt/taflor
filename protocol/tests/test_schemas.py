@@ -1,0 +1,489 @@
+"""The schemas are valid 2020-12, every fixture validates as expected, and the conformance
+scenarios are well formed. Run: uv run python -m unittest discover -s tests (in protocol/)."""
+
+import copy
+import json
+import re
+import unittest
+import uuid
+from pathlib import Path
+
+import taflor_protocol as tp
+from jsonschema import Draft202012Validator
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+
+
+def fixtures():
+    for path in sorted((HERE / "fixtures").glob("*.json")):
+        for entry in json.loads(path.read_text(encoding="utf-8")):
+            yield path.name, entry
+
+
+def id_check(name):
+    """A validator for one def of common/v1.json."""
+    from referencing import Registry, Resource
+
+    registry = Registry().with_resources(
+        (uri, Resource.from_contents(contents))
+        for uri, contents in tp.load_schemas().items()
+    )
+    return Draft202012Validator(
+        {"$ref": f"{tp.BASE_URI}common/v1.json#/$defs/{name}"}, registry=registry
+    )
+
+
+def has_root(schema):
+    return any(
+        key in schema
+        for key in ("type", "required", "properties", "allOf", "oneOf", "anyOf", "$ref")
+    )
+
+
+class Schemas(unittest.TestCase):
+    def test_versions(self):
+        self.assertEqual(tp.PROTOCOL_VERSION, 3)
+        self.assertRegex(tp.API_VERSION, r"^\d+\.\d+\.\d+$")
+        package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+        constants = (ROOT / "version.js").read_text(encoding="utf-8")
+        self.assertIn(f"PROTOCOL_VERSION = {tp.PROTOCOL_VERSION};", constants)
+        self.assertIn(f'API_VERSION = "{tp.API_VERSION}";', constants)
+        self.assertEqual(package["license"], "MPL-2.0")
+
+    def test_metaschema_and_ids(self):
+        for path in sorted(tp.schema_dir().rglob("*.json")):
+            with self.subTest(path=path.name):
+                schema = json.loads(path.read_text(encoding="utf-8"))
+                Draft202012Validator.check_schema(schema)
+                self.assertEqual(
+                    schema["$schema"], "https://json-schema.org/draft/2020-12/schema"
+                )
+                # $id is the file's place below BASE_URI: stable, and versioned by its folder.
+                rel = path.relative_to(tp.schema_dir()).as_posix()
+                self.assertEqual(schema["$id"], tp.BASE_URI + rel)
+                self.assertRegex(rel, r"(^|/)v\d+(/|\.json$)")
+
+    def test_every_ref_resolves(self):
+        # Fragments too: a $ref to a def that no longer exists fails here.
+        from referencing import Registry, Resource
+
+        known = tp.load_schemas()
+        resolver = (
+            Registry()
+            .with_resources(
+                (uri, Resource.from_contents(contents))
+                for uri, contents in known.items()
+            )
+            .resolver()
+        )
+        for uri, schema in known.items():
+            for ref in re.findall(r'"\$ref": "([^"]+)"', json.dumps(schema)):
+                target = ref.split("#")[0]
+                if target and target.startswith("https://"):
+                    self.assertIn(target, known, f"{uri}: {ref}")
+                    with self.subTest(schema=uri, ref=ref):
+                        resolver.lookup(ref)
+
+    def test_one_version_of_each(self):
+        # The package carries the current protocol and manifest only: older ones stay in the
+        # releases that had them (protocol 2 and manifestVersion 1 in 0.4.x).
+        folders = sorted(p.name for p in (tp.schema_dir() / "protocol").iterdir())
+        self.assertEqual(folders, [f"v{tp.PROTOCOL_VERSION}"])
+        scenarios = sorted(p.name for p in tp.conformance_dir().glob("v*"))
+        self.assertEqual(scenarios, [f"v{tp.PROTOCOL_VERSION}"])
+        formats = sorted(p.name for p in (tp.schema_dir() / "conformance").iterdir())
+        self.assertEqual(formats, [f"v{tp.PROTOCOL_VERSION}"])
+        manifests = sorted(
+            p.name for p in (tp.schema_dir() / "manifest").glob("*.json")
+        )
+        self.assertEqual(manifests, ["v2.json"])
+        common = tp.schema("common/v1.json")["$defs"]
+        self.assertNotIn("persistedId", common)
+        self.assertNotIn("pluginKindId", common)
+
+    def test_entry_and_kind_ids(self):
+        # SPEC §3.6, §7.7: a plugin's entry and kind are '<plugin>:<name>', a bare name is the core's.
+        entry, kind = id_check("entryId"), id_check("kindId")
+        for value in ("dice-skins:light", "sea-pack:handout-card", "markers:marker"):
+            with self.subTest(value=value):
+                self.assertTrue(entry.is_valid(value))
+                self.assertTrue(kind.is_valid(value))
+        for value in ("token", "image", "map", "note", "prop"):
+            with self.subTest(value=value):
+                self.assertFalse(entry.is_valid(value))
+                self.assertTrue(kind.is_valid(value))
+        for value in (
+            "sea-pack.handout-card",
+            "a:b:c",
+            "x:marker",
+            ":marker",
+            "markers:",
+            "Markers:marker",
+            "markers:Marker",
+            "markers:" + "m" * 33,
+            "",
+        ):
+            with self.subTest(value=value):
+                self.assertFalse(entry.is_valid(value))
+                self.assertFalse(kind.is_valid(value))
+
+    def test_fixtures(self):
+        covered = {}
+        for name, entry in fixtures():
+            validator = tp.validator(entry["schema"])
+            covered.setdefault(entry["schema"], [0, 0])
+            for index, data in enumerate(entry["valid"]):
+                with self.subTest(file=name, schema=entry["schema"], valid=index):
+                    errors = [
+                        f"{e.json_path}: {e.message}"
+                        for e in validator.iter_errors(data)
+                    ]
+                    self.assertEqual(errors, [])
+                covered[entry["schema"]][0] += 1
+            for case in entry["invalid"]:
+                with self.subTest(
+                    file=name, schema=entry["schema"], invalid=case["why"]
+                ):
+                    self.assertFalse(validator.is_valid(case["data"]))
+                covered[entry["schema"]][1] += 1
+        for uri, schema in tp.load_schemas().items():
+            if not has_root(schema):
+                continue  # $defs only
+            name = uri.removeprefix(tp.BASE_URI)
+            if name.endswith("-message.json"):
+                continue  # covered through the message fixtures below
+            with self.subTest(schema=name):
+                valid, invalid = covered.get(name, (0, 0))
+                self.assertGreater(valid, 0, "no valid fixture")
+                self.assertGreater(invalid, 0, "no invalid fixture")
+
+    def test_dispatchers_agree_with_message_schemas(self):
+        for _name, entry in fixtures():
+            schema = entry["schema"]
+            for direction in ("client", "server"):
+                if schema.startswith(f"protocol/v3/{direction}/") or (
+                    direction == "server"
+                    and schema in ("protocol/v3/state.json", "protocol/v3/error.json")
+                ):
+                    dispatcher = tp.validator(f"protocol/v3/{direction}-message.json")
+                    for data in entry["valid"]:
+                        self.assertTrue(dispatcher.is_valid(data), f"{schema}: {data}")
+                    for case in entry["invalid"]:
+                        if case["data"].get("type") == entry["valid"][0]["type"]:
+                            self.assertFalse(
+                                dispatcher.is_valid(case["data"]),
+                                f"{schema}: {case['why']}",
+                            )
+        client = tp.validator("protocol/v3/client-message.json")
+        self.assertFalse(
+            client.is_valid({"type": "object.upserted", "object": {}})
+        )  # wrong direction
+        self.assertFalse(client.is_valid({"type": "no.such"}))
+        self.assertTrue(
+            client.is_valid({"type": "x.sea-pack.gull-cry", "anything": [1]})
+        )
+
+    def test_dispatcher_lists_every_message(self):
+        for direction in ("client", "server"):
+            listed = set(
+                tp.schema(f"protocol/v3/{direction}-message.json")["properties"][
+                    "type"
+                ]["anyOf"][0]["enum"]
+            )
+            files = {
+                p.stem
+                for p in (tp.schema_dir() / "protocol/v3" / direction).glob("*.json")
+            }
+            if direction == "server":
+                files |= {"state", "error"}
+            self.assertEqual(listed, files)
+
+    def test_section_6_6_catalogue_is_complete(self):
+        client = (
+            "object.create object.update object.preview object.delete object.duplicate object.convert "
+            "die.set die.roll tokens.gather ping presence.ping view.pull showcase.show showcase.hide "
+            "table.update saved_views.set fog.reset battlemap.remove ruler cursor cursor.leave "
+            "combat.add combat.remove combat.roll combat.set_initiative combat.begin combat.next "
+            "combat.prev combat.activate combat.end plugin.error roll table.ext "
+            "doc.subscribe doc.unsubscribe doc.create doc.update doc.delete"
+        ).split()
+        server = (
+            "state protocol error object.upserted object.deleted object.preview object.created "
+            "object.duplicated object.converted tokens.gathered presence presence.pong cursor "
+            "cursor.leave ping ruler view.pull showcase table.updated saved_views.updated looks "
+            "combat dice.rolled doc.subscribed doc.upserted doc.deleted"
+        ).split()
+        for direction, types in (("client", client), ("server", server)):
+            listed = tp.schema(f"protocol/v3/{direction}-message.json")["properties"][
+                "type"
+            ]["anyOf"][0]["enum"]
+            self.assertEqual(sorted(listed), sorted(types))
+
+    def test_capability_catalogue(self):
+        data = json.loads(
+            (ROOT / "data" / "capabilities.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(
+            data["$schema"],
+            f"{tp.BASE_URI}protocol/v{tp.PROTOCOL_VERSION}/capabilities.json",
+        )
+        tp.validator(f"protocol/v{tp.PROTOCOL_VERSION}/capabilities.json").validate(
+            data
+        )
+        names = [entry["name"] for entry in data["capabilities"]]
+        self.assertEqual(
+            names,
+            [
+                "core",
+                "players",
+                "fog",
+                "combat",
+                "dice",
+                "paths",
+                "gminfo",
+                "presence",
+                "cursors",
+                "view-pull",
+                "docs",
+                "rolls",
+            ],
+        )
+        types = set(
+            tp.schema("protocol/v3/client-message.json")["properties"]["type"]["anyOf"][
+                0
+            ]["enum"]
+        )
+        types |= set(
+            tp.schema("protocol/v3/server-message.json")["properties"]["type"]["anyOf"][
+                0
+            ]["enum"]
+        )
+        for entry in data["capabilities"]:
+            for gate in entry["gates"]:
+                with self.subTest(capability=entry["name"], gate=gate):
+                    if gate.endswith("*"):
+                        self.assertTrue(any(t.startswith(gate[:-1]) for t in types))
+                    else:
+                        self.assertIn(gate, types)
+        self.assertEqual(set(tp.capabilities()), set(names))
+        # The core's kinds bare, the base plugins' as '<plugin>:<name>' (SPEC §7.7).
+        core_kinds = set(
+            "image map token note prop media:audio media:video measure:measure "
+            "paths:path markers:marker gminfo:gminfo dice:die".split()
+        )
+        for entry in data["capabilities"]:
+            self.assertLessEqual(set(entry.get("kinds", [])), core_kinds, entry["name"])
+        # The table itself, player seats and the roll log gate no message (SPEC §6.4).
+        for name in ("core", "players", "rolls"):
+            self.assertEqual(tp.capabilities()[name]["gates"], [], name)
+
+    def test_the_plugin_id_core_is_reserved(self):
+        validator = tp.validator("manifest/v2.json")
+        manifest = {
+            "manifestVersion": 2,
+            "id": "core",
+            "version": "1.0.0",
+            "kind": "content",
+            "title": {"en": "Core"},
+        }
+        self.assertFalse(validator.is_valid(manifest))
+        self.assertTrue(validator.is_valid({**manifest, "id": "core-dice"}))
+
+    def test_content_and_skin_plugins_run_no_code(self):
+        # SPEC §7.2, §10.4: content is data (T0), a skin CSS, fonts and data (T1).
+        validator = tp.validator("manifest/v2.json")
+        skin = {
+            "manifestVersion": 2,
+            "id": "cobalt",
+            "version": "1.0.0",
+            "kind": "skin",
+            "title": {"en": "Cobalt"},
+            "styles": ["cobalt.css"],
+        }
+        self.assertTrue(validator.is_valid(skin))
+        for field, value in (
+            ("entry", "main.js"),
+            ("sheets", [{"kind": "foe", "url": "frames/foe.html"}]),
+            ("frames", "frames/"),
+            ("csp", {"frame-src": ["https://example.org"]}),
+        ):
+            with self.subTest(field=field):
+                self.assertFalse(validator.is_valid({**skin, field: value}))
+        self.assertFalse(validator.is_valid({**skin, "kind": "content"}))
+        self.assertTrue(
+            validator.is_valid(
+                {**skin, "kind": "client", "api": "^1.0", "entry": "a.js"}
+            )
+        )
+
+    def test_permission_catalogue(self):
+        data = json.loads(
+            (ROOT / "data" / "permissions.json").read_text(encoding="utf-8")
+        )
+        tp.validator("manifest/permissions/v1.json").validate(data)
+        names = [entry["name"] for entry in data["permissions"]]
+        self.assertEqual(len(names), len(set(names)))
+        manifest = tp.schema("manifest/v2.json")
+        listed = manifest["properties"]["permissions"]["items"]["properties"]["name"]
+        self.assertEqual(listed["enum"], names)
+
+    def test_hook_catalogue(self):
+        # SPEC §7.10.2: hooks.json, valid, one entry per name, payload schemas that resolve.
+        from referencing import Registry, Resource
+
+        data = json.loads((ROOT / "data" / "hooks.json").read_text(encoding="utf-8"))
+        tp.validator("manifest/hooks/v1.json").validate(data)
+        names = [entry["name"] for entry in data["hooks"]]
+        self.assertEqual(len(names), len(set(names)))
+        registry = Registry().with_resources(
+            (uri, Resource.from_contents(contents))
+            for uri, contents in tp.load_schemas().items()
+        )
+        resolver = registry.resolver()
+        for entry in data["hooks"]:
+            self.assertFalse(entry["perFrame"], entry["name"])
+            # A family (name.*) is reached through another ctx member.
+            self.assertEqual(
+                entry["name"].endswith(".*"), "via" in entry, entry["name"]
+            )
+            for key in ("payload", "context", "returns"):
+                if key not in entry:
+                    continue
+                Draft202012Validator.check_schema(entry[key])
+                for ref in _refs(entry[key]):
+                    with self.subTest(hook=entry["name"], ref=ref):
+                        resolver.lookup(ref)
+
+
+SPECIAL = {"@*", "@absent"}
+
+
+def scenario_refs(scenario):
+    refs = set(scenario["fixture"]["seats"])
+    refs |= {obj["ref"] for obj in scenario["fixture"].get("objects", [])}
+    return refs
+
+
+def walk(value):
+    if isinstance(value, dict):
+        for key, item in value.items():
+            yield from walk(key)
+            yield from walk(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from walk(item)
+    else:
+        yield value
+
+
+class Scenarios(unittest.TestCase):
+    def scenarios(self):
+        files = sorted(tp.conformance_dir().glob("v*/*/*.yaml"))
+        self.assertGreaterEqual(len(files), 3)
+        loaded = tp.scenarios()
+        self.assertEqual([path for path, _scenario in loaded], files)
+        yield from loaded
+
+    def test_scenarios(self):
+        schema = tp.validator("conformance/v3/scenario.json")
+        client = tp.validator("protocol/v3/client-message.json")
+        server_types = set(
+            tp.schema("protocol/v3/server-message.json")["properties"]["type"]["anyOf"][
+                0
+            ]["enum"]
+        )
+        catalogue = set(tp.capabilities())
+        for path, scenario in self.scenarios():
+            with self.subTest(scenario=path.name):
+                errors = [
+                    f"{e.json_path}: {e.message}" for e in schema.iter_errors(scenario)
+                ]
+                self.assertEqual(errors, [])
+                self.assertEqual(path.stem, scenario["scenario"])
+                self.assertEqual(path.parent.name, scenario["capability"])
+                self.assertEqual(path.parent.parent.name, f"v{scenario['protocol']}")
+                self.assertIn(scenario["capability"], catalogue)
+                seats = scenario["fixture"]["seats"]
+                known = scenario_refs(scenario)
+                values = {}
+                for ref in seats:
+                    values[ref] = 1000 + len(values)
+                for obj in scenario["fixture"].get("objects", []):
+                    values[obj["ref"]] = str(uuid.uuid5(uuid.NAMESPACE_URL, obj["ref"]))
+                for obj in scenario["fixture"].get("objects", []):
+                    for value in walk(obj):
+                        if (
+                            isinstance(value, str)
+                            and value.startswith("@")
+                            and not value.startswith("@@")
+                        ):
+                            self.assertIn(value[1:], seats, f"fixture ref {value}")
+                for index, step in enumerate(scenario["steps"]):
+                    ((kind, body),) = step.items()
+                    targets = body.get("to", body.get("from"))
+                    targets = targets if isinstance(targets, list) else [targets]
+                    for target in targets:
+                        if target != "all" or kind == "send":
+                            self.assertIn(
+                                target, seats, f"step {index}: unknown seat {target}"
+                            )
+                    if kind == "expectClose":
+                        continue
+                    for value in walk(body["message"]):
+                        if not (
+                            isinstance(value, str) and value.startswith("@")
+                        ) or value.startswith("@@"):
+                            continue
+                        if value in SPECIAL or value in ("@contains", "@excludes"):
+                            continue
+                        if value.startswith("@="):
+                            known.add(value[2:])
+                            values[value[2:]] = str(
+                                uuid.uuid5(uuid.NAMESPACE_URL, value)
+                            )
+                            self.assertNotEqual(kind, "send", "a send cannot bind")
+                            continue
+                        self.assertIn(
+                            value[1:], known, f"step {index}: unknown ref {value}"
+                        )
+                    if kind == "send":
+                        message = substitute(body["message"], values)
+                        errors = [
+                            f"{e.json_path}: {e.message}"
+                            for e in client.iter_errors(message)
+                        ]
+                        self.assertEqual(errors, [], f"step {index}")
+                    else:
+                        self.assertIn(
+                            body["message"]["type"], server_types, f"step {index}"
+                        )
+
+
+def substitute(value, values):
+    if isinstance(value, dict):
+        return {key: substitute(item, values) for key, item in value.items()}
+    if isinstance(value, list):
+        return [substitute(item, values) for item in value]
+    if isinstance(value, str) and value.startswith("@@"):
+        return value[1:]
+    if isinstance(value, str) and value.startswith("@"):
+        return values[value[1:]]
+    return copy.deepcopy(value)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+def _refs(value):
+    """Every ``$ref`` in a schema."""
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if key == "$ref":
+                yield item
+            else:
+                yield from _refs(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _refs(item)

@@ -1,0 +1,320 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/conformance/v3/scenario.json",
+  "title": "Conformance scenario (protocol v3)",
+  "description": "SPEC §13.2: a fixture with seats and objects, then steps send, expect, never and expectClose. The format and the matcher are described in conformance/FORMAT.md.",
+  "type": "object",
+  "required": [
+    "scenario",
+    "title",
+    "capability",
+    "protocol",
+    "fixture",
+    "steps"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "scenario": {
+      "description": "Unique id within the capability; equals the file name without .yaml.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "capability": {
+      "description": "The capability these scenarios prove; equals the folder name. A server claims a capability only if it passes all of its scenarios.",
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/capabilityName"
+    },
+    "protocol": {
+      "const": 3
+    },
+    "spec": {
+      "description": "SPEC sections the scenario checks, e.g. ['§6.7'].",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "fixture": {
+      "$ref": "#/$defs/fixture"
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    }
+  },
+  "$defs": {
+    "ref": {
+      "description": "A name for a seat or an object, used as '@name' in steps.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "seatRefs": {
+      "description": "One seat, a list of seats, or 'all' (every seat that connected).",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ref"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/ref"
+          }
+        }
+      ]
+    },
+    "fixture": {
+      "type": "object",
+      "required": [
+        "seats"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "table": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "capabilities": {
+              "description": "The table's capabilities. Default: every core capability of the catalogue.",
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/capabilityName"
+              }
+            },
+            "settings": {
+              "type": "object"
+            }
+          }
+        },
+        "seats": {
+          "description": "The users at the table, by ref. Seats connect in the order given, before the first step, unless connect is false.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/ref"
+              },
+              {
+                "not": {
+                  "const": "all"
+                }
+              }
+            ],
+            "description": "'all' is reserved for steps."
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/seat"
+          }
+        },
+        "objects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fixtureObject"
+          }
+        },
+        "policies": {
+          "description": "Data-key policies the table has for this scenario (SPEC §5.3), as a host or plugin would declare them. Keys without a policy are refused.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "key",
+              "writable_by",
+              "visible_to"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/kindId"
+              },
+              "key": {
+                "type": "string",
+                "minLength": 1
+              },
+              "writable_by": {
+                "type": "string",
+                "pattern": "^(server|gm|controller|player-permission:[a-z0-9_-]+)$"
+              },
+              "visible_to": {
+                "enum": [
+                  "all",
+                  "gm"
+                ]
+              },
+              "hidden_by": {
+                "type": "string"
+              },
+              "when": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "seat": {
+      "type": "object",
+      "required": [
+        "role"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "enum": [
+            "gm",
+            "player",
+            "viewer",
+            "denied"
+          ]
+        },
+        "anonymous": {
+          "type": "boolean",
+          "default": false,
+          "description": "Viewers only: no user id."
+        },
+        "protocol": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The ?v= the seat connects with. Default: the scenario's protocol."
+        },
+        "connect": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "if": {
+        "required": [
+          "anonymous"
+        ],
+        "properties": {
+          "anonymous": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "role": {
+            "const": "viewer"
+          }
+        }
+      }
+    },
+    "fixtureObject": {
+      "description": "An object on the table before the first step. Fields not given take the kind's defaults. Seat refs ('@alice') stand for user ids, e.g. in controlled_by.",
+      "type": "object",
+      "required": [
+        "ref",
+        "kind"
+      ],
+      "properties": {
+        "ref": {
+          "$ref": "#/$defs/ref"
+        },
+        "kind": {
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/kindId"
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "send": {
+          "type": "object",
+          "required": [
+            "from",
+            "message"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "$ref": "#/$defs/ref"
+            },
+            "message": {
+              "type": "object",
+              "required": [
+                "type"
+              ]
+            }
+          }
+        },
+        "expect": {
+          "type": "object",
+          "required": [
+            "to",
+            "message"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "to": {
+              "$ref": "#/$defs/seatRefs"
+            },
+            "message": {
+              "type": "object",
+              "required": [
+                "type"
+              ]
+            }
+          }
+        },
+        "never": {
+          "type": "object",
+          "required": [
+            "to",
+            "message"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "to": {
+              "$ref": "#/$defs/seatRefs"
+            },
+            "message": {
+              "type": "object",
+              "required": [
+                "type"
+              ]
+            }
+          }
+        },
+        "expectClose": {
+          "type": "object",
+          "required": [
+            "to",
+            "code"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "to": {
+              "$ref": "#/$defs/seatRefs"
+            },
+            "code": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 4999
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

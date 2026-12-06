@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/server/table.updated.json",
+  "title": "table.updated (server → client)",
+  "description": "The table's settings changed.",
+  "type": "object",
+  "required": [
+    "type",
+    "table"
+  ],
+  "properties": {
+    "type": {
+      "const": "table.updated"
+    },
+    "table": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/table"
+    }
+  }
+}

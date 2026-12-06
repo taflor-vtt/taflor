@@ -1,0 +1,270 @@
+/* The `token-frames` plugin's frames (frames.js): their colours (--tf-a…d, mixed with the token's
+   --token-color) and motion settings, on `.table-token[data-frame="<id>"]`. The layers, the
+   motions and their pause (camera moving, reduced motion, "reduce effects") are the core's
+   (table.css, "Token frames"). */
+
+.table-token[data-frame="token-frames--vine"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 22%, #4f8a3c);
+  --tf-b: color-mix(in srgb, var(--token-color) 15%, #2f4a22);
+  --tf-c: var(--token-color);
+  --tf-duration: 7s;
+}
+
+.table-token[data-shape="square"][data-frame="token-frames--vine"],
+.table-token[data-shape="square"][data-frame="token-frames--thorns"] {
+  --tf-sway: 0.8deg;
+}
+
+.table-token[data-frame="token-frames--wood"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 14%, #6b4424);
+  --tf-b: color-mix(in srgb, var(--token-color) 10%, #b88a55);
+  --tf-c: #24160b;
+  --tf-d: var(--token-color);
+  --tf-low: 0.05;
+  --tf-high: 0.3;
+  --tf-rest: 0.12;
+  --tf-duration: 9s;
+}
+
+.table-token[data-frame="token-frames--circuit"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 40%, #35d0c0);
+  --tf-b: #0e1d22;
+  --tf-c: color-mix(in srgb, var(--token-color) 25%, #c4fff7);
+  --tf-duration: 26s;
+}
+
+.table-token[data-frame="token-frames--circuit"] .tf-anim,
+.table-token[data-frame="token-frames--neon"] .tf-layer {
+  filter: drop-shadow(0 0 1.5px var(--tf-a));
+}
+
+.table-token[data-frame="token-frames--runestone"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 8%, #6f6b64);
+  --tf-b: #2b2926;
+  --tf-c: color-mix(in srgb, var(--token-color) 70%, #e9f7ff);
+  --tf-low: 0.1;
+  --tf-high: 0.95;
+  --tf-rest: 0.5;
+  --tf-duration: 6s;
+}
+
+.table-token[data-frame="token-frames--runestone"] .tf-anim {
+  filter: drop-shadow(0 0 1.2px var(--tf-c));
+}
+
+.table-token[data-frame="token-frames--filigree"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 35%, #d8ae3c);
+  --tf-b: #6f5212;
+  --tf-c: #fff4cc;
+  --tf-low: 0.1;
+  --tf-high: 0.6;
+  --tf-spin-opacity: 0.45;
+  --tf-duration: 16s;
+}
+
+.table-token[data-frame="token-frames--rivets"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 12%, #3d4248);
+  --tf-b: #1a1d20;
+  --tf-c: #8f98a1;
+  --tf-d: #edf3f7;
+  --tf-low: 0.05;
+  --tf-high: 0.35;
+  --tf-spin-opacity: 0.3;
+  --tf-duration: 18s;
+}
+
+.table-token[data-frame="token-frames--crystal"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 20%, rgb(190 235 255 / 0.6));
+  --tf-b: color-mix(in srgb, var(--token-color) 25%, #bfe9ff);
+  --tf-c: #f5fdff;
+  --tf-duration: 4.5s;
+}
+
+.table-token[data-frame="token-frames--crystal"] .tf-base {
+  filter: drop-shadow(0 0 1.5px rgb(190 235 255 / 0.7));
+}
+
+.table-token[data-frame="token-frames--ember"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 15%, #3a1408);
+  --tf-b: color-mix(in srgb, var(--token-color) 35%, #ff7a1a);
+  --tf-c: #ffd36b;
+  --tf-duration: 2.6s;
+}
+
+.table-token[data-frame="token-frames--ember"] .tf-layer {
+  filter: drop-shadow(0 0 1.5px rgb(255 140 40 / 0.6));
+}
+
+.table-token[data-frame="token-frames--arcane"] {
+  --tf-a: var(--token-color);
+  --tf-b: color-mix(in srgb, var(--token-color) 50%, #ffffff);
+  --tf-c: color-mix(in srgb, var(--token-color) 70%, #ffffff);
+  --tf-duration: 40s;
+}
+
+.table-token[data-frame="token-frames--arcane"] .tf-layer {
+  filter: drop-shadow(0 0 1.2px var(--token-color));
+}
+
+.table-token[data-frame="token-frames--bone"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 8%, #e6dcc3);
+  --tf-b: #4a4136;
+  --tf-c: var(--token-color);
+  --tf-duration: 6s;
+}
+
+.table-token[data-frame="token-frames--coral"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 20%, #2f8f9d);
+  --tf-b: color-mix(in srgb, var(--token-color) 25%, #ff7f6b);
+  --tf-c: color-mix(in srgb, var(--token-color) 20%, #f2a65a);
+  --tf-d: #dcf7ff;
+  --tf-duration: 5s;
+}
+
+.table-token[data-frame="token-frames--celestial"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 14%, #1b2a5c);
+  --tf-b: color-mix(in srgb, var(--token-color) 40%, #ffe9a8);
+  --tf-c: #ffffff;
+  --tf-duration: 5.5s;
+}
+
+.table-token[data-frame="token-frames--thorns"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 12%, #6a5638);
+  --tf-b: color-mix(in srgb, var(--token-color) 25%, #a3192e);
+  --tf-c: color-mix(in srgb, var(--token-color) 20%, #e8506a);
+  --tf-d: color-mix(in srgb, var(--token-color) 10%, #3c3122);
+  --tf-duration: 8s;
+}
+
+.table-token[data-frame="token-frames--gears"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 30%, #b5893b);
+  --tf-b: #4a3412;
+  --tf-c: color-mix(in srgb, var(--token-color) 25%, #8c6a2e);
+  --tf-low: 0.5;
+  --tf-high: 1;
+  --tf-spin-opacity: 1;
+  --tf-duration: 30s;
+}
+
+.table-token[data-frame="token-frames--neon"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 85%, #ffffff);
+  --tf-b: color-mix(in srgb, var(--token-color) 30%, #c04dff);
+  --tf-c: #ffffff;
+  --tf-d: rgb(0 0 0 / 0.55);
+  --tf-duration: 6s;
+}
+
+.table-token[data-frame="token-frames--stainedglass"] {
+  --tf-a: var(--token-color);
+  --tf-b: color-mix(in srgb, var(--token-color) 25%, #e3a93a);
+  --tf-c: color-mix(in srgb, var(--token-color) 25%, #2f4fb8);
+  --tf-d: #16120e;
+  --tf-e: #fff6dc;
+  --tf-low: 0.05;
+  --tf-high: 0.3;
+  --tf-spin-opacity: 0.28;
+  --tf-duration: 24s;
+}
+
+.table-token[data-frame="token-frames--stainedglass"] .tf-glass {
+  stroke-opacity: 0.85;
+}
+
+.table-token[data-frame="token-frames--rope"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 15%, #b8975e);
+  --tf-b: #5b4325;
+  --tf-c: #efdcae;
+  --tf-d: var(--token-color);
+  --tf-sway: 4deg;
+  --tf-duration: 6s;
+}
+
+.table-token[data-frame="token-frames--feathers"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 30%, #eee4d2);
+  --tf-b: color-mix(in srgb, var(--token-color) 20%, #4a2f1e);
+  --tf-c: #fffaf0;
+  --tf-d: #2a1d14;
+  --tf-e: var(--token-color);
+  --tf-sway: 1.2deg;
+  --tf-duration: 7s;
+}
+
+.table-token[data-frame="token-frames--scales"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 45%, #2e6a4c);
+  --tf-b: #0d1a14;
+  --tf-c: color-mix(in srgb, var(--token-color) 30%, #dfffe9);
+  --tf-low: 0.1;
+  --tf-high: 0.8;
+  --tf-rest: 0.4;
+  --tf-duration: 5s;
+}
+
+.table-token[data-frame="token-frames--hexshield"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 30%, rgb(70 210 255 / 0.2));
+  --tf-b: color-mix(in srgb, var(--token-color) 35%, #62e4ff);
+  --tf-c: color-mix(in srgb, var(--token-color) 20%, rgb(220 252 255 / 0.55));
+  --tf-duration: 4s;
+}
+
+.table-token[data-frame="token-frames--hexshield"] .tf-layer {
+  filter: drop-shadow(0 0 1.2px var(--tf-b));
+}
+
+.table-token[data-frame="token-frames--tentacles"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 30%, #6a3d7a);
+  --tf-b: #241327;
+  --tf-c: color-mix(in srgb, var(--token-color) 20%, #e8bfe6);
+  --tf-d: rgb(12 0 18 / 0.6);
+  --tf-sway: 3deg;
+  --tf-duration: 9s;
+}
+
+.table-token[data-shape="square"][data-frame="token-frames--tentacles"],
+.table-token[data-shape="square"][data-frame="token-frames--rope"],
+.table-token[data-shape="square"][data-frame="token-frames--web"] {
+  --tf-sway: 0.8deg;
+}
+
+.table-token[data-frame="token-frames--chains"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 12%, #8a9096);
+  --tf-b: #1b1e21;
+  --tf-c: #f3f7fa;
+  --tf-low: 0.1;
+  --tf-high: 0.85;
+  --tf-rest: 0.4;
+  --tf-duration: 7s;
+}
+
+.table-token[data-frame="token-frames--lightning"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 15%, rgb(24 30 56 / 0.6));
+  --tf-b: color-mix(in srgb, var(--token-color) 45%, #8fc8ff);
+  --tf-c: #ffffff;
+  --tf-duration: 3.4s;
+}
+
+.table-token[data-frame="token-frames--lightning"] .tf-anim {
+  filter: drop-shadow(0 0 1.5px var(--tf-b));
+}
+
+.table-token[data-frame="token-frames--radiant"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 25%, #f0c24a);
+  --tf-b: color-mix(in srgb, var(--token-color) 15%, #9a6a14);
+  --tf-c: #fff6d0;
+  --tf-low: 0.2;
+  --tf-high: 0.8;
+  --tf-spin-opacity: 0.75;
+  --tf-duration: 50s;
+}
+
+.table-token[data-frame="token-frames--radiant"] .tf-base {
+  filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--tf-a) 70%, transparent));
+}
+
+.table-token[data-frame="token-frames--web"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 12%, rgb(236 240 245 / 0.8));
+  --tf-b: color-mix(in srgb, var(--token-color) 25%, #2a2622);
+  --tf-c: var(--token-color);
+  --tf-d: #ffffff;
+  --tf-sway: 5deg;
+  --tf-duration: 8s;
+}

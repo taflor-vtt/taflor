@@ -1,0 +1,628 @@
+"""The libraries through the core (§8.6, §6.9): browse, add, keep as, on the stand-in host.
+
+Ported from PhaseSix's ``test_plot_items`` and ``test_world_items`` (cut point 5150f653):
+the adventure's handouts, locations and scene foes and the world's wiki pages are the
+stand-in's ``AdventureLibrary`` and ``WorldLibrary``; the core's endpoints check the role,
+validate the entry against the provider's own listing, place and create the objects.
+"""
+
+import json
+from unittest import mock
+
+from django.db import connection
+from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
+from PIL import Image
+
+from taflor_server import shaping
+from taflor_server.host import DEFAULT_CAPABILITIES
+from taflor_server.models import TableObject
+from taflor_server.testing.sockets import TableSocketTestMixin
+from taflor_server.testing.standin import host as standin_host
+from taflor_server.testing.standin.fixtures import (
+    build_plot_table_world,
+    image_file,
+    standin,
+)
+from taflor_server.testing.standin.models import (
+    Handout,
+    Location,
+    Plot,
+    SceneFoe,
+    TokenLink,
+    WikiPage,
+)
+
+
+class LibraryTestMixin:
+    def setUp(self):
+        super().setUp()
+        build_plot_table_world(self)
+        self.client.force_login(self.gm)
+
+    def url(self, provider, action=None, table=None):
+        kwargs = {"pk": (table or self.table).pk, "provider": provider}
+        if action is None:
+            return reverse("table:library", kwargs=kwargs)
+        return reverse("table:library_action", kwargs={**kwargs, "action": action})
+
+    def browse(self, provider, **params):
+        response = self.client.get(self.url(provider), params)
+        self.assertEqual(response.status_code, 200, response.content)
+        return response.json()["entries"]
+
+    def post(self, provider, action, body, table=None):
+        # The broadcasts go out once the request's transaction commits.
+        with self.captureOnCommitCallbacks(execute=True):
+            return self.client.post(
+                self.url(provider, action, table),
+                json.dumps(body),
+                content_type="application/json",
+            )
+
+    def add(self, provider, entry, **body):
+        return self.post(provider, "add", {"entry": entry, "x": 0, "y": 0, **body})
+
+    def added(self, provider, entry, **body):
+        response = self.add(provider, entry, **body)
+        self.assertEqual(response.status_code, 201, response.content)
+        objects = [
+            TableObject.objects.get(pk=shape["id"])
+            for shape in response.json()["objects"]
+        ]
+        for obj, shape in zip(objects, response.json()["objects"], strict=True):
+            self.assertEqual(shape, shaping.shape(obj, True))
+        return objects
+
+
+@standin
+class AdventureLibraryTests(LibraryTestMixin, TableSocketTestMixin, TestCase):
+    def test_the_table_page_lists_the_libraries_for_the_gm_only(self):
+        detail = reverse("table:detail", kwargs={"pk": self.table.pk})
+        library = self.client.get(detail).context["config"]["host"]["library"]
+        self.assertEqual(
+            library["providers"],
+            [
+                {
+                    "id": "adventure",
+                    "label": "Adventure",
+                    "keep": [
+                        {"kind": "handout", "label": "Handout", "objects": ["image"]},
+                        {"kind": "location", "label": "Location", "objects": ["image"]},
+                    ],
+                },
+                {"id": "world", "label": "World", "keep": []},
+            ],
+        )
+        self.assertEqual(
+            library["url"],
+            self.url("adventure").replace("/adventure/", "/{provider}/"),
+        )
+        self.client.force_login(self.player)
+        self.assertNotIn("library", self.client.get(detail).context["config"]["host"])
+
+    def test_malformed_keep_kinds_are_left_out_and_logged(self):
+        detail = reverse("table:detail", kwargs={"pk": self.table.pk})
+        declared = [
+            "handout",
+            {"label": "No kind"},
+            {"kind": ""},
+            {"kind": 3},
+            {"kind": "map", "label": 7},
+            {"kind": "scroll", "objects": "image"},
+            {"kind": "scroll", "objects": ["image", None]},
+            {"kind": "handout", "objects": ("image",)},
+            {"kind": "anything"},
+        ]
+        with (
+            mock.patch.object(standin_host.AdventureLibrary, "keep_kinds", declared),
+            self.assertLogs("taflor_server.views", "WARNING") as logs,
+        ):
+            response = self.client.get(detail)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.context["config"]["host"]["library"]["providers"][0]["keep"],
+            [
+                {"kind": "handout", "label": "handout", "objects": ["image"]},
+                {"kind": "anything", "label": "anything"},
+            ],
+        )
+        self.assertEqual(len(logs.records), 7)
+        self.assertIn("'adventure'", logs.output[0])
+        # Not a list at all: no keep kinds, the page still loads.
+        with (
+            mock.patch.object(standin_host.AdventureLibrary, "keep_kinds", 5),
+            self.assertLogs("taflor_server.views", "WARNING"),
+        ):
+            response = self.client.get(detail)
+        self.assertEqual(
+            response.context["config"]["host"]["library"]["providers"][0]["keep"], []
+        )
+
+    def test_a_scenes_locations_and_handouts_come_in_the_order_they_were_linked(self):
+        second = Handout.objects.create(plot=self.plot, name="Map", text="North")
+        entries = self.browse("adventure")
+        self.assertEqual(
+            [(entry["kind"], entry["name"]) for entry in entries],
+            [
+                ("handout", "Letter"),
+                ("handout", "Map"),
+                ("location", "Docks"),
+                ("foe", "Wolf"),
+            ],
+        )
+        self.assertEqual(entries[1]["id"], f"handout:{second.pk}")
+        self.assertIsNone(entries[1]["image_url"])
+        self.assertEqual(
+            [e["name"] for e in self.browse("adventure", q="LET")], ["Letter"]
+        )
+
+    def test_the_listing_carries_each_scenes_foes_with_their_count(self):
+        (entry,) = [e for e in self.browse("adventure") if e["kind"] == "foe"]
+        self.assertEqual(
+            entry,
+            {
+                "id": f"foe:{self.scene_foe.pk}",
+                "name": "Wolf",
+                "kind": "foe",
+                "count": 3,
+                "image_url": None,
+                "path": str(self.plot.pk),
+            },
+        )
+
+    def test_campaign_without_plot_lists_none(self):
+        Plot.objects.all().delete()
+        self.assertEqual(self.browse("adventure"), [])
+        self.assertEqual(
+            self.add("adventure", f"handout:{self.handout.pk}").status_code, 404
+        )
+
+    def test_the_listing_costs_the_same_queries_for_few_and_many_scenes(self):
+        def queries():
+            with CaptureQueriesContext(connection) as captured:
+                self.browse("adventure")
+            return len(captured)
+
+        few = queries()
+        for number in range(10):
+            plot = Plot.objects.create(name=f"Scene {number}", campaign=self.campaign)
+            Handout.objects.create(plot=plot, name=f"Note {number}", text="x")
+            SceneFoe.objects.create(plot=plot, foe=self.foe, count=2)
+        self.assertEqual(queries(), few)
+
+    def test_everyone_gets_the_new_image(self):
+        gm = self.join(self.gm)
+        player = self.join(self.player)
+
+        image, note = self.added("adventure", f"handout:{self.handout.pk}")
+
+        self.assertEqual(
+            (image.kind, image.name, image.hidden), ("image", "Letter", False)
+        )
+        self.assertEqual((image.width, image.height), (120, 80))
+        with image.file.open("rb") as stored, Image.open(stored) as picture:
+            self.assertEqual(picture.size, (120, 80))
+        self.assertEqual(
+            (note.kind, note.data["text"]), ("note", "Meet me at the docks.")
+        )
+        for socket in (gm, player):
+            ids = [
+                message["object"]["id"]
+                for message in socket.receive_all()
+                if message["type"] == "object.upserted"
+            ]
+            self.assertEqual(ids, [str(image.pk), str(note.pk)])
+
+    def test_only_the_gm_gets_what_is_added_hidden(self):
+        gm = self.join(self.gm)
+        player = self.join(self.player)
+
+        (image,) = self.added("adventure", f"location:{self.location.pk}", hidden=True)
+
+        self.assertTrue(image.hidden)
+        self.assertIn(
+            str(image.pk),
+            [m["object"]["id"] for m in gm.receive_all() if "object" in m],
+        )
+        self.assertEqual(player.receive_all(), [])
+
+    def test_what_is_added_covers_nothing(self):
+        first, _note = self.added("adventure", f"handout:{self.handout.pk}")
+        second, _note = self.added("adventure", f"handout:{self.handout.pk}")
+        boxes = [
+            (obj.x, obj.y, obj.x + obj.width, obj.y + obj.height)
+            for obj in TableObject.objects.filter(table=self.table)
+        ]
+        for index, a in enumerate(boxes):
+            for b in boxes[index + 1 :]:
+                self.assertFalse(
+                    a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3], (a, b)
+                )
+        self.assertNotEqual((first.x, first.y), (second.x, second.y))
+
+    def test_long_texts_get_taller_notes_up_to_a_limit(self):
+        short = Handout.objects.create(plot=self.plot, name="Short", text="Hi")
+        long = Handout.objects.create(plot=self.plot, name="Long", text="word " * 200)
+        longest = Handout.objects.create(
+            plot=self.plot, name="Longest", text="w " * 5000
+        )
+        heights = [
+            self.added("adventure", f"handout:{item.pk}")[0].height
+            for item in (short, long, longest)
+        ]
+        self.assertLess(heights[0], heights[1])
+        self.assertEqual(heights[2], standin_host.NOTE_MAX_HEIGHT)
+
+    def test_missing_or_foreign_things_are_not_found(self):
+        other_world = build_other_campaign(self)
+        foreign = Handout.objects.create(plot=other_world, name="Foreign", text="x")
+        for entry in (
+            f"handout:{foreign.pk}",
+            "handout:999999",
+            f"location:{self.handout.pk}",
+            "scene:1",
+            "nonsense",
+        ):
+            with self.subTest(entry=entry):
+                response = self.add("adventure", entry)
+                self.assertEqual(response.status_code, 404)
+                self.assertEqual(response.json()["code"], "object.unknown")
+        self.assertEqual(self.post("nowhere", "add", {"entry": "x"}).status_code, 404)
+        self.assertFalse(TableObject.objects.filter(table=self.table).exists())
+
+    def test_a_folder_is_browsed_and_never_added(self):
+        folder = {"id": "plot:1", "name": "Chapter one", "kind": "folder", "path": "1"}
+        with (
+            mock.patch.object(
+                standin_host.AdventureLibrary, "browse", return_value=[folder]
+            ),
+            mock.patch.object(standin_host.AdventureLibrary, "add") as add,
+        ):
+            self.assertEqual(self.browse("adventure"), [folder])
+            response = self.add("adventure", "plot:1")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["code"], "payload.invalid")
+        add.assert_not_called()
+        self.assertFalse(TableObject.objects.filter(table=self.table).exists())
+
+    def test_unknown_what_or_invalid_position_is_refused(self):
+        entry = f"handout:{self.handout.pk}"
+        for body in (
+            {"entry": entry, "x": "left", "y": 0},
+            {"entry": entry, "x": float("inf"), "y": 0},
+            {"entry": entry, "y": 0},
+            {"entry": entry, "x": 0, "y": 0, "hidden": "yes"},
+            {"entry": 5, "x": 0, "y": 0},
+            {"x": 0, "y": 0},
+        ):
+            with self.subTest(body=body):
+                response = self.client.post(
+                    self.url("adventure", "add"),
+                    json.dumps(body, allow_nan=True),
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json()["code"], "payload.invalid")
+        response = self.client.post(
+            self.url("adventure", "add"), "[1]", content_type="application/json"
+        )
+        self.assertEqual(response.json()["code"], "payload.invalid")
+        response = self.client.post(
+            self.url("adventure", "add"), "{", content_type="application/json"
+        )
+        self.assertEqual(response.json()["code"], "json.invalid")
+        response = self.post("adventure", "remove", {})
+        self.assertEqual(
+            (response.status_code, response.json()["code"]), (405, "type.unknown")
+        )
+        self.assertFalse(TableObject.objects.filter(table=self.table).exists())
+
+    def test_kinds_the_table_does_not_offer_are_refused(self):
+        # A library may hand out any kind; the table's capabilities decide,
+        # as for the GM's own objects (review-T7).
+        entry = f"handout:{self.handout.pk}"
+        for kind, capability in (
+            ("dice:die", "dice"),
+            ("paths:path", "paths"),
+            ("gminfo:gminfo", "gminfo"),
+        ):
+            offered = DEFAULT_CAPABILITIES - {capability}
+            with (
+                self.subTest(kind=kind),
+                mock.patch.object(
+                    standin_host.AdventureLibrary,
+                    "add",
+                    return_value=[{"kind": "note"}, {"kind": kind}],
+                ),
+                mock.patch.object(
+                    standin_host.StandInHost,
+                    "table_capabilities",
+                    return_value=offered,
+                ),
+            ):
+                response = self.add("adventure", entry)
+                self.assertEqual(response.status_code, 400, response.content)
+                self.assertEqual(response.json()["code"], "capability.missing")
+        # All or nothing: the note before it is gone too.
+        self.assertFalse(TableObject.objects.filter(table=self.table).exists())
+
+    def test_unusable_image_is_refused(self):
+        self.handout.image.save("broken.png", image_file(), save=True)
+        with self.handout.image.open("wb") as handle:
+            handle.write(b"not a picture")
+        response = self.add("adventure", f"handout:{self.handout.pk}")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["code"], "payload.invalid")
+        # All or nothing: the handout's note is not added without its picture.
+        self.assertFalse(TableObject.objects.filter(table=self.table).exists())
+
+    def test_too_large_images_are_refused_as_too_large(self):
+        # The code of the failing check (SPEC §6.9, §6.3).
+        self.handout.image.save("map.png", image_file(), save=True)
+        with override_settings(TABLE_MAX_UPLOAD_MB=0):
+            response = self.add("adventure", f"handout:{self.handout.pk}")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["code"], "payload.too_large")
+        with override_settings(TABLE_MAX_IMAGE_PIXELS=1):
+            response = self.add("adventure", f"handout:{self.handout.pk}")
+        self.assertEqual(response.json()["code"], "payload.too_large")
+        self.assertFalse(TableObject.objects.filter(table=self.table).exists())
+
+    def test_players_strangers_and_anonymous_are_refused(self):
+        for user in (self.player, self.stranger, None):
+            with self.subTest(user=user):
+                if user is None:
+                    self.client.logout()
+                else:
+                    self.client.force_login(user)
+                self.assertEqual(
+                    self.client.get(self.url("adventure")).status_code, 403
+                )
+                response = self.add("adventure", f"handout:{self.handout.pk}")
+                self.assertEqual(response.status_code, 403)
+                self.assertEqual(response.json()["code"], "role.denied")
+                response = self.post(
+                    "adventure",
+                    "keep",
+                    {"object": str(self.table.pk), "kind": "handout"},
+                )
+                self.assertEqual(response.status_code, 403)
+        self.assertFalse(TableObject.objects.filter(table=self.table).exists())
+
+    def test_viewers_are_refused_as_viewers(self):
+        self.campaign.public = True
+        self.campaign.save()
+        self.client.force_login(self.stranger)
+        response = self.add("adventure", f"handout:{self.handout.pk}")
+        self.assertEqual(
+            (response.status_code, response.json()["code"]), (403, "role.viewer")
+        )
+        self.assertFalse(TableObject.objects.filter(table=self.table).exists())
+
+
+@standin
+class SceneFoeTests(LibraryTestMixin, TableSocketTestMixin, TestCase):
+    def test_gm_places_a_scene_foe_as_its_count_of_tokens(self):
+        tokens = self.added("adventure", f"foe:{self.scene_foe.pk}", x=200, y=100)
+        self.assertEqual(len(tokens), 3)
+        ref = standin_host.ref_of(self.foe).as_dict()
+        for token in tokens:
+            self.assertEqual(
+                (token.kind, token.name, token.source), ("token", "Wolf", ref)
+            )
+            self.assertEqual(token.data["health"], {"value": 7, "max": 7})
+            self.assertEqual(token.layer, TableObject.LAYER_TOKENS)
+        # They stand next to each other, none on another.
+        positions = {(token.x, token.y) for token in tokens}
+        self.assertEqual(len(positions), 3)
+        shape = shaping.shape(tokens[0], True)
+        self.assertEqual(
+            shape["meta"], {"standin": {"foe": {"role": "skirmisher", "tier": 2}}}
+        )
+
+    def test_only_the_gm_places_foes_of_the_tables_plot(self):
+        other_plot = build_other_campaign(self)
+        foreign = SceneFoe.objects.create(plot=other_plot, foe=self.foe, count=1)
+        self.assertEqual(self.add("adventure", f"foe:{foreign.pk}").status_code, 404)
+        self.client.force_login(self.player)
+        self.assertEqual(
+            self.add("adventure", f"foe:{self.scene_foe.pk}").status_code, 403
+        )
+        self.assertFalse(TableObject.objects.filter(table=self.table).exists())
+
+    def test_placing_many_costs_about_as_much_as_placing_few(self):
+        def queries(count):
+            self.scene_foe.count = count
+            self.scene_foe.save()
+            with CaptureQueriesContext(connection) as captured:
+                self.added("adventure", f"foe:{self.scene_foe.pk}")
+            return len(captured)
+
+        few, many = queries(1), queries(8)
+        # Each token costs its own create; the listing and the checks don't grow.
+        self.assertLessEqual(many - few, 7 * (few - 1))
+
+
+@standin
+class KeepAsTests(LibraryTestMixin, TableSocketTestMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.image = self.added("adventure", f"location:{self.location.pk}")[0]
+        self.location.delete()
+
+    def keep(self, obj, kind="handout", name="Kept"):
+        return self.post(
+            "adventure", "keep", {"object": str(obj.pk), "kind": kind, "name": name}
+        )
+
+    def test_an_image_becomes_a_handout_or_location_of_the_tables_plot(self):
+        response = self.keep(self.image, "handout", "Wanted poster")
+        self.assertEqual(response.status_code, 200, response.content)
+        handout = Handout.objects.get(name="Wanted poster")
+        self.assertEqual(handout.plot, self.plot)
+        with handout.image.open("rb") as stored, Image.open(stored) as picture:
+            self.assertEqual(picture.size, (200, 100))
+        described = {
+            "kind": "handout",
+            "id": handout.pk,
+            "name": "Wanted poster",
+            "plot_id": self.plot.pk,
+        }
+        self.assertEqual(response.json()["kept"], described)
+        self.assertEqual(
+            response.json()["object"]["meta"], {"standin": {"plot_item": described}}
+        )
+        # Players don't learn what it is in the adventure.
+        self.assertNotIn(
+            "meta", {k: v for k, v in shaping.shape(self.image, False).items() if v}
+        )
+
+        (location,) = self.added("adventure", f"handout:{handout.pk}")[:1]
+        response = self.keep(location, "location", "")
+        self.assertEqual(response.json()["kept"]["kind"], "location")
+        self.assertEqual(Location.objects.get().name, location.name)
+
+    def test_an_image_on_the_table_is_kept_through_the_endpoint_and_broadcast(self):
+        gm = self.join(self.gm)
+        player = self.join(self.player)
+        self.assertEqual(self.keep(self.image).status_code, 200)
+        (message,) = [m for m in gm.receive_all() if m["type"] == "object.upserted"]
+        self.assertEqual(
+            message["object"]["meta"]["standin"]["plot_item"]["name"], "Kept"
+        )
+        (message,) = [m for m in player.receive_all() if m["type"] == "object.upserted"]
+        self.assertEqual(message["object"]["meta"], {})
+
+    def test_a_second_keep_finds_the_first_one(self):
+        first = self.keep(self.image).json()["kept"]
+        second = self.keep(self.image, "location", "Other").json()["kept"]
+        self.assertEqual(first, second)
+        self.assertEqual(Handout.objects.filter(name="Kept").count(), 1)
+        self.assertFalse(Location.objects.exists())
+
+    def test_both_sides_are_deleted_on_their_own(self):
+        self.keep(self.image)
+        handout = Handout.objects.get(name="Kept")
+        handout.delete()
+        self.assertTrue(TableObject.objects.filter(pk=self.image.pk).exists())
+        self.assertFalse(TokenLink.objects.exists())
+
+        self.keep(self.image)
+        self.image.delete()
+        self.assertTrue(Handout.objects.filter(name="Kept").exists())
+        self.assertFalse(TokenLink.objects.exists())
+
+    def test_what_cannot_become_a_handout_is_refused_and_leaves_nothing(self):
+        note = self.added("world", f"text:{self.market.pk}")[0]
+        for obj, kind in ((note, "handout"), (self.image, "scene"), (self.image, "")):
+            with self.subTest(kind=obj.kind, to=kind):
+                response = self.keep(obj, kind)
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json()["code"], "payload.invalid")
+        response = self.post(
+            "adventure", "keep", {"object": "nonsense", "kind": "handout"}
+        )
+        self.assertEqual(response.json()["code"], "payload.invalid")
+        other = build_other_campaign(self)
+        del other
+        response = self.post(
+            "world", "keep", {"object": str(self.image.pk), "kind": "handout"}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Handout.objects.filter(name="Kept").exists())
+        self.assertFalse(TokenLink.objects.exists())
+
+    def test_a_table_with_linked_images_loads_in_the_same_queries(self):
+        def queries():
+            shaping.forget_table(self.table)
+            for obj in TableObject.objects.filter(table=self.table):
+                shaping.forget_object(obj)
+            with CaptureQueriesContext(connection) as captured:
+                self.join(self.gm)
+            return len(captured)
+
+        self.keep(self.image)
+        one = queries()
+        for number in range(5):
+            image = self.added("adventure", f"handout:{self.handout.pk}")[0]
+            self.keep(image, name=f"Kept {number}")
+        # The host is asked per object once (then cached); it stays linear and small.
+        self.assertLessEqual(queries() - one, 5 * 2 * 3)
+
+
+@standin
+class WorldLibraryTests(LibraryTestMixin, TableSocketTestMixin, TestCase):
+    def test_gm_lists_the_world_pages_that_offer_something(self):
+        WikiPage.objects.create(world=self.world, title="Empty page")
+        WikiPage.objects.create(
+            world=self.world, title="Hidden", text="x", is_active=False
+        )
+        self.assertEqual(
+            [(entry["kind"], entry["name"]) for entry in self.browse("world")],
+            [("image", "Harbour city"), ("text", "Harbour city"), ("text", "Market")],
+        )
+        self.assertEqual(
+            [e["name"] for e in self.browse("world", q="MARK")], ["Market"]
+        )
+        self.assertEqual(self.browse("world", q="nothing like it"), [])
+
+    def test_results_are_capped(self):
+        for number in range(standin_host.MAX_ENTRIES + 1):
+            WikiPage.objects.create(
+                world=self.world, title=f"Street {number:02}", text="x"
+            )
+        entries = self.browse("world", q="Street")
+        self.assertEqual(len(entries), standin_host.MAX_ENTRIES)
+        # An entry beyond the cap is added through the query that lists it.
+        last = WikiPage.objects.get(title="Street 50")
+        self.assertEqual(
+            self.add("world", f"text:{last.pk}", q="Street").status_code, 404
+        )
+        self.assertEqual(
+            self.add("world", f"text:{last.pk}", q="Street 50").status_code, 201
+        )
+
+    def test_campaign_without_world_lists_none(self):
+        self.campaign.world = None
+        self.campaign.save()
+        self.assertEqual(self.browse("world"), [])
+        self.assertEqual(self.add("world", f"text:{self.city.pk}").status_code, 404)
+
+    def test_page_text_becomes_a_visible_note_without_wiki_markup(self):
+        (note,) = self.added("world", f"text:{self.market.pk}")
+        self.assertEqual((note.kind, note.name, note.hidden), ("note", "Market", False))
+        self.assertEqual(note.data["text"], "Next to the harbour and the gate.")
+
+    def test_hidden_adds_images_and_texts_hidden(self):
+        (image,) = self.added("world", f"image:{self.city.pk}", x=100, y=50)
+        self.assertEqual(
+            (image.kind, image.name, image.hidden), ("image", "Harbour city", False)
+        )
+        self.assertEqual((image.width, image.height), (800, 400))
+        self.assertTrue(image.file.name.startswith(f"table/{self.table.pk}/"))
+        (hidden_image,) = self.added("world", f"image:{self.city.pk}", hidden=True)
+        (hidden_note,) = self.added("world", f"text:{self.city.pk}", hidden=True)
+        self.assertTrue(hidden_image.hidden and hidden_note.hidden)
+
+    def test_missing_or_foreign_pages_are_not_found(self):
+        other = build_other_campaign(self)
+        foreign = WikiPage.objects.create(
+            world=other.campaign.world, title="Far", text="x"
+        )
+        for entry in (f"text:{foreign.pk}", f"image:{self.market.pk}", "text:0", "x"):
+            with self.subTest(entry=entry):
+                self.assertEqual(self.add("world", entry).status_code, 404)
+
+
+def build_other_campaign(test):
+    """A plot of another campaign, in another world."""
+    from taflor_server.testing.fixtures import make_user
+    from taflor_server.testing.standin.models import Campaign, World
+
+    world = World.objects.create(name="Other world")
+    campaign = Campaign.objects.create(
+        name="Other campaign", gm=make_user("other_gm"), world=world
+    )
+    return Plot.objects.create(name="Other plot", campaign=campaign)

@@ -1,0 +1,292 @@
+"""Settings of the standalone Taflor project.
+
+Everything an operator sets comes from the environment:
+
+- ``DATABASE_NAME`` (default ``taflor``), ``DATABASE_USER``, ``DATABASE_PASSWORD``,
+  ``DATABASE_HOST``, ``DATABASE_PORT``: PostgreSQL, the only database (SPEC §5.7). Left out,
+  libpq's defaults apply (the local socket, the current user).
+- ``SECRET_KEY``; required unless ``DEBUG``.
+- ``DEBUG`` (``true``/``false``, default false), ``ALLOWED_HOSTS`` (comma-separated).
+- HTTPS: ``TABLE_BEHIND_PROXY`` (true when a TLS-terminating proxy sets ``X-Forwarded-Proto``
+  and ``X-Forwarded-Host``), ``CSRF_TRUSTED_ORIGINS`` (comma-separated, e.g.
+  ``https://table.example.org``), ``TABLE_SECURE_COOKIES`` (default: on unless ``DEBUG``),
+  ``SECURE_SSL_REDIRECT`` (default false), ``SECURE_HSTS_SECONDS`` (default 0),
+  ``SECURE_HSTS_INCLUDE_SUBDOMAINS`` and ``SECURE_HSTS_PRELOAD`` (default false).
+- ``TABLE_TRUSTED_PROXIES`` (comma-separated addresses or networks, e.g. ``127.0.0.1,10.0.0.0/8``):
+  the reverse proxies whose ``X-Forwarded-For`` names the client (``taflor_server.client_ip``).
+  Empty (the default), the client is ``REMOTE_ADDR``: behind a proxy, that is the proxy for every
+  browser, and per-client limits such as the CSP report limit become one shared limit. Name only
+  the proxies' own addresses, never a network that clients sit in too: a client there could choose
+  the address it is counted as. A bad entry stops the start.
+- ``REDIS_URL``: the multi-process model (SPEC §2.2), Redis channel layer and cache. Without it
+  the channel layer is in memory and the cache local, which only holds within one process.
+- ``TABLE_DATA_DIR``: the data directory (SPEC §2.3), default ``.data`` next to ``manage.py``;
+  uploads go to its ``media/``.
+- ``TABLE_HOST``: the dotted path of the ``TableHost`` implementation (SPEC §5.8).
+- The table page's Content Security Policy (SPEC §10.9, ``taflor_server.csp``): ``TABLE_CSP`` is
+  ``report-only`` (the default: browsers report violations, nothing is blocked), ``enforce``
+  (violations are blocked and reported) or ``false`` (no policy). ``true`` means ``report-only``.
+  ``TABLE_STATIC_ORIGIN`` and ``TABLE_MEDIA_ORIGIN`` (default the origins of an absolute
+  ``STATIC_URL`` / ``MEDIA_URL``), ``TABLE_FRAMES_ORIGIN`` (the plugin frames' origin,
+  ``frames_origin`` of §10.10; default ``/plugin-frames/`` on the table's host).
+- ``TAFLOR_PLUGIN_BUNDLES``: whether the bundled plugins run their pre-built bundles
+  (``plugins/<id>/_bundle/``, shipped by a release) where those are fresh. ``auto`` (the
+  default) runs them unless ``DEBUG``, ``on`` with ``DEBUG`` too, ``off`` never: the plugins then
+  run their source modules, which is slower to load and easier to debug. Without bundles where
+  they are on, ``manage.py check`` warns (``taflor_server.W001``).
+"""
+
+import os
+from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
+
+
+def env_flag(name, default=False):
+    value = os.environ.get(name)
+    if value is None or value == "":
+        return default
+    if value.lower() in {"1", "true", "yes", "on"}:
+        return True
+    if value.lower() in {"0", "false", "no", "off"}:
+        return False
+    raise ImproperlyConfigured(f"{name} must be true or false, not {value!r}.")
+
+
+def env_csp_mode(name):
+    """``report-only`` (the default), ``enforce``, or False for ``false``. ``true`` means
+    ``report-only``."""
+    value = (os.environ.get(name) or "report-only").lower()
+    if value in {"report-only", "enforce"}:
+        return value
+    try:
+        return "report-only" if env_flag(name) else False
+    except ImproperlyConfigured:
+        raise ImproperlyConfigured(
+            f"{name} must be report-only, enforce or false, not {os.environ[name]!r}."
+        ) from None
+
+
+def env_list(name, default=()):
+    value = os.environ.get(name)
+    if not value:
+        return list(default)
+    return [item.strip() for item in value.split(",") if item.strip()]
+
+
+# server/, where manage.py is.
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+DEBUG = env_flag("DEBUG")
+
+SECRET_KEY = os.environ.get("SECRET_KEY", "")
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured("Set SECRET_KEY (or DEBUG=true for development).")
+    SECRET_KEY = "django-insecure-taflor-development-only"
+
+ALLOWED_HOSTS = env_list(
+    "ALLOWED_HOSTS", ["localhost", "127.0.0.1", "[::1]"] if DEBUG else []
+)
+
+# HTTPS. Behind a proxy that terminates TLS, Django learns the scheme and host from its headers:
+# without them the CSRF origin check rejects every login and websocket_url() hands out ws://.
+# Trust those headers only behind such a proxy; clients could set them otherwise.
+if env_flag("TABLE_BEHIND_PROXY"):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    USE_X_FORWARDED_HOST = True
+CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
+# A JSON request that fails the CSRF check gets {error, code: "csrf.failed"} (SPEC §6.9).
+CSRF_FAILURE_VIEW = "taflor_server.csrf.csrf_failure"
+# Cookies only over HTTPS, unless an instance is served over plain HTTP on purpose (a LAN).
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = env_flag("TABLE_SECURE_COOKIES", not DEBUG)
+SECURE_SSL_REDIRECT = env_flag("SECURE_SSL_REDIRECT")
+SECURE_HSTS_SECONDS = int(os.environ.get("SECURE_HSTS_SECONDS") or 0)
+# Both bind every subdomain or every future visitor to HTTPS; only the operator can decide that.
+SECURE_HSTS_INCLUDE_SUBDOMAINS = env_flag("SECURE_HSTS_INCLUDE_SUBDOMAINS")
+SECURE_HSTS_PRELOAD = env_flag("SECURE_HSTS_PRELOAD")
+SECURE_CONTENT_TYPE_NOSNIFF = True
+
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "django.contrib.humanize",
+    "channels",
+    "taflor_server",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "taflor_server.standalone.urls"
+ASGI_APPLICATION = "taflor_server.standalone.asgi.application"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.template.context_processors.i18n",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ],
+        },
+    },
+]
+
+# PostgreSQL only, in every mode (SPEC §5.7, OD-2).
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": os.environ.get("DATABASE_NAME") or "taflor",
+        "USER": os.environ.get("DATABASE_USER", ""),
+        "PASSWORD": os.environ.get("DATABASE_PASSWORD", ""),
+        "HOST": os.environ.get("DATABASE_HOST", ""),
+        "PORT": os.environ.get("DATABASE_PORT", ""),
+        # ASGI: no persistent connections (Django docs).
+        "CONN_MAX_AGE": 0,
+    }
+}
+# The table's primary keys stay 32-bit, as in the schema Taflor was cut from.
+DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
+
+REDIS_URL = os.environ.get("REDIS_URL", "")
+if REDIS_URL:
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels_redis.core.RedisChannelLayer",
+            "CONFIG": {"hosts": [REDIS_URL]},
+        }
+    }
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": REDIS_URL,
+            "KEY_PREFIX": "taflor",
+        }
+    }
+else:
+    CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+
+# The TableHost implementation (SPEC §5.8).
+TABLE_HOST = os.environ.get("TABLE_HOST") or "taflor_server.host.DefaultHost"
+
+AUTH_PASSWORD_VALIDATORS = [
+    {
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"
+    },
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "/"
+
+LANGUAGE_CODE = "en"
+LANGUAGES = [("en", "English"), ("de", "Deutsch")]
+TIME_ZONE = "UTC"
+USE_I18N = True
+USE_TZ = True
+
+TABLE_DATA_DIR = Path(os.environ.get("TABLE_DATA_DIR") or BASE_DIR / ".data")
+
+STATIC_URL = os.environ.get("STATIC_URL", "static/")
+STATIC_ROOT = Path(os.environ.get("STATIC_ROOT") or TABLE_DATA_DIR / "static")
+# Django's finders, plus the bundled table plugins (taflor_server/plugins/, served as
+# table/plugins/<id>/...). A host lists the third one too.
+STATICFILES_FINDERS = [
+    "django.contrib.staticfiles.finders.FileSystemFinder",
+    "django.contrib.staticfiles.finders.AppDirectoriesFinder",
+    "taflor_server.bundled.BundledPluginsFinder",
+]
+MEDIA_URL = os.environ.get("MEDIA_URL", "/media/")
+MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT") or TABLE_DATA_DIR / "media")
+
+# The table page's Content Security Policy: "report-only", "enforce" or False (taflor_server.csp).
+TABLE_CSP = env_csp_mode("TABLE_CSP")
+TABLE_STATIC_ORIGIN = os.environ.get("TABLE_STATIC_ORIGIN", "")
+TABLE_MEDIA_ORIGIN = os.environ.get("TABLE_MEDIA_ORIGIN", "")
+TABLE_FRAMES_ORIGIN = os.environ.get("TABLE_FRAMES_ORIGIN", "")
+# The bundled plugins' pre-built bundles: "auto", "on" or "off" (taflor_server.bundled).
+TAFLOR_PLUGIN_BUNDLES = os.environ.get("TAFLOR_PLUGIN_BUNDLES", "auto")
+# Reverse proxies whose X-Forwarded-For names the client (taflor_server.client_ip).
+TABLE_TRUSTED_PROXIES = [
+    proxy.strip()
+    for proxy in os.environ.get("TABLE_TRUSTED_PROXIES", "").split(",")
+    if proxy.strip()
+]
+
+# Size limit of files uploaded to a table.
+TABLE_MAX_UPLOAD_MB = 50
+# Uploaded table images are downscaled to this size on their longest side.
+TABLE_MAX_IMAGE_PX = 4096
+# Larger images are refused before decoding (decompression bombs).
+TABLE_MAX_IMAGE_PIXELS = 64_000_000
+# Importing 3D props from free sites in the admin (taflor_server.prop_import).
+# Poly Haven needs no key; without a key the other sites are not offered.
+POLY_PIZZA_API_KEY = os.environ.get("POLY_PIZZA_API_KEY", "")
+SKETCHFAB_API_TOKEN = os.environ.get("SKETCHFAB_API_TOKEN", "")
+TABLE_PROP_MAX_MB = 30
+
+TEST_RUNNER = "taflor_server.testing.runner.TaflorTestRunner"
+
+# Django's defaults print request warnings and errors (4xx/5xx) only with DEBUG; send them to
+# the console without DEBUG too.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {
+        "require_debug_false": {"()": "django.utils.log.RequireDebugFalse"},
+        "require_debug_true": {"()": "django.utils.log.RequireDebugTrue"},
+    },
+    # Configuring the "django" logger resets its children, so the "django.server" parts of
+    # Django's DEFAULT_LOGGING are repeated here.
+    "formatters": {
+        "django.server": {
+            "()": "django.utils.log.ServerFormatter",
+            "format": "[{server_time}] {message}",
+            "style": "{",
+        }
+    },
+    "handlers": {
+        "console": {
+            "level": "INFO",
+            "filters": ["require_debug_true"],
+            "class": "logging.StreamHandler",
+        },
+        "django.server": {
+            "level": "INFO",
+            "class": "logging.StreamHandler",
+            "formatter": "django.server",
+        },
+        "request_console": {
+            "class": "logging.StreamHandler",
+            "filters": ["require_debug_false"],
+        },
+    },
+    "loggers": {
+        "django": {"handlers": ["console"], "level": "INFO"},
+        "django.server": {
+            "handlers": ["django.server"],
+            "level": "INFO",
+            "propagate": False,
+        },
+        "django.request": {"handlers": ["request_console"], "level": "WARNING"},
+    },
+}

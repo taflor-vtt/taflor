@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/sheet/v1/message.json",
+  "title": "Sheet and panel protocol v1 (postMessage)",
+  "description": "SPEC §7.14. Every message carries the envelope {proto: 'taflor-sheet', v: 1, id?, re?, type, ...payload}. 'id' and 're' pair requests with responses; messages without a matching 're' are events. The page's requests (roll.request, doc.get, doc.update) carry 'id'; the table answers each with '<type>.result' carrying 're' and the result, or with 'error' {re, code, message} using the codes of SPEC §6.3. Payload fields sit next to the envelope fields. Origin and event.source checks are the receiver's job, not the schema's.",
+  "type": "object",
+  "required": ["proto", "v", "type"],
+  "properties": {
+    "proto": {"const": "taflor-sheet"},
+    "v": {"const": 1},
+    "id": {"type": "string", "minLength": 1, "maxLength": 64},
+    "re": {"type": "string", "minLength": 1, "maxLength": 64},
+    "type": {"type": "string"}
+  },
+  "oneOf": [
+    {"$ref": "#/$defs/tableToPage"},
+    {"$ref": "#/$defs/pageToTable"}
+  ],
+  "$defs": {
+    "rollRequestResult": {
+      "required": ["re", "roll"],
+      "properties": {"roll": {"$ref": "https://taflor.org/schemas/protocol/v3/server/dice.rolled.json", "description": "The dice.rolled message the table received for the roll."}}
+    },
+    "docResult": {
+      "required": ["re", "doc"],
+      "properties": {"doc": {"$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/doc"}}
+    },
+    "error": {
+      "required": ["re", "code", "message"],
+      "properties": {
+        "code": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/errorCode"},
+        "message": {"type": "string"}
+      }
+    },
+    "tableToPage": {
+      "description": "Messages the table sends to the frame.",
+      "properties": {"type": {"enum": ["hello", "auth", "refresh", "token.changed", "theme", "close", "roll.request.result", "doc.get.result", "doc.update.result", "error"]}},
+      "allOf": [
+        {"if": {"properties": {"type": {"const": "hello"}}}, "then": {"$ref": "#/$defs/hello"}},
+        {"if": {"properties": {"type": {"const": "auth"}}}, "then": {"$ref": "#/$defs/auth"}},
+        {"if": {"properties": {"type": {"const": "refresh"}}}, "then": {"$ref": "#/$defs/refresh"}},
+        {"if": {"properties": {"type": {"const": "token.changed"}}}, "then": {"$ref": "#/$defs/tokenChanged"}},
+        {"if": {"properties": {"type": {"const": "theme"}}}, "then": {"$ref": "#/$defs/theme"}},
+        {"if": {"properties": {"type": {"const": "roll.request.result"}}}, "then": {"$ref": "#/$defs/rollRequestResult"}},
+        {"if": {"properties": {"type": {"const": "doc.get.result"}}}, "then": {"$ref": "#/$defs/docResult"}},
+        {"if": {"properties": {"type": {"const": "doc.update.result"}}}, "then": {"$ref": "#/$defs/docResult"}},
+        {"if": {"properties": {"type": {"const": "error"}}}, "then": {"$ref": "#/$defs/error"}}
+      ]
+    },
+    "pageToTable": {
+      "description": "Messages the frame sends to the table.",
+      "properties": {"type": {"enum": ["ready", "key", "notice", "portrait", "roll.request", "resize", "open", "doc.get", "doc.update"]}},
+      "allOf": [
+        {"if": {"properties": {"type": {"const": "ready"}}}, "then": {"$ref": "#/$defs/ready"}},
+        {"if": {"properties": {"type": {"const": "key"}}}, "then": {"$ref": "#/$defs/key"}},
+        {"if": {"properties": {"type": {"const": "notice"}}}, "then": {"$ref": "#/$defs/notice"}},
+        {"if": {"properties": {"type": {"const": "portrait"}}}, "then": {"$ref": "#/$defs/portrait"}},
+        {"if": {"properties": {"type": {"const": "roll.request"}}}, "then": {"$ref": "#/$defs/rollRequest"}},
+        {"if": {"properties": {"type": {"const": "resize"}}}, "then": {"$ref": "#/$defs/resize"}},
+        {"if": {"properties": {"type": {"const": "open"}}}, "then": {"$ref": "#/$defs/open"}},
+        {"if": {"properties": {"type": {"const": "doc.get"}}}, "then": {"$ref": "#/$defs/docGet"}},
+        {"if": {"properties": {"type": {"const": "doc.update"}}}, "then": {"$ref": "#/$defs/docUpdate"}}
+      ]
+    },
+    "ref": {
+      "description": "What the sheet shows: a source reference (SPEC §5.4). Document-backed sheets use {provider: 'docs', kind: <type>, id: <document id>}.",
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/sourceRef"
+    },
+    "hello": {
+      "required": ["versions", "origin", "lang", "theme", "ref"],
+      "properties": {
+        "versions": {"type": "array", "items": {"type": "integer", "minimum": 1}, "minItems": 1, "uniqueItems": true},
+        "origin": {"type": "string", "description": "The table's origin, which the page MUST check later messages against."},
+        "lang": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/lang"},
+        "theme": {
+          "description": "The current theme, shaped like the theme message's payload.",
+          "type": "object",
+          "required": ["skin", "tokens"],
+          "properties": {
+            "skin": {"type": "string"},
+            "tokens": {"$ref": "#/$defs/themeTokens"}
+          }
+        },
+        "ref": {"$ref": "#/$defs/ref"}
+      }
+    },
+    "auth": {
+      "required": ["token"],
+      "properties": {"token": {"type": "string", "minLength": 1}}
+    },
+    "refresh": {
+      "required": ["reason"],
+      "properties": {"reason": {"type": "string", "description": "What changed, e.g. 'health'. Informational: a page reloads what it mirrors whatever the reason."}}
+    },
+    "tokenChanged": {
+      "required": ["id", "patch"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "patch": {"type": "object", "minProperties": 1, "description": "The changed fields of the token in the object shape of SPEC §6.5, as the reader sees them; not a JSON Patch."}
+      }
+    },
+    "theme": {
+      "required": ["skin", "tokens"],
+      "properties": {
+        "skin": {"type": "string"},
+        "tokens": {"$ref": "#/$defs/themeTokens"}
+      }
+    },
+    "themeTokens": {
+      "description": "The active skin's --table-* custom properties (SPEC §7.6 skins).",
+      "type": "object",
+      "propertyNames": {"pattern": "^--table-[a-z0-9-]+$"},
+      "additionalProperties": {"type": "string"}
+    },
+    "ready": {
+      "required": ["caps"],
+      "properties": {
+        "v": {"const": 1},
+        "caps": {
+          "type": "array",
+          "items": {"enum": ["refresh", "token.changed", "theme"]},
+          "uniqueItems": true,
+          "description": "The table → page events the page handles; the table skips the others."
+        }
+      }
+    },
+    "key": {
+      "required": ["key"],
+      "properties": {"key": {"const": "Escape", "description": "Only Escape in v1 (SPEC §7.14)."}}
+    },
+    "notice": {
+      "required": ["message"],
+      "properties": {"message": {"type": "string", "minLength": 1, "maxLength": 300}}
+    },
+    "portrait": {
+      "required": ["actorRef", "name", "imageUrl"],
+      "properties": {
+        "actorRef": {"$ref": "#/$defs/ref"},
+        "name": {"type": "string"},
+        "imageUrl": {"type": "string", "pattern": "^https?://", "description": "http(s) URLs only (SPEC §7.14)."}
+      }
+    },
+    "rollRequest": {
+      "required": ["id", "spec", "label", "actorRef"],
+      "properties": {
+        "spec": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "A dice expression for the game's DiceSystem.parse (SPEC §8.5). The table sends it as the socket message roll (§6.6)."
+        },
+        "label": {"type": "string"},
+        "actorRef": {"$ref": "#/$defs/ref"}
+      }
+    },
+    "resize": {
+      "required": ["height"],
+      "properties": {"height": {"type": "number", "minimum": 0, "description": "The page's content height in CSS pixels; the table may cap the frame."}}
+    },
+    "open": {
+      "required": ["ref"],
+      "properties": {"ref": {"$ref": "#/$defs/ref"}}
+    },
+    "docGet": {
+      "required": ["id", "doc"],
+      "properties": {"doc": {"$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/docId", "description": "The document to read."}}
+    },
+    "docUpdate": {
+      "required": ["id", "doc", "base", "patch"],
+      "properties": {
+        "doc": {"$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/docId", "description": "The document to change."},
+        "base": {"type": "integer", "minimum": 0},
+        "patch": {"$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/jsonPatch"}
+      }
+    }
+  }
+}

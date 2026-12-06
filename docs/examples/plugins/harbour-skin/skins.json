@@ -1,0 +1,13 @@
+{
+  "harbour": {
+    "label": "skin.harbour",
+    "stylesheet": "harbour.css",
+    "tokens": {
+      "--table-accent": "#2f8f9d",
+      "--table-accent-rgb": "47, 143, 157",
+      "--table-panel-rgb": "16, 32, 40",
+      "--table-heading-font": "\"IM Fell English\", Georgia, serif"
+    },
+    "defaults": {"frame": "classic", "pattern": "linen"}
+  }
+}

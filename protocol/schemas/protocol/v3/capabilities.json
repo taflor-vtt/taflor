@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/capabilities.json",
+  "title": "Capability catalogue (data/capabilities.json)",
+  "description": "SPEC §6.4: name, description, the messages and object kinds it gates, the API version that added it.",
+  "type": "object",
+  "required": ["capabilities"],
+  "properties": {
+    "$schema": {"type": "string"},
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "description", "gates", "since"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/capabilityName"},
+          "description": {"type": "string", "minLength": 1},
+          "gates": {
+            "description": "Message types (both directions) the server refuses with capability.missing, and the client hides, when the table lacks the capability. A trailing '*' matches every message with that prefix.",
+            "type": "array",
+            "items": {"type": "string", "pattern": "^[a-z][a-z0-9_.-]*\\*?$"},
+            "uniqueItems": true
+          },
+          "kinds": {
+            "description": "Object kinds the table lacks without the capability: the server refuses to create them, the client hides them (SPEC §6.4).",
+            "type": "array",
+            "items": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/kindId"},
+            "uniqueItems": true
+          },
+          "since": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/semver"}
+        }
+      }
+    }
+  }
+}

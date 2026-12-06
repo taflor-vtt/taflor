@@ -1,0 +1,73 @@
+{
+  "manifestVersion": 2,
+  "id": "dice-skins",
+  "version": "1.0.0",
+  "kind": "client",
+  "title": {
+    "en": "Dice skins"
+  },
+  "description": {
+    "en": "How the dice look: 43 skins in seven families, from ivory and gems to clockwork and pixel art."
+  },
+  "api": "^1.0",
+  "protocol": [
+    3
+  ],
+  "entry": "main.js",
+  "contributes": {
+    "diceSkins": [
+      "light",
+      "dark",
+      "wood",
+      "obsidian",
+      "bronze",
+      "jade",
+      "pearl",
+      "lacquer",
+      "frost",
+      "galaxy",
+      "molten",
+      "glass",
+      "bone",
+      "clockwork",
+      "ruby",
+      "neon",
+      "marble",
+      "amethyst",
+      "sapphire",
+      "gold",
+      "stone",
+      "aurora",
+      "carbon",
+      "toxic",
+      "parchment",
+      "bloodmoon",
+      "sakura",
+      "tigerseye",
+      "opal",
+      "malachite",
+      "amber",
+      "meteorite",
+      "titanium",
+      "rust",
+      "ammonite",
+      "honeycomb",
+      "dragonscale",
+      "sigil",
+      "cloisonne",
+      "porcelain",
+      "kintsugi",
+      "circuit",
+      "pixel"
+    ],
+    "groups": [
+      "dice-classic",
+      "dice-gem",
+      "dice-metal",
+      "dice-nature",
+      "dice-arcane",
+      "dice-crafted",
+      "dice-tech"
+    ]
+  }
+}

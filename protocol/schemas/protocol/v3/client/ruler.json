@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/ruler.json",
+  "title": "ruler (client → server)",
+  "description": "Show a measuring line to the others, or clear it. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type"
+  ],
+  "properties": {
+    "type": {
+      "const": "ruler"
+    }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "clear"
+      ],
+      "properties": {
+        "clear": {
+          "const": true
+        }
+      },
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "from"
+            ]
+          },
+          {
+            "required": [
+              "to"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "required": [
+        "from",
+        "to"
+      ],
+      "properties": {
+        "from": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/point"
+        },
+        "to": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/point"
+        }
+      },
+      "not": {
+        "required": [
+          "clear"
+        ]
+      }
+    }
+  ]
+}

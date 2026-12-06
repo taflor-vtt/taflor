@@ -1,0 +1,32 @@
+scenario: object-move
+title: A player moves the token they control; others may not
+capability: core
+protocol: 3
+spec: ["§5.3", "§6.3", "§6.7"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+  objects:
+    - {ref: mira, kind: token, name: Mira, x: 100, y: 100, controlled_by: ["@alice"]}
+steps:
+  - send:
+      from: alice
+      message: {type: object.update, id: "@mira", patch: {x: 160, y: 120}}
+  - expect:
+      to: all
+      message:
+        type: object.upserted
+        object: {id: "@mira", x: 160, y: 120, controlled_by: ["@alice"]}
+  - send:
+      from: bob
+      message: {type: object.update, id: "@mira", patch: {x: 0, y: 0}}
+  - expect:
+      to: bob
+      message: {type: error, code: role.denied, id: "@mira"}
+  - never:
+      to: all
+      message:
+        type: object.upserted
+        object: {id: "@mira", x: 0}

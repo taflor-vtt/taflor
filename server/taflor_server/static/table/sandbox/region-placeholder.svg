@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1208" viewBox="0 0 1800 1208">
+  <!-- Placeholder for the sandbox's travel map (sandbox.py, REGION_IMAGE) until a picture of
+       known source replaces it. Plain shapes and text, no external assets. -->
+  <rect width="1800" height="1208" fill="#e8dcc0"/>
+  <rect x="24" y="24" width="1752" height="1160" fill="none" stroke="#8a7350" stroke-width="8" stroke-dasharray="40 24"/>
+  <text x="900" y="580" text-anchor="middle" font-family="sans-serif" font-size="72" fill="#6b573a">Travel map</text>
+  <text x="900" y="680" text-anchor="middle" font-family="sans-serif" font-size="44" fill="#6b573a">placeholder</text>
+</svg>

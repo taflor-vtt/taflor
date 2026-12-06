@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/presence.ping.json",
+  "title": "presence.ping (client → server)",
+  "description": "Heartbeat with the client's clock and last round-trip time. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type",
+    "t"
+  ],
+  "properties": {
+    "type": {
+      "const": "presence.ping"
+    },
+    "t": {
+      "type": "number",
+      "exclusiveMinimum": -1000000000000000.0,
+      "exclusiveMaximum": 1000000000000000.0
+    },
+    "rtt": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 60000
+    }
+  }
+}

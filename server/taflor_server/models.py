@@ -1,0 +1,813 @@
+import posixpath
+import uuid
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import (
+    FileExtensionValidator,
+    MaxValueValidator,
+    MinValueValidator,
+    RegexValidator,
+)
+from django.db import models
+from django.db.models import F, Func, Q
+from django.db.models.lookups import Exact
+from django.urls import reverse
+from django.utils import translation
+from django.utils.translation import gettext_lazy as _
+
+from taflor_server import host
+from taflor_server.host import SourceRef, visible_data
+
+#: A plugin id (SPEC §7.3): what ``Game.system`` names.
+PLUGIN_ID_RE = r"^[a-z0-9][a-z0-9-]{1,31}$"
+
+
+class TimestampedModel(models.Model):
+    """``created_at`` and ``modified_at``, the columns every table model has
+    had since PhaseSix (``PhaseSixModel``), so the data moves over unchanged."""
+
+    created_at = models.DateTimeField(_("created at"), auto_now_add=True)
+    modified_at = models.DateTimeField(_("modified at"), auto_now=True)
+
+    class Meta:
+        abstract = True
+
+
+class Game(TimestampedModel):
+    """What tables, members and documents belong to (SPEC §5.1).
+
+    The standalone host owns games; a host such as PhaseSix links its own
+    records (a campaign, a master plot) to a game in its own tables (§12.2).
+    ``system`` is the plugin id of the game's system, blank while it has
+    none. ``settings`` holds the plugin lock and the game-scope plugin
+    settings (§7.4, §7.12). ``public_view``: anyone may watch its tables as a
+    viewer, where the host allows that.
+    """
+
+    key = models.SlugField(_("key"), max_length=60, unique=True)
+    name = models.CharField(_("name"), max_length=128)
+    system = models.CharField(
+        _("system"),
+        max_length=32,
+        blank=True,
+        validators=[RegexValidator(PLUGIN_ID_RE)],
+    )
+    settings = models.JSONField(_("settings"), default=dict, blank=True)
+    public_view = models.BooleanField(_("public view"), default=False)
+
+    class Meta:
+        ordering = ("name", "key")
+        verbose_name = _("game")
+        verbose_name_plural = _("games")
+
+    def __str__(self):
+        return self.name or self.key
+
+
+def table_cloth_upload_path(instance, filename):
+    return posixpath.join("table", str(instance.pk), filename)
+
+
+class TableQuerySet(models.QuerySet):
+    def newest(self):
+        """The most recently modified table, or None."""
+        return self.order_by("-modified_at", "-pk").first()
+
+
+class Table(TimestampedModel):
+    """A table of a game.
+
+    Who may do what at it is the host's to say (``TableHost.role_for``,
+    ``table_capabilities``; SPEC §5.8), not the table's.
+    """
+
+    game = models.ForeignKey(
+        Game, on_delete=models.CASCADE, related_name="tables", verbose_name=_("game")
+    )
+    name = models.CharField(_("name"), max_length=80)
+    background_color = models.CharField(
+        _("background color"), max_length=32, default="#1b1d22"
+    )
+    cloth_image = models.FileField(
+        _("table cloth image"),
+        upload_to=table_cloth_upload_path,
+        max_length=256,
+        blank=True,
+    )
+    # ``grid_defaults`` for new battlemaps and the cloth's ``pattern``, see
+    # ``table_settings``.
+    settings = models.JSONField(_("settings"), default=dict, blank=True)
+    # ``{x, y, scale}``: the world point in the middle of the screen and the zoom
+    # a table opens with; null shows everything. See ``table_settings.start_view``.
+    start_view = models.JSONField(_("start view"), null=True, blank=True)
+
+    objects = TableQuerySet.as_manager()
+
+    class Meta:
+        ordering = ("name",)
+        verbose_name = _("table")
+        verbose_name_plural = _("tables")
+
+    def __str__(self):
+        return self.name
+
+    def get_absolute_url(self):
+        return reverse("table:detail", kwargs={"pk": self.pk})
+
+    ROLE_GM = host.ROLE_GM
+    ROLE_PLAYER = host.ROLE_PLAYER
+    ROLE_VIEWER = host.ROLE_VIEWER
+    ROLE_DENIED = host.ROLE_DENIED
+
+    @property
+    def gm_group(self):
+        return f"table-{self.pk}-gm"
+
+    @property
+    def players_group(self):
+        return f"table-{self.pk}-players"
+
+    def user_group(self, user_id):
+        """The sockets of one user at this table (their tabs): their saved views."""
+        return f"table-{self.pk}-user-{user_id}"
+
+    def as_dict(self):
+        """The table as the client sees it (SPEC §6.4, ``common.json#/$defs/table``)."""
+        from taflor_server.table_settings import table_ext, table_settings
+
+        return {
+            "id": self.pk,
+            "name": self.name,
+            "settings": table_settings(self),
+            "ext": table_ext(self),
+        }
+
+
+def table_object_upload_path(instance, filename):
+    return posixpath.join("table", str(instance.table_id), filename)
+
+
+def _source_ref_check():
+    """True for a ``source`` that ``with_source`` finds again: an object with
+    exactly ``provider``, ``kind`` and ``id``, each a non-empty string. Written
+    so that no part raises on other JSON values (``->`` on a scalar is null,
+    ``<@`` between different types is false)."""
+    keys = ("provider", "kind", "id")
+    parts = [
+        f"jsonb_typeof(%(expressions)s -> '{key}') = 'string'"
+        f" AND (%(expressions)s ->> '{key}') <> ''"
+        for key in keys
+    ]
+    pairs = ", ".join(f"'{key}', %(expressions)s -> '{key}'" for key in keys)
+    parts.append(f"%(expressions)s <@ jsonb_build_object({pairs})")
+    return Exact(
+        Func(
+            F("source"),
+            # COALESCE: a missing key makes a part NULL, and a CHECK that
+            # is NULL passes.
+            template="COALESCE((" + " AND ".join(parts) + "), false)",
+            output_field=models.BooleanField(),
+        ),
+        True,
+    )
+
+
+SOURCE_REF_CHECK = _source_ref_check()
+
+
+class TableObjectQuerySet(models.QuerySet):
+    def for_state(self):
+        """With what ``TableObject.as_dict`` reads, for a whole table's objects."""
+        return self.prefetch_related("controlled_by")
+
+    def with_source(self, ref):
+        """The objects that link the source ``ref`` (a ``SourceRef``)."""
+        return self.filter(source=ref.as_dict())
+
+    def visible_to_players(self):
+        """What players may see: neither hidden by the GM nor in unexplored
+        fog, and never GM info (whatever its ``hidden`` says)."""
+        return self.filter(hidden=False, fogged=False).exclude(
+            kind=TableObject.KIND_GMINFO
+        )
+
+
+class TableObject(TimestampedModel):
+    # The core's kinds (SPEC §5.2) are bare. ``kind`` is an open string: a
+    # plugin's kind is ``<plugin>:<name>`` (§7.7) and is checked against the
+    # kind registry at run time, so a new kind needs no migration.
+    KIND_IMAGE = "image"
+    KIND_MAP = "map"
+    KIND_TOKEN = "token"
+    KIND_NOTE = "note"
+    KIND_PROP = "prop"
+    # The bundled base plugins' kinds, which the server handles itself.
+    KIND_AUDIO = "media:audio"
+    KIND_VIDEO = "media:video"
+    KIND_MEASURE = "measure:measure"
+    KIND_PATH = "paths:path"
+    KIND_MARKER = "markers:marker"
+    # Text for the game master alone, anchored at a point (see the README's
+    # "GM info"); always hidden from players.
+    KIND_GMINFO = "gminfo:gminfo"
+    # A placed die of 4 to 20 sides showing a value (see the README's "Dice
+    # on the table").
+    KIND_DIE = "dice:die"
+    CORE_KINDS = (KIND_IMAGE, KIND_MAP, KIND_TOKEN, KIND_NOTE, KIND_PROP)
+    #: The bundled base plugins' kinds: always available, like the core's
+    #: (``bundled.kinds()`` names the same, a test holds them equal).
+    BUNDLED_KINDS = (
+        KIND_AUDIO,
+        KIND_VIDEO,
+        KIND_MEASURE,
+        KIND_PATH,
+        KIND_MARKER,
+        KIND_GMINFO,
+        KIND_DIE,
+    )
+
+    LAYER_MAP = "map"
+    LAYER_OBJECTS = "objects"
+    LAYER_TOKENS = "tokens"
+    LAYER_CHOICES = (
+        (LAYER_MAP, _("map")),
+        (LAYER_OBJECTS, _("objects")),
+        (LAYER_TOKENS, _("tokens")),
+    )
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    table = models.ForeignKey(Table, on_delete=models.CASCADE, verbose_name=_("table"))
+    kind = models.CharField(_("kind"), max_length=80)
+    name = models.CharField(_("name"), max_length=120, blank=True)
+    x = models.FloatField(_("x"), default=0)
+    y = models.FloatField(_("y"), default=0)
+    width = models.FloatField(_("width"), default=100)
+    height = models.FloatField(_("height"), default=100)
+    rotation = models.FloatField(_("rotation"), default=0)
+    z = models.IntegerField(_("z"), default=0)
+    layer = models.CharField(
+        _("layer"), max_length=10, choices=LAYER_CHOICES, default=LAYER_OBJECTS
+    )
+    hidden = models.BooleanField(_("hidden"), default=False)
+    locked = models.BooleanField(_("locked"), default=False)
+    file = models.FileField(
+        _("file"), upload_to=table_object_upload_path, max_length=256, blank=True
+    )
+    controlled_by = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        blank=True,
+        through="TableObjectController",
+        related_name="controlled_table_objects",
+        verbose_name=_("controlled by"),
+    )
+    data = models.JSONField(_("data"), default=dict, blank=True)
+    # The token source this object links (SPEC §5.4): ``{"provider", "kind",
+    # "id"}``, all strings, or null. The core treats it as opaque; the host's
+    # token source providers resolve it (``host.SourceRef``).
+    source = models.JSONField(_("source"), null=True, blank=True)
+    # A battlemap's explored fog of war, written by the server only (see
+    # ``taflor_server.fog``); empty while nothing is explored. Copies start
+    # without it.
+    fog_explored = models.BinaryField(
+        _("explored fog of war"), default=b"", blank=True, editable=False
+    )
+    # Whether the object lies in a battlemap's unexplored fog of war, kept up
+    # to date by the server (``taflor_server.fog``); players don't get it then.
+    fogged = models.BooleanField(_("in fog of war"), default=False, editable=False)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_table_objects",
+        verbose_name=_("created by"),
+    )
+
+    objects = TableObjectQuerySet.as_manager()
+
+    class Meta:
+        ordering = ("z", "created_at")
+        verbose_name = _("table object")
+        verbose_name_plural = _("table objects")
+        constraints = (
+            # A host's pass 1 (§14.3) copies this check verbatim, with
+            # SOURCE_REF_CHECK, into its own migration and diffs the schema
+            # against ours: a change here is a schema change for those hosts
+            # too, so it needs a changelog entry that says so.
+            models.CheckConstraint(
+                condition=Q(source__isnull=True) | Q(SOURCE_REF_CHECK),
+                name="table_object_source_ref",
+            ),
+        )
+        indexes = (
+            # ``api.sync_source`` and ``source_removed`` find tokens by source.
+            # A host's pass 1 copies this partial index (name, field and
+            # condition) verbatim: a change here needs a changelog entry that
+            # says so.
+            models.Index(
+                fields=["source"],
+                name="table_object_source",
+                condition=Q(source__isnull=False),
+            ),
+        )
+
+    def __str__(self):
+        return self.name or f"{self.kind} {self.pk}"
+
+    @property
+    def hidden_from_players(self):
+        """Hidden by the GM, in unexplored fog or GM info: players neither see
+        nor change it."""
+        return self.hidden or self.fogged or self.kind == self.KIND_GMINFO
+
+    def controller_ids(self):
+        return sorted(user.pk for user in self.controlled_by.all())
+
+    def is_controlled_by(self, user):
+        """Whether ``user`` is one of ``controlled_by``. Owners of the
+        object's source (``SourceRecord.owner_user_ids``) and the host's
+        ``controls`` come on top of this core rule; see ``host``."""
+        if not user or not user.is_authenticated:
+            return False
+        return user.pk in self.controller_ids()
+
+    @property
+    def source_ref(self):
+        """``source`` as a ``SourceRef``, or None."""
+        return SourceRef.from_dict(self.source) if self.source else None
+
+    @source_ref.setter
+    def source_ref(self, ref):
+        self.source = ref.as_dict() if ref is not None else None
+
+    def get_url(self):
+        """The uploaded file, else None. A token's picture from its source
+        comes from the source's provider (``SourceRecord.image_url``)."""
+        return self.file.url if self.file else None
+
+    def player_data(self, policies=()):
+        """``data`` as players get it: without the keys the data-key
+        ``policies`` (``host.DataKeyPolicy``) keep for the GM or hide behind
+        a GM switch that is on."""
+        return visible_data(self, policies, for_gm=False)
+
+    def as_dict(self, for_gm=False, *, policies=(), owner=None, meta=None, url=None):
+        """The only shape of a table object the client ever sees (protocol v2,
+        SPEC §6.5).
+
+        ``policies`` are the data-key policies that shape ``data`` for
+        players. ``owner`` (``{"user_ids", "frame_user_id"}`` from the
+        source's record), ``meta`` (``{<host or extension id>: {...}}`` from
+        ``TableHost.extend_object``) and ``url`` (a token's picture from its
+        source, where it has no file) come from the host and its providers;
+        the caller works them out once per object, not per message.
+
+        A note and GM info also carry ``html``, their text rendered by the
+        server: it is outside ``data``, so no client can write it. A map-layer
+        object (and any object with explored fog) carries ``fog``, its
+        explored fog of war or None (``fog.wire``). A marker carries
+        ``created_by_id``.
+        """
+        shape = {
+            "id": str(self.pk),
+            "kind": self.kind,
+            "name": self.name,
+            "x": self.x,
+            "y": self.y,
+            "width": self.width,
+            "height": self.height,
+            "rotation": self.rotation,
+            "z": self.z,
+            "layer": self.layer,
+            "hidden": self.hidden,
+            "fogged": self.fogged,
+            "locked": self.locked,
+            "url": self.get_url() or url,
+            "controlled_by": self.controller_ids(),
+            "source": self.source,
+            "owner": owner,
+            "data": visible_data(self, policies, for_gm=for_gm),
+            "meta": meta or {},
+        }
+        if self.kind in (self.KIND_NOTE, self.KIND_GMINFO):
+            from taflor_server.note_markup import note_html
+
+            text = self.data.get("text") if isinstance(self.data, dict) else None
+            shape["html"] = note_html(text)
+        if self.kind == self.KIND_MARKER:
+            shape["created_by_id"] = self.created_by_id
+        if self.layer == self.LAYER_MAP or self.fog_explored:
+            from taflor_server.fog import wire
+
+            shape["fog"] = wire(self.fog_explored)
+        return shape
+
+
+class TableObjectController(models.Model):
+    """A row of ``TableObject.controlled_by``.
+
+    Spelled out so that its table, id type and constraints are the same
+    wherever it is migrated: Django's automatic one takes its id type from
+    the project's ``DEFAULT_AUTO_FIELD``.
+    """
+
+    id = models.AutoField(primary_key=True)
+    tableobject = models.ForeignKey(
+        TableObject, on_delete=models.CASCADE, related_name="+"
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+"
+    )
+
+    class Meta:
+        db_table = "table_tableobject_controlled_by"
+        unique_together = (("tableobject", "user"),)
+        verbose_name = _("controller")
+        verbose_name_plural = _("controllers")
+
+
+class UserPrefs(TimestampedModel):
+    """A user's preferences in one scope (SPEC §5.1, §7.12, OD-9): the
+    instance (``game`` null) or one game.
+
+    ``values`` maps namespaced keys ``<plugin>.<key>`` to JSON values: the
+    ``user`` scope of plugin settings, and the core's own preferences under
+    the ids of the base plugins they move to (``taflor_server.preferences``
+    lists them, e.g. ``token-frames.frame``) and ``core.*``. One row per user
+    and scope; a game's row overrides the instance row key by key.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="taflor_prefs",
+        verbose_name=_("user"),
+    )
+    game = models.ForeignKey(
+        Game,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="user_prefs",
+        verbose_name=_("game"),
+        help_text=_("Empty: the preferences for the whole instance."),
+    )
+    values = models.JSONField(_("values"), default=dict, blank=True)
+
+    class Meta:
+        verbose_name = _("user preferences")
+        verbose_name_plural = _("user preferences")
+        constraints = [
+            # A host's pass 1 (§14.3) copies both constraints verbatim
+            # (names, fields, conditions) into its own migration and diffs the
+            # schema against ours: a change here needs a changelog entry that
+            # says so.
+            # One row for the instance (game NULL) and one per game.
+            models.UniqueConstraint(
+                fields=("user", "game"),
+                nulls_distinct=False,
+                name="table_userprefs_one_per_scope",
+            ),
+            models.CheckConstraint(
+                condition=Exact(
+                    Func(
+                        F("values"),
+                        function="jsonb_typeof",
+                        output_field=models.CharField(),
+                    ),
+                    "object",
+                ),
+                name="table_userprefs_values_object",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user} ({self.game or _('instance')})"
+
+
+class SavedView(TimestampedModel):
+    """A named view a user saved on a table, only for themselves: the world
+    point in the middle of the screen and the zoom, like ``Table.start_view``.
+    ``key`` is the client's id of the view; see ``taflor_server.saved_views``.
+    """
+
+    table = models.ForeignKey(
+        Table,
+        on_delete=models.CASCADE,
+        related_name="saved_views",
+        verbose_name=_("table"),
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="saved_table_views",
+        verbose_name=_("user"),
+    )
+    key = models.CharField(_("key"), max_length=32)
+    name = models.CharField(_("name"), max_length=60)
+    x = models.FloatField("x")
+    y = models.FloatField("y")
+    scale = models.FloatField(_("scale"))
+    position = models.PositiveSmallIntegerField(_("position"), default=0)
+
+    class Meta:
+        ordering = ("position", "pk")
+        verbose_name = _("saved view")
+        verbose_name_plural = _("saved views")
+        constraints = (
+            models.UniqueConstraint(
+                fields=("table", "user", "key"), name="table_savedview_unique_key"
+            ),
+        )
+
+    def __str__(self):
+        return self.name
+
+    def as_dict(self):
+        return {
+            "id": self.key,
+            "name": self.name,
+            "x": self.x,
+            "y": self.y,
+            "scale": self.scale,
+        }
+
+
+class Combat(TimestampedModel):
+    """The running combat of a table: initiative order, round and active turn.
+
+    ``started`` is false while initiative is still being collected; once the
+    order is fixed the combatants are sorted (see ``taflor_server.combat``).
+    """
+
+    table = models.OneToOneField(
+        Table, on_delete=models.CASCADE, related_name="combat", verbose_name=_("table")
+    )
+    round = models.PositiveIntegerField(_("round"), default=1)
+    started = models.BooleanField(_("started"), default=False)
+    active = models.ForeignKey(
+        "Combatant",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("active combatant"),
+    )
+
+    class Meta:
+        verbose_name = _("combat")
+        verbose_name_plural = _("combats")
+
+    def __str__(self):
+        return f"{self.table} ({self.round})"
+
+
+class Combatant(TimestampedModel):
+    """A token taking part in a combat; two tokens of one foe are two combatants."""
+
+    combat = models.ForeignKey(
+        Combat,
+        on_delete=models.CASCADE,
+        related_name="combatants",
+        verbose_name=_("combat"),
+    )
+    token = models.ForeignKey(
+        TableObject,
+        on_delete=models.CASCADE,
+        related_name="combatants",
+        verbose_name=_("token"),
+    )
+    # None until rolled or entered.
+    initiative = models.IntegerField(_("initiative"), null=True, blank=True)
+    # Breaks initiative ties: quickness or dexterity, then a random part.
+    tiebreak = models.IntegerField(_("tiebreak"), default=0)
+    joined_round = models.PositiveIntegerField(_("joined in round"), default=1)
+
+    class Meta:
+        ordering = ("pk",)
+        constraints = (
+            models.UniqueConstraint(
+                fields=("combat", "token"), name="table_combatant_unique_token"
+            ),
+        )
+        verbose_name = _("combatant")
+        verbose_name_plural = _("combatants")
+
+    def __str__(self):
+        return str(self.token)
+
+
+class TablePropQuerySet(models.QuerySet):
+    def active(self):
+        return self.filter(is_active=True)
+
+
+def localized(names, fallback=""):
+    """The entry of ``names`` (``{language code: text}``) for the active
+    language, else its base language, English, or any; ``fallback`` if empty."""
+    if not isinstance(names, dict) or not names:
+        return fallback
+    language = translation.get_language() or ""
+    for code in (language, language.split("-")[0], "en"):
+        if names.get(code):
+            return names[code]
+    return next((text for text in names.values() if text), fallback)
+
+
+class TableProp(TimestampedModel):
+    """A 3D object of the table's library ("props"): editorial content, not the GM's.
+
+    It is either a ``.glb`` model or one of the client's procedural meshes. A
+    prop may give light (``light_color``); sizes are in metres. ``names`` is
+    ``{language code: name}``. Which props a table offers is the host's to say.
+    """
+
+    SOURCE_OWN = "own"
+    SOURCE_POLY_PIZZA = "polypizza"
+    SOURCE_POLY_HAVEN = "polyhaven"
+    SOURCE_SKETCHFAB = "sketchfab"
+    SOURCE_DIRECT = "direct"
+    SOURCE_CHOICES = (
+        (SOURCE_OWN, _("own work")),
+        (SOURCE_POLY_PIZZA, "Poly Pizza"),
+        (SOURCE_POLY_HAVEN, "Poly Haven"),
+        (SOURCE_SKETCHFAB, "Sketchfab"),
+        (SOURCE_DIRECT, _("direct link")),
+    )
+    LICENSE_OWN = "own"
+    LICENSE_CC0 = "cc0"
+    LICENSE_CC_BY_3 = "cc-by-3.0"
+    LICENSE_CC_BY_4 = "cc-by-4.0"
+    LICENSE_CC_BY_SA_4 = "cc-by-sa-4.0"
+    LICENSE_CHOICES = (
+        (LICENSE_OWN, _("own work")),
+        (LICENSE_CC0, "CC0"),
+        (LICENSE_CC_BY_3, "CC-BY 3.0"),
+        (LICENSE_CC_BY_4, "CC-BY 4.0"),
+        (LICENSE_CC_BY_SA_4, "CC-BY-SA 4.0"),
+    )
+    LICENSE_URLS = {
+        LICENSE_CC0: "https://creativecommons.org/publicdomain/zero/1.0/",
+        LICENSE_CC_BY_3: "https://creativecommons.org/licenses/by/3.0/",
+        LICENSE_CC_BY_4: "https://creativecommons.org/licenses/by/4.0/",
+        LICENSE_CC_BY_SA_4: "https://creativecommons.org/licenses/by-sa/4.0/",
+    }
+
+    # The props-basic plugin's procedural meshes (its ``props``).
+    PROCEDURAL_CANDLE = "props-basic:candle"
+    PROCEDURAL_LAMP = "props-basic:lamp"
+    PROCEDURAL_CHOICES = (
+        (PROCEDURAL_CANDLE, _("candle")),
+        (PROCEDURAL_LAMP, _("electric lamp")),
+    )
+
+    objects = TablePropQuerySet.as_manager()
+
+    names = models.JSONField(
+        _("names"),
+        default=dict,
+        blank=True,
+        help_text=_('One name per language, like {"en": "Candle", "de": "Kerze"}.'),
+    )
+    identifier = models.SlugField(_("identifier"), max_length=60, unique=True)
+    model_file = models.FileField(
+        _("3D model (.glb)"),
+        upload_to="table_props",
+        max_length=256,
+        blank=True,
+        validators=[FileExtensionValidator(["glb"])],
+    )
+    procedural = models.CharField(
+        _("procedural mesh"), max_length=20, choices=PROCEDURAL_CHOICES, blank=True
+    )
+    preview = models.ImageField(
+        _("preview image"), upload_to="table_props/previews", max_length=256, blank=True
+    )
+    size = models.FloatField(
+        _("size in metres"),
+        default=0.3,
+        help_text=_("The longest horizontal extent."),
+        validators=[MinValueValidator(0.01), MaxValueValidator(100)],
+    )
+    light_color = models.CharField(
+        _("light colour"),
+        max_length=7,
+        blank=True,
+        help_text=_("Like #ffb35c; empty for a prop that gives no light."),
+        validators=[RegexValidator(r"^#[0-9a-fA-F]{6}$")],
+    )
+    light_radius = models.FloatField(
+        _("light radius in metres"),
+        default=3.0,
+        validators=[MinValueValidator(0.1), MaxValueValidator(100)],
+    )
+    light_intensity = models.FloatField(
+        _("light intensity"),
+        default=1.0,
+        validators=[MinValueValidator(0), MaxValueValidator(10)],
+    )
+    light_flicker = models.BooleanField(_("light flickers"), default=False)
+    ordering = models.IntegerField(_("ordering"), default=0)
+    is_active = models.BooleanField(_("is active"), default=True)
+    # Credits, shown to everyone at the table ("3D props" in README.md).
+    source = models.CharField(
+        _("source"), max_length=20, choices=SOURCE_CHOICES, default=SOURCE_OWN
+    )
+    source_url = models.URLField(
+        _("source link"),
+        max_length=500,
+        blank=True,
+        db_index=True,
+        help_text=_("The model's page; importing it again updates this prop."),
+    )
+    author = models.CharField(_("author"), max_length=120, blank=True)
+    author_url = models.URLField(_("author link"), max_length=500, blank=True)
+    license = models.CharField(
+        _("license"), max_length=20, choices=LICENSE_CHOICES, default=LICENSE_OWN
+    )
+
+    class Meta:
+        ordering = ("ordering", "identifier")
+        verbose_name = _("table prop")
+        verbose_name_plural = _("table props")
+        constraints = [
+            models.CheckConstraint(
+                condition=(Q(model_file="") & ~Q(procedural=""))
+                | (~Q(model_file="") & Q(procedural="")),
+                name="table_prop_model_file_xor_procedural",
+                violation_error_message=_(
+                    "Give either a 3D model or a procedural mesh, not both."
+                ),
+            )
+        ]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def name(self):
+        """The name in the active language (``localized``)."""
+        return localized(self.names, self.identifier)
+
+    def clean(self):
+        super().clean()
+        if not isinstance(self.names, dict) or not all(
+            isinstance(code, str) and isinstance(text, str)
+            for code, text in self.names.items()
+        ):
+            raise ValidationError(
+                {"names": _('Give the names as {"language code": "name"}.')}
+            )
+        if bool(self.model_file) == bool(self.procedural):
+            raise ValidationError(
+                _("Give either a 3D model or a procedural mesh, not both.")
+            )
+        # The meshes are the bundled plugins' (``props``, D16): the field's choices
+        # stay as migration 0001 froze them, what a client can build decides.
+        from taflor_server import bundled
+
+        if self.procedural and self.procedural not in bundled.ids("props"):
+            raise ValidationError(
+                {"procedural": _("No bundled plugin builds this procedural mesh.")}
+            )
+
+    def as_dict(self):
+        """The prop definition the table client renders ("3D props" in README.md)."""
+        light = None
+        if self.light_color:
+            light = {
+                "color": self.light_color,
+                "radius": self.light_radius,
+                "intensity": self.light_intensity,
+                "flicker": self.light_flicker,
+            }
+        return {
+            "identifier": self.identifier,
+            "name": self.name,
+            "model_url": None if self.procedural else self.model_file.url,
+            "procedural": self.procedural or None,
+            "preview_url": self.preview.url if self.preview else None,
+            "size": self.size,
+            "light": light,
+            "credit": self.credit(),
+        }
+
+    @property
+    def license_url(self):
+        return self.LICENSE_URLS.get(self.license, "")
+
+    def credit(self):
+        """Who made the model and under which license; None for our own props."""
+        if self.source == self.SOURCE_OWN and not self.author:
+            return None
+        return {
+            "author": self.author,
+            "author_url": self.author_url,
+            "source": ""
+            if self.source == self.SOURCE_OWN
+            else self.get_source_display(),
+            "source_url": self.source_url,
+            "license": str(self.get_license_display()),
+            "license_url": self.license_url,
+        }

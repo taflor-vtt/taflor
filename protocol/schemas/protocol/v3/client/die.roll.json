@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/die.roll.json",
+  "title": "die.roll (client → server)",
+  "description": "Roll a placed die with the server RNG. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type",
+    "id"
+  ],
+  "properties": {
+    "type": {
+      "const": "die.roll"
+    },
+    "id": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId"
+    }
+  }
+}

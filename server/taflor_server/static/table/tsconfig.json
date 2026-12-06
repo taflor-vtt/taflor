@@ -1,0 +1,31 @@
+{
+  "//": "Type check of the table client and the bundled plugins (no build): npx -p typescript@5.6.3 tsc -p server/taflor_server/static/table. Not collected as a static file (entrypoints/migrate.sh).",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "strict": true,
+    "noEmit": true,
+    "target": "es2022",
+    "module": "es2022",
+    "moduleResolution": "bundler",
+    "lib": [
+      "es2022",
+      "dom",
+      "dom.iterable"
+    ],
+    "skipLibCheck": true,
+    "paths": {
+      "@taflor/api": [
+        "./js/api/index.js"
+      ]
+    }
+  },
+  "include": [
+    "js/**/*.js",
+    "../../plugins/*/*.js"
+  ],
+  "exclude": [
+    "js/vendor/**",
+    "js/dev/**"
+  ]
+}

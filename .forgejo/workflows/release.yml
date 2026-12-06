@@ -1,0 +1,401 @@
+# The release job (SPEC §13.5): an annotated tag X.Y.Z (no "v"), made by scripts/release.sh and
+# pushed with the user's OK, starts it. It checks everything, builds the packages, collects the
+# changelog section and sha256 sums, then publishes to PyPI and npm and makes the Forgejo release
+# with the tokens kept as Forgejo secrets (SPEC §13.4, docs/explanation/releases.md#publishing).
+# Every action is pinned by commit SHA (the release in the comment): the publish job hands tokens
+# to steps that run after them, and a moved tag or branch must not change what runs there. Update
+# a pin by hand, from `git ls-remote --tags https://code.forgejo.org/actions/<name>`.
+#
+# Started by hand (workflow_dispatch) with an existing tag, it runs this file's jobs on that tag's
+# commit: checks, build and publish as for a push, so a release whose job failed is finished
+# with the workflow on main. Publishing skips what is published already (PyPI, npm) and
+# replaces the Forgejo release. Each job refuses a tag that isn't X.Y.Z before anything else and
+# checks out the tag, not the branch the dispatch ran on
+# (docs/explanation/releases.md#finish-release).
+name: release
+
+on:
+  push:
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "An existing release tag X.Y.Z to check, build and publish again"
+        required: true
+        type: string
+
+env:
+  UV_VERSION: "0.13.13"
+  NODE_VERSION: "26"
+
+jobs:
+  checks:
+    runs-on: docker
+    container:
+      image: python:3.14-trixie
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+    env:
+      DATABASE_HOST: postgres
+      DATABASE_USER: postgres
+      DATABASE_PASSWORD: postgres
+      DATABASE_NAME: taflor_release
+      RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      # The release: the pushed tag, or the dispatch's input. Checked before anything uses it,
+      # also where it goes into an action's script (forgejo-release).
+      - name: The release tag
+        shell: bash
+        run: |
+          [[ "$RELEASE_TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo "::error::not a release tag X.Y.Z: $RELEASE_TAG"
+            exit 1
+          }
+      # The job image has no Node, and the runner needs it to run JavaScript actions (checkout,
+      # setup-node, the artifact actions). Debian's nodejs runs them, setup-node then puts the
+      # Node of NODE_VERSION first on PATH.
+      - name: Node for the actions
+        run: apt-get update --quiet && apt-get install --yes --quiet --no-install-recommends nodejs
+      - uses: https://code.forgejo.org/actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+      - uses: https://code.forgejo.org/actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      # gettext: test_german runs makemessages to check that the German catalogue matches the code
+      # (as in ci.yml).
+      - name: Tools (uv, gettext)
+        run: |
+          apt-get install --yes --quiet --no-install-recommends gettext
+          pip install --quiet "uv==$UV_VERSION"
+      - name: The tag is the version in VERSION, and the checkout is the tag
+        run: |
+          git config --global --add safe.directory "$PWD"
+          tag_commit=$(git rev-parse --verify --quiet "refs/tags/$RELEASE_TAG^{commit}")
+          test "$(git rev-parse HEAD)" = "$tag_commit"
+          test "$(scripts/version.py show)" = "$RELEASE_TAG"
+          scripts/version.py check
+      - run: cd server && uv sync --frozen
+      - name: Checks and tests
+        run: scripts/check.sh full
+
+  build:
+    needs: checks
+    runs-on: docker
+    container:
+      image: python:3.14-trixie
+    env:
+      RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      # The release: the pushed tag, or the dispatch's input. Checked before anything uses it,
+      # also where it goes into an action's script (forgejo-release).
+      - name: The release tag
+        shell: bash
+        run: |
+          [[ "$RELEASE_TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo "::error::not a release tag X.Y.Z: $RELEASE_TAG"
+            exit 1
+          }
+      # The job image has no Node, and the runner needs it to run JavaScript actions (checkout,
+      # setup-node, the artifact actions). Debian's nodejs runs them, setup-node then puts the
+      # Node of NODE_VERSION first on PATH.
+      - name: Node for the actions
+        run: apt-get update --quiet && apt-get install --yes --quiet --no-install-recommends nodejs
+      - uses: https://code.forgejo.org/actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+      - uses: https://code.forgejo.org/actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: pip install --quiet "uv==$UV_VERSION"
+      - name: Plugin bundles and Python packages (sdist, wheel)
+        # scripts/build-packages.sh: bundles every code plugin (pinned esbuild, npm ci
+        # --ignore-scripts) and checks them with --check, builds taflor-protocol first (taflor-server
+        # requires taflor-protocol==<version>), then taflor-server, and fails unless every code
+        # plugin in the server's wheel and sdist has a fresh bundle: none may run from its sources
+        # (SPEC §10.8 "Plugin bundles", W001). The check's package unit runs the same script.
+        run: scripts/build-packages.sh dist
+      - name: Files of this version that are on PyPI already
+        # A file PyPI has under this version replaces the one just built: PyPI refuses a second
+        # file of the same name, and taflor-server's builds differ in their timestamps (taflor-
+        # protocol's don't). The checks below, the release and SHA256SUMS then carry exactly what
+        # is on PyPI. Only on a second run for a version (a re-run, or a dispatch for an existing
+        # tag): a new version has nothing on PyPI yet.
+        run: |
+          python3 - <<'EOF'
+          import hashlib, json, os, re, urllib.error, urllib.request
+          from pathlib import Path
+
+          version = os.environ["RELEASE_TAG"]
+          for project in ("taflor-protocol", "taflor-server"):
+              try:
+                  url = f"https://pypi.org/pypi/{project}/{version}/json"
+                  with urllib.request.urlopen(url, timeout=60) as response:
+                      files = json.load(response)["urls"]
+              except urllib.error.HTTPError as error:
+                  if error.code == 404:
+                      continue
+                  raise
+              prefix = project.replace("-", "_") + "-" + version
+              for file in files:
+                  name = file["filename"]
+                  pattern = re.escape(prefix) + r"(-[A-Za-z0-9_.-]+\.whl|\.tar\.gz)"
+                  if not re.fullmatch(pattern, name):
+                      raise SystemExit(f"PyPI has an unexpected file for {project} {version}: {name!r}")
+                  with urllib.request.urlopen(file["url"], timeout=300) as response:
+                      data = response.read()
+                  if hashlib.sha256(data).hexdigest() != file["digests"]["sha256"]:
+                      raise SystemExit(f"{name}: the download doesn't match PyPI's sha256")
+                  local = Path("dist", name)
+                  if not local.exists():
+                      print(f"::warning::{name} is on PyPI but wasn't built, PyPI's file is added")
+                  elif local.read_bytes() != data:
+                      print(f"::notice::{name} differs from PyPI's file, PyPI's replaces it")
+                  local.write_bytes(data)
+          EOF
+      - name: The packages carry what they should, and nothing else
+        # server/pyproject.toml and server/MANIFEST.in: the client, the bundled plugins, the
+        # templates, the German catalogue, the sandbox music and the licence texts of everything
+        # bundled go in; the test suites (the plugins' too), the stand-in host, the dev harness and
+        # the perf tools stay out.
+        run: |
+          python3 - <<'EOF'
+          import glob, os, re, sys, tarfile, zipfile
+
+          version = os.environ["RELEASE_TAG"]
+          wheel = zipfile.ZipFile(glob.glob("dist/taflor_server-*.whl")[0])
+          sdist = tarfile.open(glob.glob("dist/taflor_server-*.tar.gz")[0])
+          names = wheel.namelist()
+          sdist_names = sdist.getnames()
+          metadata = wheel.read(next(n for n in names if n.endswith(".dist-info/METADATA"))).decode()
+          licences = ["GPL-3.0-or-later", "MPL-2.0", "MIT", "OFL-1.1", "Apache-2.0", "CC0-1.0"]
+          expression = re.search(r"^License-Expression: (.*)$", metadata, re.M)
+          errors = []
+          for path in ("taflor_server/static/table/js/main.js", "taflor_server/templates/table/",
+                       "taflor_server/locale/de/LC_MESSAGES/django.mo",
+                       "taflor_server/static/table/sandbox/yavonian-folk-music.mp3"):
+              if not any(n.startswith(path) for n in names):
+                  errors.append(f"wheel: {path} is missing")
+          # The sandbox music (CC0) ships in the sdist too.
+          if not any(n.endswith("/taflor_server/static/table/sandbox/yavonian-folk-music.mp3") for n in sdist_names):
+              errors.append("sdist: the sandbox music is missing")
+          if not expression or set(expression.group(1).split(" AND ")) != set(licences):
+              errors.append(f"wheel: License-Expression is {expression and expression.group(1)!r}")
+          for licence in licences:
+              if not any(n.endswith(f".dist-info/licenses/LICENSES/{licence}.txt") for n in names):
+                  errors.append(f"wheel: licence text {licence} is missing")
+              if not any(n.endswith(f"/LICENSES/{licence}.txt") for n in sdist_names):
+                  errors.append(f"sdist: licence text {licence} is missing")
+          excluded = re.compile(
+              r"taflor_server/(tests/|testing/tests/|testing/standin/|tools/|static/table/js/dev/"
+              r"|static/table/dev\.html|static/table/dev-media/|plugins/[^/]+/tests/)"
+          )
+          for package, members in (("wheel", names), ("sdist", sdist_names)):
+              errors += [f"{package}: {n} should not be in it" for n in members if excluded.search(n)]
+          # Every bundled plugin (SPEC §7.16), without its own tests.
+          for manifest in glob.glob("server/taflor_server/plugins/*/table-plugin.json"):
+              path = manifest.removeprefix("server/")
+              if path not in names:
+                  errors.append(f"wheel: {path} is missing")
+              if not any(n.endswith("/" + path) for n in sdist_names):
+                  errors.append(f"sdist: {path} is missing")
+          # The server pins the protocol package of the same release, as a plain requirement
+          # (a direct file:// reference would not upload to PyPI).
+          requires = re.findall(r"^Requires-Dist: (taflor-protocol.*)$", metadata, re.M)
+          if requires != [f"taflor-protocol[validate]=={version}"]:
+              errors.append(f"wheel: Requires-Dist taflor-protocol is {requires!r}")
+          protocol = glob.glob(f"dist/taflor_protocol-{version}-*.whl")
+          if not protocol:
+              errors.append(f"taflor_protocol-{version} wheel is missing")
+          else:
+              protocol_names = zipfile.ZipFile(protocol[0]).namelist()
+              for path in ("taflor_protocol/__init__.py", "taflor_protocol/schemas/protocol/v3/client-message.json",
+                           "taflor_protocol/data/capabilities.json", "taflor_protocol/data/permissions.json",
+                           "taflor_protocol/conformance/FORMAT.md"):
+                  if path not in protocol_names:
+                      errors.append(f"protocol wheel: {path} is missing")
+              protocol_metadata = zipfile.ZipFile(protocol[0]).read(
+                  next(n for n in protocol_names if n.endswith(".dist-info/METADATA"))).decode()
+              if "License-Expression: MPL-2.0" not in protocol_metadata:
+                  errors.append("protocol wheel: License-Expression is not MPL-2.0")
+              if not any(n.endswith(".dist-info/licenses/LICENSE") for n in protocol_names):
+                  errors.append("protocol wheel: the licence text is missing")
+          if not glob.glob(f"dist/taflor_protocol-{version}.tar.gz"):
+              errors.append(f"taflor_protocol-{version} sdist is missing")
+          print("\n".join(errors) or f"wheel: {len(names)} files, sdist: {len(sdist_names)} entries")
+          sys.exit(1 if errors else 0)
+          EOF
+      - name: npm packages
+        # @taflor/protocol is public and carries its licence text. @taflor/testkit stays private
+        # until the client is a package of its own (it imports the client from this repository):
+        # it is packed into npm-private/, so it is checked but neither published nor on the
+        # release or in SHA256SUMS.
+        run: |
+          mkdir -p npm-private
+          for dir in protocol client testkit; do
+            if [ -f "$dir/package.json" ]; then
+              private=$(node -p "require('./$dir/package.json').private === true")
+              destination=$([ "$private" = true ] && echo ../npm-private || echo ../dist)
+              (cd "$dir" && npm pack --pack-destination "$destination")
+            fi
+          done
+          tarball=$(ls dist/taflor-protocol-*.tgz)
+          # grep without -q reads the whole list: with -q it stops at the match, and tar, still
+          # writing, dies of SIGPIPE, which pipefail turns into a failed step.
+          tar -tzf "$tarball" | grep -x package/LICENSE >/dev/null
+          tar -xzOf "$tarball" package/package.json | node -e '
+            const p = JSON.parse(require("fs").readFileSync(0, "utf8"));
+            if (p.private || p.publishConfig?.access !== "public") process.exit(1);'
+      # The container image of taflor-server comes with M1 (server/Dockerfile, a runner that can
+      # build images). Until then there is nothing to build.
+      - name: Container image
+        if: ${{ hashFiles('server/Dockerfile') != '' }}
+        run: echo "TODO(M1) build and tag lorebase.eu/sven/taflor:$RELEASE_TAG" && exit 1
+      - name: Release notes and checksums
+        run: |
+          scripts/release.sh notes "$RELEASE_TAG" > dist/RELEASE_NOTES.md
+          (cd dist && sha256sum -- * > SHA256SUMS)
+          cat dist/RELEASE_NOTES.md dist/SHA256SUMS
+      - uses: https://code.forgejo.org/actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1
+        with:
+          name: release-${{ env.RELEASE_TAG }}
+          path: dist/
+
+  publish:
+    # The secrets (docs/explanation/releases.md#publishing): PYPI_TOKEN_PROTOCOL and
+    # PYPI_TOKEN_SERVER (PyPI tokens scoped to one project each), NPM_TOKEN (an npm granular
+    # token for the @taflor packages) and RELEASE_TOKEN (Forgejo refuses secret names that start
+    # with FORGEJO_). Each reaches only the step that needs it, and the runner masks secrets in
+    # the log. Every step is safe to re-run: a re-run after a partial publish skips what is
+    # published already and finishes the rest. That holds for a re-run of this job, of the whole
+    # workflow and for a dispatch with the tag, because the build job takes the files PyPI has
+    # already from PyPI.
+    needs: build
+    runs-on: docker
+    container:
+      image: python:3.14-trixie
+    env:
+      RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      # The release: the pushed tag, or the dispatch's input. Checked before anything uses it,
+      # also where it goes into an action's script (forgejo-release).
+      - name: The release tag
+        shell: bash
+        run: |
+          [[ "$RELEASE_TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo "::error::not a release tag X.Y.Z: $RELEASE_TAG"
+            exit 1
+          }
+      # The job image has no Node, and the runner needs it to run JavaScript actions (checkout,
+      # setup-node, the artifact actions). Debian's nodejs runs them, setup-node then puts the
+      # Node of NODE_VERSION first on PATH.
+      - name: Node for the actions
+        run: apt-get update --quiet && apt-get install --yes --quiet --no-install-recommends nodejs
+      - uses: https://code.forgejo.org/actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+      - uses: https://code.forgejo.org/actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          registry-url: https://registry.npmjs.org
+      - run: pip install --quiet "uv==$UV_VERSION"
+      # The tag's commit, for the Forgejo release: the action compares it with the tag and, with
+      # override, deletes a tag that points elsewhere. Its default (forge.sha) is the dispatch's
+      # branch head on a dispatch, which would cost the tag.
+      - name: The tag's commit
+        id: tag
+        run: |
+          git config --global --add safe.directory "$PWD"
+          sha=$(git rev-parse --verify --quiet "refs/tags/$RELEASE_TAG^{commit}")
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: https://code.forgejo.org/actions/download-artifact@9bc31d5ccc31df68ecc42ccf4149144866c47d8a # v3.0.2
+        with:
+          name: release-${{ env.RELEASE_TAG }}
+          path: dist/
+      - name: PyPI
+        # The protocol package first: taflor-server requires it, and a failed protocol upload stops
+        # the step (bash -e) before the server's. --check-url makes uv skip files that are on PyPI
+        # already (same name and hash), so a re-run after a failed server upload succeeds.
+        # The PyPI tokens come through the environment, so they are neither in the step's script
+        # on disk nor on uv's command line. --trusted-publishing never: PyPI has no trusted
+        # publishing for Forgejo, and the runner sets GITHUB_ACTIONS, which uv reads as a hint to
+        # look for it.
+        env:
+          PYPI_TOKEN_PROTOCOL: ${{ secrets.PYPI_TOKEN_PROTOCOL }}
+          PYPI_TOKEN_SERVER: ${{ secrets.PYPI_TOKEN_SERVER }}
+        run: |
+          UV_PUBLISH_TOKEN="$PYPI_TOKEN_PROTOCOL" \
+            uv publish --trusted-publishing never --check-url https://pypi.org/simple/ dist/taflor_protocol-*
+          UV_PUBLISH_TOKEN="$PYPI_TOKEN_SERVER" \
+            uv publish --trusted-publishing never --check-url https://pypi.org/simple/ dist/taflor_server-*
+      - name: npm with staged publishing
+        # `npm stage` came with npm 11.15.0. Node 26.0 brought npm 11.12, and setup-node may take
+        # any 26.x the runner has cached, so the job pins npm. This step has no token.
+        run: npm install --global --no-audit --no-fund npm@11.21.3
+      - name: npm (staged, approved by a maintainer)
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        # NPM_TOKEN is a granular token without 2FA bypass, so it can't `npm publish` but can
+        # stage: the version waits on npm, not public, until a maintainer approves it with 2FA
+        # under Staged Packages on npmjs.com (docs/explanation/releases.md#npm-tokens).
+        # setup-node's registry-url writes an .npmrc that reads the token from NODE_AUTH_TOKEN, so
+        # it is in no file. A version that is on npm already, or staged and waiting for approval,
+        # is skipped (npm refuses to stage it twice), so a re-run finishes the rest. npm doesn't
+        # document the status of a staged item: one without a status or with "pending" counts as
+        # waiting, any other (a rejected one, say) is staged again. A rejected version leaves the
+        # list anyway. When the list can't be read, the step stages, and npm's refusal shows a
+        # version that is staged already. A package marked "private" is not staged, with a warning
+        # (the build job keeps private packages out of dist/, so this is a second guard). A
+        # tarball without a readable package.json, name and version fails the step.
+        run: |
+          # ./dist/: npm reads a bare "dist/x.tgz" as a GitHub shorthand (dist/x.tgz on github.com)
+          # and runs git ls-remote. A path with ./ is a file.
+          for tarball in ./dist/*.tgz; do
+            [ -e "$tarball" ] || continue
+            package=$(tar -xzOf "$tarball" package/package.json | node -e '
+              const p = JSON.parse(require("fs").readFileSync(0, "utf8"));
+              if (p.private === true) console.log("private");
+              else if (typeof p.name === "string" && typeof p.version === "string") console.log(`${p.name} ${p.version}`);
+              else process.exit(1);') || {
+              echo "::error::$tarball has no readable package.json with a name and a version"
+              exit 1
+            }
+            if [ "$package" = private ]; then
+              echo "::warning::$tarball is private in its package.json, not published"
+              continue
+            fi
+            read -r name version <<<"$package"
+            if [ -n "$(npm view "$name@$version" version 2>/dev/null)" ]; then
+              echo "$name@$version is on npm already"
+            elif npm stage list "$name" --json 2>/dev/null | VERSION="$version" node -e '
+                let items = [];
+                try { items = JSON.parse(require("fs").readFileSync(0, "utf8")); } catch {}
+                const waiting = (item) => item.status === undefined || /^pending$/i.test(item.status);
+                const staged = Array.isArray(items) && items.some((item) => item.version === process.env.VERSION && waiting(item));
+                process.exit(staged ? 0 : 1);'; then
+              echo "::notice::$name@$version is staged already: approve it under Staged Packages on npmjs.com"
+            else
+              npm stage publish --access public "$tarball"
+              echo "::notice::$name@$version is staged: approve it under Staged Packages on npmjs.com"
+            fi
+          done
+      - name: Forgejo release with the notes, files and checksums
+        uses: https://code.forgejo.org/actions/forgejo-release@98265452477dafb3f0f27ba9c462c90b18cb44fd # v2.13.4
+        with:
+          direction: upload
+          tag: ${{ env.RELEASE_TAG }}
+          sha: ${{ steps.tag.outputs.sha }}
+          title: Taflor ${{ env.RELEASE_TAG }}
+          release-dir: dist
+          release-notes-file: dist/RELEASE_NOTES.md
+          # A re-run deletes the release the first run created and makes it again, instead of
+          # failing on it. The tag stays: `sha` is the commit it points at.
+          # verbose stays off: it would trace the action's curl calls with the token. Unlike the
+          # PyPI and npm tokens, this one is written into the action's step script (in the
+          # runner's temp folder) and passed to curl as an argument. Neither reaches the log.
+          override: true
+          token: ${{ secrets.RELEASE_TOKEN }}

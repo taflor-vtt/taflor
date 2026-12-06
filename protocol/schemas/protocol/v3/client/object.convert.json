@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/object.convert.json",
+  "title": "object.convert (client → server)",
+  "description": "Turn notes into GM info or back (GM only). The answer is object.converted. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type",
+    "ids",
+    "to"
+  ],
+  "properties": {
+    "type": {
+      "const": "object.convert"
+    },
+    "request": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"
+    },
+    "ids": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectIds50"
+    },
+    "to": {
+      "enum": [
+        "gminfo:gminfo",
+        "note"
+      ]
+    }
+  }
+}

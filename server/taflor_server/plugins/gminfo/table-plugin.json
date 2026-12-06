@@ -1,0 +1,51 @@
+{
+  "manifestVersion": 2,
+  "id": "gminfo",
+  "version": "1.0.0",
+  "kind": "client",
+  "title": {
+    "en": "GM info",
+    "de": "Spielleiter-Infos"
+  },
+  "license": "MPL-2.0",
+  "description": {
+    "en": "GM info: pins with text only the game master sees, their card, the search (Ctrl/⌘+K) and the conversion from and to notes.",
+    "de": "Spielleiter-Infos: Pins mit Text, den nur die Spielleitung sieht, ihre Karte, die Suche (Strg/⌘+K) und die Umwandlung von und in Notizen."
+  },
+  "api": "^1.0",
+  "protocol": [
+    3
+  ],
+  "entry": "main.js",
+  "styles": [
+    "gminfo.css",
+    "gminfo-search.css"
+  ],
+  "contributes": {
+    "objectKinds": {
+      "gminfo": {
+        "layer": "objects",
+        "snap": "none",
+        "carriedByMaps": false,
+        "unit": "px",
+        "minSize": 32,
+        "maxSize": 32,
+        "fixedSize": true,
+        "defaults": {
+          "width": 32,
+          "height": 32,
+          "data": {
+            "text": "",
+            "icon": "info",
+            "section": false
+          }
+        },
+        "playerFields": {
+          "create": false,
+          "update": []
+        },
+        "dataSchema": "data/gminfo.schema.json"
+      }
+    }
+  }
+}

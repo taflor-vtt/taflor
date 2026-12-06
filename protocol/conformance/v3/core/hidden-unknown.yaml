@@ -1,0 +1,32 @@
+scenario: hidden-unknown
+title: A player can't tell a hidden object from a missing one
+description: >-
+  Moving a token the GM hid and moving an id that names no object get the same refusal,
+  object.unknown, so the error doesn't reveal that something is hidden.
+capability: core
+protocol: 3
+spec: ["§6.3", "§6.7"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+  objects:
+    - {ref: trap, kind: token, name: Trap, x: 0, y: 0, hidden: true, controlled_by: ["@alice"]}
+steps:
+  - send:
+      from: alice
+      message: {type: object.update, id: "@trap", patch: {x: 40}}
+  - expect:
+      to: alice
+      message: {type: error, code: object.unknown, id: "@trap"}
+  - send:
+      from: alice
+      message: {type: object.update, id: "5a0e8f61-3c2b-4d7e-9f10-2b3c4d5e6f70", patch: {x: 40}}
+  - expect:
+      to: alice
+      message: {type: error, code: object.unknown, id: "5a0e8f61-3c2b-4d7e-9f10-2b3c4d5e6f70"}
+  - never:
+      to: all
+      message:
+        type: object.upserted
+        object: {x: 40}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/server/protocol.json",
+  "title": "protocol (server → client)",
+  "description": "Sent instead of state when the client asked for another protocol version; the server then closes with 4426 (SPEC §6.2).",
+  "type": "object",
+  "required": [
+    "type",
+    "version"
+  ],
+  "properties": {
+    "type": {
+      "const": "protocol"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

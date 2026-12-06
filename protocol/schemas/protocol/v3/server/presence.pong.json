@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/server/presence.pong.json",
+  "title": "presence.pong (server → client)",
+  "description": "Answer to presence.ping, echoing its clock. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type",
+    "t"
+  ],
+  "properties": {
+    "type": {
+      "const": "presence.pong"
+    },
+    "t": {
+      "type": "number"
+    }
+  }
+}

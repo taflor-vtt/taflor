@@ -1,0 +1,120 @@
+# Taflor documentation, served at https://taflor.org/docs/.
+# Build from the repository root:
+#   mkdocs build --strict -f website/mkdocs.yml -d website/dist/docs
+# website/build.sh does this.
+site_name: Taflor documentation
+site_url: https://taflor.org/docs/
+site_description: Documentation of Taflor, a self-hosted virtual tabletop built from plugins.
+docs_dir: ../docs
+copyright: >-
+  Taflor is in development. These docs follow its development version, and the changelog lists the releases.
+  The texts are licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+  <span class="taflor-legal"><a href="/imprint/">Legal notice</a> <a href="/privacy/">Privacy policy</a>
+  <a href="/impressum/" hreflang="de" lang="de">Impressum</a> <a href="/datenschutz/" hreflang="de" lang="de">Datenschutz</a></span>
+
+# design/ holds the design specification, which is not published for now.
+exclude_docs: |
+  examples/
+  design/
+  assets.md
+
+nav:
+  - Home: index.md
+  - Getting started: tutorials/index.md
+  - Concepts:
+      - Terms: explanation/index.md
+      - How plugins fit in: explanation/plugins.md
+  - Plugin authoring:
+      - Writing a plugin: how-to/plugins.md
+      - Testing a plugin: how-to/testing.md
+  - Systems and dice: how-to/systems.md
+  - Server extensions: how-to/extensions.md
+  - Operations: how-to/operations.md
+  - Releases and versioning: explanation/releases.md
+  - Changelog: changelog.md
+  - Reference:
+      - Overview: reference/index.md
+      - Registries: reference/registries.md
+      - Hooks: reference/hooks.md
+      - Plugin API (ctx): reference/plugin-api.md
+      - Bundled plugins: reference/bundled-plugins.md
+
+theme:
+  name: material
+  custom_dir: docs-overrides
+  font: false            # no Google Fonts; the page uses the site's own fonts
+  logo: assets/taflor/logo.svg
+  favicon: assets/taflor/logo.svg
+  language: en
+  # Light or dark: the system's choice until the reader switches. A list, so Material includes
+  # its palette partials, which docs-overrides/ replaces with the product page's button and
+  # script (assets/taflor/scheme.js): Material's own toggle would store the palette on every
+  # visit. The first entry is the body's scheme before the script runs.
+  palette:
+    - scheme: default
+      primary: custom
+      accent: custom
+    - scheme: slate
+      primary: custom
+      accent: custom
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.highlight
+    - toc.follow
+
+extra:
+  homepage: /
+  generator: false
+
+extra_css:
+  - assets/taflor/docs.css
+
+plugins:
+  - search
+  - llmstxt:
+      full_output: llms-full.txt
+      markdown_description: >
+        Taflor is a self-hosted virtual tabletop for role-playing games in which effects, skins,
+        dice and tools are plugins, and game systems are to follow. It is in development. Its
+        packages are on PyPI (taflor-server, taflor-protocol) and npm (@taflor/protocol). The
+        server installs with `pip install taflor-server` on Python 3.14 and runs as a Django app
+        in a host project. The standalone host comes with M1, and the source isn't public yet.
+      sections:
+        Start:
+          - index.md: What the documentation covers and how far it is
+          - tutorials/index.md: How to start a first table (placeholder until M1)
+          - explanation/index.md: The terms used throughout Taflor
+          - explanation/plugins.md: How plugins fit into Taflor - kinds, tiers, loading, isolation, performance
+          - explanation/releases.md: How Taflor is versioned and released, and what a pinned version guarantees
+          - changelog.md: What changed in each release, newest first
+        Guides:
+          - how-to/plugins.md: Writing a client or skin plugin - manifest, ctx, registries, menus, tools, hooks
+          - how-to/testing.md: Testing a plugin with @taflor/testkit, and the protocol conformance suite
+          - how-to/systems.md: Dice systems - the server's DiceSystem and RollResult.ext, the browser's dice providers
+          - how-to/extensions.md: Extending the server with Django apps (placeholder until M4)
+          - how-to/operations.md: Running an instance (placeholder until M1)
+        Reference:
+          - reference/index.md: Where the reference lives - schemas, catalogues, typed API
+          - reference/registries.md: Every registry a plugin can fill, and which take data files
+          - reference/hooks.md: The client hook catalogue (generated from hooks.json)
+          - reference/plugin-api.md: The ctx object and the @taflor/api module of plugin API 1.0
+          - reference/bundled-plugins.md: The plugins bundled with Taflor (generated from their manifests)
+
+# Tables generated from the repository (bundled plugins, hooks) and checked against it
+# (registries), so they cannot drift.
+hooks:
+  - docs_hooks.py
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+  # The example plugins (docs/examples/) are included from their files, which a test runs.
+  - pymdownx.snippets:
+      base_path: [docs/examples]
+      check_paths: true

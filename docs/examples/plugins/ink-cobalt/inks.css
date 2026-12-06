@@ -1,0 +1,4 @@
+/* A text label in this ink, and its tile in the inspector: the note carries the stored id. */
+:is(.table-note, .table-inspector__ink)[data-note-ink="ink-cobalt:cobalt"] {
+  --note-ink: #3d6fd8;
+}

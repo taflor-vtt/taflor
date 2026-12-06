@@ -1,0 +1,194 @@
+/* Taflor docs: the product page's colours and fonts on top of Material.
+   Fonts are the ones the product page serves under /assets/fonts/ (same origin). */
+
+@font-face {
+  font-family: "Familjen Grotesk";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/assets/fonts/familjen-grotesk.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url("/assets/fonts/source-serif-4.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: italic;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url("/assets/fonts/source-serif-4-italic.woff2") format("woff2");
+}
+
+/* Light (default) and dark (slate): the product page's colours (website/src/assets/site.css).
+   The header and footer are the fjord board in both. */
+:root > * {
+  --md-text-font: "Source Serif 4";
+  --md-code-font: ui-monospace, "SFMono-Regular", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+}
+
+[data-md-color-scheme="default"],
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #173a4a;        /* fjord */
+  --md-primary-fg-color--light: #24536a;
+  --md-primary-fg-color--dark: #0f2b38;
+  --md-primary-bg-color: #e6e9e3;        /* birch on the header */
+  --md-primary-bg-color--light: #c9d3d3;
+
+  --md-footer-bg-color: #173a4a;
+  --md-footer-bg-color--dark: #0f2b38;
+  --md-footer-fg-color: #e6e9e3;
+  --md-footer-fg-color--light: #c9d3d3;
+  --md-footer-fg-color--lighter: #a9b8bb;
+
+  --taflor-focus: #173a4a;
+  --taflor-note: #8a5d00;
+}
+
+[data-md-color-scheme="default"] {
+  --md-accent-fg-color: #4f6a33;         /* lichen-deep */
+  --md-accent-fg-color--transparent: rgb(79 106 51 / 0.1);
+
+  --md-default-bg-color: #f2f4ef;        /* birch-lit */
+  --md-default-fg-color: rgb(35 44 48 / 0.87);
+  --md-default-fg-color--light: #4a575d; /* iron-soft */
+  --md-default-fg-color--lighter: rgb(35 44 48 / 0.32);
+  --md-default-fg-color--lightest: rgb(35 44 48 / 0.12);
+
+  --md-typeset-color: #232c30;           /* iron */
+  --md-typeset-a-color: #173a4a;
+  --md-code-bg-color: #e6e9e3;
+  --md-code-fg-color: #232c30;
+  --md-typeset-table-color: rgb(35 44 48 / 0.14);
+}
+
+[data-md-color-scheme="slate"] {
+  --md-hue: 198;
+  --md-accent-fg-color: #b4ca8c;         /* lichen-light */
+  --md-accent-fg-color--transparent: rgb(180 202 140 / 0.12);
+
+  --md-default-bg-color: #0e2029;        /* night */
+  --md-default-bg-color--light: #142d39;
+  --md-default-fg-color: rgb(227 232 226 / 0.9);
+  --md-default-fg-color--light: #a9b7ba;
+  --md-default-fg-color--lighter: rgb(227 232 226 / 0.35);
+  --md-default-fg-color--lightest: rgb(227 232 226 / 0.12);
+
+  --md-typeset-color: #e3e8e2;           /* frost */
+  --md-typeset-a-color: #9fc3d3;
+  --md-code-bg-color: #142d39;
+  --md-code-fg-color: #e3e8e2;
+  --md-typeset-table-color: rgb(227 232 226 / 0.14);
+
+  --taflor-focus: #e3a72f;
+  --taflor-note: #e3a72f;
+}
+
+body {
+  font-optical-sizing: auto;
+}
+
+.md-header,
+.md-tabs,
+.md-nav,
+.md-footer,
+.md-search,
+.md-source,
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3,
+.md-typeset h4,
+.md-typeset h5,
+.md-typeset h6,
+.md-typeset table:not([class]) th,
+.md-typeset .admonition-title {
+  font-family: "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
+}
+
+.md-typeset {
+  font-size: 0.86rem;
+  line-height: 1.65;
+}
+
+.md-typeset h1 {
+  color: var(--md-typeset-color);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.md-typeset h2,
+.md-typeset h3 {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.md-typeset a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.md-typeset a:hover {
+  color: var(--md-accent-fg-color);
+}
+
+.md-typeset .headerlink,
+.md-nav a,
+.md-footer a {
+  text-decoration: none;
+}
+
+/* the pre-release notes: amber like the core piece */
+.md-typeset .admonition.note,
+.md-typeset details.note {
+  border-color: #e3a72f;
+}
+
+.md-typeset .note > .admonition-title,
+.md-typeset .note > summary {
+  background-color: rgb(227 167 47 / 0.16);
+}
+
+.md-typeset .note > .admonition-title::before,
+.md-typeset .note > summary::before {
+  background-color: var(--taflor-note);
+}
+
+:focus-visible {
+  outline: 3px solid var(--taflor-focus);
+  outline-offset: 2px;
+}
+
+.md-header :focus-visible,
+.md-footer :focus-visible {
+  outline-color: #e3a72f;
+}
+
+.taflor-legal {
+  display: block;
+  margin-top: 0.3rem;
+}
+
+.taflor-legal a {
+  margin-right: 1rem;
+}
+
+/* The light/dark button (partials/palette.html): the disc turns with the scheme. */
+.taflor-scheme-toggle svg {
+  transition: transform 0.3s ease;
+}
+
+.taflor-scheme-toggle[aria-pressed="true"] svg {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .taflor-scheme-toggle svg {
+    transition: none;
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "An audio or video object's data (protocol.clean_playback, data_policies)",
+  "description": "playback: the shared playback state; the server stamps updated_at with its own clock (ms since the epoch) on every change. label and title are kept as given.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "playback": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "playing": {"type": "boolean"},
+        "loop": {"type": "boolean"},
+        "volume": {"type": "number", "minimum": 0, "maximum": 1},
+        "position": {"type": "number", "minimum": 0, "maximum": 1000000},
+        "updated_at": {}
+      }
+    },
+    "label": {},
+    "title": {}
+  }
+}

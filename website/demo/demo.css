@@ -1,0 +1,44 @@
+/* The demo table's page (index.html): the sandbox bar (table/css/sandbox.css) in the website's
+   colours and type. The table's own look stays the client's. */
+
+@font-face {
+  font-family: "Familjen Grotesk";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/assets/fonts/familjen-grotesk.woff2") format("woff2");
+}
+
+:root {
+  /* website/src/assets/site.css: fjord, amber */
+  --bs-body-font-family: "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --bs-body-bg-rgb: 23, 58, 74;
+  --bs-primary: #e3a72f;
+  --bs-primary-rgb: 227, 167, 47;
+}
+
+.sandbox-bar {
+  font-size: 14px;
+}
+
+.sandbox-bar__brand {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.sandbox-bar .sandbox-bar__cta {
+  color: #173a4a;
+}
+
+.demo-noscript {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  max-width: 28rem;
+  margin: 0;
+  padding: 1rem 1.25rem;
+  color: #e6e9e3;
+  font-family: var(--bs-body-font-family);
+  background: #173a4a;
+  border-radius: 6px;
+  transform: translate(-50%, -50%);
+}

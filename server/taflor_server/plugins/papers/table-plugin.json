@@ -1,0 +1,57 @@
+{
+  "manifestVersion": 2,
+  "id": "papers",
+  "version": "1.0.0",
+  "kind": "skin",
+  "title": {
+    "en": "Note papers",
+    "de": "Notizpapiere"
+  },
+  "description": {
+    "en": "How notes look: eight papers from the sticky note to the hologram, nine fonts and a text label's inks."
+  },
+  "license": "MPL-2.0 AND OFL-1.1 AND Apache-2.0",
+  "contributes": {
+    "notePapers": {
+      "names": [
+        "sticky",
+        "parchment",
+        "tablet",
+        "slate",
+        "index",
+        "letter",
+        "typewriter",
+        "hologram"
+      ],
+      "data": "papers.json"
+    },
+    "noteFonts": {
+      "names": [
+        "default",
+        "hand",
+        "serif",
+        "fantasy",
+        "typewriter",
+        "chalk",
+        "sans",
+        "tech",
+        "oldprint"
+      ],
+      "data": "fonts.json"
+    },
+    "noteInks": {
+      "names": [
+        "light",
+        "parchment",
+        "red",
+        "blue",
+        "green",
+        "black"
+      ],
+      "data": "inks.json"
+    }
+  },
+  "styles": [
+    "papers.css"
+  ]
+}

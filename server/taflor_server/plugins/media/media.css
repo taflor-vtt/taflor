@@ -1,0 +1,170 @@
+/* The bundled plugin media (SPEC §7.16): the audio card, the video and their controls. Moved
+   from table.css unchanged. */
+
+.table-audio {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 8px 12px 6px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 120% at 0% 0%, rgba(var(--table-accent-rgb), 0.22), transparent 70%),
+    rgba(var(--table-panel-rgb), 0.94);
+  border: 1px solid rgba(var(--table-accent-rgb), 0.35);
+  border-radius: 10px;
+}
+
+.table-audio audio {
+  display: none;
+}
+
+.table-audio__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.table-audio__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: var(--table-accent-text);
+  background: rgba(var(--table-accent-rgb), 0.15);
+  border-radius: 50%;
+}
+
+.is-playing .table-audio__icon {
+  box-shadow: 0 0 0 0 rgba(var(--table-accent-rgb), 0.6);
+  animation: table-pulse 1.8s ease-out infinite;
+}
+
+.table-audio__title {
+  overflow: hidden;
+  font-size: 15px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.table-video {
+  overflow: hidden;
+  background: #000;
+}
+
+.table-video__media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.table-video__controls {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 18px 10px 6px;
+  background: linear-gradient(transparent, rgba(var(--table-black-rgb), 0.8));
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.table-object:hover .table-video__controls,
+.table-object.is-selected .table-video__controls,
+.table-video__controls:focus-within {
+  opacity: 1;
+}
+
+.table-media-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--table-text);
+  font-size: 12px;
+}
+
+.table-media-controls__row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.table-media-controls__button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.table-media-controls__button:hover:not(:disabled),
+.table-media-controls__button:focus-visible {
+  background: rgba(var(--table-accent-rgb), 0.22);
+  outline: none;
+}
+
+.table-media-controls__button.is-active {
+  color: var(--table-accent-text);
+}
+
+.table-media-controls__button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.table-media-controls__time {
+  flex: 1;
+  min-width: 0;
+  padding: 0 6px;
+  overflow: hidden;
+  color: var(--table-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.table-media-controls input[type="range"] {
+  min-width: 0;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--table-accent);
+  cursor: pointer;
+}
+
+.table-media-controls input[type="range"]:disabled {
+  cursor: default;
+}
+
+.table-media-controls__progress {
+  width: 100%;
+}
+
+.table-media-controls__volume {
+  flex: 0 1 70px;
+}
+
+@keyframes table-pulse {
+  70% {
+    box-shadow: 0 0 0 10px rgba(var(--table-accent-rgb), 0);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgba(var(--table-accent-rgb), 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-playing .table-audio__icon {
+    animation: none;
+  }
+}

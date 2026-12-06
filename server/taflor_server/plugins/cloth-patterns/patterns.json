@@ -1,0 +1,122 @@
+{
+  "grain": {
+    "label": "pattern.grain",
+    "tile": "tiles/grain.svg",
+    "size": [
+      200,
+      200
+    ],
+    "detail": 200,
+    "noise": 512
+  },
+  "linen": {
+    "label": "pattern.linen",
+    "tile": "tiles/linen.svg",
+    "size": [
+      64,
+      64
+    ],
+    "detail": 64
+  },
+  "marble": {
+    "label": "pattern.marble",
+    "tile": "tiles/marble.svg",
+    "size": [
+      256,
+      256
+    ],
+    "detail": 128,
+    "noise": 256
+  },
+  "planks": {
+    "label": "pattern.planks",
+    "tile": "tiles/planks.svg",
+    "size": [
+      256,
+      256
+    ],
+    "detail": 64
+  },
+  "flagstones": {
+    "label": "pattern.flagstones",
+    "tile": "tiles/flagstones.svg",
+    "size": [
+      256,
+      256
+    ],
+    "detail": 64
+  },
+  "cobbles": {
+    "label": "pattern.cobbles",
+    "tile": "tiles/cobbles.svg",
+    "size": [
+      128,
+      128
+    ],
+    "detail": 32
+  },
+  "hex": {
+    "label": "pattern.hex",
+    "tile": "tiles/hex.svg",
+    "size": [
+      60,
+      34.641
+    ],
+    "detail": 34.641
+  },
+  "argyle": {
+    "label": "pattern.argyle",
+    "tile": "tiles/argyle.svg",
+    "size": [
+      96,
+      128
+    ],
+    "detail": 64
+  },
+  "scales": {
+    "label": "pattern.scales",
+    "tile": "tiles/scales.svg",
+    "size": [
+      40,
+      24
+    ],
+    "detail": 24
+  },
+  "damask": {
+    "label": "pattern.damask",
+    "tile": "tiles/damask.svg",
+    "size": [
+      140,
+      200
+    ],
+    "detail": 100
+  },
+  "stars": {
+    "label": "pattern.stars",
+    "tile": "tiles/stars.svg",
+    "size": [
+      256,
+      256
+    ],
+    "detail": 128
+  },
+  "topo": {
+    "label": "pattern.topo",
+    "tile": "tiles/topo.svg",
+    "size": [
+      320,
+      320
+    ],
+    "detail": 160,
+    "noise": 256
+  },
+  "circuit": {
+    "label": "pattern.circuit",
+    "tile": "tiles/circuit.svg",
+    "size": [
+      192,
+      192
+    ],
+    "detail": 48
+  }
+}

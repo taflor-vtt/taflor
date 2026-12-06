@@ -1,0 +1,7 @@
+.git
+.claude-herdr
+**/__pycache__
+**/node_modules
+**/.venv
+website/dist
+**/_bundle

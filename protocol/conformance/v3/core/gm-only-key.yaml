@@ -1,0 +1,52 @@
+scenario: gm-only-key
+title: A GM-only data key and a hidden token never reach players
+description: >-
+  The policy is the example of SPEC §5.3. The GM sets the key and later hides the token: players
+  get the object without the key, then object.deleted, and never the key or the hidden object.
+capability: core
+protocol: 3
+spec: ["§5.3", "§6.7"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+  policies:
+    - {kind: token, key: health, writable_by: controller, visible_to: all}
+    - {kind: token, key: hide_status, writable_by: gm, visible_to: gm}
+  objects:
+    - {ref: goblin, kind: token, name: Goblin, x: 0, y: 0, data: {health: {value: 7, max: 7}}}
+steps:
+  - send:
+      from: gm
+      message: {type: object.update, id: "@goblin", patch: {data: {hide_status: true}}}
+  - expect:
+      to: gm
+      message:
+        type: object.upserted
+        object: {id: "@goblin", data: {hide_status: true, health: {value: 7}}}
+  - expect:
+      to: alice
+      message:
+        type: object.upserted
+        object: {id: "@goblin", data: {hide_status: "@absent", health: {value: 7}}}
+  - never:
+      to: alice
+      message:
+        type: object.upserted
+        object: {data: {hide_status: "@*"}}
+  - send:
+      from: gm
+      message: {type: object.update, id: "@goblin", patch: {hidden: true}}
+  - expect:
+      to: gm
+      message:
+        type: object.upserted
+        object: {id: "@goblin", hidden: true}
+  - expect:
+      to: alice
+      message: {type: object.deleted, id: "@goblin"}
+  - never:
+      to: alice
+      message:
+        type: object.upserted
+        object: {id: "@goblin"}

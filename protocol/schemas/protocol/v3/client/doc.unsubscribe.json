@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/doc.unsubscribe.json",
+  "title": "doc.unsubscribe (client → server)",
+  "description": "End the subscription that doc.subscribe opened with this request.",
+  "x-taflor-open": "Working draft: confirmed or changed when M3 (documents) starts.",
+  "type": "object",
+  "required": [
+    "type",
+    "request"
+  ],
+  "properties": {
+    "type": {
+      "const": "doc.unsubscribe"
+    },
+    "request": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"
+    }
+  }
+}

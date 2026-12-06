@@ -1,0 +1,37 @@
+scenario: join
+title: Every seat gets a state shaped for its role
+description: >-
+  The GM sees the hidden token, the player and the anonymous viewer do not. The viewer has no
+  user id.
+capability: core
+protocol: 3
+spec: ["§4.3", "§6.4", "§6.7"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    visitor: {role: viewer, anonymous: true}
+  objects:
+    - {ref: map, kind: map, name: Ruins, x: 0, y: 0, width: 1200, height: 800, layer: map}
+    - {ref: trap, kind: token, name: Trap, x: 300, y: 200, hidden: true}
+steps:
+  - expect:
+      to: gm
+      message:
+        type: state
+        me: {user_id: "@gm", role: gm, is_gm: true}
+        capabilities: {"@contains": [core]}
+        objects: {"@contains": [{id: "@map"}, {id: "@trap", hidden: true}]}
+  - expect:
+      to: alice
+      message:
+        type: state
+        me: {user_id: "@alice", role: player, is_gm: false}
+        objects: {"@contains": [{id: "@map"}], "@excludes": [{id: "@trap"}]}
+  - expect:
+      to: visitor
+      message:
+        type: state
+        me: {user_id: null, role: viewer, is_gm: false}
+        objects: {"@excludes": [{id: "@trap"}]}
+        saved_views: []

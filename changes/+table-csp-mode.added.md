@@ -1,0 +1,1 @@
+The setting `TABLE_CSP` now chooses how the table page sends its Content Security Policy: `"report-only"` (the default, as before) reports violations and blocks nothing, `"enforce"` blocks them and still reports them, `False` sends no policy. `True`, the old value, still means `"report-only"`, and any other value stops the start.

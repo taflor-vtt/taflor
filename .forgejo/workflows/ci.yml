@@ -1,0 +1,65 @@
+# CI on lorebase (Forgejo Actions, SPEC §13.4). The checks themselves live in scripts/check.sh,
+# the same script the team's `claude-herdr check` hook runs.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  UV_VERSION: "0.13.13"
+
+jobs:
+  checks:
+    runs-on: docker
+    container:
+      image: python:3.14-trixie
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+    env:
+      DATABASE_HOST: postgres
+      DATABASE_USER: postgres
+      DATABASE_PASSWORD: postgres
+      DATABASE_NAME: taflor_ci
+    steps:
+      # The job image has no Node, and the runner needs it to run JavaScript actions (checkout,
+      # setup-node). Debian's nodejs runs them, setup-node then puts the Node the checks use
+      # first on PATH.
+      - name: Node for the actions
+        run: apt-get update --quiet && apt-get install --yes --quiet --no-install-recommends nodejs
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      # Node from the setup action: Debian's apt package is an end-of-life release.
+      - uses: https://code.forgejo.org/actions/setup-node@v4
+        with:
+          node-version: "26"
+      # gettext: test_german runs makemessages to check that the German catalogue matches the code.
+      - name: Tools (uv, gettext)
+        run: |
+          apt-get update --quiet && apt-get install --yes --quiet --no-install-recommends gettext
+          pip install --quiet "uv==$UV_VERSION"
+          node --version && uv --version && xgettext --version | head -1
+      - name: Dependencies
+        run: cd server && uv sync --frozen
+      - name: Checks and tests
+        run: scripts/check.sh full
+
+  dco:
+    if: github.event_name == 'pull_request'
+    runs-on: docker
+    container:
+      image: python:3.14-trixie
+    steps:
+      # The job image has no Node, and the runner needs it to run the checkout action.
+      - name: Node for the actions
+        run: apt-get update --quiet && apt-get install --yes --quiet --no-install-recommends nodejs
+      - uses: https://code.forgejo.org/actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Signed-off-by on every commit
+        run: |
+          git config --global --add safe.directory "$PWD"
+          scripts/check-dco.sh "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"

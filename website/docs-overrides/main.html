@@ -1,0 +1,7 @@
+{#- Taflor: the light/dark script runs in the head, so it blocks rendering and the page never
+    shows in the wrong scheme first (assets/taflor/scheme.js). -#}
+{% extends "base.html" %}
+
+{% block extrahead %}
+  <script src="{{ 'assets/taflor/scheme.js' | url }}"></script>
+{% endblock %}

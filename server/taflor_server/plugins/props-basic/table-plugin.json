@@ -1,0 +1,25 @@
+{
+  "manifestVersion": 2,
+  "id": "props-basic",
+  "version": "1.0.0",
+  "kind": "client",
+  "api": "^1.0",
+  "protocol": [
+    3
+  ],
+  "title": {
+    "en": "Basic props",
+    "de": "Einfache Requisiten"
+  },
+  "license": "MPL-2.0",
+  "description": {
+    "en": "The procedural 3D props: a candle whose flame flickers and an electric table lamp."
+  },
+  "entry": "main.js",
+  "contributes": {
+    "props": [
+      "candle",
+      "lamp"
+    ]
+  }
+}

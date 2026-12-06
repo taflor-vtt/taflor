@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/roll.json",
+  "title": "roll (client → server)",
+  "description": "Roll through the game's dice system (capability dice, SPEC §6.6, §8.5), e.g. for a sheet's roll.request (§7.14). The server parses 'expression' with DiceSystem.parse; without a dice system the core rolls standard expressions itself (NdS, NdS±M). It answers with dice.rolled, whose copy to the sender echoes 'request'.",
+  "type": "object",
+  "required": [
+    "type",
+    "expression"
+  ],
+  "properties": {
+    "type": {
+      "const": "roll"
+    },
+    "request": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"
+    },
+    "expression": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "label": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Becomes the roll's header."
+    },
+    "actor": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/sourceRef",
+      "description": "The source whose sheet rolls; MUST be one the sender owns, any source for a GM."
+    }
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "manifestVersion": 2,
+  "id": "paths",
+  "version": "1.0.0",
+  "kind": "client",
+  "api": "^1.0",
+  "protocol": [
+    3
+  ],
+  "title": {
+    "en": "Paths",
+    "de": "Wege"
+  },
+  "license": "MPL-2.0",
+  "description": {
+    "en": "The path object kind with its bar, and the path styles (lines, tracks, nature, magic, directions, old map), their motions and end markers.",
+    "de": "Die Wege als Objektart mit ihrer Leiste, dazu die Wegstile (Linien, Spuren, Natur, Magie, Richtungen, alte Karte), ihre Bewegungen und Endmarken."
+  },
+  "entry": "main.js",
+  "styles": [
+    "paths.css"
+  ],
+  "contributes": {
+    "pathStyles": [
+      "solid",
+      "dashed",
+      "dotted",
+      "double",
+      "footprints",
+      "boots",
+      "barefoot",
+      "paws",
+      "hooves",
+      "claws",
+      "leaves",
+      "petals",
+      "pebbles",
+      "river",
+      "vines",
+      "blood",
+      "embers",
+      "sparkles",
+      "runes",
+      "chevrons",
+      "string",
+      "rope",
+      "chain",
+      "route",
+      "stitches",
+      "barbed",
+      "wagon",
+      "lava",
+      "ice",
+      "lightning",
+      "constellation",
+      "tentacles",
+      "railway",
+      "torches"
+    ],
+    "pathMotions": [
+      "trail",
+      "draw",
+      "glint",
+      "float",
+      "wave",
+      "sway",
+      "pulse",
+      "flicker",
+      "spin",
+      "turbulence",
+      "march",
+      "heartbeat",
+      "sparkle",
+      "ripple",
+      "rise"
+    ],
+    "pathMarkers": [
+      "arrow",
+      "dot",
+      "cross",
+      "flag"
+    ],
+    "objectKinds": {
+      "path": {
+        "layer": "objects",
+        "snap": "cell",
+        "carriedByMaps": {
+          "keepsSize": true
+        },
+        "unit": "px",
+        "minSize": 1,
+        "defaults": {
+          "width": 200,
+          "height": 100
+        },
+        "playerFields": {
+          "create": false,
+          "update": [
+            "x",
+            "y",
+            "width",
+            "height",
+            "rotation",
+            "name",
+            "data.nodes",
+            "data.closed",
+            "data.style",
+            "data.color",
+            "data.width",
+            "data.spacing",
+            "data.opacity",
+            "data.start",
+            "data.end",
+            "data.label",
+            "data.label_side",
+            "data.motion",
+            "data.motion_speed"
+          ]
+        },
+        "dataSchema": "data/path.schema.json"
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/plugins/gminfo/data/gminfo.schema.json",
+  "title": "GM info data",
+  "description": "The data of a GM info object (the server's protocol.gminfo_data): its Markdown text, the icon of its pin, and whether it is a section heading. A new one gets the missing keys from the kind's defaults.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "text": {
+      "type": "string",
+      "maxLength": 16128,
+      "description": "Markdown, at most protocol.GMINFO_MAX_TEXT characters."
+    },
+    "icon": {
+      "enum": [
+        "info",
+        "clue",
+        "person",
+        "secret",
+        "creature",
+        "danger"
+      ]
+    },
+    "section": {
+      "type": "boolean"
+    }
+  }
+}

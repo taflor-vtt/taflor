@@ -1,0 +1,93 @@
+[
+ {
+  "schema": "extension/v1.json",
+  "valid": [
+   {
+    "id": "pbta",
+    "version": "1.2.0",
+    "api": ">=1.0,<2",
+    "protocol": [
+     2
+    ],
+    "plugin": "pbta",
+    "urls": "pbta_table.urls",
+    "capabilities": [
+     "docs"
+    ]
+   },
+   {
+    "id": "audit-log",
+    "version": "0.1.0",
+    "api": ">=1.0",
+    "protocol": [
+     2
+    ]
+   },
+   {
+    "id": "pbta",
+    "version": "1.2.0",
+    "api": ">=1.0,<2",
+    "protocol": [
+     2
+    ],
+    "plugin": "pbta",
+    "urls": "pbta_table.urls",
+    "capabilities": [
+     "docs"
+    ],
+    "x-acme": true
+   }
+  ],
+  "invalid": [
+   {
+    "why": "protocol missing",
+    "data": {
+     "id": "pbta",
+     "version": "1.2.0",
+     "api": ">=1.0"
+    }
+   },
+   {
+    "why": "urls not a dotted path",
+    "data": {
+     "id": "pbta",
+     "version": "1.2.0",
+     "api": ">=1",
+     "protocol": [
+      2
+     ],
+     "urls": "pbta/urls.py"
+    }
+   },
+   {
+    "why": "unknown field",
+    "data": {
+     "id": "pbta",
+     "version": "1.2.0",
+     "api": ">=1",
+     "protocol": [
+      2
+     ],
+     "settings": {}
+    }
+   },
+   {
+    "why": "unknown field without x- prefix",
+    "data": {
+     "id": "pbta",
+     "version": "1.2.0",
+     "api": ">=1.0,<2",
+     "protocol": [
+      2
+     ],
+     "plugin": "pbta",
+     "urls": "pbta_table.urls",
+     "capabilities": [
+      "docs"
+     ],
+     "acme": true
+    }
+   }
+  ]
+ }
+]

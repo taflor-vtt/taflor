@@ -1,0 +1,24 @@
+{
+  "permissions": [
+    {
+      "name": "objects.write",
+      "description": "Create, change and delete table objects through ctx.objects and Sync, within the user's own rights.",
+      "since": "1.0.0"
+    },
+    {
+      "name": "messages",
+      "description": "Send and receive the plugin's own x.<id>.<name> messages (the manifest's 'messages').",
+      "since": "1.0.0"
+    },
+    {
+      "name": "sound",
+      "description": "Play audio in the page (ctx.sound).",
+      "since": "1.0.0"
+    },
+    {
+      "name": "network",
+      "description": "Fetch from origins outside the table's host (the manifest's csp connect-src, T3 only).",
+      "since": "1.0.0"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/server/object.created.json",
+  "title": "object.created (server → client)",
+  "description": "Answer to an object.create that carried 'request', to the sender only, after the broadcasts (SPEC §6.3). Without 'request' there is no answer.",
+  "type": "object",
+  "required": [
+    "type",
+    "request",
+    "id"
+  ],
+  "properties": {
+    "type": {
+      "const": "object.created"
+    },
+    "request": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"
+    },
+    "id": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId"
+    }
+  }
+}

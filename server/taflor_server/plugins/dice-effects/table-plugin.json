@@ -1,0 +1,46 @@
+{
+  "manifestVersion": 2,
+  "id": "dice-effects",
+  "version": "1.0.0",
+  "kind": "client",
+  "title": {
+    "en": "Dice effects"
+  },
+  "description": {
+    "en": "Effects for the dice events: 16 animations in four groups, from a glow to lightning, runes and confetti."
+  },
+  "api": "^1.0",
+  "protocol": [
+    3
+  ],
+  "entry": "main.js",
+  "styles": [
+    "effects.css"
+  ],
+  "contributes": {
+    "diceEffects": [
+      "glow",
+      "burst",
+      "shake",
+      "flash",
+      "embers",
+      "runes",
+      "shockwave",
+      "crack",
+      "lightning",
+      "frostbloom",
+      "starfall",
+      "vortex",
+      "confetti",
+      "halo",
+      "tendrils",
+      "petals"
+    ],
+    "groups": [
+      "dice-light",
+      "dice-impact",
+      "dice-magic",
+      "dice-festive"
+    ]
+  }
+}

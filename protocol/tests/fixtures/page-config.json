@@ -1,0 +1,1999 @@
+[
+ {
+  "schema": "page-config/v1.json",
+  "valid": [
+   {
+    "table_id": 12,
+    "ws_url": "wss://table.example.org/ws/table/12/",
+    "csrf_token": "abc123",
+    "debug": false,
+    "labels": {
+     "table.aria": "Table"
+    },
+    "host_id": "phasesix",
+    "identity": {
+     "me": {
+      "userId": 3,
+      "role": "gm",
+      "name": "Mara",
+      "locked": true
+     },
+     "members": [
+      {
+       "userId": 3,
+       "name": "Mara",
+       "role": "gm"
+      },
+      {
+       "userId": 4,
+       "name": "Jonas",
+       "role": "player"
+      }
+     ],
+     "gmIds": [
+      3
+     ],
+     "myActors": [
+      {
+       "id": 7,
+       "name": "Sir Aldric",
+       "image_url": "/a.png",
+       "full_image_url": null
+      }
+     ],
+     "backUrl": "/campaigns/5/",
+     "backLabel": "Harbour campaign"
+    },
+    "host": {
+     "tokens": {
+      "sourcesUrl": "/table/12/sources/",
+      "portraitUrl": "/table/12/objects/{id}/portrait/"
+     },
+     "library": {
+      "url": "/api/v1/tables/12/library/{provider}/",
+      "providers": [
+       {
+        "id": "adventure",
+        "label": "Adventure",
+        "keep": [
+         {
+          "kind": "handout",
+          "label": "Handout",
+          "objects": [
+           "image"
+          ]
+         }
+        ]
+       },
+       {
+        "id": "world",
+        "label": "World",
+        "keep": []
+       }
+      ]
+     },
+     "sheets": {
+      "character": "/sheets/character/{id}/",
+      "foe": "/sheets/foe/{id}/",
+      "origins": [
+       "https://sheets.example.org"
+      ]
+     },
+     "rolls": {
+      "url": "/table/12/dice-log/"
+     },
+     "props": {
+      "url": "/table/12/props/"
+     },
+     "prefs": {
+      "url": "/table/prefs/",
+      "initial": {
+       "token_frame": "plain"
+      },
+      "dice": {
+       "url": "/table/dice-prefs/",
+       "initial": {
+        "skin": "dice-skins:dark",
+        "effects": {}
+       }
+      }
+     },
+     "files": {
+      "uploadUrl": "/table/12/upload/",
+      "clothUrl": "/table/12/cloth/",
+      "maxUploadMb": 50
+     },
+     "theme": {
+      "skin": "harbour-skin:harbour"
+     },
+     "i18n": {
+      "lang": "de"
+     }
+    },
+    "plugins": [
+     {
+      "id": "papers",
+      "version": "1.0.0",
+      "url": null,
+      "integrity": null,
+      "settings": {},
+      "manifest": {
+       "kind": "content",
+       "styles": [
+        "papers.css"
+       ],
+       "labels": {
+        "en": "labels/en.json"
+       }
+      }
+     },
+     {
+      "id": "dice-fx",
+      "version": "1.2.0",
+      "url": "/plugins/dice-fx/1.2.0/index.js",
+      "integrity": "sha384-AAAA",
+      "settings": {
+       "x": 1
+      },
+      "manifest": {
+       "kind": "client",
+       "requires": [
+        {
+         "id": "papers",
+         "version": "^1.0"
+        }
+       ],
+       "performance": []
+      }
+     }
+    ]
+   },
+   {
+    "table_id": 12,
+    "ws_url": "ws://localhost:8000/ws/table/12/",
+    "csrf_token": "abc123",
+    "debug": false,
+    "labels": {
+     "table.aria": "Table"
+    },
+    "host_id": "phasesix",
+    "identity": {
+     "me": {
+      "userId": null,
+      "role": "viewer",
+      "name": ""
+     },
+     "members": [],
+     "gmIds": [],
+     "myActors": [],
+     "loginUrl": "/accounts/login/?next=%2Ftable%2F12%2F"
+    },
+    "host": {
+     "props": {
+      "url": "/table/12/props/"
+     },
+     "prefs": {
+      "url": "/table/prefs/",
+      "initial": {
+       "token_frame": "plain"
+      },
+      "dice": {
+       "url": "/table/dice-prefs/",
+       "initial": {
+        "skin": "dice-skins:dark",
+        "effects": {}
+       }
+      }
+     },
+     "files": {
+      "uploadUrl": "/table/12/upload/",
+      "clothUrl": "/table/12/cloth/",
+      "maxUploadMb": 50
+     },
+     "theme": {
+      "skin": "harbour-skin:harbour"
+     },
+     "i18n": {
+      "lang": "de"
+     }
+    },
+    "plugins": []
+   },
+   {
+    "table_id": 12,
+    "identity": {
+     "me": {
+      "userId": null,
+      "role": "denied",
+      "name": ""
+     },
+     "loginUrl": "/accounts/login/?next=%2Ftable%2F12%2F"
+    },
+    "labels": {},
+    "debug": true
+   }
+  ],
+  "invalid": [
+   {
+    "why": "a key of the old flat config",
+    "data": {
+     "table_id": 12,
+     "ws_url": "wss://table.example.org/ws/table/12/",
+     "csrf_token": "abc123",
+     "debug": false,
+     "labels": {
+      "table.aria": "Table"
+     },
+     "host_id": "phasesix",
+     "identity": {
+      "me": {
+       "userId": 3,
+       "role": "gm",
+       "name": "Mara",
+       "locked": true
+      },
+      "members": [
+       {
+        "userId": 3,
+        "name": "Mara",
+        "role": "gm"
+       },
+       {
+        "userId": 4,
+        "name": "Jonas",
+        "role": "player"
+       }
+      ],
+      "gmIds": [
+       3
+      ],
+      "myActors": [
+       {
+        "id": 7,
+        "name": "Sir Aldric",
+        "image_url": "/a.png",
+        "full_image_url": null
+       }
+      ],
+      "backUrl": "/campaigns/5/",
+      "backLabel": "Harbour campaign"
+     },
+     "host": {
+      "tokens": {
+       "sourcesUrl": "/table/12/sources/",
+       "portraitUrl": "/table/12/objects/{id}/portrait/"
+      },
+      "library": {
+       "url": "/api/v1/tables/12/library/{provider}/",
+       "providers": [
+        {
+         "id": "adventure",
+         "label": "Adventure",
+         "keep": [
+          {
+           "kind": "handout",
+           "label": "Handout",
+           "objects": [
+            "image"
+           ]
+          }
+         ]
+        },
+        {
+         "id": "world",
+         "label": "World",
+         "keep": []
+        }
+       ]
+      },
+      "sheets": {
+       "character": "/sheets/character/{id}/",
+       "foe": "/sheets/foe/{id}/",
+       "origins": [
+        "https://sheets.example.org"
+       ]
+      },
+      "rolls": {
+       "url": "/table/12/dice-log/"
+      },
+      "props": {
+       "url": "/table/12/props/"
+      },
+      "prefs": {
+       "url": "/table/prefs/",
+       "initial": {
+        "token_frame": "plain"
+       },
+       "dice": {
+        "url": "/table/dice-prefs/",
+        "initial": {
+         "skin": "dice-skins:dark",
+         "effects": {}
+        }
+       }
+      },
+      "files": {
+       "uploadUrl": "/table/12/upload/",
+       "clothUrl": "/table/12/cloth/",
+       "maxUploadMb": 50
+      },
+      "theme": {
+       "skin": "harbour-skin:harbour"
+      },
+      "i18n": {
+       "lang": "de"
+      }
+     },
+     "plugins": [
+      {
+       "id": "papers",
+       "version": "1.0.0",
+       "url": null,
+       "integrity": null,
+       "settings": {}
+      },
+      {
+       "id": "dice-fx",
+       "version": "1.2.0",
+       "url": "/plugins/dice-fx/1.2.0/index.js",
+       "integrity": "sha384-AAAA",
+       "settings": {
+        "x": 1
+       }
+      }
+     ],
+     "upload_url": "/table/12/upload/"
+    }
+   },
+   {
+    "why": "the host's dict nested raw under host",
+    "data": {
+     "table_id": 12,
+     "ws_url": "wss://table.example.org/ws/table/12/",
+     "csrf_token": "abc123",
+     "debug": false,
+     "labels": {
+      "table.aria": "Table"
+     },
+     "host_id": "phasesix",
+     "identity": {
+      "me": {
+       "userId": 3,
+       "role": "gm",
+       "name": "Mara",
+       "locked": true
+      },
+      "members": [
+       {
+        "userId": 3,
+        "name": "Mara",
+        "role": "gm"
+       },
+       {
+        "userId": 4,
+        "name": "Jonas",
+        "role": "player"
+       }
+      ],
+      "gmIds": [
+       3
+      ],
+      "myActors": [
+       {
+        "id": 7,
+        "name": "Sir Aldric",
+        "image_url": "/a.png",
+        "full_image_url": null
+       }
+      ],
+      "backUrl": "/campaigns/5/",
+      "backLabel": "Harbour campaign"
+     },
+     "host": {
+      "tokens": {
+       "sourcesUrl": "/table/12/sources/",
+       "portraitUrl": "/table/12/objects/{id}/portrait/"
+      },
+      "library": {
+       "url": "/api/v1/tables/12/library/{provider}/",
+       "providers": [
+        {
+         "id": "adventure",
+         "label": "Adventure",
+         "keep": [
+          {
+           "kind": "handout",
+           "label": "Handout",
+           "objects": [
+            "image"
+           ]
+          }
+         ]
+        },
+        {
+         "id": "world",
+         "label": "World",
+         "keep": []
+        }
+       ]
+      },
+      "sheets": {
+       "character": "/sheets/character/{id}/",
+       "foe": "/sheets/foe/{id}/",
+       "origins": [
+        "https://sheets.example.org"
+       ]
+      },
+      "rolls": {
+       "url": "/table/12/dice-log/"
+      },
+      "props": {
+       "url": "/table/12/props/"
+      },
+      "prefs": {
+       "url": "/table/prefs/",
+       "initial": {
+        "token_frame": "plain"
+       },
+       "dice": {
+        "url": "/table/dice-prefs/",
+        "initial": {
+         "skin": "dice-skins:dark",
+         "effects": {}
+        }
+       }
+      },
+      "files": {
+       "uploadUrl": "/table/12/upload/",
+       "clothUrl": "/table/12/cloth/",
+       "maxUploadMb": 50
+      },
+      "theme": {
+       "skin": "harbour-skin:harbour"
+      },
+      "i18n": {
+       "lang": "de"
+      },
+      "back_url": "/campaigns/5/"
+     },
+     "plugins": [
+      {
+       "id": "papers",
+       "version": "1.0.0",
+       "url": null,
+       "integrity": null,
+       "settings": {}
+      },
+      {
+       "id": "dice-fx",
+       "version": "1.2.0",
+       "url": "/plugins/dice-fx/1.2.0/index.js",
+       "integrity": "sha384-AAAA",
+       "settings": {
+        "x": 1
+       }
+      }
+     ]
+    }
+   },
+   {
+    "why": "me at the top level",
+    "data": {
+     "table_id": 12,
+     "ws_url": "wss://table.example.org/ws/table/12/",
+     "csrf_token": "abc123",
+     "debug": false,
+     "labels": {
+      "table.aria": "Table"
+     },
+     "host_id": "phasesix",
+     "identity": {
+      "me": {
+       "userId": 3,
+       "role": "gm",
+       "name": "Mara",
+       "locked": true
+      },
+      "members": [
+       {
+        "userId": 3,
+        "name": "Mara",
+        "role": "gm"
+       },
+       {
+        "userId": 4,
+        "name": "Jonas",
+        "role": "player"
+       }
+      ],
+      "gmIds": [
+       3
+      ],
+      "myActors": [
+       {
+        "id": 7,
+        "name": "Sir Aldric",
+        "image_url": "/a.png",
+        "full_image_url": null
+       }
+      ],
+      "backUrl": "/campaigns/5/",
+      "backLabel": "Harbour campaign"
+     },
+     "host": {
+      "tokens": {
+       "sourcesUrl": "/table/12/sources/",
+       "portraitUrl": "/table/12/objects/{id}/portrait/"
+      },
+      "library": {
+       "url": "/api/v1/tables/12/library/{provider}/",
+       "providers": [
+        {
+         "id": "adventure",
+         "label": "Adventure",
+         "keep": [
+          {
+           "kind": "handout",
+           "label": "Handout",
+           "objects": [
+            "image"
+           ]
+          }
+         ]
+        },
+        {
+         "id": "world",
+         "label": "World",
+         "keep": []
+        }
+       ]
+      },
+      "sheets": {
+       "character": "/sheets/character/{id}/",
+       "foe": "/sheets/foe/{id}/",
+       "origins": [
+        "https://sheets.example.org"
+       ]
+      },
+      "rolls": {
+       "url": "/table/12/dice-log/"
+      },
+      "props": {
+       "url": "/table/12/props/"
+      },
+      "prefs": {
+       "url": "/table/prefs/",
+       "initial": {
+        "token_frame": "plain"
+       },
+       "dice": {
+        "url": "/table/dice-prefs/",
+        "initial": {
+         "skin": "dice-skins:dark",
+         "effects": {}
+        }
+       }
+      },
+      "files": {
+       "uploadUrl": "/table/12/upload/",
+       "clothUrl": "/table/12/cloth/",
+       "maxUploadMb": 50
+      },
+      "theme": {
+       "skin": "harbour-skin:harbour"
+      },
+      "i18n": {
+       "lang": "de"
+      }
+     },
+     "plugins": [
+      {
+       "id": "papers",
+       "version": "1.0.0",
+       "url": null,
+       "integrity": null,
+       "settings": {}
+      },
+      {
+       "id": "dice-fx",
+       "version": "1.2.0",
+       "url": "/plugins/dice-fx/1.2.0/index.js",
+       "integrity": "sha384-AAAA",
+       "settings": {
+        "x": 1
+       }
+      }
+     ],
+     "me": {
+      "role": "gm"
+     }
+    }
+   },
+   {
+    "why": "prefs missing: the core always serves them",
+    "data": {
+     "table_id": 12,
+     "ws_url": "wss://table.example.org/ws/table/12/",
+     "csrf_token": "abc123",
+     "debug": false,
+     "labels": {
+      "table.aria": "Table"
+     },
+     "host_id": "phasesix",
+     "identity": {
+      "me": {
+       "userId": 3,
+       "role": "gm",
+       "name": "Mara",
+       "locked": true
+      },
+      "members": [
+       {
+        "userId": 3,
+        "name": "Mara",
+        "role": "gm"
+       },
+       {
+        "userId": 4,
+        "name": "Jonas",
+        "role": "player"
+       }
+      ],
+      "gmIds": [
+       3
+      ],
+      "myActors": [
+       {
+        "id": 7,
+        "name": "Sir Aldric",
+        "image_url": "/a.png",
+        "full_image_url": null
+       }
+      ],
+      "backUrl": "/campaigns/5/",
+      "backLabel": "Harbour campaign"
+     },
+     "host": {
+      "tokens": {
+       "sourcesUrl": "/table/12/sources/",
+       "portraitUrl": "/table/12/objects/{id}/portrait/"
+      },
+      "library": {
+       "url": "/api/v1/tables/12/library/{provider}/",
+       "providers": [
+        {
+         "id": "adventure",
+         "label": "Adventure",
+         "keep": [
+          {
+           "kind": "handout",
+           "label": "Handout",
+           "objects": [
+            "image"
+           ]
+          }
+         ]
+        },
+        {
+         "id": "world",
+         "label": "World",
+         "keep": []
+        }
+       ]
+      },
+      "sheets": {
+       "character": "/sheets/character/{id}/",
+       "foe": "/sheets/foe/{id}/",
+       "origins": [
+        "https://sheets.example.org"
+       ]
+      },
+      "rolls": {
+       "url": "/table/12/dice-log/"
+      },
+      "props": {
+       "url": "/table/12/props/"
+      },
+      "files": {
+       "uploadUrl": "/table/12/upload/",
+       "clothUrl": "/table/12/cloth/",
+       "maxUploadMb": 50
+      },
+      "theme": {
+       "skin": "harbour-skin:harbour"
+      },
+      "i18n": {
+       "lang": "de"
+      }
+     },
+     "plugins": [
+      {
+       "id": "papers",
+       "version": "1.0.0",
+       "url": null,
+       "integrity": null,
+       "settings": {}
+      },
+      {
+       "id": "dice-fx",
+       "version": "1.2.0",
+       "url": "/plugins/dice-fx/1.2.0/index.js",
+       "integrity": "sha384-AAAA",
+       "settings": {
+        "x": 1
+       }
+      }
+     ]
+    }
+   },
+   {
+    "why": "a library URL without {provider}",
+    "data": {
+     "table_id": 12,
+     "ws_url": "wss://table.example.org/ws/table/12/",
+     "csrf_token": "abc123",
+     "debug": false,
+     "labels": {
+      "table.aria": "Table"
+     },
+     "host_id": "phasesix",
+     "identity": {
+      "me": {
+       "userId": 3,
+       "role": "gm",
+       "name": "Mara",
+       "locked": true
+      },
+      "members": [
+       {
+        "userId": 3,
+        "name": "Mara",
+        "role": "gm"
+       },
+       {
+        "userId": 4,
+        "name": "Jonas",
+        "role": "player"
+       }
+      ],
+      "gmIds": [
+       3
+      ],
+      "myActors": [
+       {
+        "id": 7,
+        "name": "Sir Aldric",
+        "image_url": "/a.png",
+        "full_image_url": null
+       }
+      ],
+      "backUrl": "/campaigns/5/",
+      "backLabel": "Harbour campaign"
+     },
+     "host": {
+      "tokens": {
+       "sourcesUrl": "/table/12/sources/",
+       "portraitUrl": "/table/12/objects/{id}/portrait/"
+      },
+      "library": {
+       "url": "/api/v1/tables/12/library/",
+       "providers": [
+        {
+         "id": "adventure",
+         "label": "Adventure",
+         "keep": [
+          {
+           "kind": "handout",
+           "label": "Handout",
+           "objects": [
+            "image"
+           ]
+          }
+         ]
+        },
+        {
+         "id": "world",
+         "label": "World",
+         "keep": []
+        }
+       ]
+      },
+      "sheets": {
+       "character": "/sheets/character/{id}/",
+       "foe": "/sheets/foe/{id}/",
+       "origins": [
+        "https://sheets.example.org"
+       ]
+      },
+      "rolls": {
+       "url": "/table/12/dice-log/"
+      },
+      "props": {
+       "url": "/table/12/props/"
+      },
+      "prefs": {
+       "url": "/table/prefs/",
+       "initial": {
+        "token_frame": "plain"
+       },
+       "dice": {
+        "url": "/table/dice-prefs/",
+        "initial": {
+         "skin": "dice-skins:dark",
+         "effects": {}
+        }
+       }
+      },
+      "files": {
+       "uploadUrl": "/table/12/upload/",
+       "clothUrl": "/table/12/cloth/",
+       "maxUploadMb": 50
+      },
+      "theme": {
+       "skin": "harbour-skin:harbour"
+      },
+      "i18n": {
+       "lang": "de"
+      }
+     },
+     "plugins": [
+      {
+       "id": "papers",
+       "version": "1.0.0",
+       "url": null,
+       "integrity": null,
+       "settings": {}
+      },
+      {
+       "id": "dice-fx",
+       "version": "1.2.0",
+       "url": "/plugins/dice-fx/1.2.0/index.js",
+       "integrity": "sha384-AAAA",
+       "settings": {
+        "x": 1
+       }
+      }
+     ]
+    }
+   },
+   {
+    "why": "a sheet URL without {id}",
+    "data": {
+     "table_id": 12,
+     "ws_url": "wss://table.example.org/ws/table/12/",
+     "csrf_token": "abc123",
+     "debug": false,
+     "labels": {
+      "table.aria": "Table"
+     },
+     "host_id": "phasesix",
+     "identity": {
+      "me": {
+       "userId": 3,
+       "role": "gm",
+       "name": "Mara",
+       "locked": true
+      },
+      "members": [
+       {
+        "userId": 3,
+        "name": "Mara",
+        "role": "gm"
+       },
+       {
+        "userId": 4,
+        "name": "Jonas",
+        "role": "player"
+       }
+      ],
+      "gmIds": [
+       3
+      ],
+      "myActors": [
+       {
+        "id": 7,
+        "name": "Sir Aldric",
+        "image_url": "/a.png",
+        "full_image_url": null
+       }
+      ],
+      "backUrl": "/campaigns/5/",
+      "backLabel": "Harbour campaign"
+     },
+     "host": {
+      "tokens": {
+       "sourcesUrl": "/table/12/sources/",
+       "portraitUrl": "/table/12/objects/{id}/portrait/"
+      },
+      "library": {
+       "url": "/api/v1/tables/12/library/{provider}/",
+       "providers": [
+        {
+         "id": "adventure",
+         "label": "Adventure",
+         "keep": [
+          {
+           "kind": "handout",
+           "label": "Handout",
+           "objects": [
+            "image"
+           ]
+          }
+         ]
+        },
+        {
+         "id": "world",
+         "label": "World",
+         "keep": []
+        }
+       ]
+      },
+      "sheets": {
+       "character": "/sheets/character/{id}/",
+       "foe": "/sheets/foe/{id}/",
+       "origins": [
+        "https://sheets.example.org"
+       ],
+       "pet": "/sheets/pet/"
+      },
+      "rolls": {
+       "url": "/table/12/dice-log/"
+      },
+      "props": {
+       "url": "/table/12/props/"
+      },
+      "prefs": {
+       "url": "/table/prefs/",
+       "initial": {
+        "token_frame": "plain"
+       },
+       "dice": {
+        "url": "/table/dice-prefs/",
+        "initial": {
+         "skin": "dice-skins:dark",
+         "effects": {}
+        }
+       }
+      },
+      "files": {
+       "uploadUrl": "/table/12/upload/",
+       "clothUrl": "/table/12/cloth/",
+       "maxUploadMb": 50
+      },
+      "theme": {
+       "skin": "harbour-skin:harbour"
+      },
+      "i18n": {
+       "lang": "de"
+      }
+     },
+     "plugins": [
+      {
+       "id": "papers",
+       "version": "1.0.0",
+       "url": null,
+       "integrity": null,
+       "settings": {}
+      },
+      {
+       "id": "dice-fx",
+       "version": "1.2.0",
+       "url": "/plugins/dice-fx/1.2.0/index.js",
+       "integrity": "sha384-AAAA",
+       "settings": {
+        "x": 1
+       }
+      }
+     ]
+    }
+   },
+   {
+    "why": "sheets without origins",
+    "data": {
+     "table_id": 12,
+     "ws_url": "wss://table.example.org/ws/table/12/",
+     "csrf_token": "abc123",
+     "debug": false,
+     "labels": {
+      "table.aria": "Table"
+     },
+     "host_id": "phasesix",
+     "identity": {
+      "me": {
+       "userId": 3,
+       "role": "gm",
+       "name": "Mara",
+       "locked": true
+      },
+      "members": [
+       {
+        "userId": 3,
+        "name": "Mara",
+        "role": "gm"
+       },
+       {
+        "userId": 4,
+        "name": "Jonas",
+        "role": "player"
+       }
+      ],
+      "gmIds": [
+       3
+      ],
+      "myActors": [
+       {
+        "id": 7,
+        "name": "Sir Aldric",
+        "image_url": "/a.png",
+        "full_image_url": null
+       }
+      ],
+      "backUrl": "/campaigns/5/",
+      "backLabel": "Harbour campaign"
+     },
+     "host": {
+      "tokens": {
+       "sourcesUrl": "/table/12/sources/",
+       "portraitUrl": "/table/12/objects/{id}/portrait/"
+      },
+      "library": {
+       "url": "/api/v1/tables/12/library/{provider}/",
+       "providers": [
+        {
+         "id": "adventure",
+         "label": "Adventure",
+         "keep": [
+          {
+           "kind": "handout",
+           "label": "Handout",
+           "objects": [
+            "image"
+           ]
+          }
+         ]
+        },
+        {
+         "id": "world",
+         "label": "World",
+         "keep": []
+        }
+       ]
+      },
+      "sheets": {
+       "character": "/sheets/character/{id}/",
+       "foe": "/sheets/foe/{id}/"
+      },
+      "rolls": {
+       "url": "/table/12/dice-log/"
+      },
+      "props": {
+       "url": "/table/12/props/"
+      },
+      "prefs": {
+       "url": "/table/prefs/",
+       "initial": {
+        "token_frame": "plain"
+       },
+       "dice": {
+        "url": "/table/dice-prefs/",
+        "initial": {
+         "skin": "dice-skins:dark",
+         "effects": {}
+        }
+       }
+      },
+      "files": {
+       "uploadUrl": "/table/12/upload/",
+       "clothUrl": "/table/12/cloth/",
+       "maxUploadMb": 50
+      },
+      "theme": {
+       "skin": "harbour-skin:harbour"
+      },
+      "i18n": {
+       "lang": "de"
+      }
+     },
+     "plugins": [
+      {
+       "id": "papers",
+       "version": "1.0.0",
+       "url": null,
+       "integrity": null,
+       "settings": {}
+      },
+      {
+       "id": "dice-fx",
+       "version": "1.2.0",
+       "url": "/plugins/dice-fx/1.2.0/index.js",
+       "integrity": "sha384-AAAA",
+       "settings": {
+        "x": 1
+       }
+      }
+     ]
+    }
+   },
+   {
+    "why": "role denied on a full page",
+    "data": {
+     "table_id": 12,
+     "ws_url": "wss://table.example.org/ws/table/12/",
+     "csrf_token": "abc123",
+     "debug": false,
+     "labels": {
+      "table.aria": "Table"
+     },
+     "host_id": "phasesix",
+     "identity": {
+      "me": {
+       "userId": 3,
+       "role": "denied",
+       "name": "Mara",
+       "locked": true
+      },
+      "members": [
+       {
+        "userId": 3,
+        "name": "Mara",
+        "role": "gm"
+       },
+       {
+        "userId": 4,
+        "name": "Jonas",
+        "role": "player"
+       }
+      ],
+      "gmIds": [
+       3
+      ],
+      "myActors": [
+       {
+        "id": 7,
+        "name": "Sir Aldric",
+        "image_url": "/a.png",
+        "full_image_url": null
+       }
+      ],
+      "backUrl": "/campaigns/5/",
+      "backLabel": "Harbour campaign"
+     },
+     "host": {
+      "tokens": {
+       "sourcesUrl": "/table/12/sources/",
+       "portraitUrl": "/table/12/objects/{id}/portrait/"
+      },
+      "library": {
+       "url": "/api/v1/tables/12/library/{provider}/",
+       "providers": [
+        {
+         "id": "adventure",
+         "label": "Adventure",
+         "keep": [
+          {
+           "kind": "handout",
+           "label": "Handout",
+           "objects": [
+            "image"
+           ]
+          }
+         ]
+        },
+        {
+         "id": "world",
+         "label": "World",
+         "keep": []
+        }
+       ]
+      },
+      "sheets": {
+       "character": "/sheets/character/{id}/",
+       "foe": "/sheets/foe/{id}/",
+       "origins": [
+        "https://sheets.example.org"
+       ]
+      },
+      "rolls": {
+       "url": "/table/12/dice-log/"
+      },
+      "props": {
+       "url": "/table/12/props/"
+      },
+      "prefs": {
+       "url": "/table/prefs/",
+       "initial": {
+        "token_frame": "plain"
+       },
+       "dice": {
+        "url": "/table/dice-prefs/",
+        "initial": {
+         "skin": "dice-skins:dark",
+         "effects": {}
+        }
+       }
+      },
+      "files": {
+       "uploadUrl": "/table/12/upload/",
+       "clothUrl": "/table/12/cloth/",
+       "maxUploadMb": 50
+      },
+      "theme": {
+       "skin": "harbour-skin:harbour"
+      },
+      "i18n": {
+       "lang": "de"
+      }
+     },
+     "plugins": [
+      {
+       "id": "papers",
+       "version": "1.0.0",
+       "url": null,
+       "integrity": null,
+       "settings": {}
+      },
+      {
+       "id": "dice-fx",
+       "version": "1.2.0",
+       "url": "/plugins/dice-fx/1.2.0/index.js",
+       "integrity": "sha384-AAAA",
+       "settings": {
+        "x": 1
+       }
+      }
+     ]
+    }
+   },
+   {
+    "why": "a relative socket URL",
+    "data": {
+     "table_id": 12,
+     "ws_url": "/ws/table/12/",
+     "csrf_token": "abc123",
+     "debug": false,
+     "labels": {
+      "table.aria": "Table"
+     },
+     "host_id": "phasesix",
+     "identity": {
+      "me": {
+       "userId": 3,
+       "role": "gm",
+       "name": "Mara",
+       "locked": true
+      },
+      "members": [
+       {
+        "userId": 3,
+        "name": "Mara",
+        "role": "gm"
+       },
+       {
+        "userId": 4,
+        "name": "Jonas",
+        "role": "player"
+       }
+      ],
+      "gmIds": [
+       3
+      ],
+      "myActors": [
+       {
+        "id": 7,
+        "name": "Sir Aldric",
+        "image_url": "/a.png",
+        "full_image_url": null
+       }
+      ],
+      "backUrl": "/campaigns/5/",
+      "backLabel": "Harbour campaign"
+     },
+     "host": {
+      "tokens": {
+       "sourcesUrl": "/table/12/sources/",
+       "portraitUrl": "/table/12/objects/{id}/portrait/"
+      },
+      "library": {
+       "url": "/api/v1/tables/12/library/{provider}/",
+       "providers": [
+        {
+         "id": "adventure",
+         "label": "Adventure",
+         "keep": [
+          {
+           "kind": "handout",
+           "label": "Handout",
+           "objects": [
+            "image"
+           ]
+          }
+         ]
+        },
+        {
+         "id": "world",
+         "label": "World",
+         "keep": []
+        }
+       ]
+      },
+      "sheets": {
+       "character": "/sheets/character/{id}/",
+       "foe": "/sheets/foe/{id}/",
+       "origins": [
+        "https://sheets.example.org"
+       ]
+      },
+      "rolls": {
+       "url": "/table/12/dice-log/"
+      },
+      "props": {
+       "url": "/table/12/props/"
+      },
+      "prefs": {
+       "url": "/table/prefs/",
+       "initial": {
+        "token_frame": "plain"
+       },
+       "dice": {
+        "url": "/table/dice-prefs/",
+        "initial": {
+         "skin": "dice-skins:dark",
+         "effects": {}
+        }
+       }
+      },
+      "files": {
+       "uploadUrl": "/table/12/upload/",
+       "clothUrl": "/table/12/cloth/",
+       "maxUploadMb": 50
+      },
+      "theme": {
+       "skin": "harbour-skin:harbour"
+      },
+      "i18n": {
+       "lang": "de"
+      }
+     },
+     "plugins": [
+      {
+       "id": "papers",
+       "version": "1.0.0",
+       "url": null,
+       "integrity": null,
+       "settings": {}
+      },
+      {
+       "id": "dice-fx",
+       "version": "1.2.0",
+       "url": "/plugins/dice-fx/1.2.0/index.js",
+       "integrity": "sha384-AAAA",
+       "settings": {
+        "x": 1
+       }
+      }
+     ]
+    }
+   },
+   {
+    "why": "a lock entry with a url but no integrity",
+    "data": {
+     "table_id": 12,
+     "ws_url": "wss://table.example.org/ws/table/12/",
+     "csrf_token": "abc123",
+     "debug": false,
+     "labels": {
+      "table.aria": "Table"
+     },
+     "host_id": "phasesix",
+     "identity": {
+      "me": {
+       "userId": 3,
+       "role": "gm",
+       "name": "Mara",
+       "locked": true
+      },
+      "members": [
+       {
+        "userId": 3,
+        "name": "Mara",
+        "role": "gm"
+       },
+       {
+        "userId": 4,
+        "name": "Jonas",
+        "role": "player"
+       }
+      ],
+      "gmIds": [
+       3
+      ],
+      "myActors": [
+       {
+        "id": 7,
+        "name": "Sir Aldric",
+        "image_url": "/a.png",
+        "full_image_url": null
+       }
+      ],
+      "backUrl": "/campaigns/5/",
+      "backLabel": "Harbour campaign"
+     },
+     "host": {
+      "tokens": {
+       "sourcesUrl": "/table/12/sources/",
+       "portraitUrl": "/table/12/objects/{id}/portrait/"
+      },
+      "library": {
+       "url": "/api/v1/tables/12/library/{provider}/",
+       "providers": [
+        {
+         "id": "adventure",
+         "label": "Adventure",
+         "keep": [
+          {
+           "kind": "handout",
+           "label": "Handout",
+           "objects": [
+            "image"
+           ]
+          }
+         ]
+        },
+        {
+         "id": "world",
+         "label": "World",
+         "keep": []
+        }
+       ]
+      },
+      "sheets": {
+       "character": "/sheets/character/{id}/",
+       "foe": "/sheets/foe/{id}/",
+       "origins": [
+        "https://sheets.example.org"
+       ]
+      },
+      "rolls": {
+       "url": "/table/12/dice-log/"
+      },
+      "props": {
+       "url": "/table/12/props/"
+      },
+      "prefs": {
+       "url": "/table/prefs/",
+       "initial": {
+        "token_frame": "plain"
+       },
+       "dice": {
+        "url": "/table/dice-prefs/",
+        "initial": {
+         "skin": "dice-skins:dark",
+         "effects": {}
+        }
+       }
+      },
+      "files": {
+       "uploadUrl": "/table/12/upload/",
+       "clothUrl": "/table/12/cloth/",
+       "maxUploadMb": 50
+      },
+      "theme": {
+       "skin": "harbour-skin:harbour"
+      },
+      "i18n": {
+       "lang": "de"
+      }
+     },
+     "plugins": [
+      {
+       "id": "papers",
+       "version": "1.0.0",
+       "url": null,
+       "integrity": null,
+       "settings": {}
+      },
+      {
+       "id": "dice-fx",
+       "version": "1.2.0",
+       "url": "/plugins/dice-fx/1.2.0/index.js",
+       "integrity": null,
+       "settings": {
+        "x": 1
+       }
+      }
+     ]
+    }
+   },
+   {
+    "why": "the denied page with table details",
+    "data": {
+     "table_id": 12,
+     "identity": {
+      "me": {
+       "userId": null,
+       "role": "denied",
+       "name": ""
+      },
+      "loginUrl": "/accounts/login/?next=%2Ftable%2F12%2F"
+     },
+     "labels": {},
+     "debug": true,
+     "host_id": "phasesix"
+    }
+   },
+   {
+    "why": "the denied page with members",
+    "data": {
+     "table_id": 12,
+     "identity": {
+      "me": {
+       "userId": null,
+       "role": "denied",
+       "name": ""
+      },
+      "loginUrl": "/accounts/login/?next=%2Ftable%2F12%2F",
+      "members": []
+     },
+     "labels": {},
+     "debug": true
+    }
+   },
+   {
+    "why": "a denied user named as a gm",
+    "data": {
+     "table_id": 12,
+     "identity": {
+      "me": {
+       "userId": null,
+       "role": "gm",
+       "name": ""
+      },
+      "loginUrl": "/accounts/login/?next=%2Ftable%2F12%2F"
+     },
+     "labels": {},
+     "debug": true
+    }
+   },
+   {
+    "why": "a manifest field the loader does not get",
+    "data": {
+     "table_id": 12,
+     "ws_url": "wss://table.example.org/ws/table/12/",
+     "csrf_token": "abc123",
+     "debug": false,
+     "labels": {
+      "table.aria": "Table"
+     },
+     "host_id": "phasesix",
+     "identity": {
+      "me": {
+       "userId": 3,
+       "role": "gm",
+       "name": "Mara",
+       "locked": true
+      },
+      "members": [
+       {
+        "userId": 3,
+        "name": "Mara",
+        "role": "gm"
+       },
+       {
+        "userId": 4,
+        "name": "Jonas",
+        "role": "player"
+       }
+      ],
+      "gmIds": [
+       3
+      ],
+      "myActors": [
+       {
+        "id": 7,
+        "name": "Sir Aldric",
+        "image_url": "/a.png",
+        "full_image_url": null
+       }
+      ],
+      "backUrl": "/campaigns/5/",
+      "backLabel": "Harbour campaign"
+     },
+     "host": {
+      "tokens": {
+       "sourcesUrl": "/table/12/sources/",
+       "portraitUrl": "/table/12/objects/{id}/portrait/"
+      },
+      "library": {
+       "url": "/api/v1/tables/12/library/{provider}/",
+       "providers": [
+        {
+         "id": "adventure",
+         "label": "Adventure",
+         "keep": [
+          {
+           "kind": "handout",
+           "label": "Handout",
+           "objects": [
+            "image"
+           ]
+          }
+         ]
+        },
+        {
+         "id": "world",
+         "label": "World",
+         "keep": []
+        }
+       ]
+      },
+      "sheets": {
+       "character": "/sheets/character/{id}/",
+       "foe": "/sheets/foe/{id}/",
+       "origins": [
+        "https://sheets.example.org"
+       ]
+      },
+      "rolls": {
+       "url": "/table/12/dice-log/"
+      },
+      "props": {
+       "url": "/table/12/props/"
+      },
+      "prefs": {
+       "url": "/table/prefs/",
+       "initial": {
+        "token_frame": "plain"
+       },
+       "dice": {
+        "url": "/table/dice-prefs/",
+        "initial": {
+         "skin": "dice-skins:dark",
+         "effects": {}
+        }
+       }
+      },
+      "files": {
+       "uploadUrl": "/table/12/upload/",
+       "clothUrl": "/table/12/cloth/",
+       "maxUploadMb": 50
+      },
+      "theme": {
+       "skin": "harbour-skin:harbour"
+      },
+      "i18n": {
+       "lang": "de"
+      }
+     },
+     "plugins": [
+      {
+       "id": "papers",
+       "version": "1.0.0",
+       "url": null,
+       "integrity": null,
+       "settings": {},
+       "manifest": {
+        "kind": "content",
+        "styles": [
+         "papers.css"
+        ],
+        "labels": {
+         "en": "labels/en.json"
+        },
+        "entry": "index.js"
+       }
+      },
+      {
+       "id": "dice-fx",
+       "version": "1.2.0",
+       "url": "/plugins/dice-fx/1.2.0/index.js",
+       "integrity": "sha384-AAAA",
+       "settings": {
+        "x": 1
+       },
+       "manifest": {
+        "kind": "client",
+        "requires": {},
+        "performance": []
+       }
+      }
+     ]
+    }
+   },
+   {
+    "why": "a lock entry with an unknown field",
+    "data": {
+     "table_id": 12,
+     "ws_url": "wss://table.example.org/ws/table/12/",
+     "csrf_token": "abc123",
+     "debug": false,
+     "labels": {
+      "table.aria": "Table"
+     },
+     "host_id": "phasesix",
+     "identity": {
+      "me": {
+       "userId": 3,
+       "role": "gm",
+       "name": "Mara",
+       "locked": true
+      },
+      "members": [
+       {
+        "userId": 3,
+        "name": "Mara",
+        "role": "gm"
+       },
+       {
+        "userId": 4,
+        "name": "Jonas",
+        "role": "player"
+       }
+      ],
+      "gmIds": [
+       3
+      ],
+      "myActors": [
+       {
+        "id": 7,
+        "name": "Sir Aldric",
+        "image_url": "/a.png",
+        "full_image_url": null
+       }
+      ],
+      "backUrl": "/campaigns/5/",
+      "backLabel": "Harbour campaign"
+     },
+     "host": {
+      "tokens": {
+       "sourcesUrl": "/table/12/sources/",
+       "portraitUrl": "/table/12/objects/{id}/portrait/"
+      },
+      "library": {
+       "url": "/api/v1/tables/12/library/{provider}/",
+       "providers": [
+        {
+         "id": "adventure",
+         "label": "Adventure",
+         "keep": [
+          {
+           "kind": "handout",
+           "label": "Handout",
+           "objects": [
+            "image"
+           ]
+          }
+         ]
+        },
+        {
+         "id": "world",
+         "label": "World",
+         "keep": []
+        }
+       ]
+      },
+      "sheets": {
+       "character": "/sheets/character/{id}/",
+       "foe": "/sheets/foe/{id}/",
+       "origins": [
+        "https://sheets.example.org"
+       ]
+      },
+      "rolls": {
+       "url": "/table/12/dice-log/"
+      },
+      "props": {
+       "url": "/table/12/props/"
+      },
+      "prefs": {
+       "url": "/table/prefs/",
+       "initial": {
+        "token_frame": "plain"
+       },
+       "dice": {
+        "url": "/table/dice-prefs/",
+        "initial": {
+         "skin": "dice-skins:dark",
+         "effects": {}
+        }
+       }
+      },
+      "files": {
+       "uploadUrl": "/table/12/upload/",
+       "clothUrl": "/table/12/cloth/",
+       "maxUploadMb": 50
+      },
+      "theme": {
+       "skin": "harbour-skin:harbour"
+      },
+      "i18n": {
+       "lang": "de"
+      }
+     },
+     "plugins": [
+      {
+       "id": "papers",
+       "version": "1.0.0",
+       "url": null,
+       "integrity": null,
+       "settings": {},
+       "manifest": {
+        "kind": "content",
+        "styles": [
+         "papers.css"
+        ],
+        "labels": {
+         "en": "labels/en.json"
+        }
+       },
+       "source": "bundled"
+      },
+      {
+       "id": "dice-fx",
+       "version": "1.2.0",
+       "url": "/plugins/dice-fx/1.2.0/index.js",
+       "integrity": "sha384-AAAA",
+       "settings": {
+        "x": 1
+       },
+       "manifest": {
+        "kind": "client",
+        "requires": {},
+        "performance": []
+       }
+      }
+     ]
+    }
+   },
+   {
+    "why": "a manifest without its kind",
+    "data": {
+     "table_id": 12,
+     "ws_url": "wss://table.example.org/ws/table/12/",
+     "csrf_token": "abc123",
+     "debug": false,
+     "labels": {
+      "table.aria": "Table"
+     },
+     "host_id": "phasesix",
+     "identity": {
+      "me": {
+       "userId": 3,
+       "role": "gm",
+       "name": "Mara",
+       "locked": true
+      },
+      "members": [
+       {
+        "userId": 3,
+        "name": "Mara",
+        "role": "gm"
+       },
+       {
+        "userId": 4,
+        "name": "Jonas",
+        "role": "player"
+       }
+      ],
+      "gmIds": [
+       3
+      ],
+      "myActors": [
+       {
+        "id": 7,
+        "name": "Sir Aldric",
+        "image_url": "/a.png",
+        "full_image_url": null
+       }
+      ],
+      "backUrl": "/campaigns/5/",
+      "backLabel": "Harbour campaign"
+     },
+     "host": {
+      "tokens": {
+       "sourcesUrl": "/table/12/sources/",
+       "portraitUrl": "/table/12/objects/{id}/portrait/"
+      },
+      "library": {
+       "url": "/api/v1/tables/12/library/{provider}/",
+       "providers": [
+        {
+         "id": "adventure",
+         "label": "Adventure",
+         "keep": [
+          {
+           "kind": "handout",
+           "label": "Handout",
+           "objects": [
+            "image"
+           ]
+          }
+         ]
+        },
+        {
+         "id": "world",
+         "label": "World",
+         "keep": []
+        }
+       ]
+      },
+      "sheets": {
+       "character": "/sheets/character/{id}/",
+       "foe": "/sheets/foe/{id}/",
+       "origins": [
+        "https://sheets.example.org"
+       ]
+      },
+      "rolls": {
+       "url": "/table/12/dice-log/"
+      },
+      "props": {
+       "url": "/table/12/props/"
+      },
+      "prefs": {
+       "url": "/table/prefs/",
+       "initial": {
+        "token_frame": "plain"
+       },
+       "dice": {
+        "url": "/table/dice-prefs/",
+        "initial": {
+         "skin": "dice-skins:dark",
+         "effects": {}
+        }
+       }
+      },
+      "files": {
+       "uploadUrl": "/table/12/upload/",
+       "clothUrl": "/table/12/cloth/",
+       "maxUploadMb": 50
+      },
+      "theme": {
+       "skin": "harbour-skin:harbour"
+      },
+      "i18n": {
+       "lang": "de"
+      }
+     },
+     "plugins": [
+      {
+       "id": "papers",
+       "version": "1.0.0",
+       "url": null,
+       "integrity": null,
+       "settings": {},
+       "manifest": {
+        "kind": "content",
+        "styles": [
+         "papers.css"
+        ],
+        "labels": {
+         "en": {
+          "papers.title": "Papers"
+         }
+        }
+       }
+      },
+      {
+       "id": "dice-fx",
+       "version": "1.2.0",
+       "url": "/plugins/dice-fx/1.2.0/index.js",
+       "integrity": "sha384-AAAA",
+       "settings": {
+        "x": 1
+       },
+       "manifest": {
+        "requires": [
+         {
+          "id": "papers",
+          "version": "^1.0"
+         }
+        ],
+        "performance": []
+       }
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

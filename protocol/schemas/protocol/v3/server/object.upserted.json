@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/server/object.upserted.json",
+  "title": "object.upserted (server → client)",
+  "description": "An object was created or changed, shaped for the reader (SPEC §6.7). Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type",
+    "object"
+  ],
+  "properties": {
+    "type": {
+      "const": "object.upserted"
+    },
+    "object": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/object.json"
+    },
+    "by": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/userId"
+    },
+    "die": {
+      "type": "object",
+      "required": [
+        "action",
+        "value"
+      ],
+      "properties": {
+        "action": {
+          "enum": [
+            "set",
+            "roll"
+          ]
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "fling": {
+      "type": "object",
+      "required": [
+        "ms"
+      ],
+      "properties": {
+        "ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1500
+        }
+      }
+    }
+  }
+}

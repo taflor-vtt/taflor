@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/doc.subscribe.json",
+  "title": "doc.subscribe (client → server)",
+  "description": "Subscribe to the documents matching a query (capability docs, SPEC §6.6). Answered by doc.subscribed with the matching documents, then doc.upserted and doc.deleted for changes until doc.unsubscribe with the same request.",
+  "type": "object",
+  "required": [
+    "type",
+    "request",
+    "query"
+  ],
+  "properties": {
+    "type": {
+      "const": "doc.subscribe"
+    },
+    "request": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"
+    },
+    "query": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"
+        },
+        "subtype": {
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"
+        },
+        "system": {
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"
+        },
+        "parent": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/docId"
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/docId"
+          },
+          "minItems": 1,
+          "maxItems": 200,
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "x-taflor-open": "Working draft: confirmed or changed when M3 (documents) starts."
+}

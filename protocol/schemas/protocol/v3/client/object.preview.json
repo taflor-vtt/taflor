@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/object.preview.json",
+  "title": "object.preview (client → server)",
+  "description": "A transient transform while dragging; not persisted. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type",
+    "id",
+    "patch"
+  ],
+  "properties": {
+    "type": {
+      "const": "object.preview"
+    },
+    "id": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId"
+    },
+    "patch": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/coord"
+        },
+        "y": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/coord"
+        },
+        "width": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/size"
+        },
+        "height": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/size"
+        },
+        "rotation": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/coord"
+        },
+        "data": {
+          "type": "object",
+          "required": [
+            "nodes"
+          ],
+          "additionalProperties": false,
+          "description": "Paths only: the new nodes.",
+          "properties": {
+            "nodes": {
+              "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/pathNodes"
+            }
+          }
+        }
+      }
+    }
+  }
+}

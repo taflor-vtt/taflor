@@ -1,0 +1,166 @@
+// Rolls made in the browser (diceSystems.js): the dev harness, the sandbox and offline initiative
+// roll through the `diceSystems` registry's `standard`, which the bundled plugin `standard`
+// registers; without it the core rolls standard expressions as the server does without a dice
+// system. No d6 rules are left in the core (D13): nothing explodes, nothing is classed, and
+// initiative is entered by hand unless a source's record names an `InitiativeSpec`.
+import assert from "node:assert/strict";
+import { dirname, join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+globalThis.document ??= /** @type {any} */ ({ documentElement: { lang: "en" } });
+globalThis.window ??= /** @type {any} */ ({ setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout, addEventListener() {}, removeEventListener() {} });
+
+const { mountPlugin, readManifest } = await import("../../../../testkit/index.js");
+const { DEFAULT_DICE_SYSTEM, diceSystem, initiativeSpec, rollExpression } = await import("../../static/table/js/diceSystems.js");
+const { registries } = await import("../../static/table/js/plugins/registry.js");
+const { OfflineCombat } = await import("../../static/table/js/OfflineCombat.js");
+const { SandboxSync } = await import("../../static/table/js/sandbox/SandboxSync.js");
+const { OfflineSync } = await import("../../static/table/js/OfflineSync.js");
+
+const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "plugins", "standard");
+
+const GM = { user_id: 1, role: "gm", is_gm: true };
+const token = (id, source) => ({ id, kind: "token", name: id, hidden: false, controlled_by: [], x: 0, y: 0, width: 64, height: 64, source });
+const ref = (kind, id) => ({ provider: "demo", kind, id });
+const record = (kind, id, extra = {}) => ({ provider: "demo", kind, id, name: id, image_url: null, owner_user_id: null, health: null, ...extra });
+
+test("a dice system in the registry rolls the browser's rolls; without one the core does", () => {
+  assert.equal(diceSystem(), null);
+  assert.equal(rollExpression("2d6+1")?.dice.length, 2);
+  const seen = [];
+  const off = registries.registry("diceSystems").register(
+    DEFAULT_DICE_SYSTEM,
+    {
+      parse: (expression) => ({ expression }),
+      evaluate: (plan, _context, random) => {
+        seen.push([plan.expression, typeof random]);
+        return { expression: plan.expression, dice: [{ sides: 10, value: 10, exploded: true }, { sides: 10, value: 2, exploded: false }], total: 12, classes: ["crit"], detail: {} };
+      },
+      initiative: () => ({ expression: "1d10" }),
+    },
+    "phasesix",
+  );
+  try {
+    assert.deepEqual(rollExpression("1d10!")?.classes, ["crit"]);
+    assert.deepEqual(seen, [["1d10!", "function"]]);
+    assert.deepEqual(initiativeSpec(null), { expression: "1d10" });
+  } finally {
+    off();
+  }
+  // A system that refuses the expression rolls nothing.
+  const refusing = registries.registry("diceSystems").register(DEFAULT_DICE_SYSTEM, { parse: () => { throw new RangeError("no"); }, evaluate: () => null }, "phasesix");
+  try {
+    assert.equal(rollExpression("2d6"), null);
+  } finally {
+    refusing();
+  }
+});
+
+test("a faulty dice system breaks no roll: results are checked, a throwing initiative is entered by hand", () => {
+  const off = registries.registry("diceSystems").register(
+    DEFAULT_DICE_SYSTEM,
+    {
+      parse: (expression) => expression,
+      // No classes, a total that is no number, a face without a value.
+      evaluate: () => ({ dice: [{ value: 4, sides: 6 }, { sides: 6 }, null], total: "7" }),
+      initiative: () => {
+        throw new Error("broken");
+      },
+    },
+    "phasesix",
+  );
+  try {
+    assert.deepEqual(rollExpression("2d6"), {
+      expression: "2d6",
+      dice: [{ sides: 6, value: 4, exploded: false }],
+      total: null,
+      classes: [],
+      detail: {},
+      ext: {},
+    });
+    assert.equal(initiativeSpec(null), null);
+    const sync = new OfflineSync({ table: { id: 1 } });
+    /** @type {any[]} */
+    const sent = [];
+    sync._reply = (message) => sent.push(message);
+    assert.doesNotThrow(() => sync.roll({ expression: "2d6" }));
+    assert.deepEqual([sent[0]?.type, sent[0]?.classes, sent[0]?.total], ["dice.rolled", [], null]);
+  } finally {
+    off();
+  }
+});
+
+test("with the plugin standard the browser rolls NdS±M, nothing explodes, nothing is classed", async () => {
+  const mounted = await mountPlugin(readManifest(dir), { dir, bundled: true, registries });
+  try {
+    assert.ok(diceSystem());
+    for (let index = 0; index < 50; index += 1) {
+      const result = rollExpression("4d6");
+      assert.equal(result?.dice.length, 4);
+      assert.ok(result?.dice.every((face) => face.exploded === false && face.value >= 1 && face.value <= 6));
+      assert.deepEqual(result?.classes, []);
+    }
+    assert.equal(rollExpression("4d6!"), null);
+    assert.equal(initiativeSpec(record("character", "a")), null);
+    assert.deepEqual(initiativeSpec(record("foe", "b", { initiative: { expression: "1d6+2" } })), { expression: "1d6+2" });
+  } finally {
+    await mounted.unmount();
+  }
+});
+
+test("offline initiative rolls as the source's record says; a token without one is entered by hand", () => {
+  const objects = new Map([
+    ["a", token("a", ref("character", "a"))],
+    ["b", token("b", ref("foe", "b"))],
+    ["c", token("c", ref("foe", "c"))],
+  ]);
+  const sources = [record("character", "a"), record("foe", "b", { initiative: { expression: "2d6+1" } }), record("foe", "c", { initiative: { expression: "1d4" } })];
+  const combat = new OfflineCombat({ me: GM, objects, sources });
+  combat.handle({ type: "combat.add", token_ids: ["a", "b", "c"] });
+  const answer = combat.handle({ type: "combat.roll", token_ids: ["a", "b", "c"] });
+  assert.equal(answer.error, undefined);
+  assert.equal(answer.manual?.code, "combat.manual");
+  assert.deepEqual(answer.rolls?.map((roll) => [roll.token_id, roll.roll_string, roll.dice.length, roll.initiative]), [
+    ["b", "2d6+1", 2, true],
+    ["c", "1d4", 1, true],
+  ]);
+  // One request, one card: the rolls share a batch.
+  assert.ok(answer.rolls?.[0].batch && answer.rolls[0].batch === answer.rolls[1].batch);
+  assert.ok(answer.rolls?.every((roll) => roll.dice.every((face) => face.exploded === false) && roll.classes.length === 0 && !("minimum_roll" in roll)));
+  const rolled = Object.fromEntries(answer.combat?.combatants.map((entry) => [entry.token_id, entry.initiative]) ?? []);
+  assert.equal(rolled.a, null);
+  assert.ok(rolled.b >= 3 && rolled.b <= 13 && rolled.c >= 1 && rolled.c <= 4);
+  // Only the hand-entered one is left: rolling it again asks for the number.
+  assert.equal(combat.handle({ type: "combat.roll", token_ids: ["a"] }).error?.code, "combat.manual");
+});
+
+test("an offline initiative roll of a hidden token names no token, actor or system data for a player", () => {
+  const hidden = { ...token("h", ref("character", "h")), hidden: true };
+  const sources = [record("character", "h", { initiative: { expression: "1d6" } })];
+  const roll = (/** @type {any} */ me) => new OfflineCombat({ me, objects: new Map([["h", hidden]]), sources })._roll("h");
+  const player = roll({ user_id: 2, role: "player", is_gm: false });
+  assert.deepEqual([player?.actor, player?.ext, player?.foe_token_id, "token_id" in (player ?? {})], [null, null, null, false]);
+  const gm = roll(GM);
+  assert.deepEqual([gm?.actor, gm?.ext, gm?.token_id], [ref("character", "h"), {}, "h"]);
+});
+
+test("the sandbox rolls its expression; an older config's dice count stands for <dice>d6", () => {
+  /** @param {any} roll */
+  const sandbox = (roll) => {
+    const sync = new SandboxSync({ table: { id: 1 }, roll });
+    /** @type {any[]} */
+    const sent = [];
+    sync._reply = (message) => sent.push(message);
+    sync.rollDice(null);
+    return sent;
+  };
+  const [mine] = sandbox({ header: "Test roll", expression: "3d8+1" });
+  assert.deepEqual([mine.type, mine.header, mine.roll_string, mine.modifier, mine.dice.length], ["dice.rolled", "Test roll", "3d8+1", 1, 3]);
+  assert.ok(mine.dice.every((face) => face.sides === 8 && face.exploded === false));
+  assert.equal(mine.total, mine.dice.reduce((sum, face) => sum + face.value, 1));
+  assert.ok(!("minimum_roll" in mine));
+  const [old] = sandbox({ header: "Test roll", dice: 4, minimum: 5 });
+  assert.deepEqual([old.roll_string, old.dice.length, old.classes], ["4d6", 4, []]);
+  assert.deepEqual(sandbox({ header: "Test roll", expression: "2d6!" }), []);
+});

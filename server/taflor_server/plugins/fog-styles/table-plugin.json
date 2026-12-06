@@ -1,0 +1,33 @@
+{
+  "manifestVersion": 2,
+  "id": "fog-styles",
+  "version": "1.0.0",
+  "kind": "client",
+  "title": {
+    "en": "Fog styles",
+    "de": "Nebelstile"
+  },
+  "description": {
+    "en": "How a battlemap's unexplored fog of war looks: ten styles from plain to static, some with drifting layers."
+  },
+  "license": "MPL-2.0",
+  "api": "^1.0",
+  "protocol": [
+    3
+  ],
+  "entry": "main.js",
+  "contributes": {
+    "fogStyles": [
+      "plain",
+      "fog",
+      "clouds",
+      "darkness",
+      "stars",
+      "parchment",
+      "ink",
+      "frost",
+      "arcane",
+      "static"
+    ]
+  }
+}

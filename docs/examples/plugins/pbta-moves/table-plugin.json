@@ -1,0 +1,12 @@
+{
+  "manifestVersion": 2,
+  "id": "pbta-moves",
+  "version": "0.1.0",
+  "kind": "client",
+  "title": {"en": "PbtA moves", "de": "PbtA-Spielzüge"},
+  "description": {"en": "Reads 2d6 moves in the dice tray and the dice log: the systems guide's example."},
+  "license": "CC0-1.0",
+  "api": "^1.0",
+  "entry": "main.js",
+  "labels": {"en": "i18n/en.json", "de": "i18n/de.json"}
+}

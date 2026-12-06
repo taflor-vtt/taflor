@@ -1,0 +1,6214 @@
+# German messages of taflor_server.
+msgid ""
+msgstr ""
+"Project-Id-Version: taflor-server\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-05 17:39+0100\n"
+"PO-Revision-Date: 2026-12-05 16:00+0100\n"
+"Last-Translator: The Taflor authors\n"
+"Language-Team: German\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: admin.py:122
+msgid "Model"
+msgstr "Modell"
+
+#: admin.py:134
+msgid "Light"
+msgstr "Licht"
+
+#: admin.py:143
+msgid "Credits"
+msgstr "Quellen & Lizenzen"
+
+#: admin.py:146
+msgid ""
+"Shown to everyone at the table. Only CC0, CC-BY and CC-BY-SA models may be "
+"used."
+msgstr ""
+"Für alle am Spieltisch sichtbar. Nur Modelle unter CC0, CC-BY und CC-BY-SA "
+"dürfen verwendet werden."
+
+#: admin.py:159
+msgid "model"
+msgstr "Modell"
+
+#: admin.py:163
+msgid "credits"
+msgstr "Quellen & Lizenzen"
+
+#: admin.py:171 admin.py:175
+msgid "preview"
+msgstr "Vorschau"
+
+#: admin.py:193
+#, python-brace-format
+msgid "Size: {size} m (model: {model} m)"
+msgstr "Größe: {size} m (Modell: {model} m)"
+
+#: admin.py:199
+msgid "light"
+msgstr "Licht"
+
+#: admin.py:210
+msgid "(flickers)"
+msgstr "(flackert)"
+
+#: admin.py:224 prop_import/views.py:76
+msgid ".glb file"
+msgstr ".glb-Datei"
+
+#: admin.py:228
+msgid "Activate"
+msgstr "Aktivieren"
+
+#: admin.py:233
+#, python-format
+msgid "%(count)d props activated."
+msgstr "%(count)d Objekte aktiviert."
+
+#: admin.py:237
+msgid "Deactivate"
+msgstr "Deaktivieren"
+
+#: admin.py:242
+#, python-format
+msgid "%(count)d props deactivated."
+msgstr "%(count)d Objekte deaktiviert."
+
+#: combat.py:117 combat.py:311
+msgid "no combat is running"
+msgstr "Es läuft kein Kampf"
+
+#: combat.py:123 combat.py:399 consumers.py:439 permissions.py:322
+#: permissions.py:336 table_settings.py:416 views.py:88 views.py:645
+msgid "only the game master may do this"
+msgstr "Das darf nur die Spielleitung."
+
+#: combat.py:135
+msgid "token_ids must be a list of token ids"
+msgstr "token_ids muss eine Liste von Token-IDs sein"
+
+#: combat.py:163
+msgid "not allowed to act for this token"
+msgstr "Du darfst für dieses Token nicht handeln"
+
+#: combat.py:323
+msgid "who must be npcs"
+msgstr "who muss npcs sein"
+
+#: combat.py:330 combat.py:346 combat.py:422
+msgid "this token is not in the combat"
+msgstr "Dieses Token ist nicht im Kampf"
+
+#: combat.py:359
+msgid "value must be a whole number"
+msgstr "value muss eine ganze Zahl sein"
+
+#: combat.py:361
+msgid "value is out of range"
+msgstr "value liegt außerhalb des erlaubten Bereichs"
+
+#: combat.py:391 combat.py:418
+msgid "the combat has not started yet"
+msgstr "Der Kampf hat noch nicht begonnen"
+
+#: consumers.py:360
+msgid "not a member of this table"
+msgstr "Du gehörst nicht mehr zu diesem Spieltisch."
+
+#: consumers.py:381
+msgid "invalid json"
+msgstr "Ungültiges JSON."
+
+#: consumers.py:386
+msgid "a message must be a JSON object"
+msgstr "Eine Nachricht muss ein JSON-Objekt sein."
+
+#: consumers.py:397
+msgid "unknown message type"
+msgstr "Unbekannter Nachrichtentyp."
+
+#: consumers.py:402
+msgid "viewers cannot change the table"
+msgstr "Zuschauer können den Spieltisch nicht ändern"
+
+#: consumers.py:411 consumers.py:599 operations.py:967
+msgid "this table does not offer this"
+msgstr "Dieser Spieltisch bietet das nicht an."
+
+#: consumers.py:427
+msgid "invalid message"
+msgstr "Ungültige Nachricht."
+
+#: consumers.py:453 consumers.py:458 consumers.py:472
+msgid "not allowed to move this object"
+msgstr "Du darfst dieses Objekt nicht bewegen."
+
+#: consumers.py:491
+msgid "Not so fast: wait a moment before you toss again."
+msgstr "Nicht so schnell. Warte einen Moment, bevor du wieder etwas wirfst."
+
+#: consumers.py:582
+msgid "previews may only change a path's nodes"
+msgstr "Vorschauen dürfen nur die Punkte eines Pfads ändern."
+
+#: consumers.py:646 convert.py:140 operations.py:263 operations.py:430
+#: operations.py:980 operations.py:1017
+msgid "unknown kind"
+msgstr "Unbekannte Objektart."
+
+#: consumers.py:751
+msgid "only the game master may copy uploaded files"
+msgstr "Nur die Spielleitung darf hochgeladene Dateien kopieren."
+
+#: consumers.py:917 consumers.py:1006 operations.py:360 operations.py:1031
+#: protocol.py:1212
+msgid "unknown token source"
+msgstr "Unbekannte Vorlage für das Token."
+
+#: consumers.py:959
+msgid "Not so fast: wait a moment before you set or roll a die again."
+msgstr ""
+"Nicht so schnell. Warte einen Moment, bevor du wieder einen Würfelwert setzt "
+"oder würfelst."
+
+#: consumers.py:988
+msgid "Not so fast: wait a moment before you roll again."
+msgstr "Nicht so schnell. Warte einen Moment, bevor du wieder würfelst."
+
+#: consumers.py:992
+msgid "invalid roll"
+msgstr "Ungültiger Wurf."
+
+#: consumers.py:1002
+msgid "you may not roll for this character"
+msgstr "Du darfst für diese Figur nicht würfeln."
+
+#: consumers.py:1011
+msgid "this cannot be rolled"
+msgstr "Das lässt sich nicht würfeln."
+
+#: consumers.py:1033
+msgid "invalid plugin error report"
+msgstr "Ungültige Fehlermeldung eines Plugins."
+
+#: consumers.py:1061
+msgid "This die is locked."
+msgstr "Dieser Würfel ist gesperrt."
+
+#: consumers.py:1067
+msgid "Only the game master and whoever controls a die may set or roll it."
+msgstr ""
+"Den Wert eines Würfels setzen oder neu würfeln dürfen nur die Spielleitung "
+"und wer ihn steuert."
+
+#: consumers.py:1081
+msgid "The game master has switched pings off."
+msgstr "Die Spielleitung hat Pings abgeschaltet."
+
+#: consumers.py:1115
+msgid "t must be a number"
+msgstr "t muss eine Zahl sein."
+
+#: consumers.py:1147
+msgid "from and to must be points"
+msgstr "from und to müssen Punkte sein"
+
+#: consumers.py:1280 labels.py:1205
+msgctxt "table"
+msgid "Roll your dice and enter the result"
+msgstr "Würfle selbst und trage das Ergebnis ein"
+
+#: consumers.py:1290
+msgid "Initiative"
+msgstr "Initiative"
+
+#: convert.py:150
+msgid "only notes become GM info"
+msgstr "nur Notizen lassen sich in Spielleiter-Infos umwandeln"
+
+#: convert.py:152
+msgid "only GM info becomes a note"
+msgstr "nur Spielleiter-Infos lassen sich in Notizen umwandeln"
+
+#: convert.py:159
+#, python-format
+msgid "the text of %(name)s is too long for GM info"
+msgstr "%(name)s hat zu viel Text für eine Spielleiter-Info"
+
+#: convert.py:160
+msgid "a note"
+msgstr "eine Notiz"
+
+#: csrf.py:48
+msgid ""
+"This page is out of date: its security token is no longer valid. Reload the "
+"page and try again."
+msgstr ""
+"Das Sicherheitstoken dieser Seite gilt nicht mehr. Lade die Seite neu und "
+"versuche es dann erneut."
+
+#: dice.py:162 preferences.py:193 preferences.py:270
+msgid "Expected a JSON object."
+msgstr "Erwartet wurde ein JSON-Objekt."
+
+#: dice.py:166 preferences.py:196 preferences.py:274
+#, python-format
+msgid "Unknown field: %(field)s"
+msgstr "Unbekanntes Feld: %(field)s"
+
+#: dice.py:171
+msgid "Unknown dice skin."
+msgstr "Unbekanntes Würfeldesign."
+
+#: dice.py:175
+msgid "Unknown effect colour."
+msgstr "Unbekannte Effektfarbe."
+
+#: dice.py:180
+msgid "effects must be a JSON object."
+msgstr "effects muss ein JSON-Objekt sein."
+
+#: dice.py:183
+msgid "Unknown dice event."
+msgstr "Unbekanntes Würfelereignis."
+
+#: dice.py:185
+msgid "Unknown dice effect."
+msgstr "Unbekannter Würfeleffekt."
+
+#: labels.py:15 labels.py:772 templates/table/table_detail.html:9
+msgctxt "table"
+msgid "Table"
+msgstr "Spieltisch"
+
+#: labels.py:16
+msgctxt "table"
+msgid "Connecting…"
+msgstr "Verbindung wird aufgebaut…"
+
+#: labels.py:17
+msgctxt "table"
+msgid "Connected"
+msgstr "Verbunden"
+
+#: labels.py:18
+msgctxt "table"
+msgid "Connection lost – reconnecting…"
+msgstr "Verbindung verloren – verbinde neu…"
+
+#: labels.py:19
+msgctxt "table"
+msgid "No access"
+msgstr "Kein Zugang"
+
+#: labels.py:20
+msgctxt "table"
+msgid "Offline"
+msgstr "Offline"
+
+#: labels.py:21
+msgctxt "table"
+msgid "Table updated"
+msgstr "Tisch aktualisiert"
+
+#: labels.py:23
+msgctxt "table"
+msgid "The table was updated. This page reloads now."
+msgstr "Der Tisch wurde aktualisiert. Die Seite lädt jetzt neu."
+
+#: labels.py:27
+msgctxt "table"
+msgid ""
+"The table was updated, but this page still has the old version. Nothing can "
+"be changed here until it has reloaded."
+msgstr ""
+"Der Tisch wurde aktualisiert, diese Seite hat aber noch die alte Version. "
+"Bis sie neu geladen ist, lässt sich hier nichts ändern."
+
+#: labels.py:31
+msgctxt "table"
+msgid ""
+"The table was updated, but the page cannot be loaded right now. Nothing can "
+"be changed here until it has reloaded."
+msgstr ""
+"Der Tisch wurde aktualisiert, die Seite lässt sich aber gerade nicht laden. "
+"Bis sie neu geladen ist, lässt sich hier nichts ändern."
+
+#: labels.py:33
+msgctxt "table"
+msgid "It tries again on its own in a while."
+msgstr "Sie versucht es in einer Weile von selbst erneut."
+
+#: labels.py:35
+msgctxt "table"
+msgid "Changes made while the connection was down were not saved."
+msgstr "Änderungen aus der Zeit ohne Verbindung wurden nicht gespeichert."
+
+#: labels.py:37
+msgctxt "table"
+msgid "Reload now"
+msgstr "Jetzt neu laden"
+
+#: labels.py:39
+msgctxt "table"
+msgid "Not connected – your changes will be sent on reconnect"
+msgstr ""
+"Nicht verbunden – deine Änderungen werden gesendet, sobald die Verbindung "
+"wieder steht"
+
+#: labels.py:41
+msgctxt "table"
+msgid "At the table"
+msgstr "Am Tisch"
+
+#: labels.py:42
+#, python-brace-format
+msgctxt "table"
+msgid "{count} at the table"
+msgstr "{count} am Tisch"
+
+#: labels.py:43
+msgctxt "table"
+msgid "(you)"
+msgstr "(du)"
+
+#: labels.py:44
+msgctxt "table"
+msgid "Visitor"
+msgstr "Besucher"
+
+#: labels.py:45
+msgctxt "table"
+msgid "Game master"
+msgstr "Spielleitung"
+
+#: labels.py:46
+msgctxt "table"
+msgid "Player"
+msgstr "Spieler"
+
+#: labels.py:47
+msgctxt "table"
+msgid "Viewer"
+msgstr "Zuschauer"
+
+#: labels.py:48
+#, python-brace-format
+msgctxt "table"
+msgid "{ms} ms"
+msgstr "{ms} ms"
+
+#: labels.py:49
+msgctxt "table"
+msgid "measuring…"
+msgstr "wird gemessen…"
+
+#: labels.py:50
+#, python-brace-format
+msgctxt "table"
+msgid "{count} tabs"
+msgstr "{count} Tabs"
+
+#: labels.py:51
+msgctxt "table"
+msgid "Good connection"
+msgstr "Gute Verbindung"
+
+#: labels.py:52
+msgctxt "table"
+msgid "Fair connection"
+msgstr "Mittlere Verbindung"
+
+#: labels.py:53
+msgctxt "table"
+msgid "Poor connection"
+msgstr "Schlechte Verbindung"
+
+#: labels.py:54
+msgctxt "table"
+msgid "Zoom in"
+msgstr "Vergrößern"
+
+#: labels.py:55
+msgctxt "table"
+msgid "Zoom out"
+msgstr "Verkleinern"
+
+#: labels.py:56
+msgctxt "table"
+msgid "Show everything (Home)"
+msgstr "Alles zeigen (Pos1)"
+
+#: labels.py:58
+msgctxt "table"
+msgid "Pan: Space+drag, arrows/WASD/hjkl, Shift+scroll"
+msgstr ""
+"Verschieben: Leertaste+Ziehen, Pfeiltasten/WASD/hjkl, Umschalt+Scrollen"
+
+#: labels.py:60 labels.py:1059
+msgctxt "table"
+msgid "Uploading…"
+msgstr "Wird hochgeladen…"
+
+#: labels.py:61
+#, python-brace-format
+msgctxt "table"
+msgid "Unsupported file type: {type}"
+msgstr "Nicht unterstützter Dateityp: {type}"
+
+#: labels.py:62
+msgctxt "table"
+msgid "The image could not be read"
+msgstr "Das Bild konnte nicht gelesen werden"
+
+#: labels.py:64
+#, python-brace-format
+msgctxt "table"
+msgid "{name} is too large ({size} MB); the limit is {limit} MB"
+msgstr "{name} ist zu groß ({size} MB), erlaubt sind höchstens {limit} MB"
+
+#: labels.py:66 labels.py:458
+msgctxt "table"
+msgid "Add to the table"
+msgstr "Zum Tisch hinzufügen"
+
+#: labels.py:67 labels.py:457
+msgctxt "table"
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: labels.py:68
+msgctxt "table"
+msgid "Adding…"
+msgstr "Wird hinzugefügt…"
+
+#: labels.py:69
+msgctxt "table"
+msgid "Added"
+msgstr "Hinzugefügt"
+
+#: labels.py:70 labels.py:394 labels.py:624 labels.py:654 labels.py:773
+#: labels.py:1210
+msgctxt "table"
+msgid "Close"
+msgstr "Schließen"
+
+#: labels.py:71 labels.py:135 labels.py:412 labels.py:425 labels.py:1115
+msgctxt "table"
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: labels.py:72
+msgctxt "table"
+msgid "Files"
+msgstr "Dateien"
+
+#: labels.py:73 labels.py:138
+msgctxt "table"
+msgid "Name"
+msgstr "Name"
+
+#: labels.py:74
+msgctxt "table"
+msgid "Pasted picture"
+msgstr "Eingefügtes Bild"
+
+#: labels.py:75
+msgctxt "table"
+msgid "Give it a name."
+msgstr "Gib ihm einen Namen."
+
+#: labels.py:78
+#, python-brace-format
+msgctxt "table"
+msgid "The name may have at most {count} characters."
+msgstr "Der Name darf höchstens {count} Zeichen haben."
+
+#: labels.py:80
+msgctxt "table"
+msgid "Audio stays on the table only."
+msgstr "Audio bleibt nur auf dem Spieltisch."
+
+#: labels.py:81
+msgctxt "table"
+msgid "Video stays on the table only."
+msgstr "Video bleibt nur auf dem Spieltisch."
+
+#: labels.py:82
+msgctxt "table"
+msgid "Try again"
+msgstr "Noch einmal versuchen"
+
+#: labels.py:84
+msgctxt "table"
+msgid "Finish the open upload first, then add more files."
+msgstr ""
+"Schließ zuerst das laufende Hochladen ab und füge dann weitere Dateien hinzu."
+
+#: labels.py:88
+msgctxt "table"
+msgid "Only pictures, audio and video go on the table: this file is left out."
+msgstr ""
+"Auf den Spieltisch kommen nur Bilder, Audio und Video, deshalb bleibt diese "
+"Datei weg."
+
+#: labels.py:91
+msgctxt "table"
+msgid "Not connected – the copies could not be pasted"
+msgstr "Keine Verbindung – die Kopien konnten nicht eingefügt werden"
+
+#: labels.py:93
+msgctxt "table"
+msgid "Rotate (Shift: 15° steps)"
+msgstr "Drehen (Umschalt: 15°-Schritte)"
+
+#: labels.py:95
+msgctxt "table"
+msgid "Show token resize and rotation handles"
+msgstr "Griffe für Größe und Drehung des Tokens anzeigen"
+
+#: labels.py:98
+msgctxt "table"
+msgid "Hide token resize and rotation handles"
+msgstr "Griffe für Größe und Drehung des Tokens ausblenden"
+
+#: labels.py:100
+msgctxt "table"
+msgid "Click to enable sound"
+msgstr "Klicken, um den Ton einzuschalten"
+
+#: labels.py:101
+msgctxt "table"
+msgid "Play"
+msgstr "Abspielen"
+
+#: labels.py:102
+msgctxt "table"
+msgid "Pause"
+msgstr "Pause"
+
+#: labels.py:103
+msgctxt "table"
+msgid "Stop"
+msgstr "Stopp"
+
+#: labels.py:104
+msgctxt "table"
+msgid "Loop"
+msgstr "Endlosschleife"
+
+#: labels.py:105
+msgctxt "table"
+msgid "Volume"
+msgstr "Lautstärke"
+
+#: labels.py:106
+msgctxt "table"
+msgid "My audio volume"
+msgstr "Meine Lautstärke"
+
+#: labels.py:107
+msgctxt "table"
+msgid "Mute for me"
+msgstr "Für mich stummschalten"
+
+#: labels.py:108
+msgctxt "table"
+msgid "Unmute"
+msgstr "Ton an"
+
+#: labels.py:109 labels.py:426
+msgctxt "table"
+msgid "Position"
+msgstr "Position"
+
+#: labels.py:110
+msgctxt "table"
+msgid "Untitled"
+msgstr "Ohne Titel"
+
+#: labels.py:111
+msgctxt "table"
+msgid "Dice log"
+msgstr "Würfelprotokoll"
+
+#: labels.py:112
+msgctxt "table"
+msgid "Older rolls"
+msgstr "Ältere Würfe laden"
+
+#: labels.py:113
+msgctxt "table"
+msgid "Loading rolls…"
+msgstr "Würfe werden geladen…"
+
+#: labels.py:114
+msgctxt "table"
+msgid "No rolls yet"
+msgstr "Noch keine Würfe"
+
+#: labels.py:115
+msgctxt "table"
+msgid "Could not load rolls. Try again."
+msgstr "Würfe konnten nicht geladen werden. Erneut versuchen."
+
+#: labels.py:116
+msgctxt "table"
+msgid "Retry"
+msgstr "Erneut versuchen"
+
+#: labels.py:117
+msgctxt "table"
+msgid "GM"
+msgstr "SL"
+
+#: labels.py:118
+msgctxt "table dice log"
+msgid "Roll"
+msgstr "Wurf"
+
+#: labels.py:119
+msgctxt "table"
+msgid "Close dice log"
+msgstr "Würfelprotokoll schließen"
+
+#: labels.py:120
+msgctxt "table"
+msgid "Dice log: 1 new roll"
+msgstr "Würfelprotokoll: 1 neuer Wurf"
+
+#: labels.py:121
+#, python-brace-format
+msgctxt "table"
+msgid "Dice log: {count} new rolls"
+msgstr "Würfelprotokoll: {count} neue Würfe"
+
+#: labels.py:122
+msgctxt "table"
+msgid "Battlemap"
+msgstr "Kampfkarte"
+
+#: labels.py:123
+msgctxt "table"
+msgid "Use as battlemap"
+msgstr "Als Kampfkarte verwenden"
+
+#: labels.py:124
+msgctxt "table"
+msgid "Show grid"
+msgstr "Raster anzeigen"
+
+#: labels.py:125
+msgctxt "table"
+msgid "Snap to grid"
+msgstr "Am Raster ausrichten"
+
+#: labels.py:126
+msgctxt "table"
+msgid "Cell size"
+msgstr "Feldgröße"
+
+#: labels.py:127
+msgctxt "table"
+msgid "Offset X"
+msgstr "Versatz X"
+
+#: labels.py:128
+msgctxt "table"
+msgid "Offset Y"
+msgstr "Versatz Y"
+
+#: labels.py:129
+msgctxt "table"
+msgid "Line colour"
+msgstr "Linienfarbe"
+
+#: labels.py:130 labels.py:798 labels.py:1044
+msgctxt "table"
+msgid "Opacity"
+msgstr "Deckkraft"
+
+#: labels.py:131
+msgctxt "table"
+msgid "Fit grid to a cell"
+msgstr "Raster an ein Feld anpassen"
+
+#: labels.py:133
+msgctxt "table"
+msgid "Drag a rectangle over exactly one cell of the map (Esc cancels)"
+msgstr "Zieh ein Rechteck über genau ein Feld der Karte (Esc bricht ab)"
+
+#: labels.py:136
+msgctxt "table"
+msgid "Object"
+msgstr "Objekt"
+
+#: labels.py:137
+#, python-brace-format
+msgctxt "table"
+msgid "{count} objects"
+msgstr "{count} Objekte"
+
+#: labels.py:139 labels.py:590
+msgctxt "table"
+msgid "Hidden from players"
+msgstr "Vor Spielern verborgen"
+
+#: labels.py:140 labels.py:592
+msgctxt "table"
+msgid "Locked"
+msgstr "Gesperrt"
+
+#: labels.py:141 labels.py:277
+msgctxt "table"
+msgid "Layer"
+msgstr "Ebene"
+
+#: labels.py:142
+#, python-brace-format
+msgctxt "table"
+msgid "Box selection: {mode}"
+msgstr "Auswahlrahmen: {mode}"
+
+#: labels.py:144
+msgctxt "table"
+msgid "Click to switch. Hold Alt while dragging for the other mode."
+msgstr ""
+"Zum Umschalten klicken. Mit gedrückter Alt-Taste beim Aufziehen gilt der "
+"andere Modus."
+
+#: labels.py:146 labels.py:200 labels.py:593 labels.py:815
+msgctxt "table"
+msgid "Tokens"
+msgstr "Tokens"
+
+#: labels.py:147
+msgctxt "table"
+msgid "All objects"
+msgstr "Alle Objekte"
+
+#: labels.py:148
+msgctxt "table"
+msgid "Align left edges"
+msgstr "Linke Kanten ausrichten"
+
+#: labels.py:149
+msgctxt "table"
+msgid "Align right edges"
+msgstr "Rechte Kanten ausrichten"
+
+#: labels.py:150
+msgctxt "table"
+msgid "Align top edges"
+msgstr "Obere Kanten ausrichten"
+
+#: labels.py:151
+msgctxt "table"
+msgid "Align bottom edges"
+msgstr "Untere Kanten ausrichten"
+
+#: labels.py:152
+msgctxt "table"
+msgid "Align horizontal centers"
+msgstr "Waagerechte Mittelpunkte ausrichten"
+
+#: labels.py:153
+msgctxt "table"
+msgid "Align vertical centers"
+msgstr "Senkrechte Mittelpunkte ausrichten"
+
+#: labels.py:154
+msgctxt "table"
+msgid "Distribute horizontally"
+msgstr "Waagerecht verteilen"
+
+#: labels.py:155
+msgctxt "table"
+msgid "Distribute vertically"
+msgstr "Senkrecht verteilen"
+
+#: labels.py:156
+msgctxt "table"
+msgid "Arrange in a horizontal line"
+msgstr "In einer waagerechten Reihe anordnen"
+
+#: labels.py:157
+msgctxt "table"
+msgid "Arrange in a vertical line"
+msgstr "In einer senkrechten Reihe anordnen"
+
+#: labels.py:158
+msgctxt "table"
+msgid "Arrange in a circle"
+msgstr "Kreisförmig anordnen"
+
+#: labels.py:159
+msgctxt "table"
+msgid "Arrange in a rectangle grid"
+msgstr "Im rechteckigen Raster anordnen"
+
+#: labels.py:160
+msgctxt "table"
+msgid "Arrange"
+msgstr "Anordnen"
+
+#: labels.py:161
+msgctxt "table"
+msgid "Apply"
+msgstr "Übernehmen"
+
+#: labels.py:162
+msgctxt "table"
+msgid "Controlled by"
+msgstr "Gesteuert von"
+
+#: labels.py:163
+msgctxt "table"
+msgid "No players at this table"
+msgstr "Keine Spieler an diesem Spieltisch"
+
+#: labels.py:164 labels.py:369
+msgctxt "table"
+msgid "Bring to front"
+msgstr "Nach vorne holen"
+
+#: labels.py:165 labels.py:370
+msgctxt "table"
+msgid "Send to back"
+msgstr "Nach hinten stellen"
+
+#: labels.py:166
+msgctxt "table"
+msgid "Show details"
+msgstr "Details anzeigen"
+
+#: labels.py:167
+msgctxt "table"
+msgid "Hide details"
+msgstr "Details ausblenden"
+
+#: labels.py:168
+msgctxt "table"
+msgid "Track volume for everyone"
+msgstr "Lautstärke der Tonspur für alle"
+
+#: labels.py:169
+msgctxt "table"
+msgid "View only"
+msgstr "Nur zuschauen"
+
+#: labels.py:172
+msgctxt "table"
+msgid ""
+"You are watching this table. Only the game master and the players can change "
+"it."
+msgstr ""
+"Du schaust diesem Spieltisch zu. Nur die Spielleitung und die Spieler können "
+"ihn ändern."
+
+#: labels.py:175
+msgctxt "table"
+msgid "This table is read-only right now, so nothing was changed."
+msgstr ""
+"Dieser Spieltisch lässt sich gerade nicht bearbeiten, es wurde nichts "
+"geändert."
+
+#: labels.py:177
+#, python-brace-format
+msgctxt "table"
+msgid "Hidden elements: {count}."
+msgstr "Verborgene Elemente: {count}."
+
+#: labels.py:178
+msgctxt "table"
+msgid "No access to this table"
+msgstr "Kein Zugang zu diesem Spieltisch"
+
+#: labels.py:181
+msgctxt "table"
+msgid ""
+"Only the game master and the players of this game can open this table. Log "
+"in if you are one of them."
+msgstr ""
+"Nur die Spielleitung und die Spieler dieses Spiels können diesen Spieltisch "
+"öffnen. Melde dich an, wenn du dazugehörst."
+
+#: labels.py:185
+msgctxt "table"
+msgid "Only the game master and the players of this game can open this table."
+msgstr ""
+"Nur die Spielleitung und die Spieler dieses Spiels können diesen Spieltisch "
+"öffnen."
+
+#: labels.py:187
+msgctxt "table"
+msgid "Log in"
+msgstr "Anmelden"
+
+#: labels.py:188 labels.py:424 labels.py:1198
+msgctxt "table"
+msgid "Back"
+msgstr "Zurück"
+
+#: labels.py:189
+msgctxt "table"
+msgid "Editing is locked"
+msgstr "Bearbeiten ist gesperrt"
+
+#: labels.py:192
+msgctxt "table"
+msgid ""
+"This is a master plot table. All changes are written to the master plot that "
+"campaigns adopt."
+msgstr ""
+"Das ist der Spieltisch einer Abenteuervorlage. Jede Änderung landet in der "
+"Vorlage, die Kampagnen übernehmen."
+
+#: labels.py:195
+msgctxt "table"
+msgid "Unlock editing"
+msgstr "Zum Bearbeiten entsperren"
+
+#: labels.py:196
+msgctxt "table"
+msgid "Editing master table"
+msgstr "Du bearbeitest die Vorlage"
+
+#: labels.py:197
+msgctxt "table"
+msgid "Lock again"
+msgstr "Wieder sperren"
+
+#: labels.py:198
+msgctxt "table"
+msgid "Map"
+msgstr "Karte"
+
+#: labels.py:199 labels.py:1097 labels.py:1124
+msgctxt "table"
+msgid "Objects"
+msgstr "Objekte"
+
+#: labels.py:201 labels.py:460
+msgctxt "table"
+msgid "Note"
+msgstr "Notiz"
+
+#: labels.py:202
+msgctxt "table"
+msgid "Paper"
+msgstr "Papier"
+
+#: labels.py:203 labels.py:793
+msgctxt "table"
+msgid "Font"
+msgstr "Schrift"
+
+#: labels.py:204 labels.py:794
+msgctxt "table"
+msgid "Text size"
+msgstr "Schriftgröße"
+
+#: labels.py:205 labels.py:795
+msgctxt "table"
+msgid "Alignment"
+msgstr "Ausrichtung"
+
+#: labels.py:206
+msgctxt "table"
+msgid "Sticky note"
+msgstr "Haftnotiz"
+
+#: labels.py:207 labels.py:240 labels.py:499
+msgctxt "table"
+msgid "Parchment"
+msgstr "Pergament"
+
+#: labels.py:208
+msgctxt "table"
+msgid "Tablet"
+msgstr "Tablet"
+
+#: labels.py:209
+msgctxt "table"
+msgid "School slate"
+msgstr "Schiefertafel"
+
+#: labels.py:210
+msgctxt "table"
+msgid "Index card"
+msgstr "Karteikarte"
+
+#: labels.py:211
+msgctxt "table"
+msgid "Sealed letter"
+msgstr "Versiegelter Brief"
+
+#: labels.py:212
+msgctxt "table"
+msgid "Typewritten page"
+msgstr "Schreibmaschinenseite"
+
+#: labels.py:213
+msgctxt "table"
+msgid "Hologram"
+msgstr "Hologramm"
+
+#: labels.py:214 labels.py:319
+msgctxt "table"
+msgid "Wanted poster"
+msgstr "Steckbrief"
+
+#: labels.py:215
+msgctxt "table"
+msgid "Captain's log"
+msgstr "Logbuch"
+
+#: labels.py:216
+msgctxt "table"
+msgid "Text only"
+msgstr "Nur Text"
+
+#: labels.py:217 labels.py:1082
+msgctxt "table"
+msgid "Plain"
+msgstr "Schlicht"
+
+#: labels.py:218
+msgctxt "table"
+msgid "Handwriting"
+msgstr "Handschrift"
+
+#: labels.py:219
+msgctxt "table"
+msgid "Serif"
+msgstr "Serifenschrift"
+
+#: labels.py:220
+msgctxt "table"
+msgid "Old style"
+msgstr "Altertümlich"
+
+#: labels.py:221
+msgctxt "table"
+msgid "Typewriter"
+msgstr "Schreibmaschine"
+
+#: labels.py:222
+msgctxt "table"
+msgid "Chalk"
+msgstr "Kreide"
+
+#: labels.py:223
+msgctxt "table"
+msgid "Sans serif"
+msgstr "Serifenlos"
+
+#: labels.py:224
+msgctxt "table"
+msgid "Futuristic"
+msgstr "Futuristisch"
+
+#: labels.py:225
+msgctxt "table"
+msgid "Pirate"
+msgstr "Piratenschrift"
+
+#: labels.py:226
+msgctxt "table"
+msgid "Old print"
+msgstr "Alter Druck"
+
+#: labels.py:227
+msgctxt "table"
+msgid "Small"
+msgstr "Klein"
+
+#: labels.py:228
+msgctxt "table"
+msgid "Medium"
+msgstr "Mittel"
+
+#: labels.py:229
+msgctxt "table"
+msgid "Large"
+msgstr "Groß"
+
+#: labels.py:230
+msgctxt "table"
+msgid "Extra large"
+msgstr "Sehr groß"
+
+#: labels.py:231 labels.py:402
+msgctxt "table"
+msgid "Heading"
+msgstr "Überschrift"
+
+#: labels.py:232
+msgctxt "table"
+msgid "Large heading"
+msgstr "Große Überschrift"
+
+#: labels.py:233
+msgctxt "table"
+msgid "Huge"
+msgstr "Riesig"
+
+#: labels.py:234
+msgctxt "table"
+msgid "Left"
+msgstr "Links"
+
+#: labels.py:235
+msgctxt "table"
+msgid "Centred"
+msgstr "Zentriert"
+
+#: labels.py:236
+msgctxt "table"
+msgid "Right"
+msgstr "Rechts"
+
+#: labels.py:237
+msgctxt "table"
+msgid "Justified"
+msgstr "Blocksatz"
+
+#: labels.py:238
+msgctxt "table"
+msgid "Ink"
+msgstr "Schriftfarbe"
+
+#: labels.py:239 labels.py:475
+msgctxt "table"
+msgid "Light"
+msgstr "Hell"
+
+#: labels.py:241
+msgctxt "table"
+msgid "Red"
+msgstr "Rot"
+
+#: labels.py:242
+msgctxt "table"
+msgid "Blue"
+msgstr "Blau"
+
+#: labels.py:243
+msgctxt "table"
+msgid "Green"
+msgstr "Grün"
+
+#: labels.py:244
+msgctxt "table"
+msgid "Black"
+msgstr "Schwarz"
+
+#: labels.py:245 labels.py:461 labels.py:791
+msgctxt "table"
+msgid "Text"
+msgstr "Text"
+
+#: labels.py:246
+msgctxt "table"
+msgid "Type the text…"
+msgstr "Text eingeben…"
+
+#: labels.py:247
+msgctxt "table"
+msgid "Animated effect"
+msgstr "Animierter Effekt"
+
+#: labels.py:248 labels.py:427
+msgctxt "table"
+msgid "Effect"
+msgstr "Effekt"
+
+#: labels.py:249 labels.py:289 labels.py:544 labels.py:823 labels.py:1160
+msgctxt "table"
+msgid "None"
+msgstr "Keiner"
+
+#: labels.py:250
+msgctxt "table"
+msgid "Rain"
+msgstr "Regen"
+
+#: labels.py:251
+msgctxt "table"
+msgid "Thunderstorm"
+msgstr "Gewitter"
+
+#: labels.py:252
+msgctxt "table"
+msgid "Snowfall"
+msgstr "Schneefall"
+
+#: labels.py:253
+msgctxt "table"
+msgid "Fog"
+msgstr "Nebel"
+
+#: labels.py:254
+msgctxt "table"
+msgid "Mystic glow"
+msgstr "Mystisches Leuchten"
+
+#: labels.py:255
+msgctxt "table"
+msgid "Embers and ash"
+msgstr "Glut und Asche"
+
+#: labels.py:256
+msgctxt "table"
+msgid "Falling leaves"
+msgstr "Fallendes Laub"
+
+#: labels.py:257
+msgctxt "table"
+msgid "Fireflies"
+msgstr "Glühwürmchen"
+
+#: labels.py:258
+msgctxt "table"
+msgid "Sandstorm"
+msgstr "Sandsturm"
+
+#: labels.py:259
+msgctxt "table"
+msgid "Starfield"
+msgstr "Sternenhimmel"
+
+#: labels.py:260
+msgctxt "table"
+msgid "Ocean (calm)"
+msgstr "Ozean (ruhig)"
+
+#: labels.py:261
+msgctxt "table"
+msgid "Ocean (stormy)"
+msgstr "Ozean (stürmisch)"
+
+#: labels.py:262 labels.py:496
+msgctxt "table"
+msgid "Aurora"
+msgstr "Polarlicht"
+
+#: labels.py:263
+msgctxt "table"
+msgid "Cherry blossoms"
+msgstr "Kirschblüten"
+
+#: labels.py:264
+msgctxt "table"
+msgid "Under water"
+msgstr "Unter Wasser"
+
+#: labels.py:265
+msgctxt "table"
+msgid "Seagulls"
+msgstr "Möwen"
+
+#: labels.py:266
+msgctxt "table"
+msgid "Glowing sea"
+msgstr "Leuchtendes Meer"
+
+#: labels.py:267
+msgctxt "table"
+msgid "Sunlit shallows"
+msgstr "Sonniges Flachwasser"
+
+#: labels.py:268
+msgctxt "table"
+msgid "Trade winds"
+msgstr "Passatwind"
+
+#: labels.py:269
+msgctxt "table"
+msgid "Arcane vortex"
+msgstr "Arkaner Wirbel"
+
+#: labels.py:270
+msgctxt "table"
+msgid "Holographic grid"
+msgstr "Hologrammgitter"
+
+#: labels.py:271
+msgctxt "table"
+msgid "Weather"
+msgstr "Wetter"
+
+#: labels.py:272 labels.py:533 labels.py:1151
+msgctxt "table"
+msgid "Nature"
+msgstr "Natur"
+
+#: labels.py:273
+msgctxt "table"
+msgid "Water"
+msgstr "Wasser"
+
+#: labels.py:274
+msgctxt "table"
+msgid "Sky"
+msgstr "Himmel"
+
+#: labels.py:275
+msgctxt "table"
+msgid "Magic and fire"
+msgstr "Magie und Feuer"
+
+#: labels.py:276
+msgctxt "table"
+msgid "Technology"
+msgstr "Technik"
+
+#: labels.py:278
+msgctxt "table"
+msgid "Below the objects"
+msgstr "Unter den Objekten"
+
+#: labels.py:279
+msgctxt "table"
+msgid "Above everything"
+msgstr "Über allem"
+
+#: labels.py:280
+msgctxt "table"
+msgid "Intensity"
+msgstr "Stärke"
+
+#: labels.py:282
+msgctxt "table"
+msgid "Plays over this image only. Everyone sees it."
+msgstr "Läuft nur über diesem Bild. Alle sehen ihn."
+
+#: labels.py:286
+msgctxt "table"
+msgid ""
+"Everyone sees it. Devices that reduce motion or effects show it still, "
+"without lightning."
+msgstr ""
+"Alle sehen ihn. Geräte, die Bewegung oder Effekte reduzieren, zeigen ihn "
+"unbewegt und ohne Blitze."
+
+#: labels.py:288 labels.py:360
+msgctxt "table"
+msgid "Frame"
+msgstr "Rahmen"
+
+#: labels.py:291
+msgctxt "table"
+msgid "Lies over or around this image. Everyone sees it."
+msgstr "Liegt über dem Bildrand oder um das Bild herum. Alle sehen ihn."
+
+#: labels.py:293
+msgctxt "table"
+msgid "Carved wood"
+msgstr "Geschnitztes Holz"
+
+#: labels.py:294
+msgctxt "table"
+msgid "Gilded"
+msgstr "Vergoldet"
+
+#: labels.py:295
+msgctxt "table"
+msgid "Iron bands"
+msgstr "Eisenbeschläge"
+
+#: labels.py:296 labels.py:756
+msgctxt "table"
+msgid "Neon"
+msgstr "Neon"
+
+#: labels.py:297
+msgctxt "table"
+msgid "Instant photo"
+msgstr "Sofortbild"
+
+#: labels.py:298
+msgctxt "table"
+msgid "Burnt parchment"
+msgstr "Verbranntes Pergament"
+
+#: labels.py:299 labels.py:745
+msgctxt "table"
+msgid "Rune stone"
+msgstr "Runenstein"
+
+#: labels.py:300
+msgctxt "table"
+msgid "Vines"
+msgstr "Ranken"
+
+#: labels.py:301 labels.py:447 labels.py:483 labels.py:1089
+msgctxt "table"
+msgid "Frost"
+msgstr "Frost"
+
+#: labels.py:302
+msgctxt "table"
+msgid "Sci-fi display"
+msgstr "Sci-Fi-Anzeige"
+
+#: labels.py:303
+msgctxt "table"
+msgid "Arcane aura"
+msgstr "Arkane Aura"
+
+#: labels.py:304
+msgctxt "table"
+msgid "Flames"
+msgstr "Flammen"
+
+#: labels.py:305
+msgctxt "table"
+msgid "Shadow"
+msgstr "Schatten"
+
+#: labels.py:306 labels.py:448 labels.py:553 labels.py:724 labels.py:764
+#: labels.py:1019
+msgctxt "table"
+msgid "Lightning"
+msgstr "Blitz"
+
+#: labels.py:307 labels.py:486 labels.py:757
+msgctxt "table"
+msgid "Stained glass"
+msgstr "Buntglas"
+
+#: labels.py:308
+msgctxt "table"
+msgid "TV backlight"
+msgstr "TV-Hintergrundlicht"
+
+#: labels.py:309
+msgctxt "table"
+msgid "Cracked glass"
+msgstr "Gesprungenes Glas"
+
+#: labels.py:310
+msgctxt "table"
+msgid "Vignette"
+msgstr "Vignette"
+
+#: labels.py:311
+msgctxt "table"
+msgid "Mat board"
+msgstr "Passepartout"
+
+#: labels.py:312
+msgctxt "table"
+msgid "Floating"
+msgstr "Schwebend"
+
+#: labels.py:313
+msgctxt "table"
+msgid "Old film"
+msgstr "Alter Film"
+
+#: labels.py:314
+msgctxt "table"
+msgid "Candlelight"
+msgstr "Kerzenlicht"
+
+#: labels.py:315 labels.py:445
+msgctxt "table"
+msgid "Mist"
+msgstr "Nebelschleier"
+
+#: labels.py:316
+msgctxt "table"
+msgid "Old screen"
+msgstr "Alter Bildschirm"
+
+#: labels.py:317
+msgctxt "table"
+msgid "Taped"
+msgstr "Angeklebt"
+
+#: labels.py:318 labels.py:768
+msgctxt "table"
+msgid "Porthole"
+msgstr "Bullauge"
+
+#: labels.py:320
+msgctxt "table"
+msgid "Rope and net"
+msgstr "Tau und Netz"
+
+#: labels.py:321
+msgctxt "table"
+msgid "Ship's hull"
+msgstr "Schiffsrumpf"
+
+#: labels.py:322
+msgctxt "table"
+msgid "Treasure map"
+msgstr "Schatzkarte"
+
+#: labels.py:324
+msgctxt "table"
+msgid "Wanted"
+msgstr "Gesucht"
+
+#: labels.py:325
+msgctxt "table"
+msgid "Dead or alive"
+msgstr "Tot oder lebendig"
+
+#: labels.py:326
+msgctxt "table"
+msgid "Ghost cursors"
+msgstr "Geistercursor"
+
+#: labels.py:327
+msgctxt "table"
+msgid "Show everyone's mouse pointer"
+msgstr "Mauszeiger aller anzeigen"
+
+#: labels.py:330
+msgctxt "table"
+msgid ""
+"Everyone at the table sees the others' pointers move, each in its owner's "
+"colour and cursor style. Viewers never share theirs."
+msgstr ""
+"Alle am Tisch sehen die Mauszeiger der anderen, jeweils in der Farbe und im "
+"Cursorstil ihres Besitzers. Zuschauer teilen ihren nie."
+
+#: labels.py:332
+msgctxt "table"
+msgid "Cursor"
+msgstr "Cursor"
+
+#: labels.py:334
+msgctxt "table"
+msgid "When the GM shares cursors, everyone sees your pointer move."
+msgstr "Wenn die SL Cursor teilt, sehen alle deinen Mauszeiger."
+
+#: labels.py:336
+msgctxt "table"
+msgid "Share my cursor (on this device)"
+msgstr "Meinen Cursor teilen (auf diesem Gerät)"
+
+#: labels.py:337
+msgctxt "table"
+msgid "Cursor style"
+msgstr "Cursorstil"
+
+#: labels.py:338 labels.py:1161
+msgctxt "table"
+msgid "Arrow"
+msgstr "Pfeil"
+
+#: labels.py:339
+msgctxt "table"
+msgid "Pointing hand"
+msgstr "Zeigende Hand"
+
+#: labels.py:340 labels.py:720
+msgctxt "table"
+msgid "Crosshair"
+msgstr "Fadenkreuz"
+
+#: labels.py:341
+msgctxt "table"
+msgid "Glowing orb"
+msgstr "Leuchtkugel"
+
+#: labels.py:342
+msgctxt "table"
+msgid "Quill"
+msgstr "Feder"
+
+#: labels.py:343
+msgctxt "table"
+msgid "Magic wand"
+msgstr "Zauberstab"
+
+#: labels.py:344
+msgctxt "table"
+msgid "Comet"
+msgstr "Komet"
+
+#: labels.py:345
+msgctxt "table"
+msgid "Rune ring"
+msgstr "Runenring"
+
+#: labels.py:346
+msgctxt "table"
+msgid "Compass needle"
+msgstr "Kompassnadel"
+
+#: labels.py:347
+msgctxt "table"
+msgid "Pixel arrow"
+msgstr "Pixelpfeil"
+
+#: labels.py:348
+msgctxt "table"
+msgid "Sword"
+msgstr "Schwert"
+
+#: labels.py:349
+msgctxt "table"
+msgid "Magnifier"
+msgstr "Lupe"
+
+#: labels.py:350
+msgctxt "table"
+msgid "Lantern"
+msgstr "Laterne"
+
+#: labels.py:351
+msgctxt "table"
+msgid "Ghost wisp"
+msgstr "Irrlicht"
+
+#: labels.py:352
+msgctxt "table"
+msgid "Watchful eye"
+msgstr "Wachsames Auge"
+
+#: labels.py:353
+msgctxt "table"
+msgid "Cutlass"
+msgstr "Entermesser"
+
+#: labels.py:354
+msgctxt "table"
+msgid "Spyglass"
+msgstr "Fernrohr"
+
+#: labels.py:355
+msgctxt "table"
+msgid "Captain's hook"
+msgstr "Hakenhand"
+
+#: labels.py:356
+msgctxt "table"
+msgid "Token look"
+msgstr "Aussehen des Tokens"
+
+#: labels.py:357 labels.py:735 labels.py:789 labels.py:1032 labels.py:1042
+#: labels.py:1138 labels.py:1156
+msgctxt "table"
+msgid "Colour"
+msgstr "Farbe"
+
+#: labels.py:358 labels.py:796 labels.py:1157
+msgctxt "table"
+msgid "Width"
+msgstr "Breite"
+
+#: labels.py:359 labels.py:788
+msgctxt "table"
+msgid "Shape"
+msgstr "Form"
+
+#: labels.py:361
+msgctxt "table"
+msgid "Default"
+msgstr "Standard"
+
+#: labels.py:362
+#, python-brace-format
+msgctxt "table"
+msgid "Default ({frame})"
+msgstr "Standard ({frame})"
+
+#: labels.py:363
+msgctxt "table"
+msgid "Round"
+msgstr "Rund"
+
+#: labels.py:364
+msgctxt "table"
+msgid "Square"
+msgstr "Eckig"
+
+#: labels.py:365
+msgctxt "table"
+msgid "Hide from players"
+msgstr "Vor Spielern verbergen"
+
+#: labels.py:366 labels.py:656
+msgctxt "table"
+msgid "Show to players"
+msgstr "Spielern zeigen"
+
+#: labels.py:367
+msgctxt "table"
+msgid "Lock"
+msgstr "Sperren"
+
+#: labels.py:368
+msgctxt "table"
+msgid "Unlock"
+msgstr "Entsperren"
+
+#: labels.py:371
+#, python-brace-format
+msgctxt "table"
+msgid "Move to layer: {layer}"
+msgstr "Auf Ebene verschieben: {layer}"
+
+#: labels.py:372 labels.py:937
+msgctxt "table"
+msgid "Delete"
+msgstr "Löschen"
+
+#: labels.py:373
+msgctxt "table"
+msgid "Add a note here"
+msgstr "Notiz hier hinzufügen"
+
+#: labels.py:374
+msgctxt "table"
+msgid "Add text here"
+msgstr "Text hier hinzufügen"
+
+#: labels.py:375
+msgctxt "table"
+msgid "Convert to GM info"
+msgstr "In Spielleiter-Info umwandeln"
+
+#: labels.py:376
+#, python-brace-format
+msgctxt "table"
+msgid "Convert {count} notes to GM info"
+msgstr "{count} Notizen in Spielleiter-Infos umwandeln"
+
+#: labels.py:377
+msgctxt "table"
+msgid "Convert to note"
+msgstr "In Notiz umwandeln"
+
+#: labels.py:378
+#, python-brace-format
+msgctxt "table"
+msgid "Convert {count} GM infos to notes"
+msgstr "{count} Spielleiter-Infos in Notizen umwandeln"
+
+#: labels.py:379
+#, python-brace-format
+msgctxt "table"
+msgid "Converted to GM info: {count}"
+msgstr "In Spielleiter-Infos umgewandelt: {count}"
+
+#: labels.py:380
+#, python-brace-format
+msgctxt "table"
+msgid "Converted to hidden notes: {count}"
+msgstr "In verborgene Notizen umgewandelt: {count}"
+
+#: labels.py:381
+msgctxt "table"
+msgid "Not connected – nothing was converted"
+msgstr "Keine Verbindung, nichts wurde umgewandelt"
+
+#: labels.py:382 labels.py:383 labels.py:954 labels.py:957
+msgctxt "table"
+msgid "GM info"
+msgstr "Spielleiter-Info"
+
+#: labels.py:384
+msgctxt "table"
+msgid "Add GM info here"
+msgstr "Spielleiter-Info hier hinzufügen"
+
+#: labels.py:385
+#, python-brace-format
+msgctxt "table"
+msgid "GM info: {name}"
+msgstr "Spielleiter-Info: {name}"
+
+#: labels.py:386
+#, python-brace-format
+msgctxt "table"
+msgid "{count} GM infos, click to list them"
+msgstr "{count} Spielleiter-Infos, zum Auflisten klicken"
+
+#: labels.py:387
+msgctxt "table"
+msgid "Zoom in to them"
+msgstr "Zu ihnen heranzoomen"
+
+#: labels.py:388 labels.py:955
+msgctxt "table"
+msgid "On the table"
+msgstr "Auf dem Tisch"
+
+#: labels.py:389
+msgctxt "table"
+msgid "Only you can see this"
+msgstr "Nur du siehst das"
+
+#: labels.py:390
+msgctxt "table"
+msgid "No text yet."
+msgstr "Noch kein Text."
+
+#: labels.py:391
+msgctxt "table"
+msgid "Open"
+msgstr "Öffnen"
+
+#: labels.py:392
+msgctxt "table"
+msgid "Edit"
+msgstr "Bearbeiten"
+
+#: labels.py:393
+msgctxt "table"
+msgid "Edit GM info"
+msgstr "Spielleiter-Info bearbeiten"
+
+#: labels.py:395
+msgctxt "table"
+msgid "Copy as note"
+msgstr "Als Notiz kopieren"
+
+#: labels.py:398
+msgctxt "table"
+msgid ""
+"Puts a hidden note with this text next to it, which you can show to your "
+"players"
+msgstr ""
+"Legt daneben eine verborgene Notiz mit diesem Text an, die du deinen "
+"Spielern zeigen kannst"
+
+#: labels.py:400
+msgctxt "table"
+msgid "Copied as a hidden note"
+msgstr "Als verborgene Notiz kopiert"
+
+#: labels.py:401
+msgctxt "table"
+msgid "Section"
+msgstr "Abschnitt"
+
+#: labels.py:403
+msgctxt "table"
+msgid "Icon"
+msgstr "Symbol"
+
+#: labels.py:405
+msgctxt "table"
+msgid "Show as a section (stays readable when zoomed out)"
+msgstr "Als Abschnitt zeigen (bleibt herausgezoomt lesbar)"
+
+#: labels.py:407
+msgctxt "table"
+msgid "Text (Markdown)"
+msgstr "Text (Markdown)"
+
+#: labels.py:409
+msgctxt "table"
+msgid "## Heading, **bold**, *italic*, - list, > quote"
+msgstr "## Überschrift, **fett**, *kursiv*, - Liste, > Zitat"
+
+#: labels.py:411
+msgctxt "table"
+msgid "Save"
+msgstr "Speichern"
+
+#: labels.py:413
+msgctxt "table"
+msgid "Info"
+msgstr "Info"
+
+#: labels.py:414
+msgctxt "table"
+msgid "Clue"
+msgstr "Hinweis"
+
+#: labels.py:415
+msgctxt "table"
+msgid "Person"
+msgstr "Person"
+
+#: labels.py:416
+msgctxt "table"
+msgid "Secret"
+msgstr "Geheimnis"
+
+#: labels.py:417
+msgctxt "table"
+msgid "Creature"
+msgstr "Kreatur"
+
+#: labels.py:418
+msgctxt "table"
+msgid "Danger"
+msgstr "Gefahr"
+
+#: labels.py:419
+msgctxt "table"
+msgid "Marker…"
+msgstr "Markierung…"
+
+#: labels.py:420
+msgctxt "table"
+msgid "Place a marker here…"
+msgstr "Markierung hier setzen…"
+
+#: labels.py:421
+msgctxt "table"
+msgid "Marker"
+msgstr "Markierung"
+
+#: labels.py:422
+msgctxt "table"
+msgid "Choose a marker group"
+msgstr "Art der Markierung wählen"
+
+#: labels.py:423
+msgctxt "table"
+msgid "Choose a marker style"
+msgstr "Stil der Markierung wählen"
+
+#: labels.py:428
+msgctxt "table"
+msgid "Pin"
+msgstr "Stecknadel"
+
+#: labels.py:429 labels.py:751
+msgctxt "table"
+msgid "Bone"
+msgstr "Knochen"
+
+#: labels.py:430
+msgctxt "table"
+msgid "Ground arrow"
+msgstr "Bodenpfeil"
+
+#: labels.py:431
+msgctxt "table"
+msgid "Banner"
+msgstr "Banner"
+
+#: labels.py:432
+msgctxt "table"
+msgid "Footprint"
+msgstr "Fußabdruck"
+
+#: labels.py:433
+msgctxt "table"
+msgid "Target"
+msgstr "Zielscheibe"
+
+#: labels.py:434
+msgctxt "table"
+msgid "Exclamation mark"
+msgstr "Ausrufezeichen"
+
+#: labels.py:435
+msgctxt "table"
+msgid "Treasure"
+msgstr "Schatz"
+
+#: labels.py:436
+msgctxt "table"
+msgid "Waypoint"
+msgstr "Wegpunkt"
+
+#: labels.py:437
+msgctxt "table"
+msgid "Warning"
+msgstr "Warnung"
+
+#: labels.py:438 labels.py:1165
+msgctxt "table"
+msgid "Anchor"
+msgstr "Anker"
+
+#: labels.py:439
+msgctxt "table"
+msgid "Jolly Roger"
+msgstr "Totenkopfflagge"
+
+#: labels.py:440
+msgctxt "table"
+msgid "Fire"
+msgstr "Feuer"
+
+#: labels.py:441
+msgctxt "table marker"
+msgid "Light"
+msgstr "Licht"
+
+#: labels.py:442
+msgctxt "table"
+msgid "Smoke"
+msgstr "Rauch"
+
+#: labels.py:443 labels.py:826
+msgctxt "table"
+msgid "Sparks"
+msgstr "Funken"
+
+#: labels.py:444
+msgctxt "table"
+msgid "Magic circle"
+msgstr "Magischer Kreis"
+
+#: labels.py:446
+msgctxt "table"
+msgid "Poison"
+msgstr "Gift"
+
+#: labels.py:449 labels.py:728
+msgctxt "table"
+msgid "Portal"
+msgstr "Portal"
+
+#: labels.py:450 labels.py:1084
+msgctxt "table"
+msgid "Clouds"
+msgstr "Wolken"
+
+#: labels.py:451
+msgctxt "table"
+msgid "Whirlpool"
+msgstr "Strudel"
+
+#: labels.py:452
+msgctxt "table"
+msgid "Sea spray"
+msgstr "Gischt"
+
+#: labels.py:453
+#, python-brace-format
+msgctxt "table"
+msgid "Change marker style: {name}…"
+msgstr "Stil der Markierung ändern: {name}…"
+
+#: labels.py:454
+msgctxt "table"
+msgid "Show in navigation"
+msgstr "In den Ansichten zeigen"
+
+#: labels.py:455
+#, python-brace-format
+msgctxt "table"
+msgid "Marker: {name}"
+msgstr "Markierung: {name}"
+
+#: labels.py:456
+#, python-brace-format
+msgctxt "table"
+msgid "Placed marker: {name}"
+msgstr "Markierung gesetzt: {name}"
+
+#: labels.py:459
+msgctxt "table"
+msgid "Image, audio or video…"
+msgstr "Bild, Audio oder Video…"
+
+#: labels.py:462
+msgctxt "table"
+msgid "Pieces"
+msgstr "Spielmaterial"
+
+#: labels.py:463
+msgctxt "table"
+msgid "Notes & media"
+msgstr "Notizen & Medien"
+
+#: labels.py:464
+msgctxt "table"
+msgid "Draw & mark"
+msgstr "Zeichnen & Markieren"
+
+#: labels.py:465
+msgctxt "table"
+msgid "Sources"
+msgstr "Quellen"
+
+#: labels.py:467
+#, python-brace-format
+msgctxt "table"
+msgid "Total: {total}"
+msgstr "Gesamtsumme: {total}"
+
+#: labels.py:468
+#, python-brace-format
+msgctxt "table"
+msgid "Total: {total} (incl. {modifier})"
+msgstr "Gesamtsumme: {total} (inkl. {modifier})"
+
+#: labels.py:469
+msgctxt "table"
+msgid "Critical success!"
+msgstr "Kritischer Erfolg!"
+
+#: labels.py:470
+msgctxt "table"
+msgid "Mega critical success!"
+msgstr "Mega-kritischer Erfolg!"
+
+#: labels.py:472
+msgctxt "table"
+msgid "Everyone sees your rolls with these dice and effects."
+msgstr "Alle sehen deine Würfe mit diesen Würfeln und Effekten."
+
+#: labels.py:474
+msgctxt "table"
+msgid "Dice skin"
+msgstr "Würfeloptik"
+
+#: labels.py:476
+msgctxt "table"
+msgid "Dark"
+msgstr "Dunkel"
+
+#: labels.py:477 labels.py:743
+msgctxt "table"
+msgid "Wood"
+msgstr "Holz"
+
+#: labels.py:478
+msgctxt "table"
+msgid "Obsidian"
+msgstr "Obsidian"
+
+#: labels.py:479
+msgctxt "table"
+msgid "Bronze"
+msgstr "Bronze"
+
+#: labels.py:480
+msgctxt "table"
+msgid "Jade"
+msgstr "Jade"
+
+#: labels.py:481
+msgctxt "table"
+msgid "Mother of pearl"
+msgstr "Perlmutt"
+
+#: labels.py:482
+msgctxt "table"
+msgid "Red lacquer"
+msgstr "Rotlack"
+
+#: labels.py:484
+msgctxt "table"
+msgid "Galaxy"
+msgstr "Galaxie"
+
+#: labels.py:485
+msgctxt "table"
+msgid "Lava"
+msgstr "Lava"
+
+#: labels.py:487
+msgctxt "table"
+msgid "Scrimshaw bone"
+msgstr "Beingravur"
+
+#: labels.py:488
+msgctxt "table"
+msgid "Clockwork brass"
+msgstr "Uhrwerk-Messing"
+
+#: labels.py:489
+msgctxt "table"
+msgid "Ruby"
+msgstr "Rubin"
+
+#: labels.py:490
+msgctxt "table"
+msgid "Neon grid"
+msgstr "Neongitter"
+
+#: labels.py:491 labels.py:1048
+msgctxt "table"
+msgid "Marble"
+msgstr "Marmor"
+
+#: labels.py:492
+msgctxt "table"
+msgid "Amethyst"
+msgstr "Amethyst"
+
+#: labels.py:493
+msgctxt "table"
+msgid "Sapphire"
+msgstr "Saphir"
+
+#: labels.py:494
+msgctxt "table"
+msgid "Hammered gold"
+msgstr "Gehämmertes Gold"
+
+#: labels.py:495
+msgctxt "table"
+msgid "Granite"
+msgstr "Granit"
+
+#: labels.py:497
+msgctxt "table"
+msgid "Carbon fibre"
+msgstr "Kohlefaser"
+
+#: labels.py:498
+msgctxt "table"
+msgid "Acid"
+msgstr "Säure"
+
+#: labels.py:500
+msgctxt "table"
+msgid "Blood moon"
+msgstr "Blutmond"
+
+#: labels.py:501
+msgctxt "table"
+msgid "Cherry blossom"
+msgstr "Kirschblüte"
+
+#: labels.py:502
+msgctxt "table"
+msgid "Tiger's eye"
+msgstr "Tigerauge"
+
+#: labels.py:503
+msgctxt "table"
+msgid "Black opal"
+msgstr "Schwarzer Opal"
+
+#: labels.py:504
+msgctxt "table"
+msgid "Malachite"
+msgstr "Malachit"
+
+#: labels.py:505
+msgctxt "table"
+msgid "Amber"
+msgstr "Bernstein"
+
+#: labels.py:506
+msgctxt "table"
+msgid "Meteorite"
+msgstr "Meteorit"
+
+#: labels.py:507
+msgctxt "table"
+msgid "Heat-tinted titanium"
+msgstr "Angelaufenes Titan"
+
+#: labels.py:508
+msgctxt "table"
+msgid "Rusted iron"
+msgstr "Rostiges Eisen"
+
+#: labels.py:509
+msgctxt "table"
+msgid "Ammonite"
+msgstr "Ammonit"
+
+#: labels.py:510
+msgctxt "table"
+msgid "Honeycomb"
+msgstr "Honigwabe"
+
+#: labels.py:511
+msgctxt "table"
+msgid "Dragon scale"
+msgstr "Drachenschuppe"
+
+#: labels.py:512
+msgctxt "table"
+msgid "Arcane sigil"
+msgstr "Arkanes Siegel"
+
+#: labels.py:513
+msgctxt "table"
+msgid "Cloisonné"
+msgstr "Cloisonné"
+
+#: labels.py:514
+msgctxt "table"
+msgid "Blue porcelain"
+msgstr "Blaues Porzellan"
+
+#: labels.py:515
+msgctxt "table"
+msgid "Kintsugi"
+msgstr "Kintsugi"
+
+#: labels.py:516 labels.py:1058
+msgctxt "table"
+msgid "Circuit board"
+msgstr "Platine"
+
+#: labels.py:517
+msgctxt "table"
+msgid "Pixel art"
+msgstr "Pixelgrafik"
+
+#: labels.py:518
+msgctxt "table"
+msgid "Sea glass"
+msgstr "Meerglas"
+
+#: labels.py:519
+msgctxt "table"
+msgid "Driftwood"
+msgstr "Treibholz"
+
+#: labels.py:520
+msgctxt "table"
+msgid "Doubloon"
+msgstr "Dublone"
+
+#: labels.py:521
+msgctxt "table"
+msgid "Whalebone"
+msgstr "Walknochen"
+
+#: labels.py:522
+msgctxt "table"
+msgid "Kraken ink"
+msgstr "Krakentinte"
+
+#: labels.py:523
+msgctxt "table"
+msgid "Coral reef"
+msgstr "Korallenriff"
+
+#: labels.py:524
+msgctxt "table"
+msgid "Barnacles"
+msgstr "Seepocken"
+
+#: labels.py:525
+msgctxt "table"
+msgid "Sea chart"
+msgstr "Seekarte"
+
+#: labels.py:526
+msgctxt "table"
+msgid "Jolly roger"
+msgstr "Totenkopfflagge"
+
+#: labels.py:527
+msgctxt "table"
+msgid "Skin family"
+msgstr "Würfelfamilie"
+
+#: labels.py:528
+msgctxt "table"
+msgid "Find a skin"
+msgstr "Würfeloptik suchen"
+
+#: labels.py:529
+msgctxt "table"
+msgid "No skin matches."
+msgstr "Keine Würfeloptik passt."
+
+#: labels.py:530 labels.py:741
+msgctxt "table"
+msgid "Classic"
+msgstr "Klassisch"
+
+#: labels.py:531
+msgctxt "table"
+msgid "Gems"
+msgstr "Edelsteine"
+
+#: labels.py:532
+msgctxt "table"
+msgid "Metal"
+msgstr "Metall"
+
+#: labels.py:534
+msgctxt "table"
+msgid "Arcane"
+msgstr "Arkan"
+
+#: labels.py:535
+msgctxt "table"
+msgid "Crafted"
+msgstr "Handwerk"
+
+#: labels.py:536
+msgctxt "table"
+msgid "Tech"
+msgstr "Technik"
+
+#: labels.py:537 labels.py:569
+msgctxt "table"
+msgid "Seafaring"
+msgstr "Seefahrt"
+
+#: labels.py:538
+msgctxt "table"
+msgid "Effects"
+msgstr "Effekte"
+
+#: labels.py:539
+msgctxt "table"
+msgid "A 1"
+msgstr "Eine 1"
+
+#: labels.py:540
+msgctxt "table"
+msgid "A die explodes"
+msgstr "Ein Würfel explodiert"
+
+#: labels.py:541
+msgctxt "table"
+msgid "Extra die"
+msgstr "Zusatzwürfel"
+
+#: labels.py:542
+msgctxt "table"
+msgid "Critical"
+msgstr "Kritisch"
+
+#: labels.py:543
+msgctxt "table"
+msgid "Mega critical"
+msgstr "Mega-kritisch"
+
+#: labels.py:545
+msgctxt "table"
+msgid "Glow"
+msgstr "Leuchten"
+
+#: labels.py:546
+msgctxt "table"
+msgid "Burst"
+msgstr "Funken"
+
+#: labels.py:547
+msgctxt "table"
+msgid "Shake"
+msgstr "Beben"
+
+#: labels.py:548
+msgctxt "table"
+msgid "Flash"
+msgstr "Blitz"
+
+#: labels.py:549 labels.py:1006
+msgctxt "table"
+msgid "Embers"
+msgstr "Glut"
+
+#: labels.py:550 labels.py:722
+msgctxt "table"
+msgid "Rune circle"
+msgstr "Runenkreis"
+
+#: labels.py:551
+msgctxt "table"
+msgid "Shockwave"
+msgstr "Druckwelle"
+
+#: labels.py:552
+msgctxt "table"
+msgid "Crack"
+msgstr "Riss"
+
+#: labels.py:554
+msgctxt "table"
+msgid "Frost bloom"
+msgstr "Eisblumen"
+
+#: labels.py:555
+msgctxt "table"
+msgid "Starfall"
+msgstr "Sternschnuppen"
+
+#: labels.py:556
+msgctxt "table"
+msgid "Vortex"
+msgstr "Wirbel"
+
+#: labels.py:557
+msgctxt "table"
+msgid "Confetti"
+msgstr "Konfetti"
+
+#: labels.py:558
+msgctxt "table"
+msgid "Halo"
+msgstr "Lichtkranz"
+
+#: labels.py:559
+msgctxt "table"
+msgid "Shadow tendrils"
+msgstr "Schattenranken"
+
+#: labels.py:560 labels.py:832 labels.py:1001
+msgctxt "table"
+msgid "Petals"
+msgstr "Blütenblätter"
+
+#: labels.py:561
+msgctxt "table"
+msgid "Tidal wave"
+msgstr "Flutwelle"
+
+#: labels.py:562
+msgctxt "table"
+msgid "Cannon fire"
+msgstr "Kanonenfeuer"
+
+#: labels.py:563
+msgctxt "table"
+msgid "Doubloons"
+msgstr "Dublonen"
+
+#: labels.py:565
+msgctxt "table dice effect group"
+msgid "Light"
+msgstr "Licht"
+
+#: labels.py:566
+msgctxt "table"
+msgid "Impact"
+msgstr "Wucht"
+
+#: labels.py:567
+msgctxt "table"
+msgid "Magic"
+msgstr "Magie"
+
+#: labels.py:568
+msgctxt "table"
+msgid "Festive"
+msgstr "Festlich"
+
+#: labels.py:570
+#, python-brace-format
+msgctxt "table"
+msgid "Preview: {event}"
+msgstr "Vorschau: {event}"
+
+#: labels.py:571
+msgctxt "table"
+msgid "Effects in my player colour"
+msgstr "Effekte in meiner Spielerfarbe"
+
+#: labels.py:574
+msgctxt "table"
+msgid ""
+"Everyone sees them in your colour: darker for a 1, brighter for criticals."
+msgstr ""
+"Alle sehen sie in deiner Farbe: dunkler bei einer 1, heller bei kritischen "
+"Würfen."
+
+#: labels.py:576
+msgctxt "table"
+msgid "Reduce effects on this device"
+msgstr "Effekte auf diesem Gerät reduzieren"
+
+#: labels.py:577 labels.py:712
+msgctxt "table"
+msgid "Saving…"
+msgstr "Wird gespeichert…"
+
+#: labels.py:578 labels.py:713
+msgctxt "table"
+msgid "Saved"
+msgstr "Gespeichert"
+
+#: labels.py:579 labels.py:714 labels.py:817
+#, python-brace-format
+msgctxt "table"
+msgid "Could not save: {message}"
+msgstr "Speichern fehlgeschlagen: {message}"
+
+#: labels.py:581
+msgctxt "table"
+msgid "You are no longer logged in. Please log in again."
+msgstr "Du bist nicht mehr angemeldet. Bitte melde dich erneut an."
+
+#: labels.py:584
+msgctxt "table"
+msgid "This page is out of date. Reload it and try again."
+msgstr ""
+"Diese Seite ist nicht mehr aktuell. Lade sie neu und versuche es dann erneut."
+
+#: labels.py:588
+msgctxt "table"
+msgid "The server could not be reached. Check the connection and try again."
+msgstr ""
+"Der Server war nicht erreichbar. Prüfe die Verbindung und versuche es erneut."
+
+#: labels.py:591
+msgctxt "table"
+msgid "In fog of war"
+msgstr "Im Kriegsnebel"
+
+#: labels.py:594
+msgctxt "table"
+msgid "Campaign tokens"
+msgstr "Tokens der Kampagne"
+
+#: labels.py:595
+msgctxt "table"
+msgid "Search…"
+msgstr "Suchen…"
+
+#: labels.py:596
+msgctxt "table"
+msgid "Reload"
+msgstr "Neu laden"
+
+#: labels.py:597
+msgctxt "table"
+msgid "Loading…"
+msgstr "Wird geladen…"
+
+#: labels.py:598
+msgctxt "table"
+msgid "No matching characters"
+msgstr "Keine passenden Charaktere"
+
+#: labels.py:599
+#, python-brace-format
+msgctxt "table"
+msgid "Could not load the token list: {message}"
+msgstr "Die Liste der Tokens konnte nicht geladen werden: {message}"
+
+#: labels.py:601
+msgctxt "table"
+msgid "Drag onto the table, or click to place in the middle"
+msgstr "Auf den Tisch ziehen oder anklicken, um sie in der Mitte abzulegen"
+
+#: labels.py:603
+msgctxt "table"
+msgid "Player characters"
+msgstr "Spielercharaktere"
+
+#: labels.py:604
+msgctxt "table"
+msgid "Predefined characters"
+msgstr "Vorgefertigte Charaktere"
+
+#: labels.py:605
+msgctxt "table"
+msgid "NPCs"
+msgstr "NSCs"
+
+#: labels.py:606
+msgctxt "table"
+msgid "Companions"
+msgstr "Begleiter"
+
+#: labels.py:607
+msgctxt "table"
+msgid "Vehicles"
+msgstr "Fahrzeuge"
+
+#: labels.py:608
+msgctxt "table"
+msgid "Adventure foes"
+msgstr "Abenteuergegner"
+
+#: labels.py:610
+msgctxt "table"
+msgid "Each one placed is a new foe with its own health"
+msgstr "Jeder platzierte ist ein neuer Gegner mit eigener Gesundheit"
+
+#: labels.py:612
+#, python-brace-format
+msgctxt "table"
+msgid "Health {value} / {max}"
+msgstr "Lebenspunkte {value} / {max}"
+
+#: labels.py:613
+#, python-brace-format
+msgctxt "table"
+msgid "Civic score {score} ({stars} of 5 stars)"
+msgstr "Bürgerwert {score} ({stars} von 5 Sternen)"
+
+#: labels.py:614
+msgctxt "table"
+msgid "Civic score: unrated"
+msgstr "Bürgerwert: unbewertet"
+
+#: labels.py:615
+msgctxt "table"
+msgid "hidden from players"
+msgstr "für Spieler verborgen"
+
+#: labels.py:616
+#, python-brace-format
+msgctxt "table"
+msgid "{count} more status effects"
+msgstr "{count} weitere Statuseffekte"
+
+#: labels.py:617
+msgctxt "table"
+msgid "Players see status effects"
+msgstr "Spieler sehen Statuseffekte"
+
+#: labels.py:618
+msgctxt "table"
+msgid "Players see civic stars"
+msgstr "Spieler sehen Bürgerwert-Sterne"
+
+#: labels.py:619
+msgctxt "table"
+msgid "Move token"
+msgstr "Token bewegen"
+
+#: labels.py:620
+msgctxt "table"
+msgid "Move up one square"
+msgstr "Ein Feld nach oben"
+
+#: labels.py:621
+msgctxt "table"
+msgid "Move down one square"
+msgstr "Ein Feld nach unten"
+
+#: labels.py:622
+msgctxt "table"
+msgid "Move left one square"
+msgstr "Ein Feld nach links"
+
+#: labels.py:623
+msgctxt "table"
+msgid "Move right one square"
+msgstr "Ein Feld nach rechts"
+
+#: labels.py:625
+msgctxt "table"
+msgid "You"
+msgstr "Du"
+
+#: labels.py:626
+#, python-brace-format
+msgctxt "table"
+msgid "{name} (GM)"
+msgstr "{name} (SL)"
+
+#: labels.py:627
+msgctxt "table"
+msgid "The players now see your view"
+msgstr "Die Spieler sehen jetzt deinen Ausschnitt"
+
+#: labels.py:628
+msgctxt "table"
+msgid "Gather party tokens here"
+msgstr "Tokens der Gruppe hier versammeln"
+
+#: labels.py:630
+#, python-brace-format
+msgctxt "table"
+msgid "Tokens moved: {moved}. Locked left in place: {locked}."
+msgstr "Tokens verschoben: {moved}. Gesperrte Tokens blieben stehen: {locked}."
+
+#: labels.py:632
+msgctxt "table"
+msgid "Open character sheet"
+msgstr "Charakterbogen öffnen"
+
+#: labels.py:633
+msgctxt "table"
+msgid "My character"
+msgstr "Mein Charakter"
+
+#: labels.py:634
+msgctxt "table"
+msgid "Open your character sheet"
+msgstr "Deinen Charakterbogen öffnen"
+
+#: labels.py:635
+msgctxt "table"
+msgid "Close character sheet"
+msgstr "Charakterbogen schließen"
+
+#: labels.py:636
+#, python-brace-format
+msgctxt "table"
+msgid "View portrait of {name}"
+msgstr "Porträt von {name} ansehen"
+
+#: labels.py:637
+msgctxt "table"
+msgid "Go to my token"
+msgstr "Zu meinem Token"
+
+#: labels.py:640
+#, python-brace-format
+msgctxt "table"
+msgid ""
+"Go to my token (you have {count} on the table: each click shows the next)"
+msgstr ""
+"Zu meinem Token (du hast {count} auf dem Tisch, jeder Klick führt zum "
+"nächsten)"
+
+#: labels.py:643
+msgctxt "table"
+msgid "Go to my token: none of your tokens is on the table"
+msgstr "Zu meinem Token: Auf dem Tisch liegt noch kein Token von dir"
+
+#: labels.py:645
+#, python-brace-format
+msgctxt "table"
+msgid "Character sheet of {name}"
+msgstr "Charakterbogen von {name}"
+
+#: labels.py:646
+msgctxt "table"
+msgid "Open foe panel"
+msgstr "Gegnerpanel öffnen"
+
+#: labels.py:647
+msgctxt "table"
+msgid "Open companion"
+msgstr "Begleiter öffnen"
+
+#: labels.py:648
+#, python-brace-format
+msgctxt "table"
+msgid "Companion panel of {name}"
+msgstr "Begleiteransicht von {name}"
+
+#: labels.py:649
+msgctxt "table"
+msgid "Open vehicle"
+msgstr "Fahrzeug öffnen"
+
+#: labels.py:650
+#, python-brace-format
+msgctxt "table"
+msgid "Vehicle panel of {name}"
+msgstr "Fahrzeugpanel von {name}"
+
+#: labels.py:651
+#, python-brace-format
+msgctxt "table"
+msgid "Foe panel of {name}"
+msgstr "Gegnerpanel von {name}"
+
+#: labels.py:652
+#, python-brace-format
+msgctxt "table"
+msgid "Show the image of {name} to everyone"
+msgstr "Bild von {name} allen zeigen"
+
+#: labels.py:653
+msgctxt "table"
+msgid "Show image to everyone"
+msgstr "Bild allen zeigen"
+
+#: labels.py:655
+msgctxt "table"
+msgid "Hide for everyone"
+msgstr "Für alle ausblenden"
+
+#: labels.py:657
+msgctxt "table"
+msgid "From the library"
+msgstr "Aus der Bibliothek"
+
+#: labels.py:658
+msgctxt "table"
+msgid "Add from the library"
+msgstr "Aus der Bibliothek hinzufügen"
+
+#: labels.py:659
+msgctxt "table"
+msgid "Search the library"
+msgstr "In der Bibliothek suchen"
+
+#: labels.py:660
+msgctxt "table"
+msgid "Where you are in the library"
+msgstr "Wo du gerade in der Bibliothek bist"
+
+#: labels.py:661
+msgctxt "table"
+msgid "Add hidden"
+msgstr "Verdeckt hinzufügen"
+
+#: labels.py:663
+msgctxt "table"
+msgid "Players see what you add only once you reveal it"
+msgstr "Spieler sehen Hinzugefügtes erst, wenn du es aufdeckst"
+
+#: labels.py:665
+msgctxt "table"
+msgid "There is nothing to add here yet."
+msgstr "Hier gibt es noch nichts zum Hinzufügen."
+
+#: labels.py:666
+msgctxt "table"
+msgid "Nothing matches the search."
+msgstr "Zur Suche passt nichts."
+
+#: labels.py:667
+msgctxt "table"
+msgid "Folder"
+msgstr "Ordner"
+
+#: labels.py:668
+#, python-brace-format
+msgctxt "table"
+msgid "Open {name}"
+msgstr "{name} öffnen"
+
+#: labels.py:669
+#, python-brace-format
+msgctxt "table"
+msgid "Add {name}"
+msgstr "{name} hinzufügen"
+
+#: labels.py:670
+#, python-brace-format
+msgctxt "table"
+msgid "Add {name} ({count} objects)"
+msgstr "{name} hinzufügen ({count} Objekte)"
+
+#: labels.py:671
+#, python-brace-format
+msgctxt "table"
+msgid "{kind} × {count}"
+msgstr "{kind} × {count}"
+
+#: labels.py:672
+msgctxt "table"
+msgid "Keep"
+msgstr "Ablegen"
+
+#: labels.py:673
+msgctxt "table"
+msgid "Library"
+msgstr "Bibliothek"
+
+#: labels.py:674
+#, python-brace-format
+msgctxt "table"
+msgid "Keep as {label}…"
+msgstr "Als {label} ablegen…"
+
+#: labels.py:675
+#, python-brace-format
+msgctxt "table"
+msgid "Keep in {library} as {label}…"
+msgstr "In {library} als {label} ablegen…"
+
+#: labels.py:676
+#, python-brace-format
+msgctxt "table"
+msgid "Keep as {label}"
+msgstr "Als {label} ablegen"
+
+#: labels.py:677
+#, python-brace-format
+msgctxt "table"
+msgid "Kept {name} as {label}."
+msgstr "{name} als {label} abgelegt."
+
+#: labels.py:679
+msgctxt "table"
+msgid "Only the game master can use the library."
+msgstr "Die Bibliothek kann nur die Spielleitung nutzen."
+
+#: labels.py:682
+msgctxt "table"
+msgid "This library is not available at this table."
+msgstr "Diese Bibliothek gibt es an diesem Spieltisch nicht."
+
+#: labels.py:686
+msgctxt "table"
+msgid ""
+"This entry is no longer in the library. The list shows what is there now."
+msgstr ""
+"Diesen Eintrag gibt es nicht mehr in der Bibliothek. Die Liste zeigt jetzt, "
+"was noch da ist."
+
+#: labels.py:689
+msgctxt "table"
+msgid "This object is no longer on the table."
+msgstr "Dieses Objekt liegt nicht mehr auf dem Spieltisch."
+
+#: labels.py:692
+msgctxt "table"
+msgid "This table does not offer what this entry adds."
+msgstr "Dieser Spieltisch bietet nicht an, was dieser Eintrag hinzufügt."
+
+#: labels.py:695
+msgctxt "table"
+msgid "A file of this entry is larger than this table takes."
+msgstr "Eine Datei dieses Eintrags ist größer, als dieser Spieltisch annimmt."
+
+#: labels.py:697
+#, python-brace-format
+msgctxt "table"
+msgid "Tier {tier}"
+msgstr "Stufe {tier}"
+
+#: labels.py:698
+#, python-brace-format
+msgctxt "table"
+msgid "Tier {tier} of {max}"
+msgstr "Stufe {tier} von {max}"
+
+#: labels.py:699
+msgctxt "table"
+msgid "Bring players' view here"
+msgstr "Ansicht der Spieler hierher holen"
+
+#: labels.py:700 labels.py:701
+msgctxt "table"
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: labels.py:702 labels.py:785 labels.py:1098
+msgctxt "table"
+msgid "Dice"
+msgstr "Würfel"
+
+#: labels.py:703
+msgctxt "table"
+msgid "Appearance"
+msgstr "Aussehen"
+
+#: labels.py:704
+msgctxt "table"
+msgid "Token frame"
+msgstr "Token-Rahmen"
+
+#: labels.py:706
+msgctxt "table"
+msgid "Around the tokens you play; the GM's frame is on all others."
+msgstr "Um die Tokens, die du spielst. Alle anderen tragen den Rahmen der SL."
+
+#: labels.py:710
+msgctxt "table"
+msgid ""
+"At this table the GM's tokens wear the frame of the table's owner. Yours "
+"shows at your own tables."
+msgstr ""
+"An diesem Tisch tragen die Spielfiguren der SL den Rahmen der Person, der "
+"der Tisch gehört. Dein Rahmen gilt an deinen eigenen Tischen."
+
+#: labels.py:715
+msgctxt "table"
+msgid "Ping"
+msgstr "Ping"
+
+#: labels.py:716
+msgctxt "table"
+msgid "How your pings look to everyone."
+msgstr "So sehen alle deine Pings."
+
+#: labels.py:717
+msgctxt "table"
+msgid "Ripple"
+msgstr "Welle"
+
+#: labels.py:718
+msgctxt "table"
+msgid "Beacon"
+msgstr "Leuchtfeuer"
+
+#: labels.py:719
+msgctxt "table"
+msgid "Starburst"
+msgstr "Strahlenkranz"
+
+#: labels.py:721
+msgctxt "table"
+msgid "Heart"
+msgstr "Herz"
+
+#: labels.py:723
+msgctxt "table"
+msgid "Splash"
+msgstr "Spritzer"
+
+#: labels.py:725
+msgctxt "table"
+msgid "Arrow drop"
+msgstr "Pfeilwurf"
+
+#: labels.py:726
+msgctxt "table"
+msgid "Flame"
+msgstr "Flamme"
+
+#: labels.py:727 labels.py:770
+msgctxt "table"
+msgid "Compass rose"
+msgstr "Windrose"
+
+#: labels.py:729
+msgctxt "table"
+msgid "Bell"
+msgstr "Glocke"
+
+#: labels.py:730
+msgctxt "table"
+msgid "Opening eye"
+msgstr "Erwachendes Auge"
+
+#: labels.py:731
+msgctxt "table"
+msgid "Falling feather"
+msgstr "Fallende Feder"
+
+#: labels.py:732
+msgctxt "table"
+msgid "Dropped anchor"
+msgstr "Ankerwurf"
+
+#: labels.py:733
+msgctxt "table"
+msgid "Cannon shot"
+msgstr "Kanonenschuss"
+
+#: labels.py:734
+msgctxt "table"
+msgid "Spyglass glint"
+msgstr "Blinkendes Fernrohr"
+
+#: labels.py:737
+msgctxt "table"
+msgid "Marks your pings, rulers, cursor and dice rolls for everyone."
+msgstr ""
+"Kennzeichnet deine Pings, Lineale, deinen Cursor und deine Würfelwürfe für "
+"alle."
+
+#: labels.py:739
+msgctxt "table"
+msgid "Automatic"
+msgstr "Automatisch"
+
+#: labels.py:740
+msgctxt "table"
+msgid "Custom colour"
+msgstr "Eigene Farbe"
+
+#: labels.py:742
+msgctxt "table"
+msgid "Vine"
+msgstr "Ranke"
+
+#: labels.py:744
+msgctxt "table"
+msgid "Circuit"
+msgstr "Schaltkreis"
+
+#: labels.py:746
+msgctxt "table"
+msgid "Gilded filigree"
+msgstr "Goldfiligran"
+
+#: labels.py:747
+msgctxt "table"
+msgid "Iron rivets"
+msgstr "Eisennieten"
+
+#: labels.py:748
+msgctxt "table"
+msgid "Crystal"
+msgstr "Kristall"
+
+#: labels.py:749
+msgctxt "table"
+msgid "Ember"
+msgstr "Glut"
+
+#: labels.py:750
+msgctxt "table"
+msgid "Arcane ring"
+msgstr "Arkaner Ring"
+
+#: labels.py:752
+msgctxt "table"
+msgid "Coral"
+msgstr "Koralle"
+
+#: labels.py:753
+msgctxt "table"
+msgid "Celestial"
+msgstr "Sternenhimmel"
+
+#: labels.py:754
+msgctxt "table"
+msgid "Thorns"
+msgstr "Dornen"
+
+#: labels.py:755
+msgctxt "table"
+msgid "Gears"
+msgstr "Zahnräder"
+
+#: labels.py:758 labels.py:1011
+msgctxt "table"
+msgid "Rope"
+msgstr "Seil"
+
+#: labels.py:759
+msgctxt "table"
+msgid "Feathers"
+msgstr "Federn"
+
+#: labels.py:760
+msgctxt "table"
+msgid "Dragon scales"
+msgstr "Drachenschuppen"
+
+#: labels.py:761
+msgctxt "table"
+msgid "Hex shield"
+msgstr "Wabenschild"
+
+#: labels.py:762 labels.py:1021
+msgctxt "table"
+msgid "Tentacles"
+msgstr "Tentakel"
+
+#: labels.py:763
+msgctxt "table"
+msgid "Chains"
+msgstr "Ketten"
+
+#: labels.py:765
+msgctxt "table"
+msgid "Radiant"
+msgstr "Sonnenkranz"
+
+#: labels.py:766
+msgctxt "table"
+msgid "Spider web"
+msgstr "Spinnennetz"
+
+#: labels.py:767
+msgctxt "table"
+msgid "Ship's wheel"
+msgstr "Steuerrad"
+
+#: labels.py:769
+msgctxt "table"
+msgid "Lifebuoy"
+msgstr "Rettungsring"
+
+#: labels.py:771
+msgctxt "table"
+msgid "Rolling waves"
+msgstr "Rollende Wellen"
+
+#: labels.py:774
+msgctxt "table"
+msgid "Table name"
+msgstr "Name des Tisches"
+
+#: labels.py:775
+msgctxt "table"
+msgid "Players"
+msgstr "Spieler"
+
+#: labels.py:778
+msgctxt "table"
+msgid ""
+"What players may do on this table. Changing applies to the objects they "
+"control: what they create and what you give them. Moving, resizing and "
+"turning those is always allowed."
+msgstr ""
+"Was Spieler an diesem Spieltisch dürfen. Ändern gilt für die Objekte, die "
+"sie steuern: was sie erstellen und was du ihnen gibst. Verschieben, Größe "
+"ändern und Drehen ist dabei immer erlaubt."
+
+#: labels.py:780
+msgctxt "table"
+msgid "May create"
+msgstr "Darf erstellen"
+
+#: labels.py:781
+msgctxt "table"
+msgid "May change"
+msgstr "Darf ändern"
+
+#: labels.py:782
+msgctxt "table"
+msgid "Measures"
+msgstr "Messungen"
+
+#: labels.py:783
+msgctxt "table"
+msgid "Notes"
+msgstr "Notizen"
+
+#: labels.py:784
+msgctxt "table"
+msgid "Paths"
+msgstr "Pfade"
+
+#: labels.py:786
+msgctxt "table"
+msgid "Value (set and roll)"
+msgstr "Wert (setzen und würfeln)"
+
+#: labels.py:787 labels.py:1104
+msgctxt "table"
+msgid "Skin"
+msgstr "Optik"
+
+#: labels.py:790 labels.py:1166
+msgctxt "table"
+msgid "Label"
+msgstr "Beschriftung"
+
+#: labels.py:792 labels.py:1144
+msgctxt "table"
+msgid "Style"
+msgstr "Stil"
+
+#: labels.py:797 labels.py:965
+msgctxt "table"
+msgid "Spacing"
+msgstr "Abstand"
+
+#: labels.py:799
+msgctxt "table"
+msgid "Start and end markers"
+msgstr "Anfangs- und Endmarkierung"
+
+#: labels.py:800 labels.py:966
+msgctxt "table"
+msgid "Motion"
+msgstr "Bewegung"
+
+#: labels.py:801
+msgctxt "table"
+msgid "Other"
+msgstr "Sonstiges"
+
+#: labels.py:802
+msgctxt "table"
+msgid "Pings"
+msgstr "Pings"
+
+#: labels.py:803
+msgctxt "table"
+msgid "Shared editing"
+msgstr "Gemeinsames Bearbeiten"
+
+#: labels.py:804
+msgctxt "table"
+msgid "Everyone may edit"
+msgstr "Alle dürfen bearbeiten"
+
+#: labels.py:807
+msgctxt "table"
+msgid ""
+"Players move, change, copy and delete everything they can see and add notes, "
+"measures and paths freely. Hiding, locking, layers and who controls what "
+"stay with you; locked objects stay locked."
+msgstr ""
+"Spieler dürfen alles, was sie sehen, verschieben, ändern, kopieren und "
+"löschen und frei Notizen, Messungen und Pfade anlegen. Verbergen, Sperren, "
+"Ebenen und wer was steuert bleiben bei dir; gesperrte Objekte bleiben "
+"gesperrt."
+
+#: labels.py:811
+msgctxt "table"
+msgid "Game master only"
+msgstr "Nur die Spielleitung"
+
+#: labels.py:812
+msgctxt "table"
+msgid "Only you place these on the table."
+msgstr "Nur du legst diese auf den Spieltisch."
+
+#: labels.py:813
+msgctxt "table"
+msgid "Images, audio and video"
+msgstr "Bilder, Audio und Video"
+
+#: labels.py:814
+msgctxt "table"
+msgid "Battlemaps"
+msgstr "Kampfkarten"
+
+#: labels.py:816
+msgctxt "table"
+msgid "3D props"
+msgstr "3D-Requisiten"
+
+msgctxt "table"
+msgid "The plugin {plugin} failed to start and is switched off on this page."
+msgstr "Das Plugin {plugin} ließ sich nicht starten und ist auf dieser Seite ausgeschaltet."
+
+msgctxt "table"
+msgid "The plugin {plugin} is switched off because it needs {required}, which is not running."
+msgstr "Das Plugin {plugin} ist ausgeschaltet, weil es {required} braucht und {required} nicht läuft."
+
+msgctxt "table"
+msgid "The plugin {plugin} caused too many errors and stays switched off until the page reloads."
+msgstr "Das Plugin {plugin} hat zu viele Fehler verursacht und bleibt bis zum Neuladen der Seite ausgeschaltet."
+
+msgctxt "table"
+msgid "Last time the page stopped while the plugin {plugin} started, so it is left out now. Reload the page to start it again."
+msgstr "Beim letzten Mal ist die Seite beim Start des Plugins {plugin} stehen geblieben, deshalb fehlt es jetzt. Lädt man die Seite neu, startet es wieder."
+
+#: labels.py:818
+msgctxt "table"
+msgid "Performance"
+msgstr "Leistung"
+
+#: labels.py:819
+msgctxt "table"
+msgid "Movement trail"
+msgstr "Bewegungsspur"
+
+#: labels.py:821
+msgctxt "table"
+msgid "What the tokens you move leave behind, for everyone."
+msgstr "Was die Tokens hinterlassen, die du bewegst. Alle sehen diese Spur."
+
+#: labels.py:824
+msgctxt "table"
+msgid "Footsteps"
+msgstr "Fußspuren"
+
+#: labels.py:825 labels.py:1056
+msgctxt "table"
+msgid "Stars"
+msgstr "Sterne"
+
+#: labels.py:827
+msgctxt "table"
+msgid "Rainbow"
+msgstr "Regenbogen"
+
+#: labels.py:828 labels.py:1024
+msgctxt "table"
+msgid "Ship's wake"
+msgstr "Kielwasser"
+
+#: labels.py:829 labels.py:997
+msgctxt "table"
+msgid "Paw prints"
+msgstr "Pfotenabdrücke"
+
+#: labels.py:830 labels.py:998
+msgctxt "table"
+msgid "Hoof prints"
+msgstr "Hufabdrücke"
+
+#: labels.py:831
+msgctxt "table"
+msgid "Hearts"
+msgstr "Herzen"
+
+#: labels.py:833
+msgctxt "table"
+msgid "Bloody footprints"
+msgstr "Blutige Fußspuren"
+
+#: labels.py:834
+msgctxt "table"
+msgid "Ghostly wisps"
+msgstr "Geisterschwaden"
+
+#: labels.py:837
+msgctxt "table"
+msgid ""
+"Effects cost computing power. Switch off what slows this device down: it "
+"changes only here, everyone else at the table sees the same as before."
+msgstr ""
+"Effekte kosten Rechenleistung. Schalte ab, was dieses Gerät ausbremst: Das "
+"gilt nur hier, alle anderen am Tisch sehen weiter dasselbe wie vorher."
+
+#: labels.py:839
+msgctxt "table"
+msgid "All effects"
+msgstr "Alle Effekte"
+
+#: labels.py:842
+msgctxt "table"
+msgid ""
+"Still pictures instead of motion for every effect below that moves. The blur "
+"and the others' pointers have their own switches."
+msgstr ""
+"Standbilder statt Bewegung für jeden bewegten Effekt unten. Die Unschärfe "
+"und die Mauszeiger der anderen haben eigene Schalter."
+
+#: labels.py:846
+msgctxt "table"
+msgid ""
+"Your system asks for reduced motion, so effects stay still on this device."
+msgstr ""
+"Dein System wünscht weniger Bewegung, deshalb bleiben die Effekte auf diesem "
+"Gerät still."
+
+#: labels.py:848
+msgctxt "table"
+msgid "Effects, most expensive first"
+msgstr "Effekte, die teuersten zuerst"
+
+#: labels.py:851
+msgctxt "table"
+msgid ""
+"Ordered by what they cost in this browser. Switched off, an effect stays off "
+"until you switch it on again."
+msgstr ""
+"Sortiert nach ihren Kosten in diesem Browser. Ein abgeschalteter Effekt "
+"bleibt aus, bis du ihn wieder einschaltest."
+
+#: labels.py:853
+msgctxt "table"
+msgid "high cost"
+msgstr "hohe Kosten"
+
+#: labels.py:854
+msgctxt "table"
+msgid "medium cost"
+msgstr "mittlere Kosten"
+
+#: labels.py:855
+msgctxt "table"
+msgid "low cost"
+msgstr "geringe Kosten"
+
+#: labels.py:856
+msgctxt "table"
+msgid "Path motions"
+msgstr "Bewegte Pfade"
+
+#: labels.py:858
+msgctxt "table"
+msgid "Off: paths stand still (marching, sparkles, flicker, flow)."
+msgstr "Aus: Pfade stehen still (Marschieren, Funkeln, Flackern, Fließen)."
+
+#: labels.py:860
+msgctxt "table"
+msgid "Animated token frames"
+msgstr "Animierte Token-Rahmen"
+
+#: labels.py:861
+msgctxt "table"
+msgid "Off: token frames stand still."
+msgstr "Aus: Die Token-Rahmen stehen still."
+
+#: labels.py:862
+msgctxt "table"
+msgid "Table effect (fog, rain, …)"
+msgstr "Animierter Effekt (Nebel, Regen, …)"
+
+#: labels.py:864
+msgctxt "table"
+msgid "Off: a still picture of the effect."
+msgstr "Aus: Ein Standbild des Effekts."
+
+#: labels.py:866
+msgctxt "table"
+msgid "Effects on images and maps"
+msgstr "Effekte auf Bildern und Karten"
+
+#: labels.py:868
+msgctxt "table"
+msgid "Off: a still picture of each effect."
+msgstr "Aus: Ein Standbild jedes Effekts."
+
+#: labels.py:870
+msgctxt "table"
+msgid "Blur behind bars and panels"
+msgstr "Unschärfe hinter Leisten und Panels"
+
+#: labels.py:872
+msgctxt "table"
+msgid "Off: the bars and panels no longer blur the table behind them."
+msgstr ""
+"Aus: Leisten und Panels zeichnen den Tisch dahinter nicht mehr unscharf."
+
+#: labels.py:874
+msgctxt "table"
+msgid "Animated image frames"
+msgstr "Animierte Bildrahmen"
+
+#: labels.py:875
+msgctxt "table"
+msgid "Off: image frames stand still."
+msgstr "Aus: Bildrahmen stehen still."
+
+#: labels.py:876
+msgctxt "table"
+msgid "Flickering prop lights"
+msgstr "Flackernde Lichter der 3D-Objekte"
+
+#: labels.py:878
+msgctxt "table"
+msgid "Off: candles, torches and lamps burn steadily."
+msgstr "Aus: Kerzen, Fackeln und Lampen brennen ruhig."
+
+#: labels.py:880
+msgctxt "table"
+msgid "Other people's pointers"
+msgstr "Mauszeiger der anderen"
+
+#: labels.py:882
+msgctxt "table"
+msgid "Off: not shown on this device. Yours is still shared."
+msgstr "Aus: Auf diesem Gerät nicht angezeigt. Deiner wird weiter geteilt."
+
+#: labels.py:884
+msgctxt "table"
+msgid "Ping animations"
+msgstr "Ping-Animationen"
+
+#: labels.py:885
+msgctxt "table"
+msgid "Off: a pinged spot shows a still ring."
+msgstr "Aus: Eine gepingte Stelle zeigt einen ruhenden Ring."
+
+#: labels.py:886
+msgctxt "table"
+msgid "Dice effects"
+msgstr "Würfeleffekte"
+
+#: labels.py:889
+msgctxt "table"
+msgid "Off: a still glow instead of sparks and shakes. The dice still roll."
+msgstr ""
+"Aus: Ein ruhiges Leuchten statt Funken und Wackeln. Gewürfelt wird trotzdem."
+
+#: labels.py:891
+msgctxt "table"
+msgid "Tossed dice and objects"
+msgstr "Geworfene Würfel und 3D-Objekte"
+
+#: labels.py:894
+msgctxt "table"
+msgid ""
+"Off: dice and objects stay where you let go of them, and other people's "
+"tosses land at once."
+msgstr ""
+"Aus: Würfel und 3D-Objekte bleiben liegen, wo du sie loslässt, und was "
+"andere werfen, landet sofort."
+
+#: labels.py:896
+msgctxt "table"
+msgid "Gliding tokens"
+msgstr "Gleitende Tokens"
+
+#: labels.py:898
+msgctxt "table"
+msgid "Off: moved tokens jump to their new place, without a trail."
+msgstr "Aus: Verschobene Tokens springen ohne Spur an ihren neuen Platz."
+
+#: labels.py:900
+msgctxt "table"
+msgid "Cloth pattern"
+msgstr "Tischtuchmuster"
+
+#: labels.py:903
+msgctxt "table"
+msgid "Off: the table cloth shows its colour or image without the pattern."
+msgstr "Aus: Das Tischtuch zeigt seine Farbe oder sein Bild ohne Muster."
+
+#: labels.py:905
+msgctxt "table"
+msgid "Moving fog of war"
+msgstr "Bewegter Kriegsnebel"
+
+#: labels.py:908
+msgctxt "table"
+msgid "Off: the fog of war on battlemaps stands still. It hides just as much."
+msgstr ""
+"Aus: Der Kriegsnebel auf Kampfkarten steht still. Er verbirgt genauso viel."
+
+#: labels.py:911
+msgctxt "table"
+msgid "Start view set: everyone opens the table here"
+msgstr "Startansicht gesetzt: Hier öffnen alle den Tisch"
+
+#: labels.py:913
+msgctxt "table"
+msgid "Go to the start view"
+msgstr "Zur Startansicht"
+
+#: labels.py:914
+msgctxt "table"
+msgid "Saved views"
+msgstr "Gespeicherte Ansichten"
+
+#: labels.py:915
+msgctxt "table"
+msgid "Your views"
+msgstr "Deine Ansichten"
+
+#: labels.py:916
+msgctxt "table"
+msgid "Start view"
+msgstr "Startansicht"
+
+#: labels.py:918
+msgctxt "table"
+msgid "Go to the start view: everyone opens the table here"
+msgstr "Zur Startansicht: Hier öffnen alle den Tisch"
+
+#: labels.py:921
+msgctxt "table"
+msgid "No start view: the table opens showing everything."
+msgstr "Keine Startansicht: Der Tisch zeigt beim Öffnen alles."
+
+#: labels.py:923
+msgctxt "table"
+msgid "Remove the start view"
+msgstr "Startansicht entfernen"
+
+#: labels.py:924
+msgctxt "table"
+msgid "Use this view as the start view"
+msgstr "Diese Ansicht als Startansicht verwenden"
+
+#: labels.py:926
+msgctxt "table"
+msgid "Replace the start view with this view"
+msgstr "Startansicht durch diese Ansicht ersetzen"
+
+#: labels.py:928
+#, python-brace-format
+msgctxt "table"
+msgid "Start view: {name}"
+msgstr "Startansicht: {name}"
+
+#: labels.py:929
+msgctxt "table"
+msgid "No saved views yet."
+msgstr "Noch keine gespeicherten Ansichten."
+
+#: labels.py:930
+#, python-brace-format
+msgctxt "table"
+msgid "Go to {name}"
+msgstr "Zu {name} wechseln"
+
+#: labels.py:931
+msgctxt "table"
+msgid "Markers"
+msgstr "Markierungen"
+
+#: labels.py:932
+msgctxt "table saved views"
+msgid "Others"
+msgstr "Andere"
+
+#: labels.py:933
+#, python-brace-format
+msgctxt "table"
+msgid "Show marker {name}"
+msgstr "Markierung {name} anzeigen"
+
+#: labels.py:934
+msgctxt "table"
+msgid "Make this the start view"
+msgstr "Als Startansicht festlegen"
+
+#: labels.py:935
+msgctxt "table"
+msgid "The start view (click to remove)"
+msgstr "Die Startansicht (ein Klick entfernt sie)"
+
+#: labels.py:936
+msgctxt "table"
+msgid "Rename"
+msgstr "Umbenennen"
+
+#: labels.py:938
+msgctxt "table"
+msgid "Click again to delete"
+msgstr "Zum Löschen erneut klicken"
+
+#: labels.py:939
+#, python-brace-format
+msgctxt "table"
+msgid "View {number}"
+msgstr "Ansicht {number}"
+
+#: labels.py:940
+msgctxt "table"
+msgid "Name of the new view"
+msgstr "Name der neuen Ansicht"
+
+#: labels.py:941
+msgctxt "table"
+msgid "Save the current view"
+msgstr "Aktuelle Ansicht speichern"
+
+#: labels.py:942
+#, python-brace-format
+msgctxt "table"
+msgid "View saved: {name}"
+msgstr "Ansicht gespeichert: {name}"
+
+#: labels.py:945
+#, python-brace-format
+msgctxt "table"
+msgid "{max} views saved, the most there can be. Delete one to save another."
+msgstr ""
+"Du hast {max} Ansichten gespeichert, mehr gehen nicht. Lösche eine, um eine "
+"weitere zu speichern."
+
+#: labels.py:947 labels.py:948
+msgctxt "table"
+msgid "Search GM info"
+msgstr "Spielleiter-Infos durchsuchen"
+
+#: labels.py:949
+msgctxt "table"
+msgid "Ctrl"
+msgstr "Strg"
+
+#: labels.py:950
+msgctxt "table"
+msgid "Where to search"
+msgstr "Suchbereich"
+
+#: labels.py:951
+msgctxt "table"
+msgid "Whole table"
+msgstr "Ganzer Tisch"
+
+#: labels.py:952
+msgctxt "table"
+msgid "In view"
+msgstr "Im Blick"
+
+#: labels.py:953
+msgctxt "table"
+msgid "Show on the table"
+msgstr "Auf dem Tisch zeigen"
+
+#: labels.py:956
+msgctxt "table"
+msgid "Unnamed map"
+msgstr "Unbenannte Karte"
+
+#: labels.py:958
+#, python-brace-format
+msgctxt "table"
+msgid "{count} of {total}"
+msgstr "{count} von {total}"
+
+#: labels.py:959
+msgctxt "table"
+msgid "select"
+msgstr "auswählen"
+
+#: labels.py:960
+msgctxt "table"
+msgid "fly there and open"
+msgstr "hinfliegen und öffnen"
+
+#: labels.py:961
+msgctxt "table"
+msgid "close"
+msgstr "schließen"
+
+#: labels.py:962
+msgctxt "table"
+msgid "No GM info on this table yet."
+msgstr "Auf diesem Tisch gibt es noch keine Spielleiter-Info."
+
+#: labels.py:963
+msgctxt "table"
+msgid "No GM info in view."
+msgstr "Keine Spielleiter-Info im Blick."
+
+#: labels.py:964
+msgctxt "table"
+msgid "Nothing matches."
+msgstr "Keine Treffer."
+
+#: labels.py:967
+msgctxt "table"
+msgid "Motion speed"
+msgstr "Tempo der Bewegung"
+
+#: labels.py:968
+msgctxt "table"
+msgid "Slow"
+msgstr "Langsam"
+
+#: labels.py:969
+msgctxt "table"
+msgid "Normal speed"
+msgstr "Normales Tempo"
+
+#: labels.py:970
+msgctxt "table"
+msgid "Fast"
+msgstr "Schnell"
+
+#: labels.py:971
+msgctxt "table"
+msgid "Still"
+msgstr "Ruhig"
+
+#: labels.py:972
+msgctxt "table"
+msgid "The style's own"
+msgstr "Wie der Stil"
+
+#: labels.py:973
+msgctxt "table"
+msgid "Step by step"
+msgstr "Schritt für Schritt"
+
+#: labels.py:974
+msgctxt "table"
+msgid "Draw itself"
+msgstr "Zeichnet sich selbst"
+
+#: labels.py:975
+msgctxt "table"
+msgid "Glint"
+msgstr "Aufblitzen"
+
+#: labels.py:976
+msgctxt "table"
+msgid "Float"
+msgstr "Schweben"
+
+#: labels.py:977
+msgctxt "table"
+msgid "Wave"
+msgstr "Welle"
+
+#: labels.py:978
+msgctxt "table"
+msgid "Sway"
+msgstr "Wiegen"
+
+#: labels.py:979
+msgctxt "table"
+msgid "Breathe"
+msgstr "Atmen"
+
+#: labels.py:980
+msgctxt "table"
+msgid "Flicker"
+msgstr "Flackern"
+
+#: labels.py:981
+msgctxt "table"
+msgid "Spin"
+msgstr "Drehen"
+
+#: labels.py:982
+msgctxt "table"
+msgid "Turbulence"
+msgstr "Wirbeln"
+
+#: labels.py:983
+msgctxt "table"
+msgid "Marching"
+msgstr "Lauflicht"
+
+#: labels.py:984
+msgctxt "table"
+msgid "Heartbeat"
+msgstr "Herzschlag"
+
+#: labels.py:985
+msgctxt "table"
+msgid "Sparkle"
+msgstr "Glitzern"
+
+#: labels.py:986
+msgctxt "table"
+msgid "Ripples"
+msgstr "Wellenringe"
+
+#: labels.py:987
+msgctxt "table"
+msgid "Rising motes"
+msgstr "Aufsteigende Lichtpunkte"
+
+#: labels.py:988
+msgctxt "table"
+msgid "Bobbing"
+msgstr "Dümpeln"
+
+#: labels.py:989
+msgctxt "table"
+msgid "Ebb and flow"
+msgstr "Ebbe und Flut"
+
+#: labels.py:990
+msgctxt "table"
+msgid "Gusts of wind"
+msgstr "Windböen"
+
+#: labels.py:991
+msgctxt "table"
+msgid "Movement"
+msgstr "Bewegung"
+
+#: labels.py:992
+msgctxt "table"
+msgid "Light and rhythm"
+msgstr "Licht und Rhythmus"
+
+#: labels.py:993
+msgctxt "table"
+msgid "Along the path"
+msgstr "Entlang des Pfads"
+
+#: labels.py:994
+msgctxt "table"
+msgid "Footprints"
+msgstr "Fußspuren"
+
+#: labels.py:995
+msgctxt "table"
+msgid "Boot prints"
+msgstr "Stiefelabdrücke"
+
+#: labels.py:996
+msgctxt "table"
+msgid "Bare feet"
+msgstr "Barfußspuren"
+
+#: labels.py:999
+msgctxt "table"
+msgid "Claw tracks"
+msgstr "Krallenspuren"
+
+#: labels.py:1000
+msgctxt "table"
+msgid "Leaves"
+msgstr "Blätter"
+
+#: labels.py:1002
+msgctxt "table"
+msgid "Stepping stones"
+msgstr "Trittsteine"
+
+#: labels.py:1003
+msgctxt "table"
+msgid "River"
+msgstr "Fluss"
+
+#: labels.py:1004
+msgctxt "table"
+msgid "Thorny vines"
+msgstr "Dornenranken"
+
+#: labels.py:1005
+msgctxt "table"
+msgid "Blood trail"
+msgstr "Blutspur"
+
+#: labels.py:1007
+msgctxt "table"
+msgid "Sparkles"
+msgstr "Funkeln"
+
+#: labels.py:1008
+msgctxt "table"
+msgid "Runes"
+msgstr "Runen"
+
+#: labels.py:1009
+msgctxt "table"
+msgid "Chevrons"
+msgstr "Richtungspfeile"
+
+#: labels.py:1010
+msgctxt "table"
+msgid "Red string"
+msgstr "Roter Faden"
+
+#: labels.py:1012
+msgctxt "table"
+msgid "Chain"
+msgstr "Kette"
+
+#: labels.py:1013
+msgctxt "table"
+msgid "Old map route"
+msgstr "Route wie auf alten Karten"
+
+#: labels.py:1014
+msgctxt "table"
+msgid "Stitches"
+msgstr "Naht"
+
+#: labels.py:1015
+msgctxt "table"
+msgid "Barbed wire"
+msgstr "Stacheldraht"
+
+#: labels.py:1016
+msgctxt "table"
+msgid "Wagon ruts"
+msgstr "Wagenspuren"
+
+#: labels.py:1017
+msgctxt "table"
+msgid "Lava flow"
+msgstr "Lavastrom"
+
+#: labels.py:1018
+msgctxt "table"
+msgid "Frozen crack"
+msgstr "Eisriss"
+
+#: labels.py:1020
+msgctxt "table"
+msgid "Constellation"
+msgstr "Sternbild"
+
+#: labels.py:1022
+msgctxt "table"
+msgid "Railway"
+msgstr "Bahngleise"
+
+#: labels.py:1023
+msgctxt "table"
+msgid "Torchlit way"
+msgstr "Fackelweg"
+
+#: labels.py:1025
+msgctxt "table"
+msgid "Peg leg"
+msgstr "Holzbein"
+
+#: labels.py:1026
+msgctxt "table"
+msgid "Rhumb line"
+msgstr "Kurslinie"
+
+#: labels.py:1027
+msgctxt "table"
+msgid "Sea current"
+msgstr "Meeresströmung"
+
+#: labels.py:1028
+msgctxt "table"
+msgid "Kelp"
+msgstr "Seetang"
+
+#: labels.py:1029
+msgctxt "table"
+msgid "Fishing net"
+msgstr "Fischernetz"
+
+#: labels.py:1030
+msgctxt "table"
+msgid "Ship's route"
+msgstr "Schiffsroute"
+
+#: labels.py:1031
+msgctxt "table"
+msgid "Table cloth"
+msgstr "Tischtuch"
+
+#: labels.py:1033
+msgctxt "table"
+msgid "Image…"
+msgstr "Bild…"
+
+#: labels.py:1034
+msgctxt "table"
+msgid "Remove image"
+msgstr "Bild entfernen"
+
+#: labels.py:1035 labels.py:1037
+msgctxt "table"
+msgid "Pattern"
+msgstr "Muster"
+
+#: labels.py:1036
+msgctxt "table"
+msgid "Show a pattern"
+msgstr "Muster anzeigen"
+
+#: labels.py:1038
+msgctxt "table"
+msgid "Own image"
+msgstr "Eigenes Bild"
+
+#: labels.py:1040
+msgctxt "table"
+msgid "Upload an image above to repeat it as the pattern."
+msgstr "Lade oben ein Bild hoch, um es als Muster zu wiederholen."
+
+#: labels.py:1043
+msgctxt "table"
+msgid "Match the cloth"
+msgstr "Passend zum Tischtuch"
+
+#: labels.py:1045
+msgctxt "table"
+msgid "Scale"
+msgstr "Größe"
+
+#: labels.py:1046
+msgctxt "table"
+msgid "Paper grain"
+msgstr "Papierstruktur"
+
+#: labels.py:1047
+msgctxt "table"
+msgid "Linen"
+msgstr "Leinen"
+
+#: labels.py:1049
+msgctxt "table"
+msgid "Wood planks"
+msgstr "Holzdielen"
+
+#: labels.py:1050
+msgctxt "table"
+msgid "Flagstones"
+msgstr "Steinplatten"
+
+#: labels.py:1051
+msgctxt "table"
+msgid "Cobblestones"
+msgstr "Kopfsteinpflaster"
+
+#: labels.py:1052
+msgctxt "table"
+msgid "Hex grid"
+msgstr "Sechseckraster"
+
+#: labels.py:1053
+msgctxt "table"
+msgid "Argyle"
+msgstr "Rautenmuster"
+
+#: labels.py:1054
+msgctxt "table"
+msgid "Scales"
+msgstr "Schuppen"
+
+#: labels.py:1055
+msgctxt "table"
+msgid "Damask"
+msgstr "Damast"
+
+#: labels.py:1057
+msgctxt "table"
+msgid "Contour lines"
+msgstr "Höhenlinien"
+
+#: labels.py:1060
+msgctxt "table"
+msgid "New battlemaps"
+msgstr "Neue Kampfkarten"
+
+#: labels.py:1062
+msgctxt "table"
+msgid "Used when a grid is switched on for the first time."
+msgstr "Gilt, wenn ein Raster zum ersten Mal eingeschaltet wird."
+
+#: labels.py:1064
+msgctxt "table"
+msgid "Distance per cell"
+msgstr "Distanz pro Feld"
+
+#: labels.py:1065
+msgctxt "table"
+msgid "Fog of war"
+msgstr "Kriegsnebel"
+
+#: labels.py:1067
+msgctxt "table"
+msgid "Fog of war needs the grid. Switch on \"Show grid\"."
+msgstr "Der Kriegsnebel wirkt nur mit Raster. Schalte \"Raster anzeigen\" ein."
+
+#: labels.py:1069
+msgctxt "table"
+msgid "Reveal range"
+msgstr "Sichtweite"
+
+#: labels.py:1070
+msgctxt "table"
+msgid "Reset fog"
+msgstr "Nebel zurücksetzen"
+
+#: labels.py:1073
+msgctxt "table"
+msgid ""
+"Cover the whole map with fog again; character tokens explore around them anew"
+msgstr ""
+"Die ganze Karte wieder mit Nebel bedecken (die Tokens der Charaktere "
+"erkunden ihre Umgebung neu)"
+
+#: labels.py:1075
+msgctxt "table"
+msgid "Fog look"
+msgstr "Aussehen des Nebels"
+
+#: labels.py:1076
+msgctxt "table"
+msgid "Remove battlemap"
+msgstr "Kampfkarte entfernen"
+
+#: labels.py:1077
+msgctxt "table"
+msgid "Click again to remove"
+msgstr "Zum Entfernen erneut klicken"
+
+#: labels.py:1080
+msgctxt "table"
+msgid ""
+"Make this a plain image again, without grid and fog of war; tokens stay "
+"where they are"
+msgstr ""
+"Wieder ein einfaches Bild daraus machen, ohne Raster und Kriegsnebel (die "
+"Tokens bleiben, wo sie sind)"
+
+#: labels.py:1083
+msgctxt "table"
+msgid "Drifting mist"
+msgstr "Treibender Dunst"
+
+#: labels.py:1085
+msgctxt "table"
+msgid "Nameless darkness"
+msgstr "Namenlose Finsternis"
+
+#: labels.py:1086
+msgctxt "table"
+msgid "Star sprinkles"
+msgstr "Sternengefunkel"
+
+#: labels.py:1087
+msgctxt "table"
+msgid "Uncharted"
+msgstr "Unerforscht"
+
+#: labels.py:1088
+msgctxt "table"
+msgid "Ink wash"
+msgstr "Tusche"
+
+#: labels.py:1090
+msgctxt "table"
+msgid "Arcane veil"
+msgstr "Arkaner Schleier"
+
+#: labels.py:1091
+msgctxt "table"
+msgid "Signal static"
+msgstr "Signalrauschen"
+
+#: labels.py:1092
+msgctxt "table"
+msgid "Old sea chart"
+msgstr "Alte Seekarte"
+
+#: labels.py:1093
+msgctxt "table"
+msgid "Deep water"
+msgstr "Tiefes Wasser"
+
+#: labels.py:1094
+msgctxt "table"
+msgid "metres"
+msgstr "Meter"
+
+#: labels.py:1095
+msgctxt "table"
+msgid "feet"
+msgstr "Fuß"
+
+#: labels.py:1096 labels.py:1133
+msgctxt "table"
+msgid "Measurement"
+msgstr "Messung"
+
+#: labels.py:1099
+#, python-brace-format
+msgctxt "table"
+msgid "d{sides} showing {value}"
+msgstr "W{sides} zeigt {value}"
+
+#: labels.py:1100
+#, python-brace-format
+msgctxt "table"
+msgid "d{sides}"
+msgstr "W{sides}"
+
+#: labels.py:1101
+msgctxt "table"
+msgid "Die"
+msgstr "Würfel"
+
+#: labels.py:1102
+msgctxt "table"
+msgid "Sides"
+msgstr "Seiten"
+
+#: labels.py:1103
+msgctxt "table"
+msgid "Value"
+msgstr "Wert"
+
+#: labels.py:1105 labels.py:1208
+msgctxt "table"
+msgid "Roll"
+msgstr "Würfeln"
+
+#: labels.py:1107
+msgctxt "table"
+msgid "Mouse over a die: digits set it, R rolls it."
+msgstr ""
+"Mit der Maus über einem Würfel: Ziffern setzen seinen Wert, R würfelt neu."
+
+#: labels.py:1110
+msgctxt "table"
+msgid "The connection was lost before every die was set or rolled."
+msgstr ""
+"Die Verbindung ist abgebrochen, bevor alle Würfelwerte gesetzt oder "
+"gewürfelt waren."
+
+#: labels.py:1112
+#, python-brace-format
+msgctxt "table"
+msgid "Roll {count} dice"
+msgstr "Würfeln ({count} Würfel)"
+
+#: labels.py:1113
+msgctxt "table"
+msgid "Set value…"
+msgstr "Wert setzen…"
+
+#: labels.py:1114
+msgctxt "table"
+msgid "Set value"
+msgstr "Wert setzen"
+
+#: labels.py:1117
+msgctxt "table"
+msgid "Dice can be set and rolled only while the table is connected."
+msgstr ""
+"Würfelwerte lassen sich nur setzen oder würfeln, solange der Tisch verbunden "
+"ist."
+
+#: labels.py:1119
+msgctxt "table"
+msgid "Dice bag"
+msgstr "Würfelbeutel"
+
+#: labels.py:1121
+msgctxt "table"
+msgid "Drag a die onto the table, or press it to put it in the middle."
+msgstr ""
+"Zieh einen Würfel auf den Tisch oder klick ihn an, um ihn in die Mitte zu "
+"legen."
+
+#: labels.py:1123
+#, python-brace-format
+msgctxt "table"
+msgid "Put a d{sides} on the table"
+msgstr "Einen W{sides} auf den Tisch legen"
+
+#: labels.py:1125
+msgctxt "table"
+msgid "No objects for this world yet"
+msgstr "Für diese Welt gibt es noch keine Objekte"
+
+#: labels.py:1127
+msgctxt "table"
+msgid "Turn light on"
+msgstr "Licht an"
+
+#: labels.py:1128
+msgctxt "table"
+msgid "Turn light off"
+msgstr "Licht aus"
+
+#: labels.py:1129
+msgctxt "table"
+msgid "Credits"
+msgstr "Quellen & Lizenzen"
+
+#: labels.py:1130
+msgctxt "table"
+msgid "by"
+msgstr "von"
+
+#: labels.py:1131
+msgctxt "table"
+msgid "License"
+msgstr "Lizenz"
+
+#: labels.py:1132
+msgctxt "table"
+msgid "Source"
+msgstr "Quelle"
+
+#: labels.py:1134
+msgctxt "table"
+msgid "Line"
+msgstr "Linie"
+
+#: labels.py:1135
+msgctxt "table"
+msgid "Circle"
+msgstr "Kreis"
+
+#: labels.py:1136
+msgctxt "table"
+msgid "Cone"
+msgstr "Kegel"
+
+#: labels.py:1137
+msgctxt "table"
+msgid "Rectangle"
+msgstr "Rechteck"
+
+#: labels.py:1139
+msgctxt "table"
+msgid "Angle"
+msgstr "Winkel"
+
+#: labels.py:1140
+msgctxt "table"
+msgid "Move"
+msgstr "Verschieben"
+
+#: labels.py:1141
+msgctxt "table"
+msgid "Drag to change length and direction"
+msgstr "Ziehen ändert Länge und Richtung"
+
+#: labels.py:1142 labels.py:1143
+msgctxt "table"
+msgid "Path"
+msgstr "Pfad"
+
+#: labels.py:1145
+msgctxt "table"
+msgid "Solid line"
+msgstr "Durchgezogene Linie"
+
+#: labels.py:1146
+msgctxt "table"
+msgid "Dashed line"
+msgstr "Gestrichelte Linie"
+
+#: labels.py:1147
+msgctxt "table"
+msgid "Dotted line"
+msgstr "Gepunktete Linie"
+
+#: labels.py:1148
+msgctxt "table"
+msgid "Double line"
+msgstr "Doppellinie"
+
+#: labels.py:1149
+msgctxt "table"
+msgid "Lines"
+msgstr "Linien"
+
+#: labels.py:1150
+msgctxt "table"
+msgid "Tracks"
+msgstr "Spuren"
+
+#: labels.py:1152
+msgctxt "table"
+msgid "Gore and magic"
+msgstr "Blut und Magie"
+
+#: labels.py:1153
+msgctxt "table"
+msgid "Directions"
+msgstr "Richtungen"
+
+#: labels.py:1154
+msgctxt "table"
+msgid "Old map"
+msgstr "Alte Karte"
+
+#: labels.py:1155
+msgctxt "table"
+msgid "At sea"
+msgstr "Auf See"
+
+#: labels.py:1158
+msgctxt "table"
+msgid "Start"
+msgstr "Anfang"
+
+#: labels.py:1159
+msgctxt "table"
+msgid "End"
+msgstr "Ende"
+
+#: labels.py:1162
+msgctxt "table"
+msgid "Dot"
+msgstr "Punkt"
+
+#: labels.py:1163
+msgctxt "table"
+msgid "Cross"
+msgstr "Kreuz"
+
+#: labels.py:1164
+msgctxt "table"
+msgid "Flag"
+msgstr "Fahne"
+
+#: labels.py:1167
+msgctxt "table"
+msgid "Label above the path – click for below"
+msgstr "Beschriftung über dem Pfad – klicken für darunter"
+
+#: labels.py:1168
+msgctxt "table"
+msgid "Label below the path – click for above"
+msgstr "Beschriftung unter dem Pfad – klicken für darüber"
+
+#: labels.py:1169 labels.py:1187
+msgctxt "table"
+msgid "Edit nodes"
+msgstr "Punkte bearbeiten"
+
+#: labels.py:1170
+msgctxt "table"
+msgid "Switch between smooth and corner node"
+msgstr "Zwischen rundem und eckigem Punkt wechseln"
+
+#: labels.py:1171
+msgctxt "table"
+msgid "Delete node"
+msgstr "Punkt löschen"
+
+#: labels.py:1173
+msgctxt "table"
+msgid "Node: drag to move, double-click for smooth or corner"
+msgstr "Punkt: Ziehen verschiebt ihn, Doppelklick macht ihn rund oder eckig"
+
+#: labels.py:1176
+msgctxt "table"
+msgid "Curve handle: drag to bend, Alt breaks the symmetry"
+msgstr "Kurvengriff: Ziehen biegt die Kurve, Alt hebt die Symmetrie auf"
+
+#: labels.py:1180
+msgctxt "table"
+msgid ""
+"Click to add points, drag to shape a curve, Alt+click for a corner. Enter or "
+"a double click finishes, Esc cancels."
+msgstr ""
+"Klick setzt einen Punkt, Ziehen formt eine Kurve, Alt+Klick setzt eine Ecke. "
+"Enter oder Doppelklick beendet, Esc bricht ab."
+
+#: labels.py:1182
+msgctxt "table"
+msgid "Smooth curve"
+msgstr "Glatte Kurve"
+
+#: labels.py:1183
+msgctxt "table"
+msgid "Smooth curve – click for straight corners"
+msgstr "Glatte Kurve – klicken für gerade Ecken"
+
+#: labels.py:1185
+msgctxt "table"
+msgid "Straight corners – click for a smooth curve"
+msgstr "Gerade Ecken – klicken für eine glatte Kurve"
+
+#: labels.py:1188
+msgctxt "table"
+msgid "Drag to change the size"
+msgstr "Ziehen ändert die Größe"
+
+#: labels.py:1189
+msgctxt "table"
+msgid "Ruler"
+msgstr "Lineal"
+
+#: labels.py:1190
+msgctxt "table"
+msgid "Measure distances (M)"
+msgstr "Entfernungen messen (M)"
+
+#: labels.py:1191
+msgctxt "table"
+msgid "Keep as measurement"
+msgstr "Als Messung ablegen"
+
+#: labels.py:1192
+msgctxt "table"
+msgid "Add to combat"
+msgstr "Zum Kampf hinzufügen"
+
+#: labels.py:1193
+msgctxt "table"
+msgid "Remove from combat"
+msgstr "Aus dem Kampf entfernen"
+
+#: labels.py:1194
+msgctxt "table"
+msgid "Roll initiative"
+msgstr "Initiative würfeln"
+
+#: labels.py:1195
+msgctxt "table"
+msgid "Roll for all NPCs"
+msgstr "Alle NSC würfeln"
+
+#: labels.py:1196
+msgctxt "table"
+msgid "Start round"
+msgstr "Runde beginnen"
+
+#: labels.py:1197
+msgctxt "table"
+msgid "Next"
+msgstr "Weiter"
+
+#: labels.py:1199
+msgctxt "table"
+msgid "Done"
+msgstr "Fertig"
+
+#: labels.py:1200
+msgctxt "table"
+msgid "End combat"
+msgstr "Kampf beenden"
+
+#: labels.py:1201
+msgctxt "table combat"
+msgid "Round"
+msgstr "Runde"
+
+#: labels.py:1202
+msgctxt "table"
+msgid "GM's turn"
+msgstr "SL ist am Zug"
+
+#: labels.py:1203
+msgctxt "table"
+msgid "Initiative"
+msgstr "Initiative"
+
+#: labels.py:1204
+msgctxt "table"
+msgid "Enter initiative"
+msgstr "Initiative eintragen"
+
+#: labels.py:1206
+msgctxt "table"
+msgid "Your turn"
+msgstr "Du bist dran"
+
+#: labels.py:1207
+msgctxt "table"
+msgid "Roll for initiative"
+msgstr "Initiative würfeln"
+
+#: labels.py:1209
+msgctxt "table"
+msgid "Roll all"
+msgstr "Alle würfeln"
+
+#: models.py:30
+msgid "created at"
+msgstr "Erzeugt am"
+
+#: models.py:31
+msgid "modified at"
+msgstr "Modifiziert am"
+
+#: models.py:48 models.py:509
+msgid "key"
+msgstr "Schlüssel"
+
+#: models.py:49 models.py:88 models.py:243 models.py:510
+msgid "name"
+msgstr "Name"
+
+#: models.py:51
+msgid "system"
+msgstr "Spielsystem"
+
+#: models.py:56 models.py:100
+msgid "settings"
+msgstr "Einstellungen"
+
+#: models.py:57
+msgid "public view"
+msgstr "öffentliche Ansicht"
+
+#: models.py:61 models.py:86 models.py:454
+msgid "game"
+msgstr "Spiel"
+
+#: models.py:62
+msgid "games"
+msgstr "Spiele"
+
+#: models.py:90
+msgid "background color"
+msgstr "Hintergrundfarbe"
+
+#: models.py:93
+msgid "table cloth image"
+msgstr "Tischtuch-Bild"
+
+#: models.py:103
+msgid "start view"
+msgstr "Startansicht"
+
+#: models.py:109 models.py:241 models.py:501 models.py:547
+msgid "table"
+msgstr "Spieltisch"
+
+#: models.py:110
+msgid "tables"
+msgstr "Spieltische"
+
+#: models.py:235
+msgid "map"
+msgstr "Karte"
+
+#: models.py:236
+msgid "objects"
+msgstr "Objekte"
+
+#: models.py:237
+msgid "tokens"
+msgstr "Tokens"
+
+#: models.py:242
+msgid "kind"
+msgstr "Art"
+
+#: models.py:244
+msgid "x"
+msgstr "x"
+
+#: models.py:245
+msgid "y"
+msgstr "y"
+
+#: models.py:246
+msgid "width"
+msgstr "Breite"
+
+#: models.py:247
+msgid "height"
+msgstr "Höhe"
+
+#: models.py:248
+msgid "rotation"
+msgstr "Drehung"
+
+#: models.py:249
+msgid "z"
+msgstr "z"
+
+#: models.py:251
+msgid "layer"
+msgstr "Ebene"
+
+#: models.py:253
+msgid "hidden"
+msgstr "verborgen"
+
+#: models.py:254
+msgid "locked"
+msgstr "gesperrt"
+
+#: models.py:256
+msgid "file"
+msgstr "Datei"
+
+#: models.py:263
+msgid "controlled by"
+msgstr "gesteuert von"
+
+#: models.py:265
+msgid "data"
+msgstr "Daten"
+
+#: models.py:269 models.py:716
+msgid "source"
+msgstr "Quelle"
+
+#: models.py:274
+msgid "explored fog of war"
+msgstr "erkundeter Kriegsnebel"
+
+#: models.py:278
+msgid "in fog of war"
+msgstr "im Kriegsnebel"
+
+#: models.py:285
+msgid "created by"
+msgstr "Erzeugt von"
+
+#: models.py:292
+msgid "table object"
+msgstr "Spieltisch-Objekt"
+
+#: models.py:293
+msgid "table objects"
+msgstr "Spieltisch-Objekte"
+
+#: models.py:427
+msgid "controller"
+msgstr "steuernde Person"
+
+#: models.py:428
+msgid "controllers"
+msgstr "steuernde Personen"
+
+#: models.py:446 models.py:507
+msgid "user"
+msgstr "Benutzer"
+
+#: models.py:455
+msgid "Empty: the preferences for the whole instance."
+msgstr "Leer: die Einstellungen für die ganze Instanz."
+
+#: models.py:457
+msgid "values"
+msgstr "Werte"
+
+#: models.py:460 models.py:461
+msgid "user preferences"
+msgstr "Benutzereinstellungen"
+
+#: models.py:488
+msgid "instance"
+msgstr "Instanz"
+
+#: models.py:513
+msgid "scale"
+msgstr "Zoomstufe"
+
+#: models.py:514
+msgid "position"
+msgstr "Position"
+
+#: models.py:518
+msgid "saved view"
+msgstr "gespeicherte Ansicht"
+
+#: models.py:519
+msgid "saved views"
+msgstr "gespeicherte Ansichten"
+
+#: models.py:549
+msgid "round"
+msgstr "Runde"
+
+#: models.py:550
+msgid "started"
+msgstr "begonnen"
+
+#: models.py:557
+msgid "active combatant"
+msgstr "aktiver Kampfteilnehmer"
+
+#: models.py:561 models.py:575
+msgid "combat"
+msgstr "Kampf"
+
+#: models.py:562
+msgid "combats"
+msgstr "Kämpfe"
+
+#: models.py:581
+msgid "token"
+msgstr "Token"
+
+#: models.py:584
+msgid "initiative"
+msgstr "Initiative"
+
+#: models.py:586
+msgid "tiebreak"
+msgstr "Gleichstandsentscheid"
+
+#: models.py:587
+msgid "joined in round"
+msgstr "beigetreten in Runde"
+
+#: models.py:596
+msgid "combatant"
+msgstr "Kampfteilnehmer"
+
+#: models.py:597
+msgid "combatants"
+msgstr "Kampfteilnehmer"
+
+#: models.py:634 models.py:646
+msgid "own work"
+msgstr "eigenes Werk"
+
+#: models.py:638 prop_import/sources.py:420
+msgid "direct link"
+msgstr "direkter Link"
+
+#: models.py:662
+msgid "candle"
+msgstr "Kerze"
+
+#: models.py:663
+msgid "electric lamp"
+msgstr "Elektrische Lampe"
+
+#: models.py:669
+msgid "names"
+msgstr "Namen"
+
+#: models.py:672
+msgid "One name per language, like {\"en\": \"Candle\", \"de\": \"Kerze\"}."
+msgstr "Ein Name je Sprache, etwa {\"en\": \"Candle\", \"de\": \"Kerze\"}."
+
+#: models.py:674
+msgid "identifier"
+msgstr "Identifier"
+
+#: models.py:676
+msgid "3D model (.glb)"
+msgstr "3D-Modell (.glb)"
+
+#: models.py:683
+msgid "procedural mesh"
+msgstr "Prozedurales Modell"
+
+#: models.py:686
+msgid "preview image"
+msgstr "Vorschaubild"
+
+#: models.py:689
+msgid "size in metres"
+msgstr "Größe in Metern"
+
+#: models.py:691
+msgid "The longest horizontal extent."
+msgstr "Die größte waagerechte Ausdehnung."
+
+#: models.py:695
+msgid "light colour"
+msgstr "Lichtfarbe"
+
+#: models.py:698
+msgid "Like #ffb35c; empty for a prop that gives no light."
+msgstr "Wie #ffb35c; leer für ein Objekt ohne Licht."
+
+#: models.py:702
+msgid "light radius in metres"
+msgstr "Lichtradius in Metern"
+
+#: models.py:707
+msgid "light intensity"
+msgstr "Lichtstärke"
+
+#: models.py:711
+msgid "light flickers"
+msgstr "Licht flackert"
+
+#: models.py:712
+msgid "ordering"
+msgstr "Sortierung"
+
+#: models.py:713
+msgid "is active"
+msgstr "Ist aktiv"
+
+#: models.py:719
+msgid "source link"
+msgstr "Link zur Quelle"
+
+#: models.py:723
+msgid "The model's page; importing it again updates this prop."
+msgstr "Die Seite des Modells; ein erneuter Import aktualisiert dieses Objekt."
+
+#: models.py:725
+msgid "author"
+msgstr "Urheber"
+
+#: models.py:726
+msgid "author link"
+msgstr "Link zum Urheber"
+
+#: models.py:728
+msgid "license"
+msgstr "Lizenz"
+
+#: models.py:733
+msgid "table prop"
+msgstr "3D-Objekt"
+
+#: models.py:734
+msgid "table props"
+msgstr "3D-Objekte"
+
+#: models.py:741 models.py:765
+msgid "Give either a 3D model or a procedural mesh, not both."
+msgstr ""
+"Entweder ein 3D-Modell oder ein prozedurales Modell angeben, nicht beides."
+
+#: models.py:773
+msgid "No bundled plugin builds this procedural mesh."
+msgstr "Kein mitgeliefertes Plugin baut dieses prozedurale Modell."
+
+#: models.py:761
+msgid "Give the names as {\"language code\": \"name\"}."
+msgstr "Gib die Namen als {\"Sprachcode\": \"Name\"} an."
+
+#: operations.py:171
+msgid "markers cannot link to token sources"
+msgstr "Markierungen können nicht mit einer Token-Quelle verknüpft werden."
+
+#: operations.py:188
+msgid "GM info cannot link to token sources"
+msgstr ""
+"Spielleiter-Infos können nicht mit einer Token-Quelle verknüpft werden."
+
+#: operations.py:210
+msgid "dice cannot link to token sources"
+msgstr "Würfel können nicht mit einer Token-Quelle verknüpft werden."
+
+#: operations.py:229
+msgid "GM info lies on the objects layer"
+msgstr "Spielleiter-Infos liegen auf der Objektebene"
+
+#: operations.py:231
+msgid "GM info has no controllers"
+msgstr "Spielleiter-Infos werden von niemandem gesteuert"
+
+#: operations.py:269
+msgid "only tokens link a token source"
+msgstr "Nur Tokens können mit einer Token-Quelle verknüpft sein."
+
+#: operations.py:314 operations.py:812
+msgid "measures lie on the objects layer"
+msgstr "Messungen liegen auf der Objektebene"
+
+#: operations.py:422 operations.py:986 views.py:455
+#, python-format
+msgid "The file is larger than %(size)s MB."
+msgstr "Die Datei ist größer als %(size)s MB."
+
+#: operations.py:444
+msgid "Only images can be maps."
+msgstr "Nur Bilder können Karten sein."
+
+#: operations.py:447
+msgid "The file content does not match its type."
+msgstr "Der Inhalt der Datei passt nicht zu ihrem Dateityp."
+
+#: operations.py:453
+msgid "Only images, videos and audio files are allowed."
+msgstr "Nur Bilder, Videos und Audiodateien sind erlaubt."
+
+#: operations.py:756
+msgid "only battlemaps have fog of war"
+msgstr "nur Kampfkarten haben Kriegsnebel"
+
+#: operations.py:780
+msgid "only images can be battlemaps"
+msgstr "nur Bilder können Kampfkarten sein"
+
+#: operations.py:785
+msgid "this image is no battlemap"
+msgstr "dieses Bild ist keine Kampfkarte"
+
+#: operations.py:828
+msgid "GM info is never shown to players"
+msgstr "Spieler sehen Spielleiter-Infos nie"
+
+#: operations.py:866 protocol.py:1065
+msgid "only dice can be set or rolled"
+msgstr "nur bei Würfeln lässt sich ein Wert setzen oder würfeln"
+
+#: operations.py:955 operations.py:961
+msgid "The library entry cannot be added."
+msgstr "Der Bibliothekseintrag lässt sich nicht hinzufügen."
+
+#: operations.py:992
+msgid "Only images can be added from a library."
+msgstr "Aus einer Bibliothek lassen sich nur Bilder hinzufügen."
+
+#: operations.py:1043
+msgid "invalid size"
+msgstr "Ungültige Größe."
+
+#: operations.py:1063
+msgid "This cannot be kept in the library."
+msgstr "Das lässt sich nicht in der Bibliothek ablegen."
+
+#: permissions.py:109
+msgctxt "table permissions"
+msgid "Players may not change the shape of a measure."
+msgstr "Spieler dürfen die Form einer Messung nicht ändern."
+
+#: permissions.py:112
+msgctxt "table permissions"
+msgid "Players may not change the colour of a measure."
+msgstr "Spieler dürfen die Farbe einer Messung nicht ändern."
+
+#: permissions.py:115
+msgctxt "table permissions"
+msgid "Players may not change the label of a measure."
+msgstr "Spieler dürfen die Beschriftung einer Messung nicht ändern."
+
+#: permissions.py:118
+msgctxt "table permissions"
+msgid "Players may not change this on a measure."
+msgstr "Spieler dürfen das an einer Messung nicht ändern."
+
+#: permissions.py:121
+msgctxt "table permissions"
+msgid "Players may not change the text of a note."
+msgstr "Spieler dürfen den Text einer Notiz nicht ändern."
+
+#: permissions.py:124
+msgctxt "table permissions"
+msgid "Players may not change the style of a note."
+msgstr "Spieler dürfen den Stil einer Notiz nicht ändern."
+
+#: permissions.py:127
+msgctxt "table permissions"
+msgid "Players may not change the font of a note."
+msgstr "Spieler dürfen die Schrift einer Notiz nicht ändern."
+
+#: permissions.py:130
+msgctxt "table permissions"
+msgid "Players may not change the text size of a note."
+msgstr "Spieler dürfen die Textgröße einer Notiz nicht ändern."
+
+#: permissions.py:133
+msgctxt "table permissions"
+msgid "Players may not change the colour of a note."
+msgstr "Spieler dürfen die Farbe einer Notiz nicht ändern."
+
+#: permissions.py:136
+msgctxt "table permissions"
+msgid "Players may not change the alignment of a note."
+msgstr "Spieler dürfen die Ausrichtung einer Notiz nicht ändern."
+
+#: permissions.py:139
+msgctxt "table permissions"
+msgid "Players may not change this on a note."
+msgstr "Spieler dürfen das an einer Notiz nicht ändern."
+
+#: permissions.py:142
+msgctxt "table permissions"
+msgid "Players may not change the shape of a path."
+msgstr "Spieler dürfen die Form eines Pfads nicht ändern."
+
+#: permissions.py:145
+msgctxt "table permissions"
+msgid "Players may not change the style of a path."
+msgstr "Spieler dürfen den Stil eines Pfads nicht ändern."
+
+#: permissions.py:148
+msgctxt "table permissions"
+msgid "Players may not change the colour of a path."
+msgstr "Spieler dürfen die Farbe eines Pfads nicht ändern."
+
+#: permissions.py:151
+msgctxt "table permissions"
+msgid "Players may not change the width of a path."
+msgstr "Spieler dürfen die Breite eines Pfads nicht ändern."
+
+#: permissions.py:154
+msgctxt "table permissions"
+msgid "Players may not change the spacing of a path."
+msgstr "Spieler dürfen den Abstand eines Pfads nicht ändern."
+
+#: permissions.py:157
+msgctxt "table permissions"
+msgid "Players may not change the opacity of a path."
+msgstr "Spieler dürfen die Deckkraft eines Pfads nicht ändern."
+
+#: permissions.py:161
+msgctxt "table permissions"
+msgid "Players may not change the start and end markers of a path."
+msgstr ""
+"Spieler dürfen die Anfangs- und Endmarkierung eines Pfads nicht ändern."
+
+#: permissions.py:164
+msgctxt "table permissions"
+msgid "Players may not change the label of a path."
+msgstr "Spieler dürfen die Beschriftung eines Pfads nicht ändern."
+
+#: permissions.py:167
+msgctxt "table permissions"
+msgid "Players may not change the motion of a path."
+msgstr "Spieler dürfen die Bewegung eines Pfads nicht ändern."
+
+#: permissions.py:170
+msgctxt "table permissions"
+msgid "Players may not change this on a path."
+msgstr "Spieler dürfen das an einem Pfad nicht ändern."
+
+#: permissions.py:173
+msgctxt "table permissions"
+msgid "Players may not set or roll a die."
+msgstr "Spieler dürfen den Wert eines Würfels weder setzen noch neu würfeln."
+
+#: permissions.py:176
+msgctxt "table permissions"
+msgid "Players may not change the skin of a die."
+msgstr "Spieler dürfen die Optik eines Würfels nicht ändern."
+
+#: permissions.py:179
+msgctxt "table permissions"
+msgid "Players may not change this on a die."
+msgstr "Spieler dürfen das an einem Würfel nicht ändern."
+
+#: permissions.py:186 protocol.py:686
+#, python-format
+msgid "%(field)s must be an object"
+msgstr "%(field)s muss ein Objekt sein"
+
+#: permissions.py:190 permissions.py:241 protocol.py:603 protocol.py:690
+#: protocol.py:1213 table_settings.py:137 table_settings.py:155
+#: table_settings.py:247 table_settings.py:326 table_settings.py:346
+#, python-format
+msgid "unknown field %(field)s"
+msgstr "Unbekanntes Feld %(field)s."
+
+#: permissions.py:192 permissions.py:238 protocol.py:580 protocol.py:695
+#: protocol.py:898 protocol.py:973 protocol.py:1191 table_settings.py:143
+#: table_settings.py:360
+#, python-format
+msgid "%(field)s must be a boolean"
+msgstr "%(field)s muss wahr oder falsch sein."
+
+#: permissions.py:231
+msgid "player_permissions must be an object"
+msgstr "player_permissions muss ein Objekt sein"
+
+#: preferences.py:214
+msgid "Too many preferences."
+msgstr "Zu viele Einstellungen."
+
+#: preferences.py:277
+msgid "Unknown token frame."
+msgstr "Unbekannter Token-Rahmen."
+
+#: preferences.py:279
+msgid "Unknown ping style."
+msgstr "Unbekannter Ping-Stil."
+
+#: preferences.py:281
+msgid "Unknown cursor style."
+msgstr "Unbekannter Cursorstil."
+
+#: preferences.py:283
+msgid "Unknown trail style."
+msgstr "Unbekannter Spurstil."
+
+#: preferences.py:288
+msgid "A colour is #rrggbb or blank."
+msgstr "Eine Farbe ist #rrggbb oder leer."
+
+#: presence.py:200
+msgid "rtt must be a number"
+msgstr "rtt muss eine Zahl sein."
+
+#: presence.py:202
+msgid "rtt is out of range"
+msgstr "rtt liegt außerhalb des erlaubten Bereichs."
+
+#: prop_import/fetch.py:57
+#, python-format
+msgid "Unknown host: %(host)s"
+msgstr "Unbekannter Host: %(host)s"
+
+#: prop_import/fetch.py:61
+#, python-format
+msgid "%(host)s is not a public address."
+msgstr "%(host)s ist keine öffentliche Adresse."
+
+#: prop_import/fetch.py:67
+#, python-format
+msgid "Only https links can be imported: %(url)s"
+msgstr "Nur https-Links können importiert werden: %(url)s"
+
+#: prop_import/fetch.py:70
+#, python-format
+msgid "Not a valid link: %(url)s"
+msgstr "Kein gültiger Link: %(url)s"
+
+#: prop_import/fetch.py:73
+#, python-format
+msgid "Only the standard https port is allowed: %(url)s"
+msgstr "Nur der Standard-Port für https ist erlaubt: %(url)s"
+
+#: prop_import/fetch.py:76
+#, python-format
+msgid "Downloads from %(host)s are not allowed."
+msgstr "Downloads von %(host)s sind nicht erlaubt."
+
+#: prop_import/fetch.py:96
+#, python-format
+msgid "Could not load %(url)s (%(error)s)."
+msgstr "%(url)s konnte nicht geladen werden (%(error)s)."
+
+#: prop_import/fetch.py:108
+#, python-format
+msgid "%(url)s answered with status %(status)s."
+msgstr "%(url)s antwortete mit Status %(status)s."
+
+#: prop_import/fetch.py:112
+#, python-format
+msgid "Too many redirects: %(url)s"
+msgstr "Zu viele Weiterleitungen: %(url)s"
+
+#: prop_import/fetch.py:117
+#, python-format
+msgid "%(url)s is larger than %(size)s MB."
+msgstr "%(url)s ist größer als %(size)s MB."
+
+#: prop_import/fetch.py:129
+#, python-format
+msgid "Loading %(url)s took too long."
+msgstr "Das Laden von %(url)s dauerte zu lange."
+
+#: prop_import/fetch.py:138
+#, python-format
+msgid "%(url)s sent no valid JSON."
+msgstr "%(url)s lieferte kein gültiges JSON."
+
+#: prop_import/glb.py:39
+msgid "This is not a .glb file."
+msgstr "Das ist keine .glb-Datei."
+
+#: prop_import/glb.py:42 prop_import/glb.py:67
+msgid "Only glTF 2.0 models are supported."
+msgstr "Nur glTF-2.0-Modelle werden unterstützt."
+
+#: prop_import/glb.py:44 prop_import/glb.py:48 prop_import/glb.py:52
+msgid "The .glb file is truncated."
+msgstr "Die .glb-Datei ist unvollständig."
+
+#: prop_import/glb.py:55
+msgid "The .glb file has no JSON chunk."
+msgstr "Die .glb-Datei hat keinen JSON-Abschnitt."
+
+#: prop_import/glb.py:59
+msgid "The .glb file has broken JSON."
+msgstr "Die .glb-Datei enthält fehlerhaftes JSON."
+
+#: prop_import/glb.py:74
+msgid "The model refers to external files; upload a self-contained .glb."
+msgstr ""
+"Das Modell verweist auf externe Dateien; lade eine in sich geschlossene .glb "
+"hoch."
+
+#: prop_import/glb.py:78
+msgid "The model contains no mesh."
+msgstr "Das Modell enthält kein Mesh."
+
+#: prop_import/glb.py:194
+msgid "The model refers to a file outside its folder."
+msgstr "Das Modell verweist auf eine Datei außerhalb seines Ordners."
+
+#: prop_import/glb.py:203
+msgid "The model has a broken embedded file."
+msgstr "Das Modell enthält eine beschädigte eingebettete Datei."
+
+#: prop_import/glb.py:206
+#, python-format
+msgid "The model's file %(path)s is missing."
+msgstr "Die Datei %(path)s des Modells fehlt."
+
+#: prop_import/glb.py:215 prop_import/glb.py:217
+msgid "The .gltf file is broken."
+msgstr "Die .gltf-Datei ist fehlerhaft."
+
+#: prop_import/glb.py:243
+msgid "The model uses an unsupported image type."
+msgstr "Das Modell verwendet ein nicht unterstütztes Bildformat."
+
+#: prop_import/importer.py:132
+#, python-format
+msgid "Choose the license of a direct link in the form: %(url)s"
+msgstr "Wähle im Formular die Lizenz für einen direkten Link: %(url)s"
+
+#: prop_import/importer.py:149
+#, python-format
+msgid "Import failed: %(error)s"
+msgstr "Import fehlgeschlagen: %(error)s"
+
+#: prop_import/importer.py:166
+msgid "The file is too large."
+msgstr "Die Datei ist zu groß."
+
+#: prop_import/importer.py:201
+#, python-format
+msgid "Search failed: %(error)s"
+msgstr "Suche fehlgeschlagen: %(error)s"
+
+#: prop_import/sources.py:72
+#, python-format
+msgid "License %(license)s is not allowed (only CC0, CC-BY and CC-BY-SA)."
+msgstr ""
+"Die Lizenz %(license)s ist nicht erlaubt (nur CC0, CC-BY und CC-BY-SA)."
+
+#: prop_import/sources.py:73
+msgid "unknown"
+msgstr "unbekannt"
+
+#: prop_import/sources.py:152
+msgid "Poly Pizza needs an API key (setting POLY_PIZZA_API_KEY)."
+msgstr ""
+"Poly Pizza braucht einen API-Schlüssel (Einstellung POLY_PIZZA_API_KEY)."
+
+#: prop_import/sources.py:187
+msgid "Poly Pizza offers no .glb for this model."
+msgstr "Poly Pizza bietet für dieses Modell keine .glb an."
+
+#: prop_import/sources.py:251
+msgid "This Poly Haven asset is not a 3D model."
+msgstr "Dieses Poly-Haven-Asset ist kein 3D-Modell."
+
+#: prop_import/sources.py:261
+msgid "Poly Haven offers no glTF for this model."
+msgstr "Poly Haven bietet für dieses Modell kein glTF an."
+
+#: prop_import/sources.py:364
+msgid "not downloadable"
+msgstr "nicht herunterladbar"
+
+#: prop_import/sources.py:371
+msgid "Sketchfab downloads need a token (setting SKETCHFAB_API_TOKEN)."
+msgstr ""
+"Sketchfab-Downloads brauchen einen Token (Einstellung SKETCHFAB_API_TOKEN)."
+
+#: prop_import/sources.py:383
+msgid "Sketchfab offers no glTF download for this model."
+msgstr "Sketchfab bietet für dieses Modell keinen glTF-Download an."
+
+#: prop_import/sources.py:400
+msgid "The model archive is too large."
+msgstr "Das Modell-Archiv ist zu groß."
+
+#: prop_import/sources.py:405
+msgid "The model archive is broken."
+msgstr "Das Modell-Archiv ist beschädigt."
+
+#: prop_import/sources.py:411
+msgid "The archive contains no glTF model."
+msgstr "Das Archiv enthält kein glTF-Modell."
+
+#: prop_import/sources.py:466
+#, python-format
+msgid ""
+"Unknown site: %(url)s (Poly Pizza, Poly Haven, Sketchfab or a link to "
+"a .glb)."
+msgstr ""
+"Unbekannte Seite: %(url)s (Poly Pizza, Poly Haven, Sketchfab oder ein Link "
+"auf eine .glb)."
+
+#: prop_import/views.py:36
+msgid "Links"
+msgstr "Links"
+
+#: prop_import/views.py:45
+msgid "One per line: Poly Pizza, Poly Haven, Sketchfab or a link to a .glb."
+msgstr ""
+"Einer pro Zeile: Poly Pizza, Poly Haven, Sketchfab oder ein Link auf "
+"eine .glb."
+
+#: prop_import/views.py:49
+msgid "License of direct .glb links"
+msgstr "Lizenz direkter .glb-Links"
+
+#: prop_import/views.py:52
+msgid "The sites tell their license themselves."
+msgstr "Die Seiten nennen ihre Lizenz selbst."
+
+#: prop_import/views.py:63
+#, python-format
+msgid "At most %(count)d links at once."
+msgstr "Höchstens %(count)d Links auf einmal."
+
+#: prop_import/views.py:80
+msgid "Name"
+msgstr "Name"
+
+#: prop_import/views.py:83
+msgid "Empty: from the file name."
+msgstr "Leer: aus dem Dateinamen."
+
+#: prop_import/views.py:86
+msgid "License"
+msgstr "Lizenz"
+
+#: prop_import/views.py:90
+msgid "Author"
+msgstr "Urheber"
+
+#: prop_import/views.py:91
+msgid "Author link"
+msgstr "Link zum Urheber"
+
+#: prop_import/views.py:93
+msgid "Source link"
+msgstr "Link zur Quelle"
+
+#: prop_import/views.py:96
+msgid "Where the pack comes from, e.g. its page on kenney.nl."
+msgstr "Woher das Paket stammt, z. B. seine Seite auf kenney.nl."
+
+#: prop_import/views.py:106
+msgid "CC-BY licenses need the author."
+msgstr "CC-BY-Lizenzen brauchen den Urheber."
+
+#: prop_import/views.py:111
+msgid "Site"
+msgstr "Seite"
+
+#: prop_import/views.py:112 templates/admin/table/tableprop/import.html:74
+#: templates/admin/table/tableprop/import.html:79
+msgid "Search"
+msgstr "Suchen"
+
+#: prop_import/views.py:178
+msgid "Import table props"
+msgstr "Spieltisch-Objekte importieren"
+
+#: prop_import/views.py:203
+#, python-format
+msgid ""
+"%(count)d new props imported; they stay inactive until you activate them."
+msgstr ""
+"%(count)d neue Objekte importiert; sie bleiben inaktiv, bis du sie "
+"aktivierst."
+
+#: prop_import/views.py:210
+#, python-format
+msgid "%(count)d props updated from their source (your edits were kept)."
+msgstr ""
+"%(count)d Objekte aus ihrer Quelle aktualisiert (deine Änderungen bleiben "
+"erhalten)."
+
+#: props.py:58 props.py:61
+msgid "unknown prop"
+msgstr "Unbekanntes Objekt."
+
+#: props.py:70
+#, python-format
+msgid "unknown prop data %(keys)s"
+msgstr "Unbekannte Objektdaten %(keys)s"
+
+#: props.py:73
+msgid "light must be a boolean"
+msgstr "light muss ein Wahrheitswert sein"
+
+#: protocol.py:188
+msgid "objects of this kind can't be changed here"
+msgstr "Objekte dieser Art lassen sich hier nicht ändern."
+
+#: protocol.py:213
+msgid "ext maps plugin ids to their data"
+msgstr "ext ordnet Plugin-IDs ihre Daten zu."
+
+#: protocol.py:242
+#, python-format
+msgid "no data key %(key)s on this kind of object"
+msgstr "Diese Objektart hat keinen Datenschlüssel %(key)s."
+
+#: protocol.py:251 protocol.py:802
+#, python-format
+msgid "%(field)s must be true or false"
+msgstr "%(field)s muss wahr oder falsch sein."
+
+#: protocol.py:508
+msgid "unknown object"
+msgstr "Unbekanntes Objekt."
+
+#: protocol.py:514
+msgid "ids must be a list of object ids"
+msgstr "ids muss eine Liste von Objekt-IDs sein"
+
+#: protocol.py:517
+#, python-format
+msgid "at most %(limit)s objects at once"
+msgstr "höchstens %(limit)s Objekte auf einmal"
+
+#: protocol.py:527
+msgid "ids must not repeat"
+msgstr "ids darf sich nicht wiederholen"
+
+#: protocol.py:534
+msgid "request must be a short text"
+msgstr "request muss ein kurzer Text sein"
+
+#: protocol.py:540 protocol.py:561 protocol.py:729 protocol.py:739
+#: table_settings.py:99
+#, python-format
+msgid "%(field)s must be a number"
+msgstr "%(field)s muss eine Zahl sein."
+
+#: protocol.py:544 protocol.py:546 protocol.py:563 protocol.py:700
+#: protocol.py:731 protocol.py:741 table_settings.py:101
+#, python-format
+msgid "%(field)s is out of range"
+msgstr "%(field)s liegt außerhalb des erlaubten Bereichs."
+
+#: protocol.py:548
+#, python-format
+msgid "%(field)s must be positive"
+msgstr "%(field)s muss größer als null sein."
+
+#: protocol.py:554
+msgid "unit must be m or ft"
+msgstr "unit muss m oder ft sein"
+
+#: protocol.py:599 table_settings.py:266
+msgid "effect must be an object"
+msgstr "effect muss ein Objekt sein."
+
+#: protocol.py:607 table_settings.py:239
+msgid "unknown effect"
+msgstr "Unbekannter Effekt."
+
+#: protocol.py:654
+msgid "unknown image frame"
+msgstr "Unbekannter Bildrahmen."
+
+#: protocol.py:714 protocol.py:790 protocol.py:833 protocol.py:881
+#: protocol.py:955 protocol.py:1003 protocol.py:1171
+msgid "data must be an object"
+msgstr "data muss ein Objekt sein."
+
+#: protocol.py:718
+#, python-format
+msgid "unknown measure data %(keys)s"
+msgstr "unbekannte Messungsdaten %(keys)s"
+
+#: protocol.py:722
+msgid "shape must be line, circle, cone or rect"
+msgstr "shape muss line, circle, cone oder rect sein"
+
+#: protocol.py:725 protocol.py:814 protocol.py:847
+msgid "color must be a colour like #1a2b3c"
+msgstr "color muss eine Farbe wie #1a2b3c sein"
+
+#: protocol.py:747
+#, python-format
+msgid "unknown %(field)s"
+msgstr "Unbekannter Wert für %(field)s."
+
+#: protocol.py:759
+msgid "nodes must be a list"
+msgstr "nodes muss eine Liste sein."
+
+#: protocol.py:762
+#, python-format
+msgid "a path has %(min)s to %(max)s nodes"
+msgstr "Ein Pfad hat %(min)s bis %(max)s Punkte."
+
+#: protocol.py:768 protocol.py:774
+msgid "invalid path node"
+msgstr "Ungültiger Pfadpunkt."
+
+#: protocol.py:794
+#, python-format
+msgid "unknown path data %(keys)s"
+msgstr "Unbekannte Pfaddaten %(keys)s"
+
+#: protocol.py:798
+msgid "a path needs nodes"
+msgstr "Ein Pfad braucht Punkte."
+
+#: protocol.py:819
+msgid "label must be text"
+msgstr "label muss ein Text sein."
+
+#: protocol.py:885
+#, python-format
+msgid "unknown marker field %(field)s"
+msgstr "Unbekanntes Markierungsfeld %(field)s."
+
+#: protocol.py:889
+msgid "unknown marker group"
+msgstr "Unbekannte Markierungsgruppe."
+
+#: protocol.py:893
+msgid "unknown marker style"
+msgstr "Unbekannter Markierungsstil."
+
+#: protocol.py:959
+#, python-format
+msgid "unknown GM info field %(field)s"
+msgstr "unbekanntes Feld %(field)s einer Spielleiter-Info"
+
+#: protocol.py:963
+#, python-format
+msgid "%(field)s must be a string"
+msgstr "%(field)s muss ein Text sein"
+
+#: protocol.py:966
+#, python-format
+msgid "the text may have at most %(count)s characters"
+msgstr "der Text darf höchstens %(count)s Zeichen haben"
+
+#: protocol.py:983
+#, python-format
+msgid "a d%(sides)s shows a whole number from 1 to %(sides)s"
+msgstr "ein W%(sides)s zeigt eine ganze Zahl von 1 bis %(sides)s"
+
+#: protocol.py:1007
+#, python-format
+msgid "unknown die field %(field)s"
+msgstr "unbekanntes Würfelfeld %(field)s"
+
+#: protocol.py:1017
+msgid "a die has 4, 6, 8, 10, 12 or 20 sides"
+msgstr "ein Würfel hat 4, 6, 8, 10, 12 oder 20 Seiten"
+
+#: protocol.py:1030
+msgid "unknown dice skin"
+msgstr "unbekannte Würfeloptik"
+
+#: protocol.py:1044
+msgid "fling must be an object with ms and optionally roll"
+msgstr "fling muss ein Objekt mit ms und wahlweise roll sein"
+
+#: protocol.py:1048
+#, python-format
+msgid "fling ms must be a whole number from 0 to %(max)s"
+msgstr "fling ms muss eine ganze Zahl von 0 bis %(max)s sein"
+
+#: protocol.py:1052
+msgid "fling roll may only be true"
+msgstr "fling roll darf nur true sein"
+
+#: protocol.py:1061
+msgid "only dice and 3D objects can be tossed"
+msgstr "nur Würfel und 3D-Objekte lassen sich werfen"
+
+#: protocol.py:1063
+msgid "a toss changes only x, y and rotation"
+msgstr "beim Werfen ändern sich nur x, y und rotation"
+
+#: protocol.py:1113
+msgid "playback must be an object"
+msgstr "playback muss ein Objekt sein."
+
+#: protocol.py:1117
+#, python-format
+msgid "unknown playback field %(field)s"
+msgstr "Unbekanntes Wiedergabefeld %(field)s."
+
+#: protocol.py:1122
+#, python-format
+msgid "playback %(field)s must be a boolean"
+msgstr "Wiedergabefeld %(field)s muss wahr oder falsch sein."
+
+#: protocol.py:1130
+#, python-format
+msgid "playback %(field)s must be a number"
+msgstr "Wiedergabefeld %(field)s muss eine Zahl sein."
+
+#: protocol.py:1134
+#, python-format
+msgid "playback %(field)s is out of range"
+msgstr "Wiedergabefeld %(field)s liegt außerhalb des erlaubten Bereichs."
+
+#: protocol.py:1161
+msgid "z must be an integer"
+msgstr "z muss eine ganze Zahl sein."
+
+#: protocol.py:1163
+msgid "z is out of range"
+msgstr "z liegt außerhalb des erlaubten Bereichs."
+
+#: protocol.py:1167
+msgid "name must be a string"
+msgstr "Der Name muss ein Text sein."
+
+#: protocol.py:1173
+msgid "data is nested too deeply"
+msgstr "data ist zu tief verschachtelt."
+
+#: protocol.py:1195
+msgid "unknown layer"
+msgstr "Unbekannte Ebene."
+
+#: protocol.py:1202
+msgid "controlled_by must be a list of user ids"
+msgstr "controlled_by muss eine Liste von Benutzer-IDs sein."
+
+#: protocol.py:1204
+msgid "controlled_by may only name table members"
+msgstr "controlled_by darf nur Mitglieder des Spieltischs enthalten."
+
+#: protocol.py:1227
+msgid "patch must be an object"
+msgstr "patch muss ein Objekt sein."
+
+#: protocol.py:1232
+#, python-format
+msgid "not allowed to change %(fields)s"
+msgstr "Du darfst %(fields)s nicht ändern."
+
+#: protocol.py:1653
+msgid "data is too large"
+msgstr "data ist zu groß."
+
+#: protocol.py:1802
+msgid "rect must be an object"
+msgstr "rect muss ein Objekt sein."
+
+#: protocol.py:1876 protocol.py:1905 protocol.py:1918
+msgid "formation is too large"
+msgstr "Die Formation ist zu groß."
+
+#: saved_views.py:31
+msgid "a saved view must be an object with id, name, x, y and scale"
+msgstr ""
+"eine gespeicherte Ansicht muss ein Objekt mit id, name, x, y und scale sein"
+
+#: saved_views.py:35
+msgid "a saved view needs a short id"
+msgstr "eine gespeicherte Ansicht braucht eine kurze ID"
+
+#: saved_views.py:39
+#, python-format
+msgid "a saved view's name must have 1 to %(max)s characters"
+msgstr ""
+"der Name einer gespeicherten Ansicht muss 1 bis %(max)s Zeichen lang sein"
+
+#: saved_views.py:49
+msgid "saved_views must be a list"
+msgstr "saved_views muss eine Liste sein"
+
+#: saved_views.py:52
+#, python-format
+msgid "you can keep at most %(max)s saved views on a table"
+msgstr "du kannst höchstens %(max)s Ansichten pro Tisch speichern"
+
+#: saved_views.py:58
+msgid "saved views must have different ids"
+msgstr "gespeicherte Ansichten brauchen verschiedene IDs"
+
+#: table_settings.py:108
+#, python-format
+msgid "%(field)s must be a colour like #1a2b3c"
+msgstr "%(field)s muss eine Farbe wie #1a2b3c sein"
+
+#: table_settings.py:147
+msgid "unknown pattern"
+msgstr "Unbekanntes Muster."
+
+#: table_settings.py:174
+msgid "pattern must be an object"
+msgstr "pattern muss ein Objekt sein."
+
+#: table_settings.py:186
+msgid "start_view must be an object with x, y and scale"
+msgstr "start_view muss ein Objekt mit x, y und scale sein."
+
+#: table_settings.py:243
+msgid "layer must be below or above"
+msgstr "layer muss below oder above sein."
+
+#: table_settings.py:322
+msgid "patch must be a non-empty object"
+msgstr "patch muss ein nicht leeres Objekt sein"
+
+#: table_settings.py:329
+msgid "name must not be empty"
+msgstr "name darf nicht leer sein"
+
+#: table_settings.py:340
+msgid "settings must be a non-empty object"
+msgstr "settings muss ein nicht leeres Objekt sein."
+
+#: table_settings.py:344
+#, python-format
+msgid "%(field)s is read-only"
+msgstr "%(field)s lässt sich nicht ändern."
+
+#: table_settings.py:365
+msgid "grid_defaults must be an object"
+msgstr "grid_defaults muss ein Objekt sein"
+
+#: table_settings.py:418
+msgid "unknown plugin"
+msgstr "Unbekanntes Plugin."
+
+#: table_settings.py:420
+msgid "value must be an object or null"
+msgstr "value muss ein Objekt oder null sein."
+
+#: table_settings.py:424
+msgid "value is too large"
+msgstr "value ist zu groß."
+
+#: table_settings.py:427
+#, python-format
+msgid "the plugin %(plugin)s is not enabled for this game"
+msgstr "Das Plugin %(plugin)s ist für dieses Spiel nicht aktiviert."
+
+#: templates/admin/table/tableprop/import.html:21
+msgid ""
+"Imported props stay inactive until you have looked at them and activated "
+"them. Only CC0, CC-BY and CC-BY-SA models are accepted; author and license "
+"are shown to everyone at the table."
+msgstr ""
+"Importierte Objekte bleiben inaktiv, bis du sie angesehen und aktiviert "
+"hast. Nur Modelle unter CC0, CC-BY und CC-BY-SA werden angenommen; Urheber "
+"und Lizenz sehen alle am Spieltisch."
+
+#: templates/admin/table/tableprop/import.html:26
+msgid "Results"
+msgstr "Ergebnisse"
+
+#: templates/admin/table/tableprop/import.html:31
+msgid "new"
+msgstr "neu"
+
+#: templates/admin/table/tableprop/import.html:31
+msgid "updated"
+msgstr "aktualisiert"
+
+#: templates/admin/table/tableprop/import.html:35
+msgid "failed"
+msgstr "fehlgeschlagen"
+
+#: templates/admin/table/tableprop/import.html:47
+msgid "Paste links"
+msgstr "Links einfügen"
+
+#: templates/admin/table/tableprop/import.html:52
+#: templates/admin/table/tableprop/import.html:110
+msgid "Import"
+msgstr "Importieren"
+
+#: templates/admin/table/tableprop/import.html:57
+msgid "Upload a .glb"
+msgstr "Eine .glb hochladen"
+
+#: templates/admin/table/tableprop/import.html:62
+msgid "Drop a .glb here or click to choose one"
+msgstr "Eine .glb hierher ziehen oder klicken, um eine auszuwählen"
+
+#: templates/admin/table/tableprop/import.html:68
+msgid "Upload"
+msgstr "Hochladen"
+
+#: templates/admin/table/tableprop/import.html:84
+#, python-format
+msgid ""
+"Not searchable without an API key: %(sites)s (setting POLY_PIZZA_API_KEY)."
+msgstr ""
+"Ohne API-Schlüssel nicht durchsuchbar: %(sites)s (Einstellung "
+"POLY_PIZZA_API_KEY)."
+
+#: templates/admin/table/tableprop/import.html:89
+msgid "Nothing found."
+msgstr "Nichts gefunden."
+
+#: templates/admin/table/tableprop/import.html:110
+msgid "Update"
+msgstr "Aktualisieren"
+
+#: templates/admin/table/tableprop/import.html:118
+msgid "Powered by Poly Haven"
+msgstr "Powered by Poly Haven"
+
+#: templates/table/base.html:19
+msgid "Log out"
+msgstr "Abmelden"
+
+#: uploads.py:127
+msgid "Unsupported image format."
+msgstr "Nicht unterstütztes Bildformat."
+
+#: uploads.py:139
+#, python-format
+msgid "The image has more than %(megapixels)s megapixels."
+msgstr "Das Bild hat mehr als %(megapixels)s Megapixel."
+
+#: views.py:90
+msgid "You may not open this table."
+msgstr "Du darfst diesen Tisch nicht öffnen."
+
+#: views.py:115
+msgid "Log in to do this."
+msgstr "Dafür musst du angemeldet sein."
+
+#: views.py:117 views.py:639
+msgid "No such table."
+msgstr "Diesen Tisch gibt es nicht."
+
+#: views.py:120 views.py:660
+msgid "Unknown request."
+msgstr "Unbekannte Anfrage."
+
+#: views.py:130
+msgid "Invalid JSON."
+msgstr "Ungültiges JSON."
+
+#: views.py:132 views.py:671 views.py:673 views.py:692 views.py:718
+#: views.py:743 views.py:746
+msgid "Invalid request."
+msgstr "Ungültige Anfrage."
+
+#: views.py:263
+msgid "Invalid roll cursor."
+msgstr "Ungültige Position im Würfelprotokoll."
+
+#: views.py:268
+msgid "This table keeps no rolls."
+msgstr "Dieser Spieltisch speichert keine Würfe."
+
+#: views.py:297
+msgid "Token not found."
+msgstr "Token nicht gefunden."
+
+#: views.py:467 views.py:511
+msgid "No file uploaded."
+msgstr "Keine Datei hochgeladen."
+
+#: views.py:475 views.py:716
+msgid "Invalid position."
+msgstr "Ungültige Position."
+
+#: views.py:516
+msgid "Only images can be a table cloth."
+msgstr "Nur Bilder können ein Tischtuch sein."
+
+#: views.py:652
+msgid "No such library."
+msgstr "Diese Bibliothek gibt es nicht."
+
+#: views.py:705 views.py:730
+msgid "No such library entry."
+msgstr "Diesen Bibliothekseintrag gibt es nicht."
+
+#: views.py:709
+msgid "A folder can be opened, not added."
+msgstr "Einen Ordner kann man öffnen, aber nicht hinzufügen."
+
+#: views.py:749
+msgid "No such object."
+msgstr "Dieses Objekt gibt es nicht."

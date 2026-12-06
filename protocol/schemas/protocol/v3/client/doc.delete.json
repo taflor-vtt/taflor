@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/doc.delete.json",
+  "title": "doc.delete (client → server)",
+  "description": "Delete a document.",
+  "type": "object",
+  "required": [
+    "type",
+    "request",
+    "id"
+  ],
+  "properties": {
+    "type": {
+      "const": "doc.delete"
+    },
+    "request": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"
+    },
+    "id": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/docId"
+    }
+  }
+}

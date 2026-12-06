@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/doc.create.json",
+  "title": "doc.create (client → server)",
+  "description": "Create a document (SPEC §5.5), embedded in 'parent' if given. Answered by doc.upserted echoing 'request'.",
+  "type": "object",
+  "required": [
+    "type",
+    "request",
+    "doc"
+  ],
+  "properties": {
+    "type": {
+      "const": "doc.create"
+    },
+    "request": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"
+    },
+    "doc": {
+      "type": "object",
+      "required": [
+        "system",
+        "type",
+        "name",
+        "data"
+      ],
+      "properties": {
+        "system": {
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"
+        },
+        "type": {
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"
+        },
+        "subtype": {
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "data": {
+          "type": "object"
+        },
+        "parent": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/docId"
+        }
+      }
+    }
+  },
+  "x-taflor-open": "Working draft: confirmed or changed when M3 (documents) starts."
+}

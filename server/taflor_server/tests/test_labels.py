@@ -1,0 +1,36 @@
+import json
+import re
+from pathlib import Path
+
+from django.test import SimpleTestCase
+from django.utils import translation
+
+from taflor_server.labels import table_labels
+
+I18N_JS = Path(__file__).resolve().parent.parent / "static" / "table" / "js" / "i18n.js"
+
+
+def english_labels() -> dict[str, str]:
+    """The ``ENGLISH`` object of i18n.js as a dict."""
+    source = I18N_JS.read_text(encoding="utf-8")
+    block = re.search(r"const ENGLISH = \{(.*?)\n\};", source, re.DOTALL)
+    assert block, f"ENGLISH not found in {I18N_JS}"
+    pairs = re.findall(
+        r'^\s*("(?:[^"\\]|\\.)*")\s*:\s*("(?:[^"\\]|\\.)*"),?\s*$',
+        block.group(1),
+        re.MULTILINE,
+    )
+    entries = [line for line in block.group(1).splitlines() if line.strip()]
+    assert len(pairs) == len(entries), (
+        "every ENGLISH entry must be a one-line string pair"
+    )
+    return {json.loads(key): json.loads(value) for key, value in pairs}
+
+
+class TableLabelsTest(SimpleTestCase):
+    def test_keys_match_the_javascript_labels(self):
+        self.assertEqual(set(table_labels()), set(english_labels()))
+
+    def test_english_texts_match_the_javascript_fallback(self):
+        with translation.override("en"):
+            self.assertEqual(table_labels(), english_labels())

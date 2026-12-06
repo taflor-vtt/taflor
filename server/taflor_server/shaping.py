@@ -1,0 +1,189 @@
+"""What the host adds to objects, cached so that hot paths never ask it (P-7).
+
+An object's wire shape (protocol v2, SPEC §6.5) needs three things from the
+host: the record of its source (``owner``, the token picture), the host's
+``meta`` (``TableHost.extend_object``) and the data-key policies of the
+table's providers. Moves, previews and cursors must not call the host
+(§5.8), so these live in the cache (shared between processes with Redis):
+
+- records per table and source reference,
+- ``meta`` per object, for the GM and for players,
+- the policies per table.
+
+They are forgotten when the host says something changed: ``api.sync_source``,
+``api.source_removed`` and ``api.object_changed`` (which hosts call), and when
+an object is deleted. Otherwise they expire after ``CACHE_SECONDS``.
+
+Two host calls remain possible on a hot path, both rare and bounded:
+
+- the first shape or control check after a record's cache entry expired
+  asks ``resolve`` once (then it is cached again for ``CACHE_SECONDS``);
+- a player previewing a token they neither control nor own makes
+  ``controls`` ask the host (a normal client never does; the consumer
+  keeps the answer for ``PREVIEW_CACHE_SECONDS``).
+
+``Shaper(table)`` reads them for one table; ``shape``, ``owner_user_ids`` and
+``controls`` are what the rest of the core uses.
+"""
+
+import hashlib
+import json
+
+from django.core.cache import cache
+
+from taflor_server import data_policies
+from taflor_server.host import SourceRef, get_host
+
+#: How long a cached record, meta or policy list lives without a change.
+CACHE_SECONDS = 300
+#: A cached "the provider doesn't know this source".
+_MISSING = "missing"
+
+
+def _ref_digest(ref):
+    text = json.dumps(ref.as_dict(), sort_keys=True)
+    return hashlib.sha1(text.encode(), usedforsecurity=False).hexdigest()
+
+
+def record_key(table_id, ref):
+    return f"taflor:record:{table_id}:{_ref_digest(ref)}"
+
+
+def meta_key(object_id):
+    return f"taflor:meta:{object_id}"
+
+
+def policies_key(table_id):
+    return f"taflor:policies:{table_id}"
+
+
+def forget_source(table_ids, ref):
+    """Forget the record of ``ref`` at the tables ``table_ids``."""
+    cache.delete_many([record_key(table_id, ref) for table_id in set(table_ids)])
+
+
+def forget_object(obj):
+    """Forget ``obj``'s meta and the record of its source."""
+    keys = [meta_key(obj.pk)]
+    if obj.source:
+        keys.append(record_key(obj.table_id, obj.source_ref))
+    cache.delete_many(keys)
+
+
+def forget_table(table):
+    """Forget the policies of ``table`` (its providers changed)."""
+    cache.delete(policies_key(table.pk))
+
+
+class Shaper:
+    """The host's additions for the objects of one table, from the cache."""
+
+    def __init__(self, table, host=None):
+        self.table = table
+        self._host = host
+        self._records = {}
+        self._policies = None
+
+    @property
+    def host(self):
+        if self._host is None:
+            self._host = get_host()
+        return self._host
+
+    def policies(self):
+        if self._policies is None:
+            key = policies_key(self.table.pk)
+            policies = cache.get(key)
+            if policies is None:
+                policies = list(self.host.policies(self.table))
+                cache.set(key, policies, CACHE_SECONDS)
+            self._policies = policies
+        return self._policies
+
+    def shaping_policies(self):
+        """The policies that can hide data keys from players: the host's and
+        the server extensions' (``data_policies.for_shaping``)."""
+        return data_policies.for_shaping(self.policies())
+
+    def record(self, item):
+        """The ``SourceRecord`` of an object's source, of a ``source`` dict
+        or of a ``SourceRef``; None without a source or when the provider
+        doesn't know it."""
+        if isinstance(item, SourceRef):
+            ref = item
+        else:
+            source = item if isinstance(item, dict) or item is None else item.source
+            if not source:
+                return None
+            ref = SourceRef.from_dict(source)
+        if ref in self._records:
+            return self._records[ref]
+        key = record_key(self.table.pk, ref)
+        record = cache.get(key)
+        if record is None:
+            try:
+                record = self.host.resolve(self.table, ref)
+            except LookupError:
+                record = _MISSING
+            cache.set(key, record, CACHE_SECONDS)
+        record = None if record == _MISSING else record
+        self._records[ref] = record
+        return record
+
+    def meta(self, obj, for_gm):
+        """``{host id: …}`` for ``obj``'s shape, or None."""
+        key = meta_key(obj.pk)
+        cached = cache.get(key)
+        if cached is None or cached[0] != obj.source:
+            everyone = self.host.extend_object(obj, False) or {}
+            gm = self.host.extend_object(obj, True) or {}
+            cached = (obj.source, everyone, gm)
+            cache.set(key, cached, CACHE_SECONDS)
+        extra = cached[2] if for_gm else cached[1]
+        if not extra:
+            return None
+        return {getattr(self.host, "id", "host"): extra}
+
+    def owner_user_ids(self, item):
+        """The owners of an object's source (or of a ``source`` dict)."""
+        record = self.record(item)
+        return tuple(record.owner_user_ids) if record is not None else ()
+
+    def is_owned(self, item):
+        """Whether an object (or a ``source`` dict) belongs to users through
+        its source (a player's token): such tokens reveal fog and are never
+        fogged."""
+        return bool(self.owner_user_ids(item))
+
+    def shape(self, obj, for_gm):
+        """``obj``'s wire shape for the GM (``for_gm``) or a player."""
+        record = self.record(obj)
+        return obj.as_dict(
+            for_gm,
+            policies=self.shaping_policies(),
+            owner=record.owner() if record is not None else None,
+            meta=self.meta(obj, for_gm),
+            url=record.image_url if record is not None else None,
+        )
+
+
+def shape(obj, for_gm, shaper=None):
+    return (shaper or Shaper(obj.table)).shape(obj, for_gm)
+
+
+def controls(obj, user, shaper=None):
+    """Whether ``user`` controls ``obj``: one of ``controlled_by`` or an owner
+    of its source (the core rule), else what the host's ``controls`` says.
+
+    The host is asked only when the core rule says no, so ordinary moves by
+    a token's controller never reach it (P-7); a host can grant control
+    this way, not take it.
+    """
+    if user is None or not user.is_authenticated:
+        return False
+    if obj.is_controlled_by(user):
+        return True
+    shaper = shaper or Shaper(obj.table)
+    if user.pk in shaper.owner_user_ids(obj):
+        return True
+    return bool(shaper.host.controls(obj, user))

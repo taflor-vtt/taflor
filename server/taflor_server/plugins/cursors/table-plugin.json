@@ -1,0 +1,38 @@
+{
+  "manifestVersion": 2,
+  "id": "cursors",
+  "version": "1.0.0",
+  "kind": "client",
+  "title": {
+    "en": "Cursors"
+  },
+  "description": {
+    "en": "How a user's ghost cursor looks: 14 styles from a hand and a quill to a lantern and an eye, some with a sparkle or comet trail."
+  },
+  "api": "^1.0",
+  "protocol": [
+    3
+  ],
+  "entry": "main.js",
+  "styles": [
+    "cursors.css"
+  ],
+  "contributes": {
+    "cursorStyles": [
+      "hand",
+      "crosshair",
+      "orb",
+      "quill",
+      "wand",
+      "comet",
+      "rune",
+      "compass",
+      "pixel",
+      "sword",
+      "magnifier",
+      "lantern",
+      "wisp",
+      "eye"
+    ]
+  }
+}

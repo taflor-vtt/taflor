@@ -1,0 +1,26 @@
+{
+  "manifestVersion": 2,
+  "id": "effects-magic",
+  "version": "1.0.0",
+  "kind": "client",
+  "title": {
+    "en": "Table effects: Magic and nature"
+  },
+  "description": {
+    "en": "Glow, embers, falling leaves, fireflies and a starfield."
+  },
+  "api": "^1.0",
+  "protocol": [
+    3
+  ],
+  "entry": "main.js",
+  "contributes": {
+    "tableEffects": [
+      "glow",
+      "embers",
+      "leaves",
+      "fireflies",
+      "starfield"
+    ]
+  }
+}

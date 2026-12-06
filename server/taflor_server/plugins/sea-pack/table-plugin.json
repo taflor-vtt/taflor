@@ -1,0 +1,112 @@
+{
+  "manifestVersion": 2,
+  "id": "sea-pack",
+  "version": "1.0.0",
+  "kind": "client",
+  "title": {
+    "en": "Sea pack",
+    "de": "Seefahrt"
+  },
+  "description": {
+    "en": "Seafaring looks for the table: sea effects, frames, fog, dice, paths, markers, papers and a pirate font, pings, cursors and a wake.",
+    "de": "Seefahrt für den Tisch: Meereseffekte, Rahmen, Nebel, Würfel, Pfade, Markierungen, Papiere und eine Piratenschrift, Pings, Zeiger und ein Kielwasser."
+  },
+  "license": "MPL-2.0 AND OFL-1.1",
+  "api": "^1.0",
+  "protocol": [
+    3
+  ],
+  "entry": "main.js",
+  "contributes": {
+    "tableEffects": [
+      "seagulls",
+      "bioluminescence",
+      "shallows",
+      "tradewinds"
+    ],
+    "imageFrames": [
+      "porthole",
+      "wanted",
+      "netrope",
+      "hull",
+      "treasuremap"
+    ],
+    "fogStyles": [
+      "seachart",
+      "deepwater"
+    ],
+    "tokenFrames": [
+      "helm",
+      "porthole",
+      "lifebuoy",
+      "compassrose",
+      "waves"
+    ],
+    "diceSkins": [
+      "seaglass",
+      "driftwood",
+      "doubloon",
+      "whalebone",
+      "krakenink",
+      "coralreef",
+      "barnacle",
+      "seachart",
+      "jollyroger"
+    ],
+    "diceEffects": [
+      "tidalwave",
+      "cannonfire",
+      "doubloons"
+    ],
+    "pingStyles": [
+      "anchor",
+      "cannonball",
+      "spyglass"
+    ],
+    "cursorStyles": [
+      "cutlass",
+      "spyglass",
+      "hook"
+    ],
+    "trails": [
+      "wake"
+    ],
+    "pathStyles": [
+      "wake",
+      "pegleg",
+      "rhumbline",
+      "current",
+      "kelp",
+      "net",
+      "shipsroute"
+    ],
+    "pathMotions": [
+      "bob",
+      "tide",
+      "gust"
+    ],
+    "pathMarkers": [
+      "anchor"
+    ],
+    "markerStyles": [
+      "anchor",
+      "jollyroger",
+      "whirlpool",
+      "seaspray"
+    ],
+    "groups": [
+      "dice-seafaring",
+      "path-sea"
+    ],
+    "notePapers": [
+      "wanted",
+      "logbook"
+    ],
+    "noteFonts": [
+      "pirate"
+    ]
+  },
+  "styles": [
+    "sea-pack.css"
+  ]
+}

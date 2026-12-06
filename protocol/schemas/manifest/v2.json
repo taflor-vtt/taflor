@@ -1,0 +1,460 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/manifest/v2.json",
+  "title": "Plugin manifest (table-plugin.json), manifestVersion 2",
+  "description": "SPEC §7.3. dataPolicies[].kind names a kind as protocol v3 does: bare for a core kind, '<plugin>:<name>' for a plugin's (common kindId). Required: manifestVersion, id, version, kind and title; api and protocol where §7.3 says so. Unknown fields are refused, at the top level and inside every field this schema defines: a new field comes with a new manifestVersion (§3.7). Plugin-specific extras go only in top-level fields named 'x-<name>', which the server ignores. Checks that need the plugin's files (the tier from its contents, §10.4; 'id' equals the folder; data files against their registry schemas) belong to the install pipeline (§10.2).",
+  "type": "object",
+  "required": ["manifestVersion", "id", "version", "kind", "title"],
+  "additionalProperties": false,
+  "patternProperties": {
+    "^x-[a-z0-9][a-z0-9-]*$": {"description": "A plugin-specific extra; the server ignores it."}
+  },
+  "properties": {
+    "$schema": {"type": "string"},
+    "manifestVersion": {"const": 2},
+    "id": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId", "not": {"const": "core"}, "description": "'core' is reserved: the core's own owner and namespace (SPEC §7.3)."},
+    "version": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/semver"},
+    "kind": {"enum": ["content", "skin", "client", "system"]},
+    "title": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/localizedText"},
+    "description": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/localizedText"},
+    "authors": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {"type": "string", "minLength": 1},
+          {
+            "type": "object",
+            "required": ["name"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {"type": "string", "minLength": 1},
+              "email": {"type": "string", "format": "email"},
+              "url": {"type": "string", "format": "uri"}
+            }
+          }
+        ]
+      }
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1,
+      "description": "SHOULD be an SPDX id (SPEC §7.3); not enforced."
+    },
+    "homepage": {"type": "string", "format": "uri"},
+    "api": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/semverRange"},
+    "protocol": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/protocolVersions"},
+    "requires": {"$ref": "#/$defs/dependencies"},
+    "recommends": {"$ref": "#/$defs/dependencies"},
+    "conflicts": {"$ref": "#/$defs/dependencies"},
+    "loadAfter": {
+      "type": "array",
+      "items": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"},
+      "uniqueItems": true
+    },
+    "entry": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/relativePath",
+      "description": "The ES module with 'export default {activate, deactivate?}'. REQUIRED for in-page code; the pipeline enforces that, since only the files show whether there is in-page code (SPEC §10.4)."
+    },
+    "styles": {
+      "type": "array",
+      "items": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/relativePath"},
+      "uniqueItems": true
+    },
+    "labels": {
+      "type": "object",
+      "propertyNames": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/lang"},
+      "additionalProperties": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/relativePath"}
+    },
+    "contributes": {"$ref": "#/$defs/contributes"},
+    "settings": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/relativePath"},
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "enum": ["objects.write", "messages", "sound", "network"],
+            "description": "A name from the permission catalogue (data/permissions.json, SPEC §7.3)."
+          },
+          "reason": {"type": "string", "minLength": 1, "description": "Shown on install as the author wrote it."}
+        }
+      }
+    },
+    "needs": {
+      "type": "array",
+      "items": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/capabilityName"},
+      "uniqueItems": true
+    },
+    "messages": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/message"}
+    },
+    "dataPolicies": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/dataPolicy"}
+    },
+    "csp": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"enum": ["frame-src", "connect-src", "img-src", "media-src", "font-src"]},
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/origin"}
+      },
+      "description": "Extra origins per directive (SPEC §7.3, §10.9): origins only, no wildcards, schemes or keywords."
+    },
+    "sheets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "url"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName",
+            "description": "The source or document kind the sheet opens, as in sheetKinds (SPEC §7.3, §7.14)."
+          },
+          "url": {
+            "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/relativePath",
+            "description": "The sheet page, relative to the plugin root and inside 'frames'; '{ref}' is replaced by the URL-encoded JSON of the sheet's source reference."
+          },
+          "origins": {
+            "type": "array",
+            "items": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/origin"},
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "frames": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/relativePath",
+      "description": "The directory with the plugin's frame pages, e.g. 'frames/'. REQUIRED when the plugin ships its own sheet pages (SPEC §7.3); the pipeline checks that."
+    },
+    "types": {
+      "type": "object",
+      "description": "Document types and their schemas: {type: {subtype: schema path}} (SPEC §8.2).",
+      "propertyNames": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"},
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"},
+        "additionalProperties": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/relativePath"}
+      },
+      "x-taflor-open": "SPEC §8.2 says a system declares its types 'and their schema_version' but not where the schema_version goes in the manifest. Can a type have no subtype (Document.subtype may be blank, §5.5)?"
+    },
+    "dice": {
+      "description": "The declarative dice spec (SPEC §8.5).",
+      "type": ["object", "string"],
+      "x-taflor-open": "SPEC §8.5 lists what the spec covers (faces, explode rules, pools, success classes, thresholds) but not its format, nor whether 'dice' holds the spec inline or a path to it."
+    },
+    "extends": {
+      "type": "object",
+      "required": ["id", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"},
+        "version": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/semverRange"}
+      }
+    },
+    "migrations": {
+      "description": "Ordered declarative migration steps of a system's documents (SPEC §5.5).",
+      "type": ["array", "string"],
+      "x-taflor-open": "SPEC §5.5 names the step kinds (rename, move, delete, set default, map values) but not their format, nor whether 'migrations' is inline or a path."
+    },
+    "performance": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "cost"],
+        "additionalProperties": false,
+        "properties": {
+          "key": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"},
+          "cost": {
+            "type": "object",
+            "required": ["blink", "gecko"],
+            "additionalProperties": false,
+            "properties": {
+              "blink": {"$ref": "#/$defs/cost"},
+              "gecko": {"$ref": "#/$defs/cost"}
+            }
+          },
+          "reduced": {"type": "boolean", "default": true, "description": "'Reduce effects' covers the key unless false (SPEC §7.10.3 P-4)."}
+        }
+      }
+    },
+    "manifest": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/httpsUrl"},
+    "download": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/httpsUrl"},
+    "sha256": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/sha256"}
+  },
+  "allOf": [
+    {
+      "description": "'api' is REQUIRED for client and system plugins (SPEC §7.3).",
+      "if": {"properties": {"kind": {"enum": ["client", "system"]}}, "required": ["kind"]},
+      "then": {"required": ["api"]}
+    },
+    {
+      "description": "'protocol' is REQUIRED when the plugin declares messages (SPEC §7.3).",
+      "if": {"required": ["messages"]},
+      "then": {"required": ["protocol"]}
+    },
+    {
+      "description": "'types', 'dice', 'extends' and 'migrations' are for kind system only (SPEC §7.3).",
+      "if": {"not": {"properties": {"kind": {"const": "system"}}, "required": ["kind"]}},
+      "then": {
+        "not": {
+          "anyOf": [
+            {"required": ["types"]},
+            {"required": ["dice"]},
+            {"required": ["extends"]},
+            {"required": ["migrations"]}
+          ]
+        }
+      }
+    },
+    {
+      "description": "Content plugins (T0) run nothing: no entry, styles, sheets, frames or csp (SPEC §7.2, §10.4).",
+      "if": {"properties": {"kind": {"const": "content"}}, "required": ["kind"]},
+      "then": {
+        "not": {
+          "anyOf": [
+            {"required": ["entry"]},
+            {"required": ["styles"]},
+            {"required": ["sheets"]},
+            {"required": ["frames"]},
+            {"required": ["csp"]}
+          ]
+        }
+      }
+    },
+    {
+      "description": "Skin plugins (T1) run no code: no entry, sheets, frames or csp; CSS, fonts and data only (SPEC §7.2, §10.4).",
+      "if": {"properties": {"kind": {"const": "skin"}}, "required": ["kind"]},
+      "then": {
+        "not": {
+          "anyOf": [
+            {"required": ["entry"]},
+            {"required": ["sheets"]},
+            {"required": ["frames"]},
+            {"required": ["csp"]}
+          ]
+        }
+      }
+    },
+    {
+      "description": "A csp field needs T2 or T3: sheets or an entry (SPEC §7.3, §10.4).",
+      "if": {"required": ["csp"]},
+      "then": {"anyOf": [{"required": ["entry"]}, {"required": ["sheets"]}]}
+    },
+    {
+      "description": "writable_by 'server' needs a required server extension: no plugin code runs on the server (SPEC §7.3, §8.1).",
+      "if": {
+        "required": ["dataPolicies"],
+        "properties": {
+          "dataPolicies": {
+            "contains": {"required": ["writable_by"], "properties": {"writable_by": {"const": "server"}}}
+          }
+        }
+      },
+      "then": {
+        "required": ["requires"],
+        "properties": {
+          "requires": {
+            "contains": {"required": ["type"], "properties": {"type": {"const": "server-extension"}}}
+          }
+        }
+      }
+    },
+    {
+      "description": "connect-src, img-src, media-src and font-src are for T3 only, i.e. plugins with an entry (SPEC §7.3).",
+      "if": {
+        "required": ["csp"],
+        "properties": {
+          "csp": {
+            "anyOf": [
+              {"required": ["connect-src"]},
+              {"required": ["img-src"]},
+              {"required": ["media-src"]},
+              {"required": ["font-src"]}
+            ]
+          }
+        }
+      },
+      "then": {"required": ["entry"]}
+    }
+  ],
+  "$defs": {
+    "cost": {"enum": ["low", "medium", "high"], "description": "The cost on one engine, the scale the Performance tab sorts by."},
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "version"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"},
+          "version": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/semverRange"},
+          "reason": {"type": "string"},
+          "type": {"enum": ["plugin", "server-extension"], "default": "plugin"}
+        }
+      }
+    },
+    "contributes": {
+      "description": "Per registry of SPEC §7.6, the short names the plugin registers, declared up front, a data file for content, or both. Unknown registry names are refused; a new registry comes with a new API minor and this schema. 'groups' are the group entries of §7.6 R-3.",
+      "type": "object",
+      "properties": {
+        "tableEffects": {"$ref": "#/$defs/contribution"},
+        "tokenFrames": {"$ref": "#/$defs/contribution"},
+        "imageFrames": {"$ref": "#/$defs/contribution"},
+        "pathStyles": {"$ref": "#/$defs/contribution"},
+        "pathMotions": {"$ref": "#/$defs/contribution"},
+        "pathMarkers": {"$ref": "#/$defs/contribution"},
+        "markerStyles": {"$ref": "#/$defs/contribution"},
+        "notePapers": {"$ref": "#/$defs/contribution"},
+        "noteFonts": {"$ref": "#/$defs/contribution"},
+        "noteInks": {"$ref": "#/$defs/contribution"},
+        "fogStyles": {"$ref": "#/$defs/contribution"},
+        "clothPatterns": {"$ref": "#/$defs/contribution"},
+        "trails": {"$ref": "#/$defs/contribution"},
+        "cursorStyles": {"$ref": "#/$defs/contribution"},
+        "pingStyles": {"$ref": "#/$defs/contribution"},
+        "diceSkins": {"$ref": "#/$defs/contribution"},
+        "diceEffects": {"$ref": "#/$defs/contribution"},
+        "dieModels": {"$ref": "#/$defs/contribution"},
+        "props": {"$ref": "#/$defs/contribution"},
+        "icons": {"$ref": "#/$defs/contribution"},
+        "skins": {"$ref": "#/$defs/contribution"},
+        "diceSystems": {"$ref": "#/$defs/contribution"},
+        "groups": {"$ref": "#/$defs/contribution"},
+        "sheetKinds": {"$ref": "#/$defs/contribution"},
+        "tokenOverlays": {"$ref": "#/$defs/contribution"},
+        "objectKinds": {
+          "type": "object",
+          "propertyNames": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"},
+          "additionalProperties": {"$ref": "#/$defs/kindSpec"}
+        }
+      },
+      "additionalProperties": false
+    },
+    "contribution": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"},
+          "uniqueItems": true
+        },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "names": {
+              "type": "array",
+              "items": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"},
+              "uniqueItems": true
+            },
+            "data": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/relativePath"}
+          }
+        }
+      ]
+    },
+    "kindSpec": {
+      "description": "The server half of a plugin object kind (SPEC §7.7). dataSchema is required: the server validates data against it. playerFields.update names the fields players may change: top-level object fields or dotted paths into data.",
+      "type": "object",
+      "required": ["dataSchema"],
+      "additionalProperties": false,
+      "properties": {
+        "dataSchema": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/relativePath"},
+        "playerFields": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "create": {"type": "boolean"},
+            "update": {
+              "type": "array",
+              "items": {"type": "string", "pattern": "^[a-z_][A-Za-z0-9_]*(\\.[A-Za-z0-9_-]+)*$"},
+              "uniqueItems": true
+            }
+          }
+        },
+        "layer": {"enum": ["map", "objects", "tokens"], "default": "objects", "description": "One of the core layers; plugins add no layers in API 1.0."},
+        "snap": {"enum": ["cell", "none"], "default": "cell", "description": "cell: on a battlemap with a grid, objects about a cell or larger align their edges with grid lines, smaller ones are centred in a cell; none: never snaps."},
+        "minSize": {"type": ["number", "null"], "exclusiveMinimum": 0},
+        "maxSize": {"type": ["number", "null"], "exclusiveMinimum": 0},
+        "fixedSize": {"type": "boolean"},
+        "carriedByMaps": {
+          "description": "A battlemap carries the kind's objects along: true like a token (by its centre, sized to the new grid), {keepsSize: true} like a measure (scaled by the grid's size, never rounded to cells).",
+          "oneOf": [
+            {"type": "boolean"},
+            {"type": "object", "additionalProperties": false, "required": ["keepsSize"], "properties": {"keepsSize": {"type": "boolean"}}}
+          ]
+        },
+        "unit": {"enum": ["px", "cell"], "default": "px", "description": "The unit of minSize, maxSize and the default size: pixels, or grid cells."},
+        "defaults": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "width": {"type": "number", "exclusiveMinimum": 0},
+            "height": {"type": "number", "exclusiveMinimum": 0},
+            "data": {"type": "object"}
+          }
+        }
+      }
+    },
+    "message": {
+      "type": "object",
+      "required": ["name", "mode", "roles", "schema"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"},
+        "mode": {"enum": ["relay", "query"]},
+        "to": {"enum": ["all", "gm", "others"]},
+        "roles": {
+          "type": "array",
+          "items": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/role"},
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "schema": {
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/relativePath",
+          "description": "Path of the payload's JSON Schema in the plugin, as in the server registry (SPEC §9.2)."
+        },
+        "rate": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,5}/(s|m)$",
+          "description": "At most n per second or per minute and socket, e.g. '20/s'; without it the server's default ceiling applies (SPEC §6.6)."
+        }
+      },
+      "allOf": [
+        {
+          "description": "'to' is for relay only; how a query (1.x, SPEC §14.5) names its target is decided with queries.",
+          "if": {"properties": {"mode": {"const": "query"}}},
+          "then": {"not": {"required": ["to"]}}
+        }
+      ]
+    },
+    "dataPolicy": {
+      "description": "A data-key policy for the plugin's keys under data.ext.<id> (SPEC §5.3).",
+      "type": "object",
+      "required": ["kind", "key"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/kindId"},
+        "key": {"type": "string", "minLength": 1, "description": "Relative to data.ext.<plugin id> (SPEC §7.3)."},
+        "writable_by": {
+          "default": "controller",
+          "type": "string",
+          "pattern": "^(server|gm|controller|player-permission:[a-z0-9_-]+)$"
+        },
+        "visible_to": {"default": "all", "enum": ["all", "gm"]},
+        "hidden_by": {"type": "string", "minLength": 1},
+        "when": {
+          "type": "object",
+          "minProperties": 1,
+          "description": "Applies only to objects whose dotted paths have these values, as in SPEC §5.3 ({\"source.kind\": \"foe\"})."
+        }
+      }
+    }
+  }
+}

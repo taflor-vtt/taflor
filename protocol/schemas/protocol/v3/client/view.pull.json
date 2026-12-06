@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/view.pull.json",
+  "title": "view.pull (client → server)",
+  "description": "Pull every player's view to a rectangle (GM only). Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type",
+    "rect"
+  ],
+  "properties": {
+    "type": {
+      "const": "view.pull"
+    },
+    "rect": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/rect"
+    },
+    "x": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/coord"
+    },
+    "y": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/coord"
+    }
+  },
+  "dependentRequired": {
+    "x": [
+      "y"
+    ],
+    "y": [
+      "x"
+    ]
+  }
+}

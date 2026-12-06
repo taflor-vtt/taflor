@@ -1,0 +1,81 @@
+{
+  "manifestVersion": 2,
+  "id": "markers",
+  "version": "1.0.0",
+  "kind": "client",
+  "title": {
+    "en": "Markers",
+    "de": "Markierungen"
+  },
+  "license": "MPL-2.0",
+  "description": {
+    "en": "Markers on the table: the marker with its style picker, its menu entries and \"Show in navigation\", and the styles: position markers (pin, banner, footprint, ...) and area effects (fire, mist, portal, ...).",
+    "de": "Markierungen auf dem Tisch: die Markierung mit Stilauswahl, Menüeinträgen und „In den Ansichten zeigen“, dazu die Stile: Positionsmarken (Stecknadel, Banner, Fußabdruck …) und Flächeneffekte (Feuer, Nebelschleier, Portal …)."
+  },
+  "api": "^1.0",
+  "protocol": [
+    3
+  ],
+  "entry": "main.js",
+  "styles": [
+    "effects.css",
+    "picker.css"
+  ],
+  "contributes": {
+    "markerStyles": {
+      "names": [
+        "pin",
+        "bone",
+        "ground-arrow",
+        "banner",
+        "footprint",
+        "target",
+        "exclamation",
+        "treasure",
+        "waypoint",
+        "warning",
+        "fire",
+        "light",
+        "smoke",
+        "sparks",
+        "magic-circle",
+        "mist",
+        "poison",
+        "frost",
+        "lightning",
+        "portal",
+        "clouds"
+      ],
+      "data": "styles.json"
+    },
+    "objectKinds": {
+      "marker": {
+        "layer": "objects",
+        "carriedByMaps": {
+          "keepsSize": true
+        },
+        "unit": "px",
+        "defaults": {
+          "width": 64,
+          "height": 64,
+          "data": {
+            "group": "position"
+          }
+        },
+        "playerFields": {
+          "create": true,
+          "update": [
+            "x",
+            "y",
+            "width",
+            "height",
+            "rotation",
+            "name",
+            "data"
+          ]
+        },
+        "dataSchema": "data/marker.schema.json"
+      }
+    }
+  }
+}

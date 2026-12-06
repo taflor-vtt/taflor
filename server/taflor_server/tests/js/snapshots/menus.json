@@ -1,0 +1,3613 @@
+{
+ "gm": {
+  "table": {
+   "items": [
+    "Place a marker here…",
+    "Add a note here",
+    "Add text here",
+    "Add GM info here",
+    "--- Gather party tokens here",
+    "Bring players' view here"
+   ],
+   "select": null
+  },
+  "objects": {
+   "image": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Objects",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Bring players' view here",
+     "Gather party tokens here",
+     "--- Delete !"
+    ],
+    "select": [
+     "image"
+    ]
+   },
+   "map": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Objects",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Bring players' view here",
+     "Gather party tokens here",
+     "--- Delete !"
+    ],
+    "select": [
+     "map"
+    ]
+   },
+   "note": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Convert to GM info",
+     "--- Bring players' view here",
+     "--- Delete !"
+    ],
+    "select": [
+     "note"
+    ]
+   },
+   "label": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Convert to GM info",
+     "--- Bring players' view here",
+     "--- Delete !"
+    ],
+    "select": [
+     "label"
+    ]
+   },
+   "audio": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Bring players' view here",
+     "--- Delete !"
+    ],
+    "select": [
+     "audio"
+    ]
+   },
+   "video": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Bring players' view here",
+     "--- Delete !"
+    ],
+    "select": [
+     "video"
+    ]
+   },
+   "pc": {
+    "items": [
+     "Open character sheet",
+     "--- Hide from players",
+     "Lock",
+     "Players see status effects [x]",
+     "Players see civic stars [x]",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Objects",
+     "--- Keep as Handout…",
+     "--- Bring players' view here",
+     "--- Add to combat",
+     "--- Show image to everyone",
+     "--- Delete !"
+    ],
+    "select": [
+     "pc"
+    ]
+   },
+   "foe": {
+    "items": [
+     "Open foe panel",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Objects",
+     "--- Keep as Handout…",
+     "--- Bring players' view here",
+     "--- Roll initiative",
+     "Enter initiative",
+     "Remove from combat",
+     "--- Show image to everyone",
+     "--- Delete !"
+    ],
+    "select": [
+     "foe"
+    ]
+   },
+   "pet": {
+    "items": [
+     "Open companion",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Objects",
+     "--- Keep as Handout…",
+     "--- Bring players' view here",
+     "--- Add to combat",
+     "--- Show image to everyone",
+     "--- Delete !"
+    ],
+    "select": [
+     "pet"
+    ]
+   },
+   "plain": {
+    "items": [
+     "Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Objects",
+     "--- Keep as Handout…",
+     "--- Bring players' view here",
+     "--- Add to combat",
+     "--- Delete !"
+    ],
+    "select": [
+     "plain"
+    ]
+   },
+   "measure": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Keep as Handout…",
+     "--- Bring players' view here",
+     "--- Delete !"
+    ],
+    "select": [
+     "measure"
+    ]
+   },
+   "torch": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Bring players' view here",
+     "--- Turn light off",
+     "--- Credits",
+     "--- Delete !"
+    ],
+    "select": [
+     "torch"
+    ]
+   },
+   "crate": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Bring players' view here",
+     "--- Delete !"
+    ],
+    "select": [
+     "crate"
+    ]
+   },
+   "path": {
+    "items": [
+     "Edit nodes",
+     "--- Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Bring players' view here",
+     "--- Delete !"
+    ],
+    "select": [
+     "path"
+    ]
+   },
+   "pin": {
+    "items": [
+     "Place a marker here…",
+     "Change marker style: Pin…",
+     "Show in navigation [ ]",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Bring players' view here",
+     "--- Delete !"
+    ],
+    "select": [
+     "pin"
+    ]
+   },
+   "circle": {
+    "items": [
+     "Place a marker here…",
+     "Change marker style: Magic circle…",
+     "Show in navigation [x]",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Bring players' view here",
+     "--- Delete !"
+    ],
+    "select": [
+     "circle"
+    ]
+   },
+   "info": {
+    "items": [
+     "Open",
+     "Edit",
+     "Section [ ]",
+     "Copy as note",
+     "Convert to note",
+     "--- Lock",
+     "--- Delete !"
+    ],
+    "select": [
+     "info"
+    ]
+   },
+   "die": {
+    "items": [
+     "Roll",
+     "Set value…",
+     "--- Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Bring players' view here",
+     "--- Delete !"
+    ],
+    "select": [
+     "die"
+    ]
+   },
+   "mine": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Convert to GM info",
+     "--- Bring players' view here",
+     "--- Delete !"
+    ],
+    "select": [
+     "mine"
+    ]
+   },
+   "locked": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Unlock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Convert to GM info",
+     "--- Bring players' view here",
+     "--- Delete !"
+    ],
+    "select": [
+     "locked"
+    ]
+   }
+  },
+  "selections": {
+   "note+label": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Align left edges",
+     "Align right edges",
+     "Align top edges",
+     "Align bottom edges",
+     "Align horizontal centers",
+     "Align vertical centers",
+     "--- Arrange in a horizontal line",
+     "Arrange in a vertical line",
+     "Arrange in a circle",
+     "Arrange in a rectangle grid",
+     "--- Convert 2 notes to GM info",
+     "--- Bring players' view here",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "pc+foe": {
+    "items": [
+     "Open character sheet",
+     "--- Hide from players",
+     "Lock",
+     "Players see status effects [x]",
+     "Players see civic stars [x]",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Objects",
+     "--- Align left edges",
+     "Align right edges",
+     "Align top edges",
+     "Align bottom edges",
+     "Align horizontal centers",
+     "Align vertical centers",
+     "--- Arrange in a horizontal line",
+     "Arrange in a vertical line",
+     "Arrange in a circle",
+     "Arrange in a rectangle grid",
+     "--- Bring players' view here",
+     "--- Add to combat",
+     "Roll initiative",
+     "Enter initiative",
+     "Remove from combat",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "image+torch": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Objects",
+     "Move to layer: Tokens",
+     "--- Align left edges",
+     "Align right edges",
+     "Align top edges",
+     "Align bottom edges",
+     "Align horizontal centers",
+     "Align vertical centers",
+     "--- Arrange in a horizontal line",
+     "Arrange in a vertical line",
+     "Arrange in a circle",
+     "Arrange in a rectangle grid",
+     "--- Bring players' view here",
+     "Gather party tokens here",
+     "--- Turn light off",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "pin+circle": {
+    "items": [
+     "Place a marker here…",
+     "Change marker style: Pin…",
+     "Show in navigation [ ]",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Align left edges",
+     "Align right edges",
+     "Align top edges",
+     "Align bottom edges",
+     "Align horizontal centers",
+     "Align vertical centers",
+     "--- Arrange in a horizontal line",
+     "Arrange in a vertical line",
+     "Arrange in a circle",
+     "Arrange in a rectangle grid",
+     "--- Bring players' view here",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "die+pc": {
+    "items": [
+     "Roll",
+     "Set value…",
+     "--- Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "Players see status effects [x]",
+     "Players see civic stars [x]",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Objects",
+     "Move to layer: Tokens",
+     "--- Align left edges",
+     "Align right edges",
+     "Align top edges",
+     "Align bottom edges",
+     "Align horizontal centers",
+     "Align vertical centers",
+     "--- Arrange in a horizontal line",
+     "Arrange in a vertical line",
+     "Arrange in a circle",
+     "Arrange in a rectangle grid",
+     "--- Bring players' view here",
+     "--- Add to combat",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "info+note": {
+    "items": [
+     "Open",
+     "Edit",
+     "Section [ ]",
+     "Copy as note",
+     "Convert to note",
+     "--- Lock",
+     "--- Delete !"
+    ],
+    "select": [
+     "info"
+    ]
+   },
+   "note+die+plain+measure": {
+    "items": [
+     "Roll",
+     "Set value…",
+     "--- Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Align left edges",
+     "Align right edges",
+     "Align top edges",
+     "Align bottom edges",
+     "Align horizontal centers",
+     "Align vertical centers",
+     "--- Distribute horizontally",
+     "Distribute vertically",
+     "--- Arrange in a horizontal line",
+     "Arrange in a vertical line",
+     "Arrange in a circle",
+     "Arrange in a rectangle grid",
+     "--- Convert to GM info",
+     "--- Bring players' view here",
+     "--- Add to combat",
+     "--- Delete !"
+    ],
+    "select": null
+   }
+  },
+  "inspector": {
+   "image": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Animated effect",
+     "  Effect",
+     "Frame",
+     "  Frame",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "map": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Animated effect",
+     "  Effect",
+     "Frame",
+     "  Frame",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "note": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Note",
+     "  Paper",
+     "  Font",
+     "  Text size",
+     "  Alignment",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "label": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Text",
+     "  Paper",
+     "  Font",
+     "  Text size",
+     "  Alignment",
+     "  Ink",
+     "    table-inspector__inks",
+     "      Aa",
+     "      Aa",
+     "      Aa",
+     "      Aa",
+     "      Aa",
+     "      Aa",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "audio": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "video": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "pc": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Players see status effects (gm)",
+     "Players see civic stars (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Token look",
+     "  Frame",
+     "  Colour",
+     "  Width",
+     "  Shape",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "foe": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Token look",
+     "  Frame",
+     "  Colour",
+     "  Width",
+     "  Shape",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "pet": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Token look",
+     "  Frame",
+     "  Colour",
+     "  Width",
+     "  Shape",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "plain": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Token look",
+     "  Frame",
+     "  Colour",
+     "  Width",
+     "  Shape",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "measure": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "torch": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "crate": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "path": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "pin": {
+    "title": "Pin",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Library (gm)",
+     "  table-panel__row",
+     "Show in navigation"
+    ]
+   },
+   "circle": {
+    "title": "Magic circle",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Library (gm)",
+     "  table-panel__row",
+     "Show in navigation"
+    ]
+   },
+   "info": null,
+   "die": {
+    "title": "d6 showing 3",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Library (gm)",
+     "  table-panel__row",
+     "Die",
+     "  Sides",
+     "  table-inspector__die-value",
+     "    Value",
+     "  Skin"
+    ]
+   },
+   "mine": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Note",
+     "  Paper",
+     "  Font",
+     "  Text size",
+     "  Alignment",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "locked": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Note",
+     "  Paper",
+     "  Font",
+     "  Text size",
+     "  Alignment",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "note+label": {
+    "title": "2 objects",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "table-panel__row table-inspector__arrange table-inspector__gm (gm)",
+     "  Arrange",
+     "Controlled by (gm)",
+     "  Pia",
+     "Note",
+     "  Paper",
+     "  Font",
+     "  Text size",
+     "  Alignment"
+    ]
+   },
+   "pc+foe": {
+    "title": "2 objects",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Players see status effects (gm)",
+     "Players see civic stars (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "table-panel__row table-inspector__arrange table-inspector__gm (gm)",
+     "  Arrange",
+     "Controlled by (gm)",
+     "  Pia",
+     "Token look",
+     "  Frame",
+     "  Colour",
+     "  Width",
+     "  Shape"
+    ]
+   },
+   "image+torch": {
+    "title": "2 objects",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "table-panel__row table-inspector__arrange table-inspector__gm (gm)",
+     "  Arrange",
+     "Controlled by (gm)",
+     "  Pia",
+     "Animated effect",
+     "  Effect",
+     "Frame",
+     "  Frame"
+    ]
+   },
+   "pin+circle": {
+    "title": "2 objects",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "table-panel__row table-inspector__arrange table-inspector__gm (gm)",
+     "  Arrange",
+     "Controlled by (gm)",
+     "  Pia",
+     "Show in navigation"
+    ]
+   },
+   "die+pc": {
+    "title": "2 objects",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Players see status effects (gm)",
+     "Players see civic stars (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "table-panel__row table-inspector__arrange table-inspector__gm (gm)",
+     "  Arrange",
+     "Controlled by (gm)",
+     "  Pia",
+     "Token look",
+     "  Frame",
+     "  Colour",
+     "  Width",
+     "  Shape",
+     "Die",
+     "  Sides",
+     "  table-inspector__die-value",
+     "    Value",
+     "  Skin"
+    ]
+   },
+   "info+note": null,
+   "note+die+plain+measure": {
+    "title": "4 objects",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "table-panel__row",
+     "table-panel__row table-inspector__arrange table-inspector__gm (gm)",
+     "  Arrange",
+     "Controlled by (gm)",
+     "  Pia",
+     "Token look",
+     "  Frame",
+     "  Colour",
+     "  Width",
+     "  Shape",
+     "Note",
+     "  Paper",
+     "  Font",
+     "  Text size",
+     "  Alignment",
+     "Die",
+     "  Sides",
+     "  table-inspector__die-value",
+     "    Value",
+     "  Skin"
+    ]
+   }
+  }
+ },
+ "player": {
+  "table": {
+   "items": [
+    "Place a marker here…"
+   ],
+   "select": null
+  },
+  "objects": {
+   "image": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "map": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "note": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "label": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "audio": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "video": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "pc": {
+    "items": [
+     "Add to combat"
+    ],
+    "select": null
+   },
+   "foe": {
+    "items": [
+     "Roll initiative",
+     "Enter initiative",
+     "Remove from combat"
+    ],
+    "select": null
+   },
+   "pet": {
+    "items": [
+     "Add to combat"
+    ],
+    "select": null
+   },
+   "plain": {
+    "items": [
+     "Add to combat"
+    ],
+    "select": null
+   },
+   "measure": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "torch": {
+    "items": [
+     "Place a marker here…",
+     "--- Credits"
+    ],
+    "select": null
+   },
+   "crate": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "path": {
+    "items": [
+     "Edit nodes",
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "pin": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "circle": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "info": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "die": {
+    "items": [
+     "Roll",
+     "Set value…",
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "mine": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "locked": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   }
+  },
+  "selections": {
+   "note+label": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "pc+foe": {
+    "items": [
+     "Add to combat",
+     "Roll initiative",
+     "Enter initiative",
+     "Remove from combat"
+    ],
+    "select": null
+   },
+   "image+torch": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "pin+circle": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "die+pc": {
+    "items": [
+     "Roll",
+     "Set value…",
+     "--- Add to combat",
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "info+note": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "note+die+plain+measure": {
+    "items": [
+     "Roll",
+     "Set value…",
+     "--- Add to combat",
+     "Place a marker here…"
+    ],
+    "select": null
+   }
+  },
+  "inspector": {
+   "image": null,
+   "map": null,
+   "note": null,
+   "label": null,
+   "audio": null,
+   "video": null,
+   "pc": null,
+   "foe": null,
+   "pet": null,
+   "plain": null,
+   "measure": null,
+   "torch": null,
+   "crate": null,
+   "path": null,
+   "pin": null,
+   "circle": null,
+   "info": null,
+   "die": {
+    "title": "d6 showing 3",
+    "classes": "table-panel table-inspector is-collapsed is-player",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Die",
+     "  table-inspector__die-value",
+     "    Value",
+     "  Skin"
+    ]
+   },
+   "mine": null,
+   "locked": null,
+   "note+label": null,
+   "pc+foe": null,
+   "image+torch": null,
+   "pin+circle": null,
+   "die+pc": null,
+   "info+note": null,
+   "note+die+plain+measure": null
+  }
+ },
+ "player-edits-all": {
+  "table": {
+   "items": [
+    "Place a marker here…"
+   ],
+   "select": null
+  },
+  "objects": {
+   "image": {
+    "items": [
+     "Place a marker here…",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "map": {
+    "items": [
+     "Place a marker here…",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "note": {
+    "items": [
+     "Place a marker here…",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "label": {
+    "items": [
+     "Place a marker here…",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "audio": {
+    "items": [
+     "Place a marker here…",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "video": {
+    "items": [
+     "Place a marker here…",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "pc": {
+    "items": [
+     "Add to combat",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "foe": {
+    "items": [
+     "Roll initiative",
+     "Enter initiative",
+     "Remove from combat",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "pet": {
+    "items": [
+     "Add to combat",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "plain": {
+    "items": [
+     "Add to combat",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "measure": {
+    "items": [
+     "Place a marker here…",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "torch": {
+    "items": [
+     "Place a marker here…",
+     "--- Turn light off",
+     "--- Delete !",
+     "--- Credits"
+    ],
+    "select": null
+   },
+   "crate": {
+    "items": [
+     "Place a marker here…",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "path": {
+    "items": [
+     "Edit nodes",
+     "Place a marker here…",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "pin": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "circle": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "info": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "die": {
+    "items": [
+     "Roll",
+     "Set value…",
+     "Place a marker here…",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "mine": {
+    "items": [
+     "Place a marker here…",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "locked": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   }
+  },
+  "selections": {
+   "note+label": {
+    "items": [
+     "Place a marker here…",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "pc+foe": {
+    "items": [
+     "Add to combat",
+     "Roll initiative",
+     "Enter initiative",
+     "Remove from combat",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "image+torch": {
+    "items": [
+     "Place a marker here…",
+     "--- Turn light off",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "pin+circle": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "die+pc": {
+    "items": [
+     "Roll",
+     "Set value…",
+     "--- Add to combat",
+     "Place a marker here…",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "info+note": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "note+die+plain+measure": {
+    "items": [
+     "Roll",
+     "Set value…",
+     "--- Add to combat",
+     "Place a marker here…",
+     "--- Delete !"
+    ],
+    "select": null
+   }
+  },
+  "inspector": {
+   "image": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed is-editor",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Animated effect",
+     "  Effect",
+     "Frame",
+     "  Frame"
+    ]
+   },
+   "map": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed is-editor",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Animated effect",
+     "  Effect",
+     "Frame",
+     "  Frame"
+    ]
+   },
+   "note": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed is-editor",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Note",
+     "  Paper",
+     "  Font",
+     "  Text size",
+     "  Alignment"
+    ]
+   },
+   "label": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed is-editor",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Text",
+     "  Paper",
+     "  Font",
+     "  Text size",
+     "  Alignment",
+     "  Ink",
+     "    table-inspector__inks",
+     "      Aa",
+     "      Aa",
+     "      Aa",
+     "      Aa",
+     "      Aa",
+     "      Aa"
+    ]
+   },
+   "audio": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed is-editor",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia"
+    ]
+   },
+   "video": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed is-editor",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia"
+    ]
+   },
+   "pc": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed is-editor",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Token look",
+     "  Frame",
+     "  Colour",
+     "  Width",
+     "  Shape"
+    ]
+   },
+   "foe": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed is-editor",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Token look",
+     "  Frame",
+     "  Colour",
+     "  Width",
+     "  Shape"
+    ]
+   },
+   "pet": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed is-editor",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Token look",
+     "  Frame",
+     "  Colour",
+     "  Width",
+     "  Shape"
+    ]
+   },
+   "plain": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed is-editor",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Token look",
+     "  Frame",
+     "  Colour",
+     "  Width",
+     "  Shape"
+    ]
+   },
+   "measure": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed is-editor",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia"
+    ]
+   },
+   "torch": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed is-editor",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia"
+    ]
+   },
+   "crate": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed is-editor",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia"
+    ]
+   },
+   "path": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed is-editor",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia"
+    ]
+   },
+   "pin": null,
+   "circle": null,
+   "info": null,
+   "die": {
+    "title": "d6 showing 3",
+    "classes": "table-panel table-inspector is-collapsed is-editor",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Die",
+     "  table-inspector__die-value",
+     "    Value",
+     "  Skin"
+    ]
+   },
+   "mine": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed is-editor",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Note",
+     "  Paper",
+     "  Font",
+     "  Text size",
+     "  Alignment"
+    ]
+   },
+   "locked": null,
+   "note+label": {
+    "title": "2 objects",
+    "classes": "table-panel table-inspector is-collapsed is-editor",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Note",
+     "  Paper",
+     "  Font",
+     "  Text size",
+     "  Alignment"
+    ]
+   },
+   "pc+foe": {
+    "title": "2 objects",
+    "classes": "table-panel table-inspector is-collapsed is-editor",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Token look",
+     "  Frame",
+     "  Colour",
+     "  Width",
+     "  Shape"
+    ]
+   },
+   "image+torch": {
+    "title": "2 objects",
+    "classes": "table-panel table-inspector is-collapsed is-editor",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Animated effect",
+     "  Effect",
+     "Frame",
+     "  Frame"
+    ]
+   },
+   "pin+circle": null,
+   "die+pc": {
+    "title": "2 objects",
+    "classes": "table-panel table-inspector is-collapsed is-editor",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Token look",
+     "  Frame",
+     "  Colour",
+     "  Width",
+     "  Shape",
+     "Die",
+     "  table-inspector__die-value",
+     "    Value",
+     "  Skin"
+    ]
+   },
+   "info+note": null,
+   "note+die+plain+measure": {
+    "title": "4 objects",
+    "classes": "table-panel table-inspector is-collapsed is-editor",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Token look",
+     "  Frame",
+     "  Colour",
+     "  Width",
+     "  Shape",
+     "Note",
+     "  Paper",
+     "  Font",
+     "  Text size",
+     "  Alignment",
+     "Die",
+     "  table-inspector__die-value",
+     "    Value",
+     "  Skin"
+    ]
+   }
+  }
+ },
+ "player-may-roll": {
+  "table": {
+   "items": [
+    "Place a marker here…"
+   ],
+   "select": null
+  },
+  "objects": {
+   "image": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "map": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "note": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "label": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "audio": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "video": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "pc": {
+    "items": [
+     "Add to combat"
+    ],
+    "select": null
+   },
+   "foe": {
+    "items": [
+     "Roll initiative",
+     "Enter initiative",
+     "Remove from combat"
+    ],
+    "select": null
+   },
+   "pet": {
+    "items": [
+     "Add to combat"
+    ],
+    "select": null
+   },
+   "plain": {
+    "items": [
+     "Add to combat"
+    ],
+    "select": null
+   },
+   "measure": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "torch": {
+    "items": [
+     "Place a marker here…",
+     "--- Credits"
+    ],
+    "select": null
+   },
+   "crate": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "path": {
+    "items": [
+     "Edit nodes",
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "pin": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "circle": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "info": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "die": {
+    "items": [
+     "Roll",
+     "Set value…",
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "mine": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "locked": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   }
+  },
+  "selections": {
+   "note+label": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "pc+foe": {
+    "items": [
+     "Add to combat",
+     "Roll initiative",
+     "Enter initiative",
+     "Remove from combat"
+    ],
+    "select": null
+   },
+   "image+torch": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "pin+circle": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "die+pc": {
+    "items": [
+     "Roll",
+     "Set value…",
+     "--- Add to combat",
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "info+note": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "note+die+plain+measure": {
+    "items": [
+     "Roll",
+     "Set value…",
+     "--- Add to combat",
+     "Place a marker here…"
+    ],
+    "select": null
+   }
+  },
+  "inspector": {
+   "image": null,
+   "map": null,
+   "note": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed is-player",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Note",
+     "  Paper",
+     "  Font"
+    ]
+   },
+   "label": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed is-player",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Text",
+     "  Paper",
+     "  Font"
+    ]
+   },
+   "audio": null,
+   "video": null,
+   "pc": null,
+   "foe": null,
+   "pet": null,
+   "plain": null,
+   "measure": null,
+   "torch": null,
+   "crate": null,
+   "path": null,
+   "pin": null,
+   "circle": null,
+   "info": null,
+   "die": {
+    "title": "d6 showing 3",
+    "classes": "table-panel table-inspector is-collapsed is-player",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Die",
+     "  table-inspector__die-value",
+     "    Value",
+     "  Skin"
+    ]
+   },
+   "mine": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed is-player",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Note",
+     "  Paper",
+     "  Font"
+    ]
+   },
+   "locked": null,
+   "note+label": {
+    "title": "2 objects",
+    "classes": "table-panel table-inspector is-collapsed is-player",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Note",
+     "  Paper",
+     "  Font"
+    ]
+   },
+   "pc+foe": null,
+   "image+torch": null,
+   "pin+circle": null,
+   "die+pc": null,
+   "info+note": null,
+   "note+die+plain+measure": null
+  }
+ },
+ "stranger": {
+  "table": {
+   "items": [
+    "Place a marker here…"
+   ],
+   "select": null
+  },
+  "objects": {
+   "image": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "map": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "note": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "label": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "audio": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "video": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "pc": null,
+   "foe": null,
+   "pet": null,
+   "plain": null,
+   "measure": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "torch": {
+    "items": [
+     "Place a marker here…",
+     "--- Credits"
+    ],
+    "select": null
+   },
+   "crate": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "path": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "pin": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "circle": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "info": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "die": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "mine": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "locked": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   }
+  },
+  "selections": {
+   "note+label": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "pc+foe": null,
+   "image+torch": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "pin+circle": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "die+pc": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "info+note": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   },
+   "note+die+plain+measure": {
+    "items": [
+     "Place a marker here…"
+    ],
+    "select": null
+   }
+  },
+  "inspector": {
+   "image": null,
+   "map": null,
+   "note": null,
+   "label": null,
+   "audio": null,
+   "video": null,
+   "pc": null,
+   "foe": null,
+   "pet": null,
+   "plain": null,
+   "measure": null,
+   "torch": null,
+   "crate": null,
+   "path": null,
+   "pin": null,
+   "circle": null,
+   "info": null,
+   "die": {
+    "title": "d6 showing 3",
+    "classes": "table-panel table-inspector is-collapsed is-player",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Die",
+     "  table-inspector__die-value (disabled)",
+     "    Value (disabled)",
+     "  Skin (disabled)"
+    ]
+   },
+   "mine": null,
+   "locked": null,
+   "note+label": null,
+   "pc+foe": null,
+   "image+torch": null,
+   "pin+circle": null,
+   "die+pc": null,
+   "info+note": null,
+   "note+die+plain+measure": null
+  }
+ },
+ "viewer": {
+  "table": null,
+  "objects": {
+   "image": null,
+   "map": null,
+   "note": null,
+   "label": null,
+   "audio": null,
+   "video": null,
+   "pc": null,
+   "foe": null,
+   "pet": null,
+   "plain": null,
+   "measure": null,
+   "torch": null,
+   "crate": null,
+   "path": null,
+   "pin": null,
+   "circle": null,
+   "info": null,
+   "die": null,
+   "mine": null,
+   "locked": null
+  },
+  "selections": {
+   "note+label": null,
+   "pc+foe": null,
+   "image+torch": null,
+   "pin+circle": null,
+   "die+pc": null,
+   "info+note": null,
+   "note+die+plain+measure": null
+  },
+  "inspector": {
+   "image": null,
+   "map": null,
+   "note": null,
+   "label": null,
+   "audio": null,
+   "video": null,
+   "pc": null,
+   "foe": null,
+   "pet": null,
+   "plain": null,
+   "measure": null,
+   "torch": null,
+   "crate": null,
+   "path": null,
+   "pin": null,
+   "circle": null,
+   "info": null,
+   "die": null,
+   "mine": null,
+   "locked": null,
+   "note+label": null,
+   "pc+foe": null,
+   "image+torch": null,
+   "pin+circle": null,
+   "die+pc": null,
+   "info+note": null,
+   "note+die+plain+measure": null
+  }
+ },
+ "gm-locked": {
+  "table": null,
+  "objects": {
+   "image": null,
+   "map": null,
+   "note": null,
+   "label": null,
+   "audio": null,
+   "video": null,
+   "pc": null,
+   "foe": null,
+   "pet": null,
+   "plain": null,
+   "measure": null,
+   "torch": null,
+   "crate": null,
+   "path": null,
+   "pin": null,
+   "circle": null,
+   "info": null,
+   "die": null,
+   "mine": null,
+   "locked": null
+  },
+  "selections": {
+   "note+label": null,
+   "pc+foe": null,
+   "image+torch": null,
+   "pin+circle": null,
+   "die+pc": null,
+   "info+note": null,
+   "note+die+plain+measure": null
+  },
+  "inspector": {
+   "image": null,
+   "map": null,
+   "note": null,
+   "label": null,
+   "audio": null,
+   "video": null,
+   "pc": null,
+   "foe": null,
+   "pet": null,
+   "plain": null,
+   "measure": null,
+   "torch": null,
+   "crate": null,
+   "path": null,
+   "pin": null,
+   "circle": null,
+   "info": null,
+   "die": null,
+   "mine": null,
+   "locked": null,
+   "note+label": null,
+   "pc+foe": null,
+   "image+torch": null,
+   "pin+circle": null,
+   "die+pc": null,
+   "info+note": null,
+   "note+die+plain+measure": null
+  }
+ },
+ "gm-master": {
+  "table": {
+   "items": [
+    "Place a marker here…",
+    "Add a note here",
+    "Add text here",
+    "Add GM info here"
+   ],
+   "select": null
+  },
+  "objects": {
+   "image": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Objects",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Delete !"
+    ],
+    "select": [
+     "image"
+    ]
+   },
+   "map": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Objects",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Delete !"
+    ],
+    "select": [
+     "map"
+    ]
+   },
+   "note": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Convert to GM info",
+     "--- Delete !"
+    ],
+    "select": [
+     "note"
+    ]
+   },
+   "label": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Convert to GM info",
+     "--- Delete !"
+    ],
+    "select": [
+     "label"
+    ]
+   },
+   "audio": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Delete !"
+    ],
+    "select": [
+     "audio"
+    ]
+   },
+   "video": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Delete !"
+    ],
+    "select": [
+     "video"
+    ]
+   },
+   "pc": {
+    "items": [
+     "Open character sheet",
+     "--- Hide from players",
+     "Lock",
+     "Players see status effects [x]",
+     "Players see civic stars [x]",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Objects",
+     "--- Keep as Handout…",
+     "--- Delete !"
+    ],
+    "select": [
+     "pc"
+    ]
+   },
+   "foe": {
+    "items": [
+     "Open foe panel",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Objects",
+     "--- Keep as Handout…",
+     "--- Delete !"
+    ],
+    "select": [
+     "foe"
+    ]
+   },
+   "pet": {
+    "items": [
+     "Open companion",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Objects",
+     "--- Keep as Handout…",
+     "--- Delete !"
+    ],
+    "select": [
+     "pet"
+    ]
+   },
+   "plain": {
+    "items": [
+     "Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Objects",
+     "--- Keep as Handout…",
+     "--- Delete !"
+    ],
+    "select": [
+     "plain"
+    ]
+   },
+   "measure": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Keep as Handout…",
+     "--- Delete !"
+    ],
+    "select": [
+     "measure"
+    ]
+   },
+   "torch": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Turn light off",
+     "--- Credits",
+     "--- Delete !"
+    ],
+    "select": [
+     "torch"
+    ]
+   },
+   "crate": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Delete !"
+    ],
+    "select": [
+     "crate"
+    ]
+   },
+   "path": {
+    "items": [
+     "Edit nodes",
+     "--- Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Delete !"
+    ],
+    "select": [
+     "path"
+    ]
+   },
+   "pin": {
+    "items": [
+     "Place a marker here…",
+     "Change marker style: Pin…",
+     "Show in navigation [ ]",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Delete !"
+    ],
+    "select": [
+     "pin"
+    ]
+   },
+   "circle": {
+    "items": [
+     "Place a marker here…",
+     "Change marker style: Magic circle…",
+     "Show in navigation [x]",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Delete !"
+    ],
+    "select": [
+     "circle"
+    ]
+   },
+   "info": {
+    "items": [
+     "Open",
+     "Edit",
+     "Section [ ]",
+     "Copy as note",
+     "Convert to note",
+     "--- Lock",
+     "--- Delete !"
+    ],
+    "select": [
+     "info"
+    ]
+   },
+   "die": {
+    "items": [
+     "Roll",
+     "Set value…",
+     "--- Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Delete !"
+    ],
+    "select": [
+     "die"
+    ]
+   },
+   "mine": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Convert to GM info",
+     "--- Delete !"
+    ],
+    "select": [
+     "mine"
+    ]
+   },
+   "locked": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Unlock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Keep as Handout…",
+     "--- Convert to GM info",
+     "--- Delete !"
+    ],
+    "select": [
+     "locked"
+    ]
+   }
+  },
+  "selections": {
+   "note+label": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Align left edges",
+     "Align right edges",
+     "Align top edges",
+     "Align bottom edges",
+     "Align horizontal centers",
+     "Align vertical centers",
+     "--- Arrange in a horizontal line",
+     "Arrange in a vertical line",
+     "Arrange in a circle",
+     "Arrange in a rectangle grid",
+     "--- Convert 2 notes to GM info",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "pc+foe": {
+    "items": [
+     "Open character sheet",
+     "--- Hide from players",
+     "Lock",
+     "Players see status effects [x]",
+     "Players see civic stars [x]",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Objects",
+     "--- Align left edges",
+     "Align right edges",
+     "Align top edges",
+     "Align bottom edges",
+     "Align horizontal centers",
+     "Align vertical centers",
+     "--- Arrange in a horizontal line",
+     "Arrange in a vertical line",
+     "Arrange in a circle",
+     "Arrange in a rectangle grid",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "image+torch": {
+    "items": [
+     "Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Objects",
+     "Move to layer: Tokens",
+     "--- Align left edges",
+     "Align right edges",
+     "Align top edges",
+     "Align bottom edges",
+     "Align horizontal centers",
+     "Align vertical centers",
+     "--- Arrange in a horizontal line",
+     "Arrange in a vertical line",
+     "Arrange in a circle",
+     "Arrange in a rectangle grid",
+     "--- Turn light off",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "pin+circle": {
+    "items": [
+     "Place a marker here…",
+     "Change marker style: Pin…",
+     "Show in navigation [ ]",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Tokens",
+     "--- Align left edges",
+     "Align right edges",
+     "Align top edges",
+     "Align bottom edges",
+     "Align horizontal centers",
+     "Align vertical centers",
+     "--- Arrange in a horizontal line",
+     "Arrange in a vertical line",
+     "Arrange in a circle",
+     "Arrange in a rectangle grid",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "die+pc": {
+    "items": [
+     "Roll",
+     "Set value…",
+     "--- Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "Players see status effects [x]",
+     "Players see civic stars [x]",
+     "--- Bring to front",
+     "Send to back",
+     "--- Move to layer: Map",
+     "Move to layer: Objects",
+     "Move to layer: Tokens",
+     "--- Align left edges",
+     "Align right edges",
+     "Align top edges",
+     "Align bottom edges",
+     "Align horizontal centers",
+     "Align vertical centers",
+     "--- Arrange in a horizontal line",
+     "Arrange in a vertical line",
+     "Arrange in a circle",
+     "Arrange in a rectangle grid",
+     "--- Delete !"
+    ],
+    "select": null
+   },
+   "info+note": {
+    "items": [
+     "Open",
+     "Edit",
+     "Section [ ]",
+     "Copy as note",
+     "Convert to note",
+     "--- Lock",
+     "--- Delete !"
+    ],
+    "select": [
+     "info"
+    ]
+   },
+   "note+die+plain+measure": {
+    "items": [
+     "Roll",
+     "Set value…",
+     "--- Place a marker here…",
+     "--- Hide from players",
+     "Lock",
+     "--- Bring to front",
+     "Send to back",
+     "--- Align left edges",
+     "Align right edges",
+     "Align top edges",
+     "Align bottom edges",
+     "Align horizontal centers",
+     "Align vertical centers",
+     "--- Distribute horizontally",
+     "Distribute vertically",
+     "--- Arrange in a horizontal line",
+     "Arrange in a vertical line",
+     "Arrange in a circle",
+     "Arrange in a rectangle grid",
+     "--- Convert to GM info",
+     "--- Delete !"
+    ],
+    "select": null
+   }
+  },
+  "inspector": {
+   "image": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Animated effect",
+     "  Effect",
+     "Frame",
+     "  Frame",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "map": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Animated effect",
+     "  Effect",
+     "Frame",
+     "  Frame",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "note": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Note",
+     "  Paper",
+     "  Font",
+     "  Text size",
+     "  Alignment",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "label": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Text",
+     "  Paper",
+     "  Font",
+     "  Text size",
+     "  Alignment",
+     "  Ink",
+     "    table-inspector__inks",
+     "      Aa",
+     "      Aa",
+     "      Aa",
+     "      Aa",
+     "      Aa",
+     "      Aa",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "audio": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "video": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "pc": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Players see status effects (gm)",
+     "Players see civic stars (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Token look",
+     "  Frame",
+     "  Colour",
+     "  Width",
+     "  Shape",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "foe": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Token look",
+     "  Frame",
+     "  Colour",
+     "  Width",
+     "  Shape",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "pet": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Token look",
+     "  Frame",
+     "  Colour",
+     "  Width",
+     "  Shape",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "plain": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Token look",
+     "  Frame",
+     "  Colour",
+     "  Width",
+     "  Shape",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "measure": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "torch": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "crate": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "path": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "pin": {
+    "title": "Pin",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Library (gm)",
+     "  table-panel__row",
+     "Show in navigation"
+    ]
+   },
+   "circle": {
+    "title": "Magic circle",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Library (gm)",
+     "  table-panel__row",
+     "Show in navigation"
+    ]
+   },
+   "info": null,
+   "die": {
+    "title": "d6 showing 3",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Library (gm)",
+     "  table-panel__row",
+     "Die",
+     "  Sides",
+     "  table-inspector__die-value",
+     "    Value",
+     "  Skin"
+    ]
+   },
+   "mine": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Note",
+     "  Paper",
+     "  Font",
+     "  Text size",
+     "  Alignment",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "locked": {
+    "title": "Object",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Name",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "Controlled by (gm)",
+     "  Pia",
+     "Note",
+     "  Paper",
+     "  Font",
+     "  Text size",
+     "  Alignment",
+     "Library (gm)",
+     "  table-panel__row"
+    ]
+   },
+   "note+label": {
+    "title": "2 objects",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "table-panel__row table-inspector__arrange table-inspector__gm (gm)",
+     "  Arrange",
+     "Controlled by (gm)",
+     "  Pia",
+     "Note",
+     "  Paper",
+     "  Font",
+     "  Text size",
+     "  Alignment"
+    ]
+   },
+   "pc+foe": {
+    "title": "2 objects",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Players see status effects (gm)",
+     "Players see civic stars (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "table-panel__row table-inspector__arrange table-inspector__gm (gm)",
+     "  Arrange",
+     "Controlled by (gm)",
+     "  Pia",
+     "Token look",
+     "  Frame",
+     "  Colour",
+     "  Width",
+     "  Shape"
+    ]
+   },
+   "image+torch": {
+    "title": "2 objects",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "table-panel__row table-inspector__arrange table-inspector__gm (gm)",
+     "  Arrange",
+     "Controlled by (gm)",
+     "  Pia",
+     "Animated effect",
+     "  Effect",
+     "Frame",
+     "  Frame"
+    ]
+   },
+   "pin+circle": {
+    "title": "2 objects",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "table-panel__row table-inspector__arrange table-inspector__gm (gm)",
+     "  Arrange",
+     "Controlled by (gm)",
+     "  Pia",
+     "Show in navigation"
+    ]
+   },
+   "die+pc": {
+    "title": "2 objects",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "Players see status effects (gm)",
+     "Players see civic stars (gm)",
+     "Layer (gm)",
+     "table-panel__row",
+     "table-panel__row table-inspector__arrange table-inspector__gm (gm)",
+     "  Arrange",
+     "Controlled by (gm)",
+     "  Pia",
+     "Token look",
+     "  Frame",
+     "  Colour",
+     "  Width",
+     "  Shape",
+     "Die",
+     "  Sides",
+     "  table-inspector__die-value",
+     "    Value",
+     "  Skin"
+    ]
+   },
+   "info+note": null,
+   "note+die+plain+measure": {
+    "title": "4 objects",
+    "classes": "table-panel table-inspector is-collapsed",
+    "shown": [
+     "table-inspector__head",
+     "  table-panel__title",
+     "Hidden from players (gm)",
+     "Locked (gm)",
+     "table-panel__row",
+     "table-panel__row table-inspector__arrange table-inspector__gm (gm)",
+     "  Arrange",
+     "Controlled by (gm)",
+     "  Pia",
+     "Token look",
+     "  Frame",
+     "  Colour",
+     "  Width",
+     "  Shape",
+     "Note",
+     "  Paper",
+     "  Font",
+     "  Text size",
+     "  Alignment",
+     "Die",
+     "  Sides",
+     "  table-inspector__die-value",
+     "    Value",
+     "  Skin"
+    ]
+   }
+  }
+ }
+}

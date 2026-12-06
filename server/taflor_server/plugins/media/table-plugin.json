@@ -1,0 +1,86 @@
+{
+  "manifestVersion": 2,
+  "id": "media",
+  "version": "1.0.0",
+  "kind": "client",
+  "title": {
+    "en": "Audio and video",
+    "de": "Audio und Video"
+  },
+  "license": "MPL-2.0",
+  "description": {
+    "en": "Audio and video on the table: their players, playback the game master shares with everyone in sync, each user's own audio volume and the track volume in the inspector.",
+    "de": "Audio und Video auf dem Tisch: ihre Player, die Wiedergabe, die die Spielleitung synchron mit allen teilt, die eigene Audio-Lautstärke jedes Nutzers und die Lautstärke eines Tracks im Inspektor."
+  },
+  "api": "^1.0",
+  "protocol": [
+    3
+  ],
+  "entry": "main.js",
+  "styles": [
+    "media.css"
+  ],
+  "contributes": {
+    "objectKinds": {
+      "audio": {
+        "layer": "objects",
+        "snap": "cell",
+        "carriedByMaps": false,
+        "unit": "px",
+        "minSize": 64,
+        "defaults": {
+          "width": 320,
+          "height": 112,
+          "data": {
+            "playback": {
+              "playing": false,
+              "loop": false,
+              "volume": 0.8,
+              "position": 0
+            }
+          }
+        },
+        "playerFields": {
+          "create": false,
+          "update": [
+            "x",
+            "y",
+            "width",
+            "height",
+            "rotation"
+          ]
+        },
+        "dataSchema": "data/media.schema.json"
+      },
+      "video": {
+        "layer": "objects",
+        "snap": "cell",
+        "carriedByMaps": false,
+        "unit": "px",
+        "defaults": {
+          "width": 480,
+          "height": 270,
+          "data": {
+            "playback": {
+              "playing": false,
+              "loop": false,
+              "volume": 0.8,
+              "position": 0
+            }
+          }
+        },
+        "playerFields": {
+          "create": false,
+          "update": [
+            "x",
+            "y",
+            "width",
+            "height",
+            "rotation"
+          ]
+        },
+        "dataSchema": "data/media.schema.json"
+      }
+    }
+  }
+}

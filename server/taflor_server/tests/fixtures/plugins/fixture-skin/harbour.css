@@ -1,0 +1,4 @@
+/* The harbour skin's own rules (fixture): a skin is CSS and data, no code. */
+.table-root[data-skin="fixture-skin:harbour"] .table-hud {
+  border-color: var(--table-accent);
+}

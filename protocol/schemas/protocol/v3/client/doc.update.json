@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/doc.update.json",
+  "title": "doc.update (client → server)",
+  "description": "Patch a document with RFC 6902 JSON Patch, based on a revision (SPEC §5.5).",
+  "type": "object",
+  "required": [
+    "type",
+    "request",
+    "id",
+    "base",
+    "patch"
+  ],
+  "properties": {
+    "type": {
+      "const": "doc.update"
+    },
+    "request": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"
+    },
+    "id": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/docId"
+    },
+    "base": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "patch": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/jsonPatch"
+    }
+  }
+}

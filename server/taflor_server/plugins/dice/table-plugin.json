@@ -1,0 +1,54 @@
+{
+  "manifestVersion": 2,
+  "id": "dice",
+  "version": "1.0.0",
+  "kind": "client",
+  "title": {
+    "en": "Dice",
+    "de": "Würfel"
+  },
+  "license": "MPL-2.0",
+  "description": {
+    "en": "Dice on the table: the dice bag, setting and rolling a die (R, digits, its menu and the inspector) and a flat die where no 3D die can be drawn.",
+    "de": "Würfel auf dem Tisch: der Würfelbeutel, einen Würfel setzen und würfeln (R, Ziffern, sein Menü und der Inspektor) und ein flacher Würfel, wo kein 3D-Würfel gezeichnet werden kann."
+  },
+  "api": "^1.0",
+  "protocol": [
+    3
+  ],
+  "entry": "main.js",
+  "styles": [
+    "dice.css"
+  ],
+  "contributes": {
+    "objectKinds": {
+      "die": {
+        "layer": "objects",
+        "snap": "cell",
+        "carriedByMaps": false,
+        "unit": "px",
+        "minSize": 24,
+        "defaults": {
+          "width": 64,
+          "height": 64,
+          "data": {
+            "sides": 6
+          }
+        },
+        "playerFields": {
+          "create": true,
+          "update": [
+            "x",
+            "y",
+            "width",
+            "height",
+            "rotation",
+            "data.value",
+            "data.skin"
+          ]
+        },
+        "dataSchema": "data/die.schema.json"
+      }
+    }
+  }
+}

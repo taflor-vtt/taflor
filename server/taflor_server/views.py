@@ -1,0 +1,881 @@
+"""The table's pages and endpoints: the table page, uploads, the table
+cloth, the token and prop pickers, the libraries, portraits, the dice log and
+the user's preferences.
+
+Who may do what is the host's (``TableHost.role_for``); what a table
+offers its capabilities (``TableHost.table_capabilities``). Host pages
+(campaign pages, panels, previews) live in the host.
+"""
+
+import json
+import logging
+import posixpath
+import uuid
+from urllib.parse import urlencode
+
+from django.conf import settings
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import ImproperlyConfigured, PermissionDenied
+from django.db import transaction
+from django.http import Http404, JsonResponse
+from django.middleware.csrf import get_token
+from django.shortcuts import get_object_or_404, resolve_url
+from django.urls import reverse
+from django.utils.decorators import method_decorator
+from django.utils.translation import get_language
+from django.utils.translation import gettext as _
+from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import csrf_exempt, csrf_protect
+from django.views.generic import TemplateView, View
+
+from taflor_server import (
+    bundled,
+    csp,
+    dice,
+    operations,
+    preferences,
+    props,
+    protocol,
+    shaping,
+    table_settings,
+)
+from taflor_server.host import ROLE_DENIED, ROLE_GM, ROLE_PLAYER, ROLE_VIEWER, get_host
+from taflor_server.labels import table_labels
+from taflor_server.markup import websocket_url
+from taflor_server.models import Table, TableObject
+from taflor_server.uploads import (
+    UploadError,
+    prepare_image,
+    remove_files_on_error,
+    save_file,
+)
+
+logger = logging.getLogger(__name__)
+
+#: How many token sources one picker request lists at most.
+MAX_SOURCES = 200
+#: The size of the portraits the private viewer asks for.
+PORTRAIT_SIZE = 1024
+
+
+def get_table(pk):
+    return get_object_or_404(Table.objects.select_related("game"), pk=pk)
+
+
+def role_at(table, user):
+    return get_host().role_for(table, user)
+
+
+def require_gm(table, user):
+    role = role_at(table, user)
+    if role != ROLE_GM:
+        raise Refusal.for_role(role)
+
+
+# -- refusals of the JSON endpoints (SPEC §6.9) ------------------------------
+
+
+class Refusal(Exception):
+    """A refused request of the HTTP API: ``{"error", "code"}`` with a code
+    of the protocol's set (SPEC §6.3) and an HTTP status."""
+
+    def __init__(self, code, message, status):
+        super().__init__(message)
+        self.code, self.message, self.status = code, message, status
+
+    @classmethod
+    def for_role(cls, role):
+        """A request the sender's ``role`` may not make: 403 ``role.viewer``
+        for a viewer, ``role.denied`` for everyone else."""
+        return cls(
+            protocol.ROLE_VIEWER if role == ROLE_VIEWER else protocol.ROLE_DENIED,
+            _("only the game master may do this")
+            if role in (ROLE_PLAYER, ROLE_VIEWER)
+            else _("You may not open this table."),
+            403,
+        )
+
+    def response(self):
+        return refusal_response(self.code, self.message, self.status)
+
+
+def refusal_response(code, message, status):
+    return JsonResponse({"error": message, "code": code}, status=status)
+
+
+class JsonRefusalsMixin:
+    """Every refusal of the view as ``{"error", "code"}`` (SPEC §6.9):
+    ``Refusal``; ``PermissionDenied`` (a login the view needs) as
+    ``role.denied``; ``Http404`` (an unknown table) as ``object.unknown``; a
+    method the view doesn't take as ``type.unknown``. First in the bases, so
+    it also answers for ``LoginRequiredMixin``."""
+
+    def dispatch(self, request, *args, **kwargs):
+        try:
+            return super().dispatch(request, *args, **kwargs)
+        except Refusal as refusal:
+            return refusal.response()
+        except PermissionDenied:
+            return refusal_response(protocol.ROLE_DENIED, _("Log in to do this."), 403)
+        except Http404:
+            return refusal_response(protocol.OBJECT_UNKNOWN, _("No such table."), 404)
+
+    def http_method_not_allowed(self, request, *args, **kwargs):
+        return refusal_response(protocol.TYPE_UNKNOWN, _("Unknown request."), 405)
+
+
+def read_json_object(request):
+    """The request's JSON body, an object: ``json.invalid`` for no JSON,
+    ``payload.invalid`` for another JSON value (as on the socket, §6.3)."""
+    try:
+        data = json.loads(request.body)
+    except (ValueError, RecursionError):
+        # RecursionError: deeply nested JSON.
+        raise Refusal(protocol.JSON_INVALID, _("Invalid JSON."), 400) from None
+    if not isinstance(data, dict):
+        raise Refusal(protocol.PAYLOAD_INVALID, _("Invalid request."), 400)
+    return data
+
+
+def object_url(name, table):
+    """The URL of ``name`` for an object of ``table``, with ``{id}`` for the object."""
+    return reverse(
+        name, kwargs={"pk": table.pk, "object_id": uuid.UUID(int=0)}
+    ).replace("/00000000-0000-0000-0000-000000000000/", "/{id}/")
+
+
+#: What ``TableHost.page_config`` may fill (§3.5, §5.8): a fragment of the page
+#: config with only these keys. ``identity.me`` takes only ``locked``.
+HOST_PAGE_CONFIG_KEYS = {
+    "identity": {"me", "backUrl", "backLabel", "myActors"},
+    "host": {"sheets", "theme"},
+}
+
+#: The parts of the host's fragment only participants (GM, players) get.
+PARTICIPANT_ONLY = {"identity": {"myActors"}, "host": {"sheets"}}
+
+
+def host_page_config(host, request, table, participant):
+    """The host's fragment of the page config (``page_config``), checked:
+    a key outside ``HOST_PAGE_CONFIG_KEYS`` is a host bug."""
+    fragment = host.page_config(request, table) or {}
+    name = f"{type(host).__name__}.page_config"
+    for part, value in fragment.items():
+        allowed = HOST_PAGE_CONFIG_KEYS.get(part)
+        if allowed is None or not isinstance(value, dict):
+            raise ImproperlyConfigured(f"{name}: unknown part {part!r}")
+        if set(value) - allowed:
+            raise ImproperlyConfigured(
+                f"{name}: {part} takes only {sorted(allowed)}, not {sorted(value)}"
+            )
+    if set(fragment.get("identity", {}).get("me", {})) - {"locked"}:
+        raise ImproperlyConfigured(f"{name}: identity.me takes only 'locked'")
+    if participant:
+        return fragment
+    return {
+        part: {
+            key: value
+            for key, value in values.items()
+            if key not in PARTICIPANT_ONLY.get(part, ())
+        }
+        for part, values in fragment.items()
+    }
+
+
+@method_decorator(csp.table_page_policy, name="dispatch")
+# The page holds the CSRF token, the user's page config and the CSP nonce.
+@method_decorator(never_cache, name="dispatch")
+class TableDetailView(TemplateView):
+    """The table page.
+
+    It renders the page config (``#table-config``, SPEC §3.5): the
+    ClientHost's configuration, of the shape ``page-config/v1.json`` in
+    ``@taflor/protocol``. The core fills identity and the providers it
+    serves; the host fills its own parts (``page_config``: the way back, the
+    user's actors, sheets, the theme). Denied users get the page with a 403
+    status and no table details: the client shows why.
+
+    The page sends its Content Security Policy (``csp``, §10.9), as
+    Report-Only unless ``TABLE_CSP`` says otherwise: the import map and the
+    entry script carry ``csp_nonce``, and the sheet pages it frames are
+    allowed in ``frame-src``.
+    """
+
+    template_name = "table/table_detail.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        # With DEBUG the page renders here, inside one look at the plugin and
+        # core files for its config, import map and preloads.
+        with bundled.render_snapshot():
+            self.table = get_table(kwargs["pk"])
+            self.host = get_host()
+            self.role = self.host.role_for(self.table, request.user)
+            response = super().dispatch(request, *args, **kwargs)
+            if settings.DEBUG and hasattr(response, "render"):
+                response.render()
+            return response
+
+    def render_to_response(self, context, **response_kwargs):
+        if self.role == ROLE_DENIED:
+            response_kwargs.setdefault("status", 403)
+        response = super().render_to_response(context, **response_kwargs)
+        response.csp_frame_sources = sheet_frame_sources(
+            context["config"].get("host", {}).get("sheets")
+        )
+        return response
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["table"] = self.table
+        context["role"] = self.role
+        # A str: Django's LazyNonce is falsy until read, and the tags test it.
+        context["csp_nonce"] = str(csp.request_nonce(self.request))
+        context["config"] = (
+            self.denied_config() if self.role == ROLE_DENIED else self.page_config()
+        )
+        identity = context["config"]["identity"]
+        context["back_url"] = identity.get("backUrl")
+        context["back_label"] = identity.get("backLabel")
+        return context
+
+    def denied_config(self):
+        """Who the user is and where they log in: nothing of the table."""
+        return {
+            "table_id": self.table.pk,
+            "identity": self.identity_base([]),
+            "labels": table_labels(),
+            "debug": settings.DEBUG,
+        }
+
+    def page_config(self):
+        table, host, user = self.table, self.host, self.request.user
+        participant = self.role in (ROLE_GM, ROLE_PLAYER)
+        members = host.members(table) if participant else []
+        fragment = host_page_config(host, self.request, table, participant)
+        identity = {
+            **self.identity_base(members),
+            "members": [
+                {"userId": m.user_id, "name": m.name, "role": m.role} for m in members
+            ],
+            # Whose markers the saved views popup lists as the GM's.
+            "gmIds": host.gm_user_ids(table) if participant else [],
+            "myActors": [],
+            **{k: v for k, v in fragment.get("identity", {}).items() if k != "me"},
+        }
+        identity["me"].update(fragment.get("identity", {}).get("me", {}))
+        csrf_token = get_token(self.request)
+        providers = {}
+        if host.token_providers(table):
+            providers["tokens"] = {
+                "sourcesUrl": reverse("table:sources", kwargs={"pk": table.pk}),
+                "portraitUrl": object_url("table:portrait", table),
+            }
+        # The host's libraries (§6.9): the GM browses them, adds from them and
+        # keeps table objects as what ``keep`` lists.
+        libraries = host.library_providers(table) if self.role == ROLE_GM else []
+        if libraries:
+            providers["library"] = {
+                "url": reverse(
+                    "table:library", kwargs={"pk": table.pk, "provider": "provider"}
+                ).replace("/provider/", "/{provider}/"),
+                "providers": [
+                    {
+                        "id": provider.id,
+                        "label": str(provider.label),
+                        "keep": library_keep_kinds(provider),
+                    }
+                    for provider in libraries
+                ],
+            }
+        if "rolls" in host.table_capabilities(table):
+            providers["rolls"] = {
+                "url": reverse("table:dice_log", kwargs={"pk": table.pk})
+            }
+        return {
+            "table_id": table.pk,
+            "ws_url": websocket_url(self.request, f"/ws/table/{table.pk}/"),
+            "csrf_token": csrf_token,
+            "debug": settings.DEBUG,
+            "labels": table_labels(),
+            # The key of the host's additions in object shapes (``meta``).
+            "host_id": getattr(host, "id", "host"),
+            "identity": identity,
+            "host": {
+                **providers,
+                "props": {"url": reverse("table:props", kwargs={"pk": table.pk})},
+                "prefs": {
+                    "url": reverse("table:prefs"),
+                    "initial": preferences.preferences(user),
+                    "dice": {
+                        "url": reverse("table:dice_prefs"),
+                        "initial": dice.dice_preferences(user),
+                    },
+                },
+                "files": {
+                    "uploadUrl": reverse("table:upload", kwargs={"pk": table.pk}),
+                    "clothUrl": reverse("table:cloth", kwargs={"pk": table.pk}),
+                    "maxUploadMb": settings.TABLE_MAX_UPLOAD_MB,
+                },
+                "theme": {"skin": ""},
+                "i18n": {"lang": get_language() or settings.LANGUAGE_CODE},
+                **fragment.get("host", {}),
+            },
+            # The plugin lock (§7.4, §10.6) as ``state.plugins`` has it, with
+            # the manifest fields the client's loader needs.
+            "plugins": bundled.page_entries(),
+        }
+
+    def identity_base(self, members):
+        """Who the user is at this table, and where an anonymous viewer logs in."""
+        user = self.request.user
+        authenticated = user.is_authenticated
+        name = ""
+        if authenticated:
+            name = next(
+                (m.name for m in members if m.user_id == user.pk), user.get_username()
+            )
+        identity = {
+            "me": {
+                "userId": user.pk if authenticated else None,
+                "role": self.role,
+                "name": name,
+            }
+        }
+        if not authenticated:
+            next_url = urlencode({"next": self.request.get_full_path()})
+            identity["loginUrl"] = f"{resolve_url(settings.LOGIN_URL)}?{next_url}"
+        return identity
+
+
+def sheet_frame_sources(sheets):
+    """The ``frame-src`` sources of a page config's ``host.sheets``: its
+    ``origins``, the origins of absolute sheet URLs, and ``'self'`` for sheet
+    URLs on the table's own host."""
+    if not sheets:
+        return []
+    sources = list(sheets.get("origins", ()))
+    for kind in ("character", "foe", "pet", "vehicle"):
+        url = sheets.get(kind)
+        if url:
+            sources.append(csp.url_origin(url) or "'self'")
+    return list(dict.fromkeys(sources))
+
+
+class TableDiceLogView(JsonRefusalsMixin, View):
+    """Read-only dice history of the table's game, for whoever may open the
+    table, from the host's ``RollLog`` (the ``rolls`` capability).
+
+    GET ?cursor=<cursor> returns ``RollLog.history``: a page of rolls and
+    the cursor of the next one.
+    """
+
+    http_method_names = ["get"]
+
+    def get(self, request, pk):
+        table = get_table(pk)
+        role = role_at(table, request.user)
+        if role == ROLE_DENIED:
+            raise Refusal.for_role(role)
+        cursor = request.GET.get("cursor")
+        if cursor is not None and (len(cursor) > 200 or not cursor.isprintable()):
+            raise Refusal(protocol.PAYLOAD_INVALID, _("Invalid roll cursor."), 400)
+        history = dice.roll_history(table, request.user, cursor)
+        if history is None:
+            # The table lacks the rolls capability (§6.4).
+            raise Refusal(
+                protocol.CAPABILITY_MISSING, _("This table keeps no rolls."), 404
+            )
+        return JsonResponse(history, safe=False)
+
+
+class TablePortraitView(JsonRefusalsMixin, View):
+    """The whole picture of a linked token's source, for the private viewer.
+
+    GET returns ``{image_url: url|null}`` from the provider
+    (``TokenSourceProvider.image``, which checks who may see it). Only who
+    may see the token asks: the GM every token, players and viewers only
+    tokens that are neither hidden nor fogged, as in the table state.
+    """
+
+    http_method_names = ["get"]
+
+    def get(self, request, pk, object_id):
+        table = get_table(pk)
+        host = get_host()
+        role = host.role_for(table, request.user)
+        if role == ROLE_DENIED:
+            raise Refusal.for_role(role)
+        tokens = table.tableobject_set.filter(
+            kind=TableObject.KIND_TOKEN, source__isnull=False
+        )
+        if role != ROLE_GM:
+            tokens = tokens.visible_to_players()
+        token = tokens.filter(pk=object_id).first()
+        if token is None:
+            raise Refusal(protocol.OBJECT_UNKNOWN, _("Token not found."), 404)
+        ref = token.source_ref
+        provider = host.token_provider(table, ref.provider)
+        url = (
+            provider.image(table, ref, request.user, PORTRAIT_SIZE)
+            if provider
+            else None
+        )
+        return JsonResponse({"image_url": url})
+
+
+class TableSourcesView(JsonRefusalsMixin, View):
+    """The GM's token picker: the kinds of the host's token source providers
+    (``kinds``) and their sources (``sources``; ``?q=``, ``?kind=`` and the
+    kind's filters as ``?filter.<id>=``)."""
+
+    http_method_names = ["get"]
+
+    def get(self, request, pk):
+        table = get_table(pk)
+        host = get_host()
+        role = host.role_for(table, request.user)
+        if role != ROLE_GM:
+            raise Refusal.for_role(role)
+        query = request.GET.get("q", "")[:100]
+        kind = request.GET.get("kind") or None
+        filters = {
+            key.removeprefix("filter."): value[:100]
+            for key, value in request.GET.items()
+            if key.startswith("filter.")
+        }
+        kinds, entries = [], []
+        for provider in host.token_providers(table):
+            for source_kind in provider.kinds(table):
+                kinds.append(
+                    {
+                        "provider": provider.id,
+                        "kind": source_kind.id,
+                        "label": source_kind.label,
+                        "group": source_kind.group,
+                        "filters": [
+                            {
+                                "id": source_filter.id,
+                                "label": source_filter.label,
+                                "choices": [list(c) for c in source_filter.choices],
+                            }
+                            for source_filter in source_kind.filters
+                        ],
+                    }
+                )
+            for entry in provider.list(table, request.user, query, kind, filters):
+                # The reference's fields, flat: the client sends them back
+                # as the token's ``source``.
+                entries.append(
+                    {
+                        **entry.ref.as_dict(),
+                        "name": entry.name,
+                        "image_url": entry.image_url,
+                        "group": entry.group,
+                        "detail": entry.detail,
+                    }
+                )
+                if len(entries) >= MAX_SOURCES:
+                    break
+        return JsonResponse({"kinds": kinds, "sources": entries[:MAX_SOURCES]})
+
+
+class TablePropsView(JsonRefusalsMixin, View):
+    """The props the GM's prop picker offers, in library order."""
+
+    http_method_names = ["get"]
+
+    def get(self, request, pk):
+        table = get_table(pk)
+        require_gm(table, request.user)
+        return JsonResponse({"props": props.library(table)})
+
+
+class DicePreferencesView(JsonRefusalsMixin, LoginRequiredMixin, View):
+    """The current user's dice skin and effects as JSON.
+
+    GET returns them (defaults when nothing is stored). POST takes a JSON
+    object with ``skin`` and/or ``effects`` (``{event: effect}``, only the
+    events to change) and returns the result. The CSRF middleware checks
+    the POST (the table sends ``X-CSRFToken``).
+    """
+
+    http_method_names = ["get", "post"]
+    raise_exception = True
+
+    def get(self, request):
+        return JsonResponse(dice.dice_preferences(request.user))
+
+    def post(self, request):
+        data = read_json_object(request)
+        try:
+            prefs = dice.save_preferences(request.user, data)
+        except dice.PreferencesError as error:
+            raise Refusal(protocol.PAYLOAD_INVALID, str(error), 400) from None
+        return JsonResponse(prefs)
+
+
+class TablePreferencesView(JsonRefusalsMixin, LoginRequiredMixin, View):
+    """The current user's table preferences (token frame, ping style) as JSON.
+
+    GET returns them (defaults when nothing is stored). POST takes a JSON
+    object with the fields to change and returns the result; a new token
+    frame reaches the open tables where the user is a member.
+    """
+
+    http_method_names = ["get", "post"]
+    raise_exception = True
+
+    def get(self, request):
+        return JsonResponse(preferences.preferences(request.user))
+
+    def post(self, request):
+        data = read_json_object(request)
+        try:
+            prefs = preferences.save_preferences(request.user, data)
+        except preferences.PreferencesError as error:
+            raise Refusal(protocol.PAYLOAD_INVALID, str(error), 400) from None
+        return JsonResponse(prefs)
+
+
+# Room for the multipart boundaries and the x/y fields next to the file.
+MULTIPART_OVERHEAD_BYTES = 64 * 1024
+
+
+@method_decorator(csrf_exempt, name="dispatch")
+class TableUploadView(JsonRefusalsMixin, View):
+    """GM upload of an image, video or audio file as a new table object.
+
+    The CSRF middleware would parse the whole body (and spool the file to
+    disk) before the view runs, so the view is exempt from it: permission
+    and the declared Content-Length are checked first, then the CSRF check
+    runs through ``csrf_protect`` before the body is read.
+    """
+
+    http_method_names = ["post"]
+
+    def post(self, request, pk):
+        table = get_table(pk)
+        require_gm(table, request.user)
+        try:
+            content_length = int(request.META.get("CONTENT_LENGTH") or 0)
+        except ValueError:
+            content_length = 0
+        if content_length > self.max_bytes() + MULTIPART_OVERHEAD_BYTES:
+            return self.too_large()
+        return csrf_protect(self.upload)(request, table)
+
+    @staticmethod
+    def max_bytes():
+        return operations.max_upload_bytes()
+
+    def too_large(self):
+        return self.error(
+            _("The file is larger than %(size)s MB.")
+            % {"size": settings.TABLE_MAX_UPLOAD_MB},
+            status=413,
+            code=protocol.PAYLOAD_TOO_LARGE,
+        )
+
+    def upload(self, request, table):
+        """One file: ``file``, ``x``/``y`` and optionally ``name`` (the
+        object's name, else the file name without its extension). Answers
+        201 with the GM's shape of the object."""
+        upload = request.FILES.get("file")
+        if upload is None:
+            return self.error(_("No file uploaded."))
+        if upload.size > self.max_bytes():
+            return self.too_large()
+        try:
+            x = float(request.POST.get("x", 0))
+            y = float(request.POST.get("y", 0))
+            protocol.clean_patch(table, {"x": x, "y": y}, protocol.TRANSFORM_FIELDS)
+        except (ValueError, protocol.ProtocolError):
+            return self.error(_("Invalid position."))
+        name = (request.POST.get("name") or "").strip()
+        if not name:
+            name = posixpath.splitext(upload.name)[0]
+        try:
+            obj = operations.create_file_object(
+                table,
+                request.user,
+                upload,
+                upload.content_type,
+                x,
+                y,
+                name=name,
+            )
+        except UploadError as error:
+            return self.error(str(error), code=error.code)
+        return JsonResponse(shaping.shape(obj, True), status=201)
+
+    @staticmethod
+    def error(message, status=400, code=protocol.PAYLOAD_INVALID):
+        return refusal_response(code, message, status)
+
+
+class TableClothView(TableUploadView):
+    """GM: set the table cloth's image (multipart ``file``) or remove it (``clear=1``).
+
+    The image runs through the same checks as image uploads and becomes the
+    table's own file; the old one is deleted. Answers with the table dict,
+    which everyone gets as ``table.updated``.
+    """
+
+    def upload(self, request, table):
+        content = extension = None
+        if not request.POST.get("clear"):
+            upload = request.FILES.get("file")
+            if upload is None:
+                return self.error(_("No file uploaded."))
+            if upload.size > self.max_bytes():
+                return self.too_large()
+            content_type = (upload.content_type or "").split(";")[0].strip().lower()
+            if not content_type.startswith("image/"):
+                return self.error(_("Only images can be a table cloth."))
+            try:
+                extension, _width, _height, content = prepare_image(upload)
+            except UploadError as error:
+                return self.error(str(error), code=error.code)
+        with remove_files_on_error(), transaction.atomic():
+            # Locked, so a concurrent table.update can't save the old file name back.
+            table = Table.objects.select_for_update().get(pk=table.pk)
+            old_file = table.cloth_image.name
+            if content is None:
+                table.cloth_image = ""
+                table.save(update_fields=["cloth_image", "modified_at"])
+            else:
+                save_file(
+                    table.cloth_image,
+                    f"cloth-{uuid.uuid4().hex}.{extension}",
+                    content,
+                )
+        if old_file:
+            table.cloth_image.storage.delete(old_file)
+        table_settings.broadcast_table(table)
+        return JsonResponse(table.as_dict())
+
+
+#: The entry kind a library lists for a level of its own: the client browses
+#: it with its ``path`` and never adds it (§8.6).
+LIBRARY_FOLDER = "folder"
+
+
+def library_keep_kinds(provider):
+    """A library's ``keep_kinds`` (``LibraryProvider``) for the page config:
+    ``[{"kind", "label", "objects"?}]``, empty without them.
+
+    A malformed entry (not a dict, no ``kind`` text, a ``label`` that is not text,
+    ``objects`` that are not a list of texts) is left out and logged, so that a
+    host's mistake costs its keep action, not the table page."""
+    declared = getattr(provider, "keep_kinds", None) or ()
+    if not isinstance(declared, (list, tuple)):
+        logger.warning(
+            "Library %r: keep_kinds is not a list, ignored: %r",
+            getattr(provider, "id", provider),
+            declared,
+        )
+        return []
+    kinds = []
+    for entry in declared:
+        kind = _keep_kind(entry)
+        if kind is None:
+            logger.warning(
+                "Library %r: malformed keep_kinds entry left out: %r",
+                getattr(provider, "id", provider),
+                entry,
+            )
+            continue
+        kinds.append(kind)
+    return kinds
+
+
+def _keep_kind(entry):
+    """One ``keep_kinds`` entry for the page config, or None when it is malformed."""
+    if not isinstance(entry, dict):
+        return None
+    name = entry.get("kind")
+    label = entry.get("label")
+    objects = entry.get("objects")
+    if not isinstance(name, str) or not name:
+        return None
+    if label is not None and not isinstance(label, str):
+        return None
+    if objects is not None and (
+        not isinstance(objects, (list, tuple))
+        or not all(isinstance(item, str) and item for item in objects)
+    ):
+        return None
+    kind = {"kind": name, "label": label or name}
+    if objects:
+        kind["objects"] = list(objects)
+    return kind
+
+
+#: The refusal codes of the library endpoints, from the protocol's set
+#: (``protocol/v3/error.json``, SPEC §6.3).
+ROLE_DENIED_CODE = "role.denied"
+ROLE_VIEWER_CODE = "role.viewer"
+UNKNOWN_CODE = "object.unknown"
+INVALID_CODE = "payload.invalid"
+JSON_INVALID_CODE = "json.invalid"
+TYPE_UNKNOWN_CODE = "type.unknown"
+
+
+class LibraryError(Exception):
+    def __init__(self, code, message, status):
+        super().__init__(message)
+        self.code, self.message, self.status = code, message, status
+
+
+class TableLibraryView(View):
+    """The GM's libraries of a table (§6.9, §8.6), JSON:
+
+    - ``GET …/library/<provider>/?q=&path=``: ``{"entries": [...]}``, the
+      provider's ``browse``.
+    - ``POST …/library/<provider>/add/`` ``{entry, x, y, q?, path?, hidden?}``:
+      adds the entry near x/y (``operations.add_from_library``); 201
+      ``{"objects": [GM shapes]}``. The entry must be one the same browse
+      (``q``, ``path``) lists; the client names it, the provider makes the
+      objects, so no URL or file comes from the client.
+    - ``POST …/library/<provider>/keep/`` ``{object, kind, name?}``: keeps a
+      table object as library content (``LibraryProvider.keep_as``);
+      ``{"kept": ..., "object": GM shape}``.
+
+    Only the table's GM, as for uploads and the token picker. Refusals are
+    ``{"error", "code"}`` with the protocol's codes (§6.3): ``role.denied``
+    or ``role.viewer`` (403), ``object.unknown`` (404: the table, library,
+    entry or object), ``payload.invalid`` or ``json.invalid`` (400),
+    ``type.unknown`` (405).
+    """
+
+    http_method_names = ["get", "post"]
+
+    def dispatch(self, request, pk, provider, action=None):
+        try:
+            table = Table.objects.select_related("game").filter(pk=pk).first()
+            if table is None:
+                raise LibraryError(UNKNOWN_CODE, _("No such table."), 404)
+            host = get_host()
+            role = host.role_for(table, request.user)
+            if role != ROLE_GM:
+                raise LibraryError(
+                    ROLE_VIEWER_CODE if role == ROLE_VIEWER else ROLE_DENIED_CODE,
+                    _("only the game master may do this"),
+                    403,
+                )
+            library = next(
+                (p for p in host.library_providers(table) if p.id == provider), None
+            )
+            if library is None:
+                raise LibraryError(UNKNOWN_CODE, _("No such library."), 404)
+            self.table, self.library = table, library
+            if action is None and request.method == "GET":
+                return self.browse(request)
+            if action == "add" and request.method == "POST":
+                return self.add(request, self.body(request))
+            if action == "keep" and request.method == "POST":
+                return self.keep(request, self.body(request))
+            raise LibraryError(TYPE_UNKNOWN_CODE, _("Unknown request."), 405)
+        except LibraryError as error:
+            return JsonResponse(
+                {"error": error.message, "code": error.code}, status=error.status
+            )
+
+    @staticmethod
+    def body(request):
+        try:
+            body = json.loads(request.body or b"{}")
+        except ValueError:
+            raise LibraryError(JSON_INVALID_CODE, _("Invalid request."), 400) from None
+        if not isinstance(body, dict):
+            raise LibraryError(INVALID_CODE, _("Invalid request."), 400)
+        return body
+
+    @staticmethod
+    def text(value, limit=100):
+        return value[:limit] if isinstance(value, str) else ""
+
+    def entries(self, request, query, path):
+        entries = self.library.browse(self.table, request.user, query, path or None)
+        return entries if isinstance(entries, list) else []
+
+    def browse(self, request):
+        query = request.GET.get("q", "")[:100]
+        path = request.GET.get("path", "")[:200]
+        return JsonResponse({"entries": self.entries(request, query, path)})
+
+    def add(self, request, body):
+        entry_id = body.get("entry")
+        if not isinstance(entry_id, str) or not entry_id:
+            raise LibraryError(INVALID_CODE, _("Invalid request."), 400)
+        listed = self.entries(
+            request, self.text(body.get("q")), self.text(body.get("path"), 200)
+        )
+        entry = next(
+            (
+                entry
+                for entry in listed
+                if isinstance(entry, dict) and entry.get("id") == entry_id
+            ),
+            None,
+        )
+        if entry is None:
+            raise LibraryError(UNKNOWN_CODE, _("No such library entry."), 404)
+        # A folder is browsed, never added (§8.6).
+        if entry.get("kind") == LIBRARY_FOLDER:
+            raise LibraryError(
+                INVALID_CODE, _("A folder can be opened, not added."), 400
+            )
+        try:
+            position = protocol.clean_patch(
+                self.table, {"x": body.get("x"), "y": body.get("y")}, ("x", "y")
+            )
+        except protocol.ProtocolError:
+            raise LibraryError(INVALID_CODE, _("Invalid position."), 400) from None
+        if not isinstance(body.get("hidden", False), bool):
+            raise LibraryError(INVALID_CODE, _("Invalid request."), 400)
+        try:
+            objects = operations.add_from_library(
+                self.table,
+                request.user,
+                self.library,
+                entry_id,
+                position["x"],
+                position["y"],
+                hidden=body.get("hidden", False),
+            )
+        except LookupError:
+            raise LibraryError(UNKNOWN_CODE, _("No such library entry."), 404) from None
+        except (protocol.ProtocolError, UploadError) as error:
+            raise LibraryError(
+                getattr(error, "code", None) or INVALID_CODE, str(error), 400
+            ) from None
+        return JsonResponse(
+            {"objects": [shaping.shape(obj, True) for obj in objects]}, status=201
+        )
+
+    def keep(self, request, body):
+        try:
+            object_id = uuid.UUID(str(body.get("object")))
+        except ValueError:
+            raise LibraryError(INVALID_CODE, _("Invalid request."), 400) from None
+        kind = body.get("kind")
+        if not isinstance(kind, str) or not kind:
+            raise LibraryError(INVALID_CODE, _("Invalid request."), 400)
+        obj = TableObject.objects.filter(table=self.table, pk=object_id).first()
+        if obj is None:
+            raise LibraryError(UNKNOWN_CODE, _("No such object."), 404)
+        try:
+            kept = operations.keep_from_table(
+                self.table,
+                request.user,
+                self.library,
+                obj,
+                kind,
+                self.text(body.get("name"), 120).strip(),
+            )
+        except (protocol.ProtocolError, UploadError) as error:
+            raise LibraryError(
+                getattr(error, "code", None) or INVALID_CODE, str(error), 400
+            ) from None
+        return JsonResponse({"kept": kept, "object": shaping.shape(obj, True)})

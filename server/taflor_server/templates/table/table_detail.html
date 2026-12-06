@@ -1,0 +1,29 @@
+{% load static i18n table_assets %}
+<!doctype html>
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE }}" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# A denied user does not learn the table's name; a table named after its game shows the name once #}
+  <title>{% if role == "denied" %}{% translate "Table" context "table" %}{% else %}{{ table }}{% if table.name != table.game.name %} - {{ table.game }}{% endif %}{% endif %}</title>
+  <link rel="stylesheet" href="{% table_asset_url 'table/css/table.css' %}">
+  <link rel="stylesheet" href="{% table_asset_url 'table/css/markers.css' %}">
+  <link rel="stylesheet" href="{% table_asset_url 'table/css/marker-effects.css' %}">
+  <link rel="stylesheet" href="{% table_asset_url 'table/css/token-trails.css' %}">
+  <link rel="stylesheet" href="{% table_asset_url 'table/css/brand.css' %}">
+</head>
+<body>
+  {# The host's way back (page_config: identity.backUrl, backLabel); without JavaScript too #}
+  {% if back_url %}
+    <a class="table-back-link" href="{{ back_url }}">&larr; {{ back_label }}</a>
+  {% endif %}
+  <div id="table-root"></div>
+  {{ config|json_script:"table-config" }}
+  {# Versioned module URLs, so a deploy never mixes cached old modules with new ones #}
+  {% table_import_map %}
+  {% table_plugin_preloads %}
+  {# The import map, the preloads and the entry module carry the request's CSP nonce (csp.py, SPEC §10.9) #}
+  <script type="module" nonce="{{ csp_nonce }}" src="{% table_module_url 'table/js/main.js' %}"></script>
+</body>
+</html>

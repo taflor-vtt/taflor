@@ -1,0 +1,431 @@
+[
+  {
+    "schema": "manifest/hooks/v1.json",
+    "valid": [
+      {
+        "hooks": [
+          {
+            "name": "table.state",
+            "role": "listener",
+            "description": "After every full state: the first one and each reconnect. Object hooks don't fire while a state is applied.",
+            "payload": {
+              "type": "object",
+              "required": [
+                "me",
+                "table",
+                "first"
+              ],
+              "properties": {
+                "me": {
+                  "$ref": "https://taflor.org/schemas/protocol/v3/state.json#/properties/me"
+                },
+                "table": {
+                  "$ref": "https://taflor.org/schemas/protocol/v3/state.json#/properties/table"
+                },
+                "first": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "async": false,
+            "perFrame": false,
+            "since": "1.0.0"
+          },
+          {
+            "name": "object.added",
+            "role": "listener",
+            "description": "An object came to the table (read-only copy of its data). Not during drags or a full state.",
+            "payload": {
+              "$ref": "https://taflor.org/schemas/protocol/v3/object.json"
+            },
+            "async": false,
+            "perFrame": false,
+            "since": "1.0.0"
+          },
+          {
+            "name": "object.changed",
+            "role": "listener",
+            "description": "An object's state changed (read-only copy). Never for moves alone, never while the user drags it (SPEC §7.10.3).",
+            "payload": {
+              "$ref": "https://taflor.org/schemas/protocol/v3/object.json"
+            },
+            "async": false,
+            "perFrame": false,
+            "since": "1.0.0"
+          },
+          {
+            "name": "object.removed",
+            "role": "listener",
+            "description": "An object left the table (read-only copy of its last data).",
+            "payload": {
+              "$ref": "https://taflor.org/schemas/protocol/v3/object.json"
+            },
+            "async": false,
+            "perFrame": false,
+            "since": "1.0.0"
+          },
+          {
+            "name": "object.create",
+            "role": "filter",
+            "description": "The props of an object before the client sends its creation; the server validates them again.",
+            "payload": {
+              "type": "object",
+              "description": "The props of the new object."
+            },
+            "context": {
+              "type": "object",
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string"
+                }
+              }
+            },
+            "async": false,
+            "perFrame": false,
+            "since": "1.0.0"
+          },
+          {
+            "name": "selection.changed",
+            "role": "listener",
+            "description": "The selected object ids.",
+            "payload": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "async": false,
+            "perFrame": false,
+            "since": "1.0.0"
+          },
+          {
+            "name": "access.changed",
+            "role": "listener",
+            "description": "The user's access changed (role, hidden objects, read-only).",
+            "payload": {
+              "type": "object",
+              "required": [
+                "role",
+                "userId",
+                "isGm",
+                "seesHidden",
+                "readOnly"
+              ],
+              "properties": {
+                "role": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "userId": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "isGm": {
+                  "type": "boolean"
+                },
+                "seesHidden": {
+                  "type": "boolean"
+                },
+                "readOnly": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "async": false,
+            "perFrame": false,
+            "since": "1.0.0"
+          },
+          {
+            "name": "camera.settled",
+            "role": "listener",
+            "description": "The world rectangle in view, once a pan or zoom has ended.",
+            "payload": {
+              "type": "object",
+              "required": [
+                "x",
+                "y",
+                "width",
+                "height"
+              ],
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "width": {
+                  "type": "number"
+                },
+                "height": {
+                  "type": "number"
+                }
+              }
+            },
+            "async": false,
+            "perFrame": false,
+            "since": "1.0.0"
+          },
+          {
+            "name": "menu.object",
+            "role": "filter",
+            "description": "The items of an object's context menu; an alternative to ui.contextMenu.contribute for reordering.",
+            "payload": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "A MenuItem (SPEC §7.9): {id, label, icon?, run?, items?}"
+              }
+            },
+            "context": {
+              "type": "object",
+              "description": "The objects the menu is for (read-only copies)."
+            },
+            "async": false,
+            "perFrame": false,
+            "since": "1.0.0"
+          },
+          {
+            "name": "menu.table",
+            "role": "filter",
+            "description": "The items of the table's context menu.",
+            "payload": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "A MenuItem (SPEC §7.9): {id, label, icon?, run?, items?}"
+              }
+            },
+            "context": {
+              "type": "object",
+              "description": "Where the menu opened, in world coordinates."
+            },
+            "async": false,
+            "perFrame": false,
+            "since": "1.0.0"
+          },
+          {
+            "name": "dice.rolled",
+            "role": "listener",
+            "description": "A roll (read-only copy of dice.rolled, SPEC §8); the tray plays it, plugins may add effects.",
+            "payload": {
+              "$ref": "https://taflor.org/schemas/protocol/v3/server/dice.rolled.json"
+            },
+            "async": false,
+            "perFrame": false,
+            "since": "1.0.0"
+          },
+          {
+            "name": "dice.classify",
+            "role": "provider",
+            "description": "Classes of a single die for its chip in the dice tray and the dice log, given frozen copies of the die and the roll; the roll's own classes come only with RollResult.classes (SPEC §8.5).",
+            "payload": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "object",
+                  "description": "The die"
+                },
+                {
+                  "type": "object",
+                  "description": "The roll"
+                }
+              ],
+              "minItems": 2,
+              "items": false
+            },
+            "returns": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "async": false,
+            "perFrame": false,
+            "since": "1.0.0"
+          },
+          {
+            "name": "dice.summary",
+            "role": "provider",
+            "description": "One line about a roll under its total in the dice tray and the dice log, given a frozen copy of the roll (with its ext); a string, or null for none. Shown as plain text (never HTML), cut to 200 characters, computed when the roll is shown, so in the viewer's language. A provider that throws shows nothing (SPEC §7.10.2, §8.5).",
+            "payload": {
+              "type": "object",
+              "description": "The roll: its dice.rolled or dice log entry"
+            },
+            "returns": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 200
+            },
+            "async": false,
+            "perFrame": false,
+            "since": "1.0.0"
+          },
+          {
+            "name": "token.overlays",
+            "role": "filter",
+            "description": "The overlay list of a token.",
+            "payload": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "context": {
+              "$ref": "https://taflor.org/schemas/protocol/v3/object.json"
+            },
+            "async": false,
+            "perFrame": false,
+            "since": "1.0.0"
+          },
+          {
+            "name": "message.*",
+            "role": "listener",
+            "description": "A plugin message x.<id>.<name> (SPEC §6.6), with its payload.",
+            "payload": {
+              "type": "object"
+            },
+            "async": false,
+            "perFrame": false,
+            "via": "ctx.messages.on",
+            "since": "1.0.0"
+          },
+          {
+            "name": "sheet.message",
+            "role": "listener",
+            "description": "A message of the sheet protocol (SPEC §7.14).",
+            "payload": {
+              "$ref": "https://taflor.org/schemas/sheet/v1/message.json"
+            },
+            "async": false,
+            "perFrame": false,
+            "since": "1.0.0"
+          }
+        ]
+      },
+      {
+        "hooks": []
+      },
+      {
+        "hooks": [
+          {
+            "name": "message.*",
+            "role": "listener",
+            "description": "x",
+            "payload": {
+              "type": "object"
+            },
+            "async": false,
+            "perFrame": false,
+            "since": "1.0.0",
+            "via": "ctx.messages.on"
+          }
+        ]
+      }
+    ],
+    "invalid": [
+      {
+        "why": "unknown role",
+        "data": {
+          "hooks": [
+            {
+              "name": "object.changed",
+              "role": "observer",
+              "description": "x",
+              "payload": {
+                "type": "object"
+              },
+              "async": false,
+              "perFrame": false,
+              "since": "1.0.0"
+            }
+          ]
+        }
+      },
+      {
+        "why": "no perFrame",
+        "data": {
+          "hooks": [
+            {
+              "name": "object.changed",
+              "role": "listener",
+              "description": "x",
+              "payload": {
+                "type": "object"
+              },
+              "async": false,
+              "since": "1.0.0"
+            }
+          ]
+        }
+      },
+      {
+        "why": "snake_case name",
+        "data": {
+          "hooks": [
+            {
+              "name": "object_changed",
+              "role": "listener",
+              "description": "x",
+              "payload": {
+                "type": "object"
+              },
+              "async": false,
+              "perFrame": false,
+              "since": "1.0.0"
+            }
+          ]
+        }
+      },
+      {
+        "why": "payload is not a schema object",
+        "data": {
+          "hooks": [
+            {
+              "name": "object.changed",
+              "role": "listener",
+              "description": "x",
+              "payload": "ObjectView",
+              "async": false,
+              "perFrame": false,
+              "since": "1.0.0"
+            }
+          ]
+        }
+      },
+      {
+        "why": "no since",
+        "data": {
+          "hooks": [
+            {
+              "name": "object.changed",
+              "role": "listener",
+              "description": "x",
+              "payload": {
+                "type": "object"
+              },
+              "async": false,
+              "perFrame": false
+            }
+          ]
+        }
+      },
+      {
+        "why": "extra top-level key",
+        "data": {
+          "hooks": [],
+          "version": 1
+        }
+      }
+    ]
+  }
+]

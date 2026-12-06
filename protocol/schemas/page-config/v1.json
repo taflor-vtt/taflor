@@ -1,0 +1,319 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/page-config/v1.json",
+  "title": "Table page configuration (#table-config), version 1",
+  "description": "SPEC §3.5, §5.8. The JSON document a table page renders into <script id=\"table-config\">: what the client builds its ClientHost from. The core view writes it; TableHost.page_config() fills the host's parts (identity: backUrl, backLabel, myActors, me.locked; host: sheets, theme). The provider parts are URLs and initial values, the client builds the provider objects. A missing provider hides its feature. A denied user gets only the table id, who they are, the labels and the debug flag. Unknown fields are refused everywhere.",
+  "oneOf": [
+    {"$ref": "#/$defs/page"},
+    {"$ref": "#/$defs/denied"}
+  ],
+  "$defs": {
+    "page": {
+      "description": "The page of a user who may open the table (gm, player, viewer).",
+      "type": "object",
+      "required": ["table_id", "ws_url", "csrf_token", "debug", "labels", "host_id", "identity", "host", "plugins"],
+      "additionalProperties": false,
+      "properties": {
+        "table_id": {"$ref": "#/$defs/tableId"},
+        "ws_url": {
+          "description": "The table's socket, absolute (wss behind TLS).",
+          "type": "string",
+          "pattern": "^wss?://"
+        },
+        "csrf_token": {"type": "string", "minLength": 1},
+        "debug": {"$ref": "#/$defs/debug"},
+        "labels": {"$ref": "#/$defs/labels"},
+        "host_id": {
+          "description": "The key of the host's additions in object shapes (meta.<host_id>, SPEC §5.8).",
+          "type": "string",
+          "minLength": 1
+        },
+        "identity": {
+          "type": "object",
+          "required": ["me", "members", "gmIds", "myActors"],
+          "additionalProperties": false,
+          "properties": {
+            "me": {"$ref": "#/$defs/me"},
+            "members": {
+              "description": "The table's members (TableHost.members), for presence, pings and controlled_by; empty for viewers.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["userId", "name", "role"],
+                "additionalProperties": false,
+                "properties": {
+                  "userId": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/userId"},
+                  "name": {"type": "string"},
+                  "role": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/role"}
+                }
+              }
+            },
+            "gmIds": {
+              "description": "The users whose role here is GM (TableHost.gm_user_ids): whose markers are the GM's. Empty for viewers.",
+              "type": "array",
+              "items": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/userId"}
+            },
+            "myActors": {
+              "description": "The user's own actors (player characters), from the host; empty for viewers and without a host that has them.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["id", "name"],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {"type": ["integer", "string"]},
+                  "name": {"type": "string"},
+                  "image_url": {"type": ["string", "null"], "description": "A cropped portrait for the 'my character' badge."},
+                  "full_image_url": {"type": ["string", "null"], "description": "The whole portrait for the private viewer."}
+                }
+              }
+            },
+            "loginUrl": {"$ref": "#/$defs/loginUrl"},
+            "backUrl": {
+              "description": "The host's way back to its own pages, from page_config. The page also renders it as a link for browsers without JavaScript.",
+              "type": "string",
+              "minLength": 1
+            },
+            "backLabel": {
+              "description": "The back link's text, from page_config.",
+              "type": "string"
+            }
+          }
+        },
+        "host": {
+          "description": "The ClientHost's providers (SPEC §3.5). An optional one that is missing hides its feature.",
+          "type": "object",
+          "required": ["props", "prefs", "files", "theme", "i18n"],
+          "additionalProperties": false,
+          "properties": {
+            "tokens": {
+              "description": "Token sources (TableHost.token_providers): only when the host has any.",
+              "type": "object",
+              "required": ["sourcesUrl", "portraitUrl"],
+              "additionalProperties": false,
+              "properties": {
+                "sourcesUrl": {"type": "string", "description": "The token picker's listing (GET, GM only)."},
+                "portraitUrl": {"$ref": "#/$defs/idTemplate", "description": "A visible token's whole image (GET); {id} is the token's id."}
+              }
+            },
+            "library": {
+              "description": "The host's libraries (TableHost.library_providers, SPEC §6.9): only for the GM, and only when the host has any.",
+              "type": "object",
+              "required": ["url", "providers"],
+              "additionalProperties": false,
+              "properties": {
+                "url": {
+                  "description": "A library's browse URL; {provider} is its id, add/ and keep/ follow it.",
+                  "type": "string",
+                  "pattern": "\\{provider\\}"
+                },
+                "providers": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": ["id", "label", "keep"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {"type": "string", "minLength": 1},
+                      "label": {"type": "string"},
+                      "keep": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": ["kind", "label"],
+                          "additionalProperties": false,
+                          "properties": {
+                            "kind": {"type": "string", "minLength": 1},
+                            "label": {"type": "string"},
+                            "objects": {"type": "array", "items": {"type": "string"}}
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "sheets": {
+              "description": "Sheet and panel pages (SPEC §7.14), from page_config; only for gm and player. A kind without a URL has no panel.",
+              "type": "object",
+              "required": ["origins"],
+              "additionalProperties": false,
+              "properties": {
+                "character": {"$ref": "#/$defs/idTemplate", "description": "A character's sheet; {id} is the character's id."},
+                "foe": {"$ref": "#/$defs/idTemplate", "description": "The GM's foe panel; {id} is the foe token's id."},
+                "pet": {"$ref": "#/$defs/idTemplate", "description": "A companion's panel; {id} is the pet token's id."},
+                "vehicle": {"$ref": "#/$defs/idTemplate", "description": "A vehicle token's panel; {id} is the token's id."},
+                "origins": {
+                  "description": "Origins the sheet pages may be served from besides the table's own.",
+                  "type": "array",
+                  "items": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/origin"}
+                }
+              }
+            },
+            "rolls": {
+              "description": "The roll log (TableHost.roll_log): only with the capability 'rolls'.",
+              "type": "object",
+              "required": ["url"],
+              "additionalProperties": false,
+              "properties": {
+                "url": {"type": "string", "description": "The table's roll history, paginated (GET)."}
+              }
+            },
+            "props": {
+              "type": "object",
+              "required": ["url"],
+              "additionalProperties": false,
+              "properties": {
+                "url": {"type": "string", "description": "The 3D props the table offers (GET, GM only)."}
+              }
+            },
+            "prefs": {
+              "description": "The user's preferences: the table's and the dice's, each with the URL that reads and saves them (GET, POST a partial update) and their value when the page was rendered.",
+              "type": "object",
+              "required": ["url", "initial", "dice"],
+              "additionalProperties": false,
+              "properties": {
+                "url": {"type": "string"},
+                "initial": {"type": "object"},
+                "dice": {
+                  "type": "object",
+                  "required": ["url", "initial"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "url": {"type": "string"},
+                    "initial": {"type": "object"}
+                  }
+                }
+              }
+            },
+            "files": {
+              "type": "object",
+              "required": ["uploadUrl", "clothUrl", "maxUploadMb"],
+              "additionalProperties": false,
+              "properties": {
+                "uploadUrl": {"type": "string", "description": "Uploads (POST, GM only)."},
+                "clothUrl": {"type": "string", "description": "The table cloth's image (POST a file or clear=1, GM only)."},
+                "maxUploadMb": {"type": "integer", "minimum": 1, "description": "TABLE_MAX_UPLOAD_MB."}
+              }
+            },
+            "theme": {
+              "type": "object",
+              "required": ["skin"],
+              "additionalProperties": false,
+              "properties": {
+                "skin": {
+                  "description": "A skins registry entry, '<plugin>:<name>' (SPEC §7.6); empty: the core's own look.",
+                  "type": "string"
+                }
+              }
+            },
+            "i18n": {
+              "type": "object",
+              "required": ["lang"],
+              "additionalProperties": false,
+              "properties": {
+                "lang": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/lang"}
+              }
+            }
+          }
+        },
+        "plugins": {
+          "description": "The enabled plugin lock (SPEC §7.4, §10.6), as state.plugins carries it, each entry with the manifest fields the loader needs.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/pluginEntry"}
+        }
+      }
+    },
+    "denied": {
+      "description": "The page of a user who may not open the table (HTTP 403): no table details.",
+      "type": "object",
+      "required": ["table_id", "identity", "labels", "debug"],
+      "additionalProperties": false,
+      "properties": {
+        "table_id": {"$ref": "#/$defs/tableId"},
+        "identity": {
+          "type": "object",
+          "required": ["me"],
+          "additionalProperties": false,
+          "properties": {
+            "me": {
+              "type": "object",
+              "required": ["userId", "role", "name"],
+              "additionalProperties": false,
+              "properties": {
+                "userId": {"$ref": "#/$defs/meUserId"},
+                "role": {"const": "denied"},
+                "name": {"type": "string"}
+              }
+            },
+            "loginUrl": {"$ref": "#/$defs/loginUrl"}
+          }
+        },
+        "labels": {"$ref": "#/$defs/labels"},
+        "debug": {"$ref": "#/$defs/debug"}
+      }
+    },
+    "pluginEntry": {
+      "description": "A lock entry (state.plugins) with the manifest fields the client's loader needs, so it fetches no table-plugin.json per plugin. state.plugins stays the plain lock.",
+      "allOf": [{"$ref": "https://taflor.org/schemas/protocol/v3/state.json#/properties/plugins/items"}],
+      "properties": {
+        "asset_version": {
+          "description": "The ?v of the plugin's files: a hash over all of them, so a changed file gets a new URL without a version bump (SPEC §6.4). The loader puts it on the URLs it builds (labels, data files, styles, ctx.plugin.assetUrl); the lock's url already carries it.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}$"
+        },
+        "manifest": {
+          "description": "The plugin's manifest fields of the same names (manifest/v2.json, SPEC §7.3).",
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/kind"},
+            "requires": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/requires"},
+            "contributes": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/contributes"},
+            "performance": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/performance"},
+            "styles": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/styles"},
+            "labels": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/labels"}
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "me": {
+      "description": "Who the page is for.",
+      "type": "object",
+      "required": ["userId", "role", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "userId": {"$ref": "#/$defs/meUserId"},
+        "role": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/role"},
+        "name": {"type": "string", "description": "The user's name at this table; empty for anonymous viewers."},
+        "locked": {"type": "boolean", "description": "The table opens locked (a master plot's table), from page_config."}
+      }
+    },
+    "meUserId": {
+      "anyOf": [
+        {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/userId"},
+        {"type": "null", "description": "An anonymous visitor."}
+      ]
+    },
+    "tableId": {"type": ["integer", "string"]},
+    "debug": {"type": "boolean", "description": "settings.DEBUG: the client exposes itself as #table-root.tableClient."},
+    "labels": {
+      "description": "The translated UI strings (table_labels()).",
+      "type": "object",
+      "additionalProperties": {"type": "string"}
+    },
+    "loginUrl": {
+      "description": "Where an anonymous visitor logs in, coming back here.",
+      "type": "string",
+      "minLength": 1
+    },
+    "idTemplate": {
+      "type": "string",
+      "pattern": "\\{id\\}"
+    }
+  }
+}

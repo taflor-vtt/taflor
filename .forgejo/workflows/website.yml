@@ -1,0 +1,71 @@
+# The container image of the website taflor.org (website/Dockerfile), built on lorebase's runner and
+# pushed to lorebase.eu/sven/taflor-website as :latest and :<short sha>. The deployment on the web server
+# (website/deploy/deploy.sh) pulls a tag from there.
+#
+# Needs the repository secret REGISTRY_TOKEN: a lorebase.eu access token of the user sven with
+# write access to packages (the image lives in sven's namespace, the repository in the taflor org).
+name: website
+
+on:
+  push:
+    branches: [main]
+    # What website/Dockerfile copies, and this file. website/tests/test_dockerfile.py holds the two
+    # lists together.
+    paths:
+      - "CHANGELOG.md"
+      - "docs/**"
+      - "LICENSES/MPL-2.0.txt"
+      - "protocol/data/hooks.json"
+      - "protocol/schemas/manifest/v2.json"
+      - "server/taflor_server/manifests.py"
+      - "server/taflor_server/plugins/**"
+      - "server/taflor_server/static/table/**"
+      - "website/**"
+      - ".forgejo/workflows/website.yml"
+  workflow_dispatch:
+
+jobs:
+  image:
+    # Only main pushes: a manual run on another branch must not overwrite :latest.
+    if: forgejo.ref == 'refs/heads/main'
+    # lorebase's runners: Docker CLI in the job image, the host's Docker daemon through the socket.
+    runs-on: docker
+    env:
+      REGISTRY: ${{ forgejo.server_url }}
+      IMAGE_NAME: sven/taflor-website
+    steps:
+      - name: Check out the repository
+        # Pinned by commit SHA (the release in the comment), from code.forgejo.org like release.yml:
+        # this job gets REGISTRY_TOKEN, and a moved tag must not change what runs before it.
+        uses: https://code.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Build and push the image
+        env:
+          REGISTRY_USERNAME: sven
+          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_TOKEN }}
+          GIT_COMMIT_HASH: ${{ forgejo.sha }}
+        run: |
+          if [ -z "$REGISTRY_PASSWORD" ]; then
+            echo "The repository secret REGISTRY_TOKEN is not set." >&2
+            exit 1
+          fi
+          registry_host="${REGISTRY#https://}"
+          registry_host="${registry_host#http://}"
+          registry_host="${registry_host%/}"
+          image="${registry_host}/${IMAGE_NAME}"
+          short="$(printf '%s' "$GIT_COMMIT_HASH" | cut -c1-7)"
+
+          echo "$REGISTRY_PASSWORD" | docker login "$registry_host" --username "$REGISTRY_USERNAME" --password-stdin
+          docker build -f website/Dockerfile --tag "$image:$short" --tag "$image:latest" .
+          docker push "$image:$short"
+          docker push "$image:latest"
+          echo "pushed $image:$short and $image:latest"
+
+      - name: Cap the host's build cache at 10 GB
+        # The job's Docker CLI talks to the host's daemon through the socket, so this caps the build
+        # cache of the whole host, not only this job's. Each website build leaves about 5 GB of
+        # layers there, and on 2026-12-06 they had filled 48 GB of the server's disk. It runs after a
+        # failed build too. --max-used-space is the cap. The older --keep-storage is deprecated in
+        # the job image's buildx (0.39) and now means --reserved-space, the part that always stays.
+        if: always()
+        run: docker builder prune -f --max-used-space 10GB

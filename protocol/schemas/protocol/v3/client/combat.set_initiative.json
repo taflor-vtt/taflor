@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/combat.set_initiative.json",
+  "title": "combat.set_initiative (client → server)",
+  "description": "Enter an initiative value by hand. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type",
+    "token_id",
+    "value"
+  ],
+  "properties": {
+    "type": {
+      "const": "combat.set_initiative"
+    },
+    "token_id": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId"
+    },
+    "value": {
+      "type": "integer",
+      "minimum": -99,
+      "maximum": 999
+    }
+  }
+}

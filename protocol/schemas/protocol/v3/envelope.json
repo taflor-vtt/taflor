@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/envelope.json",
+  "title": "Protocol v3 envelope",
+  "description": "SPEC §6.3: every message is a JSON object with a string 'type'. Client requests that expect an answer carry 'request' (at most 64 characters); the answer echoes it. Receivers ignore top-level fields they don't know, in both directions, since adding optional fields does not raise PROTOCOL_VERSION (§6.2); patches and data are checked key by key.",
+  "type": "object",
+  "required": ["type"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "anyOf": [
+        {"pattern": "^[a-z][a-z_]*(\\.[a-z][a-z_]*)*$"},
+        {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/namespacedType"}
+      ]
+    },
+    "request": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"}
+  }
+}

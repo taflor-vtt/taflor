@@ -1,0 +1,13 @@
+{
+  "manifestVersion": 2,
+  "id": "harbour-skin",
+  "version": "0.1.0",
+  "kind": "skin",
+  "title": {"en": "Harbour skin", "de": "Hafen-Skin"},
+  "description": {"en": "A table skin as data: colours, a font and a stylesheet, without code. The registry reference's skins example."},
+  "license": "CC0-1.0",
+  "labels": {"en": "i18n/en.json", "de": "i18n/de.json"},
+  "contributes": {
+    "skins": {"names": ["harbour"], "data": "skins.json"}
+  }
+}

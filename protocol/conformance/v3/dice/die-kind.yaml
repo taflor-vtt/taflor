@@ -1,0 +1,35 @@
+scenario: die-kind
+title: A die is created as dice:die, the bare die of protocol 2 is refused
+description: >-
+  The base plugin dice owns the kind, so its id is '<plugin>:<name>' like any plugin's (SPEC §7.7).
+  A bare name is the core's, and the core has no die.
+capability: dice
+protocol: 3
+spec: ["§6.6", "§7.7"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+steps:
+  - send:
+      from: gm
+      message: {type: object.create, request: c1, kind: "dice:die", x: 40, y: 60}
+  - expect:
+      to: gm
+      message: {type: object.created, request: c1, id: "@=die"}
+  - expect:
+      to: alice
+      message:
+        type: object.upserted
+        object: {id: "@die", kind: "dice:die"}
+  - send:
+      from: gm
+      message: {type: object.create, request: c2, kind: die, x: 40, y: 60}
+  - expect:
+      to: gm
+      message: {type: error, code: kind.unavailable, request: c2}
+  - never:
+      to: all
+      message:
+        type: object.upserted
+        object: {kind: die}

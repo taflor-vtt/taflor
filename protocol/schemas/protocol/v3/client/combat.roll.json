@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/combat.roll.json",
+  "title": "combat.roll (client → server)",
+  "description": "Roll initiative for tokens, or for all NPCs (GM only). Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type"
+  ],
+  "properties": {
+    "type": {
+      "const": "combat.roll"
+    },
+    "token_ids": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId"
+      }
+    },
+    "who": {
+      "const": "npcs"
+    }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "token_ids"
+      ],
+      "not": {
+        "required": [
+          "who"
+        ]
+      }
+    },
+    {
+      "required": [
+        "who"
+      ],
+      "not": {
+        "required": [
+          "token_ids"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+---
+id: home
+summary: What the Taflor documentation covers and how far it is.
+kind: explanation
+since: unreleased
+applies_to: pre-release
+---
+
+# Taflor documentation { #home }
+
+Taflor is a virtual tabletop for role-playing games, made to host yourself. Effects, skins, dice
+and tools are plugins, and game systems are to follow. It started as the virtual table of PhaseSix
+and is now a project of its own.
+
+!!! note "Pre-release"
+    Taflor is in its `0.x` releases, before the first standalone release 1.0. The plugin system
+    is built and the core's own features run on it; installing plugins of your own, the
+    management screens and full game systems follow with the milestones M1 to M4. Pages for parts
+    that aren't built yet say so. The design specification, which describes the whole system,
+    will be published here later; the section numbers (§) on these pages refer to it.
+
+    The latest release is <!-- generated: latest-release -->, and the [changelog](changelog.md)
+    lists what each release changed. The server installs with `pip install taflor-server`, on
+    Python 3.14 or later with PostgreSQL 15 or later, and runs as a Django app in a host project.
+    Running it on a server of its own comes with M1 ([Operations](how-to/operations.md)). The
+    protocol package is `taflor-protocol` on PyPI and `@taflor/protocol` on npm. The source isn't
+    public yet. These pages follow the
+    development version, so they may describe a change that comes with the next release.
+
+## What is here { #what-is-here }
+
+| section | for | state |
+|---|---|---|
+| [Getting started](tutorials/index.md) | game masters who want to run a table | placeholder, M1 |
+| [Concepts](explanation/index.md) | everyone: the words the rest of the docs use, and [how plugins fit in](explanation/plugins.md) | current |
+| [Writing a plugin](how-to/plugins.md) and [testing it](how-to/testing.md) | people who write effects, skins, menus, tools or dice add-ons | current (0.3.0); installing comes with M2 |
+| [Systems and dice](how-to/systems.md) | people who bring a game's dice to Taflor | dice: current; full systems with M3 |
+| [Server extensions](how-to/extensions.md) | Python developers extending the server | placeholder, M4 |
+| [Operations](how-to/operations.md) | admins running an instance | placeholder, M1 |
+| [Releases and versioning](explanation/releases.md) | hosts and admins who pin or upgrade a release | current |
+| [Changelog](changelog.md) | everyone who wants to know what a release changed | current |
+| [Reference](reference/index.md) | registries, hooks, plugin API, bundled plugins | current; generated API pages with M4 |
+
+## For agents and scripts { #for-agents }
+
+Every page is also served as Markdown next to its HTML (`index.md` instead of `index.html`).
+[`llms.txt`](/docs/llms.txt) lists all pages with a one-line summary, and
+[`llms-full.txt`](/docs/llms-full.txt) has the whole documentation in one file. The search index is
+static (`search/search_index.json`).

@@ -1,0 +1,20 @@
+{
+  "light": {
+    "label": "note.ink.light"
+  },
+  "parchment": {
+    "label": "note.ink.parchment"
+  },
+  "red": {
+    "label": "note.ink.red"
+  },
+  "blue": {
+    "label": "note.ink.blue"
+  },
+  "green": {
+    "label": "note.ink.green"
+  },
+  "black": {
+    "label": "note.ink.black"
+  }
+}

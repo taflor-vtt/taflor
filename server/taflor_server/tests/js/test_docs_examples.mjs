@@ -1,0 +1,138 @@
+// The example plugins of the docs (docs/examples/plugins/, shown in docs/how-to/plugins.md and
+// docs/how-to/systems.md) run: each starts through the testkit as the page's loader starts it,
+// registers what its manifest declares, and does what the docs say it does. A docs example that
+// stops working fails here, not in a reader's table.
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+
+const { Element } = await import("./dom.mjs");
+globalThis.window.matchMedia ??= () => ({ matches: false, addEventListener() {} });
+void Element;
+const { assertOwnNamespace, assertRegisteredAsDeclared, mountPlugin, readManifest, runEffect } = await import("../../../../testkit/index.js");
+const { Mounts } = await import("../../static/table/js/plugins/mounts.js");
+const { Tools } = await import("../../static/table/js/tools.js");
+const { Access } = await import("../../static/table/js/access.js");
+const { diceKinds, rollSummary } = await import("../../static/table/js/diceResult.js");
+const { hooks } = await import("../../static/table/js/plugins/hooks.js");
+
+// The lantern example's own tests (shown in docs/how-to/testing.md) run with these.
+await import("../../../../docs/examples/plugins/lantern/tests/test_lantern.mjs");
+
+const example = (name) => fileURLToPath(new URL(`../../../../docs/examples/plugins/${name}/`, import.meta.url));
+
+test("lantern: its effect, its menu entry and its tool", async () => {
+  const dir = example("lantern");
+  const manifest = readManifest(dir);
+  const mounts = new Mounts();
+  const tools = new Tools();
+  tools.applyAccess(new Access({ role: "gm", me: { user_id: 1, is_gm: true } }));
+  const mounted = await mountPlugin(manifest, { dir, mounts, tools });
+  try {
+    assertRegisteredAsDeclared(mounted.registry, manifest);
+    assertOwnNamespace(mounted, manifest);
+
+    // The effect under its persisted id, with its namespaced Performance switch, drawn as the
+    // core's engine draws it.
+    const glow = mounted.registry.registry("tableEffects").get("lantern:glow");
+    assert.equal(glow.perfKey, "lantern:glow");
+    const played = runEffect(glow, { frames: 30 });
+    assert.equal(played.frames, 30);
+    assert.ok(played.calls.get("fillRect") > 0);
+    assert.ok(played.avgMs < 2, "well within the 2 ms frame budget");
+
+    // The table menu's entry, which tells where the lantern burns.
+    const [entry] = mounts.menuEntries(["table"]).filter((one) => one.owner === "lantern");
+    const [item] = entry.def.build({ target: null, selection: [], at: { x: 10.4, y: 20.6 }, access: null, client: {} });
+    assert.equal(item.label, "Light a lantern here");
+    item.action();
+    assert.deepEqual(mounted.notices.at(-1), ["A lantern burns at 10, 21.", "info"]);
+
+    // The tool: in the chain under its persisted id, with a HUD button, switched by its key.
+    assert.ok(tools.list().some((one) => one.id === "lantern:lantern" && one.def.slot === "draw"));
+    assert.ok(mounts.hudButtons().some((button) => button.owner === "lantern" && button.def.group === "tools"));
+    assert.equal(mounted.ctx.tools.activate("lantern"), true);
+    assert.equal(mounted.ctx.tools.isActive("lantern"), true);
+  } finally {
+    await mounted.unmount();
+  }
+  assert.equal(mounted.registry.registry("tableEffects").get("lantern:glow"), undefined, "everything goes with the plugin");
+});
+
+test("ink-cobalt: a skin brings data and CSS, no code", async () => {
+  const dir = example("ink-cobalt");
+  const manifest = readManifest(dir);
+  assert.equal(manifest.entry, undefined);
+  const mounted = await mountPlugin(manifest, { dir });
+  try {
+    assertRegisteredAsDeclared(mounted.registry, manifest);
+    assert.equal(mounted.registry.registry("noteInks").get("ink-cobalt:cobalt").label, "ink.cobalt");
+  } finally {
+    await mounted.unmount();
+  }
+});
+
+test("harbour-skin: a table skin from a data file, every token checked", async () => {
+  const dir = example("harbour-skin");
+  const manifest = readManifest(dir);
+  assert.equal(manifest.entry, undefined);
+  const mounted = await mountPlugin(manifest, { dir });
+  try {
+    assertRegisteredAsDeclared(mounted.registry, manifest);
+    const harbour = mounted.registry.registry("skins").get("harbour-skin:harbour");
+    assert.equal(harbour.tokens["--table-accent"], "#2f8f9d");
+    assert.match(harbour.stylesheet, /harbour-skin\/harbour\.css\?v=0\.1\.0$/);
+  } finally {
+    await mounted.unmount();
+  }
+});
+
+test("pbta-moves: the dice tray's summary line and chips come from its providers", async () => {
+  const dir = example("pbta-moves");
+  // A mounted plugin's hooks are its own (mountPlugin passes no table hooks), so its providers
+  // are handed on to the page's hooks, which the dice tray and the dice log ask.
+  const plugin = (await import(new URL("main.js", `file://${dir}`).href)).default;
+  const page = hooks.forPlugin({ id: "pbta-moves" });
+  const offs = [];
+  const wrapped = {
+    activate: (ctx) => plugin.activate({
+      ...ctx,
+      hooks: { ...ctx.hooks, provide: (name, impl) => (offs.push(page.provide(name, impl)), ctx.hooks.provide(name, impl)) },
+    }),
+  };
+  const mounted = await mountPlugin(readManifest(dir), { dir, plugin: wrapped });
+  const roll = (total, faces, ext = {}) => ({ total, dice: faces.map((value) => ({ value, sides: 6, exploded: false })), classes: [], ext });
+  try {
+    assert.equal(rollSummary(roll(11, [5, 6])), "strong hit");
+    assert.equal(rollSummary(roll(8, [3, 5], { pbta: { move: "Go aggro" } })), "Go aggro: weak hit, at a cost");
+    assert.equal(rollSummary(roll(4, [1, 3])), "miss");
+    assert.deepEqual(diceKinds(roll(7, [6, 1]), roll(7, [6, 1]).dice), ["success", "fail"]);
+  } finally {
+    await mounted.unmount();
+    for (const off of offs) off();
+  }
+  assert.equal(rollSummary(roll(11, [5, 6])), null, "without the plugin, no line");
+});
+
+// The short snippets of the how-to pages (```js blocks that are not included from a file) run as
+// the body of a plugin's `activate(ctx)`, with the real context.
+test("every inline js snippet of the how-to pages runs in activate(ctx)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const docs = new URL("../../../../docs/how-to/", import.meta.url);
+  const AsyncFunction = (async () => {}).constructor;
+  let ran = 0;
+  for (const page of ["plugins.md", "systems.md", "testing.md"]) {
+    const text = readFileSync(new URL(page, docs), "utf8");
+    for (const [, code] of text.matchAll(/^```js\n([\s\S]*?)^```$/gm)) {
+      if (code.includes("--8<--") || /^\s*import /m.test(code)) continue;
+      const manifest = {
+        manifestVersion: 2, id: "docs-snippet", version: "0.1.0", kind: "client", title: { en: "Snippet" }, api: "^1.0", entry: "main.js",
+        performance: [{ key: "glow", cost: { blink: "low", gecko: "low" } }],
+      };
+      const mounted = await mountPlugin(manifest, { plugin: { activate: new AsyncFunction("ctx", code) } });
+      await mounted.unmount();
+      ran++;
+    }
+  }
+  assert.ok(ran >= 2, `ran ${ran} snippets`);
+});

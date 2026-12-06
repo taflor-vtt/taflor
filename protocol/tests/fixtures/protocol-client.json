@@ -1,0 +1,1885 @@
+[
+ {
+  "schema": "protocol/v3/client/object.create.json",
+  "valid": [
+   {
+    "type": "object.create",
+    "kind": "note",
+    "request": "c1",
+    "x": 40,
+    "y": 60,
+    "name": "Clue"
+   },
+   {
+    "type": "object.create",
+    "kind": "token",
+    "x": 0,
+    "y": 0,
+    "width": 64,
+    "height": 64,
+    "hidden": true,
+    "layer": "tokens",
+    "controlled_by": [
+     5
+    ],
+    "source": {
+     "provider": "docs",
+     "kind": "actor",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+    },
+    "data": {
+     "health": {
+      "value": 7,
+      "max": 7
+     }
+    }
+   },
+   {
+    "type": "object.create",
+    "kind": "sea-pack:handout-card",
+    "data": {
+     "ext": {
+      "sea-pack": {
+       "text": "Ahoy"
+      }
+     }
+    }
+   },
+   {
+    "type": "object.create",
+    "kind": "note",
+    "request": ""
+   }
+  ],
+  "invalid": [
+   {
+    "why": "kind missing",
+    "data": {
+     "type": "object.create",
+     "x": 1
+    }
+   },
+   {
+    "why": "x out of range",
+    "data": {
+     "type": "object.create",
+     "kind": "note",
+     "x": 2000000.0
+    }
+   },
+   {
+    "why": "unknown layer",
+    "data": {
+     "type": "object.create",
+     "kind": "note",
+     "layer": "sky"
+    }
+   },
+   {
+    "why": "z not an integer",
+    "data": {
+     "type": "object.create",
+     "kind": "note",
+     "z": 1.5
+    }
+   },
+   {
+    "why": "source id not a string",
+    "data": {
+     "type": "object.create",
+     "kind": "token",
+     "source": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": 12
+     }
+    }
+   },
+   {
+    "why": "source without provider",
+    "data": {
+     "type": "object.create",
+     "kind": "token",
+     "source": {
+      "kind": "character",
+      "id": "12"
+     }
+    }
+   },
+   {
+    "why": "a plugin kind with a dot (protocol v2's form)",
+    "data": {
+     "type": "object.create",
+     "kind": "sea-pack.handout-card"
+    }
+   },
+   {
+    "why": "a kind with two owners",
+    "data": {
+     "type": "object.create",
+     "kind": "a:b:c"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/object.update.json",
+  "valid": [
+   {
+    "type": "object.update",
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "patch": {
+     "x": 160,
+     "y": 120
+    }
+   },
+   {
+    "type": "object.update",
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "patch": {
+     "data": {
+      "hide_status": true
+     }
+    }
+   },
+   {
+    "type": "object.update",
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "patch": {
+     "x": 1,
+     "y": 2,
+     "rotation": 30
+    },
+    "fling": {
+     "ms": 600,
+     "roll": true
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "patch missing",
+    "data": {
+     "type": "object.update",
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+    }
+   },
+   {
+    "why": "empty patch",
+    "data": {
+     "type": "object.update",
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "patch": {}
+    }
+   },
+   {
+    "why": "read-only field in patch",
+    "data": {
+     "type": "object.update",
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "patch": {
+      "url": "/x.png"
+     }
+    }
+   },
+   {
+    "why": "v1 link in patch",
+    "data": {
+     "type": "object.update",
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "patch": {
+      "character_id": 12
+     }
+    }
+   },
+   {
+    "why": "fling too long",
+    "data": {
+     "type": "object.update",
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "patch": {
+      "x": 1
+     },
+     "fling": {
+      "ms": 5000
+     }
+    }
+   },
+   {
+    "why": "id not a uuid",
+    "data": {
+     "type": "object.update",
+     "id": "7",
+     "patch": {
+      "x": 1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/object.preview.json",
+  "valid": [
+   {
+    "type": "object.preview",
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "patch": {
+     "x": 1,
+     "y": 2
+    }
+   },
+   {
+    "type": "object.preview",
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "patch": {
+     "data": {
+      "nodes": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 5,
+        "y": 5,
+        "in": [
+         1,
+         1
+        ],
+        "out": null,
+        "type": "smooth"
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "name is not a transform",
+    "data": {
+     "type": "object.preview",
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "patch": {
+      "name": "x"
+     }
+    }
+   },
+   {
+    "why": "data other than nodes",
+    "data": {
+     "type": "object.preview",
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "patch": {
+      "data": {
+       "nodes": [
+        {
+         "x": 0,
+         "y": 0
+        },
+        {
+         "x": 1,
+         "y": 1
+        }
+       ],
+       "color": "#fff"
+      }
+     }
+    }
+   },
+   {
+    "why": "one node only",
+    "data": {
+     "type": "object.preview",
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "patch": {
+      "data": {
+       "nodes": [
+        {
+         "x": 0,
+         "y": 0
+        }
+       ]
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/object.delete.json",
+  "valid": [
+   {
+    "type": "object.delete",
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "id missing",
+    "data": {
+     "type": "object.delete"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/object.duplicate.json",
+  "valid": [
+   {
+    "type": "object.duplicate",
+    "request": "d1",
+    "ids": [
+     "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "1c6a3e8f-7b2d-4d2f-8b54-4e1a7a1c2b02"
+    ],
+    "x": 10,
+    "y": 20
+   }
+  ],
+  "invalid": [
+   {
+    "why": "request missing",
+    "data": {
+     "type": "object.duplicate",
+     "ids": [
+      "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+     ],
+     "x": 10,
+     "y": 20
+    }
+   },
+   {
+    "why": "ids repeat",
+    "data": {
+     "type": "object.duplicate",
+     "request": "d1",
+     "ids": [
+      "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+      "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+     ],
+     "x": 10,
+     "y": 20
+    }
+   },
+   {
+    "why": "no ids",
+    "data": {
+     "type": "object.duplicate",
+     "request": "d1",
+     "ids": [],
+     "x": 10,
+     "y": 20
+    }
+   },
+   {
+    "why": "more than 50",
+    "data": {
+     "type": "object.duplicate",
+     "request": "d1",
+     "ids": [
+      "00000000-0000-4000-8000-000000000000",
+      "00000001-0000-4000-8000-000000000000",
+      "00000002-0000-4000-8000-000000000000",
+      "00000003-0000-4000-8000-000000000000",
+      "00000004-0000-4000-8000-000000000000",
+      "00000005-0000-4000-8000-000000000000",
+      "00000006-0000-4000-8000-000000000000",
+      "00000007-0000-4000-8000-000000000000",
+      "00000008-0000-4000-8000-000000000000",
+      "00000009-0000-4000-8000-000000000000",
+      "0000000a-0000-4000-8000-000000000000",
+      "0000000b-0000-4000-8000-000000000000",
+      "0000000c-0000-4000-8000-000000000000",
+      "0000000d-0000-4000-8000-000000000000",
+      "0000000e-0000-4000-8000-000000000000",
+      "0000000f-0000-4000-8000-000000000000",
+      "00000010-0000-4000-8000-000000000000",
+      "00000011-0000-4000-8000-000000000000",
+      "00000012-0000-4000-8000-000000000000",
+      "00000013-0000-4000-8000-000000000000",
+      "00000014-0000-4000-8000-000000000000",
+      "00000015-0000-4000-8000-000000000000",
+      "00000016-0000-4000-8000-000000000000",
+      "00000017-0000-4000-8000-000000000000",
+      "00000018-0000-4000-8000-000000000000",
+      "00000019-0000-4000-8000-000000000000",
+      "0000001a-0000-4000-8000-000000000000",
+      "0000001b-0000-4000-8000-000000000000",
+      "0000001c-0000-4000-8000-000000000000",
+      "0000001d-0000-4000-8000-000000000000",
+      "0000001e-0000-4000-8000-000000000000",
+      "0000001f-0000-4000-8000-000000000000",
+      "00000020-0000-4000-8000-000000000000",
+      "00000021-0000-4000-8000-000000000000",
+      "00000022-0000-4000-8000-000000000000",
+      "00000023-0000-4000-8000-000000000000",
+      "00000024-0000-4000-8000-000000000000",
+      "00000025-0000-4000-8000-000000000000",
+      "00000026-0000-4000-8000-000000000000",
+      "00000027-0000-4000-8000-000000000000",
+      "00000028-0000-4000-8000-000000000000",
+      "00000029-0000-4000-8000-000000000000",
+      "0000002a-0000-4000-8000-000000000000",
+      "0000002b-0000-4000-8000-000000000000",
+      "0000002c-0000-4000-8000-000000000000",
+      "0000002d-0000-4000-8000-000000000000",
+      "0000002e-0000-4000-8000-000000000000",
+      "0000002f-0000-4000-8000-000000000000",
+      "00000030-0000-4000-8000-000000000000",
+      "00000031-0000-4000-8000-000000000000",
+      "00000032-0000-4000-8000-000000000000"
+     ],
+     "x": 10,
+     "y": 20
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/object.convert.json",
+  "valid": [
+   {
+    "type": "object.convert",
+    "ids": [
+     "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+    ],
+    "to": "gminfo:gminfo",
+    "request": "v1"
+   },
+   {
+    "type": "object.convert",
+    "ids": [
+     "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+    ],
+    "to": "note"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "unknown target kind",
+    "data": {
+     "type": "object.convert",
+     "ids": [
+      "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+     ],
+     "to": "token"
+    }
+   },
+   {
+    "why": "the bare gminfo kind of protocol v2",
+    "data": {
+     "type": "object.convert",
+     "ids": [
+      "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+     ],
+     "to": "gminfo"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/die.set.json",
+  "valid": [
+   {
+    "type": "die.set",
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "value": 6
+   }
+  ],
+  "invalid": [
+   {
+    "why": "value 0",
+    "data": {
+     "type": "die.set",
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "value": 0
+    }
+   },
+   {
+    "why": "value missing",
+    "data": {
+     "type": "die.set",
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/die.roll.json",
+  "valid": [
+   {
+    "type": "die.roll",
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "id missing",
+    "data": {
+     "type": "die.roll"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/tokens.gather.json",
+  "valid": [
+   {
+    "type": "tokens.gather",
+    "x": 10,
+    "y": 20
+   }
+  ],
+  "invalid": [
+   {
+    "why": "y missing",
+    "data": {
+     "type": "tokens.gather",
+     "x": 1
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/ping.json",
+  "valid": [
+   {
+    "type": "ping",
+    "x": 10,
+    "y": 20
+   }
+  ],
+  "invalid": [
+   {
+    "why": "x not a number",
+    "data": {
+     "type": "ping",
+     "x": "1",
+     "y": 2
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/presence.ping.json",
+  "valid": [
+   {
+    "type": "presence.ping",
+    "t": 1733400000123
+   },
+   {
+    "type": "presence.ping",
+    "t": 5,
+    "rtt": null
+   },
+   {
+    "type": "presence.ping",
+    "t": 5,
+    "rtt": 42.5
+   }
+  ],
+  "invalid": [
+   {
+    "why": "t missing",
+    "data": {
+     "type": "presence.ping"
+    }
+   },
+   {
+    "why": "rtt too large",
+    "data": {
+     "type": "presence.ping",
+     "t": 5,
+     "rtt": 70000
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/view.pull.json",
+  "valid": [
+   {
+    "type": "view.pull",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 800,
+     "height": 600
+    }
+   },
+   {
+    "type": "view.pull",
+    "rect": {
+     "x": 0,
+     "y": 0,
+     "width": 800,
+     "height": 600
+    },
+    "x": 10,
+    "y": 10
+   }
+  ],
+  "invalid": [
+   {
+    "why": "rect missing",
+    "data": {
+     "type": "view.pull"
+    }
+   },
+   {
+    "why": "x without y",
+    "data": {
+     "type": "view.pull",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 1,
+      "height": 1
+     },
+     "x": 3
+    }
+   },
+   {
+    "why": "zero width",
+    "data": {
+     "type": "view.pull",
+     "rect": {
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 1
+     }
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/showcase.show.json",
+  "valid": [
+   {
+    "type": "showcase.show",
+    "source": {
+     "provider": "phasesix",
+     "kind": "character",
+     "id": "12"
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "v1 character_id",
+    "data": {
+     "type": "showcase.show",
+     "character_id": 12
+    }
+   },
+   {
+    "why": "source missing kind",
+    "data": {
+     "type": "showcase.show",
+     "source": {
+      "provider": "phasesix",
+      "id": "12"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/showcase.hide.json",
+  "valid": [
+   {
+    "type": "showcase.hide"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "type wrong",
+    "data": {
+     "type": "showcase.show"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/table.update.json",
+  "valid": [
+   {
+    "type": "table.update",
+    "patch": {
+     "name": "Crypt"
+    }
+   },
+   {
+    "type": "table.update",
+    "patch": {
+     "settings": {
+      "background_color": "#102030",
+      "cursors": false
+     }
+    }
+   },
+   {
+    "type": "table.update",
+    "patch": {
+     "settings": {
+      "pattern": {
+       "enabled": true
+      },
+      "effect": {
+       "kind": "effects-weather:rain"
+      },
+      "start_view": {
+       "x": 10,
+       "y": -4,
+       "scale": 1.5
+      }
+     }
+    }
+   },
+   {
+    "type": "table.update",
+    "patch": {
+     "settings": {
+      "start_view": null,
+      "player_permissions": {
+       "token": {
+        "move": false
+       }
+      }
+     }
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "v1 flat key",
+    "data": {
+     "type": "table.update",
+     "patch": {
+      "background_color": "#102030"
+     }
+    }
+   },
+   {
+    "why": "empty patch",
+    "data": {
+     "type": "table.update",
+     "patch": {}
+    }
+   },
+   {
+    "why": "empty settings",
+    "data": {
+     "type": "table.update",
+     "patch": {
+      "settings": {}
+     }
+    }
+   },
+   {
+    "why": "cloth_image_url is read-only",
+    "data": {
+     "type": "table.update",
+     "patch": {
+      "settings": {
+       "cloth_image_url": "/x.png"
+      }
+     }
+    }
+   },
+   {
+    "why": "colour without #",
+    "data": {
+     "type": "table.update",
+     "patch": {
+      "settings": {
+       "background_color": "102030"
+      }
+     }
+    }
+   },
+   {
+    "why": "unknown pattern field",
+    "data": {
+     "type": "table.update",
+     "patch": {
+      "settings": {
+       "pattern": {
+        "tint": 1
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "start view without scale",
+    "data": {
+     "type": "table.update",
+     "patch": {
+      "settings": {
+       "start_view": {
+        "x": 1,
+        "y": 2
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "effect intensity 0",
+    "data": {
+     "type": "table.update",
+     "patch": {
+      "settings": {
+       "effect": {
+        "intensity": 0
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "empty name",
+    "data": {
+     "type": "table.update",
+     "patch": {
+      "name": ""
+     }
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/saved_views.set.json",
+  "valid": [
+   {
+    "type": "saved_views.set",
+    "saved_views": []
+   },
+   {
+    "type": "saved_views.set",
+    "saved_views": [
+     {
+      "id": "hall",
+      "name": "Great hall",
+      "x": 10,
+      "y": 20,
+      "scale": 1.5
+     }
+    ]
+   }
+  ],
+  "invalid": [
+   {
+    "why": "scale too small",
+    "data": {
+     "type": "saved_views.set",
+     "saved_views": [
+      {
+       "id": "a",
+       "name": "A",
+       "x": 0,
+       "y": 0,
+       "scale": 0.01
+      }
+     ]
+    }
+   },
+   {
+    "why": "unknown key in a view",
+    "data": {
+     "type": "saved_views.set",
+     "saved_views": [
+      {
+       "id": "a",
+       "name": "A",
+       "x": 0,
+       "y": 0,
+       "scale": 1,
+       "z": 3
+      }
+     ]
+    }
+   },
+   {
+    "why": "more than 24",
+    "data": {
+     "type": "saved_views.set",
+     "saved_views": [
+      {
+       "id": "v0",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v1",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v2",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v3",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v4",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v5",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v6",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v7",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v8",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v9",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v10",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v11",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v12",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v13",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v14",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v15",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v16",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v17",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v18",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v19",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v20",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v21",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v22",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v23",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      },
+      {
+       "id": "v24",
+       "name": "V",
+       "x": 0,
+       "y": 0,
+       "scale": 1
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/fog.reset.json",
+  "valid": [
+   {
+    "type": "fog.reset",
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "id not a uuid",
+    "data": {
+     "type": "fog.reset",
+     "id": 3
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/battlemap.remove.json",
+  "valid": [
+   {
+    "type": "battlemap.remove",
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "id missing",
+    "data": {
+     "type": "battlemap.remove"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/ruler.json",
+  "valid": [
+   {
+    "type": "ruler",
+    "clear": true
+   },
+   {
+    "type": "ruler",
+    "from": {
+     "x": 0,
+     "y": 0
+    },
+    "to": {
+     "x": 10,
+     "y": 10
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "clear and points",
+    "data": {
+     "type": "ruler",
+     "clear": true,
+     "from": {
+      "x": 0,
+      "y": 0
+     },
+     "to": {
+      "x": 1,
+      "y": 1
+     }
+    }
+   },
+   {
+    "why": "from without to",
+    "data": {
+     "type": "ruler",
+     "from": {
+      "x": 0,
+      "y": 0
+     }
+    }
+   },
+   {
+    "why": "clear false",
+    "data": {
+     "type": "ruler",
+     "clear": false
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/cursor.json",
+  "valid": [
+   {
+    "type": "cursor",
+    "x": 10,
+    "y": 20
+   }
+  ],
+  "invalid": [
+   {
+    "why": "x missing",
+    "data": {
+     "type": "cursor",
+     "y": 1
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/cursor.leave.json",
+  "valid": [
+   {
+    "type": "cursor.leave"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "type wrong",
+    "data": {
+     "type": "cursor"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/combat.add.json",
+  "valid": [
+   {
+    "type": "combat.add",
+    "token_ids": [
+     "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "1c6a3e8f-7b2d-4d2f-8b54-4e1a7a1c2b02"
+    ]
+   }
+  ],
+  "invalid": [
+   {
+    "why": "empty list",
+    "data": {
+     "type": "combat.add",
+     "token_ids": []
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/combat.remove.json",
+  "valid": [
+   {
+    "type": "combat.remove",
+    "token_ids": [
+     "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+    ]
+   }
+  ],
+  "invalid": [
+   {
+    "why": "not a list",
+    "data": {
+     "type": "combat.remove",
+     "token_ids": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/combat.roll.json",
+  "valid": [
+   {
+    "type": "combat.roll",
+    "token_ids": [
+     "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+    ]
+   },
+   {
+    "type": "combat.roll",
+    "who": "npcs"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "neither",
+    "data": {
+     "type": "combat.roll"
+    }
+   },
+   {
+    "why": "both",
+    "data": {
+     "type": "combat.roll",
+     "who": "npcs",
+     "token_ids": [
+      "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+     ]
+    }
+   },
+   {
+    "why": "who other than npcs",
+    "data": {
+     "type": "combat.roll",
+     "who": "all"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/combat.set_initiative.json",
+  "valid": [
+   {
+    "type": "combat.set_initiative",
+    "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "value": 17
+   },
+   {
+    "type": "combat.set_initiative",
+    "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "value": -99
+   }
+  ],
+  "invalid": [
+   {
+    "why": "value too high",
+    "data": {
+     "type": "combat.set_initiative",
+     "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "value": 1000
+    }
+   },
+   {
+    "why": "value not an integer",
+    "data": {
+     "type": "combat.set_initiative",
+     "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "value": 1.5
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/combat.begin.json",
+  "valid": [
+   {
+    "type": "combat.begin"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "type wrong",
+    "data": {
+     "type": "combat.start"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/combat.next.json",
+  "valid": [
+   {
+    "type": "combat.next"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "type wrong",
+    "data": {
+     "type": "combat.forward"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/combat.prev.json",
+  "valid": [
+   {
+    "type": "combat.prev"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "type wrong",
+    "data": {
+     "type": "combat.back"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/combat.activate.json",
+  "valid": [
+   {
+    "type": "combat.activate",
+    "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "token_id missing",
+    "data": {
+     "type": "combat.activate"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/combat.end.json",
+  "valid": [
+   {
+    "type": "combat.end"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "type wrong",
+    "data": {
+     "type": "combat.stop"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/plugin.error.json",
+  "valid": [
+   {
+    "type": "plugin.error",
+    "plugin": "sea-pack",
+    "version": "1.2.0",
+    "where": "frame",
+    "message": "TypeError: x is undefined",
+    "count": 3
+   },
+   {
+    "type": "plugin.error",
+    "plugin": "sea-pack",
+    "version": "1.2.0",
+    "where": "activate",
+    "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   {
+    "type": "plugin.error",
+    "plugin": "sea-pack",
+    "version": "1.2.0",
+    "where": "render",
+    "message": "x"
+   },
+   {
+    "type": "plugin.error",
+    "plugin": "sea-pack",
+    "version": "1.2.0",
+    "where": "menu",
+    "message": "x"
+   },
+   {
+    "type": "plugin.error",
+    "plugin": "sea-pack",
+    "version": "1.2.0",
+    "where": "tool",
+    "message": "x"
+   },
+   {
+    "type": "plugin.error",
+    "plugin": "sea-pack",
+    "version": "1.2.0",
+    "where": "message",
+    "message": "x"
+   },
+   {
+    "type": "plugin.error",
+    "plugin": "sea-pack",
+    "version": "1.2.0",
+    "where": "hook",
+    "message": "x"
+   },
+   {
+    "type": "plugin.error",
+    "plugin": "sea-pack",
+    "version": "1.2.0",
+    "where": "deactivate",
+    "message": "x"
+   },
+   {
+    "type": "plugin.error",
+    "plugin": "sea-pack",
+    "version": "1.2.0",
+    "where": "attach",
+    "message": "TypeError: x is undefined",
+    "count": 3
+   },
+   {
+    "type": "plugin.error",
+    "plugin": "sea-pack",
+    "version": "1.2.0",
+    "where": "offline",
+    "message": "TypeError: x is undefined",
+    "count": 3
+   },
+   {
+    "type": "plugin.error",
+    "plugin": "sea-pack",
+    "version": "1.2.0",
+    "where": "dragHandle",
+    "message": "TypeError: x is undefined",
+    "count": 3
+   }
+  ],
+  "invalid": [
+   {
+    "why": "plugin id with a dot",
+    "data": {
+     "type": "plugin.error",
+     "plugin": "sea.pack",
+     "version": "1.2.0",
+     "where": "frame",
+     "message": "m"
+    }
+   },
+   {
+    "why": "count 0",
+    "data": {
+     "type": "plugin.error",
+     "plugin": "sea-pack",
+     "version": "1.2.0",
+     "where": "frame",
+     "message": "m",
+     "count": 0
+    }
+   },
+   {
+    "why": "where missing",
+    "data": {
+     "type": "plugin.error",
+     "plugin": "sea-pack",
+     "version": "1.2.0",
+     "message": "m"
+    }
+   },
+   {
+    "why": "unknown place",
+    "data": {
+     "type": "plugin.error",
+     "plugin": "sea-pack",
+     "version": "1.2.0",
+     "where": "somewhere",
+     "message": "m"
+    }
+   },
+   {
+    "why": "count 0",
+    "data": {
+     "type": "plugin.error",
+     "plugin": "sea-pack",
+     "version": "1.2.0",
+     "where": "frame",
+     "message": "m",
+     "count": 0
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/doc.subscribe.json",
+  "valid": [
+   {
+    "type": "doc.subscribe",
+    "request": "r1",
+    "query": {
+     "type": "actor"
+    }
+   },
+   {
+    "type": "doc.subscribe",
+    "request": "r9",
+    "query": {
+     "parent": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+    }
+   },
+   {
+    "type": "doc.subscribe",
+    "request": "r9",
+    "query": {
+     "ids": [
+      "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+     ]
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "query missing",
+    "data": {
+     "type": "doc.subscribe",
+     "request": "r1"
+    }
+   },
+   {
+    "why": "request missing",
+    "data": {
+     "type": "doc.subscribe",
+     "query": {}
+    }
+   },
+   {
+    "why": "unknown query key",
+    "data": {
+     "type": "doc.subscribe",
+     "request": "r9",
+     "query": {
+      "owner": 5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/doc.create.json",
+  "valid": [
+   {
+    "type": "doc.create",
+    "request": "r2",
+    "doc": {
+     "system": "dnd5e",
+     "type": "actor",
+     "subtype": "npc",
+     "name": "Goblin",
+     "data": {}
+    }
+   },
+   {
+    "type": "doc.create",
+    "request": "r2",
+    "doc": {
+     "system": "dnd5e",
+     "type": "item",
+     "name": "Dagger",
+     "data": {},
+     "parent": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "name missing",
+    "data": {
+     "type": "doc.create",
+     "request": "r2",
+     "doc": {
+      "system": "dnd5e",
+      "type": "actor",
+      "data": {}
+     }
+    }
+   },
+   {
+    "why": "name too long",
+    "data": {
+     "type": "doc.create",
+     "request": "r2",
+     "doc": {
+      "system": "dnd5e",
+      "type": "actor",
+      "name": "ggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+      "data": {}
+     }
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/doc.update.json",
+  "valid": [
+   {
+    "type": "doc.update",
+    "request": "r3",
+    "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+    "base": 12,
+    "patch": [
+     {
+      "op": "replace",
+      "path": "/hp/value",
+      "value": 7
+     }
+    ]
+   },
+   {
+    "type": "doc.update",
+    "request": "r3",
+    "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+    "base": 0,
+    "patch": [
+     {
+      "op": "move",
+      "from": "/a",
+      "path": "/b"
+     },
+     {
+      "op": "remove",
+      "path": "/c"
+     }
+    ]
+   }
+  ],
+  "invalid": [
+   {
+    "why": "base missing",
+    "data": {
+     "type": "doc.update",
+     "request": "r3",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "patch": [
+      {
+       "op": "remove",
+       "path": "/a"
+      }
+     ]
+    }
+   },
+   {
+    "why": "replace without value",
+    "data": {
+     "type": "doc.update",
+     "request": "r3",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "base": 1,
+     "patch": [
+      {
+       "op": "replace",
+       "path": "/a"
+      }
+     ]
+    }
+   },
+   {
+    "why": "unknown op",
+    "data": {
+     "type": "doc.update",
+     "request": "r3",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "base": 1,
+     "patch": [
+      {
+       "op": "merge",
+       "path": "/a",
+       "value": 1
+      }
+     ]
+    }
+   },
+   {
+    "why": "empty patch",
+    "data": {
+     "type": "doc.update",
+     "request": "r3",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "base": 1,
+     "patch": []
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/doc.delete.json",
+  "valid": [
+   {
+    "type": "doc.delete",
+    "request": "r4",
+    "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "id not a uuid",
+    "data": {
+     "type": "doc.delete",
+     "request": "r4",
+     "id": "goblin"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/table.ext.json",
+  "valid": [
+   {
+    "type": "table.ext",
+    "plugin": "effects-weather",
+    "value": {
+     "rain": 0.4
+    }
+   },
+   {
+    "type": "table.ext",
+    "plugin": "effects-weather",
+    "value": null
+   }
+  ],
+  "invalid": [
+   {
+    "why": "value not an object",
+    "data": {
+     "type": "table.ext",
+     "plugin": "effects-weather",
+     "value": 3
+    }
+   },
+   {
+    "why": "no value",
+    "data": {
+     "type": "table.ext",
+     "plugin": "effects-weather"
+    }
+   },
+   {
+    "why": "bad plugin id",
+    "data": {
+     "type": "table.ext",
+     "plugin": "Effects",
+     "value": {}
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/roll.json",
+  "valid": [
+   {
+    "type": "roll",
+    "request": "q1",
+    "expression": "1d20+5",
+    "label": "Attack",
+    "actor": {
+     "provider": "phasesix",
+     "kind": "character",
+     "id": "12"
+    }
+   },
+   {
+    "type": "roll",
+    "expression": "2d6"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "no expression",
+    "data": {
+     "type": "roll",
+     "request": "q1"
+    }
+   },
+   {
+    "why": "empty expression",
+    "data": {
+     "type": "roll",
+     "expression": ""
+    }
+   },
+   {
+    "why": "structured spec instead of an expression",
+    "data": {
+     "type": "roll",
+     "expression": {
+      "pool": 2,
+      "faces": 6
+     }
+    }
+   },
+   {
+    "why": "actor with an integer id",
+    "data": {
+     "type": "roll",
+     "expression": "1d6",
+     "actor": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": 12
+     }
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/doc.unsubscribe.json",
+  "valid": [
+   {
+    "type": "doc.unsubscribe",
+    "request": "r1"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "no request",
+    "data": {
+     "type": "doc.unsubscribe"
+    }
+   }
+  ]
+ }
+]

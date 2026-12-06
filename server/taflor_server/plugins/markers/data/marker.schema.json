@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A marker's data as a client sends it (protocol.marker_data)",
+  "description": "group: position (a symbol of fixed size in a cell) or effect (an area); style: one of the group's marker styles (the markerStyles registry, <plugin>:<name> such as markers:pin: the server also refuses a style it doesn't know or one of the other group); navigation: whether the saved views menu lists it. The server adds the marker's colour (color, and color_user_id on a copy): a client never sends them.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "group": {
+      "enum": ["position", "effect"]
+    },
+    "style": {
+      "type": "string",
+      "pattern": "^(?:[a-z0-9][a-z0-9-]{1,31}:)?[a-z0-9][a-z0-9-]{0,31}$"
+    },
+    "navigation": {
+      "type": "boolean"
+    }
+  }
+}

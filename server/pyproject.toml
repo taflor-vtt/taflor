@@ -1,0 +1,125 @@
+[project]
+name = "taflor-server"
+# The product version: VERSION in the repository root, synced to taflor_server.__version__.
+dynamic = ["version"]
+description = "Taflor, a self-hosted, plugin-based virtual tabletop: server and client"
+readme = "README.md"
+requires-python = ">=3.14"
+# Everything the wheel bundles (REUSE.toml): the server GPL, the client MPL, three.js and cannon-es
+# MIT, the table fonts OFL and Apache, the patterns CC0. LICENSES is a link to the repository's
+# LICENSES/, so the texts go into the sdist and the wheel.
+license = "GPL-3.0-or-later AND MPL-2.0 AND MIT AND OFL-1.1 AND Apache-2.0 AND CC0-1.0"
+license-files = [
+    "LICENSES/GPL-3.0-or-later.txt",
+    "LICENSES/MPL-2.0.txt",
+    "LICENSES/MIT.txt",
+    "LICENSES/OFL-1.1.txt",
+    "LICENSES/Apache-2.0.txt",
+    "LICENSES/CC0-1.0.txt",
+]
+dependencies = [
+    "Django>=6.1",
+    "channels>=4.3",
+    "psycopg[binary]>=3.2",
+    "hypercorn>=0.17",
+    "Pillow>=11",
+    "bleach>=6.2",
+    "Markdown>=3.8",
+    # The admin's 3D prop import (taflor_server.prop_import.fetch).
+    "requests>=2.32",
+    # The protocol's JSON Schemas and catalogues (SPEC §6.10), with jsonschema for validating.
+    # Pinned to the product version, since both come from one release; scripts/version.py keeps
+    # the pin in sync. In the repository uv takes it from ../protocol ([tool.uv.sources]).
+    "taflor-protocol[validate]==0.5.0.dev0",
+]
+
+[project.optional-dependencies]
+# The multi-process model (SPEC §2.2): Redis channel layer and cache, used when REDIS_URL is set.
+redis = ["channels-redis>=4.2", "redis>=5"]
+
+[dependency-groups]
+dev = [
+    # Tracebacks of failing tests in the parallel test runner's workers.
+    "tblib>=3",
+    # channels.testing (the socket tests' WebsocketCommunicator) imports daphne for its live
+    # server; Taflor itself serves with hypercorn.
+    "daphne>=4.1",
+    "import-linter>=2.3",
+    "ruff>=0.12",
+    "pyyaml>=6.0",
+]
+
+# Development and CI install the protocol package from the repository, editable. Only uv reads
+# this; the wheel's metadata keeps the plain pin above (a file:// reference would not upload).
+[tool.uv.sources]
+taflor-protocol = { path = "../protocol", editable = true }
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.dynamic]
+version = {attr = "taflor_server.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["taflor_server*"]
+# The test suites and the stand-in host (a test-only Django app) stay in the repository;
+# taflor_server.testing (runner, fake host, fixtures) is shipped.
+exclude = [
+    "taflor_server.tests",
+    "taflor_server.tests.*",
+    "taflor_server.testing.tests*",
+    "taflor_server.testing.standin",
+    "taflor_server.testing.standin.*",
+]
+
+# The table client, the templates and the message catalogues belong to the release like the code
+# (SPEC §3.1): a host installs the wheel and runs collectstatic. The compiled catalogues (.mo) are
+# committed, so installing needs no gettext tools.
+[tool.setuptools.package-data]
+taflor_server = ["static/**/*", "templates/**/*", "plugins/**/*", "locale/*/LC_MESSAGES/*.po", "locale/*/LC_MESSAGES/*.mo"]
+
+# Not in the wheel: the client's dev harness (the importmap skips it). MANIFEST.in keeps it out of
+# the sdist.
+[tool.setuptools.exclude-package-data]
+taflor_server = [
+    "static/table/dev.html",
+    "static/table/dev-media/*",
+    "static/table/js/dev/*",
+    # The bundled plugins' own tests.
+    "plugins/*/tests/*",
+    "plugins/*/tests/**/*",
+]
+
+# Taflor contains no PhaseSix code (SPEC §12.1): no module of taflor_server may import PhaseSix's
+# project package or its apps. Run with `uv run lint-imports` in server/.
+[tool.importlinter]
+root_package = "taflor_server"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "No PhaseSix imports"
+type = "forbidden"
+source_modules = ["taflor_server"]
+forbidden_modules = ["phasesix", "apps"]
+
+[tool.ruff]
+# The project requires Python 3.14, but a py314 target makes the formatter rewrite
+# `except (A, B):` as the new unparenthesized `except A, B:` form.
+target-version = "py313"
+extend-exclude = ["*/migrations/*", "taflor_server/static/table/js/vendor"]
+
+[tool.ruff.lint]
+select = ["F", "E4", "E7", "E9", "W", "I", "UP", "B", "DJ"]
+ignore = [
+    "DJ001",  # null=True on text fields; changing it needs data migrations
+    "DJ008",  # models without __str__; adding one changes admin labels
+    "DJ012",  # model body ordering; cosmetic
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["taflor_server"]
+
+[tool.ruff.lint.per-file-ignores]
+"taflor_server/standalone/asgi.py" = ["E402"]  # Django must be set up before the imports
+"*settings.py" = ["F403", "F405"]  # settings modules extend others with import *

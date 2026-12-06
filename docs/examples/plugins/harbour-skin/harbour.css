@@ -1,0 +1,4 @@
+/* The harbour skin's own rules, loaded with the skin: plain CSS, no code. */
+.table-root .table-hud {
+  border-color: rgba(var(--table-accent-rgb), 0.4);
+}

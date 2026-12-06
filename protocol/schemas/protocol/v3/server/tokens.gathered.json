@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/server/tokens.gathered.json",
+  "title": "tokens.gathered (server → client)",
+  "description": "Answer to tokens.gather. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type",
+    "moved",
+    "locked"
+  ],
+  "properties": {
+    "type": {
+      "const": "tokens.gathered"
+    },
+    "moved": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "locked": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/manifest/hooks/v1.json",
+  "title": "Client hook catalogue",
+  "description": "SPEC §7.10.2: the hooks a client plugin may use through ctx.hooks, each with its role (§7.10.1), its payload schema, whether the core waits for it, the API version that added it and whether it may run per frame.",
+  "type": "object",
+  "required": ["hooks"],
+  "additionalProperties": false,
+  "properties": {
+    "hooks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "role", "description", "payload", "async", "perFrame", "since"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "Dotted (object.changed); a name ending in .* is a family a plugin reaches through 'via', not through ctx.hooks.",
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]*(\\.[a-z][a-zA-Z0-9]*)*(\\.\\*)?$"
+          },
+          "role": { "enum": ["listener", "filter", "provider"] },
+          "description": { "type": "string", "minLength": 1 },
+          "payload": {
+            "description": "JSON Schema of what a listener gets, the value a filter gets and returns, or the arguments of a provider's implementation.",
+            "type": "object"
+          },
+          "context": {
+            "description": "Filters: JSON Schema of the read-only second argument.",
+            "type": "object"
+          },
+          "returns": {
+            "description": "Providers: JSON Schema of what the implementation returns.",
+            "type": "object"
+          },
+          "async": {
+            "description": "Whether the core waits for the handler. false: it calls it synchronously and ignores a returned promise (a listener's rejection is still caught).",
+            "type": "boolean"
+          },
+          "perFrame": {
+            "description": "Whether the hook may run per frame or per pointer event (SPEC §7.10.3 P-1, P-7).",
+            "type": "boolean"
+          },
+          "via": {
+            "description": "The ctx member a family of hooks is reached through instead of ctx.hooks.",
+            "type": "string"
+          },
+          "since": { "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/semver" },
+          "called": {
+            "description": "false: a plugin may register for the hook, but the core doesn't call it yet (no call site; a later release adds one and drops this). Absent: the core calls it.",
+            "const": false
+          }
+        }
+      }
+    }
+  }
+}

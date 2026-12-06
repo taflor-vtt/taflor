@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/table.update.json",
+  "title": "table.update (client → server)",
+  "description": "Change the table's name and settings (GM only, SPEC §6.4). The answer is table.updated to everyone.",
+  "type": "object",
+  "required": [
+    "type",
+    "patch"
+  ],
+  "properties": {
+    "type": {
+      "const": "table.update"
+    },
+    "patch": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "settings": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/tableSettingsPatch"
+        }
+      }
+    }
+  }
+}

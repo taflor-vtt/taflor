@@ -1,0 +1,2537 @@
+# Taflor: specification (draft)
+
+Status: draft, started 2026-12-05. The client half (§1-3, 7, 10, 11) and the server half (§4-6, 8,
+9, 12-14) were merged on 2026-12-05 and reworked after review SAS10 the same day. Decisions are in
+§15, applied on 2026-12-05, when the migration order also changed
+to "cut early" (OD-1, §14). The spec was built from the November 2026 evaluation, the requirements
+below and read-only investigations of the PhaseSix code. Those investigations, the reviews and the
+evaluation are not part of this repository (Appendix A). No code changes in this phase.
+
+## 0. Requirements (user, 2026-12-05)
+
+R1 Auth: Django auth by default; pluggable auth methods, e.g. "Log in with PhaseSix"
+   (PhaseSix becomes an OAuth/OIDC provider); per-game accounts with passwords that are not
+   site-wide users (changed by OD-5, 2026-12-05; originally "per-table users").
+R2 Setup: two modes. (a) a complete standalone instance, (b) a preconfigured instance
+   (PhaseSix, a hosting service). It can pick up an existing Django session, e.g. when it
+   runs on a subdomain of the host (`table.example.org`).
+R3 Plugins: everything in the table can be a plugin. Existing effects, skins etc. become
+   base/example plugins in the repo itself.
+R4 Plugin installation: bundled, local filesystem, zip upload, GitHub repo, manifest URL
+   (like Foundry).
+R5 Strict, well-defined, versioned protocols and APIs for plugins; extensibility from the
+   ground up as a base feature.
+R6 Documentation: thorough, with plugin authoring guides and how-tos, agent-friendly and
+   searchable.
+R7 Management: a separate management interface to install plugins and systems; Django
+   admin only as fallback.
+R8 Systems: extensible character/foe/entity/dice systems (plugins or a separate class
+   "systems"). Plugins are pure JavaScript, so the server offers a generic storage protocol.
+R9 Server extensions: besides JS plugins, extensions can be standalone Django apps,
+   installable via pip, GitHub or local path.
+R10 Project: a new, independent project with its own repository, next to PhaseSix (name per
+   OD-14). The spec moves there.
+
+## Conventions and glossary
+
+- **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT** and **MAY** are used as in RFC 2119.
+- The product is called **Taflor** (OD-14). Package and file names use `taflor`.
+- **[PhaseSix]** marks where PhaseSix plugs in.
+- Rationale lines cite the investigations listed in Appendix A by label: SAS1 client, SAS2
+  server, SAS3 prior art (lessons L-C*/L-A*), SAS5 tests and docs, SAS6 PhaseSix and migration,
+  SAS7 install, setup and management. Example: "(SAS7 §1.6, SAS3 L-A1)". These investigations
+  are not part of this repository.
+- Decisions are referenced as OD-n (§15). All of them were made on 2026-12-05, by the user or
+  by the team, and §0-§14 follow them.
+
+| term | meaning |
+|---|---|
+| **instance** | one running installation of Taflor (one database, one set of installed packages) |
+| **host** | the deployment adapter that tells the core who may do what and where game content comes from: `TableHost` on the server (§5.8, §12.2), `ClientHost` on the client (§3.5). The standalone host ships with Taflor; PhaseSix ships its own |
+| **ClientHost** | the client side of the host: the object passed to `new Table` (§3.5) |
+| **game** | the unit a group plays in: its members, tables, documents, system and enabled plugins. (SAS2 called it *scope*; Foundry calls it *world*. "World" is avoided because PhaseSix uses it for a setting with a wiki.) |
+| **table** | one virtual tabletop surface of a game, with its objects |
+| **object** | an item on a table: token, image, map, note, measure, path, marker, die, … of an **object kind** (§5.2, §7.7) |
+| **member** | a user with a role in a game: `gm`, `player` or `viewer` (§4.3) |
+| **user** | a Django user: the only kind of principal (§4.1); a **game account** is a user that may log in to one game only |
+| **document** | a JSON record in the generic document store (§5.5): an actor, item, journal entry, plugin state, … |
+| **actor** | a document type for anything a token can stand for: character, NPC, foe, vehicle, pet |
+| **system** | the game rules of a game: entity schemas, sheets, dice, initiative (§8); a plugin of kind `system` |
+| **plugin** | an installable package with a manifest `table-plugin.json` (§7.3, §10): kinds `content`, `skin`, `client`, `system`. Plugins are data, CSS and JavaScript, never server code |
+| **base plugin** | a plugin bundled with Taflor that the core itself is built from (§7.16) |
+| **server extension** | a Django app that extends the server (§9). A plugin MAY require one (`requires` with `type: "server-extension"`, §7.3); installing it is an admin action and needs a restart |
+| **provider** | an object implementing one host-facing interface: `TokenSourceProvider`, `LibraryProvider`, `SheetProvider`, `DiceSystem`, `RollLog`, `AuthMethod`, … |
+| **capability** | a named feature group a server or table supports (`combat`, `fog`, `docs`, …) and announces in `state` (§6.4). Not to be confused with a plugin's manifest `permissions` (§7.3) |
+| **ctx** | the per-plugin API object passed to `activate` (§7.5) |
+| **plugin lock** | a game's enabled plugins with pinned versions, integrity and settings (§7.4, §10.6); sent as `state.plugins` (§6.4) |
+| **tier** | the trust level of a plugin, T0 to T4 (§10.4) |
+| **core** | Taflor without any plugin or extension |
+
+Identifier forms (collected from §5-§10; each is defined where cited):
+
+| what | form | example | defined in |
+|---|---|---|---|
+| plugin and server extension id | `^[a-z0-9][a-z0-9-]{1,31}$` (at most 32 characters), one namespace for both | `sea-pack` | §7.3, §9.2 |
+| short name inside a plugin (catalogue entry, kind, message) | `^[a-z0-9][a-z0-9-]{0,31}$`, no `.` or `:` | `porthole` | §7.3, §10.2 |
+| plugin object kind | `<plugin>:<name>` (core kinds bare) | `pbta:clock` | §5.2, §7.7 |
+| namespaced wire message | `x.<id>.<name>` | `x.pbta.move` | §6.6, §7.11 |
+| persisted catalogue id | `<plugin>:<name>`, the bundled plugins' included; manifests and `ctx` use the short name | `sea-pack:porthole` | §3.6, §7.6, §7.11 |
+| plugin data on core records | `data.ext.<id>`, `table.ext.<id>`, prefs `<id>.<key>`, labels `<id>.<key>` | `data.ext.pbta` | §5.3, §7.11 |
+| server-written object info | `meta.<extension id>` | `meta.phasesix` | §6.5 |
+| error code | `<area>.<reason>`, plugins `x.<id>.<reason>` | `doc.conflict` | §6.3 |
+
+A bare id or kind always belongs to the core. Everything a plugin owns and the server stores, its
+catalogue entries and its object kinds, is `<plugin>:<name>`, for the bundled plugins too. Names
+in the protocol's own key space (messages, capabilities, settings and pref keys, labels, data
+paths) are dotted. (N1, 2026-12-06)
+
+Packages: PyPI `taflor-server` (import `taflor_server`, Django app label `table`), npm
+`@taflor/client`, `@taflor/protocol` (schemas + conformance), `@taflor/testkit`; the client's
+public module for plugins is `@taflor/api` (§10.8).
+
+---
+
+## 1. Goals and non-goals
+
+### 1.1 Goals
+
+G1. **One table codebase, several hosts.** Taflor is an independent project in its own
+repository (R10). It runs as a complete standalone instance and as a preconfigured component of
+a host such as PhaseSix (R2). Every fix reaches all hosts. (slides p. 2, 11)
+
+G2. **Extensible from the ground up.** Everything the table shows or does beyond a minimal core
+is contributed through registries that the core itself uses: effects, skins, frames, styles,
+props, object kinds, tools, menus, panels, dice systems, sheets (R3, R5). The existing effects,
+skins and catalogues ship as **base plugins** in the repository (R3).
+
+G3. **Strict, versioned contracts.** The plugin API (`api`), the wire protocol (`protocol`), the
+manifest schema and the sheet protocol are each versioned with semver, published as JSON Schema
+or typed declarations, and tested by a conformance suite (R5; SAS5 §2; SAS3 L-C1, L-C2).
+
+G4. **Install like Foundry, trust like a server.** Plugins come from the bundled set, a local
+folder, a zip upload, a GitHub release, a manifest URL or a catalogue (R4). They are installed
+locally, verified by hash and pinned per game; nothing runs from a remote URL at play time
+(SAS3 L-A7).
+
+G5. **Systems for any game.** Character, foe and entity systems with their own dice and sheets.
+Client plugins are pure JavaScript, so the server offers a generic document store (R8; §5, §8).
+PhaseSix becomes system and host number one, which exercises the interfaces every day
+(slides p. 2).
+
+G6. **Server extensions** as ordinary Django apps installable via pip, a Git URL or a local path
+(R9; §9).
+
+G7. **Flexible authentication.** Django auth by default, pluggable methods such as "Log in with
+PhaseSix" (OIDC) and game accounts that cannot log in anywhere outside their game (R1; §4.1,
+OD-5).
+
+G8. **A management interface of its own** for plugins, systems, server extensions, games, users and
+health. Django admin remains only as a fallback (R7; §11).
+
+G9. **Documentation as a deliverable**: authoring guides, how-tos, a generated reference, and
+agent-friendly, searchable docs shipped with every install (R6; §13).
+
+G10. **No regression for players.** Performance stays at today's level, measured with the T24
+harness before and after each core step (§14.2; slides p. 13; SAS5 §4.2).
+
+### 1.2 Non-goals (for version 1)
+
+N1. **No hosted multi-tenant SaaS in the core.** Hosting services use the preconfigured mode
+and their own operations around it.
+
+N2. **No untrusted in-page code.** Third-party code from unvetted sources runs only in
+sandboxed iframes (tier T2, §10.4). In-page ES modules (T3) are trusted code installed by an
+admin. A frozen `ctx` is not a security boundary (SAS3 L-A8).
+
+N3. **No marketplace or payment handling.** Catalogues are static JSON indexes (SAS3 L-C14).
+
+N4. **No build step for development.** The core and the plugins are plain ES modules with JSDoc
+`@ts-check`, edited and run as they are. A release of `taflor-server` ships pre-built bundles of
+the bundled plugins next to their sources (§10.8, plugin bundles), and a host never runs a
+build tool. Plugin authors MAY use a bundler for their own output (§10.2).
+
+N5. **No peer-to-peer or Node server in v1.** The server is Django (slides p. 11, option A).
+The client keeps its transport behind `Sync`, so a later P2P or Node authority stays possible.
+
+N6. **No server-side JavaScript sandbox in v1.** Dice rules that the server must evaluate are
+declarative (§8); arbitrary JS on the server is out of scope (slides p. 10).
+
+N7. **No automatic migration of foreign VTT data** (Foundry worlds, Roll20 exports).
+
+N8. **No database other than PostgreSQL**, now or later (OD-2). Self-hosters get PostgreSQL in the
+compose file (§2.6).
+
+What goes into 1.0 and what follows in 1.x is proposed in §14.5. Where §14.5 defers an item, the
+MUSTs of its section apply from the release named there.
+
+---
+
+## 2. Deployment modes and setup (R2)
+
+### 2.1 Modes
+
+| mode | what runs | config source | typical user |
+|---|---|---|---|
+| **standalone** | the Taflor Django project from the `taflor_server` package: one image or `pip install` + CLI | settings stored in the database by the setup wizard and the management UI; an optional operator-owned `taflor.toml` in the data directory and env override them | a GM or group hosting their own table |
+| **preconfigured** | (a) `taflor_server` as Django apps inside a host project ([PhaseSix]: `INSTALLED_APPS += ["taflor_server", "<host adapter app>"]`); or (b) the standalone image started with a preset (a hosting service) | the host's settings or `taflor.toml` with a preset; env overrides; keys set there are **locked** | PhaseSix, hosting services |
+
+- An instance MUST know its mode at startup (`[setup] mode = "standalone" | "preconfigured"`,
+  or implicitly preconfigured when no data directory is configured and `TABLE_HOST` points to a
+  host adapter).
+- Config precedence MUST be **env > operator file (`taflor.toml` or host settings) > values
+  stored in the DB > defaults**. Every key set by env or the operator file MUST be shown as
+  locked ("set by the operator") in the management UI, which MUST NOT offer to change it
+  (SAS7 §4.2).
+- The setup wizard and the management UI MUST write only the database (an `InstanceSetting`
+  table) and the UI-owned `extensions.lock` (§9.5). They MUST NOT write `taflor.toml`; that file
+  and env belong to the operator. Otherwise every key the wizard sets would lock itself.
+
+### 2.2 Process models
+
+| model | requirements | used by |
+|---|---|---|
+| single process | ASGI server (hypercorn, OD-25) with 1 worker; in-memory channel layer; local-memory cache for presence; PostgreSQL | standalone default |
+| multi process | Postgres + Redis channel layer + shared cache; any number of workers and containers | preconfigured hosts, larger standalone installs |
+
+Taflor runs on PostgreSQL only, in every mode (OD-2). The image MUST refuse to start more than
+one worker unless `REDIS_URL` is set. The health screen (§11) MUST show the active model.
+Rationale: in-memory channels and local-memory presence only hold within one process
+(SAS2 §5.6).
+
+### 2.3 Data directory (standalone)
+
+```
+/data/                          # TABLE_DATA_DIR, the image's volume (PostgreSQL keeps its own)
+  taflor.toml                   # optional, operator-owned; never written by the UI (§2.1)
+  media/                        # uploads (MEDIA_ROOT)
+  plugins/<id>/<version>/       # installed plugins, read-only after install (§10); the default
+                                #   filesystem backend of STORAGES["plugins"] (§5.6)
+  plugins/.staging/             # extraction target, renamed into place atomically
+  extensions/                   # UI-owned: extensions.lock, wheels/, venv/ (§9.5, §10.7)
+  backups/
+  setup-token                   # only until setup has finished
+```
+
+Bundled plugins MUST resolve from the package (`taflor_server/plugins/<id>/`, or the host
+adapter's package) and MUST NOT be copied into `/data`. They ship with the
+image and are not installs, so `allow_tiers` (§10.10) does not apply to them.
+
+### 2.4 First-run wizard (standalone)
+
+1. **Setup token.** On the first start with an empty database the server MUST generate a
+   one-time token, print it to the log and write it to `/data/setup-token`. The wizard MUST NOT
+   proceed without it. Rationale: a freshly exposed instance must not be claimable by the first
+   visitor (SAS7 §4.1).
+2. **Checks**: database reachable and migrated, data directory writable, free disk, process
+   model, public URL and allowed hosts (taken from the request, confirmed by the user), a
+   websocket round trip. Each check shows a fix hint. The health screen (§11) reuses the same
+   checks.
+3. **Admin account** (a Django superuser).
+4. **Instance**: name, public URL, default language, time zone, upload limits.
+5. **Auth methods** (§4): `password` (default), `game-account`, `oidc:<name>` providers. A preset for a
+   host's identity provider ("Log in with PhaseSix") fills issuer and scopes, and the admin pastes
+   the client id they registered with that provider (§12.4) [PhaseSix].
+6. **Base plugins and systems**: the base plugins are pre-selected (§7.16); `standard` is
+   the default system. Optional systems come from the bundled set or a configured catalogue
+   ([PhaseSix] system).
+7. **First game and table**, plus an invite link.
+8. Finish: setup MUST lock itself (`setup.completed_at`). Re-opening it MUST be possible only
+   through the CLI (`taflor setup reset`).
+
+In preconfigured mode there is no wizard. The first admin comes from the host (or
+`createsuperuser`), and the plugin and auth configuration comes from the preset.
+
+### 2.5 Presets (preconfigured)
+
+A preset is an operator file (a `taflor.toml` fragment) shipped with the package or by the host, so
+everything it sets is locked (§2.1). It sets:
+- the allowed install sources and tiers (§10.4)
+- catalogues
+- preinstalled and required plugins
+- auth methods
+- the host adapter
+- features hidden because the host owns them (accounts, invitations)
+
+Example for a game platform as host [PhaseSix]:
+
+```toml
+[setup]
+mode = "preconfigured"
+host = "platform_table.host.PlatformHost"
+
+[plugins]
+sources     = ["bundled"]                 # upgrades only through the image
+allow_tiers = ["content", "skin", "iframe"]   # no installed T3, the host's own plugins ship bundled
+preinstalled = ["core-effects@1", "standard@1", "platform@1", "skin-platform@1"]
+required    = ["platform"]
+
+[auth]
+methods = ["host-session"]                # the host's session is the table's session (§4.2)
+```
+
+### 2.6 Packaging
+
+| form | contents | MUST/SHOULD |
+|---|---|---|
+| Docker image `taflor:<version>` | one ASGI process (hypercorn, OD-25), whitenoise for static files, `/data` volume, `HEALTHCHECK` on `/healthz`. The entrypoint runs `migrate`, installs `extensions.lock`, verifies the plugins, then serves. **The documented default install** is the shipped `compose.yaml`: Taflor, PostgreSQL and their volumes (OD-2). `taflor backup` covers the database dump and `/data` | MUST |
+| `pip install taflor-server` + CLI `taflor` | needs Python 3.14 or later (OD-24) and a PostgreSQL server (`DATABASE_URL`); `init <dir>`, `serve`, `migrate`, `createadmin`, `setup reset`, `doctor`, `safe-mode on\|off`, `plugin install\|list\|enable\|disable\|update\|remove\|verify\|link`, `extension install\|remove`, `export\|import <game>.taflor.zip` (§11.4) | MUST. Every management action MUST also exist as a CLI command, for scripting and agents (R6) |
+| Django apps in a host project | `taflor_server` + the host adapter in `INSTALLED_APPS`; `TABLE_*` settings; URLs included under a prefix or a host name | MUST ([PhaseSix]) |
+
+### 2.7 Running on a subdomain of a host (table.example.org)
+
+Covered by §4 (session sharing or OIDC). From the client side: when the table and a host's sheet
+pages share a site, sheets MAY stay on the host origin. The host MUST then allow framing through
+`frame-ancestors` for the table origin, and the table's CSP `frame-src` MUST list the host origin
+(§10.9). When they don't share a site, the sheet protocol's token handshake (§7.14) applies,
+because third-party cookies do not reach the frame (SAS2 §2b, SAS7 §4.4).
+
+---
+
+## 3. Architecture and packages
+
+### 3.1 Repositories and packages
+
+The Taflor repository (R10) lives on Forgejo (lorebase, OD-13), next to PhaseSix, with a public read-only mirror on a public forge that links back to lorebase for issues and changes. Its layout is
+aligned with the migration plan (SAS6 §3):
+
+```
+taflor/
+  server/          pip "taflor-server", Python package taflor_server (Django app label "table")
+    taflor_server/
+      static/table/js/…      the client, served as Django static files (no build step)
+      plugins/<id>/…         bundled base plugins (§7.16)
+      plugins/<id>/_bundle/  a code plugin's pre-built bundle (release builds only, §10.8)
+      manage/                management UI and setup wizard (§11)
+      standalone/            settings, urls, asgi of the standalone project; CLI
+      testing/               FakeHost, the PhaseSix-like stand-in host and fixtures (§14.2),
+                             socket test client, conformance runner (§13)
+  client/          npm "@taflor/client": the same client files published for non-Django hosts (later)
+  protocol/        npm/pip "@taflor/protocol": JSON Schemas (messages, manifest, registries,
+                   sheet protocol), conformance scenarios, PROTOCOL_VERSION, API_VERSION
+  testkit/         npm "@taflor/testkit": fakeHost, mountPlugin, perf probe (§13)
+  plugins/         sources of the base plugins (if they are developed outside server/; §7.16)
+  scripts/bundle/  the plugin bundler, a pinned esbuild (§10.8), not shipped
+  docs/            documentation site sources (§13)
+```
+
+[PhaseSix] A host's adapter lives in the host's own repository: a Django app with the server
+adapter, sheet panels and MCP specifics, and its client plugins and system data as that app's
+static files (§12.1). The PhaseSix team writes PhaseSix's adapter for the switch (§14.2 SW).
+
+- Licences (OD-4): `taflor-server` (the `server/` tree) is GPL-3.0-or-later; `@taflor/client`, `@taflor/protocol` (schemas and conformance scenarios) and `@taflor/testkit` are MPL-2.0, so client plugins may use any licence. The repository MUST be REUSE-compliant: an SPDX header or a `.license` file for every file, the licence texts in `LICENSES/`, and `reuse lint` in CI. An inventory (`docs/assets.md`) lists every bundled third-party asset (fonts, icons, libraries, patterns, sounds, images) with its source and licence; an asset without a known source is replaced or removed before the first public release. Contributions are accepted under the DCO (`Signed-off-by`), checked in CI.
+- The client and the server MUST ship in one release of `taflor-server`, so `PROTOCOL_VERSION`
+  on both sides never diverges in a deployment (SAS6 §3).
+- `@taflor/protocol` MUST be the single source of the schemas. Server validation, client types
+  and the conformance suite MUST be generated from it or checked against it (SAS5 §2).
+
+### 3.2 Layers
+
+```
+  ┌──────────── plugins (content, skin, client, system) ─────────────┐   §7, §8
+  │            ctx API (api x.y)          sheet protocol v1          │
+  ├────────── client core ───────────┬───── ClientHost (§3.5) ───────┤
+  │ Table shell, Camera, ObjectStore,│ standalone host / [PhaseSix]  │
+  │ Selection, Transformer, Access,  │ host: identity, providers,    │
+  │ registries, plugin loader, Sync  │ prefs, files, theme, i18n     │
+  ├───────────── protocol (websocket + HTTP, protocol N) ────────────┤   §6
+  ├────────── server core ───────────┬───── TableHost (§12) ─────────┤
+  │ consumer, operations, protocol,  │ standalone host / [PhaseSix]  │
+  │ fog, combat, documents, registry,│ host: roles, providers, dice, │
+  │ plugin manager, management UI    │ rolls, panels, page config    │
+  ├──────────── server extensions (Django apps, §9) ─────────────────┤
+```
+
+Rules:
+- The core MUST NOT import host, system, plugin or server extension code. A host, plugin or server extension
+  reaches the core only through `ctx` (client), `taflor_server.api` and registries (server), and
+  the protocol. An import contract checked in CI MUST enforce this (SAS6 S2: `import-linter` on
+  the server; on the client, a lint that allows only `@taflor/api` in plugins).
+- Whatever a plugin can reach is API (SAS3 L-A2). Core internals MUST NOT be exposed by bare
+  specifier (§10.8).
+
+### 3.3 Client/server split
+
+| concern | authority | client role |
+|---|---|---|
+| object state, fog, combat, dice results, permissions | server | renders and predicts; never trusted |
+| catalogue ids (frames, styles, effects, ...) | server validates against the registry of the enabled plugins (§3.6) | renders; an unknown id falls back to the default |
+| plugin state | server stores namespaced data (§7.11, §5) | owns the meaning |
+| derived values of systems | system JS, optionally also run by the server (§8; SAS3 L-C7) | shows them |
+| per-device settings (performance, reduced effects) | client only | localStorage |
+
+### 3.4 Sync (client transport)
+
+`Sync` keeps the realtime transport only: objects, table settings, live events (ping, ruler,
+cursor, view pull), game messages (showcase, combat, dice, fog), presence, and namespaced plugin
+messages. The data methods that fetch host content over HTTP today (token sources, props, plot,
+world, portrait, keep-as) MUST move to `ClientHost` providers (SAS1 §2b: 11 of 31 methods).
+Implementations: `SocketSync` (websocket), `OfflineSync` (in-memory authority for the dev harness,
+tests and demos), `SnapshotSync` (read-only preview). Every implementation MUST pass the client
+part of the conformance suite (§13.2, in-process JS runner).
+
+```js
+/** @typedef {Object} Sync  (api 1.x; the full list is generated from @taflor/protocol) */
+{
+  connect(), setReadOnly(readOnly),
+  create(kind, props) → Promise<id|null>, update(id, patch, fling?), preview(id, patch),
+  delete(id), duplicate(ids, x, y), convert(ids, to),
+  updateTable(patch), setSavedViews(views),
+  ping(x, y), ruler(from, to), rulerClear(), cursor(x, y), cursorLeave(), pullView(rect, c),
+  showcase(source|null), combat(request), die(id, action, value?), fogReset(id), removeBattlemap(id),
+  send(type, payload, {request?}),     // "x.<plugin>.<name>" only (§6.6, §7.11)
+  doc(type, payload) → Promise,        // "doc.*" (§6.6), used by ctx.documents
+  on("message"|"status"|"queued"|"protocol", fn) → unsubscribe,
+}
+```
+
+### 3.5 ClientHost
+
+`new Table(root, {sync, host, plugins})`. Every part of the host is optional. A missing part
+hides its feature, which is how the table already treats missing panel and preference URLs
+(SAS1 §1c).
+
+```js
+/** @typedef {Object} ClientHost */
+{
+  identity: { me: {userId, role, name}, members: Member[], gmIds: number[],
+              myActors: ActorRef[], loginUrl?: string, backUrl?: string },
+  tokens?:  TokenSourceProvider,    // list(query, filters) → TokenSource[]; portrait(tokenId); filters; groups
+  library?: LibraryProvider[],      // {id, label, icon, browse(query, cursor), add(item, at) → ObjectSpec[], keepAs?(objectId, kind)}
+  sheets?:  SheetProvider,          // url(ref) → string|null; origins: string[]
+  rolls?:   RollLog,                // history(cursor)
+  prefs:    PreferenceStore,        // get(key), set(partial); default: localStorage
+  files:    { upload(file, at, opts), setCloth(file|null) },
+  theme:    { skin: string },       // a `skins` registry entry, "<plugin>:<name>" (§7.6)
+  i18n:     { lang: string },
+  capabilities: Set<string>,        // from state.capabilities (§6.4); e.g. a host's master tables drop "players", "combat", "view-pull" (§12.2)
+}
+```
+
+The page MUST pass the host configuration as one JSON document, `#table-config`, with the enabled
+plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
+
+```js
+{ table_id, ws_url, csrf_token, debug, labels, host_id,
+  identity: { me: {userId, role, name, locked?}, members, gmIds, myActors, loginUrl?, backUrl?, backLabel? },
+  host: { tokens?: {sourcesUrl, portraitUrl}, library?: {url, providers}, sheets?: {character?, foe?,
+          pet?, vehicle?, origins}, rolls?: {url}, props: {url}, prefs: {url, initial, dice: {url, initial}},
+          files: {uploadUrl, clothUrl, maxUploadMb}, theme: {skin}, i18n: {lang} },
+  plugins: [ /* lock entries as in state.plugins, each with manifest?: {kind, requires,
+                contributes, performance, styles, labels} for the loader */ ] }
+```
+
+- The provider parts are URLs and initial values; the client builds the provider objects from them
+  (`clientHost.js`). An optional provider is left out when the host has none (no token providers,
+  no library for this user, no roll log), and the client hides its feature.
+- The core fills identity and its own providers from the other `TableHost` methods. The host's own
+  parts come from `TableHost.page_config()` (§5.8): the way back (`backUrl`, `backLabel`), the
+  user's actors, whether the table opens locked, sheets and the theme. Only the GM and the players
+  get `myActors` and `sheets`.
+- A denied user's page carries only `table_id`, `identity` (`me` and `loginUrl`), `labels` and
+  `debug`.
+
+[PhaseSix] implements every provider over its existing endpoints. The standalone host implements
+identity, prefs, files and library over the document store (§5) and leaves sheets to systems.
+
+### 3.6 Registries (shared ids)
+
+- Every catalogue (§7.6) is a registry keyed by id. The core and the plugins fill the client
+  registries at activation.
+- The server MUST learn the ids that persisted data may name from the plugins' manifests
+  (`contributes`, §7.3), merged with the core's own. It MUST NOT learn them from parsing JS
+  source. This replaces the hand-kept Python mirrors and the regex sync tests of today (SAS1 §1a:
+  15 tuples, 10 tests).
+- A persisted id MUST be `<plugin>:<name>`. Bare ids are the core's own entries and its
+  reserved values (`none`, `own`, `image`) (§7.11).
+
+### 3.7 Versioning
+
+| artefact | version | compatibility rule |
+|---|---|---|
+| plugin API (`ctx`, `@taflor/api`) | `API_VERSION` semver | plugins declare `api: "^1.2"`; minor adds only; deprecations warn with `since`/`until` for at least one minor (SAS3 L-C13) |
+| wire protocol | `PROTOCOL_VERSION` integer (§6) | plugin messages are namespaced and never bump it (SAS2 §5.4) |
+| manifest schema | `manifestVersion` integer | the server accepts the current one only; unknown fields are refused with an error naming the field, so a new field comes with a new `manifestVersion`. Plugin-specific extras go only in top-level fields named `x-<name>`, which the server ignores. The server extension descriptor follows the same rule (§9.2) |
+| sheet protocol | `v` integer in the handshake (§7.14) | both sides announce supported versions |
+| plugin | its own semver | `requires` ranges (§7.3) |
+
+---
+
+## 4. Authentication and identity (R1)
+
+### 4.1 Principals
+
+- Every principal that acts on the server MUST be a Django user (`AUTH_USER_MODEL`), so groups, ownership, presence, rolls and preferences key on one id. Anonymous viewers are the only exception (§4.3). (SAS2 §2: 9 places key on `User.pk`; a second principal type would touch all of them.)
+- A **game account** is a user created for one game with a username and password that are valid only there. It MUST be marked by a one-to-one `GameAccount(user, game, username, created_by)` row; the username MUST be unique per game, not per instance. The Django `User.username` is synthesized as `ga+<game pk>+<username>` (unique per instance, valid Django username characters, never shown); people see `GameAccount.username`. So that the synthesized name always fits Django's 150 characters and charset, `GameAccount.username` MUST be at most 64 characters and match Django's username characters (letters, digits, `@ . + - _`).
+- Game accounts MUST NOT log in through any other auth method, MUST NOT be staff or superusers, and MUST be refused (403) on every endpoint outside their game. The core enforces this in one middleware and in the websocket connect. The middleware MUST allow: static files; `/plugins/` (instance plugins and their own game's game-scoped plugins, §10.8); logout and their own password change; `/g/<game>/…` of their game; and the table endpoints (`/ws/table/<id>/`, `/api/v<n>/tables/<id>/…`) and game endpoints (`/api/v<n>/games/<game>/…`) whose table or game belongs to their game. Everything else is refused.
+- An **external identity** `(issuer, subject)` links a user to an OIDC provider (§4.2). One user MAY have several.
+
+### 4.2 Auth methods
+
+```python
+class AuthMethod(Protocol):
+    id: str            # "password", "game-account", "oidc:phasesix", "host-session"
+    label: str         # i18n key
+    def login_url(self, request, next: str, game: Game | None = None) -> str: ...
+    def urls(self) -> list[URLPattern]: ...   # mounted under /auth/<id>/
+    # A successful login ends in django.contrib.auth.login(request, user, backend=…)
+```
+
+- The set of enabled methods MUST be configurable (`[auth] methods` in `taflor.toml` or a preset, §2.5, or the host's settings); the login page lists them.
+- Built-in methods the core MUST ship:
+  - `password`: Django `ModelBackend`. Optional self-registration with e-mail activation (setting, default off).
+  - `game-account`: `GameAccountBackend.authenticate(request, game=…, username=…, password=…)` on a per-game login page (`/g/<game>/login/`).
+  - `oidc:<name>`: an OpenID Connect relying party with configured `issuer`, `client_id`, optional `client_secret`, `scopes`; authorization code flow with PKCE. For a host's identity provider such as "Log in with PhaseSix", the instance admin registers the instance with that provider (§12.4) and enters the client id; there is no secret. It maps `(issuer, sub)` to a user via external identities, creating one on first login if the setting allows it. A first OIDC login MUST NOT be linked to an existing user by e-mail address (an IdP that lets users set any address would allow account takeover). It links only through an explicit "connect account" step that the user starts while logged in. Library: an existing RP library, no own crypto (SAS2 §2a; choice OD-26).
+  - `host-session`: the host's existing Django session is the table's session (preconfigured mode, same deployment, §12.5). Nothing to log in to.
+- Server extensions MAY register further methods (§9.3).
+- Passwords MUST use Django's hashers and validators. Login endpoints MUST be rate limited per IP and per username.
+
+### 4.3 Roles
+
+- A user's role at a table is one of `gm`, `player`, `viewer`, `denied`. It comes from `TableHost.role_for(table, user)` (§12.2 for PhaseSix; the standalone host derives it from game membership).
+- `viewer` sees exactly what players see and changes nothing; it MAY be granted to anonymous visitors if the game allows public viewing. Anonymous viewers have no user id: they get no saved views, preferences or per-user groups.
+- The role is fixed when a socket connects. The server MUST re-check it while connected (default: at most every 10 s, on the next message or broadcast) through `TableHost.recheck_role` and close the socket with 4403 when access ended (SAS2 §1.5).
+- Instance administration (installing plugins and extensions, §10.5, §11) needs the instance role `admin`: Django `is_superuser` or the permission `table.manage_instance` (§11.1). Game creation needs a setting-controlled permission (default: any instance user).
+
+### 4.4 Sessions, websocket and cross-origin parts
+
+- HTTP and websocket MUST authenticate with the same Django session (cookie). The websocket stack MUST check the origin with `AllowedHostsOriginValidator` and authenticate with `AuthMiddlewareStack` (Channels). Today `AuthMiddlewareStack` wraps the URL router and the validator wraps each websocket route; any order with the same effect is fine. (SAS2 §2)
+- Session cookies SHOULD be `Secure`, `HttpOnly`, `SameSite=Lax`.
+- Sheets and panels from **another site** (§8.3) MUST NOT rely on cookies (third-party cookies are blocked). The table hands such an iframe a short-lived token bound to the sheet's origin and ref, in the `auth` message of the sheet protocol (§7.14), obtained from the host's sheets provider, or the sheet runs its own OAuth flow. Sandboxed T2 frames get no token (§7.14).
+- Scripts and agents use **personal access tokens** (bearer, only the digest stored, revocable, per-user cap, rate limited) or OAuth access tokens of a configured provider. Tokens MUST carry the user's rights and no more.
+
+### 4.5 Invites and membership (standalone host)
+
+- A GM invites through links that carry a random, revocable token (not derived from object fields) with an optional role (`player` default, `viewer`), expiry and use count.
+- Following an invite asks the visitor to log in with any enabled method or to create a game account. The result is a membership `(game, user, role)`.
+- A host such as PhaseSix keeps its own membership rules behind `role_for` (§12.2).
+
+### 4.6 A host as identity provider (hook for §12.4)
+
+Taflor MUST NOT contain host-specific auth code. "Log in with <host>" is an `oidc:<name>` method configured with the host's issuer URL, for PhaseSix `oidc:phasesix`. The provider side lives in the host's repository (§12.4).
+
+---
+
+## 5. Data model and generic storage (R8)
+
+### 5.1 Entities
+
+| model | key fields | notes |
+|---|---|---|
+| `Game` | `key` (unique slug), `name`, `system` (plugin id), `settings` JSON (the plugin lock, §7.4/§10.6, and game-scope plugin settings, §7.12), `public_view` | the standalone host owns games; a host such as PhaseSix links its own records to games (§12.2) |
+| `Membership` | `game`, `user`, `role` | standalone host only; other hosts answer `role_for` themselves |
+| `GameAccount` | `user` 1:1, `game`, `username` | §4.1 |
+| `Table` | `game`, `name`, `background_color`, `cloth_image`, `settings` JSON, `start_view` JSON | `settings` holds core table settings and `ext.<plugin>` |
+| `TableObject` | UUID pk, `table`, `kind`, `name`, transform (`x, y, width, height, rotation`), `z`, `layer`, `hidden`, `locked`, `file`, `data` JSON, `source` JSON, `fog_explored`, `fogged`, `controlled_by` M2M user, `created_by` | `source` §5.4; no FK into any game-content model |
+| `Combat`, `Combatant` | as today | core; initiative values come from the system (§8.5) |
+| `SavedView` | `table`, `user`, `key`, `name`, `x, y, scale`, `position` | |
+| `UserPrefs` | `user`, `game` (null: the instance scope), `values` JSON object | one row per user and scope; namespaced keys `<plugin>.<key>`, a game's values override the instance's key by key; replaces today's fixed-column dice/table preference models (OD-9). The core's own preferences carry the ids of the base plugins they move to (§7.16) and `core`: `token-frames.frame`, `pings.style`, `cursors.style`, `trails.style`, `core.color` (absent: the automatic colour), `dice-skins.skin`, `dice-effects.effects`, `dice-effects.tint` |
+| `Document`, `DocumentAccess` | §5.5 | |
+| `RollRecord` | `game`, `table` (null), `user`, `actor` (document ref or source ref), `formula`, `result` JSON, `visibility`, `created_at` | standalone `RollLog`; hosts MAY keep their own (§8.5) |
+| `PluginRecord`, `ExtensionRecord` | | installed plugins and server extensions; defined in §10.2 |
+
+- All models MUST keep the Django app label `table` for the table models (`Table`, `TableObject`, `Combat`, `Combatant`, `SavedView`), so existing PhaseSix data migrates without renaming tables (§14.3).
+- Game-content models (characters, foes, plots, wiki pages) MUST NOT be referenced by foreign keys from core models. Hosts keep links in their own tables (§5.4, §12.2). (SAS6 §1, SAS2 §5.1)
+
+### 5.2 Object kinds
+
+- `kind` MUST be an open string (no model `choices`, `max_length` 80: a 32-character plugin id, `:` and a 32-character name fit with room to spare), validated against the kind registry at run time, so a new kind needs no migration. (SAS2 §4: today `max_length=10` with choices)
+- Core kinds have bare names: `image`, `map`, `token`, `note`, `prop`. Plugin kinds MUST be named `<plugin>:<name>`, the bundled plugins' too: `markers:marker`, `paths:path`, `dice:die`, `measure:measure`, `gminfo:gminfo`, `media:audio` and `media:video`.
+- Each kind declares layer and placement defaults, size rules, whether battlemaps carry it, which fields players may create and change, a JSON Schema for `data`, and its data-key policies (§5.3). The server learns these from the plugin manifest's `contributes.objectKinds` (§7.3, §7.7) or from a server extension's `object_kinds` registry (§9.3), never from client code.
+- A server MUST keep objects of kinds whose plugin is disabled or missing, send them unchanged and reject changes to them (updates, previews, copies, new objects of the kind) with error code `kind.unavailable`. The GM MAY still delete them. The client renders them with the generic fallback.
+
+### 5.3 Data-key policies
+
+`TableObject.data` is shared by the core, the system, the host and plugins. Each key MUST have a policy, declared by whoever owns the key:
+
+```json
+{"kind": "token", "key": "health",          "writable_by": "controller", "visible_to": "all"}
+{"kind": "token", "key": "protection_used", "writable_by": "server",     "visible_to": "gm", "when": {"source.kind": "foe"}}
+{"kind": "token", "key": "status_effects",  "writable_by": "server",     "visible_to": "all", "hidden_by": "hide_status"}
+{"kind": "token", "key": "hide_status",     "writable_by": "gm",         "visible_to": "gm"}
+```
+
+- `writable_by`: `server` (only the server and providers write it; client patches never change it), `gm`, `controller` (GM or a user who controls the object), `player-permission:<switch>` (guarded by the table's player permissions).
+- `visible_to`: `all` or `gm`. `hidden_by` names a GM switch key that hides the key from players while true.
+- The server MUST apply these policies when it validates patches and when it shapes objects for players. Keys without a policy are refused (`payload.invalid`), except under `data.ext.<plugin>` (the plugin's own namespace, policy from its manifest; default `controller`/`all`). A patch to `data.ext` changes only the plugins it names; `null` removes a plugin's part.
+- Policies come from the host's token source providers, from server extensions (the `data_policies` registry, §9.3) and from the core, in that order of precedence. The core declares a policy for every key of its own kinds (§5.2). Its keys are `controller`/`all`, except those the table's player permissions guard (`player-permission:<kind>.<property>`, e.g. a note's `text`), a marker's `color` (`server`: the creator's colour) and GM info (`gm`). A key a token's source mirrors (`SourceRecord.mirrored_keys`) is its provider's: without a declared policy it is `controller`, and the write-back decides (§5.4).
+- (SAS6 §1 #7: today `SERVER_DATA_KEYS`, `GM_DATA_KEYS`, `GM_FOE_DATA_KEYS`, `PLAYER_HIDDEN_BY` are hard-coded.)
+
+### 5.4 Source references and ownership
+
+```json
+"source": {"provider": "docs", "kind": "actor", "id": "6f1c…"}
+"source": {"provider": "phasesix", "kind": "character", "id": "12"}
+```
+
+- A token MAY link one source. `provider` names a registered `TokenSourceProvider` (§8.4), `kind` and `id` are the provider's (strings). The core treats the reference as opaque.
+- The provider resolves a reference to a `SourceRecord`: name, image, footprint, initial `data`, mirrored keys, owner users and initiative spec (§8.4).
+- **Mirrored keys** (e.g. `health`) are kept equal to the source by the provider: the host calls `api.sync_source(ref, values)` when the source changes. A client patch to a mirrored key goes through `provider.apply_token_patch(token, patch)` inside the server's transaction, which writes the source and returns the patch to store (write-back, e.g. a pet's health). (SAS6 §1 #6)
+- **Ownership**: the users who own the source control the token. The object's wire shape carries `owner` (§6.5). A token without a source is controlled only through `controlled_by`.
+- If a source disappears, the provider tells the core (`api.source_removed(ref)`); the token keeps its last data and loses the link.
+
+### 5.5 Document store
+
+For systems that exist only as JavaScript plus data, the server stores their entities (R8). (SAS2 §3, SAS3 L-C6, L-A4, L-A5)
+
+```python
+class Document(Model):
+    id = UUIDField(primary_key=True)
+    game = ForeignKey(Game)
+    system = SlugField()            # plugin id of the schema owner ("dnd5e", or a plugin's own id)
+    type = SlugField()              # "actor", "item", "journal", "roll-table", "plugin-state", …
+    subtype = SlugField(blank=True) # "character", "npc", "weapon", …
+    schema_version = PositiveIntegerField()
+    name = CharField(max_length=200)
+    data = JSONField()
+    parent = ForeignKey("self", null=True)   # embedded documents (an actor's items)
+    owner = ForeignKey(User, null=True)
+    default_access = SmallIntegerField()     # 0 none, 1 limited, 2 observer, 3 owner
+    revision = PositiveIntegerField()
+    created_at, modified_at
+
+class DocumentAccess(Model):
+    document, user, level
+```
+
+- **Validation:** every write MUST be validated against the JSON Schema the owning plugin declares for `(type, subtype, schema_version)`, plus core limits (default 256 KiB per document, nesting depth 32). Invalid writes are refused with `doc.invalid` and the schema path.
+- **Access:** GMs have level 3 on every document of their game. A user's level is the maximum of `default_access`, their `DocumentAccess` row and 3 for the owner. `limited` sees `name` and the data keys the system's schema marks as limited (e.g. a portrait) only, `observer` reads everything, `owner` writes. The server MUST shape every document per reader.
+- **Concurrency:** updates carry the `revision` they are based on; a stale revision is refused with `doc.conflict` and the current revision. Patches are RFC 6902 JSON Patch.
+- **Schema migrations:** a system ships ordered migration steps (manifest field `migrations`, §7.3). Steps SHOULD be declarative JSON (rename, move, delete, set default, map values), which the server runs. In v1 only declarative steps are allowed; code steps (JS) are not (OD-6). The server runs migrations once per document set when the system version changes and records them. (SAS3 L-C6)
+- **Quotas:** per plugin and game (documents, bytes), configurable. Uninstalling a plugin MUST list its documents and offer to delete them. (SAS3 L-A5)
+- **Change broadcast:** through the table protocol (`doc.*`, §6.6) to every socket of the game whose user may read the document, shaped per reader; and through the HTTP API (§6.9).
+- **Plugin state:** `type="plugin-state"`, `system=<plugin id>`, one document per game, table or user as the plugin chooses. Small per-object state stays in `data.ext.<plugin>`, per-table state in `Table.settings.ext.<plugin>`.
+
+### 5.6 Files
+
+- Files MUST go through Django's storage API (`STORAGES`), so S3-like backends work. Paths: `table/<table_id>/…`, `docs/<game>/…`. Installed plugins use the storage alias `STORAGES["plugins"]` with paths `plugins/<id>/<version>/…`; its default backend is the filesystem under the data directory (§2.3, §10.2).
+- Uploads MUST be checked by content (image decoding, magic bytes for audio/video), size-limited (`TABLE_MAX_UPLOAD_MB`, `TABLE_MAX_IMAGE_PX`, `TABLE_MAX_IMAGE_PIXELS` keep their meaning) and stored under a random, unguessable, server-chosen name (at least 122 random bits, e.g. `uuid4().hex` as today). Media is served without authentication, so the files of hidden objects stay hidden only through their names.
+
+### 5.7 Databases and process model
+
+- Taflor runs on PostgreSQL only, permanently (OD-2). No other database is a target, tested or supported.
+- Table-wide serialisation stays a PostgreSQL advisory lock taken inside the transaction (today the fog lock, SAS2 §5.6). The planned lock interface with several backends no longer earns its place: it existed for SQLite and for a process-local fallback, and the advisory lock works in the single-process and the multi-process model alike. What remains is one public helper, `api.table_lock(table)` (§9.4), so server extensions serialise with the core on the same lock.
+- Multi-process deployments MUST use a shared channel layer and cache (Redis). Single-process deployments MAY use the in-memory channel layer and local-memory cache.
+
+### 5.8 The server host interface (`TableHost`)
+
+Collected here from the places that use it (§4.3, §5.4, §6.4, §6.5, §8, §12.2; SAS2 §5.2, SAS6
+§1). The setting `TABLE_HOST` names the implementation (§2.1, §2.5). The standalone host
+answers from `Game`, `Membership` and the document store; PhaseSix's host is described in §12.2.
+
+```python
+class TableHost(Protocol):
+    id: str                                                           # meta.<id>, page config host_id; default "host" (§8.4)
+    # identity and roles (§4.3)
+    def role_for(self, table, user) -> Role: ...                     # "gm" | "player" | "viewer" | "denied"
+    def recheck_role(self, table, user, role: Role) -> Role: ...     # while connected
+    def gm_user_ids(self, table) -> list[int]: ...
+    def members(self, table) -> list[Member]: ...                     # names, colours, roles for presence and pings
+    def controls(self, obj, user) -> bool | None: ...                 # None: the core rule (owner, controlled_by)
+    # what a table offers (§6.4, §6.5)
+    def table_capabilities(self, table) -> set[str]: ...
+    def extend_object(self, obj, for_gm: bool) -> dict: ...           # becomes meta.<host id>
+    def table_props(self, table, props) -> QuerySet[TableProp]: ...  # the props a table offers (state.props); default: all active
+    # content (§8)
+    def token_providers(self, table) -> list[TokenSourceProvider]: ...
+    def library_providers(self, table) -> list[LibraryProvider]: ...
+    def sheet_provider(self, table) -> SheetProvider | None: ...      # URLs, allowed origins, cross-site tokens (§7.14)
+    def dice_system(self, table) -> DiceSystem | None: ...          # None: the core's own dice apply
+    def roll_log(self, table) -> RollLog | None: ...                  # None: rolls are not logged
+    # pages (§3.5)
+    def page_config(self, request, table) -> dict: ...                # the host's part of the page config (§3.5)
+```
+
+- `page_config` returns a fragment of the page config (§3.5) with only these keys:
+  `identity.backUrl`, `identity.backLabel`, `identity.myActors`, `identity.me.locked`,
+  `host.sheets` and `host.theme`. The core refuses any other key (a configuration error) and fills
+  the rest itself.
+- Every method except `role_for` MAY fall back to the core default (the standalone host's
+  behaviour). Lifecycle events (`table_created`, cloning, source changes) are hooks and API
+  calls (§9.3, §9.4), not host methods.
+- The host MUST NOT be called per frame or per preview message; results that the socket needs
+  repeatedly (role, capabilities) are cached per connection, as today.
+- Token source listings (§8.4) use "group" twice: `SourceKind.group` is a heading that gathers
+  several kinds in the picker, while an entry's `group` names the `SourceKind.id` it is listed
+  under (empty: its `ref.kind`).
+- `dice_system` MAY return `None` when the host brings no dice system of its own; the core's own
+  dice then apply (the `standard` system of §8, once its declarative interpreter exists, §8.5).
+  The core default (`DefaultHost`) returns `None` until then.
+
+---
+
+## 6. Protocol (websocket + HTTP)
+
+### 6.1 Endpoints
+
+| endpoint | purpose |
+|---|---|
+| `GET /ws/table/<table_id>/?v=<protocol>` (WebSocket) | realtime sync of one table |
+| `POST /api/v<api>/tables/<id>/upload` | file objects, cloth |
+| `GET/POST /api/v<api>/games/<game>/docs/…` | document store REST (§6.9) |
+| `GET /api/v<api>/tables/<id>/snapshot` | read-only state for previews (GM shape, needs the host's permission) |
+| `GET /api/v<api>/tables/<id>/library/<provider>/`, `POST …/add/`, `POST …/keep/` | the GM's libraries: browse, add, keep (§6.9, §8.6) |
+| `GET /plugins/<id>/<version>/<path>` | instance plugins: modules, CSS and assets, immutable (§10.8) |
+| `GET /plugins/g/<game>/<id>/<version>/<path>` | game-scoped plugins, members of that game only (§10.5, §10.8) |
+| `GET /plugin-frames/<id>/<version>/<path>` (or the frames origin) | T2 frame pages (§10.8) |
+| `POST /api/v<api>/…` management actions | the management interface and CLI share one service layer (§11.2) |
+| provider endpoints | mounted by hosts and extensions under their own prefixes (§9.3) |
+
+The JSON Schemas in `@taflor/protocol` (§6.10) are the normative definition of every message. Where this text and a schema disagree, the schema wins and the text is a bug.
+
+### 6.2 Versions
+
+- `PROTOCOL_VERSION` is one integer for the core message set. The client sends it as `?v=`. A server that speaks another version MUST accept the socket, send `{"type": "protocol", "version": N}` and close with **4426**; the client reloads once. (SAS2 §1.4)
+- Client and server of one instance MUST come from the same release, so they always agree. The version MUST be raised for every change after which an old client and a new server (or the reverse) no longer work together: removed or renamed fields or messages, changed meaning. Adding optional fields, optional messages or capabilities MUST NOT raise it.
+- Plugins and extensions never raise `PROTOCOL_VERSION`. Their messages live in namespaces (§6.6) and are versioned with the plugin. (SAS1 §4.7, SAS3 L-A6)
+- The current version is **3**: objects carry `source`, `owner` and `meta` (§6.5), `state` has `capabilities`, `plugins` and `extensions`, plugin messages are namespaced (§6.6), documents use `doc.*` (§5.5), and every catalogue id and object kind a plugin owns is `<plugin>:<name>` (§3.6, §7.7).
+
+### 6.3 Envelope, errors, close codes
+
+- Every message is a JSON object with a string `type`. A text frame that is not JSON gets `json.invalid`; JSON that is not an object (`[]`, `null`, a string) gets `payload.invalid`, as over HTTP (§6.9), and an object without a known string `type` gets `type.unknown`. Client requests that expect an answer carry `request` (any text of ≤64 characters); the answer echoes it. A request without `request` gets no answer beyond the broadcasts (e.g. `object.created` only answers an `object.create` that carried one).
+- Receivers MUST ignore top-level fields they don't know, in both directions: adding an optional field does not raise `PROTOCOL_VERSION` (§6.2). Patches and object `data` are checked key by key (§5.3), and unknown keys there are refused.
+- Errors: `{"type": "error", "code": "<area>.<reason>", "message": "<localised text>", "id"?: "<object id>", "request"?: "…"}`. Every refusal MUST carry a code, and an error answering a request MUST echo its `request`. Codes are stable API; messages are for people. Core codes include `json.invalid`, `type.unknown`, `role.viewer`, `role.denied`, `csrf.failed` (an HTTP write without a valid CSRF token, §6.9: reload the page for a new one), `kind.unavailable`, `object.unknown`, `object.locked`, `die.throttled`, `fling.throttled`, `combat.manual` (roll by hand), `combat.inactive` (no combat running or not started yet), `doc.invalid` (with `path`, the JSON Pointer of the failing place), `doc.conflict` (with `revision`, the document's current revision), `doc.forbidden`, `capability.missing`, `internal.error` (the server failed; a bug, never a refusal by rule), and for namespaced messages and limits `message.unregistered` (no such `x.<id>.<name>`), `plugin.disabled` (plugin or extension not enabled for the game), `payload.invalid` (the default for a value the server refuses), `payload.too_large`, `rate.limited`. Plugin codes are `x.<plugin>.<reason>`.
+- `object.unknown` answers both an id that names no object and one hidden from the sender (by the GM or by fog): a player MUST NOT be able to tell them apart, so there is no "hidden" code. A code is lower case: `<area>` matches `[a-z][a-z0-9-]*`, `<reason>` `[a-z][a-z0-9_-]*`.
+- Close codes: **4403** no (more) access, the client shows why and does not reconnect; **4426** protocol mismatch, the client reloads. 4400-4499 are reserved for the core.
+- A malformed or failing message MUST NOT close the socket: the server answers with an error and continues.
+
+### 6.4 `state`
+
+```json
+{
+  "type": "state",
+  "server_time": 1733400000123,
+  "me": {"user_id": 5, "role": "player", "is_gm": false, "presence_key": "…"},
+  "capabilities": ["core", "players", "fog", "combat", "dice", "paths", "gminfo", "presence", "cursors", "view-pull", "docs", "rolls"],
+  "plugins": [{"id": "effects-weather", "version": "1.0.0", "url": "/plugins/effects-weather/1.0.0/index.js", "integrity": "sha384-…", "settings": {}}],
+  "extensions": {"pbta": "1.2.0"},
+  "table": {"id": 7, "name": "Ruins", "settings": {…}, "ext": {…}},
+  "objects": [ … ],
+  "combat": null, "showcase": null, "props": {…}, "looks": {…}, "presence": [ … ], "saved_views": [ … ]
+}
+```
+
+- `server_time` is the server's clock in integer milliseconds since the epoch, the time base of media playback.
+- `capabilities` is decided per table by core settings and `TableHost.table_capabilities()`. The client MUST hide features whose capability is missing; the server MUST refuse their messages with `capability.missing`, and refuse to create objects of the kinds it gates. (SAS6 §1 #2: master tables have no players or combat)
+- Capability names come only from the **capability catalogue** `capabilities.json` in `@taflor/protocol`: name, description, the messages it gates, the object kinds it gates, the API version that added it. Initial entries:
+  - `core`: the table itself. Every table has it; it gates nothing.
+  - `players`: player seats and player permissions. Without it the host seats no players (a GM-only table such as a master table) and the client hides the players tab. It gates no message.
+  - `fog` (`fog.reset`), `combat` (`combat.*`, `combat`), `presence` (`presence`, the keepalive `presence.ping`/`presence.pong` is transport and never gated), `cursors` (`cursor`, `cursor.leave`), `view-pull` (`view.pull`), `docs` (`doc.*`).
+  - `dice`: placed dice, `die.set`, `die.roll`, `roll` and the kind `dice:die` (§8.5).
+  - `paths`: the kind `paths:path`. `gminfo`: the kind `gminfo:gminfo` and `object.convert`.
+  - `rolls`: the game keeps a roll log (`TableHost.roll_log`, §8.5): the dice log and its history (§6.9). It gates no message; `dice.rolled` is sent with or without it. Server extensions add theirs through the `capabilities` registry (§9.3), named `<id>.<name>`. Capability names are not message names (`view-pull` gates the message `view.pull`).
+- `table` is `{id, name, settings, ext}`; `id` is a positive integer (as in §6.1's URL).
+  - `settings` holds the core's table settings, always complete: `background_color`, `cloth_image_url` (read-only, set by uploading the cloth), `pattern {enabled, key, color, opacity, scale}`, `grid_defaults {size, color, opacity, unit, amount}`, `start_view {x, y, scale}` or null, `effect {kind, layer, intensity}`, `player_permissions` and `cursors`.
+  - `ext` holds, per plugin id, what the plugin keeps on the table (`ctx.table.setExt`, §7.11).
+  - `table.update {patch: {name?, settings?}}` changes them (GM only): `pattern`, `grid_defaults`, `effect` and `player_permissions` merge key by key, `start_view` is replaced whole. `player_permissions` names a kind by its full id (`dice:die`), while the label of its switches stays the short name (`perm.die`). `table.ext {plugin, value}` replaces `ext.<plugin>` (GM only, the plugin must be enabled for the game; null removes it). Both answer with `table.updated {table}` to everyone. `props` are the props this table offers (`TableHost.table_props`), by id; props that plugins bring come through the `props` registry (§7.6).
+- `looks` holds per-user looks keyed by user id: `{gm, gm_id, frames, colors, trails}`. `frames` are the users' token frames, `gm` the GM's. A token wears `frames[owner.frame_user_id]`, else `gm`.
+- `plugins` is the game's plugin lock (§7.4, §10.6), minus plugins the table switched off (OD-18) and every plugin that requires one of those (§7.4). The client loads exactly these, in this order. `url` is the entry module and `integrity` its hash; both are null for content and skin plugins, whose files the client finds under `/plugins/<id>/<version>/` (§6.1). Each entry's `settings` is shaped per reader (§7.12: keys marked `gm` only for GMs, `server` keys never).
+  - Bundled base plugins (§7.16) are static files of the server: their files are under `<STATIC_URL>table/plugins/<id>/` instead of `/plugins/<id>/<version>/`, and `url` is `<STATIC_URL>table/plugins/<id>/<entry>?v=<asset version>`, or the entry of the plugin's bundle under `_bundle/` while the server uses it (§10.8, plugin bundles). The asset version is a hash over all the plugin's served files, bundle and sources alike, so a file that changes without a version bump still gets a new URL (and the integrity that goes with it); the page config sends it as `asset_version` for the URLs the client builds. Until game locks exist (M2), every bundled plugin is on for every game and `plugins` is their lock, in §7.4 order.
+
+### 6.5 Object shape (v2)
+
+```json
+{
+  "id": "0b5f…", "kind": "token", "name": "Mira",
+  "x": 120, "y": 80, "width": 64, "height": 64, "rotation": 0, "z": 12,
+  "layer": "tokens", "hidden": false, "fogged": false, "locked": false,
+  "url": "/media/table/7/mira.webp",
+  "controlled_by": [5],
+  "source": {"provider": "phasesix", "kind": "character", "id": "12"},
+  "owner": {"user_ids": [5], "frame_user_id": 5},
+  "data": {"health": {"value": 9, "max": 12}, "ext": {"pbta": {"conditions": ["angry"]}}},
+  "meta": {"phasesix": {"plot_item": {"kind": "handout", "id": 3, "name": "Map", "url": "…"}}}
+}
+```
+
+- `source` and `owner` replace v1's `character_id`, `foe_id`, `character_foe_id`, `character_vehicle_id` and `owner_character_id`. (SAS6 §1 #9)
+- Every field above is always present. `url` (the object's file, else its source's picture), `source` and `owner` MAY be null; `owner` is null when the object has neither owners nor a frame user. `owner.frame_user_id` is the user whose token frame the token wears (`looks.frames`); null means the GM's.
+- `meta.<extension>` is read-only, written only by the server through the object-shape hook `TableHost.extend_object(obj, for_gm)` (§5.8) and server extensions' `object_shape` registry (§9.3). It is not in any patch field list. (SAS6 §1 #16)
+- `data` is shaped per reader by the data-key policies (§5.3).
+- Kind-specific server-rendered fields keep their names: `html` of notes and GM info, `created_by_id` of markers, and `fog` of objects on the map layer or with explored fog. `fog` is null while nothing is explored, else `{cols, rows, explored}`: `explored` is the mask of cols × rows bits (row-major, bit i in byte i >> 3 at position i & 7, 1 = explored), zlib-compressed and base64-encoded.
+
+### 6.6 Message catalogue
+
+Core client → server (v2 keeps v1's set and adds `plugin.error`): `object.create|update|preview|delete|duplicate|convert`, `die.set|roll`, `tokens.gather`, `ping`, `presence.ping`, `view.pull`, `showcase.show|hide`, `table.update`, `saved_views.set`, `fog.reset`, `battlemap.remove`, `ruler`, `cursor`, `cursor.leave`, `combat.add|remove|roll|set_initiative|begin|next|prev|activate|end`, `plugin.error` (below), `roll`, `table.ext` (§6.4).
+
+Core server → client: `state`, `protocol`, `error`, `object.upserted|deleted|preview|created|duplicated|converted`, `tokens.gathered`, `presence`, `presence.pong`, `cursor`, `cursor.leave`, `ping`, `ruler`, `view.pull`, `showcase`, `table.updated`, `saved_views.updated`, `looks`, `combat`, `dice.rolled`.
+
+Changes from v1 in the core set (the schemas have every field):
+
+- `object.create` takes the token's `source` (`{provider, kind, id}`, §5.4; GM only) instead of v1's four link ids, and `showcase.show` takes `{source}`. The server resolves name, picture and owner.
+- `showcase` is `{key, kind, name, image_url}` or null: `key` is new for every showcase, `kind` a plain label the host chooses, `image_url` null for a name-only card.
+- `roll {request?, expression, label?, actor?}` (new, capability `dice`) rolls through the game's dice system: the server parses `expression` with `DiceSystem.parse` (§8.5); without a dice system the core rolls standard expressions itself (`NdS`, `NdS±M`, §5.8). `label` becomes the header, and `actor` MUST be a source the sender owns (any source for a GM). The answer is `dice.rolled`, whose copy to the sender echoes `request`. The table sends it for a sheet's `roll.request` (§7.14).
+- `dice.rolled` carries the roll (`roll_id`, `at`, `roll_string`, `modifier`, `total`, `classes`, `dice: [{value, sides, exploded}]`), who rolled (`roller`, `by_user_id`, `color_user_id`) and `actor`, the `SourceRef` whose sheet the roll belongs to, in place of v1's PhaseSix ids. It also carries the roller's dice preferences (`skin`, `effects`, `effect_tint`, `player_color`), `token_id` when the dice land on a token, `initiative: true` for initiative rolls and `batch` for the rolls of one request. Players get `token_id`, `roller` and `actor` null for a token hidden from them (§6.7).
+
+Documents (capability `docs`):
+
+The document messages are a working draft, to be confirmed when M3 starts.
+
+```json
+{"type": "doc.subscribe", "request": "r1", "query": {"type": "actor"}}
+{"type": "doc.subscribed", "request": "r1", "docs": [{"id": "…", "revision": 12, "access": 2, …}]}
+{"type": "doc.unsubscribe", "request": "r1"}
+{"type": "doc.create", "request": "r2", "doc": {"system": "dnd5e", "type": "actor", "subtype": "npc", "name": "Goblin", "data": {}}}
+{"type": "doc.update", "request": "r3", "id": "…", "base": 12, "patch": [{"op": "replace", "path": "/hp/value", "value": 7}]}
+{"type": "doc.delete", "request": "r4", "id": "…"}
+{"type": "doc.upserted", "doc": {"id": "…", "revision": 13, "access": 2, …}}
+{"type": "doc.deleted", "id": "…"}
+```
+
+- `doc.subscribe` takes a `query` of `system`, `type`, `subtype`, `parent` and `ids`. `doc.subscribed` answers it with the matching documents, then `doc.upserted` and `doc.deleted` follow for changes until `doc.unsubscribe` with the same `request`.
+- `doc.create` MAY name a `parent` (an embedded document, §5.5). Creates and updates are answered by `doc.upserted` echoing `request`.
+- A document goes out as `{id, revision, access, system, type, subtype, schema_version, name, data, parent}`, without owner and timestamps.
+
+Namespaced messages (plugins and extensions; SAS3 L-C5, L-C11):
+
+- Wire type `x.<id>.<name>`; `<name>` is a short name (§7.3). The server MUST refuse them unless plugin or extension `<id>` is enabled for the game (a server extension whose descriptor names a `plugin` is enabled for a game exactly when that plugin is in the game's lock; one without `plugin` is instance-wide and enabled for every game, §9.2), the message is registered (by the plugin manifest's `messages`, §7.3, or a server extension's `messages` registry entry, §9.3), the payload is valid against the declared schema (≤64 KiB) and the sender's role may send it.
+- Three delivery modes, declared per message: `relay` (server validates and broadcasts to `all`, `gm` or `others`; ephemeral), `query` (request/response to the GM or one user, relayed by the server, with timeout; 1.x, §14.5), `command` (handled by the extension's server handler, which is the authority). A plugin manifest declares only `relay` and `query`; `command` needs a server extension.
+
+Diagnostics:
+
+```json
+{"type": "plugin.error", "plugin": "sea-pack", "version": "1.2.0", "where": "frame", "message": "TypeError: …", "count": 3}
+```
+
+- `plugin.error` (client → server) reports errors caught by the plugin loader's guards (§7.4). `where` names the guard: `activate`, `deactivate`, `render`, `frame` (per-frame callbacks, §7.10.3), `menu`, `tool`, `message`, `hook`, or for an object kind (§7.7) `attach` (a bundled kind's attach and what it returns, D21), `offline` (its offline rules) or `dragHandle`. `count` (default 1) is the number of identical errors the loader folded into this report since its last one. Every role, viewers included, MAY send it. The server MUST rate-limit it per socket (default 10 per minute, extra reports are dropped silently), MUST truncate `message` (default 500 characters), MUST NOT broadcast it, and records it for the health screen (§11.1).
+- Rate limits: per socket and message, declared as `"<n>/s"` or `"<n>/m"` (e.g. `"20/s"`), with a default ceiling the server enforces.
+
+### 6.7 Visibility and fan-out
+
+- The server is authoritative: every change MUST be validated, permission-checked and persisted before it is broadcast.
+- Players and viewers MUST NOT receive objects hidden by the GM, objects in unexplored fog, GM info, `visible_to: gm` keys, GM-only `meta`, or documents below their access level, in `state`, in broadcasts, in previews, in combat snapshots or in roll messages (a roll MUST NOT point at a hidden token). When an object becomes hidden for them, they get `object.deleted`.
+- Broadcast groups: GM sockets, player+viewer sockets, per-user sockets. Every broadcast MUST pass the per-socket membership re-check (§4.3).
+- Default throttles (MAY be configured): pings 3 per 2 s, die sets/rolls 5 per 2 s, tossed objects 24 per 2 s, cursors and rulers 20/s, object previews 25/s per socket.
+
+### 6.8 Change paths
+
+All writes, whether from the socket, HTTP, the MCP or a host, MUST go through one operations layer (`taflor_server.api`, §9.4) that validates with the protocol's cleaners, saves, and broadcasts after the transaction commits. (SAS2 §1.5: `operations.py` already is this layer.)
+
+### 6.9 HTTP API
+
+- Versioned under `/api/v<n>/`, JSON, session or bearer auth, CSRF for session-authenticated writes.
+- Mirrors the document store (list, read, create, patch with `If-Match: <revision>`, delete), uploads, table snapshot, the roll log and provider listings that are not realtime (token sources, library browsing). These move out of the realtime `Sync` interface on the client. (SAS1 §2b: 11 data methods)
+- Refusals of every JSON endpoint of the core (this API and the table page's own endpoints: uploads, the cloth, the roll log, portraits, token sources, props, preferences) are `{"error": "<localised text>", "code": "<code>"}` with a code of §6.3 and a matching HTTP status: `role.viewer` or `role.denied` (403; also a missing login), `object.unknown` (404: the table, or an object hidden from the sender), `capability.missing` (404: the table lacks the capability the endpoint serves, e.g. `rolls`), `type.unknown` (405: a method the endpoint does not take), `json.invalid` (400: a body that is not JSON), `payload.invalid` (400: JSON that is not an object, or a value the server refuses), `payload.too_large` (413). A session-authenticated write that fails the CSRF check never reaches the endpoint: the host's CSRF failure view refuses it with 403. The standalone host answers a JSON request (an `/api/` path, a JSON body, or an `Accept` that names `application/json`) with `{"error": "…", "code": "csrf.failed"}`; other hosts MAY answer an HTML 403 without a code. Clients treat both as "reload the page for a new token".
+
+#### Libraries
+
+The GM browses the table's library providers (`TableHost.library_providers(table)`, §8.6), adds their entries to the table and keeps table objects as library content. `<provider>` is the provider's `id`. Refusals have the shape and statuses above.
+
+| request | body | answer |
+|---|---|---|
+| `GET /api/v<api>/tables/<id>/library/<provider>/?q=&path=` | – | 200 `{"entries": [LibraryEntry]}`: the provider's `browse(table, user, q, path)`; `q` is cut to 100 characters, `path` to 200, an empty `path` is `None` |
+| `POST …/library/<provider>/add/` | `{"entry": "<entry id>", "x": n, "y": n, "q"?: "…", "path"?: "…", "hidden"?: bool}` | 201 `{"objects": [object]}`: the new objects in the GM shape (§6.5) |
+| `POST …/library/<provider>/keep/` | `{"object": "<object id>", "kind": "<library kind>", "name"?: "…"}` | 200 `{"kept": {…}, "object": object}`: what `keep_as` returned, and the object in the GM shape |
+
+- Only the table's GM MAY use them, as for uploads and the token picker. The role check comes right after the table lookup and before anything else: a viewer gets `role.viewer`, everyone else who is not the GM `role.denied` (403), before the provider, the action or the body is looked at.
+- Order of the remaining checks: a provider the host does not offer for this table is `object.unknown` (404), as is an unknown table; an action other than `add` and `keep` or a wrong method is `type.unknown` (405); a body that is not JSON is `json.invalid`, one that is not an object `payload.invalid` (400). So is a required field that is missing or of the wrong type: `entry`, `x`, `y`, `hidden` (when given) for `add`, `object`, `kind` for `keep`. The optional texts (`q` and `path` for `add`, `name` for `keep`) count as empty when they are not strings.
+- **add:** the client names an entry, the provider makes the objects. The server MUST run the provider's `browse` again with the request's `q` and `path` and refuse an `entry` it does not list with `object.unknown` (404), so the client can never add what the GM could not browse. An entry of kind `folder` (§8.6) is refused with `payload.invalid` (400): the client opens it instead, browsing again with its `path` (its `id` without one) and an empty `q`, and offers the way back. `x`/`y` are checked like the position of a moved object.
+  - `add(table, user, entry_id, at)` (`at` is `{"x", "y"}`) returns object specs. The core takes only these fields of a spec: `kind`, `name`, `width`, `height`, `data`, `source` (tokens), `hidden`, and for `image` and `map` `file` (bytes or a file) with its `content_type`. A spec with any other field, a kind no client can create, or more than 50 specs refuse the whole entry with `payload.invalid`. The core never fetches a URL from a spec.
+  - Each object is placed where it covers nothing (`api.place_free`: tokens keep clear of tokens, the rest of everything) and created like the GM's own objects (§6.8): files through the upload checks of §5.6 (content, size, an image `content_type`), data through the data-key policies (§5.3), tokens with a `source` sized from the record's footprint and the grid cell (§5.4). `hidden` in the request hides them all. The new objects reach the sockets as `object.upserted`.
+  - A spec of a kind that a capability gates (§6.4: `dice:die` by `dice`, `paths:path` by `paths`, `gminfo:gminfo` by `gminfo`) on a table without that capability is refused with `capability.missing`.
+  - All or nothing: when one spec is refused, nothing is created and the files already stored are removed. The refusal carries the code of the failing check (§6.3).
+- **keep:** `object` is an object id; one that is not a well-formed id is `payload.invalid` (400), one that names no object of this table `object.unknown` (404). The provider's `keep_as(table, user, obj, kind, name)` turns it into library content (`name` cut to 120 characters); `None`, or a provider without `keep_as`, is `payload.invalid`. The object is sent to the sockets again, with what the host now adds to its `meta`.
+- The page configuration (§3.5) carries `host.library` for the GM when the host has libraries (left out for everyone else): `providers`, the providers as `[{"id", "label", "keep"}]`, and `url`, the browse URL with the placeholder `{provider}`; `add/` and `keep/` follow it. `keep` is the provider's `keep_kinds` (§8.6), `[{"kind", "label", "objects"?}]`, empty when it keeps nothing: the client offers "Keep as <label>" for a table object whose kind `objects` lists (every kind without `objects`) and sends that `kind` to `keep/`.
+
+### 6.10 Schemas
+
+- `@taflor/protocol` MUST contain a JSON Schema per message (both directions), per object kind's `data`, for `state`, the plugin manifest and the extension descriptor. The server validates incoming messages against them in development and CI and MAY do so in production. The client's JSDoc types MUST be generated from them. (SAS5 §3.2)
+- The conformance suite (§13.2) is part of the same package and versioned with `PROTOCOL_VERSION`.
+
+---
+
+## 7. Plugin model: client plugins (R3, R5)
+
+### 7.1 Principles
+
+1. **The core uses its own extension points.** Every catalogue, object kind, tool, menu item and
+   panel that is not part of the minimal core (§7.16) MUST be registered through the same
+   registries a third-party plugin uses (R3).
+2. **`ctx` only.** A plugin MUST receive everything through the `ctx` object passed to
+   `activate`, plus the `@taflor/api` module (types and base classes). Core classes, DOM markup
+   and module internals are not API (SAS3 L-A1, L-A2).
+3. **Namespaces enforced by the host.** Settings, messages, data keys, labels, CSS custom
+   properties and persisted ids are prefixed with the plugin id by `ctx`. A plugin MUST NOT be able
+   to write another plugin's namespace through `ctx` (SAS3 L-C5).
+4. **Conflicts are found at enable time.** They are never resolved silently by load order
+   (SAS3 L-A3).
+5. **Per-frame work is opt-in and budgeted** (§7.10.3).
+
+### 7.2 Plugin kinds
+
+| kind | contains | tier (§10.4) | examples |
+|---|---|---|---|
+| `content` | JSON data and assets: catalogue entries without code, props (glTF), dice skins (colour-only), patterns, translations, compendium documents | T0 | cloth patterns, a prop pack, a German translation |
+| `skin` | CSS custom properties, scoped CSS, fonts, optional default picks (frame, pattern), plus content data (catalogue entries without code) | T1 | `skin-phasesix` and a skin per setting [PhaseSix] |
+| `client` | ES modules run in the table page, plus content and CSS | T3 | effect packs, frame packs with builders, object kinds, tools, panels |
+| `system` | a game system (§8): entity schemas, declarative dice spec, sheets (iframe pages), optionally ES modules | T2 without in-page modules, else T3 | `standard`, `phasesix` [PhaseSix] |
+
+A plugin's tier is the highest tier any of its parts needs (SAS7 §3.1). Server code is never part
+of a plugin. It ships as a server extension (§9), which a plugin MAY name in `requires`.
+
+### 7.3 Manifest
+
+Every plugin MUST have a manifest file named **`table-plugin.json`** at its root that validates
+against the published JSON Schema `manifest/v2.json` in `@taflor/protocol` (SAS3 L-C1).
+
+Why this name and not `plugin.json`: a plugin repository usually also carries a `package.json`
+and often another tool's `plugin.json` (editor, CMS and agent plugins use that name), so a generic
+name invites clashes and wrong matches. `table-plugin.json` stays unambiguous, a code search by
+file name finds every plugin, and it does not depend on the product name, so a later rename
+breaks no manifest. The install pipeline (§10.2) MUST NOT accept any other file name.
+
+Fields (REQUIRED: `manifestVersion`, `id`, `version`, `kind` and `title`, plus `api` and
+`protocol` where the table says so). Unknown fields are refused, at the top level and inside the
+fields below, with an error that names the field: a new field comes with a new `manifestVersion`,
+and the server accepts the current one only (§3.7). Plugin-specific extras go only in
+top-level fields named `x-<name>` (lower case letters, digits and `-`), which the server ignores.
+
+| field | type | rule |
+|---|---|---|
+| `manifestVersion` | int | MUST be `2` |
+| `id` | string | MUST match `^[a-z0-9][a-z0-9-]{1,31}$`, MUST be unique, MUST equal the install folder name. `core` is reserved: it is the core's own registry owner and namespace, and the server and the client's loader refuse a plugin with it |
+| `version` | string | MUST be strict semver |
+| `kind` | enum | `content` \| `skin` \| `client` \| `system` |
+| `title`, `description` | `{lang: string}` | `en` MUST be present |
+| `authors` | `[string \| {name, email?, url?}]` | |
+| `license`, `homepage` | string, URL | `license` SHOULD be an SPDX id |
+| `api` | semver range | REQUIRED for `client` and `system` |
+| `protocol` | `[int]` | the `PROTOCOL_VERSION`s it works with, as in the server extension descriptor (§9.2); REQUIRED when the plugin declares `messages` |
+| `requires`, `recommends`, `conflicts` | `[{id, version, reason?, type?: "plugin"\|"server-extension"}]` | enforced at enable time (SAS3 L-C4) |
+| `loadAfter` | `[id]` | ordering hint without a dependency |
+| `entry` | path | the ES module with `export default {activate, deactivate?}`; REQUIRED for in-page code |
+| `styles` | `[path]` | CSS files loaded with the plugin; makes the plugin at least T1 (§10.4) |
+| `labels` | `{lang: path}` | flat JSON catalogs (§7.13) |
+| `contributes` | object | per registry, the **short names** the plugin registers (§7.6), declared up front, as `[name]` or `{names?, data?}` with a data file for content. Unknown registry names are refused; a new registry comes with a new API minor. Short names match `^[a-z0-9][a-z0-9-]{0,31}$`. The persisted id and a kind's wire id are `<id>:<name>`, and the core adds the prefix (§7.11) |
+| `contributes.objectKinds` | `{<name>: KindSpec}` | the server half of each object kind (§7.7): `dataSchema`, `playerFields`, `layer`, `snap`, `minSize`, `maxSize`, `fixedSize`, `carriedByMaps` (`true` like a token, `{"keepsSize": true}` like a measure), `unit`, `defaults`. The server enforces these; the JS registration MUST match them (it MAY add client-only carry rules) |
+| `settings` | path | JSON Schema of the plugin's settings, with a `scope` and a `visibility` per key (§7.12) |
+| `permissions` | `[{name, reason}]` | what the plugin asks to do; shown on install with `reason` as the author wrote it (SAS3 L-C12). Names come from the **permission catalogue** `permissions.json` in `@taflor/protocol` (name, what it unlocks, the API version that added it): `objects.write`, `messages`, `sound`, `network`. Named `permissions` so it does not clash with table **capabilities** (§6.4) |
+| `needs` | `[capability]` | table capabilities the plugin requires (§6.4), e.g. `["combat"]`; the client does not activate it on tables without them |
+| `messages` | `[{name, mode: "relay"\|"query", to?: "all"\|"gm"\|"others", roles, schema, rate?}]` | the plugin's `x.<id>.<name>` messages; the server registers them from here (§6.6). `name` is a short name, `schema` the path of the payload's JSON Schema in the plugin, `rate` `"<n>/s"` or `"<n>/m"`. `to` is for `relay` only. `command` messages need a server extension (§9.3) |
+| `dataPolicies` | `[{kind, key, writable_by?, visible_to?, hidden_by?, when?}]` | policies for the plugin's keys under `data.ext.<id>` (§5.3); `key` is relative to `data.ext.<id>`; `writable_by` defaults to `controller`, `visible_to` to `all`. `writable_by: "server"` needs a server extension in `requires`, since no plugin code runs on the server (§8.1) |
+| `csp` | `{directive: [origin]}` | extra origins the plugin needs (§10.9). Allowed directives: `frame-src` (T2 and up, for its sheet origins) and `connect-src`, `img-src`, `media-src`, `font-src` (T3 only). Values are origins (scheme, host, optional port): no wildcards, paths or keywords. Only `https`, except `http` for loopback hosts (`localhost`, `127.0.0.1`, `[::1]`) for plugin development. Never `script-src`, `style-src`, `default-src`, `worker-src`, `base-uri`, `form-action` or `frame-ancestors`. T0 and T1 plugins MUST NOT declare `csp` |
+| `sheets` | `[{kind, url, origins?}]` | sheet and panel pages (§7.14, §8.3). `kind` is the source or document kind the sheet opens (as `sheetKinds`); `url` is relative to the plugin root and inside `frames`, with `{ref}` replaced by the URL-encoded JSON of the sheet's source reference |
+| `frames` | path | the directory (e.g. `"frames/"`) holding the plugin's frame pages and everything they load (HTML, JS, CSS). Its files are served only on the frames path or origin (§10.8). REQUIRED when the plugin ships its own sheet pages |
+| `types`, `dice`, `extends`, `migrations` | | kind `system` only; defined in §8.1, §8.2, §8.5 and §5.5 |
+| `performance` | `[{key, cost: {blink, gecko}, reduced?: bool}]` | switches for the Performance tab (§7.10.3); `cost` per engine is `low`, `medium` or `high`; `reduced` defaults to `true` ("reduce effects" covers the key) |
+| `manifest`, `download`, `sha256` | URL, URL, hex | update and download locations (§10.1) |
+
+Example:
+
+```json
+{
+  "manifestVersion": 2,
+  "id": "sea-pack", "version": "1.2.0", "kind": "client",
+  "title": {"en": "Seafaring pack", "de": "Seefahrt"},
+  "license": "MIT", "api": "^1.0", "protocol": [3],
+  "requires": [{"id": "dice-skins", "version": "^1.0"}],
+  "entry": "dist/index.js", "styles": ["css/sea.css"],
+  "labels": {"en": "i18n/en.json", "de": "i18n/de.json"},
+  "contributes": {
+    "tableEffects": ["seagulls", "bioluminescence", "shallows", "tradewinds"],
+    "tokenFrames": ["porthole", "lifebuoy", "compassrose", "waves", "helm"],
+    "fogStyles": ["seachart", "deepwater"],
+    "diceSkins": {"data": "data/dice-skins.json"}
+  },
+  "performance": [{"key": "effects", "cost": {"blink": "high", "gecko": "high"}, "reduced": true}],
+  "permissions": [{"name": "sound", "reason": "Gull cries in the seagulls effect"}],
+  "manifest": "https://example.org/sea-pack/manifest.json",
+  "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+  "sha256": "…"
+}
+```
+
+The entries under `contributes` are short names; a table that uses the porthole frame stores
+`sea-pack:porthole`.
+
+### 7.4 Lifecycle and loading
+
+1. **Enable time (server).** When a GM or admin enables plugins for a game, the server resolves:
+   - `requires` against the installed versions
+   - `conflicts`
+   - the `api` and `protocol` ranges
+   - tier permissions
+   - the load order: topological by `requires` and `loadAfter`; where those leave a choice, kind
+     order (`system`, `client`, `skin`, `content`) and then the id break the tie
+
+   A cycle, a missing requirement or a hard conflict MUST refuse the change, with the reason. The
+   result is the game's **plugin lock** `[{id, version, url, integrity, settings}]` (§10.6).
+2. **Page load (client).** The page receives the lock with the host config. The loader MUST run
+   after the config is read and before `table.start()`:
+   - preload every plugin module in parallel: the page has a `modulepreload` (with integrity) for
+     each entry, or the plugin's bundle where the server uses one (§10.8), and each module it
+     imports statically from its folder, one for each core module
+     the plugins reach through `@taflor/api` that the page's own graph doesn't load, and a
+     `preload` (`as="fetch"`) for each data file; so the browser fetches them with the page,
+     not one import level after the other
+   - register the data of every plugin in the lock (content files, skins, declared catalogue
+     entries) without running code, **before any plugin is activated**, so code that requires a
+     content plugin finds its entries
+   - `import(entry)` every code plugin whose requirements can still run, all at once and alongside
+     the data step; then `await` its import and `activate(ctx)` each **in lock order, one at a
+     time**. A failed import fails only its plugin (and those that require it). The import's and
+     `activate`'s time limits (5 s each) run from the plugin's turn, so the parallel download
+     only adds time. A plugin that never activates (its data step or a requirement failed after
+     the imports started) may still have had its module evaluated: "skipped" doesn't mean that
+     none of its code ran
+
+   The table MAY open its socket while the loader runs. It MUST then keep what the socket brings
+   (its opening, the messages, a close) and send nothing until the loader is done, and then act
+   on all of it in order. So no plugin misses a message, because each one reaches the table only
+   after every plugin has started. What others change during the load then comes as messages
+   after the state instead of as part of it.
+3. **Activation contract:**
+
+   ```js
+   // a plugin's entry module
+   export default {
+     /** @param {import("@taflor/api").PluginContext} ctx */
+     async activate(ctx) { /* register, subscribe */ },
+     async deactivate() { /* optional; ctx.dispose callbacks run anyway */ },
+   };
+   ```
+
+   - `activate` MUST finish within 5 s (a configurable limit).
+   - Everything a plugin registers is recorded under its id.
+   - If `activate` throws or times out, the loader MUST roll back all of that plugin's
+     registrations (registry entries, contributions, tools, `<link>` styles) and MUST skip the
+     plugins that require it, with a notice naming both (SAS7 §1.5).
+4. **State.** `ctx.objects.on("state")` fires for the first `state` and after each reconnect.
+   Plugin data arrives in `state.table.ext[<id>]` and in each object's `data.ext[<id>]` (§6.4,
+   §7.11).
+5. **Deactivation.** When a GM disables a plugin during play, or in dev reload, the loader calls
+   `deactivate` and every `ctx.dispose` callback. It MUST also remove the plugin's registrations
+   and re-render objects that used them. Objects fall back to defaults (§7.6). Plugins that require
+   the disabled one are deactivated with it. In 1.0 a page reload MAY replace live deactivation
+   (§14.5).
+6. **Failure isolation.**
+   - Every call from the core into plugin code (render callbacks, frame callbacks, menu builders,
+     tool handlers, message handlers, hook listeners, an object kind's attach, offline rules and
+     drag handle) MUST go through a guard that catches exceptions and counts them per plugin.
+     The teardown a bundled kind's `attach` returns runs through a guard too, also while its
+     plugin stops or fails. Each guard's place is a `where` of `plugin.error` (§6.6).
+   - Past the error budget (default: 20 errors in 60 s) the plugin MUST be deactivated for this
+     page load, and the GM MUST be told.
+   - Errors SHOULD be reported to the server (core message `plugin.error`, rate-limited, §6.6),
+     so the health screen (§11.1) lists them.
+   - An object kind that fails to construct or render MUST be shown as the fallback object.
+7. **Safe mode.**
+   - `?safe` (GM and admin only) loads core and bundled base plugins; `?safe=all` loads core only.
+   - The loader MUST detect a crash loop: `sessionStorage["table.activating"]` names the plugins
+     being imported or activated (comma-separated) and is cleared when none is, and on `pagehide`
+     (a normal reload or navigation is no crash). The key MUST be right at every task boundary.
+     Within one run of promise callbacks it MAY still name a plugin whose activation has just
+     ended, which lets the loader write it fewer times. If that key is still set on the next load, it
+     MUST offer to start without those plugins.
+   - An instance-wide safe mode is described in §10.11.
+
+### 7.5 The `ctx` API
+
+`ctx` is a frozen object created per plugin. It MUST contain only the members below (api 1.0).
+New members MAY be added in minor versions. Typed declarations are published as `@taflor/api`
+(`.d.ts` generated from JSDoc) and as reference docs (§13).
+
+```js
+/** @typedef {Object} PluginContext */
+{
+  plugin:    { id, version, settings, assetUrl(path), t(key, vars) },   // t: own labels (§7.13)
+  me:        { userId, role, isGm },                                      // read-only, live
+  access:    { may(kind, what), mayEdit(obj), seesHidden, readOnly, on("change", fn) },
+  host:      { tokens?, library?, sheets?, rolls?, prefs, files, theme, i18n, capabilities },
+  registry:  Registries,                         // §7.6; register(id, def) → unregister()
+  objects:   { get(id), all(filter?), create(kind, props), update(id, patch), delete(id),
+               on("added"|"changed"|"removed"|"state", fn) },   // no per-drag "moved"
+  table:     { info, ext(), setExt(value), on("change", fn) },  // ext(): table.ext[<id>]
+  selection: { ids, on("change", fn) },
+  camera:    { viewRect(), flyTo(rect), toWorld(x, y), toScreen(x, y), on("settle", fn) },
+  frame:     { request(cb, {fps?, perfKey}) → cancel },          // §7.10.3
+  ui:        { addMenu, contextMenu, hud, settings, looks, inspector, drawer, notify }, // §7.9
+  tools:     { register(def) → unregister, activate(id), deactivate(id), isActive(id) }, // §7.8
+  hooks:     { on(name, fn), filter(name, fn, {priority}), provide(name, impl) },   // §7.10
+  messages:  { send(name, payload), query(name, payload, {to}) → Promise, on(name, fn) },
+                                                                // "x.<id>.<name>", declared in the manifest (§6.6)
+  prefs:     { get(key), set(key, value) },                     // per user, "<id>.<key>"
+  local:     { get(key), set(key, value) },                     // per device, "<id>.<key>"
+  sound:     { play(url, {volume?}) },                          // through the autoplay gate
+  documents: DocumentClient,     // doc.subscribe|create|update|delete (§5.5, §6.6); needs capability "docs"
+  perf:      { enabled(key), reduced, on("change", fn) },       // Performance tab state
+  dispose(fn),                                                  // teardown callbacks
+  log:       { warn, error },                                   // tagged with the plugin id
+}
+```
+
+- `ctx` methods that write (`objects.*`, `table.setExt`, `messages.send`, `documents.*`) MUST go
+  through `Sync`. The server MUST check them like any client message (role, permissions,
+  enablement of the plugin for the game).
+- `ctx.table.setExt(value)` replaces the plugin's whole `table.ext.<id>` (message `table.ext`,
+  §6.4); null removes it. Only a GM may call it; for anyone else it rejects with `role.denied`
+  without sending. When two writes cross, the last one the server receives wins, so a plugin
+  that merges reads `ext()` right before it writes.
+- `ctx.objects.update` MUST NOT accept writes to another plugin's `data.ext.<other>`.
+- The context MUST NOT expose the `Table` instance, the `ObjectStore`, `Camera` internals or DOM
+  nodes of core components. Plugins get DOM only from mount points they were given (§7.9).
+  Rationale: today's hosts reach into `table.selection`, `table.store` and panel fields
+  (SAS1 §2e); those needs are covered by `selection`, `objects`, `prefs` and `ui`.
+
+### 7.6 Registries
+
+Each registry has `register(id, def) → unregister`, `get(id)`, `list()` and
+`on("change", fn)`. Rules:
+
+- R-1. A plugin registers short names (`ctx.registry.tokenFrames.register("porthole", def)`);
+  `ctx` stores them as `<id>:<name>` (§7.11), object kinds included. A name MUST be declared in the manifest's
+  `contributes`; registering an undeclared name MUST throw (the server validates persisted ids
+  from the manifests, §3.6).
+- R-2. A reader MUST fall back to the registry's default for an unknown id, without changing
+  stored data. The core does this today for every catalogue (`readEffect`, `pathStyle`,
+  `fogStyle`, `diceSkin`, ...; SAS1 §1a).
+- R-3. Labels: `def.label` is a label key resolved in the plugin's namespace (§7.13); groups are a
+  `group` id plus a registered group entry with its own label and order. The `groups` registry is
+  one namespace for every catalogue, so group ids are `<catalogue>-<group>` (`effect-weather`), with
+  labels `<catalogue>.group.<group>`; groups that several plugins share are registered by the core.
+- R-4. An animated def MUST name a `perfKey` (§7.10.3).
+- R-4a. Only the registries whose defs the core checks and keeps inert (no markup, no code) take
+  defs from a data file (`{names, data}`): `markerStyles`, `notePapers`, `noteFonts`, `noteInks`,
+  `clothPatterns`, `trails` and `skins` (`registry.js` `DATA_DEF_REGISTRIES`, `manifests.DATA_REGISTRIES`);
+  every other registry, markup registries like `cursorStyles` and `pingStyles` among them, takes
+  defs from a plugin's code only, and the server refuses a manifest and the loader a plugin that
+  gives one a data file (§10.4).
+- R-5. Two plugins registering the same persisted id is a conflict at enable time (§7.1,
+  principle 4). Because ids are `<plugin>:<name>`, that takes two plugins with the same id,
+  which the loader refuses first.
+
+| registry | def shape (api 1.0; derived from today's code, SAS1 §1a) | cost class |
+|---|---|---|
+| `tableEffects` | `{label, group, resolution?, fps?, tint?(intensity, layer), create(): {resize(view), frame(ctx2d, t, dt, view), still(ctx2d, view)}, perfKey}`; serves table and image effects | per frame (§7.10.3) |
+| `tokenFrames` | `{label, group?, build(outline): {base: svg, anim?: svg, motion?}, css?}` | once + CSS |
+| `imageFrames` | `{label, placement: "inner"\|"outer", animated, render(layer, box, source)}` | once + CSS |
+| `pathStyles` | `{label, group, defaults: {color, width, spacing}, animatable, stamped?, spaced?, render(pathCtx)}`; `@taflor/api` `paths.decor` offers the stamp/decor helpers (experimental until API 1.0) | once |
+| `pathMotions`, `pathMarkers` | `{label, scope, group?, stamp?(pathCtx, index, count, timing), path?(pathCtx, wrapper, timing)}` + CSS (the core plays a motion: `stamp` animates each stamp of a stamped style, `path` the whole drawing) / `{label, render(pathCtx, at, dir)}` | CSS / once |
+| `markerStyles` | `{label, group: "position"\|"effect"\|<group>, art(): Element, motion?}` | once + CSS |
+| `notePapers`, `noteFonts`, `noteInks` | `{label, font?, size?, align?}` + CSS / `{label}` + CSS (the font on `.table-note[data-note-font]`, with its `@font-face`) / `{label}` | once |
+| `fogStyles` | `{label, paint(fogPaint), layers?: FogLayer[]}` | once + stepped CSS |
+| `clothPatterns` | `{label, tile: url, size: [w, h], detail, noise?}` | once |
+| `trails`, `cursorStyles`, `pingStyles` | `{label, spacing, lifetime, scatter}` + CSS / `{label, svg, hotspot, trail?}` / `{label, markup(): string}` + CSS | CSS / per frame (cursors) / once |
+| `diceSkins`, `diceEffects`, `dieModels` | `DiceSkin` (colours, materials, `paint?`, `numeral?`, `pipShape?`, `family`) / `(effectCtx) => void` / `{sides, geometry()}` | once / ≤1.5 s per roll |
+| `props` | `{name: {lang: string}, model?: url, procedural?: (three) => {object: Object3D, anchor: Vector3, flicker(n)}, size?, light?, credit?}`; a builder's id is what a server prop names as `procedural` (`props-basic:candle`, `props-basic:lamp`); an unknown one draws a neutral placeholder | on demand |
+| `icons` | `{svgPath, evenOdd?}` (24×24); `svgPath` MUST be SVG path data only (validated against the path grammar), the core builds the element | once |
+| `skins` | `{label, stylesheet?: file, tokens?: {--table-*: value}, defaults?: {frame?, pattern?}}`; only the core's skin tokens, each value in its token's grammar (`#rrggbb[aa]` colours, `R, G, B` triples, `px`/`rem`/`em` lengths, a font family list; `skinDefs.js`), so no value reaches CSS as `url()`, a declaration or markup | once |
+| `objectKinds` | §7.7 | per kind |
+| `diceSystems` | the client interpreter of the declarative dice spec (§8.5) for previews and the tray; results always come from the server | once |
+| `sheetKinds` | `{kind, url(ref), origins}` (§8.3, §7.14) | once |
+| `groups` | `{label, order}`: the groups that defs name in `group` (R-3) | once |
+| `tokenOverlays` | `{label, render(token, layer), when(token)}`; e.g. civic stars, status icons [PhaseSix] (SAS6 #8) | once per change |
+
+Content plugins fill the same registries from JSON files named in `contributes` (dice skins
+without `paint`, patterns, props, papers by CSS tokens, icons, translations).
+
+### 7.7 Object kinds
+
+A kind has two halves. What the server enforces is declared in the manifest, because the server
+never reads plugin JS (§3.6):
+
+```json
+"contributes": {
+  "objectKinds": {
+    "handout-card": {
+      "layer": "objects", "snap": "cell",
+      "carriedByMaps": true, "unit": "px",
+      "minSize": 32, "maxSize": null, "fixedSize": false,
+      "defaults": {"width": 240, "height": 180, "data": {}},
+      "playerFields": {"create": true, "update": ["data.text"]},
+      "dataSchema": "data/handout-card.schema.json"
+    }
+  }
+}
+```
+
+- `layer` is one of the core layers `map`, `objects` (default) or `tokens`; plugins add no layers
+  in API 1.0.
+- `snap` is `cell` (default; on a battlemap with a grid, objects about a cell or larger align
+  their edges with grid lines, smaller ones are centred in a cell) or `none`.
+- `unit` is `px` (default) or `cell`: the unit of `minSize`, `maxSize` and the default size.
+  The core kinds are all `px`; the client's `KindDef` takes `unit` with the plugin kinds (S4-E8),
+  until then it has no such field.
+- `dataSchema` is REQUIRED; `playerFields.update` names top-level fields or dotted paths into
+  `data`. The core kinds' data schemas come with their base plugins (§7.16).
+
+What only the browser needs is registered in JS:
+
+```js
+ctx.registry.objectKinds.register("handout-card", {
+  Class: HandoutCard,            // extends api.TableObject: renderContent(), applyPatch?(), destroy?()
+  label: "kind.handoutCard",
+  frame: true,                   // replaces duck-typed getters (SAS1 §1b)
+  inspector: [{ id: "text", label: "kind.handoutCard", mount(el, objects, update) {} }],  // as ui.inspector.fieldset(kind, def)
+  menu: (object, selection, at, access) => [/* MenuItem */],  // a group of its own, before the credits; guarded like ui.contextMenu
+  addEntry: { group: "content", icon: "note", when: (access) => access.may("handout-card", "create") },
+  offline: { create(props) {…}, update(obj, patch) {…} },       // OfflineSync emulation (optional)
+});
+```
+
+- The loader merges the manifest half into the registered definition. A JS registration that
+  repeats a manifest field with a different value MUST throw.
+- `playerFields` drives the switches in the players tab and the server's patch checks (§5.3).
+- The id of a plugin kind MUST be `<plugin>:<name>` on the wire (`sea-pack:handout-card`), a
+  bundled plugin's too (`markers:marker`). Core kinds are bare (`image`, `map`, `token`, `note`,
+  `prop`).
+- The server MUST accept a plugin kind only when the plugin is enabled for the game and its
+  manifest lists the kind. It MUST validate `data` against `dataSchema`, player changes against
+  `playerFields`, sizes and layer against the declared rules, and the general size and depth
+  limits (§5, §6). A server extension MAY add a cleaner for the kind (§9.3).
+- The core MUST route every kind-specific decision through the kind definition: layer, snapping,
+  carry on maps, handles, size limits, double-click, inspector, menu and permission properties.
+  Today these are 154 inline comparisons in 40 files (SAS1 §1b). Core kinds MUST be registered
+  the same way.
+- A bundled plugin's kind (only the server's list says which plugins are bundled) MAY use the
+  core-only `KindDef` fields, which take the `Table` itself: `container`,
+  `doubleClick`, `accessChanged`, `ownMenu` and `attach` (D21). The core calls `attach(table)` once
+  per table while the kind is registered; the kind builds its table parts there (layer, card,
+  tools, menus), and what `attach` returns takes them down when the kind goes, also when its
+  plugin stops or fails. Entries that `attach` registers on the table's mount points (the Add
+  menu, the context menu) MUST carry translated text, from the plugin's labels, as
+  `ui.addMenu.contribute` translates a plugin's label at registration (§7.9): the menus translate
+  only the core's own entries, whose labels are keys. A plugin's kind
+  with one of these fields MUST be refused at registration. `TableObject` and `kinds` of
+  `@taflor/api` serve these kinds and are experimental until a third-party kind plugin needs them.
+- When a kind's plugin is missing or disabled, objects of that kind MUST render as the fallback
+  object (name and kind label). Their data stays (SAS3: Foundry module sub-types behave the same
+  way).
+
+### 7.8 Tools and input
+
+```js
+ctx.tools.register({
+  id: "measure-cone", label: "tool.cone", icon: "cone",
+  gate: (access) => access.may("measure:measure", "create"),
+  slot: "draw",                  // "modal" | "draw" | "object" | "background": order in the pointer chain
+  activate(), deactivate(),      // the active tool owns pointer input until deactivated
+  pointerDown(ev, at) → boolean, // true: handled, stop the chain
+  pointerMove?(ev, at), pointerUp?(ev, at),
+  keys?: [{key: "c", mod: "alt", run() {}}],
+  escape?() → boolean,           // take part in the Escape chain
+  doubleClick?({clientX, clientY, target}) → boolean, // true: took the double click or tap
+  modal?: () => boolean,         // blocks table keys while true
+  busy?: () => boolean,          // a paste of copied objects does nothing while true
+  readOnlyCancel: true,          // cancelled when the table becomes read-only
+});
+```
+
+- The core MUST replace its fixed pointer, key and Escape chains (SAS1 §1c: 17, 8 and 8 steps)
+  with an ordered tool list. Core tools (select, pan, ruler, path, marker) MUST be registered
+  through the same API.
+- A tool's `id` is a short name. `ctx.tools` stores it as `<plugin>:<name>`, the bundled plugins'
+  tools included (the ruler of the plugin `measure` is `measure:ruler`), and refuses a bare id,
+  which only the core's own tools have.
+- The chain asks the tools by slot (`modal`, `draw`, `object`, `background`), then in
+  registration order (the core's come first): a press until a `pointerDown` returns true, a key
+  until a binding takes it, Escape until an `escape` returns true (a menu, picker or dialog that
+  took Escape before ends it). No key reaches the chain while a `modal` is true, a `ui.modal` is
+  open or a text field has the focus.
+- A double click or a finger's double tap on the table (not on its controls) goes to the tools'
+  `doubleClick` in the same order before the object under it has it (§7.7 `doubleClick`); the
+  first that returns true ends it (the pen finishes the drawn path). While any tool's `busy`
+  returns true, pasting copied objects does nothing (the pen while it draws or edits a path).
+- One tool is active at a time; activating one deactivates the other (the ruler is one). A tool
+  with `activate` gets presses, moves and releases only while it is active; `ctx.tools.activate`
+  and `deactivate` switch it, and a tool with a `label` also gets a HUD button in the `tools`
+  group. Without `gate` a plugin's tool takes part while the table is not read-only; a tool whose
+  gate turns false is deactivated, and one with `readOnlyCancel` too when the table turns
+  read-only. Every callback of a plugin's tool goes through its guard (`tool`); a throwing
+  `doubleClick` or `busy` counts as false. A plugin's tool with `activate` gets Escape and double
+  clicks only while active too, and one in the `modal` slot, which comes
+  before the core's tools, MUST have `activate` when it takes presses or Escape.
+- A binding is `{key, mod?, run}`: `key` as `KeyboardEvent.key`, `mod` one of `ctrl` (⌘ too),
+  `alt`, `shift`, combined with `+`, or `any`; without `mod` the key counts without Ctrl/⌘ and
+  Alt, with or without Shift. `run` returning false leaves the key to the chain; otherwise its
+  default is prevented.
+- Key bindings are checked for conflicts at enable time. A conflict MUST be shown in the
+  management UI (§11) and resolved by the GM. It MUST NOT be resolved by load order. Until that
+  UI exists (M2, D12) a plugin's binding that takes a key another owner's binding takes stays off
+  (the core keeps its keys; of two plugins neither gets it) and the conflict is reported to each
+  plugin in it as `plugin.error` and in the console.
+
+### 7.9 UI contributions (mount points)
+
+| mount point | API | contract |
+|---|---|---|
+| Add menu | `ui.addMenu.contribute({id, label, icon, group, when?(access), run(at)})` | groups are registered (the core's: `pieces`, `content`, `mark`, `sources`); entries of an unknown group come last; without `when` an entry shows while the table is not read-only |
+| Context menu | `ui.contextMenu.contribute(where, build, {group, order})` | `where`: `"object"`, `"selection"` (a menu acting on two or more objects), `"table"`, or a kind id. `build(target, selection, at, access) → MenuItem[]`. Items: `{label, action, danger?, checked?, separator?}`. Groups in menu order: `sheet`, `dice`, `marker`, `visibility`, `arrange`, `library`, `view`, `combat`, `light`, `plugin` (default), `credits`, `showcase`, `delete`; a contribution's first item starts with a line. No menu opens on a read-only table |
+| HUD | `ui.hud.button({id, label, icon, group?, gate?, toggle?, run})` | the HUD orders buttons by group (`create`, `settings`, `panels`, `tools`, `find`; default `tools`), then by registration; plugins get a slot, never markup; without `gate` a button shows while the table is not read-only |
+| Settings dialog | `ui.settings.tab({id, label, gate, mount(el) → dispose})` | plugin tabs come after the core tabs; `mount` runs the first time the tab shows |
+| Looks section | `ui.looks.section({id, label, mount(el, prefs) → show?})` | per-user appearance, after the token frames; `show(prefs)` runs whenever the stored preferences are shown again |
+| Modal | `ui.modal({id, isOpen})` | while `isOpen()` is true the table's keys stay off; the plugin's overlay handles its own Escape |
+| Inspector | `ui.inspector.fieldset(kindOrStar, {id, label, when?(objects, access), mount(el, objects, update) → show?})` | after the core's fieldsets; shows while a selected object is of its kind and `when` says so (default: the user may edit all of them); `mount` runs once, `show(objects)` with every update; `update(patch, final?)` patches the shown objects the user may edit |
+| Drawer | `ui.drawer.open({id, label, gate?, mount(el) → dispose})` | the side drawer the token and prop pickers use, one open at a time; it closes with its button, when another opens, when `gate` turns false (default: not read-only) and with the plugin |
+| Toast | `ui.notify(message, level)` | |
+
+- A plugin MUST NOT insert DOM outside the element it was given. CSS from plugins MUST be scoped
+  (§7.11). The client SHOULD warn in dev mode when a stylesheet targets core class names.
+- Every mounted component MUST take part in access gating (`gate`), Escape and modal handling
+  through the mount API. Each call returns what removes its entry, and everything a plugin
+  mounted goes when it stops. Ids are short names, and `ctx` stores them as `<plugin>:<name>`
+  like registry ids (§7.6), the bundled plugins' included. A bare id is the core's own, and the
+  mount points refuse any other. A label is one of the plugin's label keys (§7.13) or text. The core registers its own entries through
+  the same mount points (owner `core`). A teardown or `show` that `mount` returned is contained
+  like the plugin's other callbacks: a teardown that throws is reported and its tab still goes.
+  A `mount` MUST be synchronous: what a promise brings is not used (no teardown, no `show`), and
+  the client warns about it. The core MUST NOT call plugin components by name (today
+  `_applyAccess` calls about 20 panels by name, SAS1 §1c).
+
+### 7.10 Hooks and events
+
+#### 7.10.1 Roles (SAS3 L-C10)
+
+The client uses the same three roles as the server hooks (§9.3). Client hook names are dotted
+(`object.changed`), server hook names snake_case (`object_changed`); the two catalogues are
+separate, because client hooks run per browser and server hooks once per change.
+
+| role | API | semantics |
+|---|---|---|
+| listener | `ctx.hooks.on(name, fn)` | observes; return value ignored; MUST NOT throw into the caller (guarded) |
+| filter | `ctx.hooks.filter(name, fn, {priority})` | receives a value, returns the (possibly changed) value; chained by ascending priority, ties broken by lock order |
+| provider | `ctx.hooks.provide(name, impl)` | exclusive slot (e.g. `dice.roller`, `token.healthBar`); a second provider is a conflict at enable time |
+
+- A hook name outside the catalogue (§7.10.2), or a hook used in another role, is refused when
+  the plugin adds it.
+- Filters of equal priority run the core's first, then the plugins' in lock order, then in the order they were added.
+- A filter that throws, or returns `undefined` or a promise, is skipped: the chain goes on with
+  the value that filter was given. Like a listener's error, this is reported with the plugin id.
+- Until the server checks providers at enable time, `provide` on a taken slot throws, naming
+  both plugins. The second plugin's activation then fails and is rolled back (§7.4).
+- Listener payloads are read-only copies, built only when someone listens.
+- The object hooks don't fire while a full state is applied; `table.state` follows it.
+
+#### 7.10.2 Catalogue (api 1.0, initial)
+
+The catalogue MUST be published as data (`hooks.json` in `@taflor/protocol`), with these fields
+for every hook: name, role, payload schema, sync/async, the API version that added it, and
+whether it may be called per frame.
+
+| hook | role | payload | notes |
+|---|---|---|---|
+| `table.state` | listener | `{me, table, first}` | after every full state |
+| `object.added` / `object.changed` / `object.removed` | listener | `ObjectView` (read-only) | not during drags (§7.10.3) |
+| `object.create` | filter | `{kind, props}` → props | before sending; the server validates again |
+| `selection.changed` | listener | `ids` | |
+| `access.changed` | listener | access view | |
+| `camera.settled` | listener | view rect | after pan or zoom ends |
+| `menu.object` / `menu.table` | filter | `MenuItem[]` | an alternative to `ui.contextMenu.contribute` for reordering |
+| `dice.rolled` | listener | roll payload (§8) | the tray plays it; plugins may add effects |
+| `dice.classify` | provider | `(die, roll) → class[]` | the classes of single dice for the tray's chips and the dice log, on frozen copies of the die and the roll (with its `ext`); the classes of the roll as a whole come only with `RollResult.classes` (§8.5) |
+| `dice.summary` | provider | `(roll) → string \| null` | one line about the roll under its total on the tray's card and in the dice log (e.g. "Successes: 2 (on 5+)"), on a frozen copy of the roll with its `ext` (§8.5); plain text, never HTML, cut to 200 characters; asked when the roll is shown, so in the reader's language; a provider that throws shows nothing |
+| `token.overlays` | filter | overlay list per token | |
+| `message.<x.id.name>` | listener | payload | via `ctx.messages.on` |
+| `sheet.message` | listener | sheet protocol message (§7.14) | |
+
+#### 7.10.3 Per-frame rules
+
+- P-1. Plugins MUST NOT subscribe to per-frame events: camera change during pan or zoom, and
+  object moves during drags and glides. These events are not part of `ctx` (SAS1 §3: 18 camera
+  listeners already run per frame; Firefox with software rendering pans at 3-5 fps on a busy
+  table).
+- P-2. Per-frame drawing MUST use `ctx.frame.request(cb, {fps, perfKey})`.
+  - One shared scheduler runs all callbacks in one animation frame.
+  - It pauses while the page is hidden and when the `perfKey` is switched off or effects are
+    reduced; then it calls a `still()` callback once if the def has one.
+  - It caps each callback at its `fps`.
+  - It measures every callback's time and reports plugins that exceed the budget (default 2 ms
+    per frame, averaged) in the Performance tab and the health screen.
+- P-3. Animations SHOULD run on the compositor (CSS transform and opacity, stepped animations
+  sharing one timeline) rather than per-frame style changes. A style change per frame
+  re-layerizes the whole page (about 30 ms on busy tables, SAS1 §3).
+- P-4. Every animated contribution MUST declare a `performance` key in the manifest. The
+  Performance tab lists it with its cost, and "reduce effects" covers it unless `reduced: false`.
+- P-5. A plugin MUST NOT add work to the paths that stay hot even without animation: object
+  rendering per move, transformer updates, pointer handling. Kinds get `applyPatch` for
+  transform-only updates.
+- P-6. Every core step (§14.2 S1-S5) and every base-plugin extraction MUST pass the T24 perf
+  harness (Chrome and Firefox, the busy scenes) before and after the change; a regression beyond
+  the run-to-run noise blocks the merge (§13.4, SAS5 §4.2).
+- P-7. Hot-path design rule: the core resolves an object's kind definition once per object
+  and caches it on the instance, never per frame or per pointer event; no hook filter runs on
+  move, drag or pointer paths. Reviews of the core steps check this rule.
+
+### 7.11 Namespacing and plugin state
+
+| what | namespace | stored |
+|---|---|---|
+| wire messages | `x.<id>.<name>` | declared in the manifest; the server checks enablement, registration, schema (≤64 KiB), role and rate; never a protocol bump (§6.2, §6.6) |
+| data on core objects | `object.data.ext.<id>` | inside the object's data budget; policies from the manifest's `dataPolicies` (§5.3) |
+| objects of plugin kinds | kind `<id>:<name>` | own `data`, schema-validated |
+| table data | `table.ext.<id>` | via `ctx.table.setExt` |
+| game data and larger state | documents `system=<id>`, `type="plugin-state"` (§5.5) | via `ctx.documents` |
+| user prefs | `prefs["<id>.<key>"]` | server, per user |
+| device settings | localStorage `"<id>.<key>"` | client |
+| labels | `"<id>.<key>"` | §7.13 |
+| CSS | classes `.p-<id>-*`, custom properties `--<id>-*`, optionally `@layer plugins.<id>` | linted, not enforced |
+| persisted catalogue ids | `<id>:<entry>` | for every plugin, the bundled ones included. Bare ids are the core's |
+
+`ctx` MUST add the prefixes itself, so plugin code uses short names (`ctx.prefs.get("trail")`).
+
+When entries move or are renamed, a migration renames what is stored, by kind and JSON path.
+Readers keep no aliases. Browser-local data gets a one-time conversion that is removed in a named
+release: the conversion of N1's renames (migration `0003_plugin_ids`) goes in 0.7.0.
+
+### 7.12 Settings scopes
+
+Plugin settings are declared in the manifest's `settings` JSON Schema. Each key carries one scope
+and one visibility. 1.0 implements the scopes `game`, `user` and `device`; `instance`, `table`
+and `overridable` follow in 1.x (§14.5).
+
+| scope | who sets | where stored | rendered in |
+|---|---|---|---|
+| `instance` | admin | DB (or locked by config) | management UI (§11) |
+| `game` | GM of the game | the game's plugin lock in `Game.settings` (§5.1) | management UI, game screen |
+| `table` | GM | `table.ext.<id>` | the table's settings dialog |
+| `user` | each user | `UserPrefs` per game or instance (§5.1) | the table's looks section |
+| `device` | each browser | localStorage | the Performance or looks tab |
+
+Visibility (`visibility` per key, default `all`): `all` keys go to every member in
+`state.plugins[].settings`; `gm` keys only to GMs; `server` keys never leave the server (for
+server extensions; a client-only plugin has no use for them). Secrets such as API keys MUST be
+`server`. A plugin MUST NOT assume that settings stay hidden from players unless they are marked.
+
+The server MUST validate every write against the schema. Inner scopes override outer defaults
+(`device` > `user` > `table` > `game` > `instance`) only where the schema marks a key
+`overridable`. Changing a key marked `requiresReload` MUST tell the affected clients to reload
+the plugin.
+
+### 7.13 Internationalization
+
+- Every label is a key resolved by `t(key, vars)` with `{name}` placeholders (as today). Core
+  labels live in JSON catalogs `i18n/<lang>.json` in the package. They replace the hand-copied
+  `labels.py` and its regex test (SAS1 §2d: 1,049 keys). [PhaseSix] German core translations
+  move from `locale/de` into the core catalog; PhaseSix-specific strings move into the PhaseSix
+  plugin (SAS6 #21).
+- A plugin's labels are loaded from its `labels` files and prefixed with its id. `ctx.plugin.t`
+  resolves the plugin's own keys. Registry `label` fields are resolved in the registering plugin's
+  namespace.
+- Fallback order: the user's language → `en` → the key itself. A missing `en` entry in a bundled
+  plugin MUST fail its CI.
+- The page sends only the catalogs of the user's language and `en` for the enabled plugins.
+
+### 7.14 Sheet and panel protocol v1
+
+Sheets (character, foe, item, vehicle, ...) and other plugin panels MAY run as pages in an iframe
+(tier T2). They talk to the table only through this protocol, which §8.3 refers to
+(SAS1 §4.5, SAS6 #10):
+
+- **Origins.**
+  - The table MUST accept messages only from frames it created, whose origin is in the allowed
+    list (the host's `sheets.origins`, the plugin manifest's `sheets[].origins`, or the instance's
+    frames origin, §10.8).
+  - For opaque-origin sandboxed frames (`origin === "null"`) the table MUST check `event.source`
+    against its own frame.
+  - The page MUST check that messages come from `window.parent` and from the origin announced in
+    `hello`.
+- **Envelope:** `{proto: "taflor-sheet", v: 1, id?: string, re?: string, type: string, ...payload}`.
+  `id` and `re` pair requests with responses. Messages without a matching `re` are events.
+  - The page's requests are `roll.request`, `doc.get` and `doc.update`; they MUST carry `id`.
+  - The table answers each with `<type>.result` carrying `re`: `roll.request.result {roll}` (the
+    `dice.rolled` message it received), `doc.get.result {doc}` and `doc.update.result {doc}`. A
+    refusal is `error {re, code, message}` with the codes of §6.3.
+  - `ref` and `actorRef` are source references `{provider, kind, id}` (§5.4); document-backed
+    sheets use `{provider: "docs", kind: <type>, id: <document id>}`.
+- **Handshake:**
+  1. The table sends `hello {versions: [1], origin, lang, theme, ref}` once the frame loads.
+     `hello` carries nothing secret, so it MAY be posted with `targetOrigin "*"` to an
+     opaque-origin frame.
+  2. The page answers `ready {v: 1, caps: [...]}`. `caps` lists the table → page events it
+     handles (`refresh`, `token.changed`, `theme`); the table skips the others.
+  3. Only if the frame has a concrete origin (not sandboxed to an opaque origin), that origin is
+     in the allowed list, and `ready` came from it, the table MAY send `auth {token}`, posted with
+     that origin as `targetOrigin`, never `"*"`. Sandboxed T2 frames never get a token; they use
+     the `doc.*` proxy below.
+  4. A page that does not answer within 10 s is shown as is, without the protocol (today's
+     same-origin pages degrade this way).
+- **Table → page:** `hello`, `auth`, `refresh {reason}` (a mirrored value changed, e.g. health;
+  the reason is informational, the page reloads what it mirrors), `token.changed {id, patch}` (the token's changed fields in
+  the object shape of §6.5, as the reader sees them; not a JSON Patch),
+  `theme {skin, tokens}` (`tokens`: the active skin's `--table-*` custom properties, §7.6), `close`.
+  `hello.theme` has the shape of the `theme` payload.
+- **Page → table:**
+  - `ready`
+  - `key {key}` (only `Escape` in v1)
+  - `notice {message}` (at most 300 characters)
+  - `portrait {actorRef, name, imageUrl}` (http(s) URLs only; `actorRef` MUST be the frame's
+    `ref`)
+  - `roll.request {spec, label, actorRef}`: the table rolls through its own connection and the
+    game's dice system (§8), instead of the host's own socket. `spec` is a dice expression; the
+    table sends it as the socket message `roll` (§6.6); `actorRef` MUST be the frame's
+    `ref`, so a sheet can't roll in another actor's name
+  - `resize {height}` (the content height in CSS pixels; the table may cap the frame)
+  - `open {ref}`: ask to open another sheet; only for documents embedded in the frame's `ref`
+    (an actor's items), else ignored
+  - `doc.get {doc}`, `doc.update {doc, base, patch}` (cap `docs`; `doc` is the document's id,
+    since the envelope's `id` is the request's): proxied by the table over its
+    socket (§6.6) for sheets that have no API access of their own (§8.3). The table MUST limit
+    them to the frame's `ref` and the documents embedded in it, plus `plugin-state` documents of
+    the sheet's own plugin; any other id is refused without asking the server. Within that set
+    the user's access level applies (§5.5). Rationale: for a GM the access level alone covers
+    every document of the game, and a catalogue plugin's frame must not get that.
+- **Auth across sites.** When the page is on another site than the table, cookies MUST NOT be
+  relied on.
+  - The table passes a token in `auth` (step 3), obtained from the host's `sheets` provider:
+    short-lived, and bound to the frame's origin and `ref` (§4.4).
+  - The page MUST use it for its own requests and MUST NOT persist it.
+- **Sandbox.** Frames of T2 plugins MUST be created with
+  `sandbox="allow-scripts allow-forms allow-popups"` and never with `allow-same-origin`, also on
+  a separate frames origin. Their responses carry the same flags as a CSP `sandbox` header
+  (§10.8); the effective sandbox is the intersection of both, so both lists MUST be equal. Sheets
+  of a trusted host (not T2 plugins) MAY be unsandboxed frames, same-origin or cross-site.
+- **Mapping today's messages** [PhaseSix]: `table-panel-key` → `key`, `table-panel-notice` →
+  `notice`, `table-panel-portrait` → `portrait`, `table-panel-refresh` → `refresh`. A host's
+  existing sheets keep rolling over their own socket until they send `roll.request` (SAS1 §2c).
+  (`table-panel-loading` and `table-panel-page` in today's code are CSS animation names, not
+  messages.)
+
+### 7.15 Client test kit
+
+Every bundled plugin MUST have tests that run with `@taflor/testkit`. The kit provides:
+- `fakeHost()`
+- `mountPlugin(manifest, {host, sync, settings, bundle})` → `{ctx, registry, emit, messages}`.
+  With `bundle: true` it imports the plugin's bundle (`_bundle/`, §10.8) instead of its source
+  entry
+- `fakeTable()` and `memorySync()` as listed in §13.3
+- registry and namespace assertions
+- the manifest validator
+- the perf probe for animated contributions
+
+The kit is public, so third-party plugin repositories use the same checks (SAS5 §2.3, §13).
+
+Every bundled code plugin MUST also pass the equivalence test of the release build: mounted from
+its sources and from its bundle, it registers the same names in every registry, the same tools,
+mounts, hooks and Performance switches, and `activate` gives the same result. Its own unit tests
+keep importing the source modules.
+
+### 7.16 Base plugins and extraction order
+
+**The core keeps:**
+- the Table shell, Camera, ObjectStore, Selection, Transformer, Access
+- `Sync` and its implementations
+- the plugin loader and the registries
+- the HUD frame, the menu renderers, the Add menu, the Inspector shell and the Settings shell
+- the image, map, token and note object kinds, with the grid and the fog engine
+- uploads, presence, saved views, pings and the ghost cursor transport, showcase
+- the combat tracker shell (initiative comes from the dice system), the autoplay gate
+
+**Base plugins** ship in the repository as bundled plugins. They are extracted in this order;
+each step is an ordinary refactoring in Taflor after the cut (§14.2 S4):
+
+| # | base plugin(s) | from (today) | why at this position |
+|---|---|---|---|
+| 1 | `effects-weather`, `effects-magic`, `effects-water`, `effects-wonders` (the sea's effects go to `sea-pack`, D18) | `TableEffects.js`, `tableEffects/*` | the cleanest interface already (`EffectDef`); proves `frame.request` and perf keys |
+| 2 | `cloth-patterns` | `clothPatterns.js`, `patterns/*.svg` | pure content; proves the `content` kind |
+| 3 | `dice-skins`, `dice-effects` | `diceSkins.js` (5k lines), `DiceEffects.js` | large and self-contained |
+| 4 | `token-frames`, `image-frames`, `markers`, `papers`, `fog-styles`, `trails`, `cursors`, `pings` | the catalogues | one registry each; the CSS moves with them |
+| 5 | `paths` (styles, motions, end markers) | `objects/path*` | needs the path decor helpers in `@taflor/api` |
+| 6 | `props-basic` (candle, lamp) | `props/*.js`, the `PropLayer` builder chain | introduces procedural prop builders |
+| 7 | `standard` (system: dN, sums, no explosion) | `diceResult.js` split | the dice system interface (§8) |
+| 8 | object kinds `measure:measure`, `paths:path`, `markers:marker`, `gminfo:gminfo`, `dice:die`, `media:audio`, `media:video` | `objects/*Object.js` | proves `objectKinds` with full kind definitions |
+| 9 | tools `ruler`, `path-tool`, `marker-tool` | `Ruler.js`, `PathTool.js`, `MarkerTool.js` | proves the tool chain |
+| 10 | [PhaseSix] `phasesix` system (exploding d6, crit 11 / megacrit 17, success counting, initiative, foe badges, civic and status overlays, dice events), the skin `skin-phasesix` and one skin per setting, host providers (tokens, adventure and world library, sheets, roll log), master lock panel, preview veil kind | TokenPicker, AdventurePicker, WorldPicker, CharacterPanel, MasterLock, `diceResult.js`, `foeBadges.js`, `brand.py`, `preview/*` | the PhaseSix module of Taflor; lives in the PhaseSix repo. It leaves the Taflor core in S1-S4; the PhaseSix team writes it as plugins of its host adapter for the switch (§14.2 SW) |
+
+Release builds ship each bundled code plugin as one bundle next to its sources, and the server
+serves the bundle in production (§10.8, plugin bundles).
+
+The seafaring content of 15 catalogues is one cross-catalogue plugin, the bundled `sea-pack`
+(D18): on in every game, but no base plugin. Its ids are `sea-pack:<name>`, as every plugin's (§7.11). It is
+the reference for authors who contribute to several registries at once (SAS1 §1a).
+
+---
+
+## 8. Systems: entities, sheets, dice (R8)
+
+### 8.1 What a system is
+
+- A system is a plugin of kind `system` (§7.2). It MAY contain: entity schemas (manifest `types`), sheets (`sheets`), a dice specification (`dice`), an initiative rule, token-source settings, data-key policies (`dataPolicies`), content, schema migrations (`migrations`) and client code. Server code is never part of a plugin: a system that needs it requires a server extension (§9) through `requires` with `type: "server-extension"` (§7.3).
+- Every game MUST have exactly one system. The core ships `standard` (no entity schemas, standard dice, manual initiative). A system MAY declare `extends: {"id": "<system>", "version": "<range>"}` and override only declared extension points (schema fragments, sheet regions, roll types) by id; targeting a missing id is an error. (SAS3 L-C8)
+
+### 8.2 Entities
+
+- A system declares document types and JSON Schemas (`types: {"actor": {"character": "schemas/character.json", …}, "item": {…}}`) and their `schema_version`. The document store validates against them (§5.5).
+- Derived values (totals, modifiers) SHOULD be declared as a serialisable result in `data.derived` that the sheet writes and that can be recomputed from the rest of the document. Writing it needs owner access to the document (level 3, §5.5), like any other key; data-key policies (§5.3) apply to table objects, not to documents. The server runs no system JavaScript in v1, so it does not recompute derived values itself (OD-7, §1 N6; SAS3 L-C7).
+
+### 8.3 Sheets
+
+- A sheet is a page loaded in an iframe from a URL the system or host declares. Same-origin sheets MAY use the session; cross-origin sheets MUST use the token handed over in `hello` (§4.4).
+- Sheets are declared in the manifest's `sheets` (`[{kind, url, origins?}]`, §7.3) or by the host's `SheetProvider` (§3.5), and registered in the client's `sheetKinds` registry (§7.6).
+- Sheets talk to the table only through the versioned sheet protocol (`proto: "taflor-sheet", v: 1`, §7.14). The table MUST check `event.origin` against the allowed origins of the system or host, and `event.source` against its iframe.
+- A sheet reads and writes its actor through the document store API: HTTP (§6.9) when it has API access of its own, else the `doc.get`/`doc.update` proxy of the sheet protocol (§7.14), which the table limits to the sheet's own actor, its embedded documents and the `plugin-state` documents of the sheet's plugin, and forwards as `doc.*` (§6.6) with the user's access level. It asks the table to roll with `roll.request` (§7.14, §8.5). A host-provided sheet (PhaseSix) MAY keep its own storage and roll path (§12).
+
+### 8.4 Token sources
+
+```python
+@dataclass
+class SourceRef:
+    provider: str
+    kind: str
+    id: str
+
+@dataclass
+class SourceRecord:
+    ref: SourceRef
+    name: str
+    image_url: str | None
+    footprint: tuple[int, int] = (1, 1)            # grid cells, rectangular allowed
+    data: dict = field(default_factory=dict)       # initial token data (health, …)
+    mirrored_keys: tuple[str, ...] = ()
+    owner_user_ids: tuple[int, ...] = ()
+    frame_user_id: int | None = None
+    initiative: "InitiativeSpec | None" = None
+
+class TokenSourceProvider(Protocol):
+    id: str
+    def kinds(self, table) -> list[SourceKind]: ...                       # labels, groups, filters
+    def list(self, table, user, query: str, kind: str | None, filters: dict) -> list[SourceEntry]: ...
+    def resolve(self, table, ref: SourceRef) -> SourceRecord: ...         # LookupError if not in this game
+    def image(self, table, ref: SourceRef, user, size: int) -> str | None: ...  # portraits, permission-checked
+    def apply_token_patch(self, token, patch: dict) -> dict: ...          # write-back of mirrored keys
+    def policies(self) -> list[DataKeyPolicy]: ...                        # §5.3
+```
+
+- The core ships the `docs` provider: actors in the document store are token sources. Hosts add their own (§12).
+- `resolve` MUST refuse references outside the table's game. (SAS2 §1.5: today's `resolve_source` never leaves the campaign)
+- `SourceRef.kind` is the provider's own kind of record, and only the provider interprets it. The ids of `kinds()` are the picker's groups and may differ from it: an entry names both (`kind` for the reference, `group` for the picker), so a provider can list NPCs as a group of their own and still reference them as `character`. The core and the client never derive one from the other.
+- What a host adds to an object lives under `meta.<host id>` (§6.5). The host id is the host's `id` (default `host`), and the table page passes it to the client as `host_id` in the page configuration. The core names no host: neither the server nor the client hard-codes `phasesix` or any other host id.
+
+### 8.5 Dice
+
+The server draws every random number that matters; rules therefore exist on both sides. (SAS2 slide p. 10, SAS3 L-C7)
+
+```python
+class DiceSystem(Protocol):
+    id: str
+    spec: dict                                          # the declarative spec, also sent to the client
+    def parse(self, expression: str) -> RollPlan: ...  # ValueError on bad input
+    def evaluate(self, plan: RollPlan, context: dict, rng) -> RollResult: ...
+    def initiative(self, record: SourceRecord | None, token) -> InitiativeSpec | None: ...
+
+@dataclass
+class RollResult:
+    expression: str
+    dice: list[DieFace]          # every face drawn, with explosions/rerolls marked
+    total: int | None
+    classes: list[str]           # "fail", "success", "crit", "megacrit", … (system-defined, for the tray)
+    detail: dict
+    ext: dict                    # the system's own data for its plugin, by system id: {"phasesix": {"minimum": 5}}
+
+class RollLog(Protocol):
+    def record(self, game, table, user, actor: SourceRef | None, result: RollResult, visibility: str, entry: dict) -> RollRecord | None: ...
+    def history(self, game, user, cursor: str | None, limit: int) -> RollLogPage: ...
+```
+
+- **One roll, one id.** The core gives every roll its `roll_id` (text) and `at` (server time, ms) when it builds the `dice.rolled` message. `RollLog.record` receives the roll's log entry `entry`: the fields of its `dice.rolled` that the dice log shows, as the GM gets them (`roll_id`, `at`, `roller`, `actor`, `color_user_id`, `by_user_id`, `header`, `description`, `roll_string`, `modifier`, `total`, `classes`, `dice`, `ext`), plus `hidden: true` when the roll was for a token hidden from the players. The host stores the entry as given.
+- **The history.** `RollLog.history` returns a `RollLogPage`, `{"records": [entry, …], "cursor": <text> | null}`. The records are the entries `record` got, the rolls `user` may see, newest first (by `at`), at most `limit`. `cursor` is the host's own text for the next older page, and `null` on the last one. `history` with `cursor=None` answers the newest page. The core passes the page on and shapes it per reader (§6.7). Other readers than the GM get `roller`, `actor` and `ext` null for a `hidden` entry, and never see `hidden`. Fields outside the entry are dropped. The table's dice log endpoint (`GET …/dice-log/[?cursor=<cursor>]`, capability `rolls`) answers this page (`protocol/v3/roll-log.json`). The client keys its rows by `roll_id`, so a roll that arrived live and comes again in a page shows once, and orders them by `at`. A host that maps rolls it stored before log entries existed leaves `roller` and `actor` null where it can't tell whether the roll's token was hidden (or sets `hidden: true` where it can).
+- **The system's own data.** `RollResult.ext` is a JSON object keyed by dice system ids (the system's own `id`, e.g. `phasesix`), at most 4096 bytes encoded and 16 levels deep; the core refuses anything else (`ValueError`). A `RollLog` stores `entry["ext"]` (the checked copy, in the entry it stores as given), never the raw `result.ext`. It goes with the roll as `ext` in `dice.rolled` and in its log entry, and the client passes it, inside a frozen copy of the roll, to the system plugin's `dice.classify` and `dice.summary` (§7.10.2). It is shaped like the roll's identity: players get `ext` null for a roll on a token hidden from them, live and in the history, because a system's data (a skill's minimum) may tell whose roll it was. Rolls from older servers have no `ext`; clients read it as `{}`.
+- **Rolls from outside the table.** `api.broadcast_roll(..., record=True)` logs the roll through `RollLog.record` like a table roll. A host that logs such rolls itself stores `api.roll_log_entry(message, token)` of the `dice.rolled` message it returns, with the same `token`: the entry with the message's `roll_id` and `at`, and `hidden` for a token hidden from the players.
+
+- Dice systems SHOULD be declarative: a JSON spec (faces, explode rules, pools, success classes, thresholds), shipped in the system's manifest field `dice` (§7.3), with one interpreter in Python (server) and one in JS (the client's `diceSystems` registry, §7.6, for previews and the tray). Python dice systems are server extensions (§9) and MAY implement anything. (SAS3 L-C7)
+- Rolling physical dice is a game setting (`manual_rolls`, per roll type: `all`, `initiative`, `none`; a dice system MAY force it). When it applies, the server answers `error` with code `combat.manual` (initiative) or the roll's own manual-entry code, and the client asks for the result. The roll log only logs: `RollLog.record` returning `None` means "not logged", and `TableHost.roll_log()` returning `None` means the game keeps no log (§5.8).
+- Rolls made outside the table (a sheet, another page of the host) reach the table through `api.broadcast_roll(table, result, user, …, token=None, record=False)` (§9.4). (SAS6 §1 #12)
+- `dice.rolled` carries the result shaped per reader (§6.7).
+- Placed dice (`dice:die` objects) are table state: drawn with the server RNG, no roll record, no system rules.
+- Initiative: `InitiativeSpec = {expression, tiebreak: list[int]}`; the combat tracker sorts by total, then the tiebreak list, then chance.
+
+### 8.6 Library providers and content packs
+
+```python
+class LibraryProvider(Protocol):
+    id: str
+    label: str
+    keep_kinds: list[KeepKind]   # optional: what keep_as makes, [{"kind", "label", "objects"?}]
+    def browse(self, table, user, query: str, path: str | None) -> list[LibraryEntry]: ...
+    def add(self, table, user, entry_id: str, at: Point) -> list[ObjectSpec]: ...   # the core places and creates them
+    def keep_as(self, table, user, obj, kind: str, name: str) -> dict | None: ...   # optional: turn an object into library content
+```
+
+- A `LibraryEntry` is `{"id", "name", "kind", "image_url"?, "path"?, "count"?, …}`. `kind` is the provider's own word for what the entry adds, shown to the GM, except the reserved kind `folder`: a level of the library that the client opens by browsing with the entry's `path` (its `id` without one), never adds (§6.9). `count` is how many objects the entry adds, when more than one.
+- `keep_kinds` (optional) announces what `keep_as` makes: per entry the `kind` the client sends, the `label` the GM reads, and `objects`, the table object kinds it takes (any without it). The page config passes it on as the library's `keep` (§6.9). Without it the client offers no keeping. The core leaves out a malformed entry (not an object, no `kind` text, a `label` that is not text, `objects` that are not a list of texts) and logs it, so a host's mistake never breaks the table page.
+- `add` returns object specs (images, notes, tokens with sources, N foes); the core places them where they cover nothing (`api.place_free`) and creates them. (SAS6 §1 #15)
+- The GM reaches the providers over HTTP (§6.9, "Libraries"): browse, add and keep. `at` is `{"x", "y"}`. The core only adds entries the provider's own `browse` lists, takes a fixed set of spec fields, at most 50 specs per entry, and never fetches a URL from a spec. `keep_as` returns `None` for what it does not keep.
+- Content packs (plugins of kind `content`) are pure data that name their system and version range and are validated against its schemas on import. GMs MAY install them into their own game (game-scoped, §10.5, OD-17); they need no admin. (SAS3 L-C9)
+
+---
+
+## 9. Server extensions (R9)
+
+### 9.1 Definition and trust
+
+- A server extension is a Django app installed into the server's Python environment. It runs with the server's full rights and cannot be sandboxed. (SAS3 L-A8)
+- Only an instance admin MAY install, update or remove server extensions. Hosted instances (preconfigured mode) MUST NOT install extensions from user-supplied sources.
+- Installing or updating an extension needs `migrate` and a process restart (§9.5). The management interface (§11) MUST say so before it starts.
+
+### 9.2 Descriptor
+
+```python
+# pbta_table/apps.py
+class PbtaConfig(AppConfig):
+    name = "pbta_table"
+    table_extension = {
+        "id": "pbta",                    # same namespace as plugin ids
+        "version": "1.2.0",
+        "api": ">=1.0,<2",               # taflor_server.api range
+        "protocol": [3],                 # PROTOCOL_VERSIONs it works with
+        "plugin": "pbta",                # optional: the client/system plugin it belongs to; then
+                                         #   enabled per game with that plugin, else instance-wide (§6.6)
+        "urls": "pbta_table.urls",       # mounted at /x/pbta/
+        "capabilities": ["docs"],        # capabilities it needs
+    }
+
+    def ready(self):
+        from taflor_server import registry
+        registry.dice_systems.register(PbtaDice())
+        registry.messages.register("x.pbta.move", handle_move, mode="command", roles={"gm", "player"}, schema="schemas/move.json")
+        registry.object_kinds.register("pbta:clock", clean=clean_clock, defaults={"segments": 4}, schema="schemas/clock.json")
+```
+
+- `api` uses PEP 440 range syntax here and npm semver syntax in plugin manifests (`"^1.2"`, §7.3), each the native syntax of its ecosystem. Both mean the same versions of `API_VERSION`s on their side.
+- Required: `id`, `version`, `api` and `protocol`. Unknown fields are refused with an error naming the field; extension-specific extras go only in fields named `x-<name>`, which the core ignores (§3.7). The JSON Schema is `extension/v1.json` in `@taflor/protocol`. A `descriptorVersion` field comes with the first change of the descriptor.
+- At startup the core MUST check `api` and `protocol` for every extension. An incompatible extension is not activated, and the management interface shows why. The process keeps running. (SAS3 L-C2)
+
+### 9.3 Registries
+
+| registry | registers | notes |
+|---|---|---|
+| `messages` | `x.<id>.<name>` handlers with mode, roles, schema, rate | §6.6 |
+| `object_kinds` | `<id>:<name>` server half: cleaner, defaults, schema, player fields, carry/placement rules | §5.2 |
+| `data_policies` | data-key policies | §5.3 |
+| `token_providers`, `library_providers` | providers | §8.4, §8.6 |
+| `dice_systems`, `roll_logs` | dice | §8.5 |
+| `doc_types` | server-side validators beyond JSON Schema, migration steps | §5.5 |
+| `auth_methods` | `AuthMethod` | §4.2 |
+| `capabilities` | named capabilities and the checks that enable them | §6.4 |
+| `object_shape` | `extend_object(obj, for_gm) -> dict` under `meta.<id>` | §6.5 |
+| `hooks` | listeners, filters and providers on core events | below |
+| `doc_kinds` | document kinds for the docs/MCP layer (OD-3) | §12.3 |
+| `urls` | mounted at `/x/<id>/` | descriptor |
+
+Hooks follow three roles (SAS3 L-C10):
+
+- **listeners** observe after commit: `table_created`, `table_deleted`, `object_created`, `object_changed`, `object_deleted`, `combat_changed`, `roll_recorded`, `doc_changed`, `member_joined`.
+- **filters** receive a value and return it, ordered by declared priority: `object_patch` (before validation), `state_for` (before sending `state`), `roll_result`.
+- **providers** fill an exclusive slot, such as the dice system of a game. A second provider for one slot is a conflict that blocks enabling, not a silent override (L-A3).
+
+Every hook has a name, a payload schema, sync/async, whether it can cancel, and the API version that added it. The catalogue is published as JSON and in the reference docs.
+
+### 9.4 Public API
+
+- `taflor_server.api` is the only module server extensions and hosts may import. It is versioned with semver. Anything not exported there is private, and the docs say so. (SAS3 L-A2; SAS6 §1 #27: PhaseSix's MCP uses 102 internal names today)
+- Minimum surface: operations (`create_object`, `update_object`, `delete_object`, `create_table`, `update_table`, `change_die`, `reset_fog`, …), `place_free`, `snapshot(table, as_role)`, `clone_table(table, to_game, remap, keep)`, `sync_source`, `source_removed`, `object_changed`, `broadcast_roll`, `roll_log_entry`, `show(game, showcase)`, `people(table)`, `tables_with_people(game)`, `table_lock(table)` (§5.7), document store functions, registries and the testing helpers (§13.3).
+- Deprecated API MUST keep working for at least one minor release, log a warning with `since` and `until`, and appear in the API changelog. (SAS3 L-C13)
+
+### 9.5 Configuration and installation
+
+```toml
+# taflor.toml (operator-owned, optional; extensions listed here are locked in the UI, §2.1)
+[extensions]
+enabled = ["pbta_table"]
+
+[extensions.sources]
+pbta_table = "pip:pbta-table==1.2.0"   # or "git+https://github.com/…/pbta-table@v1.2.0", "path:/srv/ext/pbta"
+```
+
+- The standalone settings read the operator file and the UI-owned `extensions.lock` (§2.3) and append the enabled extensions of both to `INSTALLED_APPS`. Packages MAY announce themselves through the entry-point group `taflor.extensions`, so the management interface lists what is importable.
+- Installing resolves the source to an exact version (git sources to a tag and commit). A git or path source is first built into a wheel, stored under `/data/extensions/wheels/`, because pip's `--require-hashes` mode refuses VCS requirements; PyPI sources are downloaded as wheels. The wheels and their dependencies are recorded in `extensions.lock` with sha256 hashes (one `ExtensionRecord` per extension, §10.2).
+- The standalone image installs extensions into a virtual environment layered on the image's own (`/data/extensions/venv`, created with access to the system site packages), with `--require-hashes` and a constraints file of the core's locked dependency versions, so an extension can neither replace nor shadow Django, Channels or any other package of the core. A dependency conflict with the constraints refuses the install. Not `pip --target`: it ignores the installed packages and can drop a second Django into the path.
+- After installing, the server runs `migrate` and restarts the process (§10.7). In a container, the entrypoint MUST reinstall the locked set at start, so a new container has the same extensions.
+- The venv records the Python version and the core version it was built for. When a new image changes either, the entrypoint MUST rebuild the venv from `extensions.lock` under the new constraints. An extension that no longer fits them is marked `incompatible` with the reason (`ExtensionRecord.status`, §10.2) and skipped; the server still starts, and the management UI shows it (§11.1).
+- Preconfigured instances (§2.5, §12) list their extensions in settings and install them at image build time; the management interface shows them read-only (§10.5, OD-19).
+
+---
+
+## 10. Installation, distribution, versioning, security (R4)
+
+### 10.1 Sources
+
+All sources MUST feed one pipeline: **fetch → validate → stage → review → commit** (§10.2-10.5).
+
+| source | fetch | version identity | update check |
+|---|---|---|---|
+| bundled | inside the `taflor-server` package | package release | with the product |
+| local folder | a server path (UI or `taflor plugin install ./dir`) | manifest `version` + tree hash | manual |
+| dev link | `taflor plugin link ./dir` (DEBUG only): served with `no-cache`, reloaded on change, version `0.0.0-dev+<mtime>` | none | none |
+| zip upload | management UI or CLI, size-capped | manifest `version` + archive sha256 | via manifest `manifest` if present |
+| GitHub | `owner/repo[@tag]` → a release (latest or the given tag) → asset `*.zip` containing `table-plugin.json`; without an asset, the tag's source archive. MUST NOT install a branch head, except a dev install flagged "track branch" | tag + commit sha + archive sha256 | latest release tag (semver) |
+| manifest URL | GET `manifest` (always the latest), then `download` (an immutable zip of exactly that version), then `sha256` (SAS3 L-C3) | manifest `version` + sha256 | re-fetch `manifest` |
+| catalogue | a static JSON index of `{id, versions: [{version, manifest, sha256, api, tier}]}` named in config | as manifest URL | as manifest URL |
+
+Every network fetch MUST:
+- use https only
+- refuse hosts that resolve to non-public addresses (a LAN catalogue can be allowlisted), and
+  connect to exactly the address it checked (resolve once, check, connect to that IP with the
+  host name for TLS SNI and certificate checks). A second lookup at connect time reopens
+  the DNS-rebinding window. Tests MUST cover it with a resolver stub that answers differently on
+  the second lookup
+- check every redirect hop
+- enforce a size cap and an overall deadline
+- send a generic User-Agent that carries no instance details
+
+The GitHub source is for third-party plugins and stays supported although Taflor itself is hosted
+on Forgejo (OD-13).
+
+`taflor_server/prop_import/fetch.py`, inherited from the table app, is a starting point, not a
+finished guard: it has https only, the address check, redirect checks and the size cap, but it
+documents a DNS-rebinding window (requests resolves the name again when it connects), which it
+mitigates only with a host allowlist that plugin sources can't have. That MUST change before it
+serves plugin installs. A GitHub token for API rate limits MAY be
+configured.
+
+### 10.2 Validation
+
+| check | rule |
+|---|---|
+| archive | compressed ≤ `plugins.max_archive_mb` (default 50); uncompressed ≤ 200 MB; ≤ 2,000 entries; per-entry compression ratio ≤ 100 |
+| paths | NFC-normalized; refuse absolute paths, `..`, backslashes, drive letters, NUL and control characters, symlinks and hardlinks, device files, duplicates and case-folded collisions; one top-level folder MAY be stripped |
+| file types | an allowlist per tier. T0: `json svg png webp jpg avif woff2 glb gltf bin ogg mp3 webm md` (no CSS); T1 adds `css`; T2 adds `html js mjs` inside the `frames` directory only (§7.3); T3 adds `js mjs map` outside it. Python files MUST be refused (server code is a server extension, §9) |
+| manifest | the file is named `table-plugin.json` (§7.3) and schema-valid; `id` equals the folder; `api`, `protocol` and `manifestVersion` supported; every `contributes` entry is a valid short name (charset and length, no `.` or `:`, §7.3); `csp` only with the directives and tiers §7.3 allows |
+| content data | every data file validates against its registry's schema. SVG files MUST NOT contain `<script>`, `<foreignObject>`, event-handler attributes, `javascript:` URLs, external references or `<style>` (a lint, not the security boundary). The security rule: plugin SVG files are only ever used through `<img>`, CSS `url()` or SVG `<image>`, never inlined into the DOM. Inline SVG comes only from T3 code (frame builders and the like) |
+| hash | the archive sha256 MUST match the catalogue or manifest value when one is given. Otherwise it is computed and recorded, and the install is marked **unverified** (trust on first use) |
+| immutability | the same `id@version` with different bytes MUST be refused within one namespace: the instance, or one game for game-scoped installs (§10.5) |
+
+A code plugin SHOULD ship its entry as one ES module, with `@taflor/api` and `@plugin/*` left
+external, because every module is one more request on each table load. A bundler's output does
+that, and the guide for plugin authors has an esbuild recipe. The host never bundles or rewrites
+installed code: the archive's sha256, its immutability and the T3 review cover the author's bytes,
+and a host has no node.
+
+Files MUST be extracted into `plugins/.staging/`, made read-only, and renamed into
+`plugins/<id>/<version>/` (game-scoped installs: `plugins/g/<game>/<id>/<version>/`, §10.5) only
+after the review (§10.5). `.install.json` next to the manifest
+records the source, the archive and file hashes, who installed it, and when. `taflor plugin verify`
+MUST re-check the file hashes.
+
+The database keeps the records §5.1 leaves to this section:
+
+```python
+class PluginRecord(Model):          # one row per installed id@version
+    plugin_id, version, kind, tier            # tier computed (§10.4)
+    source = JSONField()                      # {"type": "github", "repo": …, "tag": …, "commit": …} etc.
+    sha256, verified = BooleanField()         # verified: hash matched a catalogue or manifest value
+    manifest = JSONField()                    # the validated manifest, for the review and diff screens
+    game = ForeignKey(Game, null=True)        # set for game-scoped content installs (§10.5)
+    installed_by, installed_at, bundled = BooleanField()
+
+class ExtensionRecord(Model):       # one row per server extension in extensions.lock (§9.5)
+    app_label, ext_id, version, source, lock_hash
+    status                                    # "pending-restart", "active", "incompatible", "failed"
+    detail                                    # why it is not active (§9.2 compatibility check)
+```
+
+### 10.3 Signatures
+
+Not in v1. The trust anchors are the sha256 hashes plus the catalogue (OD-16).
+
+### 10.4 Trust tiers
+
+| tier | runs | can do | containment |
+|---|---|---|---|
+| **T0 content** | nothing; no CSS, no `styles`, no `csp` | add data to registries | server validation, MIME allowlist, sandbox headers on SVG and HTML, SVG never inlined (§10.2) |
+| **T1 skin** | CSS, no `csp` | restyle the table (including hiding or spoofing UI); without extra CSP origins, CSS can't send data out | reviewed like content |
+| **T2 iframe** | JS in a sandboxed frame | what the sheet protocol (§7.14) allows, as the current user | the browser's origin isolation |
+| **T3 module** | JS in the table page | everything the user's browser can do there, a GM's session included | none beyond CSP; trusted code |
+| **T4 extension** | Python in the server | everything | none; instance admin only (§9) |
+
+The tier is computed from the plugin's contents, not taken from what the plugin declares. The
+highest matching rule wins:
+
+| contents | tier |
+|---|---|
+| `entry`, or any `js`/`mjs` file outside the `frames` directory | T3 |
+| `sheets`, or any file inside the `frames` directory | T2 |
+| `styles`, or any `css` file | T1 |
+| data and assets only | T0 |
+
+A `csp` field needs T2 (only `frame-src`) or T3 (§7.3); a T0 or T1 plugin with `csp` is refused.
+The data a T0 or T1 plugin adds goes only to the registries that keep it inert (§7.6 R-4a), so it
+never reaches the page as markup or code.
+An `html` file outside the `frames` directory is refused. JS inside it counts as frame code (T2),
+never as page code, because the table page loads only `entry` and what `entry` imports, all of
+it outside `frames`.
+
+### 10.5 Who may install and enable
+
+| action | standalone | preconfigured / hosted |
+|---|---|---|
+| install T0 into one game | the game's GM (content packs, §8.6), unless `gm_may_install` drops `content`; game-scoped (below), counted against the game's quota | the same, within the host's quota |
+| install T1 into one game | the game's GM only if `gm_may_install` includes `skin`; game-scoped | as configured |
+| install T0, T1 instance-wide | admin | admin, from allowed sources |
+| install T2 | admin | admin, from a catalogue; frames on the separate frames origin |
+| install T3 | admin, after confirming "I trust this code" on the review screen | off: the `hosted` preset and PhaseSix's preset MUST NOT allow installing T3 plugins, and code ships only bundled in the image |
+| install T4 | admin via UI or CLI; restart | the operator only, at image build time; the UI is read-only |
+| enable per game | the game's GM, from the installed and allowed set | the same; `required` plugins cannot be disabled |
+| settings | per §7.12 | `locked` keys are read-only |
+
+**Game-scoped installs** (OD-17) are isolated from the instance and from other games:
+- storage `plugins/g/<game>/<id>/<version>/`, URL `/plugins/g/<game>/<id>/<version>/…`, served
+  only to members of that game (`Cache-Control: private, immutable`), always from the app
+  origin, never from a separate static origin or CDN, because the members check needs the session
+- their own immutability namespace (§10.2): another game or the admin may install a different
+  `foo@1.0`, and a refusal never reveals what other games installed
+- an id that the game also enables from the instance set is a conflict at enable time
+- lock entries carry `scope: "instance" | "game"`
+- only T0, or T1 where allowed; never `csp`, never code
+
+The review screen MUST show:
+- the tier
+- the `api` range and `requires`
+- what the plugin `contributes`
+- its permissions with their reasons, and the table capabilities it needs
+- extra CSP origins, per directive
+- for a code plugin, how many modules its entry's static graph loads, with a warning above 10
+  (§10.2)
+- size, source and hash, and whether the hash is verified
+
+On updates it MUST show what changed. An increase in permissions, CSP origins or tier MUST be
+confirmed again (SAS3 L-C12).
+
+### 10.6 Pinning and locks
+
+- A game's plugin lock (§7.4) pins exact versions. Installing a new version MUST NOT change any
+  lock.
+- A game moves to a new version on an explicit update: by its GM, or by the admin through
+  "update all games".
+- Tables inherit their game's lock. A table MAY switch a plugin off; it MUST NOT add one (OD-18).
+- The instance SHOULD keep the last two versions of each plugin. Re-pinning an older version is
+  the rollback. A system whose schema migrations are not reversible MUST say so, and the UI MUST
+  NOT offer the rollback then (§8).
+
+### 10.7 Updates, uninstall, data left behind
+
+- **Update check:** an on-demand check per source; a daily background task in 1.x (§14.5). "Update
+  available" lists version, compatibility and the permission diff.
+- **Uninstall:**
+  - It MUST be refused while a game enables the plugin. The UI lists those games and offers
+    "disable everywhere".
+  - Before removing files, the UI MUST report the data left behind per namespace (§7.11):
+    objects of its kinds, `data.ext.<id>`, `table.ext.<id>`, documents, prefs, persisted ids.
+  - It offers **keep** (the default: fallbacks render, data returns on re-install) or **delete**
+    (one transaction, after a backup).
+  - Bundled plugins can only be disabled.
+- **Server extensions** differ: one version per instance, installed from a hash-locked
+  requirements list (`extensions.lock`), taking effect after `migrate` and a process restart.
+  Removing one MUST first unapply its migrations (`migrate <app> zero`, after a backup). The UI
+  MUST show a persistent "restart required" banner listing pending changes (SAS7 §2.5; §9).
+
+### 10.8 Serving and origins
+
+| files | URL | origin | caching |
+|---|---|---|---|
+| core client modules | `/static/table/js/...?v=<hash>` | site or static origin (with CORS) | `no-cache` + ETag, or immutable when versioned |
+| plugin modules, CSS, assets | `/plugins/<id>/<version>/<path>` | site or static origin (with CORS) | MUST be `immutable` (the version is in the path; §10.2 immutability makes this safe) |
+| bundled base plugins (§7.16) | `/static/table/plugins/<id>/<path>?v=<asset version>` | site or static origin (with CORS) | as the core client modules |
+| T2 frame pages | a separate frames origin or `/plugin-frames/<id>/<version>/` | SHOULD be separate; a different **site** (registrable domain) wherever the host shares session cookies across subdomains (§12.5) | every response MUST carry `Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups; frame-ancestors <table origin>`, the same flags as the iframe attribute (§7.14) |
+
+Bundled base plugins ship with the server in `taflor_server/plugins/<id>/` and are served like the core client: a staticfiles finder (`taflor_server.bundled.BundledPluginsFinder`, which the host lists in `STATICFILES_FINDERS`) and `collectstatic` put them under `table/plugins/<id>/`; the `/plugins/` route is for installed plugins.
+
+**Plugin bundles.**
+- The release job bundles each bundled code plugin with a pinned esbuild
+  (`scripts/bundle/`, `npm ci --ignore-scripts --prefix scripts/bundle`, then
+  `node scripts/bundle/bundle-plugins.mjs`) into `plugins/<id>/_bundle/`. The checks run the
+  bundler too, in CI and on developer machines; `--ignore-scripts` keeps esbuild's install script
+  from running, and esbuild finds its binary through its pinned platform package. Hosts and
+  development without the checks need neither node nor esbuild. A plugin without
+  `entry` gets no bundle. The folder (format 1) holds:
+  - the bundle's entry module, named like the manifest's entry file, such as `main.js` (an entry
+    in a subfolder keeps only its file name)
+  - a `chunk-<hash>.js` for each dynamic `import()` of the plugin's own modules
+  - a linked source map (`.map`) next to each module, without the sources' content: its `sources`
+    point at the shipped source files (`../main.js`)
+  - `bundle.json`, written with two-space indents, its keys in this order and a final newline:
+
+    ```json
+    {
+      "format": 1,
+      "plugin": "dice",
+      "entry": "main.js",
+      "sources": "<sha256, 64 hex digits>",
+      "bundler": "esbuild@0.28.2",
+      "files": ["main.js", "main.js.map"]
+    }
+    ```
+
+    `entry` and `files` are relative to `_bundle/`. `files` is sorted, includes the entry and the
+    maps and leaves out `bundle.json`. `bundler` is informational.
+- `sources` is the sha256 over the plugin's files outside `_bundle/`, by the scheme of the asset
+  version, without truncation:
+  - every regular file under `plugins/<id>/`, except the top-level `tests/` and `_bundle/`, any
+    path with a `__pycache__` part and any dotfile or file in a dot folder (the packages and
+    `collectstatic` leave those out, and the server doesn't serve them)
+  - sorted by their POSIX relative path, compared as UTF-8 bytes
+  - for each file: the length of its name in UTF-8 bytes (4 bytes, big-endian), the name, the
+    length of its content (8 bytes, big-endian), the content
+
+  Test vector: `main.js` = `import { x } from "./lib/x.js";\n`, `lib/x.js` =
+  `export const x = 1;\n`, `table-plugin.json` = `{"id": "demo"}\n` and `labels/en.json` =
+  `{}\n` give `792e4ffc1696758b78c74d79301564adec0a31bbd09d1d3f971badfda860b2c9`.
+- The modules are ES modules, not minified, with the syntax left as written and names kept
+  (`keepNames`). Each starts with a two-line banner: the SPDX licence line, and a line that names
+  `scripts/bundle`, the esbuild version and the plugin folder and says to edit the sources. The
+  same esbuild version and the same sources give the same bytes.
+- `@taflor/api` and `@plugin/<id>/<entry>` of other plugins stay external, exactly as written:
+  `@taflor/api` must be the same instance as the core's, which holds the registries and classes.
+  Relative imports between the bundle's own files stay too.
+- `_bundle/` is not in git. `bundle-plugins.mjs --check` fails unless every `_bundle/` equals a
+  fresh build, and `--out DIR` builds elsewhere.
+- The build refuses, with file and line, what would make a bundle behave differently from the
+  sources:
+  - `import.meta`, whose base would move to `_bundle/`
+  - `require()` and other CommonJS
+  - bare specifiers other than `@taflor/api` and another plugin's entry: another plugin's inner
+    modules, the plugin's own `@plugin/<id>/…` name, a plugin that doesn't exist or has no entry,
+    npm packages
+  - relative imports that leave the plugin's folder or point into its `tests/` or `_bundle/`
+    (in any letter case), or to a dotfile or into a dot folder
+  - relative imports that name no existing `.js` or `.mjs` file exactly as the browser would load
+    it: a path without extension, a directory, a missing file, or a `?query` or `#fragment`
+    (which makes a second module instance in the browser). The bundler resolves relative imports
+    itself, so no `package.json` field redirects them
+  - absolute paths and URLs, such as a core module by `/static/table/js/…`
+  - imports of anything other than `.js` and `.mjs`, such as JSON or CSS modules, and imports with
+    attributes (`with { type: "json" }`)
+  - a dynamic `import()` whose specifier isn't a string literal, including a template literal
+    with a substitution, which esbuild would expand into a map of files
+  - a direct `eval`, which would see the bundle's renamed scope
+  - a symbolic link in the plugin's folder, or a plugin folder that is one
+
+  After the build, every file that went into the bundle must be a `.js` or `.mjs` module of the
+  plugin's folder outside `tests/` and `_bundle/`, and no dotfile.
+- The server uses a plugin's bundle only when all of these hold:
+  - the setting `TAFLOR_PLUGIN_BUNDLES` allows it: `"auto"` (the default) when `DEBUG` is off,
+    `"on"` always, `"off"` never
+  - `bundle.json` has `format` 1 and the folder's id as `plugin`
+  - its `sources` equals the hash of the plugin's current files, so a bundle older than an edit is
+    never served
+  - every file in its `files` exists in `_bundle/`
+
+  Otherwise the plugin runs from its source modules. That covers `DEBUG`, a checkout without a
+  build, an install from git (`pip install git+…@tag` builds without node) and dev-linked plugins.
+  Where the setting allows bundles (`"auto"` with `DEBUG` off, or `"on"`), a code plugin that runs
+  from its sources raises the Django check warning `taflor_server.W001`, which names the reason: no
+  bundle, or the freshness condition its bundle fails. With `"off"` the sources are the host's
+  choice, and W001 stays silent.
+- While the server uses a bundle, the lock entry's `url` and `integrity` name the bundle's entry
+  (§6.4), and the loader doesn't change. The asset version covers the bundle and the sources, so
+  a new esbuild version changes `?v` even when the sources didn't.
+- The wheel and the sdist ship `_bundle/` and the sources, which `DEBUG`, the source maps and the
+  testkit use. A wheel built from the sdist needs no node.
+- The offline pages (the dev harness, the website demo) keep loading the sources.
+
+One rule for every HTML and SVG response from plugin storage, on any path and for any tier: it
+MUST carry a `sandbox` CSP (`sandbox; default-src 'none'` outside the frames path, the T2 header
+above on it) and `X-Content-Type-Options: nosniff`. HTML files are served as documents only from
+the frames path or origin; under `/plugins/` they are served as `text/plain` or refused. So an
+untrusted page opened as a top-level URL never runs on the table origin.
+
+The frames origin MUST NOT be listed in `CSRF_TRUSTED_ORIGINS` (a host that derives that list
+from `ALLOWED_HOSTS` needs an explicit exclusion). If the same Django
+process serves it, a host-based middleware MUST restrict that host name to the frames path.
+
+**Import map.**
+- The page MUST carry one import map, generated by the server from the core module set and the
+  game's lock.
+- `@taflor/api` is the only core specifier a plugin may use. A plugin's modules (`.js`, `.mjs`,
+  `.json`) are named `@plugin/<id>/<path>`, each mapped exactly to its versioned URL; there is no
+  bare `@plugin/<id>/` prefix, which could only lead to unversioned URLs. A game's lock pins one
+  version per id, so 1.0 needs no per-dependency `scopes`.
+- A plugin MUST import another plugin only through that plugin's entry, `@plugin/<id>/<entry>`.
+  That name resolves to the module the loader activates, the bundle's entry or the source entry.
+  The plugin's other modules are not API: against a bundled plugin their paths would load a second
+  instance of the module next to the copy inside the bundle, with its own state. A plugin that
+  shares helpers exports them from its entry.
+- While the server uses a plugin's bundle, the plugin's part of the map lists only the bundle's
+  modules (its entry and chunks), each by its URL (they import each other relatively) and the entry
+  also as `@plugin/<id>/<entry>`. `<entry>` is the manifest's entry path, also when the entry sits in
+  a subfolder and the bundle's entry is `_bundle/<its file name>`. The integrity section covers the
+  same modules. The source maps
+  get no entries in either, but count in the plugin's asset version like any served file.
+- Integrity: an `integrity` section in the import map listing every module (JS and JSON) of every
+  plugin in the lock (the server knows them from the install), where the browser supports it; else
+  `modulepreload` with `integrity`, which covers the modules the page preloads (each entry and its
+  static imports inside the plugin's folder, or a bundle's entry and chunks). On such browsers a
+  plugin's other imports are unverified, which is acceptable because they come from the same
+  immutable storage as the verified entry.
+- Core internals MUST NOT get bare specifiers. A plugin can still import a core URL directly,
+  which is why T3 is a trusted tier.
+
+### 10.9 Content Security Policy
+
+The table page MUST send a CSP. It SHOULD ship as `Content-Security-Policy-Report-Only` with a
+report endpoint first, until the dev harness, the conformance browsers and the perf scenes run
+without violations. The setting `TABLE_CSP` chooses the mode:
+
+- `"report-only"` (the default) sends the policy as `Content-Security-Policy-Report-Only`:
+  browsers report violations and block nothing.
+- `"enforce"` sends the same policy as `Content-Security-Policy`: browsers block violations and
+  still report them to `report-uri`.
+- `False` sends no policy. `True`, the value of earlier versions, means `"report-only"`.
+
+Any other value stops the start. Switching back from `"enforce"` is a settings change, with no
+new code to deploy. Baseline:
+
+```
+default-src 'self';
+script-src 'self' <static-origin> 'nonce-<per request>';
+style-src 'self' <static-origin> 'unsafe-inline';
+img-src 'self' <static-origin> <media-origin> data: blob:;
+media-src 'self' <media-origin> blob:;
+font-src 'self' <static-origin>;
+connect-src 'self' wss://<host> <static-origin> <media-origin> blob:;
+frame-src <frames-origin> <sheet origins of enabled plugins and the host>;
+worker-src 'self' blob:;
+object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self';
+report-uri <report endpoint>
+```
+
+- `connect-src` names the media origin because the client fetches 3D props from there, and
+  `blob:` because three.js fetches the `blob:` URLs it makes of loaded models.
+- Reports go to `report-uri` only. With `report-to` next to it, Chromium switches to the
+  Reporting API and ignores `report-uri`, and that API delivers nothing for pages on plain
+  http. The report endpoint logs violations, rate-limited, and answers 204 without echoing the
+  body.
+
+- `<frames-origin>` is the configured frames origin (`frames_origin`, §10.10). Without one
+  (OD-15 (b), frames under `/plugin-frames/` on the table's host) it is
+  `https://<host>/plugin-frames/`, so same-host frames are not blocked.
+- The inline import map, the module preloads and the entry module script MUST carry the
+  request's nonce.
+- `style-src 'unsafe-inline'` stays until an audit shows that generated SVG and HTML markup no
+  longer needs inline style attributes.
+- The `<static-origin>` placeholder is the separate static origin when there is one (a host
+  that serves its static files from another origin with CORS).
+- A plugin's manifest `csp` origins are merged into the CSP of the tables whose game enables it,
+  unless the instance sets `plugin_csp = "deny"`. Only the directives §7.3 allows are merged:
+  `frame-src` from T2 and T3 plugins; `connect-src`, `img-src`, `media-src` and `font-src` from T3
+  plugins. Nothing is ever added to `script-src`, `style-src`, `default-src`, `worker-src`,
+  `base-uri`, `form-action` or `frame-ancestors`, so nothing runs from a remote URL (G4).
+- The management UI and the setup wizard MUST use a stricter policy without plugin origins
+  (§11.3).
+- Plugin bundles (§10.8) need no change: they are static files from the same origins as the
+  sources. Their source maps are fetched by the browser's developer tools, not by the page, so
+  `script-src` and `connect-src` don't apply to them.
+
+### 10.10 Lockdown configuration
+
+```toml
+[plugins]
+sources        = ["bundled", "folder", "zip", "github", "manifest_url", "catalog"]  # allowed sources
+catalogs       = ["https://plugins.example.org/index.json"]
+allow_tiers    = ["content", "skin", "iframe", "module"]
+gm_may_install = ["content"]        # game-scoped content packs (§10.5); add "skin" to allow skins
+max_archive_mb = 50
+preinstalled   = []                 # "id@range", installed on first start
+required       = []                 # cannot be disabled per game
+locked         = []                 # version and settings fixed by config
+plugin_csp     = "allow"            # or "deny"
+frames_origin  = ""                 # e.g. "https://example-frames.net": another site (§10.8)
+github_token   = ""
+
+[security]
+safe_mode = false
+```
+
+Defaults for standalone are as shown. The `hosted` preset MUST default to `sources = ["bundled",
+"catalog"]`, `allow_tiers = ["content", "skin", "iframe"]`, `plugin_csp = "deny"`.
+
+### 10.11 Instance safe mode
+
+`taflor safe-mode on`, or `TABLE_SAFE_MODE=1`, MUST disable every non-bundled plugin on every
+table. After a restart it MUST also skip the server extensions installed through the UI
+(`extensions.lock`); those the operator lists in host settings or `taflor.toml` stay. The management UI MUST keep
+working in safe mode, which it can because it never loads plugins (§11.3).
+
+---
+
+## 11. Management interface (R7)
+
+### 11.1 Screens
+
+| screen | contents | instance admin | GM | locked by host config |
+|---|---|---|---|---|
+| Dashboard and health | versions (Taflor, api, protocol), process model, DB, channel layer, cache and disk checks, pending migrations, "restart required", recent plugin errors (§7.4), safe mode | ✓ | – | – |
+| Installed plugins | tier, versions, source, hash verified or not, games using it, updates; update, rollback, disable everywhere, uninstall (§10.7) | ✓ | read | sources and tiers |
+| Browse and install | catalogue browser (search, kind, tier, compatibility badge: min and max enforced, "verified with" advisory, SAS3 L-C2); install from URL, GitHub, zip or folder as allowed; the review screen (§10.5) | ✓ | content and skins if allowed | ✓ |
+| Server extensions | from `extensions.lock` and the importable entry points; install and remove with the restart banner | ✓ (standalone) | – | read-only |
+| Systems | installed systems, their entity schemas, document counts, migration status (§8) | ✓ | read | |
+| Games | create, archive, export and import `.taflor.zip`; **plugin enablement and version pins** with dependency and conflict feedback; key-binding conflicts (§7.8); default system; skin | ✓ | own games | `required` and `locked` |
+| Plugin settings | forms generated from each plugin's settings schema, per game (§7.12); the `instance` and `table` scopes in 1.x (§14.5) | instance (1.x) | game; table (1.x) | locked keys |
+| Users and auth | users; game accounts and invites per game (§4.1, §4.5); auth methods and OIDC providers; sessions | ✓ | accounts and invites of own games | auth methods |
+| Security | allowed sources and tiers, catalogues, plugin CSP additions, frames origin, safe mode | ✓ | – | locked |
+| Backups | per-game export (§11.4); snapshot download and restore of `/data` in 1.x (§14.5; the CLI covers it in 1.0) | ✓ | own games (export) | |
+| Audit log | installs, updates, enable changes, setting changes, logins: who, when, what, which hash | ✓ | own games | |
+
+Roles:
+- The **instance admin** has the instance role `admin` (§4.3): a Django superuser, or the
+  permission `table.manage_instance`.
+- A **GM** has the membership role `gm` in a game (§4.3; `TableHost.role_for`, §12.2).
+  [PhaseSix]: the host decides through `role_for`.
+
+Every change MUST be a POST with CSRF protection and MUST write an audit row.
+
+### 11.2 Technology
+
+- The management UI MUST be server-rendered with Django templates. It SHOULD use htmx for partial
+  updates and long-running jobs (polling a job row or a server-sent progress stream), with its own
+  small stylesheet and no build step.
+- It MUST NOT be built on the table client or load any plugin.
+- Rationale:
+  - it must work when plugins are broken (safe mode)
+  - Django forms give validation, CSRF and accessible errors for free
+  - the table client is a canvas workspace, not a forms UI
+- Plugin settings forms MUST be generated server-side from the settings JSON Schema. The subset
+  v1 supports: string, number, integer, boolean, enum, colour, and arrays of enum. The same schema
+  validates on save.
+- Every screen action MUST call the same service functions as the CLI
+  (`taflor_server.plugins.services.*`), so the UI, the CLI and a future API share one validation
+  path.
+- GMs SHOULD also reach their game's plugin screen from the table's settings dialog, through a
+  link or an embedded page.
+- **Django admin** stays as the fallback for raw records (users, games, documents, install
+  records). It MUST NOT be a path for installing or enabling plugins, because those need the
+  validation and review pipeline.
+- [PhaseSix] A host keeps its own admin. The management screens mount under the table's URL prefix
+  and MAY extend the host's base template through a configured template name.
+
+- The management UI MUST meet WCAG 2.2 AA (keyboard use, labels, contrast, focus order). Its
+  strings use Django's gettext catalogs, because it is server-rendered; the table client uses the
+  JSON catalogs of §7.13. Plugin settings labels come from the plugin's catalogs.
+
+### 11.3 Separation
+
+The management UI and the setup wizard:
+- are served by `taflor_server.manage`
+- never include plugin JS or CSS
+- send a strict CSP: `script-src 'self'` with a nonce for htmx config if needed, `frame-src 'none'`,
+  no plugin origins
+
+### 11.4 Game export and import
+
+A game export `<game>.taflor.zip` is the unit of backup and transfer between instances.
+
+- Contents: `export.json` (format version, Taflor and protocol version, the game record, its
+  system and plugin lock as references `id@version` + sha256, tables, objects, combats, saved
+  views, documents), and `media/` with the files the records name. Plugins are referenced, never
+  bundled. Users, memberships, game accounts, invites and the roll log are not exported.
+- Export: the game's GMs and admins. Import creates a new game: users with the game-creation
+  permission (§4.3).
+- An import is untrusted input. It MUST pass the path, entry-type and compression-ratio rules of
+  §10.2, with size limits of its own, because games with maps outgrow the plugin limits:
+  `import.max_archive_mb` (default 2,000), `import.max_uncompressed_mb` (default 4,000) and
+  `import.max_entries` (default 20,000). It MUST validate every
+  record against the schemas of `@taflor/protocol` and the systems' document schemas, re-check
+  every media file like an upload (§5.6), assign new ids and remap references, drop source
+  references to providers the instance does not have (tokens keep their data), and report
+  missing plugins (their objects keep their data and render as fallbacks, §7.7).
+- User references: the export carries no users, so the import MUST map owner fields
+  (`Document.owner`, `created_by`) to the importing user, MUST clear `controlled_by`,
+  `DocumentAccess` rows and object `owner` data, and MUST drop saved views (they belong to a
+  user). The GM reassigns control after inviting the players (§4.5).
+
+---
+
+## 12. Hosts and modules
+
+### 12.1 Roles
+
+A host uses Taflor in up to four roles. PhaseSix, Taflor's first host, uses all four. All host code lives in the host's own repository: Taflor contains no PhaseSix code and no PhaseSix names. The PhaseSix team writes PhaseSix's parts for the switch (§14.2 SW), against interfaces both teams agree on before they are final. Until then a stand-in host in Taflor's tests (`taflor_server.testing.standin`, a game platform with campaigns, plots and characters) exercises the same interfaces.
+
+| role | what | where |
+|---|---|---|
+| **host** (preconfigured mode) | a Django app with the host's `TableHost`, link tables, providers, panels and MCP specifics | the host's repo, depending on `taflor-server` |
+| **system** | a system plugin: dice spec, success classes, initiative, token overlays, dice panel events, sheet panels | the host's repo (static files of its host app). Data-only parts MAY also be published for standalone instances |
+| **skins** | the host's table skins, for example one per setting | the host's repo |
+| **identity provider** | OAuth2/OIDC issuer for "Log in with <host>" (§12.4) | the host's repo |
+
+### 12.2 A game-platform host
+
+What a host for a game platform does, as PhaseSix's adapter and the stand-in host do it:
+
+- It is configured as `TABLE_HOST = "<app>.host.<class>"` (the preset of §2.5).
+- Games: the host links each of its own records that owns tables (a campaign, a master plot) to exactly one game, in a link table of its own. The game's system is the host's system plugin.
+- Roles: `gm` is the campaign's owner (for a master plot, whoever may edit it), `player` is whoever owns a character in the campaign, `viewer` is anyone, anonymous visitors included, on a publicly visible campaign. Roles are re-checked while connected (§4.3).
+- Capabilities: master tables drop `players`, `combat` and `view-pull` (§6.4), and open locked.
+- Host id: `extend_object` writes `meta.<host id>`, and the host's table pages set the same `host_id` in the page configuration (§8.4).
+- Providers: a `TokenSourceProvider` whose picker groups (characters, NPCs, pets, foes, vehicles) differ from the kinds its references carry, so an NPC MAY be referenced as a `character` (§8.4), with filters, vehicle footprints, mirrored keys, write-back of a mirrored key (a pet's health) and data-key policies. `LibraryProvider`s for the adventure (plot elements, scene foes, keep as handout or location) and the world (wiki pages). A `RollLog` over the host's own roll records, and the host's own prop library.
+- Object links: the host keeps the link from a table object to its own records in its own table, with its own foreign keys and cascades. What a plot item adds to an object comes from the object-shape hook.
+- Hooks: `table_created` seeds the default layout. Copying a master plot's tables into a campaign uses `api.clone_table` with a remap of the source references. The host's signals call `api.sync_source` and `api.object_changed` when its records change.
+- Pages: the table page, preview (`api.snapshot`, client `SnapshotSync`), sandbox and dice log MAY stay host pages that render the Taflor client with the host's `ClientHost` configuration (§3.5).
+- SAS6 §1 mapped every table feature of PhaseSix onto these interfaces. §5-§9 contain the eight additions it found missing: capabilities, snapshot/clone, provider filters and footprints, token-patch write-back, data-key policies, object-shape hook and `object_changed`, inbound rolls and broadcasts, the docs layer.
+
+### 12.3 MCP
+
+PhaseSix's MCP exposes tables as Markdown documents (read, write, delete) and uses many table internals today. Decided by OD-3: Taflor ships `taflor_server.docs` (tables and objects as documents through `api`, a doc-kind registry for extensions, optionally its own MCP endpoint), and a host's MCP mounts it and adds the host's specifics (sources, plots).
+
+### 12.4 Log in with a host (OIDC provider)
+
+A host MAY act as an OAuth2/OIDC provider, so that standalone instances offer "Log in with <host>" through an `oidc:<name>` method (§4.2). PhaseSix is the first such provider: one issuer for all its sites, and any logged-in user registers their own Taflor instances as clients (OD-10). How a provider stores clients, consents and tokens is its own business. What Taflor relies on, and what a provider for Taflor MUST offer:
+
+- the authorization code flow with PKCE (`S256` only) for public clients without a secret
+- a `sub` that stays the same for one user and one client, because Taflor keys identities on `(issuer, sub)` (§4.2). A provider that issues pairwise `sub` values per client gives a re-registered client new identities, and every user of that instance links their account again.
+- exact redirect URIs: `https`, and loopback for local test instances
+- the scopes `openid profile`, optionally `email`. Scopes for the host's own data (reading characters, opening sheets) are the host's and need the user's consent.
+
+A provider that lets users register clients MUST show such a client on the consent screen as "registered by a user, not verified", so nobody mistakes it for the host's own. Quotas, rate limits, name checks, revocation and an audit log are up to the provider (MAY).
+
+### 12.5 The table on a subdomain of the host
+
+When the host's own deployment also serves the table on a subdomain (`table.example.org`), it MAY use the `host-session` method. The session cookie domain then covers the host's site and the subdomain (only for that site's host names, if the deployment serves other domains too). A separate deployment with its own database MUST use OIDC instead of sharing sessions or databases. (SAS2 §2b) Because the cookie covers every subdomain of the site, a T2 frames origin MUST NOT be a subdomain of that site (§10.8).
+
+---
+
+## 13. Documentation, testing, conformance and CI (R6)
+
+### 13.1 Documentation
+
+- Docs MUST live as Markdown in the repo (`docs/`) and be built with MkDocs (Material theme, versioned with `mike`). Structure (Diátaxis): `tutorials/` (first table, first plugin, first system, first server extension), `how-to/` (install a plugin, self-host, OIDC login, write an effect, a token frame, an object kind, a dice system, a sheet, store documents, run the conformance suite, test a plugin, measure performance, publish, migrate from PhaseSix's table), `reference/`, `explanation/` (architecture, authority and permissions, hidden objects and fog, sync model, trust levels, performance rules, versioning), `changelog/` (protocol, plugin API, server API). (SAS5 §3.2)
+- Reference pages MUST be generated: protocol messages and manifests from the JSON Schemas, client API from JSDoc (TypeDoc → Markdown), server API from docstrings (mkdocstrings), registry pages from the registries, the hook catalogue from its JSON. (SAS3 L-C15, L-A9)
+- Agent-friendly output MUST include: `llms.txt` (one line per page) and `llms-full.txt`, every page also served as raw `.md`, YAML frontmatter per page (`id`, `summary`, `kind`, `since`, `applies_to`), explicit stable anchors, no content hidden in tabs, a static search index. Docs MUST be readable without a browser (no bot blocking), and an instance SHOULD ship them for local reading.
+- "Documented in the reference" is part of done for every public API, protocol, manifest or hook change.
+- Drift checks, both in CI (§13.4): a code-reference linter fails when a file path or symbol named in the docs does not exist (Python through griffe/AST, JS through the TypeDoc JSON); the tutorials "first plugin", "first system" and "first server extension" run as tests from the docs' own code blocks.
+
+### 13.2 Conformance suite
+
+- `@taflor/protocol` MUST contain the conformance suite: scenarios as YAML (fixture with seats and objects, steps `send`, `expect`, `never`, `expectClose`), a matcher (partial deep match, `@ref` ids, wildcards, ordering per recipient), grouped by capability and versioned with `PROTOCOL_VERSION`. Every message in a scenario MUST also validate against the schemas. (SAS5 §2.2)
+- Three runners: in-process Python (fast, against `taflor_server`), network Node (against any server started with `TABLE_CONFORMANCE=1`, which exposes a fixture endpoint that MUST be off by default; 1.x, §14.5), in-process JS (against `OfflineSync` and later P2P authorities).
+- A server or host claims a capability only if it passes that capability's scenarios.
+- First content: today's multi-client and permission tests (hidden objects never leak, fog, GM info, permissions, protocol version), estimated at 150-250 scenarios (SAS5 §2.2, guess).
+
+### 13.3 Test kits
+
+- `taflor_server.testing`: `FakeHost`, an in-thread socket harness (today's `TableSockets`), `make_table(seats=…, objects=…)` without game models, the conformance runner, schema validators.
+- `@taflor/testkit` (§7.15): `fakeHost()`, `fakeTable()` (real prototype without DOM), `memorySync()` (`OfflineSync` as authority), `mountPlugin(manifest, …)`, manifest validator, browser smoke and perf probe helpers.
+- Every base plugin MUST have tests written with the testkit; they double as examples.
+
+### 13.4 CI
+
+CI runs on Forgejo Actions on lorebase (OD-13). Releases are built there and published to PyPI
+and npm with project-scoped API tokens kept as Forgejo secrets (PyPI's trusted publishing does not
+cover Forgejo). This loses the PyPI and npm provenance attestations that trusted publishing from
+GitHub would add; release artefacts get published sha256 sums instead. The repository on lorebase
+MUST be publicly readable and is mirrored read-only to a public forge (§3.1). Outside
+contributors send changes as pull requests on lorebase (an account there) or as patches by
+e-mail, under the DCO of §3.1. The plugin checks for third-party repositories ship as a container image and a
+CLI (`taflor plugin check`), so they run in Forgejo Actions, GitHub Actions or locally alike.
+
+| job | matrix | when |
+|---|---|---|
+| lint and types | ruff, type check, `tsc --checkJs` strict, schema validation of all manifests, `reuse lint`, DCO sign-off check | every push |
+| API surface | a diff of the public surface against the last release: the generated `.d.ts` of `@taflor/api`, `hooks.json`, the JSON Schemas of `@taflor/protocol`, the exports of `taflor_server.api`. A change fails the job unless it comes with a changelog entry and the matching semver bump | every push |
+| Python tests | Python 3.14 (the floor, OD-24) and the latest; Django 6.1 and the latest × PostgreSQL (the only database, OD-2) | every push (reduced), full nightly |
+| process model | in-memory layer + local cache vs. Redis layer + Redis cache | Redis every push, rest nightly |
+| conformance | in-process Python, network runner against a real server process, `OfflineSync` | every push; network on main |
+| client | Node LTS `node --test` | every push |
+| browsers | Chromium and Firefox smoke tests: GM, player and viewer contexts, create/move/hide, reconnect, version-mismatch reload, no console errors | Chromium every push, both nightly |
+| plugins | testkit tests and manifest checks of every base plugin; the reusable check image for plugin repos (above) | every push |
+| performance | the T24 gate of §7.10.3 P-6, required on core-step (§14.2 S1-S5) and extraction PRs. T24 harness (Chrome CDP, Firefox BiDi, hidden-animation census): the change against its merge base on the same runner, relative budgets (idle main-thread busy ≤ +5 %, pan/drag p95 ≤ +10 %, load to the first rendered state p50 ≤ +10 % with JS module count and bytes reported but not gated, a plugin's per-frame hook ≤ 0.5 ms on the reference scene, no endless hidden animations), 3 runs, medians; one command runs it (`server/taflor_server/tools/perf/ab.mjs <rev>`). This is the build-time budget; the runtime warning of §7.10.3 P-2 (2 ms per frame on the user's device) is separate | nightly and by PR label |
+| docs | generation diff (`make docs-gen && git diff --exit-code`), code-reference linter, the tutorials run as tests (§13.1), doc tests, `mkdocs build --strict`, link check, changelog fragment required for schema/API changes | every push |
+| packaging | wheel and npm pack, clean install, standalone start, network conformance smoke, container image | main and tags |
+| downstream | PhaseSix main + this change: the tests of PhaseSix's host adapter and conformance against its host. Starts with the switch (§14.2 SW); before it, the PhaseSix-like stand-in host runs in the Python tests job instead | every PR (needs a runner with PostgreSQL) |
+
+### 13.5 Maintenance and releases
+
+- Taflor is published as maintained alongside PhaseSix, **without a support promise**. The README
+  and `SECURITY.md` say so; issues are open and triaged when time allows; security reports go
+  only to the contact in `SECURITY.md`, by e-mail.
+- Releases are automated: a tag starts the release job (build, test, publish to PyPI and npm,
+  container image, changelog from fragments, reference docs). Dependency updates come as
+  automated pull requests. No release step is done by hand.
+
+---
+
+## 14. Migration path from apps.table
+
+### 14.1 Principles
+
+- **Cut early, build in Taflor** (user, 2026-12-05; OD-1). The cut comes first: the history of
+  `apps.table` moves into the Taflor repository. The generic core, the docs layer and the
+  milestones M1-M4 are then built in Taflor, not inside PhaseSix. PhaseSix switches to Taflor once,
+  at the end (the switch, §14.2 SW).
+- From the cut point on, PhaseSix's `apps.table` is **frozen for features**: bug fixes only. The
+  PhaseSix team reports every `apps/table` commit after the cut point. Taflor ports it and
+  records it next to the cut point.
+- Until the switch, PhaseSix no longer runs the table code under development. A PhaseSix-like
+  stand-in host with fixtures and the standalone host take its place in Taflor's tests.
+- The adapter interfaces (`TableHost`, the providers, the `ClientHost` configuration, the system
+  and skin plugin APIs and the target schema of the data migration, §14.3) MUST be agreed with
+  the PhaseSix team before they are final.
+- Downtime is fine (OD-11, user: "a barely used project, not an enterprise site"). The
+  switch (data migration and dependency change) is **one release with one downtime**: no
+  expand/contract sequence, no rolling-deploy constraint for it.
+- Keep the app label `table`, the database table names and the media paths. No file moves.
+
+### 14.2 Steps
+
+The steps run in the order of the table. Their ids keep the numbers of the first plan (seams S1-S5
+inside PhaseSix, then the cut S6), so references elsewhere (§15, SAS6) stay valid.
+
+| step | content | where |
+|---|---|---|
+| S6 | **the cut, first** (done 2026-12-05): on a fresh clone of the PhaseSix repository (never in a working checkout or its worktrees), `git filter-repo --path phasesix/apps/table/` with a path rename to `server/taflor_server/` (keeps history; three assets of unknown source were left out, `docs/assets.md`); imports became `taflor_server` (label `table`) and the history was merged into the Taflor repository. Only `phasesix/apps/table` was kept: the T24 harness was never committed in PhaseSix and was copied in without history to `server/taflor_server/tools/perf/`, and the table tests need PhaseSix as a whole until S1-S2. The cut point (PhaseSix commit `5150f653`), the date and the filter-repo commands are recorded in `CUT_POINT.md`. No release; the code still imports PhaseSix apps until S1-S2 | Taflor |
+| S1 | `TableHost` and the providers (§12.2 lists what PhaseSix needs) inside `taflor_server`, without PhaseSix imports; `sources.py`, `signals.py`, `plot_items.py`, `world_items.py`, `defaults.py`, `cloning.py`, `preview.py`, `brand.py`, the panel views and `sync_character_tokens` leave the core (the PhaseSix team writes their counterparts in its host adapter in SW); the PhaseSix-like stand-in host and fixtures (§14.1) and a first standalone host | Taflor |
+| S2 | no PhaseSix imports left (at the cut: 41 import lines in 18 modules and 9 string model references, SAS2 §1.2); an import contract in CI (`import-linter`) keeps the core free of host, system, plugin and extension code (§3.2) | Taflor |
+| S3 | the rest of protocol v2 (§6.5): data-key policies and capabilities; `UserPrefs`; the generic schema (`Game`, `Table.game`, `TableObject.source`, `TableProp.names`, `UserPrefs`, no PhaseSix FKs) frozen as `0001_taflor_initial`, which the switch migration targets (§14.3) | Taflor |
+| S4 | client registries, `ClientHost` and the extraction of base plugins (§3.5, §7.16), JSON Schemas and conformance suite, CSP in Report-Only on the table page (OD-20) | Taflor |
+| S5 | the MCP on the docs layer / public API (OD-3) | Taflor |
+| S7 | standalone host, accounts and invites, document store, plugin loader, management interface, docs site; split into milestones M1-M4 (§14.5) | Taflor |
+| SW | **the switch**, once Taflor reaches parity with the frozen `apps.table` (every feature of SAS6 §1 through the interfaces): the PhaseSix team writes its host adapter (host, link tables, providers, system, skins, panels, MCP specifics, the OIDC provider; §12) and the pass-1 migrations (§14.3), pins a `taflor-server` release and ships the switch together with the data migration in one release with one downtime (§14.3). No replay script | PhaseSix, with Taflor |
+
+Removing the PhaseSix FKs pulls part of S3 forward. Once `Table` and `TableObject` lose them, the
+server can only send the v2 object shape (`source`, `owner`, `meta`, §6.5), so the v2 object shape,
+`Game` and `Table.game` move into S1/S2. Capabilities, the data-key policy registry and `UserPrefs`
+stay in S3.
+
+S1-S5 are each gated by T24 (§7.10.3 P-6) in Taflor. The harness came along with the cut (S6).
+Until Taflor runs on the stand-in host, there is no merge base to measure against: the baseline for
+S1 and S2 is the existing T24 report from PhaseSix, `server/taflor_server/tools/perf/report-T24.md`
+(user decision, 2026-12-05). Once Taflor runs, every step is measured against its merge base.
+
+### 14.3 Data migration for a host with the previous table app
+
+This is what a host that ran the previous table app (`apps.table`, frozen at the cut, §14.1) does when it switches to Taflor (§14.2 SW). PhaseSix is the first such host. In the previous app the tables `table_table` and `table_tableobject` hold foreign keys into the host's own models (the record a table belongs to, the record a token stands for, plot items), each set guarded by a check constraint. `table_tableprop` has translated name columns and a many-to-many link to a host model. The other models have no such keys and keep their data as it is. Media under `table/<table_id>/` and `table_props/` stay where they are.
+
+**One release, one downtime** for the whole migration (OD-11): the data migration and the switch (§14.2 SW) ship together. The cut (S6) only moved history, so the host's database stays on the frozen previous app until the switch. Inside the downtime the migrations run in two passes, because the data migration still runs as migrations of the previous app and the switch then replaces that app.
+
+*Pass 1* runs with the pass-1 image: the host's last image on the frozen previous app, plus one migration set that the host writes for the switch (the only change to the previous app after the cut that is not a bug fix), plus the models and migrations of the host's adapter app (its host code imports `taflor_server` and is not loaded in this pass). The set MUST bring the schema to exactly Taflor's frozen `0001_taflor_initial` (S3, agreed with the adapter interfaces, §14.1). Its steps:
+
+- **P1-a** Create `table_game` exactly as in `0001_taflor_initial` (columns, lengths, constraint and index names) and the host's link tables. Add `Table.game` (nullable), `TableObject.source` (null) and `TableProp.names`.
+- **P1-b** One `Game` per host record that owns tables (for example a campaign or a master plot), linked in the host's link table, with `settings = {}`. Taflor builds the plugin lock from the host's preset (§2.5).
+- **P1-c** `Table.game` from the old foreign keys, through the host's links.
+- **P1-d** One host link per object that has any of the old foreign keys, and `TableObject.source` from it: exactly `provider`, `kind` and `id`, all three strings (§5.4).
+- **P1-e** `TableProp.names` from the translated name columns, one key per language, empty languages left out.
+- **P1-f** Contract: `Table.game` NOT NULL. Drop the old foreign-key columns, their check constraints, the translated name columns and the two old preference tables (after P1-i). `kind` becomes `varchar(80)`. Add the check `table_object_source_ref` and the partial index `table_object_source`, copied verbatim from Taflor's models.
+- **P1-g** Move the many-to-many link of `TableProp` to the host's app **without copying**: two state-only migrations (`SeparateDatabaseAndState` with no database operations), one per app. `table` removes the field from `TableProp`, and the host's app creates a model on the same `db_table` that depends on the `table` one. The model state MUST match the existing table exactly: the FK column names (`db_column`), the `id` column's type and the unique constraint on the pair under its existing name (read from the database, not guessed).
+- **P1-h** `controlled_by`: no data change.
+- **P1-i** Preferences (OD-9): create `table_userprefs` exactly as in `0001_taflor_initial`, both constraints verbatim. Then write one instance-wide row (`game` NULL) per user who has an old table or dice preferences row, with `values` keyed per plugin: `token_frame` becomes `token-frames.frame`, `ping_style` becomes `pings.style`, `color` becomes `core.color` (left out when blank, the automatic colour), `cursor_style` becomes `cursors.style`, `trail_style` becomes `trails.style`, the dice `skin` becomes `dice-skins.skin`, `effects` becomes `dice-effects.effects` and `effect_tint` becomes `dice-effects.tint`. Unknown or retired values MAY be copied as they are, since reads fall back to the defaults.
+
+*Pass 2* runs with the switch image and changes no data. `INSTALLED_APPS` swaps the previous app for `"taflor_server"` (label `table`). The host lists the previous app's migrations (up to the cut point, those of post-cut fixes and the pass-1 set) in the setting `TABLE_ADOPTED_MIGRATIONS`. Before `migrate`, the host runs `manage.py taflor_adopt_tables`, which records `0001_taflor_initial` as applied. This is a step of the host's deployment, run through its own `manage.py`, not a command of the `taflor` CLI. The command records nothing unless every listed migration is recorded as applied, no other migration of the app `table` is apart from Taflor's own, and every table of `0001_taflor_initial` exists with exactly its columns (the same names, types and nullability, none missing and none left over). Otherwise it fails and names what is missing or different. Where `0001_taflor_initial` is already recorded, or no migration of the app `table` is (a fresh Taflor install), it does nothing. `migrate` then runs Taflor's migrations after `0001_taflor_initial` as usual. Migrations of the host's other apps that depend on the previous app's migrations are repointed by the host. Precondition, checked by a schema diff in the rehearsal, which also covers the constraints and indexes the command doesn't compare: the schema after pass 1 equals `0001_taflor_initial`.
+
+**Taflor's initial migration.** The previous app's migrations depend on the host's own apps, so Taflor can't migrate a database of its own with them. When the host's foreign keys left the schema (S1/S2), Taflor removed those migrations (they stay in git history) and started its history with one squashed migration, `0001_taflor_initial`. It was regenerated in place until the end of S3, while no Taflor database existed outside tests, and is frozen from then on: stand-in test databases and every Taflor install apply it directly, a host's pass 1 targets it, and later schema changes are new migrations. It doesn't declare the previous app's migrations as replaced: Django counts a replacing migration as applied only where every migration it replaces is recorded, so every install that applied it directly would run it again. A database that the previous app brought to its schema adopts it with `taflor_adopt_tables` (pass 2). A post-cut fix to the previous app that changes the schema is folded into `0001_taflor_initial` if it is ported before the freeze. After the freeze it needs its own handling, agreed with the host, so that pass 2 does not apply it a second time.
+
+The release (the switch image) reads everything through `TableHost` and the links and sends `source`/`owner`/`meta` (the current protocol, open tabs reload once).
+
+**Runbook.** The host prepares and tests a runbook before the release and does not use a rolling deploy for it, because no process that runs the old code may write to the table models while the passes run:
+- a rehearsal on a restored production dump: run both passes, time them, compare the counts (every token and table that had a link before has one after, the props keep their links) and run the schema diff against `0001_taflor_initial` and `taflor_adopt_tables`
+- right before the release: a fresh backup, and a restore of it tested on another database. The rollback is that restore, written down step by step.
+- stop every process that runs the old code and writes to the table models, and show a maintenance page meanwhile
+- run the migrations with the pass-1 image, then with the switch image, then start the switch image and check `/healthz`. Both images are built, and the `taflor-server` release published, before the downtime starts.
+
+Tables open in browsers reconnect afterwards.
+
+### 14.4 Two-repo workflow after the cut
+
+Between the cut and the switch:
+- The host runs its frozen copy of the previous app and takes no `taflor-server` dependency yet.
+  Each commit to that app after the cut point is reported to the Taflor team and ported (§14.1).
+  A fix with a migration is added to the host's `TABLE_ADOPTED_MIGRATIONS` list (§14.3), and its
+  schema change lands as §14.3 describes.
+- Interface changes that touch the adapter are agreed with the host's team (§14.1).
+
+After the switch:
+- The host pins an exact `taflor-server` version in its lock file (a PyPI release with hashes, or a git tag or commit on lorebase). PhaseSix's repository lives on the same Forgejo, so the downstream job (§13.4) checks out PhaseSix main directly. The image build installs Taflor like any dependency, and `collectstatic` picks up its static files.
+- Development: sibling checkouts, with the host installing the local Taflor checkout editable (`uv pip install -e` and `uv run --no-sync`, or a uv source restricted to a dev group, to be verified with uv 0.13).
+- A change touching both lands table-first (backwards compatible, released by the automated release job, §13.5), then the host bumps its lock and adapts. Breaking API changes need a major release and a deprecation window (§9.4).
+- The new repo's CI runs the downstream job against PhaseSix main (§13.4).
+- A host that runs several processes keeps the multi-process model (§2.2), so a Redis channel layer and cache stay required there.
+
+### 14.5 Version 1 scope and milestones
+
+Decided with OD-27 (2026-12-05): the user took this plan as proposed; SQLite drops out of it
+(OD-2).
+Release names: Taflor ships 0.x releases until 1.0, the first standalone release. The cut (S6)
+ships no release. PhaseSix switches (§14.2 SW) to the release that reaches parity with the frozen
+`apps.table`; the teams agree its date.
+
+Milestones after the generic core (S1-S5; S7 split):
+
+| milestone | content | done when |
+|---|---|---|
+| M1 standalone host | `Game`, `Membership`, `GameAccount`, invites (§4.5); `password` and `game-account` auth; setup wizard (§2.4); Docker image, single process, PostgreSQL; CLI basics | a GM starts the image, runs the wizard, invites two players and plays a table with the base plugins |
+| M2 plugins | install pipeline with all sources of §10.1, validation (§10.2), tiers (§10.4), review screen, game locks (§10.6), game-scoped content installs (§10.5); CSP enforced (§10.9); management screens dashboard, plugins, games, users, security, audit (§11.1) | a third-party T3 plugin and a T2 sheet plugin install, pin, update and roll back; the perf scenes run without CSP violations |
+| M3 systems | document store and `doc.*` (§5.5, §6.6), `standard` with declarative options (OD-23), sheet protocol v1 (§7.14), the `docs` token provider (§8.4), game export and import (§11.4) | an example system with one actor type, one sheet and one roll works end to end |
+| M4 extensions and docs | server extensions (§9.5), `oidc:<name>` (§4.2), docs site with `llms.txt` (§13.1), `@taflor/testkit` on npm, in-process conformance runners (§13.2) | an example extension installs through the UI; the "first plugin" tutorial works as written |
+| 1.0 | release | M1-M4 done; T24 shows no regression (§13.4); every conformance scenario passes |
+
+Deferred to 1.x (the sections keep the full design; their MUSTs apply from 1.x):
+
+| item | section | 1.0 instead |
+|---|---|---|
+| `query` message mode | §6.6 | `relay` and `command` |
+| settings scopes `instance` and `table`, `overridable` | §7.12 | `game`, `user`, `device` |
+| live deactivation with re-render | §7.4 step 5 | a page reload |
+| per-table plugin switch | §10.6, OD-18 | the game's lock only |
+| network Node conformance runner | §13.2 | the in-process Python and JS runners |
+| backup and restore of `/data` in the UI | §11.1 | the CLI |
+| daily update check | §10.7 | the on-demand check |
+| signatures | §10.3, OD-16 | hashes and catalogues |
+
+GM content installs (OD-17) stay in 1.0 as recommended. Their game-scoped storage is the part of
+M2 that can move to 1.1 first if M2 runs late, without changing any interface.
+
+---
+
+## 15. Decisions
+
+One list for both halves: the server half's OD-1 to OD-13, the client half's C1-C10 and SAS7's
+six decisions (which are the same as C1-C6), plus what merging turned up. All were decided on
+2026-12-05: the user decided the items only the user can make, four of them differently from the
+recommendation (OD-2, OD-10, OD-11, OD-13); the team took the recommendation for all others.
+Later the user overrode OD-24 (Python 3.14 floor) and simplified
+OD-11 to one migration release. In the handoff from the PhaseSix team (2026-12-05) the user
+changed the migration order of OD-1 to "cut early"; OD-9, OD-12 and OD-20 follow from it.
+§0-§14 follow the decisions; "affects" names the sections each one shaped. The "recommendation"
+column is kept as the record of what was proposed.
+
+| id | question | options | recommendation | affects | decides |
+|---|---|---|---|---|---|
+| OD-1 | Relation to PhaseSix after the split | (a) PhaseSix runs Taflor as a dependency, PhaseSix as host + system + skins + OIDC provider; (b) PhaseSix keeps `apps.table` as a fork | **(a)**, seams first inside PhaseSix without a freeze (S1-S5), one short freeze for the cut (S6, 2-4 working days in a quiet week). Every fix reaches both products; PhaseSix exercises the interfaces daily (SAS6, slides p. 2) | §1 G1, §3.1, §12, §14 | **Decided 2026-12-05 (user): (a) dependency, as recommended; the freeze sizing of S6 was dropped later (§14.2). Order changed 2026-12-05 (user, handoff from the PhaseSix team): cut early, build in Taflor. The cut (S6) comes first, on a fresh clone with `git filter-repo` (history kept), the cut point recorded in the repository; PhaseSix's `apps.table` is then frozen for features (bug fixes only, each ported to Taflor); the generic core (S1-S4), the docs layer (S5) and M1-M4 are built in Taflor against a PhaseSix-like stand-in host; the PhaseSix team writes its host adapter and ships the switch with the data migration in one release with one downtime (§14.1-§14.3)** |
+| OD-2 | Database in standalone mode | (a) PostgreSQL only, as PhaseSix today; (b) also SQLite for single-process self-hosting | **(b) only with conditions**: PostgreSQL stays the reference; SQLite only single-process, behind the lock interface (§5.7), `IMMEDIATE` transactions and its own CI job; without that job, (a). PhaseSix keeps its PostgreSQL-only rule | §2.2, §2.3, §5.7, §13.4 | **Decided 2026-12-05 (user): (a) PostgreSQL only, permanently (differs from the recommendation)** |
+| OD-3 | Where the MCP lives | (a) stays in PhaseSix, the core exposes ~100 API names; (b) `taflor_server.docs` in the new project (tables and objects as documents, doc-kind registry, optional MCP endpoint), mounted by PhaseSix | **(b)**: a smaller stable API, and the standalone product gets an MCP (slides p. 12) | §9.3, §9.4, §12.3, §14.2 S5 | **Decided 2026-12-05 (user): (b) MCP in Taflor, as recommended** |
+| OD-4 | Licence | (a) GPL-3.0 for everything, as today; (b) GPL-3.0-or-later server + MPL-2.0 (or LGPL-3.0) client, protocol schemas and testkit; (c) GPL with a plugin exception | **(b)**: client plugins may use any licence; server extensions import the server and stay GPL-compatible. No legal review was done. `git log` shows one author for `apps/table` (645 commits, two spellings of the user's name), so relicensing that code needs no third-party consent; contributions after the split need a DCO or CLA choice | §3.1, §7, §9, §10 | **Decided 2026-12-05 (user): (b) GPL-3.0-or-later server + MPL-2.0 client/schemas/testkit, as recommended** |
+| OD-5 | Accounts that are not site users (R1) | per **game** (scoped Django users, §4.1) vs. per **table** as R1 literally says; and scoped Django users vs. a separate principal type | **per game, as scoped Django users**: a game holds the group's tables, so one account serves them all; no FK, group or presence changes (SAS2 §2c). Merge note: R1 says "per-table", the halves say "game account" | §1 G7, §4.1, §4.5, §11.1 | **Decided 2026-12-05 (user): per game, scoped Django users, as recommended; R1 reworded** |
+| OD-6 | Document schema migrations | declarative JSON steps only; also JS steps run on the server; client-side migration on load | **declarative steps on the server** in v1 (SAS3 L-C6); revisit JS steps with OD-7 | §5.5, §8.2, §10.6 | **Decided 2026-12-05 (team, recommendation)** |
+| OD-7 | System JS on the server (derived values, rules) | no; QuickJS/WASM sandbox; Node sidecar | **no in v1** (§1 N6): declarative dice specs, declared derived values, Python dice systems as server extensions | §1 N6, §3.3, §8.2, §8.5 | **Decided 2026-12-05 (team, recommendation)** |
+| OD-8 | Prop library | DB model (`TableProp`, admin) vs. prop packs as `content` plugins | **content plugins** for the core; uploaded props as documents; PhaseSix keeps its editorial library behind its host | §5, §7.6 `props`, §12.2 | **Decided 2026-12-05 (team, recommendation)** |
+| OD-9 | User preferences | fixed-column models vs. generic namespaced `UserPrefs` | **generic `UserPrefs`**; PhaseSix's two preference models migrate in S3 | §5.1, §7.12, §14.2 | **Decided 2026-12-05 (team, recommendation); with cut early (OD-1) `UserPrefs` is built in S3 and the two models are copied into it in pass 1 of the switch migration (§14.3)** |
+| OD-10 | OIDC issuer and client registration on PhaseSix | one issuer for all of PhaseSix's sites or one per site; static clients vs. dynamic registration | **one issuer for all sites**, static public PKCE clients created by instance admins; dynamic registration later | §4.2, §12.4 | **Decided 2026-12-05 (user): one issuer for all of PhaseSix's sites, but self-service client registration by logged-in users (differs: no admin-only clients)** |
+| OD-11 | Downtime for the data migration | strict expand/contract (R1-R4, four releases) vs. R3+R4 merged with a short downtime | **strict expand/contract**: it costs releases, not work | §14.3 | **Decided 2026-12-05 (user): short downtime allowed, R3+R4 merged (differs from the recommendation); now release D3, the cut is D4 (§14.3); later: the whole migration, cut included, is one release with one downtime (§14.3); with cut early (OD-1) that one release is the switch (§14.2 SW), and the cut ships no release** |
+| OD-12 | When protocol v2 ships | inside PhaseSix before the cut (S3) vs. in the new project after it | **before the cut**, so the cut moves code without changing behaviour | §6.2, §14.2 | **Decided 2026-12-05 (team, recommendation); superseded the same day by cut early (OD-1): protocol v2 is built in Taflor (S3) and reaches PhaseSix with the switch (open tabs reload once, §14.3)** |
+| OD-13 | Where the repository is hosted | Forgejo (lorebase) vs. GitHub | open; CI YAML changes little, but public plugin authors and PyPI/npm publishing favour a public forge | §3.1, §13.4, §14.4 | **Decided 2026-12-05 (user): Forgejo (lorebase)** |
+| OD-14 | Product name | shortlist in the naming investigation SAS4 (~115 names checked: domains, npm/PyPI, USPTO, TMview) | top 3 there: **Taflor** (top pick: Old Swedish "boards, tablets", all domains and packages free, no live mark), **Tablorum** (strong second; a French class-9 mark TABLOLUM is one letter away, needs a lawyer's look), **Tablaris** (EU/DE marks not checked yet). R10: the spec moves to the new repo once the name is chosen | everywhere the former `<name>` placeholder appeared | **Decided 2026-12-05: Taflor** (user) |
+| OD-15 | Origin of iframe-tier (T2) frames (C1, SAS7 1) | (a) require a separate frames origin; (b) accept the opaque-origin sandbox on the same host | **(b)** for single-domain standalone installs, **(a)** required by the `hosted` preset. Unchanged by the review; in both options T2 frames never get `allow-same-origin` (§7.14), so a separate origin is defence in depth. Where a host shares session cookies across subdomains, a separate frames origin MUST be another site (§10.8, §12.5) | §7.14, §10.8, §10.10, §12.5 | **Decided 2026-12-05 (team, recommendation)** |
+| OD-16 | Signatures on catalogue entries (C2, SAS7 2) | hashes only in v1; Sigstore or minisign later | **hashes + catalogue in v1**, a reserved `signatures` field in the catalogue schema | §10.1-10.3 | **Decided 2026-12-05 (team, recommendation)** |
+| OD-17 | GMs installing content packs (C3, SAS7 3) | admin only; GMs, game-scoped | **GMs, game-scoped, on by default**, per-game quota, one switch turns it off (matches §8.6). Recommendation kept, with the restrictions the review required (M6): T0 only (T1 only where `gm_may_install` includes `skin`), so no CSS, no `styles`, no `csp`, no code; own storage, URL and immutability namespace per game; served to members only (§10.5) | §8.6, §10.4, §10.5, §10.10, §14.5 | **Decided 2026-12-05 (team, recommendation)** |
+| OD-18 | Per-table plugin switch on top of the game's lock (C4, SAS7 4) | game only; a table may disable | **a table may disable, never add**: the game stays the unit of compatibility | §6.4, §10.6 | **Decided 2026-12-05 (team, recommendation)** |
+| OD-19 | Server extensions in Docker (C5, SAS7 5) | lock + volume installed at start (UI-driven); derived images only | **both**: lock + volume for standalone, derived images for hosts | §2.6, §9.5, §10.5, §10.7 | **Decided 2026-12-05 (team, recommendation)** |
+| OD-20 | CSP rollout in PhaseSix before the extraction (C6, SAS7 6) | yes; no | **yes**, Report-Only on the table pages as a "seams first" step (S4) | §10.9, §14.2 | **Decided 2026-12-05 (user): yes, Report-Only on the table pages first, as recommended; with cut early (OD-1) Report-Only starts on Taflor's table page in S4 and reaches PhaseSix with the switch** |
+| OD-21 | Management UI stack (C7) | Django templates + htmx; the table client; a SPA | **Django templates + htmx** (§11.2) | §11.2, §11.3 | **Decided 2026-12-05 (team, recommendation)** |
+| OD-22 | Bare ids of base plugins (C9) | keep bare; migrate to `<plugin>:<id>` | **keep bare** for bundled base plugins (no data migration); namespaced for everything else | §3.6, §7.6, §7.11 | **Decided 2026-12-05 (team, recommendation). Reversed 2026-12-06 by N1 (user):** no legacy exceptions. Bare means core, every plugin's ids and kinds are `<plugin>:<name>`, and migration `0003_plugin_ids` renames what is stored (§6.2). The same holds for the mount entries and tools a plugin registers (§7.8, §7.9) |
+| OD-23 | What the core `standard` system covers (C10) | sums only; sums plus declarative options (explode, success threshold) | **the options**, so many systems need no code | §7.16 #7, §8.1, §8.5 | **Decided 2026-12-05 (team, recommendation)** |
+| OD-24 | Python and Django floor | (a) PhaseSix's versions only (Python 3.14, Django 6.1); (b) Django 6.1 with the oldest Python it supports (3.12, to verify for 6.1); (c) Django 5.2 LTS. Cost of a floor below 3.14 ((b), (c)): the table code is written and tested on 3.14 only; ruff targets py313 on purpose. Whether any of it relies on 3.14's lazy annotations (PEP 649, unquoted forward references that fail on 3.12) was a risk to check. **Static check done** (2026-12-05): `ruff check --target-version py312 --select F821` passes on `apps/table`, and no 3.13/3.14-only syntax or stdlib APIs are used. **Still pending:** a test run of `apps/table` on Python 3.12, which shows runtime and dependency differences. A lower floor needs ruff `target-version = "py312"` and a 3.12 CI job on the table code from the cut (S6) on, not only in the new repo | **(b)**, if the check finds the cost small, then raise the Django floor to the 6.2 LTS once it ships and stay on LTS floors. PhaseSix keeps running its own newer versions; standalone users on Debian/Ubuntu Python 3.12 can still `pip install`. CI tests the floor and the latest (§13.4). If the check finds much 3.14-only code, (a) costs nothing and only shuts out older system Pythons (the Docker image is unaffected) | §2.6, §13.4, §14.4 | **Decided 2026-12-05 (user, overrides the team): (a) Python 3.14 floor**, no py312 target, no 3.12 CI job |
+| OD-25 | ASGI server of the standalone image | hypercorn; daphne; uvicorn | **hypercorn**, which the table app already ran in production, so that experience carries over; daphne stays for `runserver` in development | §2.2, §2.6 | **Decided 2026-12-05 (team, recommendation)** |
+| OD-26 | OIDC relying-party library | mozilla-django-oidc (one provider per settings); authlib (several providers, own Django views, no own crypto); django-allauth generic OpenID Connect (several providers, account connect built in, but its own account, sign-up and e-mail flows overlap with `password`, `game-account` and invites) | **authlib**: several `oidc:<name>` from config and the explicit "connect account" step (§4.2) fit in a few views. Revisit allauth if self-registration and e-mail flows grow | §4.2, §12.4 | **Decided 2026-12-05 (team, recommendation)** |
+| OD-27 | Version 1 scope and milestones | the proposal of §14.5; another cut | **§14.5** (M1-M4, the 1.x list) | §14.2 S7, §14.5 | **Decided 2026-12-05 (user): take the §14.5 proposal (SQLite drops out per OD-2)** |
+
+Settled while merging (both halves agreed, no decision left):
+- Plugin object kind ids on the wire are `<plugin>:<name>` with an open `kind` string (client C8; §5.2 and §7.7 both require it).
+- The manifest file is `table-plugin.json` (§7.3). The server half had left the name to §7; no conflict.
+- Two performance budgets coexist on purpose: the CI budget of §13.4 (0.5 ms per frame on the reference scene) and the runtime warning of §7.10.3 P-2 (2 ms per frame on the user's device).
+
+---
+
+## Appendix A. Sources
+
+The spec was built from these internal documents. They are not part of this repository, and the
+labels in the rationale lines refer to them.
+
+| source | content |
+|---|---|
+| the November 2026 evaluation | slides and PDF that started the project (the original STANDALONE-TABLE.MD is lost) |
+| SAS1 | client inventory, seams, plugin surface (`ctx`, manifest, registries, sheet protocol, base plugins) |
+| SAS2 | server inventory, auth today, generic storage, server extensions, `TableHost` |
+| SAS3 | prior art: Foundry VTT, Owlbear Rodeo, Fantasy Grounds Unity, Roll20, TaleSpire, Alchemy, with lessons L-C1-L-C15 and L-A1-L-A9 |
+| SAS4 | product name shortlist with domain, package and trademark checks |
+| SAS5 | tests today, conformance suite, documentation, CI |
+| SAS6 | PhaseSix features through the interfaces, data migration, two-repo workflow, freeze |
+| SAS7 | plugin loading, install sources, trust tiers, setup modes, management interface |
+| client and server drafts | the two halves merged into this document (2026-12-05) |
+| SAS10, SAS11 | reviews of this spec |

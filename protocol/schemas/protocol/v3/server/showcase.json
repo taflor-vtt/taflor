@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/server/showcase.json",
+  "title": "showcase (server → client)",
+  "description": "What the showcase shows, or null. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type",
+    "showcase"
+  ],
+  "properties": {
+    "type": {
+      "const": "showcase"
+    },
+    "showcase": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/showcase"
+        }
+      ]
+    }
+  }
+}

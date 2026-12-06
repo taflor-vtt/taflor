@@ -1,0 +1,172 @@
+/*
+ * Bundled base plugin `measure` (SPEC §7.16 row 8): the measure objects (MeasureObject.js) and
+ * the swatches and value of their bar. The bar itself (`.table-measure-bar`, its groups, buttons
+ * and slider) is the core's: the path bar shares it. And the ruler tool's cursor (ruler.js); its
+ * lines are the core's (`.table-ruler`).
+ */
+
+/* Only the outline and the handles take pointer input: the area never covers what lies under it. */
+.table-object[data-kind="measure:measure"] {
+  pointer-events: none;
+}
+
+.table-measure {
+  --measure-line: calc(1.5px / var(--cam-scale, 1));
+
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+/* No card shadow and no hidden-outline: the outline of the shape is all there is. */
+.table-object[data-kind="measure:measure"] > .table-measure {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.table-object.is-hidden > .table-measure {
+  outline: none;
+}
+
+.table-measure__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.table-measure__area {
+  fill: color-mix(in srgb, var(--measure-color) 16%, transparent);
+  stroke: var(--measure-color);
+  stroke-width: var(--measure-line);
+  stroke-linejoin: round;
+}
+
+.table-measure__guide {
+  fill: none;
+  stroke: var(--measure-color);
+  stroke-width: var(--measure-line);
+  stroke-linecap: round;
+}
+
+/* A line is all guide; circles and cones show their radius / axis faintly. */
+.table-measure:not([data-shape="line"]) .table-measure__guide {
+  stroke-dasharray: calc(5px / var(--cam-scale, 1)) calc(4px / var(--cam-scale, 1));
+  opacity: 0.55;
+}
+
+.table-object:not(.is-readonly):not(.is-locked) .table-measure__area,
+.table-object:not(.is-readonly):not(.is-locked) .table-measure__guide {
+  pointer-events: visibleStroke;
+  cursor: grab;
+}
+
+.table-object.is-selected .table-measure {
+  --measure-line: calc(2.25px / var(--cam-scale, 1));
+}
+
+.table-object.is-selected .table-measure__svg {
+  filter: drop-shadow(0 0 calc(4px / var(--cam-scale, 1)) color-mix(in srgb, var(--measure-color) 60%, transparent));
+}
+
+/* Label and handles keep their screen size and stay level whatever the measure's rotation. */
+.table-measure__label,
+.table-measure__handle {
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(var(--counter-rotation, 0deg)) scale(calc(1 / var(--cam-scale, 1)));
+}
+
+.table-measure__label {
+  padding: 1px 7px 2px;
+  color: var(--table-text);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  white-space: nowrap;
+  background: rgba(var(--table-panel-rgb), 0.82);
+  border: 1px solid color-mix(in srgb, var(--measure-color) 55%, transparent);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.table-measure__label[hidden],
+.table-object.is-readonly .table-measure__handle,
+.table-object.is-locked .table-measure__handle {
+  display: none;
+}
+
+/* The origin: a ring with a dot, always there for whoever may move the measure. */
+.table-measure__handle--origin {
+  width: 14px;
+  height: 14px;
+  background: radial-gradient(circle, var(--measure-color) 0 2.5px, rgba(var(--table-panel-rgb), 0.85) 3px);
+  border: 1.5px solid var(--measure-color);
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(var(--table-black-rgb), 0.5);
+  pointer-events: auto;
+  cursor: move;
+}
+
+/* The end: a small dot, only while the measure is selected. */
+.table-measure__handle--end {
+  width: 10px;
+  height: 10px;
+  background: var(--measure-color);
+  border: 1.5px solid rgba(var(--table-panel-rgb), 0.9);
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(var(--table-black-rgb), 0.5);
+  pointer-events: auto;
+  cursor: crosshair;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.table-object.is-selected .table-measure__handle--end {
+  opacity: 1;
+  visibility: visible;
+}
+
+.table-measure__handle:hover {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--measure-color) 30%, transparent), 0 1px 4px rgba(var(--table-black-rgb), 0.5);
+}
+
+/* The measure bar's colour swatches and a cone's opening. */
+.table-measure-bar__swatch {
+  width: 18px;
+  height: 18px;
+  margin: 0 1px;
+  padding: 0;
+  background: var(--swatch);
+  border: 2px solid transparent;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(var(--table-black-rgb), 0.3);
+  cursor: pointer;
+}
+
+.table-measure-bar__swatch[aria-pressed="true"] {
+  border-color: rgba(var(--table-panel-rgb), 1);
+  box-shadow: 0 0 0 1.5px var(--swatch);
+}
+
+.table-measure-bar__swatch:focus-visible {
+  outline: 2px solid var(--table-accent);
+  outline-offset: 2px;
+}
+
+.table-measure-bar__value {
+  min-width: 34px;
+  padding-right: 6px;
+  color: var(--table-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ---- The ruler tool (ruler.js): while it is on, the table measures ---------------------- */
+
+.table-viewport.is-measuring,
+.table-viewport.is-measuring .table-object,
+.table-viewport.is-measuring .table-object * {
+  cursor: crosshair !important;
+}

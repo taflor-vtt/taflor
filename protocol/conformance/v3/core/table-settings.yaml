@@ -1,0 +1,37 @@
+scenario: table-settings
+title: The GM changes the table's settings; a player may not
+description: >-
+  table.update patches the name and the settings object, merging pattern key by key. Everyone
+  gets table.updated with the whole table. A player's table.update is refused with a code and
+  changes nothing.
+capability: core
+protocol: 3
+spec: ["§6.3", "§6.4"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+steps:
+  - send:
+      from: gm
+      message:
+        type: table.update
+        patch: {name: Crypt, settings: {background_color: "#102030", pattern: {enabled: true}}}
+  - expect:
+      to: all
+      message:
+        type: table.updated
+        table:
+          name: Crypt
+          settings: {background_color: "#102030", pattern: {enabled: true, key: "@*"}, cursors: "@*"}
+  - send:
+      from: alice
+      message: {type: table.update, patch: {settings: {cursors: false}}}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied}
+  - never:
+      to: all
+      message:
+        type: table.updated
+        table: {settings: {cursors: false}}

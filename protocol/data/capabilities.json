@@ -1,0 +1,80 @@
+{
+  "$schema": "https://taflor.org/schemas/protocol/v3/capabilities.json",
+  "capabilities": [
+    {
+      "name": "core",
+      "description": "The table itself: objects, layers, pings, rulers, the showcase, saved views and table settings. Every table has it; it gates nothing.",
+      "gates": [],
+      "since": "1.0.0"
+    },
+    {
+      "name": "players",
+      "description": "Player seats and player permissions. Without it the host seats no players (a GM-only table such as a master table) and the client hides the players tab; it gates no message.",
+      "gates": [],
+      "since": "1.0.0"
+    },
+    {
+      "name": "fog",
+      "description": "Fog of war on battlemaps.",
+      "gates": ["fog.reset"],
+      "since": "1.0.0"
+    },
+    {
+      "name": "combat",
+      "description": "The combat tracker and initiative.",
+      "gates": ["combat.*", "combat"],
+      "since": "1.0.0"
+    },
+    {
+      "name": "dice",
+      "description": "Dice on the table: placed die objects, set and rolled with the server's RNG, and rolls through the game's dice system (message roll, SPEC §8.5).",
+      "gates": ["die.set", "die.roll", "roll"],
+      "kinds": ["dice:die"],
+      "since": "1.0.0"
+    },
+    {
+      "name": "paths",
+      "description": "Path objects (drawn lines and routes).",
+      "gates": [],
+      "kinds": ["paths:path"],
+      "since": "1.0.0"
+    },
+    {
+      "name": "gminfo",
+      "description": "GM info objects: text only the GM sees, and turning notes into GM info and back.",
+      "gates": ["object.convert"],
+      "kinds": ["gminfo:gminfo"],
+      "since": "1.0.0"
+    },
+    {
+      "name": "presence",
+      "description": "Who is at the table: state.presence and the presence broadcasts. The socket's keepalive (presence.ping, presence.pong) is transport and never gated.",
+      "gates": ["presence"],
+      "since": "1.0.0"
+    },
+    {
+      "name": "cursors",
+      "description": "Other users' cursors.",
+      "gates": ["cursor", "cursor.leave"],
+      "since": "1.0.0"
+    },
+    {
+      "name": "view-pull",
+      "description": "The GM pulls everyone's view to theirs.",
+      "gates": ["view.pull"],
+      "since": "1.0.0"
+    },
+    {
+      "name": "docs",
+      "description": "The document store (SPEC §5.5).",
+      "gates": ["doc.*"],
+      "since": "1.0.0"
+    },
+    {
+      "name": "rolls",
+      "description": "The game keeps a roll log (TableHost.roll_log, SPEC §8.5): the dice log and its history over HTTP (§6.9). dice.rolled is sent with or without it; it gates no message.",
+      "gates": [],
+      "since": "1.0.0"
+    }
+  ]
+}

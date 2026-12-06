@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/server/dice.rolled.json",
+  "title": "dice.rolled (server → client)",
+  "description": "A roll, to every table of the game (SPEC §6.6, §8.5), shaped per reader: players get token_id, roller, actor and ext null for a token hidden from them (§6.7). Roll fields come from RollResult; skin, effects, effect_tint and player_color are the roller's dice preferences for the tray.",
+  "type": "object",
+  "required": [
+    "type",
+    "roll_id",
+    "at",
+    "roller",
+    "actor",
+    "roll_string",
+    "total",
+    "classes",
+    "dice",
+    "by_user_id"
+  ],
+  "properties": {
+    "type": {
+      "const": "dice.rolled"
+    },
+    "roll_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The roll's one id: its roll log entry (SPEC §8.5) carries it too, so the dice log shows a roll once."
+    },
+    "at": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Server time of the roll, ms since the epoch; the roll log entry's too."
+    },
+    "roller": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Who rolled as the log shows it (a token's name); null: the user themselves."
+    },
+    "actor": {
+      "anyOf": [
+        {
+          "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/sourceRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The source whose sheet the roll belongs to."
+    },
+    "color_user_id": {
+      "anyOf": [
+        {
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/userId"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "header": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "roll_string": {
+      "type": "string",
+      "description": "RollResult.expression"
+    },
+    "modifier": {
+      "type": "integer"
+    },
+    "total": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "classes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "System-defined result classes for the tray: fail, success, crit, …"
+    },
+    "dice": {
+      "type": "array",
+      "items": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/dieFace"
+      }
+    },
+    "ext": {
+      "anyOf": [
+        {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,31}(\\.[a-z0-9][a-z0-9-]{0,31})?$"
+          },
+          "description": "JSON, at most 4096 bytes encoded."
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "RollResult.ext: the dice system's own data for its client plugin (dice.classify, dice.summary), keyed by the system's id, e.g. {\"phasesix\": {\"minimum\": 5}}. Null for players on a roll for a token hidden from them, like roller and actor (§6.7). Older servers send none: read it as {}."
+    },
+    "by_user_id": {
+      "anyOf": [
+        {
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/userId"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "skin": {
+      "type": "string",
+      "description": "The roller's dice skin: a diceSkins entry, '<plugin>:<name>' (SPEC §3.6)."
+    },
+    "effects": {
+      "type": "object",
+      "description": "The roller's dice effect per event: a diceEffects entry, '<plugin>:<name>', or the core's 'none'."
+    },
+    "effect_tint": {
+      "type": "string"
+    },
+    "player_color": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "token_id": {
+      "anyOf": [
+        {
+          "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The token the dice land on."
+    },
+    "initiative": {
+      "const": true
+    },
+    "batch": {
+      "type": "string",
+      "description": "Groups the rolls of one request."
+    },
+    "request": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request",
+      "description": "The sender's copy of the answer to a roll message echoes its request."
+    }
+  }
+}

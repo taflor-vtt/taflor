@@ -1,0 +1,4286 @@
+[
+ {
+  "schema": "manifest/v2.json",
+  "valid": [
+   {
+    "manifestVersion": 2,
+    "id": "sea-pack",
+    "version": "1.2.0",
+    "kind": "client",
+    "title": {
+     "en": "Seafaring pack",
+     "de": "Seefahrt"
+    },
+    "license": "MIT",
+    "api": "^1.0",
+    "protocol": [
+     2
+    ],
+    "requires": [
+     {
+      "id": "dice-skins",
+      "version": "^1.0"
+     }
+    ],
+    "entry": "dist/index.js",
+    "styles": [
+     "css/sea.css"
+    ],
+    "labels": {
+     "en": "i18n/en.json",
+     "de": "i18n/de.json"
+    },
+    "contributes": {
+     "tableEffects": [
+      "seagulls",
+      "bioluminescence",
+      "shallows",
+      "tradewinds"
+     ],
+     "tokenFrames": [
+      "porthole",
+      "lifebuoy",
+      "compassrose",
+      "waves",
+      "helm"
+     ],
+     "fogStyles": [
+      "seachart",
+      "deepwater"
+     ],
+     "diceSkins": {
+      "data": "data/dice-skins.json"
+     }
+    },
+    "performance": [
+     {
+      "key": "effects",
+      "cost": {
+       "blink": "high",
+       "gecko": "high"
+      },
+      "reduced": true
+     }
+    ],
+    "permissions": [
+     {
+      "name": "sound",
+      "reason": "Gull cries in the seagulls effect"
+     }
+    ],
+    "manifest": "https://example.org/sea-pack/manifest.json",
+    "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+    "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+   },
+   {
+    "manifestVersion": 2,
+    "id": "dnd5e",
+    "version": "0.1.0",
+    "kind": "system",
+    "title": {
+     "en": "D&D 5e"
+    },
+    "api": "^1.0",
+    "types": {
+     "actor": {
+      "character": "schemas/character.json",
+      "npc": "schemas/npc.json"
+     }
+    },
+    "sheets": [
+     {
+      "kind": "actor",
+      "url": "frames/sheet.html"
+     }
+    ],
+    "frames": "frames/",
+    "dice": {
+     "faces": [
+      20
+     ]
+    },
+    "extends": {
+     "id": "standard",
+     "version": "^1.0"
+    },
+    "migrations": [],
+    "dataPolicies": [
+     {
+      "kind": "token",
+      "key": "conditions",
+      "writable_by": "controller",
+      "visible_to": "all"
+     }
+    ],
+    "csp": {
+     "frame-src": [
+      "https://sheets.example.org"
+     ]
+    },
+    "needs": [
+     "docs"
+    ],
+    "messages": [
+     {
+      "name": "move",
+      "mode": "relay",
+      "to": "gm",
+      "roles": [
+       "gm",
+       "player"
+      ],
+      "schema": "schemas/move.json"
+     }
+    ],
+    "protocol": [
+     2
+    ]
+   },
+   {
+    "manifestVersion": 2,
+    "id": "cards",
+    "version": "1.0.0",
+    "kind": "client",
+    "title": {
+     "en": "Cards"
+    },
+    "api": "^1.0",
+    "entry": "index.js",
+    "contributes": {
+     "objectKinds": {
+      "handout-card": {
+       "layer": "objects",
+       "snap": "cell",
+       "carriedByMaps": true,
+       "unit": "px",
+       "minSize": 32,
+       "maxSize": null,
+       "fixedSize": false,
+       "defaults": {
+        "width": 240,
+        "height": 180,
+        "data": {}
+       },
+       "playerFields": {
+        "create": true,
+        "update": [
+         "data.text"
+        ]
+       },
+       "dataSchema": "data/handout-card.schema.json"
+      }
+     }
+    }
+   },
+   {
+    "manifestVersion": 2,
+    "id": "de",
+    "version": "1.0.0",
+    "kind": "content",
+    "title": {
+     "en": "German",
+     "de": "Deutsch"
+    },
+    "labels": {
+     "de": "i18n/de.json"
+    },
+    "contributes": {
+     "clothPatterns": {
+      "data": "data/patterns.json"
+     }
+    }
+   },
+   {
+    "manifestVersion": 2,
+    "id": "sea-pack",
+    "version": "1.2.0",
+    "kind": "client",
+    "title": {
+     "en": "Seafaring pack",
+     "de": "Seefahrt"
+    },
+    "license": "MIT",
+    "api": "^1.0",
+    "protocol": [
+     2
+    ],
+    "requires": [
+     {
+      "id": "dice-skins",
+      "version": "^1.0"
+     }
+    ],
+    "entry": "dist/index.js",
+    "styles": [
+     "css/sea.css"
+    ],
+    "labels": {
+     "en": "i18n/en.json",
+     "de": "i18n/de.json"
+    },
+    "contributes": {
+     "tableEffects": [
+      "seagulls",
+      "bioluminescence",
+      "shallows",
+      "tradewinds"
+     ],
+     "tokenFrames": [
+      "porthole",
+      "lifebuoy",
+      "compassrose",
+      "waves",
+      "helm"
+     ],
+     "fogStyles": [
+      "seachart",
+      "deepwater"
+     ],
+     "diceSkins": {
+      "data": "data/dice-skins.json"
+     }
+    },
+    "performance": [
+     {
+      "key": "effects",
+      "cost": {
+       "blink": "high",
+       "gecko": "high"
+      },
+      "reduced": true
+     }
+    ],
+    "permissions": [
+     {
+      "name": "sound",
+      "reason": "Gull cries in the seagulls effect"
+     }
+    ],
+    "manifest": "https://example.org/sea-pack/manifest.json",
+    "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+    "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+    "csp": {
+     "connect-src": [
+      "https://api.example.org:8443",
+      "http://localhost:8000"
+     ]
+    }
+   },
+   {
+    "manifestVersion": 2,
+    "id": "dnd5e",
+    "version": "0.1.0",
+    "kind": "system",
+    "title": {
+     "en": "D&D 5e"
+    },
+    "api": "^1.0",
+    "types": {
+     "actor": {
+      "character": "schemas/character.json",
+      "npc": "schemas/npc.json"
+     }
+    },
+    "sheets": [
+     {
+      "kind": "actor",
+      "url": "frames/sheet.html"
+     }
+    ],
+    "frames": "frames/",
+    "dice": {
+     "faces": [
+      20
+     ]
+    },
+    "extends": {
+     "id": "standard",
+     "version": "^1.0"
+    },
+    "migrations": [],
+    "dataPolicies": [
+     {
+      "kind": "token",
+      "key": "conditions"
+     }
+    ],
+    "csp": {
+     "frame-src": [
+      "https://sheets.example.org"
+     ]
+    },
+    "needs": [
+     "docs"
+    ],
+    "messages": [
+     {
+      "name": "move",
+      "mode": "relay",
+      "to": "gm",
+      "roles": [
+       "gm",
+       "player"
+      ],
+      "schema": "schemas/move.json"
+     }
+    ],
+    "protocol": [
+     2
+    ]
+   },
+   {
+    "manifestVersion": 2,
+    "id": "sea-pack",
+    "version": "1.2.0",
+    "kind": "client",
+    "title": {
+     "en": "Seafaring pack",
+     "de": "Seefahrt"
+    },
+    "license": "MIT",
+    "api": "^1.0",
+    "protocol": [
+     2
+    ],
+    "requires": [
+     {
+      "id": "dice-skins",
+      "version": "^1.0"
+     }
+    ],
+    "entry": "dist/index.js",
+    "styles": [
+     "css/sea.css"
+    ],
+    "labels": {
+     "en": "i18n/en.json",
+     "de": "i18n/de.json"
+    },
+    "contributes": {
+     "tableEffects": [
+      "seagulls",
+      "bioluminescence",
+      "shallows",
+      "tradewinds"
+     ],
+     "tokenFrames": [
+      "porthole",
+      "lifebuoy",
+      "compassrose",
+      "waves",
+      "helm"
+     ],
+     "fogStyles": [
+      "seachart",
+      "deepwater"
+     ],
+     "diceSkins": {
+      "data": "data/dice-skins.json"
+     }
+    },
+    "performance": [
+     {
+      "key": "effects",
+      "cost": {
+       "blink": "high",
+       "gecko": "high"
+      },
+      "reduced": true
+     }
+    ],
+    "permissions": [
+     {
+      "name": "sound",
+      "reason": "Gull cries in the seagulls effect"
+     }
+    ],
+    "manifest": "https://example.org/sea-pack/manifest.json",
+    "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+    "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+    "x-acme-build": {
+     "commit": "abc"
+    }
+   },
+   {
+    "manifestVersion": 2,
+    "id": "sea-pack",
+    "version": "1.2.0",
+    "kind": "client",
+    "title": {
+     "en": "Seafaring pack",
+     "de": "Seefahrt"
+    },
+    "license": "MIT",
+    "api": "^1.0",
+    "protocol": [
+     2
+    ],
+    "requires": [
+     {
+      "id": "dice-skins",
+      "version": "^1.0"
+     }
+    ],
+    "entry": "dist/index.js",
+    "styles": [
+     "css/sea.css"
+    ],
+    "labels": {
+     "en": "i18n/en.json",
+     "de": "i18n/de.json"
+    },
+    "contributes": {
+     "tableEffects": [
+      "seagulls",
+      "bioluminescence",
+      "shallows",
+      "tradewinds"
+     ],
+     "tokenFrames": [
+      "porthole",
+      "lifebuoy",
+      "compassrose",
+      "waves",
+      "helm"
+     ],
+     "fogStyles": [
+      "seachart",
+      "deepwater"
+     ],
+     "diceSkins": {
+      "data": "data/dice-skins.json"
+     }
+    },
+    "performance": [
+     {
+      "key": "effects",
+      "cost": {
+       "blink": "high",
+       "gecko": "high"
+      },
+      "reduced": true
+     }
+    ],
+    "permissions": [
+     {
+      "name": "sound",
+      "reason": "Gull cries in the seagulls effect"
+     }
+    ],
+    "manifest": "https://example.org/sea-pack/manifest.json",
+    "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+    "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+    "authors": [
+     "Ada",
+     {
+      "name": "Bo",
+      "email": "bo@example.org",
+      "url": "https://example.org"
+     }
+    ]
+   },
+   {
+    "manifestVersion": 2,
+    "id": "sea-pack",
+    "version": "1.2.0",
+    "kind": "client",
+    "title": {
+     "en": "Seafaring pack",
+     "de": "Seefahrt"
+    },
+    "license": "MIT",
+    "api": "^1.0",
+    "protocol": [
+     2
+    ],
+    "requires": [
+     {
+      "id": "dice-skins",
+      "version": "^1.0"
+     }
+    ],
+    "entry": "dist/index.js",
+    "styles": [
+     "css/sea.css"
+    ],
+    "labels": {
+     "en": "i18n/en.json",
+     "de": "i18n/de.json"
+    },
+    "contributes": {
+     "tableEffects": [
+      "seagulls",
+      "bioluminescence",
+      "shallows",
+      "tradewinds"
+     ],
+     "tokenFrames": [
+      "porthole",
+      "lifebuoy",
+      "compassrose",
+      "waves",
+      "helm"
+     ],
+     "fogStyles": [
+      "seachart",
+      "deepwater"
+     ],
+     "diceSkins": {
+      "data": "data/dice-skins.json"
+     }
+    },
+    "performance": [
+     {
+      "key": "effects",
+      "cost": {
+       "blink": "high",
+       "gecko": "high"
+      },
+      "reduced": true
+     }
+    ],
+    "permissions": [
+     {
+      "name": "sound",
+      "reason": "Gull cries in the seagulls effect"
+     }
+    ],
+    "manifest": "https://example.org/sea-pack/manifest.json",
+    "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+    "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+    "csp": {
+     "connect-src": [
+      "http://localhost:5173",
+      "http://127.0.0.1:8000",
+      "http://[::1]:8000"
+     ]
+    }
+   },
+   {
+    "manifestVersion": 2,
+    "id": "dnd5e",
+    "version": "0.1.0",
+    "kind": "system",
+    "title": {
+     "en": "D&D 5e"
+    },
+    "api": "^1.0",
+    "types": {
+     "actor": {
+      "character": "schemas/character.json",
+      "npc": "schemas/npc.json"
+     }
+    },
+    "sheets": [
+     {
+      "kind": "actor",
+      "url": "frames/sheet.html"
+     }
+    ],
+    "frames": "frames/",
+    "dice": {
+     "faces": [
+      20
+     ]
+    },
+    "extends": {
+     "id": "standard",
+     "version": "^1.0"
+    },
+    "migrations": [],
+    "dataPolicies": [
+     {
+      "kind": "token",
+      "key": "conditions",
+      "writable_by": "controller",
+      "visible_to": "all"
+     }
+    ],
+    "csp": {
+     "frame-src": [
+      "https://sheets.example.org"
+     ]
+    },
+    "needs": [
+     "docs"
+    ],
+    "messages": [
+     {
+      "name": "move",
+      "mode": "relay",
+      "to": "gm",
+      "roles": [
+       "gm",
+       "player"
+      ],
+      "schema": "schemas/move.json"
+     }
+    ],
+    "protocol": [
+     2
+    ],
+    "contributes": {
+     "diceSystems": {
+      "names": [
+       "d6"
+      ],
+      "data": "data/dice.json"
+     },
+     "groups": [
+      "weather"
+     ]
+    }
+   },
+   {
+    "manifestVersion": 2,
+    "id": "dnd5e",
+    "version": "0.1.0",
+    "kind": "system",
+    "title": {
+     "en": "D&D 5e"
+    },
+    "api": "^1.0",
+    "types": {
+     "actor": {
+      "character": "schemas/character.json",
+      "npc": "schemas/npc.json"
+     }
+    },
+    "sheets": [
+     {
+      "kind": "actor",
+      "url": "frames/sheet.html"
+     }
+    ],
+    "frames": "frames/",
+    "dice": {
+     "faces": [
+      20
+     ]
+    },
+    "extends": {
+     "id": "standard",
+     "version": "^1.0"
+    },
+    "migrations": [],
+    "dataPolicies": [
+     {
+      "kind": "token",
+      "key": "conditions",
+      "writable_by": "controller",
+      "visible_to": "all"
+     }
+    ],
+    "csp": {
+     "frame-src": [
+      "https://sheets.example.org"
+     ]
+    },
+    "needs": [
+     "docs"
+    ],
+    "messages": [
+     {
+      "name": "move",
+      "mode": "relay",
+      "to": "gm",
+      "roles": [
+       "player"
+      ],
+      "schema": "s.json",
+      "rate": "20/s"
+     },
+     {
+      "name": "ask",
+      "mode": "query",
+      "roles": [
+       "gm"
+      ],
+      "schema": "q.json",
+      "rate": "5/m"
+     }
+    ],
+    "protocol": [
+     2
+    ]
+   },
+   {
+    "manifestVersion": 2,
+    "id": "dnd5e",
+    "version": "0.1.0",
+    "kind": "system",
+    "title": {
+     "en": "D&D 5e"
+    },
+    "api": "^1.0",
+    "types": {
+     "actor": {
+      "character": "schemas/character.json",
+      "npc": "schemas/npc.json"
+     }
+    },
+    "sheets": [
+     {
+      "kind": "actor",
+      "url": "frames/sheet.html"
+     }
+    ],
+    "frames": "frames/",
+    "dice": {
+     "faces": [
+      20
+     ]
+    },
+    "extends": {
+     "id": "standard",
+     "version": "^1.0"
+    },
+    "migrations": [],
+    "dataPolicies": [
+     {
+      "kind": "token",
+      "key": "harm",
+      "writable_by": "server",
+      "when": {
+       "source.kind": "foe"
+      }
+     }
+    ],
+    "csp": {
+     "frame-src": [
+      "https://sheets.example.org"
+     ]
+    },
+    "needs": [
+     "docs"
+    ],
+    "messages": [
+     {
+      "name": "move",
+      "mode": "relay",
+      "to": "gm",
+      "roles": [
+       "gm",
+       "player"
+      ],
+      "schema": "schemas/move.json"
+     }
+    ],
+    "protocol": [
+     2
+    ],
+    "requires": [
+     {
+      "id": "pbta",
+      "version": "^1.0",
+      "type": "server-extension"
+     }
+    ]
+   },
+   {
+    "manifestVersion": 2,
+    "id": "sea-pack",
+    "version": "1.2.0",
+    "kind": "client",
+    "title": {
+     "en": "Seafaring pack",
+     "de": "Seefahrt"
+    },
+    "license": "MIT",
+    "api": "^1.0",
+    "protocol": [
+     2
+    ],
+    "requires": [
+     {
+      "id": "dice-skins",
+      "version": "^1.0"
+     }
+    ],
+    "entry": "dist/index.js",
+    "styles": [
+     "css/sea.css"
+    ],
+    "labels": {
+     "en": "i18n/en.json",
+     "de": "i18n/de.json"
+    },
+    "contributes": {
+     "tableEffects": [
+      "seagulls",
+      "bioluminescence",
+      "shallows",
+      "tradewinds"
+     ],
+     "tokenFrames": [
+      "porthole",
+      "lifebuoy",
+      "compassrose",
+      "waves",
+      "helm"
+     ],
+     "fogStyles": [
+      "seachart",
+      "deepwater"
+     ],
+     "diceSkins": {
+      "data": "data/dice-skins.json"
+     }
+    },
+    "performance": [
+     {
+      "key": "rain",
+      "cost": {
+       "blink": "low",
+       "gecko": "high"
+      }
+     }
+    ],
+    "permissions": [
+     {
+      "name": "sound",
+      "reason": "Gull cries in the seagulls effect"
+     }
+    ],
+    "manifest": "https://example.org/sea-pack/manifest.json",
+    "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+    "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+   },
+   {
+    "manifestVersion": 2,
+    "id": "cards",
+    "version": "1.0.0",
+    "kind": "client",
+    "title": {
+     "en": "Cards"
+    },
+    "api": "^1.0",
+    "entry": "index.js",
+    "contributes": {
+     "objectKinds": {
+      "handout-card": {
+       "layer": "objects",
+       "snap": "cell",
+       "carriedByMaps": {
+        "keepsSize": true
+       },
+       "unit": "px",
+       "minSize": 32,
+       "maxSize": null,
+       "fixedSize": false,
+       "defaults": {
+        "width": 240,
+        "height": 180,
+        "data": {}
+       },
+       "playerFields": {
+        "create": true,
+        "update": [
+         "data.text"
+        ]
+       },
+       "dataSchema": "data/handout-card.schema.json"
+      }
+     }
+    }
+   },
+   {
+    "manifestVersion": 2,
+    "id": "dnd5e",
+    "version": "0.1.0",
+    "kind": "system",
+    "title": {
+     "en": "D&D 5e"
+    },
+    "api": "^1.0",
+    "types": {
+     "actor": {
+      "character": "schemas/character.json",
+      "npc": "schemas/npc.json"
+     }
+    },
+    "sheets": [
+     {
+      "kind": "actor",
+      "url": "frames/sheet.html"
+     }
+    ],
+    "frames": "frames/",
+    "dice": {
+     "faces": [
+      20
+     ]
+    },
+    "extends": {
+     "id": "standard",
+     "version": "^1.0"
+    },
+    "migrations": [],
+    "dataPolicies": [
+     {
+      "kind": "sea-pack:handout-card",
+      "key": "text"
+     }
+    ],
+    "csp": {
+     "frame-src": [
+      "https://sheets.example.org"
+     ]
+    },
+    "needs": [
+     "docs"
+    ],
+    "messages": [
+     {
+      "name": "move",
+      "mode": "relay",
+      "to": "gm",
+      "roles": [
+       "gm",
+       "player"
+      ],
+      "schema": "schemas/move.json"
+     }
+    ],
+    "protocol": [
+     2
+    ]
+   }
+  ],
+  "invalid": [
+   {
+    "why": "manifestVersion 1",
+    "data": {
+     "manifestVersion": 1,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    }
+   },
+   {
+    "why": "id with capitals",
+    "data": {
+     "manifestVersion": 2,
+     "id": "SeaPack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    }
+   },
+   {
+    "why": "id of one character",
+    "data": {
+     "manifestVersion": 2,
+     "id": "s",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    }
+   },
+   {
+    "why": "version not strict semver",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    }
+   },
+   {
+    "why": "unknown kind",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "theme",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    }
+   },
+   {
+    "why": "title without en",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    }
+   },
+   {
+    "why": "client without api",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    }
+   },
+   {
+    "why": "messages without protocol",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": "schemas/character.json",
+       "npc": "schemas/npc.json"
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "faces": [
+       20
+      ]
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ]
+    }
+   },
+   {
+    "why": "types on a client plugin",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+     "types": {
+      "actor": {
+       "npc": "s.json"
+      }
+     }
+    }
+   },
+   {
+    "why": "content plugin with styles",
+    "data": {
+     "manifestVersion": 2,
+     "id": "de",
+     "version": "1.0.0",
+     "kind": "content",
+     "title": {
+      "en": "German",
+      "de": "Deutsch"
+     },
+     "labels": {
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "clothPatterns": {
+       "data": "data/patterns.json"
+      }
+     },
+     "styles": [
+      "a.css"
+     ]
+    }
+   },
+   {
+    "why": "csp on a plugin without entry or sheets",
+    "data": {
+     "manifestVersion": 2,
+     "id": "de",
+     "version": "1.0.0",
+     "kind": "content",
+     "title": {
+      "en": "German",
+      "de": "Deutsch"
+     },
+     "labels": {
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "clothPatterns": {
+       "data": "data/patterns.json"
+      }
+     },
+     "csp": {
+      "frame-src": [
+       "https://x.org"
+      ]
+     }
+    }
+   },
+   {
+    "why": "connect-src without entry",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": "schemas/character.json",
+       "npc": "schemas/npc.json"
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "faces": [
+       20
+      ]
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "needs": [
+      "docs"
+     ],
+     "protocol": [
+      2
+     ],
+     "csp": {
+      "connect-src": [
+       "https://api.example.org"
+      ]
+     }
+    }
+   },
+   {
+    "why": "forbidden csp directive",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+     "csp": {
+      "script-src": [
+       "https://cdn.example.org"
+      ]
+     }
+    }
+   },
+   {
+    "why": "contributes name with a colon",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tokenFrames": [
+       "sea-pack:porthole"
+      ]
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    }
+   },
+   {
+    "why": "path with ..",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "../evil.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    }
+   },
+   {
+    "why": "absolute path",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "/etc/passwd",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    }
+   },
+   {
+    "why": "backslash path",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist\\index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    }
+   },
+   {
+    "why": "drive letter path",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "C:/x.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    }
+   },
+   {
+    "why": "download over http",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "http://example.org/x.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    }
+   },
+   {
+    "why": "sha256 upper case",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    }
+   },
+   {
+    "why": "unknown top-level field (typo)",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+     "require": []
+    }
+   },
+   {
+    "why": "command mode in a manifest",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": "schemas/character.json",
+       "npc": "schemas/npc.json"
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "faces": [
+       20
+      ]
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "command",
+       "roles": [
+        "gm"
+       ],
+       "schema": "s.json"
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   },
+   {
+    "why": "dependency type unknown",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "x1",
+       "version": "^1",
+       "type": "python"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    }
+   },
+   {
+    "why": "object kind without dataSchema",
+    "data": {
+     "manifestVersion": 2,
+     "id": "cards",
+     "version": "1.0.0",
+     "kind": "client",
+     "title": {
+      "en": "Cards"
+     },
+     "api": "^1.0",
+     "entry": "index.js",
+     "contributes": {
+      "objectKinds": {
+       "card": {
+        "layer": "objects"
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "title missing",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    }
+   },
+   {
+    "why": "csp wildcard host",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+     "csp": {
+      "connect-src": [
+       "https://*.example.org"
+      ]
+     }
+    }
+   },
+   {
+    "why": "csp keyword instead of an origin",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+     "csp": {
+      "img-src": [
+       "'self'"
+      ]
+     }
+    }
+   },
+   {
+    "why": "csp origin with a path",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+     "csp": {
+      "img-src": [
+       "https://example.org/img/"
+      ]
+     }
+    }
+   },
+   {
+    "why": "message schema inline instead of a path",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": "schemas/character.json",
+       "npc": "schemas/npc.json"
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "faces": [
+       20
+      ]
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "roles": [
+        "gm"
+       ],
+       "schema": {
+        "type": "object"
+       }
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   },
+   {
+    "why": "message name with a dot",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": "schemas/character.json",
+       "npc": "schemas/npc.json"
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "faces": [
+       20
+      ]
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move.fast",
+       "mode": "relay",
+       "roles": [
+        "gm"
+       ],
+       "schema": "s.json"
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   },
+   {
+    "why": "unknown top-level field (a typo)",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+     "require": []
+    }
+   },
+   {
+    "why": "extra without the x- prefix",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+     "acme": {
+      "commit": "abc"
+     }
+    }
+   },
+   {
+    "why": "unknown author field",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+     "authors": [
+      {
+       "name": "Ada",
+       "twitter": "@ada"
+      }
+     ]
+    }
+   },
+   {
+    "why": "unknown permission",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "camera",
+       "reason": "photos"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    }
+   },
+   {
+    "why": "http origin on a public host",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+     "csp": {
+      "connect-src": [
+       "http://example.org"
+      ]
+     }
+    }
+   },
+   {
+    "why": "unknown registry",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": "schemas/character.json",
+       "npc": "schemas/npc.json"
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "faces": [
+       20
+      ]
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ],
+     "contributes": {
+      "weatherKinds": [
+       "rain"
+      ]
+     }
+    }
+   },
+   {
+    "why": "empty contribution object",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": "schemas/character.json",
+       "npc": "schemas/npc.json"
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "faces": [
+       20
+      ]
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ],
+     "contributes": {
+      "props": {}
+     }
+    }
+   },
+   {
+    "why": "performance cost outside the scale",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "rain",
+       "cost": {
+        "blink": "huge",
+        "gecko": "low"
+       }
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    }
+   },
+   {
+    "why": "rate without unit",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": "schemas/character.json",
+       "npc": "schemas/npc.json"
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "faces": [
+       20
+      ]
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "roles": [
+        "gm"
+       ],
+       "schema": "s.json",
+       "rate": 20
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   },
+   {
+    "why": "query with to",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": "schemas/character.json",
+       "npc": "schemas/npc.json"
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "faces": [
+       20
+      ]
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "ask",
+       "mode": "query",
+       "to": "gm",
+       "roles": [
+        "gm"
+       ],
+       "schema": "q.json"
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   },
+   {
+    "why": "writable_by server without a server extension",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": "schemas/character.json",
+       "npc": "schemas/npc.json"
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "faces": [
+       20
+      ]
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "harm",
+       "writable_by": "server"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   },
+   {
+    "why": "plugin layer",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": "schemas/character.json",
+       "npc": "schemas/npc.json"
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "faces": [
+       20
+      ]
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ],
+     "contributes": {
+      "objectKinds": {
+       "clock": {
+        "dataSchema": "c.json",
+        "layer": "sky"
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "snap value the client lacks",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": "schemas/character.json",
+       "npc": "schemas/npc.json"
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "faces": [
+       20
+      ]
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ],
+     "contributes": {
+      "objectKinds": {
+       "clock": {
+        "dataSchema": "c.json",
+        "snap": "corner"
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "unit in metres",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": "schemas/character.json",
+       "npc": "schemas/npc.json"
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "faces": [
+       20
+      ]
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ],
+     "contributes": {
+      "objectKinds": {
+       "clock": {
+        "dataSchema": "c.json",
+        "unit": "m"
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "sheet url absolute",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-pack",
+     "version": "1.2.0",
+     "kind": "client",
+     "title": {
+      "en": "Seafaring pack",
+      "de": "Seefahrt"
+     },
+     "license": "MIT",
+     "api": "^1.0",
+     "protocol": [
+      2
+     ],
+     "requires": [
+      {
+       "id": "dice-skins",
+       "version": "^1.0"
+      }
+     ],
+     "entry": "dist/index.js",
+     "styles": [
+      "css/sea.css"
+     ],
+     "labels": {
+      "en": "i18n/en.json",
+      "de": "i18n/de.json"
+     },
+     "contributes": {
+      "tableEffects": [
+       "seagulls",
+       "bioluminescence",
+       "shallows",
+       "tradewinds"
+      ],
+      "tokenFrames": [
+       "porthole",
+       "lifebuoy",
+       "compassrose",
+       "waves",
+       "helm"
+      ],
+      "fogStyles": [
+       "seachart",
+       "deepwater"
+      ],
+      "diceSkins": {
+       "data": "data/dice-skins.json"
+      }
+     },
+     "performance": [
+      {
+       "key": "effects",
+       "cost": {
+        "blink": "high",
+        "gecko": "high"
+       },
+       "reduced": true
+      }
+     ],
+     "permissions": [
+      {
+       "name": "sound",
+       "reason": "Gull cries in the seagulls effect"
+      }
+     ],
+     "manifest": "https://example.org/sea-pack/manifest.json",
+     "download": "https://example.org/sea-pack/sea-pack-1.2.0.zip",
+     "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+     "sheets": [
+      {
+       "kind": "character",
+       "url": "/frames/sheet.html"
+      }
+     ]
+    }
+   },
+   {
+    "why": "carriedByMaps with a client-only carry rule",
+    "data": {
+     "manifestVersion": 2,
+     "id": "cards",
+     "version": "1.0.0",
+     "kind": "client",
+     "title": {
+      "en": "Cards"
+     },
+     "api": "^1.0",
+     "entry": "index.js",
+     "contributes": {
+      "objectKinds": {
+       "handout-card": {
+        "layer": "objects",
+        "snap": "cell",
+        "carriedByMaps": {
+         "wholeBox": true
+        },
+        "unit": "px",
+        "minSize": 32,
+        "maxSize": null,
+        "fixedSize": false,
+        "defaults": {
+         "width": 240,
+         "height": 180,
+         "data": {}
+        },
+        "playerFields": {
+         "create": true,
+         "update": [
+          "data.text"
+         ]
+        },
+        "dataSchema": "data/handout-card.schema.json"
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "carriedByMaps keepsSize not a boolean",
+    "data": {
+     "manifestVersion": 2,
+     "id": "cards",
+     "version": "1.0.0",
+     "kind": "client",
+     "title": {
+      "en": "Cards"
+     },
+     "api": "^1.0",
+     "entry": "index.js",
+     "contributes": {
+      "objectKinds": {
+       "handout-card": {
+        "layer": "objects",
+        "snap": "cell",
+        "carriedByMaps": {
+         "keepsSize": "yes"
+        },
+        "unit": "px",
+        "minSize": 32,
+        "maxSize": null,
+        "fixedSize": false,
+        "defaults": {
+         "width": 240,
+         "height": 180,
+         "data": {}
+        },
+        "playerFields": {
+         "create": true,
+         "update": [
+          "data.text"
+         ]
+        },
+        "dataSchema": "data/handout-card.schema.json"
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "carriedByMaps a string",
+    "data": {
+     "manifestVersion": 2,
+     "id": "cards",
+     "version": "1.0.0",
+     "kind": "client",
+     "title": {
+      "en": "Cards"
+     },
+     "api": "^1.0",
+     "entry": "index.js",
+     "contributes": {
+      "objectKinds": {
+       "handout-card": {
+        "layer": "objects",
+        "snap": "cell",
+        "carriedByMaps": "yes",
+        "unit": "px",
+        "minSize": 32,
+        "maxSize": null,
+        "fixedSize": false,
+        "defaults": {
+         "width": 240,
+         "height": 180,
+         "data": {}
+        },
+        "playerFields": {
+         "create": true,
+         "update": [
+          "data.text"
+         ]
+        },
+        "dataSchema": "data/handout-card.schema.json"
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "a data policy kind with a dot (manifestVersion 1's form)",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": "schemas/character.json",
+       "npc": "schemas/npc.json"
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "faces": [
+       20
+      ]
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [],
+     "dataPolicies": [
+      {
+       "kind": "sea-pack.handout-card",
+       "key": "text"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "schema": "manifest/permissions/v1.json",
+  "valid": [
+   {
+    "permissions": [
+     {
+      "name": "objects.write",
+      "description": "Create, change and delete table objects through ctx.objects and Sync, within the user's own rights.",
+      "since": "1.0.0"
+     },
+     {
+      "name": "messages",
+      "description": "Send and receive the plugin's own x.<id>.<name> messages (the manifest's 'messages').",
+      "since": "1.0.0"
+     },
+     {
+      "name": "sound",
+      "description": "Play audio in the page (ctx.sound).",
+      "since": "1.0.0"
+     },
+     {
+      "name": "network",
+      "description": "Fetch from origins outside the table's host (the manifest's csp connect-src, T3 only).",
+      "since": "1.0.0"
+     }
+    ]
+   }
+  ],
+  "invalid": [
+   {
+    "why": "entry without since",
+    "data": {
+     "permissions": [
+      {
+       "name": "sound",
+       "description": "x"
+      }
+     ]
+    }
+   },
+   {
+    "why": "name with capitals",
+    "data": {
+     "permissions": [
+      {
+       "name": "Sound",
+       "description": "x",
+       "since": "1.0.0"
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

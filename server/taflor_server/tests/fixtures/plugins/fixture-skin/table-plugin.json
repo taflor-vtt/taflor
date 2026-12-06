@@ -1,0 +1,11 @@
+{
+  "manifestVersion": 2,
+  "id": "fixture-skin",
+  "version": "2.0.0",
+  "kind": "skin",
+  "title": {"en": "Fixture skin"},
+  "loadAfter": ["fixture-content", "not-bundled"],
+  "contributes": {
+    "skins": {"names": ["harbour"], "data": "skins.json"}
+  }
+}

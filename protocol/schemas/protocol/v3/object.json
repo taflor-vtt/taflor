@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/object.json",
+  "title": "Table object (protocol v3)",
+  "description": "SPEC §6.5, shaped per reader (§6.7). Every field is always present ('url', 'source' and 'owner' may be null); html comes with notes and GM info, created_by_id with markers, fog with objects on the map layer and objects with explored fog. 'source' and 'owner' replace v1's character_id, foe_id, character_foe_id, character_vehicle_id and owner_character_id. 'meta.<extension>' is read-only, written only by the server.",
+  "type": "object",
+  "required": [
+    "id", "kind", "name", "x", "y", "width", "height", "rotation", "z", "layer",
+    "hidden", "fogged", "locked", "url", "controlled_by", "source", "owner", "data", "meta"
+  ],
+  "properties": {
+    "id": {"$ref": "common.json#/$defs/objectId"},
+    "kind": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/kindId"},
+    "name": {"$ref": "common.json#/$defs/name"},
+    "x": {"$ref": "common.json#/$defs/coord"},
+    "y": {"$ref": "common.json#/$defs/coord"},
+    "width": {"$ref": "common.json#/$defs/size"},
+    "height": {"$ref": "common.json#/$defs/size"},
+    "rotation": {"$ref": "common.json#/$defs/coord"},
+    "z": {"$ref": "common.json#/$defs/z"},
+    "layer": {"$ref": "common.json#/$defs/layer"},
+    "hidden": {"type": "boolean"},
+    "fogged": {"type": "boolean"},
+    "locked": {"type": "boolean"},
+    "url": {"type": ["string", "null"], "description": "The object's file, else the source's image, else null."},
+    "controlled_by": {"$ref": "common.json#/$defs/userIds"},
+    "source": {"anyOf": [{"$ref": "common.json#/$defs/sourceRef"}, {"type": "null"}]},
+    "owner": {"anyOf": [{"$ref": "common.json#/$defs/owner"}, {"type": "null"}]},
+    "data": {"$ref": "common.json#/$defs/data"},
+    "meta": {
+      "description": "Read-only data of the host and of server extensions, one key per writer: a host adapter writes meta.<host id> through TableHost.extend_object (SPEC §5.8), a server extension meta.<extension id> through its object_shape registry entry (§9.3). Host ids follow the extension id grammar, so both share one namespace (§6.5).",
+      "type": "object",
+      "propertyNames": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"},
+      "additionalProperties": {"type": "object"}
+    },
+    "html": {"type": "string", "description": "Server-rendered text of notes and GM info."},
+    "fog": {
+      "description": "Battlemap fog.",
+      "anyOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "required": ["cols", "rows", "explored"],
+          "properties": {
+            "cols": {"type": "integer", "minimum": 1},
+            "rows": {"type": "integer", "minimum": 1},
+            "explored": {
+              "type": "string",
+              "contentEncoding": "base64",
+              "description": "The explored mask: cols × rows bits, row-major, bit i in byte i >> 3 at position i & 7, 1 = explored; zlib-compressed, then base64."
+            }
+          }
+        }
+      ],
+      "description": "Battlemap fog: null while nothing is explored."
+    },
+    "created_by_id": {
+      "anyOf": [{"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/userId"}, {"type": "null"}],
+      "description": "Markers: who placed it."
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"kind": {"enum": ["note", "gminfo:gminfo"]}}},
+      "then": {"required": ["html"]}
+    },
+    {
+      "if": {"properties": {"kind": {"const": "markers:marker"}}},
+      "then": {"required": ["created_by_id"]}
+    },
+    {
+      "if": {"properties": {"layer": {"const": "map"}}},
+      "then": {"required": ["fog"]}
+    }
+  ]
+}

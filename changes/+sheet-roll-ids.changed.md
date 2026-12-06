@@ -1,0 +1,1 @@
+Sheet protocol v1 keeps its version and its messages, but a roll result it passes on to a sheet page is now protocol 3's `dice.rolled`, so a dice skin or effect in it is named `<plugin>:<name>`, for example `dice-skins:bone`. An effect that is switched off stays the core's `none`.

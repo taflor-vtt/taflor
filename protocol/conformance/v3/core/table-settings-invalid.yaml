@@ -1,0 +1,66 @@
+scenario: table-settings-invalid
+title: A setting with an invalid value is refused and changes nothing
+description: >-
+  The GM's table.update with a value the message schema allows but the settings don't take (an
+  unknown pattern or effect, a grid unit other than m or ft, a grid amount out of range, an
+  unknown permission or a number for a switch) is refused with payload.invalid, as the server's
+  clean_settings_patch does, and nobody gets table.updated.
+capability: core
+protocol: 3
+spec: ["§6.3", "§6.4"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+steps:
+  - send:
+      from: gm
+      message: {type: table.update, patch: {settings: {pattern: {key: nope}}}}
+  - never:
+      to: all
+      message: {type: table.updated}
+  - expect:
+      to: gm
+      message: {type: error, code: payload.invalid}
+  - send:
+      from: gm
+      message: {type: table.update, patch: {settings: {effect: {kind: nope}}}}
+  - expect:
+      to: gm
+      message: {type: error, code: payload.invalid}
+  - send:
+      from: gm
+      message: {type: table.update, patch: {settings: {grid_defaults: {unit: yd}}}}
+  - expect:
+      to: gm
+      message: {type: error, code: payload.invalid}
+  - send:
+      from: gm
+      message: {type: table.update, patch: {settings: {grid_defaults: {amount: 0}}}}
+  - expect:
+      to: gm
+      message: {type: error, code: payload.invalid}
+  - send:
+      from: gm
+      message: {type: table.update, patch: {settings: {grid_defaults: {amount: 5000}}}}
+  - expect:
+      to: gm
+      message: {type: error, code: payload.invalid}
+  - send:
+      from: gm
+      message: {type: table.update, patch: {settings: {player_permissions: {note: {fly: true}}}}}
+  - expect:
+      to: gm
+      message: {type: error, code: payload.invalid}
+  - send:
+      from: gm
+      message: {type: table.update, patch: {settings: {player_permissions: {ping: 1}}}}
+  - expect:
+      to: gm
+      message: {type: error, code: payload.invalid}
+  - send:
+      from: gm
+      message: {type: table.update, patch: {settings: {player_permissions: {haste: true}}}}
+  - expect:
+      to: gm
+      message: {type: error, code: payload.invalid}

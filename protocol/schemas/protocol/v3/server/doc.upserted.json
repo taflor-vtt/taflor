@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/server/doc.upserted.json",
+  "title": "doc.upserted (server → client)",
+  "description": "A document changed, shaped for the reader (SPEC §5.5, §6.6).",
+  "type": "object",
+  "required": [
+    "type",
+    "doc"
+  ],
+  "properties": {
+    "type": {
+      "const": "doc.upserted"
+    },
+    "doc": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/doc"
+    },
+    "request": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"
+    }
+  }
+}

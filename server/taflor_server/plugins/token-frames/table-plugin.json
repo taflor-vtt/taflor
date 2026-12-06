@@ -1,0 +1,49 @@
+{
+  "manifestVersion": 2,
+  "id": "token-frames",
+  "version": "1.0.0",
+  "kind": "client",
+  "title": {
+    "en": "Token frames"
+  },
+  "description": {
+    "en": "Frames around the tokens: 25 decorations from vine and wood to lightning and web, most of them with a slow animation."
+  },
+  "api": "^1.0",
+  "protocol": [
+    3
+  ],
+  "entry": "main.js",
+  "styles": [
+    "frames.css"
+  ],
+  "contributes": {
+    "tokenFrames": [
+      "vine",
+      "wood",
+      "circuit",
+      "runestone",
+      "filigree",
+      "rivets",
+      "crystal",
+      "ember",
+      "arcane",
+      "bone",
+      "coral",
+      "celestial",
+      "thorns",
+      "gears",
+      "neon",
+      "stainedglass",
+      "rope",
+      "feathers",
+      "scales",
+      "hexshield",
+      "tentacles",
+      "chains",
+      "lightning",
+      "radiant",
+      "web"
+    ]
+  }
+}

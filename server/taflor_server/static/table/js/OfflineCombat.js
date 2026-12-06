@@ -1,0 +1,363 @@
+// @ts-check
+import { initiativeSpec, rollExpression, rollFields } from "./diceSystems.js";
+import { ERROR, refusal } from "./errorCodes.js";
+import { FOE_KINDS, isPcSource, rollActor, SOURCE_KINDS, sameSource, sourceIdOf, sourceOf, sourceRef } from "./objectSource.js";
+
+/** @typedef {import("./types.js").Combat} Combat */
+/** @typedef {import("./types.js").CombatRequest} CombatRequest */
+/** @typedef {import("./types.js").DiceRoll} DiceRoll */
+/** @typedef {import("./types.js").Me} Me */
+/** @typedef {import("./types.js").ObjectData} ObjectData */
+/** @typedef {import("./types.js").TokenSource} TokenSource */
+/** @typedef {import("./errorCodes.js").Refusal} Refusal */
+
+/**
+ * @typedef {Object} OfflineCombatant
+ * @property {string} token_id
+ * @property {number | null} initiative
+ * @property {number} tiebreak
+ */
+
+/**
+ * @typedef {Object} OfflineCombatState
+ * @property {number} round
+ * @property {boolean} started
+ * @property {string | null} active
+ * @property {OfflineCombatant[]} combatants  in join order
+ */
+
+/**
+ * The combat seed of the dev harness: like a snapshot, without `rolled`.
+ * @typedef {{round?: number, started?: boolean, active?: string | null,
+ *   combatants: {token_id: string, initiative: number | null}[]}} CombatSeed
+ */
+
+/**
+ * @typedef {{combat?: Combat | null, rolls?: DiceRoll[], manual?: Refusal, error?: Refusal}} CombatAnswer
+ *   `combat`: the new snapshot when anything changed (null: the combat ended); `rolls`: the
+ *   initiative rolls made; `manual`: some tokens have no way to roll and are entered by hand
+ */
+
+/**
+ * The server's combat rules for OfflineSync (contract-combat.md): permissions, order, rounds and
+ * the per-group snapshot. Initiative rolls as the browser's dice system says
+ * (`diceSystems.initiativeSpec`); with `standard` a token is entered by hand unless its source's
+ * record names an `InitiativeSpec`.
+ */
+export class OfflineCombat {
+  /**
+   * @param {{me: Me, objects: Map<string, ObjectData>, sources: TokenSource[], rollOnSite?: boolean,
+   *   seed?: CombatSeed | null}} options
+   */
+  constructor({ me, objects, sources, rollOnSite = true, seed = null }) {
+    this.me = me;
+    this.objects = objects;
+    this.sources = sources;
+    this.rollOnSite = rollOnSite;
+    /** @type {OfflineCombatState | null} */
+    this.state = seed
+      ? {
+          round: seed.round ?? 1,
+          started: !!seed.started,
+          active: seed.active ?? null,
+          combatants: seed.combatants.map((entry) => ({ ...entry, tiebreak: Math.random() })),
+        }
+      : null;
+  }
+
+  /**
+   * The snapshot as the local user's group receives it.
+   * @returns {Combat | null}
+   */
+  snapshot() {
+    const state = this.state;
+    if (!state) return null;
+    const visible = this._ordered().filter((entry) => this.me.is_gm || this._visible(entry.token_id));
+    let active = state.active;
+    if (active && !visible.some((entry) => entry.token_id === active)) active = "hidden";
+    return {
+      round: state.round,
+      started: state.started,
+      active,
+      combatants: visible.map(({ token_id, initiative }) => ({ token_id, initiative, rolled: initiative !== null })),
+    };
+  }
+
+  /**
+   * Like `combat.py`, in its order of checks and with its error codes.
+   * @param {CombatRequest} request
+   * @returns {CombatAnswer}
+   */
+  handle(request) {
+    const gm = this.me.is_gm;
+    const state = this.state;
+    switch (request.type) {
+      case "combat.add": {
+        const ids = this._tokens(request.token_ids);
+        if (!Array.isArray(ids)) return { error: ids };
+        const combat = state || (this.state = { round: 1, started: false, active: null, combatants: [] });
+        for (const id of ids) {
+          if (!combat.combatants.some((entry) => entry.token_id === id)) {
+            combat.combatants.push({ token_id: id, initiative: null, tiebreak: Math.random() });
+          }
+        }
+        return { combat: this.snapshot() };
+      }
+      case "combat.remove": {
+        const ids = this._tokens(request.token_ids);
+        if (!Array.isArray(ids)) return { error: ids };
+        if (!state) return inactive();
+        for (const id of ids) this.dropToken(id);
+        return { combat: this.snapshot() };
+      }
+      case "combat.roll": {
+        if (!state) return inactive();
+        /** @type {string[]} */
+        let ids;
+        if ("who" in request && request.who === "npcs") {
+          if (!gm) return denied();
+          ids = state.combatants.filter((entry) => entry.initiative === null && !this._isPc(entry.token_id)).map((entry) => entry.token_id);
+        } else {
+          if ("who" in request) return { error: refusal("who must be npcs") };
+          const named = this._tokens(request.token_ids);
+          if (!Array.isArray(named)) return { error: named };
+          if (!named.every((id) => state.combatants.some((entry) => entry.token_id === id))) return notInCombat();
+          // Who rolled already is skipped, like the server's.
+          ids = named.filter((id) => this._entry(id).initiative === null);
+        }
+        if (!ids.length) return {};
+        if (!this.rollOnSite) return { error: refusal("Roll your dice and enter the result", ERROR.combatManual) };
+        // The rolls of one request share a card in the dice tray, as the server's.
+        const batch = ids.length > 1 ? crypto.randomUUID() : null;
+        /** @type {DiceRoll[]} */
+        const rolls = [];
+        for (const id of ids) {
+          const roll = this._roll(id, batch);
+          if (!roll) continue;
+          rolls.push(roll);
+          this._entry(id).initiative = /** @type {number} */ (roll.total);
+        }
+        // Like the server's: a token whose source has no way to roll is entered by hand.
+        const manual = rolls.length < ids.length ? refusal("Roll your dice and enter the result", ERROR.combatManual) : undefined;
+        if (!rolls.length) return { error: manual };
+        this._autoBegin();
+        return { combat: this.snapshot(), rolls, ...(manual ? { manual } : {}) };
+      }
+      case "combat.set_initiative": {
+        const value = request.value;
+        if (typeof value !== "number" || !Number.isInteger(value)) return { error: refusal("value must be a whole number") };
+        if (value < -99 || value > 999) return { error: refusal("value is out of range") };
+        const ids = this._tokens([request.token_id]);
+        if (!Array.isArray(ids)) return { error: ids };
+        if (!state) return inactive();
+        const entry = state.combatants.find((candidate) => candidate.token_id === request.token_id);
+        if (!entry) return notInCombat();
+        entry.initiative = value;
+        this._autoBegin();
+        return { combat: this.snapshot() };
+      }
+      case "combat.begin":
+        if (!gm) return denied();
+        if (!state) return inactive();
+        this._begin();
+        return { combat: this.snapshot() };
+      case "combat.next":
+      case "combat.prev": {
+        if (!state) return inactive();
+        if (!state.started) return notStarted();
+        const mine = state.active !== null && this._mayControl(state.active);
+        if (!gm && !(request.type === "combat.next" && mine)) return denied();
+        this._step(request.type === "combat.next" ? 1 : -1);
+        return { combat: this.snapshot() };
+      }
+      case "combat.activate":
+        if (!gm) return denied();
+        if (!state) return inactive();
+        if (!state.started) return notStarted();
+        if (!state.combatants.some((entry) => entry.token_id === request.token_id)) return notInCombat();
+        state.active = request.token_id;
+        return { combat: this.snapshot() };
+      case "combat.end":
+        if (!gm) return denied();
+        if (!state) return inactive();
+        this.state = null;
+        return { combat: null };
+      default:
+        return { error: refusal("unknown message type", ERROR.typeUnknown) };
+    }
+  }
+
+  /**
+   * A deleted token leaves the combat (CASCADE); the turn passes on if it was active.
+   * @param {string} id
+   * @returns {boolean} whether the combat changed
+   */
+  dropToken(id) {
+    const state = this.state;
+    const index = state ? state.combatants.findIndex((entry) => entry.token_id === id) : -1;
+    if (!state || index < 0) return false;
+    if (state.active === id) {
+      const order = this._ordered();
+      const next = order[order.findIndex((entry) => entry.token_id === id) + 1] || order[0];
+      state.active = next && next.token_id !== id ? next.token_id : null;
+    }
+    state.combatants.splice(index, 1);
+    return true;
+  }
+
+  _begin() {
+    const state = /** @type {OfflineCombatState} */ (this.state);
+    state.started = true;
+    state.round = 1;
+    state.active = this._ordered()[0]?.token_id ?? null;
+  }
+
+  _autoBegin() {
+    const state = this.state;
+    if (state && !state.started && state.combatants.length && state.combatants.every((entry) => entry.initiative !== null)) {
+      this._begin();
+    }
+  }
+
+  /** @param {1 | -1} step */
+  _step(step) {
+    const state = /** @type {OfflineCombatState} */ (this.state);
+    const order = this._ordered();
+    if (!order.length) return;
+    const index = order.findIndex((entry) => entry.token_id === state.active);
+    let next = index < 0 ? 0 : index + step;
+    if (next >= order.length) {
+      next = 0;
+      state.round += 1;
+    } else if (next < 0) {
+      next = order.length - 1;
+      state.round = Math.max(1, state.round - 1);
+    }
+    state.active = order[next].token_id;
+  }
+
+  /** By initiative and tiebreak once started (unrolled last), else in join order. */
+  _ordered() {
+    const state = this.state;
+    if (!state) return [];
+    if (!state.started) return [...state.combatants];
+    return [...state.combatants].sort((a, b) => {
+      if ((a.initiative === null) !== (b.initiative === null)) return a.initiative === null ? 1 : -1;
+      return (b.initiative ?? 0) - (a.initiative ?? 0) || b.tiebreak - a.tiebreak;
+    });
+  }
+
+  /** @param {string} id */
+  _entry(id) {
+    return /** @type {OfflineCombatant} */ (this.state?.combatants.find((entry) => entry.token_id === id));
+  }
+
+  /**
+   * The ids when every one is a token the local user may act for (`combat.tokens_for`), else why
+   * not: a token hidden from a player is as unknown as a missing one.
+   * @param {unknown} ids
+   * @returns {string[] | Refusal}
+   */
+  _tokens(ids) {
+    if (!Array.isArray(ids) || !ids.length) return refusal("token_ids must be a list of token ids");
+    for (const id of ids) {
+      const object = this.objects.get(id);
+      if (object?.kind !== "token" || (object.hidden && !this.me.is_gm)) return refusal("unknown object", ERROR.objectUnknown);
+      if (!this._mayControl(id)) return refusal("not allowed to act for this token", ERROR.roleDenied);
+    }
+    return [...new Set(ids)];
+  }
+
+  /** @param {string} id */
+  _mayControl(id) {
+    const object = this.objects.get(id);
+    if (!object) return false;
+    if (this.me.is_gm) return true;
+    return !object.hidden && this.me.user_id !== null && object.controlled_by.includes(this.me.user_id);
+  }
+
+  /** @param {string} id */
+  _visible(id) {
+    const object = this.objects.get(id);
+    return !!object && !object.hidden;
+  }
+
+  /**
+   * A PC token: linked to a player's character or to its pet (the player rolls for both).
+   * @param {string} id
+   */
+  _isPc(id) {
+    const source = sourceOf(this.objects.get(id));
+    if (!source) return false;
+    if (source.kind === SOURCE_KINDS.pet) return true;
+    return (
+      source.kind === SOURCE_KINDS.character &&
+      this.sources.some((candidate) => isPcSource(candidate) && sameSource(sourceRef(candidate.provider, candidate.kind, candidate.id), source))
+    );
+  }
+
+  /**
+   * The source record of a token, or null.
+   * @param {string} id
+   * @returns {TokenSource | null}
+   */
+  _record(id) {
+    const source = sourceOf(this.objects.get(id));
+    if (!source) return null;
+    return this.sources.find((candidate) => sameSource(sourceRef(candidate.provider, candidate.kind, candidate.id), source)) || null;
+  }
+
+  /**
+   * Roll a token's initiative as the browser's dice system says (`diceSystems.initiativeSpec`,
+   * the `standard` plugin's); null when it has no way to roll, or no total.
+   * @param {string} id
+   * @param {string | null} batch
+   * @returns {DiceRoll | null}
+   */
+  _roll(id, batch) {
+    const object = /** @type {ObjectData} */ (this.objects.get(id));
+    const spec = initiativeSpec(this._record(id));
+    const result = spec ? rollExpression(spec.expression) : null;
+    if (!result || typeof result.total !== "number") return null;
+    // As the server shapes it for players: a hidden token's roll names no token, actor or
+    // system data (`dice.broadcast_roll`).
+    const hidden = object.hidden && !this.me.is_gm;
+    return {
+      type: "dice.rolled",
+      roll_id: crypto.randomUUID(),
+      at: Date.now(),
+      by_user_id: this.me.user_id,
+      actor: hidden ? null : rollActor(object),
+      foe_token_id: !hidden && sourceIdOf(object, FOE_KINDS) !== null ? object.id : null,
+      header: "Initiative",
+      description: object.name,
+      ...rollFields(result),
+      ...(hidden ? { ext: null } : {}),
+      skin: "",
+      effects: {},
+      ...(hidden ? {} : { token_id: id }),
+      ...(batch ? { batch } : {}),
+      initiative: true,
+    };
+  }
+}
+
+/** @returns {CombatAnswer} */
+function denied() {
+  return { error: refusal("only the game master may do this", ERROR.roleDenied) };
+}
+
+/** @returns {CombatAnswer} */
+function inactive() {
+  return { error: refusal("no combat is running", ERROR.combatInactive) };
+}
+
+/** @returns {CombatAnswer} */
+function notStarted() {
+  return { error: refusal("the combat has not started yet", ERROR.combatInactive) };
+}
+
+/** @returns {CombatAnswer} */
+function notInCombat() {
+  return { error: refusal("this token is not in the combat") };
+}

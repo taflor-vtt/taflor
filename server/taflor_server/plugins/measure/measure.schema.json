@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/plugins/measure/measure.schema.json",
+  "title": "A measure's data",
+  "description": "What `protocol.measure_data` accepts: the shape, a colour like #1a2b3c and, for a cone, its opening in degrees. Missing ones get the defaults (a yellow line, a cone 60 degrees wide).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "shape": {
+      "enum": [
+        "line",
+        "circle",
+        "cone",
+        "rect"
+      ]
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "maxLength": 7
+    },
+    "angle": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 180
+    }
+  }
+}

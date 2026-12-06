@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/tokens.gather.json",
+  "title": "tokens.gather (client → server)",
+  "description": "Gather the players' tokens around a point (GM only). The answer is tokens.gathered. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type",
+    "x",
+    "y"
+  ],
+  "properties": {
+    "type": {
+      "const": "tokens.gather"
+    },
+    "x": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/coord"
+    },
+    "y": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/coord"
+    }
+  }
+}

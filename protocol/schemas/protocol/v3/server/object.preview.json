@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/server/object.preview.json",
+  "title": "object.preview (server → client)",
+  "description": "Another user's transient drag. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type",
+    "id",
+    "patch",
+    "by"
+  ],
+  "properties": {
+    "type": {
+      "const": "object.preview"
+    },
+    "id": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId"
+    },
+    "patch": {
+      "type": "object"
+    },
+    "by": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/userId"
+    }
+  }
+}

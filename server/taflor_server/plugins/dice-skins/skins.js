@@ -1,0 +1,3508 @@
+// @ts-check
+import { seededRandom } from "./random.js";
+
+/**
+ * The skins of the `dice-skins` plugin with their painters: how the dice look, drawn on canvases
+ * by the core (`diceSkins.js` of the table client), so no image files are needed. Each names its
+ * family as its group, `dice-<family>` (`FAMILIES`).
+ */
+
+/** @typedef {import("../../static/table/js/diceSkins.js").DiceSkin} DiceSkin */
+
+/** The families, in the skin picker's order; the core adds `seafaring` after them. */
+export const FAMILIES = Object.freeze(["classic", "gem", "metal", "nature", "arcane", "crafted", "tech"]);
+
+/** Numerals in a book face, which every system has in some form. */
+const NUMERAL_FONT = 'Georgia, "Times New Roman", "DejaVu Serif", serif';
+
+/**
+ * @param {string} hex  #rrggbb
+ * @param {number} alpha
+ */
+function rgba(hex, alpha) {
+  const value = Number.parseInt(hex.slice(1, 7), 16);
+  return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
+}
+
+/**
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ */
+function setNumeralFont(context, size) {
+  context.font = `bold ${Math.round(size * 0.56)}px ${NUMERAL_FONT}`;
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+}
+
+/**
+ * Flat-sawn hardwood: bands of early and late wood that wander across the face, fine pores
+ * and a few darker streaks.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintWood(context, size, random) {
+  const base = context.createLinearGradient(0, 0, size, size);
+  base.addColorStop(0, "#d3a46c");
+  base.addColorStop(0.5, "#c4915a");
+  base.addColorStop(1, "#b98451");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  // Growth rings: long wavy lines, darker and wider at random.
+  const phase = random() * Math.PI * 2;
+  const tilt = (random() - 0.5) * 0.25;
+  for (let y = -size * 0.2; y < size * 1.2; y += size * (0.035 + random() * 0.05)) {
+    const wide = random() < 0.3;
+    context.beginPath();
+    for (let x = -4; x <= size + 4; x += 4) {
+      const wave =
+        Math.sin(x / size * 3.2 + phase + y * 0.02) * size * 0.035 + Math.sin(x / size * 11 + y) * size * 0.006;
+      const yy = y + wave + (x - size / 2) * tilt;
+      if (x === -4) context.moveTo(x, yy);
+      else context.lineTo(x, yy);
+    }
+    context.strokeStyle = `rgba(110, 62, 26, ${wide ? 0.38 + random() * 0.15 : 0.16 + random() * 0.14})`;
+    context.lineWidth = wide ? size * (0.012 + random() * 0.01) : size * 0.005;
+    context.stroke();
+  }
+  // Pores: short dark dashes along the grain.
+  context.fillStyle = "rgba(85, 45, 18, 0.22)";
+  for (let i = 0; i < size * 1.4; i++) {
+    context.fillRect(random() * size, random() * size, size * (0.01 + random() * 0.03), size * 0.003);
+  }
+  // A soft sheen of oil.
+  const sheen = context.createLinearGradient(0, 0, size, size * 0.6);
+  sheen.addColorStop(0, "rgba(255, 236, 200, 0.16)");
+  sheen.addColorStop(0.45, "rgba(255, 236, 200, 0)");
+  context.fillStyle = sheen;
+  context.fillRect(0, 0, size, size);
+}
+
+/**
+ * Burnt in: a scorched halo around a dark, slightly charred numeral.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {string} text
+ * @param {string} color
+ */
+function burntNumeral(context, size, text, color) {
+  setNumeralFont(context, size);
+  const x = size / 2;
+  const y = size * 0.53;
+  context.shadowColor = "rgba(70, 30, 8, 0.75)";
+  context.shadowBlur = size * 0.06;
+  context.fillStyle = "rgba(80, 38, 12, 0.55)";
+  context.fillText(text, x, y);
+  context.shadowBlur = size * 0.02;
+  context.shadowColor = "rgba(40, 16, 4, 0.9)";
+  context.fillStyle = color;
+  context.fillText(text, x, y);
+  // The burn's edge catches a little light at the top.
+  context.shadowColor = "transparent";
+  context.globalCompositeOperation = "source-atop";
+  const glint = context.createLinearGradient(0, y - size * 0.25, 0, y + size * 0.25);
+  glint.addColorStop(0, "rgba(255, 200, 150, 0.12)");
+  glint.addColorStop(0.4, "rgba(255, 200, 150, 0)");
+  context.fillStyle = glint;
+  context.fillText(text, x, y);
+}
+
+/**
+ * Volcanic glass: near-black with smoky clouds, concentric fracture ripples around an
+ * off-centre point (conchoidal) and a diagonal polish highlight.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintObsidian(context, size, random) {
+  context.fillStyle = "#0f0d13";
+  context.fillRect(0, 0, size, size);
+  // Smoke: a few large, faint clouds, cool grey to violet.
+  for (let i = 0; i < 5; i++) {
+    const x = random() * size;
+    const y = random() * size;
+    const r = size * (0.25 + random() * 0.35);
+    const cloud = context.createRadialGradient(x, y, 0, x, y, r);
+    const tint = random() < 0.5 ? "130, 120, 150" : "105, 115, 125";
+    cloud.addColorStop(0, `rgba(${tint}, ${0.07 + random() * 0.06})`);
+    cloud.addColorStop(1, `rgba(${tint}, 0)`);
+    context.fillStyle = cloud;
+    context.fillRect(0, 0, size, size);
+  }
+  // Conchoidal ripples: concentric arcs around a point near a corner.
+  const cx = (random() < 0.5 ? -0.1 : 1.1) * size;
+  const cy = (random() < 0.5 ? -0.1 : 1.1) * size;
+  for (let r = size * 0.25; r < size * 1.5; r += size * (0.05 + random() * 0.06)) {
+    context.beginPath();
+    context.arc(cx, cy, r, 0, Math.PI * 2);
+    context.strokeStyle = `rgba(200, 205, 225, ${0.035 + random() * 0.05})`;
+    context.lineWidth = size * (0.004 + random() * 0.006);
+    context.stroke();
+  }
+  // Polish: a soft diagonal highlight band.
+  const sheen = context.createLinearGradient(0, 0, size, size);
+  sheen.addColorStop(0.15, "rgba(255, 255, 255, 0)");
+  sheen.addColorStop(0.32, "rgba(225, 230, 255, 0.10)");
+  sheen.addColorStop(0.42, "rgba(255, 255, 255, 0)");
+  context.fillStyle = sheen;
+  context.fillRect(0, 0, size, size);
+}
+
+/**
+ * Engraved and filled with pale gold-white: a dark cut line around a light numeral.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {string} text
+ * @param {string} color
+ */
+function inlaidNumeral(context, size, text, color) {
+  setNumeralFont(context, size);
+  const x = size / 2;
+  const y = size * 0.53;
+  context.lineJoin = "round";
+  context.strokeStyle = "rgba(0, 0, 0, 0.85)";
+  context.lineWidth = size * 0.03;
+  context.strokeText(text, x, y);
+  context.shadowColor = color;
+  context.shadowBlur = size * 0.035;
+  context.fillStyle = color;
+  context.fillText(text, x, y);
+}
+
+/**
+ * Soft round blots of one colour, e.g. patina or mottling.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ * @param {{count: number, rgb: string, alpha: [number, number], radius: [number, number],
+ *   edgeBias?: number}} options  `edgeBias` 0…1: how much blots prefer the rim
+ */
+function blots(context, size, random, { count, rgb, alpha, radius, edgeBias = 0 }) {
+  for (let i = 0; i < count; i++) {
+    let x = random() * size;
+    let y = random() * size;
+    if (random() < edgeBias) {
+      // Pushed out towards the nearest side.
+      const side = Math.floor(random() * 4);
+      const along = random() * size;
+      const depth = random() * size * 0.18;
+      [x, y] = [[along, depth], [along, size - depth], [depth, along], [size - depth, along]][side];
+    }
+    const r = size * (radius[0] + random() * (radius[1] - radius[0]));
+    const blot = context.createRadialGradient(x, y, 0, x, y, r);
+    blot.addColorStop(0, `rgba(${rgb}, ${alpha[0] + random() * (alpha[1] - alpha[0])})`);
+    blot.addColorStop(1, `rgba(${rgb}, 0)`);
+    context.fillStyle = blot;
+    context.fillRect(0, 0, size, size);
+  }
+}
+
+/**
+ * A wandering line across the face (veins, growth lines).
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function wander(context, size, random) {
+  let x = -size * 0.1;
+  let y = random() * size;
+  let angle = (random() - 0.5) * 1.2;
+  context.beginPath();
+  context.moveTo(x, y);
+  while (x < size * 1.1 && y > -size * 0.1 && y < size * 1.1) {
+    angle += (random() - 0.5) * 0.7;
+    angle = Math.max(-1.1, Math.min(1.1, angle));
+    x += Math.cos(angle) * size * 0.04;
+    y += Math.sin(angle) * size * 0.04;
+    context.lineTo(x, y);
+  }
+}
+
+/**
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintBronze(context, size, random) {
+  const base = context.createRadialGradient(size * 0.4, size * 0.35, 0, size / 2, size / 2, size * 0.75);
+  base.addColorStop(0, "#d6b06e");
+  base.addColorStop(0.6, "#b48d55");
+  base.addColorStop(1, "#86643a");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  // Brushing: fine straight scratches, light and dark.
+  for (let i = 0; i < size * 0.9; i++) {
+    const y = random() * size;
+    context.fillStyle = random() < 0.5 ? "rgba(255, 236, 200, 0.07)" : "rgba(60, 40, 15, 0.06)";
+    context.fillRect(random() * size * 0.8, y, size * (0.05 + random() * 0.2), Math.max(1, size * 0.003));
+  }
+  // Verdigris: blots gathering at the rim, a few speckles on the face.
+  blots(context, size, random, { count: 26, rgb: "86, 160, 136", alpha: [0.25, 0.55], radius: [0.05, 0.16], edgeBias: 0.85 });
+  context.fillStyle = "rgba(120, 190, 165, 0.35)";
+  for (let i = 0; i < size * 0.25; i++) {
+    const r = size * (0.003 + random() * 0.006);
+    context.beginPath();
+    context.arc(random() * size, random() * size, r, 0, Math.PI * 2);
+    context.fill();
+  }
+}
+
+/**
+ * Engraved, the cut gone dark with patina and crusted pale green verdigris along its rim.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {string} text
+ * @param {string} color
+ */
+function engravedNumeral(context, size, text, color) {
+  setNumeralFont(context, size);
+  const x = size / 2;
+  const y = size * 0.53;
+  context.lineJoin = "round";
+  // Verdigris crust around the cut, a polished bevel catching light below it.
+  context.strokeStyle = "rgba(255, 232, 190, 0.5)";
+  context.lineWidth = size * 0.06;
+  context.strokeText(text, x, y + size * 0.012);
+  context.strokeStyle = "rgba(120, 196, 170, 0.95)";
+  context.lineWidth = size * 0.05;
+  context.strokeText(text, x, y);
+  context.fillStyle = color;
+  context.fillText(text, x, y);
+}
+
+/**
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintJade(context, size, random) {
+  const base = context.createRadialGradient(size * 0.45, size * 0.45, 0, size / 2, size / 2, size * 0.75);
+  base.addColorStop(0, "#4c9a73");
+  base.addColorStop(1, "#24684a");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  // Mottling: light milky clouds and darker inclusions.
+  blots(context, size, random, { count: 14, rgb: "150, 210, 170", alpha: [0.12, 0.3], radius: [0.1, 0.3] });
+  blots(context, size, random, { count: 10, rgb: "15, 60, 40", alpha: [0.15, 0.35], radius: [0.06, 0.2] });
+  // Veins: a few fine, pale and dark threads.
+  context.lineCap = "round";
+  for (let i = 0; i < 3; i++) {
+    wander(context, size, random);
+    context.strokeStyle = i ? "rgba(10, 45, 30, 0.35)" : "rgba(220, 245, 225, 0.32)";
+    context.lineWidth = size * (0.004 + random() * 0.006);
+    context.stroke();
+  }
+}
+
+/**
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintPearl(context, size, random) {
+  context.fillStyle = "#f1ece6";
+  context.fillRect(0, 0, size, size);
+  // Nacre: broad soft bands in shifting pastel hues.
+  const hues = ["244, 190, 210", "180, 228, 226", "210, 200, 244", "244, 226, 178"];
+  context.lineCap = "round";
+  for (let i = 0; i < 9; i++) {
+    wander(context, size, random);
+    context.strokeStyle = `rgba(${hues[i % hues.length]}, ${0.35 + random() * 0.25})`;
+    context.lineWidth = size * (0.08 + random() * 0.12);
+    context.filter = `blur(${Math.round(size * 0.03)}px)`;
+    context.stroke();
+  }
+  context.filter = "none";
+  // Growth lines and a pearly sheen.
+  for (let i = 0; i < 6; i++) {
+    wander(context, size, random);
+    context.strokeStyle = "rgba(140, 125, 135, 0.14)";
+    context.lineWidth = Math.max(1, size * 0.004);
+    context.stroke();
+  }
+  const sheen = context.createLinearGradient(0, 0, size, size);
+  sheen.addColorStop(0.2, "rgba(255, 255, 255, 0)");
+  sheen.addColorStop(0.4, "rgba(255, 255, 255, 0.35)");
+  sheen.addColorStop(0.55, "rgba(255, 255, 255, 0)");
+  context.fillStyle = sheen;
+  context.fillRect(0, 0, size, size);
+}
+
+/**
+ * Ink: a crisp dark numeral with a soft pressed edge.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {string} text
+ * @param {string} color
+ */
+function inkNumeral(context, size, text, color) {
+  setNumeralFont(context, size);
+  context.shadowColor = "rgba(255, 255, 255, 0.7)";
+  context.shadowOffsetY = size * 0.008;
+  context.shadowBlur = size * 0.01;
+  context.fillStyle = color;
+  context.fillText(text, size / 2, size * 0.53);
+}
+
+/**
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintLacquer(context, size, random) {
+  const base = context.createRadialGradient(size * 0.42, size * 0.38, 0, size / 2, size / 2, size * 0.8);
+  base.addColorStop(0, "#b52a20");
+  base.addColorStop(0.65, "#8e1b15");
+  base.addColorStop(1, "#5f0e0b");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  // Depth: faint darker clouds under the gloss.
+  blots(context, size, random, { count: 8, rgb: "60, 6, 6", alpha: [0.1, 0.22], radius: [0.15, 0.35] });
+  // A sprinkle of gold dust.
+  for (let i = 0; i < size * 0.12; i++) {
+    context.fillStyle = `rgba(240, 200, 110, ${0.25 + random() * 0.4})`;
+    const r = size * (0.002 + random() * 0.004);
+    context.fillRect(random() * size, random() * size, r, r);
+  }
+  const gloss = context.createLinearGradient(0, 0, size * 0.3, size);
+  gloss.addColorStop(0, "rgba(255, 210, 200, 0.16)");
+  gloss.addColorStop(0.35, "rgba(255, 210, 200, 0)");
+  context.fillStyle = gloss;
+  context.fillRect(0, 0, size, size);
+}
+
+/** Leaf metals: highlight to shade, from top to bottom of a numeral. */
+const LEAF = {
+  gold: ["#fbe9a6", "#e2b851", "#f6d77f", "#a97a22"],
+  silver: ["#ffffff", "#c9cad3", "#f1f1f5", "#8d8f99"],
+};
+
+/**
+ * Gold (or, for the 1, silver) leaf laid into the lacquer, with a thin dark border and a few
+ * cracks in the leaf.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {string} text
+ * @param {string} color  the skin's `pip` (gold) or `oneColor` (silver)
+ */
+function leafNumeral(context, size, text, color) {
+  setNumeralFont(context, size);
+  const x = size / 2;
+  const y = size * 0.53;
+  const stops = color === "#d8d8de" ? LEAF.silver : LEAF.gold;
+  const leaf = context.createLinearGradient(0, y - size * 0.25, 0, y + size * 0.25);
+  stops.forEach((stop, index) => leaf.addColorStop(index / (stops.length - 1), stop));
+  context.lineJoin = "round";
+  context.strokeStyle = "rgba(45, 6, 4, 0.75)";
+  context.lineWidth = size * 0.03;
+  context.strokeText(text, x, y);
+  context.fillStyle = leaf;
+  context.fillText(text, x, y);
+  context.globalCompositeOperation = "source-atop";
+  context.strokeStyle = "rgba(90, 50, 10, 0.35)";
+  context.lineWidth = Math.max(1, size * 0.004);
+  for (let i = 0; i < 5; i++) {
+    const t = (i + 0.5) / 5;
+    context.beginPath();
+    context.moveTo(size * 0.25, y - size * 0.2 + t * size * 0.4);
+    context.lineTo(size * 0.75, y - size * 0.25 + t * size * 0.45);
+    context.stroke();
+  }
+}
+
+/**
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintFrost(context, size, random) {
+  const base = context.createRadialGradient(size * 0.4, size * 0.35, 0, size / 2, size / 2, size * 0.75);
+  base.addColorStop(0, "#e4f3fa");
+  base.addColorStop(0.55, "#a9d4ea");
+  base.addColorStop(1, "#78b0d2");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  // Deeper ice: a few bluish clouds inside.
+  blots(context, size, random, { count: 6, rgb: "110, 170, 210", alpha: [0.12, 0.25], radius: [0.15, 0.3] });
+  // Crystal fractures: long straight lines, bright with a soft shadow.
+  context.lineCap = "round";
+  for (let i = 0; i < 5; i++) {
+    const angle = random() * Math.PI;
+    const cx = random() * size;
+    const cy = random() * size;
+    const reach = size * (0.3 + random() * 0.5);
+    context.beginPath();
+    context.moveTo(cx - Math.cos(angle) * reach, cy - Math.sin(angle) * reach);
+    context.lineTo(cx + Math.cos(angle) * reach, cy + Math.sin(angle) * reach);
+    context.strokeStyle = "rgba(255, 255, 255, 0.55)";
+    context.lineWidth = Math.max(1, size * 0.005);
+    context.stroke();
+  }
+  // Frost ferns: little branching sprays growing in from the edges.
+  context.strokeStyle = "rgba(255, 255, 255, 0.6)";
+  context.lineWidth = Math.max(1, size * 0.004);
+  for (let i = 0; i < 6; i++) {
+    const side = i % 4;
+    const along = size * (0.1 + random() * 0.8);
+    let [x, y] = [[along, 0], [size, along], [along, size], [0, along]][side];
+    let angle = [Math.PI / 2, Math.PI, -Math.PI / 2, 0][side] + (random() - 0.5) * 0.8;
+    for (let step = 0; step < 6; step++) {
+      const nx = x + Math.cos(angle) * size * 0.03;
+      const ny = y + Math.sin(angle) * size * 0.03;
+      context.beginPath();
+      context.moveTo(x, y);
+      context.lineTo(nx, ny);
+      // Side needles at 60°.
+      for (const turn of [-1.05, 1.05]) {
+        const length = size * 0.025 * (1 - step / 7);
+        context.moveTo(nx, ny);
+        context.lineTo(nx + Math.cos(angle + turn) * length, ny + Math.sin(angle + turn) * length);
+      }
+      context.stroke();
+      [x, y] = [nx, ny];
+      angle += (random() - 0.5) * 0.3;
+    }
+  }
+  // Rime: a soft frosted rim, thickest in the corners.
+  const rim = context.createRadialGradient(size / 2, size / 2, size * 0.32, size / 2, size / 2, size * 0.72);
+  rim.addColorStop(0, "rgba(255, 255, 255, 0)");
+  rim.addColorStop(1, "rgba(255, 255, 255, 0.75)");
+  context.fillStyle = rim;
+  context.fillRect(0, 0, size, size);
+  blots(context, size, random, { count: 40, rgb: "255, 255, 255", alpha: [0.2, 0.4], radius: [0.05, 0.1], edgeBias: 1 });
+}
+
+/**
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintGalaxy(context, size, random) {
+  context.fillStyle = "#0a0820";
+  context.fillRect(0, 0, size, size);
+  // Nebula: violet, teal and rose clouds.
+  blots(context, size, random, { count: 5, rgb: "120, 60, 200", alpha: [0.25, 0.45], radius: [0.2, 0.45] });
+  blots(context, size, random, { count: 4, rgb: "40, 150, 190", alpha: [0.18, 0.35], radius: [0.15, 0.35] });
+  blots(context, size, random, { count: 3, rgb: "230, 80, 150", alpha: [0.12, 0.25], radius: [0.1, 0.25] });
+  // Dust: a thin bright band across the face.
+  const band = context.createLinearGradient(0, size * (0.2 + random() * 0.2), size, size * (0.6 + random() * 0.2));
+  band.addColorStop(0.35, "rgba(255, 255, 255, 0)");
+  band.addColorStop(0.5, "rgba(210, 200, 255, 0.12)");
+  band.addColorStop(0.65, "rgba(255, 255, 255, 0)");
+  context.fillStyle = band;
+  context.fillRect(0, 0, size, size);
+  // Stars: many faint points, a few bright ones with a cross of light.
+  for (let i = 0; i < size * 0.6; i++) {
+    context.fillStyle = `rgba(255, 255, 255, ${0.25 + random() * 0.6})`;
+    const r = size * (0.002 + random() * 0.004);
+    context.fillRect(random() * size, random() * size, r, r);
+  }
+  for (let i = 0; i < 4; i++) {
+    const x = random() * size;
+    const y = random() * size;
+    const r = size * (0.03 + random() * 0.03);
+    const star = context.createRadialGradient(x, y, 0, x, y, r);
+    star.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+    star.addColorStop(1, "rgba(200, 220, 255, 0)");
+    context.fillStyle = star;
+    context.fillRect(x - r, y - r, r * 2, r * 2);
+    context.fillStyle = "rgba(255, 255, 255, 0.5)";
+    context.fillRect(x - r * 1.6, y - 0.5, r * 3.2, 1);
+    context.fillRect(x - 0.5, y - r * 1.6, 1, r * 3.2);
+  }
+}
+
+/**
+ * A numeral of light: a soft halo in the glow colour around a pale core.
+ * @param {Record<string, string>} glows  glow colour per numeral colour
+ * @returns {(context: CanvasRenderingContext2D, size: number, text: string, color: string) => void}
+ */
+function glowNumeral(glows) {
+  return (context, size, text, color) => {
+    setNumeralFont(context, size);
+    const x = size / 2;
+    const y = size * 0.53;
+    const glow = glows[color] || color;
+    context.shadowColor = glow;
+    context.shadowBlur = size * 0.08;
+    context.fillStyle = glow;
+    context.fillText(text, x, y);
+    context.shadowBlur = size * 0.03;
+    context.fillStyle = color;
+    context.fillText(text, x, y);
+    // A dark rim keeps the glow readable on bright spots.
+    context.shadowColor = "transparent";
+    context.lineJoin = "round";
+    context.strokeStyle = "rgba(0, 0, 0, 0.35)";
+    context.lineWidth = Math.max(1, size * 0.006);
+    context.strokeText(text, x, y);
+  };
+}
+
+/**
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintMolten(context, size, random) {
+  context.fillStyle = "#1d1612";
+  context.fillRect(0, 0, size, size);
+  // Rough crust: dark and slightly lighter patches.
+  blots(context, size, random, { count: 14, rgb: "60, 48, 42", alpha: [0.3, 0.6], radius: [0.06, 0.18] });
+  blots(context, size, random, { count: 8, rgb: "5, 3, 2", alpha: [0.3, 0.6], radius: [0.08, 0.2] });
+  // Cracks: a wide hot glow under a narrow white-hot seam.
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  for (let i = 0; i < 6; i++) {
+    wander(context, size, random);
+    context.save();
+    context.shadowColor = "#ff5a0a";
+    context.shadowBlur = size * 0.04;
+    context.strokeStyle = "rgba(255, 100, 20, 0.85)";
+    context.lineWidth = size * (0.012 + random() * 0.012);
+    context.stroke();
+    context.restore();
+    context.strokeStyle = "rgba(255, 220, 120, 0.9)";
+    context.lineWidth = Math.max(1, size * 0.004);
+    context.stroke();
+  }
+  // Heat from below: a faint warm glow at the rim.
+  const heat = context.createRadialGradient(size / 2, size / 2, size * 0.35, size / 2, size / 2, size * 0.75);
+  heat.addColorStop(0, "rgba(255, 90, 20, 0)");
+  heat.addColorStop(1, "rgba(255, 90, 20, 0.22)");
+  context.fillStyle = heat;
+  context.fillRect(0, 0, size, size);
+  // The numeral sits on a darker cooled patch, so the cracks never cross it.
+  const patch = context.createRadialGradient(size / 2, size * 0.53, size * 0.12, size / 2, size * 0.53, size * 0.34);
+  patch.addColorStop(0, "rgba(20, 14, 11, 0.95)");
+  patch.addColorStop(1, "rgba(20, 14, 11, 0)");
+  context.fillStyle = patch;
+  context.fillRect(0, 0, size, size);
+}
+
+/** Jewel colours of the glass panes. */
+const PANES = [
+  [168, 28, 40],
+  [32, 70, 160],
+  [30, 120, 70],
+  [210, 150, 40],
+  [110, 40, 140],
+  [30, 130, 150],
+];
+
+/**
+ * Leaded glass: Voronoi panes in jewel colours, each lit from its centre, with dark lead lines;
+ * a pale round medallion in the middle carries the numeral.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintGlass(context, size, random) {
+  /** @type {{x: number, y: number, rgb: number[]}[]} */
+  const cells = [];
+  for (let i = 0; i < 9; i++) {
+    cells.push({ x: random() * size, y: random() * size, rgb: PANES[Math.floor(random() * PANES.length)] });
+  }
+  const image = context.createImageData(size, size);
+  const lead = size * 0.018;
+  const medallion = size * 0.3;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4;
+      const dx = x - size / 2;
+      const dy = y - size * 0.53;
+      const ring = Math.hypot(dx, dy) - medallion;
+      let rgb;
+      let light;
+      if (ring < 0) {
+        // The medallion: pale amber glass, brighter in the middle.
+        rgb = [236, 222, 190];
+        light = 1 + ring / medallion * 0.12;
+      } else {
+        let first = Infinity;
+        let second = Infinity;
+        let cell = cells[0];
+        for (const candidate of cells) {
+          const d = Math.hypot(x - candidate.x, y - candidate.y);
+          if (d < first) {
+            second = first;
+            first = d;
+            cell = candidate;
+          } else if (d < second) {
+            second = d;
+          }
+        }
+        if (second - first < lead || ring < lead) {
+          image.data.set([38, 34, 30, 255], i);
+          continue;
+        }
+        rgb = cell.rgb;
+        light = 1.25 - Math.min(1, first / (size * 0.45)) * 0.55;
+      }
+      image.data.set([Math.min(255, rgb[0] * light), Math.min(255, rgb[1] * light), Math.min(255, rgb[2] * light), 255], i);
+    }
+  }
+  context.putImageData(image, 0, 0);
+  // Ripples in the glass.
+  context.lineCap = "round";
+  for (let i = 0; i < 5; i++) {
+    wander(context, size, random);
+    context.strokeStyle = "rgba(255, 255, 255, 0.12)";
+    context.lineWidth = size * 0.01;
+    context.stroke();
+  }
+}
+
+/**
+ * Old bone: a yellowed base with brown stains, pores along the grain and a few hairline cracks.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintBone(context, size, random) {
+  const base = context.createRadialGradient(size * 0.45, size * 0.4, 0, size / 2, size / 2, size * 0.78);
+  base.addColorStop(0, "#efe3c4");
+  base.addColorStop(0.6, "#dcc79a");
+  base.addColorStop(1, "#bfa271");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  // Age: tea-coloured stains, strongest towards the rim.
+  blots(context, size, random, { count: 12, rgb: "150, 108, 58", alpha: [0.12, 0.3], radius: [0.08, 0.24], edgeBias: 0.6 });
+  // Grain: faint pale streaks, all leaning one way.
+  const lean = (random() - 0.5) * 0.5;
+  context.lineCap = "round";
+  for (let i = 0; i < 26; i++) {
+    const x = random() * size;
+    const y = random() * size;
+    const length = size * (0.15 + random() * 0.35);
+    context.beginPath();
+    context.moveTo(x, y);
+    context.lineTo(x + Math.cos(lean) * length, y + Math.sin(lean) * length);
+    context.strokeStyle = random() < 0.5 ? "rgba(255, 248, 228, 0.22)" : "rgba(150, 118, 70, 0.14)";
+    context.lineWidth = Math.max(1, size * (0.003 + random() * 0.006));
+    context.stroke();
+  }
+  // Pores: tiny dark ovals along the grain.
+  context.fillStyle = "rgba(96, 66, 30, 0.35)";
+  for (let i = 0; i < size * 0.5; i++) {
+    context.save();
+    context.translate(random() * size, random() * size);
+    context.rotate(lean);
+    context.beginPath();
+    context.ellipse(0, 0, size * (0.004 + random() * 0.008), size * 0.0025, 0, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
+  }
+  // Hairline cracks.
+  for (let i = 0; i < 2; i++) {
+    wander(context, size, random);
+    context.strokeStyle = "rgba(70, 48, 22, 0.35)";
+    context.lineWidth = Math.max(1, size * 0.003);
+    context.stroke();
+  }
+}
+
+/**
+ * Scrimshaw: the numeral cut into the bone, its outline inked and its body shaded with fine
+ * diagonal hatching.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {string} text
+ * @param {string} color
+ */
+function scrimshawNumeral(context, size, text, color) {
+  const x = size / 2;
+  const y = size * 0.53;
+  // The hatched body, drawn apart and laid in through the glyph's shape.
+  const body = document.createElement("canvas");
+  body.width = body.height = size;
+  const ink = /** @type {CanvasRenderingContext2D} */ (body.getContext("2d"));
+  setNumeralFont(ink, size);
+  ink.fillStyle = "#000";
+  ink.fillText(text, x, y);
+  ink.globalCompositeOperation = "source-in";
+  ink.strokeStyle = color;
+  ink.lineWidth = Math.max(1, size * 0.011);
+  ink.beginPath();
+  for (let offset = -size; offset < size; offset += size * 0.024) {
+    ink.moveTo(offset, size);
+    ink.lineTo(offset + size, 0);
+  }
+  ink.stroke();
+  // A soft cut shadow below, then the hatching, then the inked outline.
+  setNumeralFont(context, size);
+  context.fillStyle = "rgba(90, 60, 25, 0.28)";
+  context.fillText(text, x, y + size * 0.01);
+  context.drawImage(body, 0, 0);
+  context.lineJoin = "round";
+  context.strokeStyle = color;
+  context.lineWidth = size * 0.016;
+  context.strokeText(text, x, y);
+}
+
+/**
+ * The outline of a gear: `teeth` square teeth around a ring, a hub hole and spokes.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} x
+ * @param {number} y
+ * @param {number} radius  to the tips of the teeth
+ * @param {number} teeth
+ * @param {number} turn  radians
+ */
+function gearPath(context, x, y, radius, teeth, turn) {
+  const inner = radius * 0.84;
+  const step = (Math.PI * 2) / teeth;
+  context.beginPath();
+  for (let i = 0; i < teeth; i++) {
+    const a = turn + i * step;
+    const points = [
+      [inner, a],
+      [radius, a + step * 0.12],
+      [radius, a + step * 0.45],
+      [inner, a + step * 0.57],
+    ];
+    for (const [r, angle] of points) {
+      const px = x + Math.cos(angle) * r;
+      const py = y + Math.sin(angle) * r;
+      if (i === 0 && r === inner && angle === a) context.moveTo(px, py);
+      else context.lineTo(px, py);
+    }
+  }
+  context.closePath();
+  context.moveTo(x + radius * 0.62, y);
+  context.arc(x, y, radius * 0.62, 0, Math.PI * 2);
+  context.moveTo(x + radius * 0.16, y);
+  context.arc(x, y, radius * 0.16, 0, Math.PI * 2);
+  for (let i = 0; i < 4; i++) {
+    const angle = turn + (i * Math.PI) / 2;
+    context.moveTo(x + Math.cos(angle) * radius * 0.16, y + Math.sin(angle) * radius * 0.16);
+    context.lineTo(x + Math.cos(angle) * radius * 0.62, y + Math.sin(angle) * radius * 0.62);
+  }
+}
+
+/**
+ * Clockwork: lathe-turned brass, gears engraved round the corners, rivets, and a white
+ * enamel dial with twelve ticks in the middle for the numeral.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintClockwork(context, size, random) {
+  const base = context.createRadialGradient(size * 0.38, size * 0.32, 0, size / 2, size / 2, size * 0.8);
+  base.addColorStop(0, "#f0d58a");
+  base.addColorStop(0.5, "#c9a14c");
+  base.addColorStop(1, "#7d5a1e");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  // Lathe marks: fine rings around the centre.
+  for (let r = size * 0.05; r < size * 0.75; r += size * 0.012) {
+    context.beginPath();
+    context.arc(size / 2, size / 2, r, 0, Math.PI * 2);
+    context.strokeStyle = random() < 0.5 ? "rgba(255, 240, 200, 0.08)" : "rgba(80, 55, 15, 0.07)";
+    context.lineWidth = Math.max(1, size * 0.004);
+    context.stroke();
+  }
+  // Gears in two or three corners, engraved: a dark cut with a bright lower edge.
+  const corners = [
+    [0.08, 0.1],
+    [0.92, 0.12],
+    [0.1, 0.9],
+    [0.9, 0.9],
+  ];
+  context.lineJoin = "round";
+  for (const [cx, cy] of corners) {
+    if (random() < 0.3) continue;
+    const radius = size * (0.2 + random() * 0.1);
+    const teeth = 10 + Math.floor(random() * 6);
+    const turn = random() * Math.PI;
+    gearPath(context, cx * size, cy * size + size * 0.006, radius, teeth, turn);
+    context.strokeStyle = "rgba(255, 238, 190, 0.45)";
+    context.lineWidth = size * 0.008;
+    context.stroke();
+    gearPath(context, cx * size, cy * size, radius, teeth, turn);
+    context.strokeStyle = "rgba(70, 45, 10, 0.75)";
+    context.lineWidth = size * 0.007;
+    context.stroke();
+  }
+  // Rivets: little domes.
+  for (const [rx, ry] of [
+    [0.5, 0.07],
+    [0.07, 0.5],
+    [0.93, 0.5],
+  ]) {
+    const x = rx * size;
+    const y = ry * size;
+    const r = size * 0.028;
+    const dome = context.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r);
+    dome.addColorStop(0, "#fff3c6");
+    dome.addColorStop(0.5, "#c9a14c");
+    dome.addColorStop(1, "#5e4316");
+    context.fillStyle = dome;
+    context.beginPath();
+    context.arc(x, y, r, 0, Math.PI * 2);
+    context.fill();
+  }
+  // The dial: a bezel, white enamel and twelve ticks.
+  const cx = size / 2;
+  const cy = size * 0.53;
+  const dial = size * 0.32;
+  const bezel = context.createLinearGradient(0, cy - dial, 0, cy + dial);
+  bezel.addColorStop(0, "#fff0b8");
+  bezel.addColorStop(0.5, "#a8802f");
+  bezel.addColorStop(1, "#5e4316");
+  context.fillStyle = bezel;
+  context.beginPath();
+  context.arc(cx, cy, dial + size * 0.025, 0, Math.PI * 2);
+  context.fill();
+  const enamel = context.createRadialGradient(cx - dial * 0.3, cy - dial * 0.35, 0, cx, cy, dial);
+  enamel.addColorStop(0, "#fffdf6");
+  enamel.addColorStop(1, "#e9e1cd");
+  context.fillStyle = enamel;
+  context.beginPath();
+  context.arc(cx, cy, dial, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = "rgba(30, 24, 16, 0.75)";
+  for (let i = 0; i < 12; i++) {
+    const angle = (i / 12) * Math.PI * 2;
+    const long = i % 3 === 0;
+    context.lineWidth = Math.max(1, size * (long ? 0.008 : 0.004));
+    context.beginPath();
+    context.moveTo(cx + Math.cos(angle) * dial * 0.92, cy + Math.sin(angle) * dial * 0.92);
+    context.lineTo(cx + Math.cos(angle) * dial * (long ? 0.78 : 0.84), cy + Math.sin(angle) * dial * (long ? 0.78 : 0.84));
+    context.stroke();
+  }
+}
+
+/**
+ * A dial numeral: a little smaller than the others, so it sits inside the ticks.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {string} text
+ * @param {string} color
+ */
+function dialNumeral(context, size, text, color) {
+  context.font = `bold ${Math.round(size * 0.4)}px ${NUMERAL_FONT}`;
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillStyle = color;
+  context.fillText(text, size / 2, size * 0.545);
+}
+
+/**
+ * A cut ruby seen from above: a ring of crown facets in deep to bright reds around a flat
+ * octagonal table, thin bright facet edges and a few star glints.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintRuby(context, size, random) {
+  context.fillStyle = "#6e0712";
+  context.fillRect(0, 0, size, size);
+  const cx = size / 2;
+  const cy = size * 0.53;
+  const table = size * 0.3;
+  const facets = 8;
+  const turn = Math.PI / facets;
+  /** @param {number} i @param {number} r */
+  const corner = (i, r) => {
+    const angle = turn + (i / facets) * Math.PI * 2;
+    return [cx + Math.cos(angle) * r, cy + Math.sin(angle) * r];
+  };
+  // Crown facets: from each table edge out past the face's corners, lit by their direction.
+  for (let i = 0; i < facets; i++) {
+    const [ax, ay] = corner(i, table);
+    const [bx, by] = corner(i + 1, table);
+    const [cx2, cy2] = corner(i + 1, size);
+    const [dx, dy] = corner(i, size);
+    const light = 0.5 + 0.5 * Math.cos(turn + (i + 0.5) * ((Math.PI * 2) / facets) + Math.PI * 1.25);
+    const shade = 0.55 + light * 0.5 + (random() - 0.5) * 0.15;
+    context.fillStyle = `rgb(${Math.min(255, 200 * shade)}, ${Math.min(255, 22 * shade)}, ${Math.min(255, 42 * shade)})`;
+    context.beginPath();
+    context.moveTo(ax, ay);
+    context.lineTo(bx, by);
+    context.lineTo(cx2, cy2);
+    context.lineTo(dx, dy);
+    context.closePath();
+    context.fill();
+    // A star facet splits each crown facet in two.
+    const [mx, my] = corner(i + 0.5, size * 0.55);
+    context.fillStyle = `rgba(${light > 0.5 ? "255, 120, 130" : "40, 0, 6"}, 0.18)`;
+    context.beginPath();
+    context.moveTo(ax, ay);
+    context.lineTo(mx, my);
+    context.lineTo(bx, by);
+    context.closePath();
+    context.fill();
+  }
+  // The table: a darker, clear window, so the numeral reads well.
+  const pane = context.createRadialGradient(cx - table * 0.3, cy - table * 0.4, 0, cx, cy, table);
+  pane.addColorStop(0, "#c21a2c");
+  pane.addColorStop(1, "#7a0815");
+  context.fillStyle = pane;
+  context.beginPath();
+  for (let i = 0; i < facets; i++) {
+    const [px, py] = corner(i, table);
+    if (i) context.lineTo(px, py);
+    else context.moveTo(px, py);
+  }
+  context.closePath();
+  context.fill();
+  // Facet edges.
+  context.strokeStyle = "rgba(255, 190, 195, 0.45)";
+  context.lineWidth = Math.max(1, size * 0.005);
+  context.stroke();
+  for (let i = 0; i < facets; i++) {
+    const [ax, ay] = corner(i, table);
+    const [bx, by] = corner(i, size);
+    context.beginPath();
+    context.moveTo(ax, ay);
+    context.lineTo(bx, by);
+    context.stroke();
+  }
+  // Glints: a few four-pointed stars of light.
+  for (let i = 0; i < 3; i++) {
+    const x = size * (0.1 + random() * 0.8);
+    const y = size * (0.08 + random() * 0.3);
+    const r = size * (0.03 + random() * 0.04);
+    const glow = context.createRadialGradient(x, y, 0, x, y, r);
+    glow.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+    glow.addColorStop(1, "rgba(255, 200, 210, 0)");
+    context.fillStyle = glow;
+    context.fillRect(x - r, y - r, r * 2, r * 2);
+    context.fillStyle = "rgba(255, 255, 255, 0.6)";
+    context.fillRect(x - r * 1.8, y - 0.5, r * 3.6, 1);
+    context.fillRect(x - 0.5, y - r * 1.8, 1, r * 3.6);
+  }
+}
+
+/**
+ * Synthwave: a dark violet sky with a hot band at the horizon, and a glowing magenta grid
+ * running towards it. The numeral sits on a darker haze so the grid never crosses it.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintNeon(context, size, random) {
+  const horizon = size * 0.38;
+  const sky = context.createLinearGradient(0, 0, 0, size);
+  sky.addColorStop(0, "#0d0420");
+  sky.addColorStop(0.36, "#3a0d4f");
+  sky.addColorStop(0.39, "#ff5fa8");
+  sky.addColorStop(0.42, "#2a0838");
+  sky.addColorStop(1, "#10031a");
+  context.fillStyle = sky;
+  context.fillRect(0, 0, size, size);
+  // Stars over the horizon.
+  for (let i = 0; i < size * 0.12; i++) {
+    context.fillStyle = `rgba(220, 230, 255, ${0.3 + random() * 0.5})`;
+    const r = Math.max(1, size * 0.004);
+    context.fillRect(random() * size, random() * horizon * 0.9, r, r);
+  }
+  // The grid: lines in perspective, glowing.
+  context.save();
+  context.shadowColor = "#ff2bd6";
+  context.shadowBlur = size * 0.03;
+  context.strokeStyle = "rgba(255, 70, 220, 0.85)";
+  context.lineWidth = Math.max(1, size * 0.007);
+  context.beginPath();
+  for (let i = 1; i < 9; i++) {
+    const t = i / 8;
+    const y = horizon + (size - horizon) * t * t;
+    context.moveTo(0, y);
+    context.lineTo(size, y);
+  }
+  for (let i = -6; i <= 6; i++) {
+    context.moveTo(size / 2 + i * size * 0.04, horizon);
+    context.lineTo(size / 2 + i * size * 0.3, size);
+  }
+  context.stroke();
+  context.restore();
+  // The cyan horizon line.
+  context.save();
+  context.shadowColor = "#19e3ff";
+  context.shadowBlur = size * 0.04;
+  context.fillStyle = "rgba(160, 245, 255, 0.9)";
+  context.fillRect(0, horizon - size * 0.004, size, Math.max(1, size * 0.008));
+  context.restore();
+  // Haze behind the numeral.
+  const haze = context.createRadialGradient(size / 2, size * 0.53, size * 0.1, size / 2, size * 0.53, size * 0.34);
+  haze.addColorStop(0, "rgba(12, 3, 22, 0.85)");
+  haze.addColorStop(1, "rgba(12, 3, 22, 0)");
+  context.fillStyle = haze;
+  context.fillRect(0, 0, size, size);
+}
+
+/**
+ * A soft pale patch behind the numeral, so the material's pattern never crosses it.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {string} rgb
+ * @param {number} alpha
+ */
+function numeralPatch(context, size, rgb, alpha) {
+  const patch = context.createRadialGradient(size / 2, size * 0.53, size * 0.1, size / 2, size * 0.53, size * 0.34);
+  patch.addColorStop(0, `rgba(${rgb}, ${alpha})`);
+  patch.addColorStop(1, `rgba(${rgb}, 0)`);
+  context.fillStyle = patch;
+  context.fillRect(0, 0, size, size);
+}
+
+/**
+ * Carrara marble: white with faint grey clouds, soft branching grey veins and one fine gold thread.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintMarble(context, size, random) {
+  const base = context.createLinearGradient(0, 0, size, size);
+  base.addColorStop(0, "#f7f5f1");
+  base.addColorStop(1, "#e7e4de");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  blots(context, size, random, { count: 8, rgb: "170, 172, 178", alpha: [0.06, 0.14], radius: [0.15, 0.4] });
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  // Veins: a blurred wide stroke under a sharper thin one.
+  for (let i = 0; i < 4; i++) {
+    wander(context, size, random);
+    context.filter = `blur(${Math.max(1, Math.round(size * 0.012))}px)`;
+    context.strokeStyle = "rgba(120, 124, 132, 0.35)";
+    context.lineWidth = size * (0.012 + random() * 0.02);
+    context.stroke();
+    context.filter = "none";
+    context.strokeStyle = "rgba(90, 94, 104, 0.45)";
+    context.lineWidth = Math.max(1, size * 0.003);
+    context.stroke();
+  }
+  wander(context, size, random);
+  context.strokeStyle = "rgba(196, 156, 70, 0.6)";
+  context.lineWidth = Math.max(1, size * 0.004);
+  context.stroke();
+  numeralPatch(context, size, "246, 244, 240", 0.7);
+}
+
+/**
+ * Carved: the numeral cut into the material, a dark fill with a lit lower edge and a shadowed upper one.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {string} text
+ * @param {string} color
+ */
+function carvedNumeral(context, size, text, color) {
+  setNumeralFont(context, size);
+  const x = size / 2;
+  const y = size * 0.53;
+  context.fillStyle = "rgba(255, 255, 255, 0.45)";
+  context.fillText(text, x, y + size * 0.012);
+  context.fillStyle = "rgba(0, 0, 0, 0.35)";
+  context.fillText(text, x, y - size * 0.008);
+  context.fillStyle = color;
+  context.fillText(text, x, y);
+}
+
+/**
+ * An amethyst geode: violet crystal points pointing at the middle, darker deep inside, with
+ * a ring of pale quartz at the rim.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintAmethyst(context, size, random) {
+  const cx = size / 2;
+  const cy = size * 0.53;
+  const base = context.createRadialGradient(cx, cy, 0, cx, cy, size * 0.75);
+  base.addColorStop(0, "#3a1660");
+  base.addColorStop(0.55, "#7a45b0");
+  base.addColorStop(0.8, "#b693dc");
+  base.addColorStop(1, "#e9e0f2");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  // Crystal points: thin triangles from the rim towards the centre, light on one flank.
+  for (let i = 0; i < 46; i++) {
+    const angle = random() * Math.PI * 2;
+    const from = size * (0.42 + random() * 0.35);
+    const to = size * (0.18 + random() * 0.14);
+    const width = size * (0.03 + random() * 0.05);
+    const bx = cx + Math.cos(angle) * from;
+    const by = cy + Math.sin(angle) * from;
+    const tx = cx + Math.cos(angle) * to;
+    const ty = cy + Math.sin(angle) * to;
+    const nx = -Math.sin(angle) * width;
+    const ny = Math.cos(angle) * width;
+    const shade = random();
+    context.fillStyle = `rgba(${Math.round(120 + shade * 110)}, ${Math.round(70 + shade * 90)}, ${Math.round(180 + shade * 60)}, 0.55)`;
+    context.beginPath();
+    context.moveTo(bx + nx, by + ny);
+    context.lineTo(tx, ty);
+    context.lineTo(bx, by);
+    context.closePath();
+    context.fill();
+    context.fillStyle = "rgba(40, 10, 70, 0.45)";
+    context.beginPath();
+    context.moveTo(bx - nx, by - ny);
+    context.lineTo(tx, ty);
+    context.lineTo(bx, by);
+    context.closePath();
+    context.fill();
+  }
+  // A few glints on the points.
+  for (let i = 0; i < 10; i++) {
+    context.fillStyle = `rgba(255, 245, 255, ${0.4 + random() * 0.4})`;
+    const r = size * (0.003 + random() * 0.005);
+    context.fillRect(random() * size, random() * size, r, r);
+  }
+  numeralPatch(context, size, "36, 12, 60", 0.75);
+}
+
+/**
+ * A step-cut sapphire: nested bevelled rectangles towards a flat table, each band lit from
+ * the upper left, and a few glints.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintSapphire(context, size, random) {
+  const steps = 5;
+  for (let i = 0; i < steps; i++) {
+    const outer = (i / steps) * size * 0.34;
+    const inner = ((i + 1) / steps) * size * 0.34;
+    const deep = 0.55 + (i / steps) * 0.35;
+    // Four trapezoids per band: top, right, bottom, left, each in its own light.
+    const sides = [
+      [[outer, outer], [size - outer, outer], [size - inner, inner], [inner, inner], 1.2],
+      [[size - outer, outer], [size - outer, size - outer], [size - inner, size - inner], [size - inner, inner], 0.8],
+      [[size - outer, size - outer], [outer, size - outer], [inner, size - inner], [size - inner, size - inner], 0.55],
+      [[outer, size - outer], [outer, outer], [inner, inner], [inner, size - inner], 1],
+    ];
+    for (const [a, b, c, d, light] of sides) {
+      const shade = deep * /** @type {number} */ (light) + (random() - 0.5) * 0.08;
+      context.fillStyle = `rgb(${Math.min(255, 30 * shade)}, ${Math.min(255, 70 * shade)}, ${Math.min(255, 190 * shade)})`;
+      context.beginPath();
+      context.moveTo(...(/** @type {[number, number]} */ (a)));
+      context.lineTo(...(/** @type {[number, number]} */ (b)));
+      context.lineTo(...(/** @type {[number, number]} */ (c)));
+      context.lineTo(...(/** @type {[number, number]} */ (d)));
+      context.closePath();
+      context.fill();
+    }
+  }
+  // The table: a clear window, lighter at the top.
+  const t = size * 0.34;
+  const pane = context.createLinearGradient(0, t, 0, size - t);
+  pane.addColorStop(0, "#3459c4");
+  pane.addColorStop(1, "#14307e");
+  context.fillStyle = pane;
+  context.fillRect(t, t, size - 2 * t, size - 2 * t);
+  // Facet edges.
+  context.strokeStyle = "rgba(190, 210, 255, 0.4)";
+  context.lineWidth = Math.max(1, size * 0.004);
+  for (let i = 0; i <= steps; i++) {
+    const inset = (i / steps) * t;
+    context.strokeRect(inset, inset, size - 2 * inset, size - 2 * inset);
+  }
+  context.beginPath();
+  for (const [x, y] of [[0, 0], [size, 0], [size, size], [0, size]]) {
+    context.moveTo(x, y);
+    context.lineTo(x ? size - t : t, y ? size - t : t);
+  }
+  context.stroke();
+  for (let i = 0; i < 3; i++) {
+    const x = size * (0.08 + random() * 0.84);
+    const y = size * (0.06 + random() * 0.25);
+    const r = size * (0.025 + random() * 0.035);
+    const glow = context.createRadialGradient(x, y, 0, x, y, r);
+    glow.addColorStop(0, "rgba(255, 255, 255, 0.9)");
+    glow.addColorStop(1, "rgba(190, 210, 255, 0)");
+    context.fillStyle = glow;
+    context.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+}
+
+/**
+ * Hammered gold: a warm polished base covered in small dents, each lit on one side.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintGold(context, size, random) {
+  const base = context.createLinearGradient(0, 0, size, size);
+  base.addColorStop(0, "#fbe39a");
+  base.addColorStop(0.45, "#d8ae48");
+  base.addColorStop(1, "#9c7120");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  // Dents: a highlight towards the upper left and a shadow towards the lower right.
+  for (let i = 0; i < 70; i++) {
+    const x = random() * size;
+    const y = random() * size;
+    const r = size * (0.04 + random() * 0.05);
+    for (const [dx, rgb, alpha] of [[-0.3, "255, 246, 205", 0.32], [0.3, "110, 72, 12", 0.22]]) {
+      const offset = /** @type {number} */ (dx) * r;
+      const dent = context.createRadialGradient(x + offset, y + offset, 0, x + offset, y + offset, r * 0.8);
+      dent.addColorStop(0, `rgba(${rgb}, ${alpha})`);
+      dent.addColorStop(1, `rgba(${rgb}, 0)`);
+      context.fillStyle = dent;
+      context.fillRect(x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4);
+    }
+  }
+  numeralPatch(context, size, "232, 190, 92", 0.6);
+}
+
+/**
+ * Embossed: the numeral raised from the metal, lit at the upper left, shadowed at the lower right.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {string} text
+ * @param {string} color
+ */
+function embossedNumeral(context, size, text, color) {
+  setNumeralFont(context, size);
+  const x = size / 2;
+  const y = size * 0.53;
+  const d = size * 0.012;
+  context.fillStyle = "rgba(70, 40, 4, 0.7)";
+  context.fillText(text, x + d, y + d);
+  context.fillStyle = "rgba(255, 250, 220, 0.9)";
+  context.fillText(text, x - d, y - d);
+  const metal = context.createLinearGradient(0, y - size * 0.25, 0, y + size * 0.25);
+  metal.addColorStop(0, color);
+  metal.addColorStop(1, shade(color, 0.7));
+  context.fillStyle = metal;
+  context.fillText(text, x, y);
+}
+
+/**
+ * A hex colour darkened (factor < 1) or lightened.
+ * @param {string} hex  #rrggbb
+ * @param {number} factor
+ */
+function shade(hex, factor) {
+  const value = parseInt(hex.slice(1), 16);
+  const channel = (/** @type {number} */ shift) => Math.min(255, Math.round(((value >> shift) & 255) * factor));
+  return `rgb(${channel(16)}, ${channel(8)}, ${channel(0)})`;
+}
+
+/**
+ * Granite: a grey base flecked with black, white and pinkish feldspar grains.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintStone(context, size, random) {
+  const base = context.createRadialGradient(size * 0.4, size * 0.4, 0, size / 2, size / 2, size * 0.8);
+  base.addColorStop(0, "#a3a09b");
+  base.addColorStop(1, "#77746f");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  blots(context, size, random, { count: 10, rgb: "60, 58, 55", alpha: [0.1, 0.25], radius: [0.1, 0.3] });
+  const grains = ["30, 28, 27", "235, 232, 226", "190, 150, 140", "70, 68, 66"];
+  for (let i = 0; i < size * 3; i++) {
+    context.fillStyle = `rgba(${grains[Math.floor(random() * grains.length)]}, ${0.35 + random() * 0.5})`;
+    const w = size * (0.004 + random() * 0.014);
+    const h = size * (0.004 + random() * 0.01);
+    context.fillRect(random() * size, random() * size, w, h);
+  }
+  // Chisel marks round the edge.
+  context.strokeStyle = "rgba(40, 38, 36, 0.25)";
+  context.lineWidth = Math.max(1, size * 0.004);
+  for (let i = 0; i < 18; i++) {
+    const along = random() * size;
+    const depth = size * (0.02 + random() * 0.08);
+    const side = Math.floor(random() * 4);
+    const [x, y] = [[along, depth], [along, size - depth], [depth, along], [size - depth, along]][side];
+    context.beginPath();
+    context.moveTo(x, y);
+    context.lineTo(x + (random() - 0.5) * size * 0.08, y + (random() - 0.5) * size * 0.08);
+    context.stroke();
+  }
+  numeralPatch(context, size, "150, 147, 142", 0.55);
+}
+
+/**
+ * Aurora: a deep blue-green night, stars, and two or three curtains of green and violet light
+ * hanging from wavy lines.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintAurora(context, size, random) {
+  const sky = context.createLinearGradient(0, 0, 0, size);
+  sky.addColorStop(0, "#030a14");
+  sky.addColorStop(1, "#0b2430");
+  context.fillStyle = sky;
+  context.fillRect(0, 0, size, size);
+  for (let i = 0; i < size * 0.3; i++) {
+    context.fillStyle = `rgba(230, 240, 255, ${0.2 + random() * 0.6})`;
+    const r = Math.max(1, size * (0.002 + random() * 0.003));
+    context.fillRect(random() * size, random() * size, r, r);
+  }
+  // Curtains: vertical rays below a wavy line, fading downwards, blurred.
+  const colours = [["61, 255, 168", "40, 200, 220"], ["196, 107, 255", "61, 255, 168"], ["80, 255, 200", "140, 120, 255"]];
+  context.filter = `blur(${Math.max(1, Math.round(size * 0.012))}px)`;
+  for (let c = 0; c < 3; c++) {
+    const top = size * (0.05 + random() * 0.35);
+    const phase = random() * Math.PI * 2;
+    const [high, low] = colours[c];
+    for (let x = 0; x < size; x += size * 0.012) {
+      const y = top + Math.sin(x / size * 5 + phase) * size * 0.08;
+      const length = size * (0.2 + random() * 0.3);
+      const ray = context.createLinearGradient(0, y, 0, y + length);
+      ray.addColorStop(0, `rgba(${high}, ${0.15 + random() * 0.25})`);
+      ray.addColorStop(1, `rgba(${low}, 0)`);
+      context.fillStyle = ray;
+      context.fillRect(x, y, size * 0.014, length);
+    }
+  }
+  context.filter = "none";
+  numeralPatch(context, size, "3, 12, 20", 0.7);
+}
+
+/**
+ * Carbon fibre: a twill weave of small tows, each with a glossy lengthwise highlight, under a
+ * clear coat, and a red racing stripe across one corner.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintCarbon(context, size, random) {
+  context.fillStyle = "#16181b";
+  context.fillRect(0, 0, size, size);
+  const cell = size / 16;
+  for (let row = 0; row < 16; row++) {
+    for (let column = 0; column < 16; column++) {
+      // Twill: the direction shifts by one cell each row.
+      const across = (column + row) % 4 < 2;
+      const x = column * cell;
+      const y = row * cell;
+      const tow = across ? context.createLinearGradient(x, y, x, y + cell) : context.createLinearGradient(x, y, x + cell, y);
+      const light = 0.85 + random() * 0.3;
+      tow.addColorStop(0, "rgb(18, 20, 23)");
+      tow.addColorStop(0.5, `rgb(${Math.round(62 * light)}, ${Math.round(66 * light)}, ${Math.round(72 * light)})`);
+      tow.addColorStop(1, "rgb(18, 20, 23)");
+      context.fillStyle = tow;
+      context.fillRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
+    }
+  }
+  // Racing stripe.
+  context.save();
+  context.translate(size, 0);
+  context.rotate(Math.PI / 4);
+  context.fillStyle = "rgba(220, 32, 28, 0.85)";
+  context.fillRect(-size, size * 0.12, size * 2, size * 0.05);
+  context.fillStyle = "rgba(240, 240, 240, 0.7)";
+  context.fillRect(-size, size * 0.18, size * 2, size * 0.012);
+  context.restore();
+  // Clear coat.
+  const gloss = context.createLinearGradient(0, 0, size, size);
+  gloss.addColorStop(0.1, "rgba(255, 255, 255, 0)");
+  gloss.addColorStop(0.3, "rgba(255, 255, 255, 0.12)");
+  gloss.addColorStop(0.45, "rgba(255, 255, 255, 0)");
+  context.fillStyle = gloss;
+  context.fillRect(0, 0, size, size);
+  numeralPatch(context, size, "16, 18, 21", 0.6);
+}
+
+/**
+ * Acid: a murky green brew with rising bubbles, a glow from the depths and bright drips
+ * running down from the top edge.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintToxic(context, size, random) {
+  const base = context.createRadialGradient(size / 2, size * 0.7, 0, size / 2, size * 0.6, size * 0.8);
+  base.addColorStop(0, "#2f6a12");
+  base.addColorStop(1, "#0b1807");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  blots(context, size, random, { count: 8, rgb: "120, 255, 40", alpha: [0.08, 0.2], radius: [0.1, 0.3] });
+  // Bubbles: rings with a small highlight.
+  for (let i = 0; i < 22; i++) {
+    const x = random() * size;
+    const y = random() * size;
+    const r = size * (0.01 + random() * 0.035);
+    context.beginPath();
+    context.arc(x, y, r, 0, Math.PI * 2);
+    context.fillStyle = "rgba(160, 255, 80, 0.12)";
+    context.fill();
+    context.strokeStyle = "rgba(190, 255, 120, 0.5)";
+    context.lineWidth = Math.max(1, size * 0.003);
+    context.stroke();
+    context.fillStyle = "rgba(240, 255, 220, 0.7)";
+    context.beginPath();
+    context.arc(x - r * 0.35, y - r * 0.35, r * 0.22, 0, Math.PI * 2);
+    context.fill();
+  }
+  // Drips from the top: a bar with a round drop at its end, glowing.
+  context.save();
+  context.shadowColor = "#8cff1a";
+  context.shadowBlur = size * 0.03;
+  context.fillStyle = "rgba(150, 255, 40, 0.85)";
+  context.fillRect(0, 0, size, size * 0.035);
+  for (let i = 0; i < 7; i++) {
+    const x = size * (0.05 + random() * 0.9);
+    const length = size * (0.05 + random() * 0.2);
+    const width = size * (0.015 + random() * 0.02);
+    context.fillRect(x - width / 2, 0, width, length);
+    context.beginPath();
+    context.arc(x, length, width * 0.9, 0, Math.PI * 2);
+    context.fill();
+  }
+  context.restore();
+  numeralPatch(context, size, "10, 22, 6", 0.8);
+}
+
+/**
+ * Parchment: a warm paper with fibres, brown foxing spots, faint ruled lines and a singed rim.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintParchment(context, size, random) {
+  const base = context.createRadialGradient(size / 2, size / 2, size * 0.1, size / 2, size / 2, size * 0.75);
+  base.addColorStop(0, "#f3e6c2");
+  base.addColorStop(0.7, "#e2cd9a");
+  base.addColorStop(1, "#c6a367");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  // Fibres.
+  context.lineCap = "round";
+  for (let i = 0; i < size * 0.5; i++) {
+    const x = random() * size;
+    const y = random() * size;
+    const angle = random() * Math.PI;
+    const length = size * (0.02 + random() * 0.05);
+    context.beginPath();
+    context.moveTo(x, y);
+    context.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length);
+    context.strokeStyle = random() < 0.5 ? "rgba(140, 105, 55, 0.18)" : "rgba(255, 248, 225, 0.3)";
+    context.lineWidth = Math.max(1, size * 0.002);
+    context.stroke();
+  }
+  // Ruled lines, faded.
+  context.strokeStyle = "rgba(120, 90, 50, 0.12)";
+  context.lineWidth = Math.max(1, size * 0.003);
+  for (let y = size * 0.14; y < size; y += size * 0.12) {
+    context.beginPath();
+    context.moveTo(size * 0.08, y);
+    context.lineTo(size * 0.92, y);
+    context.stroke();
+  }
+  // Foxing.
+  blots(context, size, random, { count: 14, rgb: "150, 95, 40", alpha: [0.12, 0.3], radius: [0.02, 0.07] });
+  // A singed rim.
+  const burn = context.createRadialGradient(size / 2, size / 2, size * 0.42, size / 2, size / 2, size * 0.72);
+  burn.addColorStop(0, "rgba(90, 50, 15, 0)");
+  burn.addColorStop(0.7, "rgba(90, 50, 15, 0.35)");
+  burn.addColorStop(1, "rgba(40, 20, 6, 0.8)");
+  context.fillStyle = burn;
+  context.fillRect(0, 0, size, size);
+}
+
+/**
+ * A blood moon: a large red disc behind the numeral with darker maria, in a dark sky, and thin
+ * clouds drifting across.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintBloodMoon(context, size, random) {
+  context.fillStyle = "#1a0508";
+  context.fillRect(0, 0, size, size);
+  for (let i = 0; i < size * 0.15; i++) {
+    context.fillStyle = `rgba(255, 220, 210, ${0.2 + random() * 0.5})`;
+    const r = Math.max(1, size * 0.003);
+    context.fillRect(random() * size, random() * size, r, r);
+  }
+  const cx = size / 2;
+  const cy = size * 0.53;
+  const r = size * 0.36;
+  // Halo, then the disc.
+  const halo = context.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 1.5);
+  halo.addColorStop(0, "rgba(220, 40, 30, 0.45)");
+  halo.addColorStop(1, "rgba(220, 40, 30, 0)");
+  context.fillStyle = halo;
+  context.fillRect(0, 0, size, size);
+  const disc = context.createRadialGradient(cx - r * 0.3, cy - r * 0.3, 0, cx, cy, r);
+  disc.addColorStop(0, "#f06a3c");
+  disc.addColorStop(0.6, "#c7281c");
+  disc.addColorStop(1, "#7c0f0e");
+  context.save();
+  context.beginPath();
+  context.arc(cx, cy, r, 0, Math.PI * 2);
+  context.fillStyle = disc;
+  context.fill();
+  context.clip();
+  // Maria: darker blotches on the disc.
+  blots(context, size, random, { count: 7, rgb: "90, 10, 10", alpha: [0.15, 0.35], radius: [0.05, 0.14] });
+  context.restore();
+  // Clouds: long thin dark bands.
+  context.filter = `blur(${Math.max(1, Math.round(size * 0.01))}px)`;
+  context.lineCap = "round";
+  for (let i = 0; i < 3; i++) {
+    const y = size * (0.15 + random() * 0.75);
+    context.beginPath();
+    context.moveTo(-size * 0.1, y);
+    context.bezierCurveTo(size * 0.3, y - size * 0.05, size * 0.6, y + size * 0.05, size * 1.1, y);
+    context.strokeStyle = "rgba(20, 4, 8, 0.55)";
+    context.lineWidth = size * (0.02 + random() * 0.03);
+    context.stroke();
+  }
+  context.filter = "none";
+}
+
+/**
+ * A silhouette: the numeral dark against a bright background, with a thin glowing rim.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {string} text
+ * @param {string} color
+ */
+function silhouetteNumeral(context, size, text, color) {
+  setNumeralFont(context, size);
+  const x = size / 2;
+  const y = size * 0.53;
+  context.shadowColor = "rgba(255, 120, 80, 0.9)";
+  context.shadowBlur = size * 0.04;
+  context.fillStyle = color;
+  context.fillText(text, x, y);
+  context.shadowColor = "transparent";
+  context.lineJoin = "round";
+  context.strokeStyle = "rgba(255, 170, 130, 0.45)";
+  context.lineWidth = Math.max(1, size * 0.006);
+  context.strokeText(text, x, y);
+}
+
+/**
+ * Sakura: a pale pink ground, a dark branch along one side with five-petalled blossoms, and
+ * loose petals drifting across.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintSakura(context, size, random) {
+  const base = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size * 0.75);
+  base.addColorStop(0, "#fbeef1");
+  base.addColorStop(1, "#ecc7d0");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  // A branch from a corner along the edge.
+  const corner = Math.floor(random() * 4);
+  const flip = [[1, 1], [-1, 1], [1, -1], [-1, -1]][corner];
+  context.save();
+  context.translate(flip[0] < 0 ? size : 0, flip[1] < 0 ? size : 0);
+  context.scale(flip[0], flip[1]);
+  context.lineCap = "round";
+  context.strokeStyle = "#4a2a2a";
+  context.lineWidth = size * 0.022;
+  context.beginPath();
+  context.moveTo(-size * 0.05, size * 0.3);
+  context.quadraticCurveTo(size * 0.25, size * 0.22, size * 0.55, -size * 0.02);
+  context.stroke();
+  context.lineWidth = size * 0.01;
+  context.beginPath();
+  context.moveTo(size * 0.2, size * 0.25);
+  context.quadraticCurveTo(size * 0.12, size * 0.4, size * 0.04, size * 0.5);
+  context.stroke();
+  /** @type {[number, number][]} */
+  const spots = [[0.12, 0.27], [0.32, 0.15], [0.47, 0.06], [0.07, 0.45], [0.22, 0.08]];
+  for (const [bx, by] of spots) blossom(context, bx * size, by * size, size * (0.045 + random() * 0.02), random() * Math.PI);
+  context.restore();
+  // Loose petals.
+  for (let i = 0; i < 9; i++) {
+    context.save();
+    context.translate(random() * size, random() * size);
+    context.rotate(random() * Math.PI * 2);
+    context.fillStyle = `rgba(240, 150, 175, ${0.45 + random() * 0.3})`;
+    context.beginPath();
+    context.ellipse(0, 0, size * 0.022, size * 0.012, 0, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
+  }
+  numeralPatch(context, size, "251, 238, 241", 0.75);
+}
+
+/**
+ * A cherry blossom: five notched petals around a darker heart.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} x
+ * @param {number} y
+ * @param {number} r
+ * @param {number} turn
+ */
+function blossom(context, x, y, r, turn) {
+  context.save();
+  context.translate(x, y);
+  context.rotate(turn);
+  for (let i = 0; i < 5; i++) {
+    context.rotate((Math.PI * 2) / 5);
+    context.fillStyle = "#f6a9bf";
+    context.beginPath();
+    context.ellipse(0, -r * 0.55, r * 0.38, r * 0.55, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#fde3ea";
+    context.beginPath();
+    context.ellipse(0, -r * 0.6, r * 0.2, r * 0.35, 0, 0, Math.PI * 2);
+    context.fill();
+  }
+  context.fillStyle = "#c2335c";
+  context.beginPath();
+  context.arc(0, 0, r * 0.18, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
+}
+
+/**
+ * Tiger's eye: wavy parallel bands of gold and dark brown with a silky bright band across
+ * them (chatoyancy).
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintTigersEye(context, size, random) {
+  context.fillStyle = "#7a4a14";
+  context.fillRect(0, 0, size, size);
+  const phase = random() * Math.PI * 2;
+  const tilt = (random() - 0.5) * 0.4;
+  const golds = ["196, 140, 50", "230, 178, 80", "120, 72, 20", "60, 32, 10", "170, 110, 35"];
+  for (let y = -size * 0.2; y < size * 1.2; y += size * (0.02 + random() * 0.04)) {
+    context.beginPath();
+    for (let x = -4; x <= size + 4; x += 4) {
+      const yy = y + Math.sin(x / size * 4 + phase + y * 0.01) * size * 0.05 + (x - size / 2) * tilt;
+      if (x === -4) context.moveTo(x, yy);
+      else context.lineTo(x, yy);
+    }
+    context.strokeStyle = `rgba(${golds[Math.floor(random() * golds.length)]}, ${0.5 + random() * 0.4})`;
+    context.lineWidth = size * (0.015 + random() * 0.035);
+    context.stroke();
+  }
+  // Fibres along the bands.
+  for (let i = 0; i < size * 0.6; i++) {
+    context.fillStyle = random() < 0.5 ? "rgba(255, 220, 150, 0.12)" : "rgba(40, 20, 5, 0.12)";
+    context.fillRect(random() * size, random() * size, size * (0.03 + random() * 0.08), Math.max(1, size * 0.003));
+  }
+  // The silky shimmer, across the bands.
+  const silk = context.createLinearGradient(0, 0, size, 0);
+  silk.addColorStop(0.25, "rgba(255, 230, 160, 0)");
+  silk.addColorStop(0.45, "rgba(255, 230, 160, 0.35)");
+  silk.addColorStop(0.6, "rgba(255, 230, 160, 0)");
+  context.fillStyle = silk;
+  context.fillRect(0, 0, size, size);
+  numeralPatch(context, size, "70, 40, 10", 0.55);
+}
+
+/**
+ * Laser-etched: a dark, crisp numeral with a thin bright rim where the etch catches the light.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {string} text
+ * @param {string} color
+ */
+function etchedNumeral(context, size, text, color) {
+  setNumeralFont(context, size);
+  const x = size / 2;
+  const y = size * 0.53;
+  context.lineJoin = "round";
+  context.strokeStyle = "rgba(255, 255, 255, 0.55)";
+  context.lineWidth = size * 0.028;
+  context.strokeText(text, x, y + size * 0.004);
+  context.fillStyle = color;
+  context.fillText(text, x, y);
+}
+
+/**
+ * Painted on and worn: a pale numeral with a little overspray, chipped where the paint came off.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {string} text
+ * @param {string} color
+ */
+function paintedNumeral(context, size, text, color) {
+  const layer = document.createElement("canvas");
+  layer.width = layer.height = size;
+  const paint = /** @type {CanvasRenderingContext2D} */ (layer.getContext("2d"));
+  setNumeralFont(paint, size);
+  paint.shadowColor = color;
+  paint.shadowBlur = size * 0.012;
+  paint.fillStyle = color;
+  paint.fillText(text, size / 2, size * 0.53);
+  // Chips: small bites out of the paint, where the rust shows through.
+  const random = seededRandom(`painted:${text}`);
+  paint.globalCompositeOperation = "destination-out";
+  for (let i = 0; i < 14; i++) {
+    paint.beginPath();
+    paint.arc(size * (0.28 + random() * 0.44), size * (0.3 + random() * 0.46), size * (0.004 + random() * 0.012), 0, Math.PI * 2);
+    paint.fill();
+  }
+  context.shadowColor = "rgba(0, 0, 0, 0.6)";
+  context.shadowBlur = size * 0.01;
+  context.shadowOffsetY = size * 0.006;
+  context.drawImage(layer, 0, 0);
+}
+
+/**
+ * Cloisonné: white enamel filling a cell of gold wire.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {string} text
+ * @param {string} color
+ */
+function wireNumeral(context, size, text, color) {
+  setNumeralFont(context, size);
+  const x = size / 2;
+  const y = size * 0.53;
+  context.lineJoin = "round";
+  context.strokeStyle = "rgba(40, 24, 4, 0.6)";
+  context.lineWidth = size * 0.05;
+  context.strokeText(text, x, y + size * 0.006);
+  const wire = context.createLinearGradient(0, y - size * 0.25, 0, y + size * 0.25);
+  wire.addColorStop(0, "#fff0b8");
+  wire.addColorStop(0.5, "#d9a63e");
+  wire.addColorStop(1, "#9c6b17");
+  context.strokeStyle = wire;
+  context.lineWidth = size * 0.036;
+  context.strokeText(text, x, y);
+  context.fillStyle = color;
+  context.fillText(text, x, y);
+}
+
+/**
+ * Black opal: a dark blue-black body with angular flakes of spectral fire (play of colour),
+ * bright sparks and smoky veils of dark potch.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintOpal(context, size, random) {
+  const base = context.createRadialGradient(size * 0.45, size * 0.4, 0, size / 2, size / 2, size * 0.8);
+  base.addColorStop(0, "#1b2244");
+  base.addColorStop(1, "#070916");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  // Fire: mostly greens and blues, now and then violet, red or gold.
+  const hues = [130, 145, 160, 175, 190, 205, 220, 235, 270, 10, 40];
+  context.globalCompositeOperation = "lighter";
+  for (const [count, low, high, blur] of [[34, 0.06, 0.14, 0.014], [40, 0.02, 0.05, 0.003]]) {
+    context.filter = `blur(${Math.max(1, Math.round(size * blur))}px)`;
+    opalFire(context, size, random, hues, count, low, high);
+  }
+  context.filter = "none";
+  for (let i = 0; i < size * 0.25; i++) {
+    const r = size * (0.002 + random() * 0.004);
+    context.fillStyle = `hsla(${hues[Math.floor(random() * hues.length)]}, 100%, 78%, ${0.4 + random() * 0.4})`;
+    context.fillRect(random() * size, random() * size, r, r);
+  }
+  context.globalCompositeOperation = "source-over";
+  blots(context, size, random, { count: 7, rgb: "5, 6, 14", alpha: [0.3, 0.55], radius: [0.08, 0.22] });
+  numeralPatch(context, size, "8, 10, 24", 0.7);
+}
+
+/**
+ * Draw a smaller picture scaled up to fill the face, smoothly.
+ * @param {CanvasRenderingContext2D} context
+ * @param {ImageData} image
+ * @param {number} size
+ */
+function drawScaled(context, image, size) {
+  const layer = document.createElement("canvas");
+  layer.width = image.width;
+  layer.height = image.height;
+  /** @type {CanvasRenderingContext2D} */ (layer.getContext("2d")).putImageData(image, 0, 0);
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(layer, 0, 0, size, size);
+}
+
+/**
+ * Angular flakes of opal fire in spectral hues, drawn additively.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ * @param {number[]} hues
+ * @param {number} count
+ * @param {number} low  smallest flake radius, share of the face
+ * @param {number} high  largest
+ */
+function opalFire(context, size, random, hues, count, low, high) {
+  for (let i = 0; i < count; i++) {
+    const x = random() * size;
+    const y = random() * size;
+    const r = size * (low + random() * (high - low));
+    const hue = hues[Math.floor(random() * hues.length)] + (random() - 0.5) * 14;
+    const turn = random() * Math.PI * 2;
+    const corners = 4 + Math.floor(random() * 3);
+    context.beginPath();
+    for (let c = 0; c < corners; c++) {
+      const angle = turn + (c / corners) * Math.PI * 2;
+      const reach = r * (0.5 + random() * 0.6);
+      context.lineTo(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach);
+    }
+    context.closePath();
+    context.fillStyle = `hsla(${hue}, 95%, ${42 + random() * 18}%, ${0.22 + random() * 0.3})`;
+    context.fill();
+  }
+}
+
+/**
+ * Malachite: bands of dark and light green rippling around a few eyes, where their ring
+ * systems meet, with a soft polish.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintMalachite(context, size, random) {
+  const eyes = Array.from({ length: 2 + Math.floor(random() * 2) }, () => ({
+    x: (random() * 1.4 - 0.2) * size,
+    y: (random() * 1.4 - 0.2) * size,
+  }));
+  const phase = [random(), random(), random()].map((value) => value * Math.PI * 2);
+  const dark = [5, 52, 30];
+  const mid = [22, 124, 74];
+  const light = [104, 216, 152];
+  // The bands are smooth: half the resolution, scaled up, is four times quicker.
+  const half = Math.ceil(size / 2);
+  const image = context.createImageData(half, half);
+  for (let y = 0; y < half; y++) {
+    for (let x = 0; x < half; x++) {
+      const u = x / half;
+      const v = y / half;
+      let d = Infinity;
+      for (const eye of eyes) d = Math.min(d, Math.hypot(u * size - eye.x, v * size - eye.y) / size);
+      // Wobbly rings of uneven width, with fine bands inside the broad ones.
+      d += 0.022 * Math.sin(u * 9 + phase[0]) + 0.018 * Math.sin(v * 11 + phase[1]) + 0.008 * Math.sin((u + v) * 27 + phase[2]);
+      const t = d * 72 + 3 * Math.sin(d * 9);
+      let s = 0.5 + 0.5 * Math.sin(t);
+      s = s * s * (3 - 2 * s);
+      const fine = 0.5 + 0.5 * Math.sin(t * 3.3);
+      const glow = Math.pow(s, 4) * 0.8;
+      const i = (y * half + x) * 4;
+      for (let c = 0; c < 3; c++) {
+        const value = dark[c] + (mid[c] - dark[c]) * s + (light[c] - mid[c]) * glow;
+        image.data[i + c] = value * (0.88 + 0.12 * fine);
+      }
+      image.data[i + 3] = 255;
+    }
+  }
+  drawScaled(context, image, size);
+  const sheen = context.createLinearGradient(0, 0, size, size);
+  sheen.addColorStop(0.15, "rgba(255, 255, 255, 0)");
+  sheen.addColorStop(0.35, "rgba(220, 255, 235, 0.14)");
+  sheen.addColorStop(0.5, "rgba(255, 255, 255, 0)");
+  context.fillStyle = sheen;
+  context.fillRect(0, 0, size, size);
+  numeralPatch(context, size, "4, 40, 22", 0.62);
+}
+
+/**
+ * Amber: glowing honey resin with frozen flow lines, bubbles and an insect caught near a corner.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintAmber(context, size, random) {
+  const base = context.createRadialGradient(size * 0.45, size * 0.42, 0, size / 2, size / 2, size * 0.78);
+  base.addColorStop(0, "#ffd062");
+  base.addColorStop(0.5, "#f29c1f");
+  base.addColorStop(1, "#a9470a");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  // Flow lines, frozen in the resin.
+  context.lineCap = "round";
+  context.filter = `blur(${Math.max(1, Math.round(size * 0.018))}px)`;
+  for (let i = 0; i < 7; i++) {
+    wander(context, size, random);
+    context.strokeStyle = i % 2 ? "rgba(255, 226, 140, 0.3)" : "rgba(130, 46, 0, 0.22)";
+    context.lineWidth = size * (0.03 + random() * 0.06);
+    context.stroke();
+  }
+  context.filter = "none";
+  // Bubbles: a faint ring with a glint.
+  for (let i = 0; i < 16; i++) {
+    const x = random() * size;
+    const y = random() * size;
+    const r = size * (0.004 + random() * 0.016);
+    context.beginPath();
+    context.arc(x, y, r, 0, Math.PI * 2);
+    context.fillStyle = "rgba(255, 238, 190, 0.22)";
+    context.fill();
+    context.strokeStyle = "rgba(120, 50, 0, 0.35)";
+    context.lineWidth = Math.max(1, size * 0.002);
+    context.stroke();
+    context.fillStyle = "rgba(255, 255, 240, 0.7)";
+    context.fillRect(x - r * 0.45, y - r * 0.5, r * 0.35, r * 0.35);
+  }
+  // The insect, slightly blurred by the resin around it.
+  const corner = Math.floor(random() * 4);
+  const [cx, cy] = [[0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]][corner];
+  context.filter = `blur(${Math.max(0.5, size * 0.002)}px)`;
+  insect(context, cx * size, cy * size, size * 0.075, random() * Math.PI * 2);
+  context.filter = "none";
+  numeralPatch(context, size, "255, 214, 120", 0.5);
+}
+
+/**
+ * A small winged insect seen from above.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} x
+ * @param {number} y
+ * @param {number} length  body length
+ * @param {number} turn
+ */
+function insect(context, x, y, length, turn) {
+  context.save();
+  context.translate(x, y);
+  context.rotate(turn);
+  context.lineCap = "round";
+  // Legs and feelers.
+  context.strokeStyle = "rgba(55, 22, 4, 0.7)";
+  context.lineWidth = Math.max(1, length * 0.04);
+  for (const side of [-1, 1]) {
+    for (const [ax, bx, by] of [[-0.1, -0.35, 0.4], [0.05, 0.05, 0.45], [0.15, 0.4, 0.38]]) {
+      context.beginPath();
+      context.moveTo(ax * length, 0);
+      context.quadraticCurveTo(bx * length, side * by * length * 0.6, (bx + 0.1) * length, side * by * length);
+      context.stroke();
+    }
+    context.beginPath();
+    context.moveTo(-0.45 * length, side * 0.05 * length);
+    context.quadraticCurveTo(-0.7 * length, side * 0.1 * length, -0.8 * length, side * 0.3 * length);
+    context.stroke();
+  }
+  // Wings, folded back over the body.
+  context.fillStyle = "rgba(255, 244, 214, 0.28)";
+  context.strokeStyle = "rgba(90, 40, 8, 0.45)";
+  for (const side of [-1, 1]) {
+    context.beginPath();
+    context.ellipse(0.25 * length, side * 0.18 * length, 0.42 * length, 0.14 * length, side * 0.35, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+  }
+  // Abdomen, thorax and head.
+  context.fillStyle = "rgba(60, 24, 4, 0.75)";
+  for (const [cx, rx, ry] of [[0.25, 0.32, 0.1], [-0.18, 0.13, 0.11], [-0.38, 0.08, 0.08]]) {
+    context.beginPath();
+    context.ellipse(cx * length, 0, rx * length, ry * length, 0, 0, Math.PI * 2);
+    context.fill();
+  }
+  context.restore();
+}
+
+/**
+ * An etched iron meteorite: three families of broken lamellae at sixty degrees to each other,
+ * each edged by thin bright bands, over a fine-grained grey.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintMeteorite(context, size, random) {
+  const base = context.createLinearGradient(0, 0, size, size);
+  base.addColorStop(0, "#a7abb0");
+  base.addColorStop(1, "#7b8085");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  const turn = random() * Math.PI;
+  const line = Math.max(1, size * 0.003);
+  for (let family = 0; family < 3; family++) {
+    context.save();
+    context.translate(size / 2, size / 2);
+    context.rotate(turn + (family * Math.PI) / 3);
+    for (let y = -size; y < size; y += size * (0.04 + random() * 0.06)) {
+      const width = size * (0.025 + random() * 0.045);
+      // A lamella runs only part of the way before another one cuts it off.
+      const start = -size + random() * size * 0.9;
+      const length = size * (0.3 + random() * 1.1);
+      context.fillStyle = random() < 0.5 ? `rgba(228, 232, 238, ${0.2 + random() * 0.2})` : `rgba(55, 60, 66, ${0.18 + random() * 0.2})`;
+      context.fillRect(start, y, length, width);
+      context.fillStyle = "rgba(245, 248, 252, 0.6)";
+      context.fillRect(start, y, length, line);
+      context.fillRect(start, y + width, length, line);
+    }
+    context.restore();
+  }
+  // Fine etched grain.
+  for (let i = 0; i < size * 1.2; i++) {
+    context.fillStyle = random() < 0.5 ? "rgba(30, 32, 36, 0.18)" : "rgba(255, 255, 255, 0.14)";
+    const r = Math.max(1, size * 0.003);
+    context.fillRect(random() * size, random() * size, r, r);
+  }
+  // A dark troilite nodule near the rim.
+  blots(context, size, random, { count: 1, rgb: "35, 30, 28", alpha: [0.55, 0.7], radius: [0.05, 0.08], edgeBias: 1 });
+  numeralPatch(context, size, "184, 188, 194", 0.92);
+  numeralPatch(context, size, "200, 204, 210", 0.5);
+}
+
+/** Heat tints of titanium, from the cool rim towards the weld. */
+const TEMPER = [
+  [0, [190, 188, 182]],
+  [0.14, [214, 184, 104]],
+  [0.27, [184, 120, 54]],
+  [0.4, [140, 62, 132]],
+  [0.53, [64, 66, 186]],
+  [0.66, [70, 140, 216]],
+  [0.8, [150, 200, 210]],
+  [0.92, [214, 196, 120]],
+  [1, [200, 140, 170]],
+];
+
+/**
+ * Heat-tinted titanium: bands of temper colours rippling away from a hot spot off the face,
+ * then brushed.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintTitanium(context, size, random) {
+  const hot = { x: (random() < 0.5 ? -0.25 : 1.25) * size, y: (random() * 1.2 - 0.1) * size };
+  const phase = random() * Math.PI * 2;
+  const half = Math.ceil(size / 2);
+  const image = context.createImageData(half, half);
+  for (let y = 0; y < half; y++) {
+    for (let x = 0; x < half; x++) {
+      const u = x / half;
+      const v = y / half;
+      const d = Math.hypot(u * size - hot.x, v * size - hot.y) / size;
+      let t = 1 - (d - 0.3) / 1.3 + 0.04 * Math.sin(v * 13 + phase) + 0.025 * Math.sin(u * 19 + phase);
+      t = Math.max(0, Math.min(1, t));
+      let k = 1;
+      while (k < TEMPER.length - 1 && /** @type {number} */ (TEMPER[k][0]) < t) k++;
+      const [t0, c0] = /** @type {[number, number[]]} */ (TEMPER[k - 1]);
+      const [t1, c1] = /** @type {[number, number[]]} */ (TEMPER[k]);
+      const f = Math.max(0, Math.min(1, (t - t0) / (t1 - t0)));
+      const i = (y * half + x) * 4;
+      for (let c = 0; c < 3; c++) image.data[i + c] = c0[c] + (c1[c] - c0[c]) * f;
+      image.data[i + 3] = 255;
+    }
+  }
+  drawScaled(context, image, size);
+  // Brushing: fine straight scratches.
+  for (let i = 0; i < size * 1.2; i++) {
+    context.fillStyle = random() < 0.5 ? "rgba(255, 255, 255, 0.07)" : "rgba(0, 0, 20, 0.06)";
+    context.fillRect(random() * size * 0.8, random() * size, size * (0.05 + random() * 0.25), Math.max(1, size * 0.003));
+  }
+  numeralPatch(context, size, "214, 214, 222", 0.75);
+}
+
+/**
+ * Rusted iron: orange and dark brown corrosion, pitting and a few chips of old teal paint
+ * still clinging near the rim.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintRust(context, size, random) {
+  context.fillStyle = "#6e3417";
+  context.fillRect(0, 0, size, size);
+  blots(context, size, random, { count: 18, rgb: "196, 98, 32", alpha: [0.25, 0.5], radius: [0.05, 0.2] });
+  blots(context, size, random, { count: 12, rgb: "38, 16, 6", alpha: [0.25, 0.5], radius: [0.04, 0.15] });
+  blots(context, size, random, { count: 8, rgb: "218, 150, 62", alpha: [0.15, 0.3], radius: [0.02, 0.07] });
+  // Pitting: small dark holes with a lighter lip.
+  for (let i = 0; i < size * 0.4; i++) {
+    const x = random() * size;
+    const y = random() * size;
+    const r = size * (0.002 + random() * 0.006);
+    context.fillStyle = "rgba(230, 140, 60, 0.35)";
+    context.beginPath();
+    context.arc(x, y + r * 0.4, r * 1.3, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "rgba(25, 10, 3, 0.6)";
+    context.beginPath();
+    context.arc(x, y, r, 0, Math.PI * 2);
+    context.fill();
+  }
+  // Old paint: jagged chips, mostly at the rim.
+  for (let i = 0; i < 7; i++) {
+    const side = Math.floor(random() * 4);
+    const along = random() * size;
+    const depth = random() * size * 0.14;
+    const [x, y] = [[along, depth], [along, size - depth], [depth, along], [size - depth, along]][side];
+    const r = size * (0.04 + random() * 0.07);
+    context.beginPath();
+    for (let c = 0; c < 14; c++) {
+      const angle = (c / 14) * Math.PI * 2;
+      const reach = r * (0.45 + random() * 0.55);
+      context.lineTo(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach);
+    }
+    context.closePath();
+    context.fillStyle = `rgba(${58 + random() * 16}, ${108 + random() * 16}, ${114 + random() * 14}, 0.92)`;
+    context.fill();
+    context.strokeStyle = "rgba(30, 14, 4, 0.55)";
+    context.lineWidth = Math.max(1, size * 0.004);
+    context.stroke();
+  }
+  // Scale: short streaks.
+  for (let i = 0; i < size * 0.5; i++) {
+    context.fillStyle = random() < 0.5 ? "rgba(240, 150, 70, 0.12)" : "rgba(20, 8, 2, 0.14)";
+    context.fillRect(random() * size, random() * size, size * (0.01 + random() * 0.04), Math.max(1, size * 0.004));
+  }
+  numeralPatch(context, size, "50, 22, 8", 0.5);
+}
+
+/**
+ * An ammonite: a ribbed logarithmic spiral curling out of speckled limestone, with a hint of
+ * nacre on the shell.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintAmmonite(context, size, random) {
+  const base = context.createRadialGradient(size * 0.4, size * 0.4, 0, size / 2, size / 2, size * 0.8);
+  base.addColorStop(0, "#e0d4ba");
+  base.addColorStop(1, "#c2b190");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  for (let i = 0; i < size * 1.5; i++) {
+    context.fillStyle = random() < 0.6 ? "rgba(120, 100, 70, 0.22)" : "rgba(255, 250, 235, 0.35)";
+    const r = Math.max(1, size * (0.002 + random() * 0.004));
+    context.fillRect(random() * size, random() * size, r, r);
+  }
+  // The shell: r = a·e^(bθ), doubling every turn, its centre near a corner of the face.
+  const growth = Math.log(2) / (Math.PI * 2);
+  const end = Math.PI * 2 * 4;
+  const outer = size * 0.6;
+  const scale = outer / Math.exp(growth * end);
+  const radius = (/** @type {number} */ angle) => scale * Math.exp(growth * angle);
+  context.save();
+  context.translate(size * (random() < 0.5 ? 0.24 : 0.76), size * (random() < 0.5 ? 0.24 : 0.76));
+  context.rotate(random() * Math.PI * 2);
+  /** @param {number} from @param {number} to */
+  const spiral = (from, to) => {
+    for (let angle = from; angle <= to; angle += 0.05) {
+      context.lineTo(Math.cos(angle) * radius(angle), Math.sin(angle) * radius(angle));
+    }
+  };
+  context.beginPath();
+  spiral(end - Math.PI * 2, end);
+  context.closePath();
+  const body = context.createRadialGradient(0, 0, 0, 0, 0, outer);
+  body.addColorStop(0, "#9b6b3a");
+  body.addColorStop(0.6, "#b88a56");
+  body.addColorStop(1, "#8e5f30");
+  context.fillStyle = body;
+  context.fill();
+  // A breath of nacre on the shell.
+  context.save();
+  context.clip();
+  context.globalCompositeOperation = "soft-light";
+  context.translate(-size / 2, -size / 2);
+  blots(context, size, random, { count: 6, rgb: "90, 200, 190", alpha: [0.25, 0.45], radius: [0.1, 0.25] });
+  blots(context, size, random, { count: 4, rgb: "220, 90, 60", alpha: [0.2, 0.35], radius: [0.08, 0.2] });
+  context.restore();
+  // Ribs across each whorl, a little curved, dark with a lit side.
+  for (let angle = Math.PI * 2; angle < end; angle += 0.09 + random() * 0.04) {
+    const inner = radius(angle - Math.PI * 2) * 1.03;
+    const outerEdge = radius(angle) * 0.98;
+    const bend = angle + 0.12;
+    const middle = (inner + outerEdge) / 2;
+    for (const [offset, style] of [[0, "rgba(70, 40, 14, 0.45)"], [0.025, "rgba(255, 236, 200, 0.28)"]]) {
+      context.beginPath();
+      context.moveTo(Math.cos(angle + /** @type {number} */ (offset)) * inner, Math.sin(angle + /** @type {number} */ (offset)) * inner);
+      context.quadraticCurveTo(Math.cos(bend + /** @type {number} */ (offset)) * middle, Math.sin(bend + /** @type {number} */ (offset)) * middle, Math.cos(angle + /** @type {number} */ (offset)) * outerEdge, Math.sin(angle + /** @type {number} */ (offset)) * outerEdge);
+      context.strokeStyle = /** @type {string} */ (style);
+      context.lineWidth = Math.max(1, middle * 0.035);
+      context.stroke();
+    }
+  }
+  // The seams between the whorls and the outer keel.
+  context.beginPath();
+  spiral(0, end);
+  context.strokeStyle = "rgba(60, 34, 12, 0.7)";
+  context.lineWidth = Math.max(1, size * 0.008);
+  context.stroke();
+  context.restore();
+  numeralPatch(context, size, "226, 214, 188", 0.78);
+}
+
+/** The six corners of a pointy-top hexagon. @param {CanvasRenderingContext2D} context @param {number} x @param {number} y @param {number} r */
+function hexagon(context, x, y, r) {
+  context.beginPath();
+  for (let c = 0; c < 6; c++) {
+    const angle = Math.PI / 6 + (c * Math.PI) / 3;
+    context.lineTo(x + Math.cos(angle) * r, y + Math.sin(angle) * r);
+  }
+  context.closePath();
+}
+
+/**
+ * Honeycomb: wax walls around hexagonal cells, some capped with pale wax, some full of glossy
+ * honey and a few empty.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintHoneycomb(context, size, random) {
+  context.fillStyle = "#b8780f";
+  context.fillRect(0, 0, size, size);
+  const r = size * 0.075;
+  const across = Math.sqrt(3) * r;
+  const wall = size * 0.011;
+  for (let row = -1; row * r * 1.5 < size + r; row++) {
+    for (let column = -1; column * across < size + across; column++) {
+      const x = column * across + (row % 2 ? across / 2 : 0);
+      const y = row * r * 1.5;
+      const kind = random();
+      hexagon(context, x, y, r - wall);
+      if (kind < 0.4) {
+        const cap = context.createRadialGradient(x - r * 0.2, y - r * 0.25, 0, x, y, r);
+        cap.addColorStop(0, "#fbe6a2");
+        cap.addColorStop(1, "#dcac4c");
+        context.fillStyle = cap;
+      } else if (kind < 0.88) {
+        const honey = context.createRadialGradient(x, y + r * 0.2, 0, x, y, r);
+        honey.addColorStop(0, "#ffc53e");
+        honey.addColorStop(1, "#c46d08");
+        context.fillStyle = honey;
+      } else {
+        const empty = context.createRadialGradient(x, y, 0, x, y, r);
+        empty.addColorStop(0, "#a8690f");
+        empty.addColorStop(1, "#c98a22");
+        context.fillStyle = empty;
+      }
+      context.fill();
+      context.strokeStyle = "rgba(255, 222, 140, 0.55)";
+      context.lineWidth = Math.max(1, size * 0.004);
+      context.stroke();
+      if (kind >= 0.4 && kind < 0.88) {
+        // The meniscus of the honey catches the light.
+        context.fillStyle = "rgba(255, 248, 220, 0.55)";
+        context.beginPath();
+        context.ellipse(x - r * 0.25, y - r * 0.3, r * 0.22, r * 0.09, -0.5, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+  }
+  numeralPatch(context, size, "240, 196, 96", 0.55);
+}
+
+/**
+ * A pip as a dark hexagonal cell with a waxy rim.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} x
+ * @param {number} y
+ * @param {number} radius
+ * @param {string} color
+ */
+function hexPip(context, x, y, radius, color) {
+  const r = radius * 1.18;
+  hexagon(context, x, y + r * 0.08, r * 1.08);
+  context.fillStyle = "rgba(60, 28, 0, 0.45)";
+  context.fill();
+  hexagon(context, x, y, r);
+  const cell = context.createRadialGradient(x, y - r * 0.3, 0, x, y, r);
+  cell.addColorStop(0, shade(color, 1.8));
+  cell.addColorStop(1, color);
+  context.fillStyle = cell;
+  context.fill();
+  context.strokeStyle = "rgba(255, 228, 150, 0.9)";
+  context.lineWidth = r * 0.16;
+  context.stroke();
+}
+
+/**
+ * Dragon scales: rows of overlapping scales, dark at the root and bright at the rim, shifting
+ * from emerald over teal to violet across the face.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintDragonScale(context, size, random) {
+  context.fillStyle = "#04140f";
+  context.fillRect(0, 0, size, size);
+  const r = size * 0.1;
+  const across = r * 1.5;
+  const down = r * 0.72;
+  const tilt = random() < 0.5 ? 1 : -1;
+  // From the bottom row up, so each row overlaps the roots of the one below.
+  for (let row = Math.ceil(size / down) + 1; row >= -1; row--) {
+    for (let column = -1; column * across < size + across; column++) {
+      const x = column * across + (row % 2 ? across / 2 : 0);
+      const y = row * down;
+      const along = (tilt > 0 ? x : size - x) / size * 0.5 + (y / size) * 0.5;
+      const hue = 150 + along * 120 + (random() - 0.5) * 12;
+      const scale = context.createRadialGradient(x, y - r * 0.5, r * 0.1, x, y - r * 0.2, r * 1.2);
+      scale.addColorStop(0, `hsl(${hue}, 55%, 9%)`);
+      scale.addColorStop(0.65, `hsl(${hue}, 62%, 26%)`);
+      scale.addColorStop(1, `hsl(${hue + 10}, 70%, 48%)`);
+      context.beginPath();
+      context.arc(x, y, r, 0, Math.PI * 2);
+      context.fillStyle = scale;
+      context.fill();
+      context.beginPath();
+      context.arc(x, y, r * 0.96, Math.PI * 0.1, Math.PI * 0.9);
+      context.strokeStyle = `hsla(${hue + 20}, 90%, 80%, 0.35)`;
+      context.lineWidth = Math.max(1, size * 0.004);
+      context.stroke();
+    }
+  }
+  const sheen = context.createLinearGradient(0, 0, size, size);
+  sheen.addColorStop(0.2, "rgba(180, 255, 230, 0)");
+  sheen.addColorStop(0.4, "rgba(180, 255, 230, 0.12)");
+  sheen.addColorStop(0.55, "rgba(180, 255, 230, 0)");
+  context.fillStyle = sheen;
+  context.fillRect(0, 0, size, size);
+  numeralPatch(context, size, "2, 16, 12", 0.68);
+}
+
+/**
+ * An arcane sigil: dark slate with a glowing azure circle, runes between its rings and a
+ * seven-pointed star around the middle.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintSigil(context, size, random) {
+  const base = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size * 0.8);
+  base.addColorStop(0, "#272d36");
+  base.addColorStop(1, "#14181e");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  blots(context, size, random, { count: 10, rgb: "70, 78, 90", alpha: [0.1, 0.22], radius: [0.1, 0.3] });
+  for (let i = 0; i < 4; i++) {
+    wander(context, size, random);
+    context.strokeStyle = "rgba(0, 0, 0, 0.25)";
+    context.lineWidth = Math.max(1, size * 0.003);
+    context.stroke();
+  }
+  const cx = size / 2;
+  const cy = size * 0.53;
+  const outer = size * 0.43;
+  const inner = size * 0.35;
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  const lines = new Path2D();
+  lines.arc(cx, cy, outer, 0, Math.PI * 2);
+  lines.moveTo(cx + inner, cy);
+  lines.arc(cx, cy, inner, 0, Math.PI * 2);
+  // The star {7/2}.
+  const turn = -Math.PI / 2 + (random() - 0.5) * 0.3;
+  for (let i = 0; i <= 7; i++) {
+    const angle = turn + ((i * 2) % 7) * (Math.PI * 2) / 7;
+    const x = cx + Math.cos(angle) * inner;
+    const y = cy + Math.sin(angle) * inner;
+    if (i === 0) lines.moveTo(x, y);
+    else lines.lineTo(x, y);
+  }
+  // Runes between the rings: a few strokes between the corners of a small cell each.
+  const count = 18;
+  const cell = (outer - inner) * 0.32;
+  for (let i = 0; i < count; i++) {
+    const angle = (i / count) * Math.PI * 2;
+    const rx = cx + Math.cos(angle) * (outer + inner) / 2;
+    const ry = cy + Math.sin(angle) * (outer + inner) / 2;
+    /** @type {[number, number][]} */
+    const points = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+    const strokes = 2 + Math.floor(random() * 2);
+    let [px, py] = points[Math.floor(random() * points.length)];
+    const cos = Math.cos(angle + Math.PI / 2);
+    const sin = Math.sin(angle + Math.PI / 2);
+    /** @type {(u: number, v: number) => [number, number]} */
+    const at = (u, v) => [rx + (u * cos - v * sin) * cell, ry + (u * sin + v * cos) * cell];
+    lines.moveTo(...at(px, py));
+    for (let s = 0; s < strokes; s++) {
+      [px, py] = points[Math.floor(random() * points.length)];
+      lines.lineTo(...at(px, py));
+    }
+  }
+  context.strokeStyle = "#3fb6ff";
+  context.shadowColor = "#3fb6ff";
+  context.shadowBlur = size * 0.04;
+  context.lineWidth = size * 0.012;
+  context.stroke(lines);
+  context.shadowBlur = 0;
+  context.strokeStyle = "#d8f3ff";
+  context.lineWidth = Math.max(1, size * 0.004);
+  context.stroke(lines);
+  numeralPatch(context, size, "16, 20, 26", 0.75);
+}
+
+/**
+ * Cloisonné: turquoise enamel inside a gold-wire border, with gold-wire cloud scrolls and coral
+ * flowers in cells of their own.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintCloisonne(context, size, random) {
+  const base = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size * 0.75);
+  base.addColorStop(0, "#22b2ae");
+  base.addColorStop(1, "#11807f");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  // Enamel is never quite even: faint speckles and pits.
+  for (let i = 0; i < size * 0.6; i++) {
+    context.fillStyle = random() < 0.5 ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 50, 60, 0.15)";
+    const r = Math.max(1, size * 0.003);
+    context.fillRect(random() * size, random() * size, r, r);
+  }
+  const wire = Math.max(1, size * 0.011);
+  /** @param {Path2D} path */
+  const gild = (path) => {
+    context.strokeStyle = "rgba(60, 36, 4, 0.5)";
+    context.lineWidth = wire * 1.7;
+    context.stroke(path);
+    context.strokeStyle = "#dcae4c";
+    context.lineWidth = wire;
+    context.stroke(path);
+    context.strokeStyle = "rgba(255, 244, 196, 0.8)";
+    context.lineWidth = wire * 0.35;
+    context.stroke(path);
+  };
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  // The border: a cobalt band between two wires.
+  const band = new Path2D();
+  band.rect(size * 0.05, size * 0.05, size * 0.9, size * 0.9);
+  band.rect(size * 0.11, size * 0.11, size * 0.78, size * 0.78);
+  context.fillStyle = "#1d3c94";
+  context.fill(band, "evenodd");
+  for (let i = 0; i < 28; i++) {
+    const t = i / 28;
+    const side = Math.floor(t * 4);
+    const along = 0.08 + ((t * 4) % 1) * 0.84;
+    const [x, y] = [[along, 0.08], [0.92, along], [1 - along, 0.92], [0.08, 1 - along]][side];
+    context.fillStyle = "#f4efe0";
+    context.beginPath();
+    context.arc(x * size, y * size, size * 0.008, 0, Math.PI * 2);
+    context.fill();
+  }
+  gild(band);
+  // Cloud scrolls along the sides: a double spiral each.
+  const scrolls = new Path2D();
+  for (const [x, y, flip] of [[0.5, 0.2, 1], [0.8, 0.5, -1], [0.5, 0.82, -1], [0.2, 0.5, 1]]) {
+    const r = size * 0.05;
+    for (const side of [-1, 1]) {
+      const sx = x * size + side * r;
+      for (let a = 0; a <= Math.PI * 3; a += 0.15) {
+        const reach = r * (1 - a / (Math.PI * 3.4));
+        const px = sx + Math.cos(a * side * flip) * reach;
+        const py = y * size + Math.sin(a * side * flip) * reach;
+        if (a === 0) scrolls.moveTo(px, py);
+        else scrolls.lineTo(px, py);
+      }
+    }
+  }
+  gild(scrolls);
+  // Flowers in the corners of the field: six coral petals around a yellow heart.
+  for (const [x, y] of [[0.22, 0.22], [0.78, 0.22], [0.22, 0.78], [0.78, 0.78]]) {
+    const turn = random() * Math.PI;
+    for (let p = 0; p < 6; p++) {
+      const angle = turn + (p * Math.PI) / 3;
+      const petal = new Path2D();
+      petal.ellipse(x * size + Math.cos(angle) * size * 0.035, y * size + Math.sin(angle) * size * 0.035, size * 0.03, size * 0.018, angle, 0, Math.PI * 2);
+      const fill = context.createRadialGradient(x * size, y * size, 0, x * size, y * size, size * 0.065);
+      fill.addColorStop(0, "#f7e7d8");
+      fill.addColorStop(1, "#d8463a");
+      context.fillStyle = fill;
+      context.fill(petal);
+      gild(petal);
+    }
+    const heart = new Path2D();
+    heart.arc(x * size, y * size, size * 0.016, 0, Math.PI * 2);
+    context.fillStyle = "#f2c230";
+    context.fill(heart);
+    gild(heart);
+  }
+}
+
+/**
+ * Blue-and-white porcelain: a white glaze with a cobalt border of scallops between fine lines,
+ * and peony sprays in two corners, painted in washes.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintPorcelain(context, size, random) {
+  const base = context.createRadialGradient(size * 0.45, size * 0.42, 0, size / 2, size / 2, size * 0.78);
+  base.addColorStop(0, "#fdfeff");
+  base.addColorStop(1, "#e6ecf6");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  const cobalt = "27, 58, 143";
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  // The border: a wash band with a row of scallops, between two fine lines.
+  context.fillStyle = `rgba(${cobalt}, 0.18)`;
+  context.fillRect(size * 0.06, size * 0.06, size * 0.88, size * 0.07);
+  context.fillRect(size * 0.06, size * 0.87, size * 0.88, size * 0.07);
+  context.fillRect(size * 0.06, size * 0.13, size * 0.07, size * 0.74);
+  context.fillRect(size * 0.87, size * 0.13, size * 0.07, size * 0.74);
+  context.strokeStyle = `rgba(${cobalt}, 0.9)`;
+  context.lineWidth = Math.max(1, size * 0.006);
+  context.strokeRect(size * 0.06, size * 0.06, size * 0.88, size * 0.88);
+  context.lineWidth = Math.max(1, size * 0.004);
+  context.strokeRect(size * 0.13, size * 0.13, size * 0.74, size * 0.74);
+  context.lineWidth = Math.max(1, size * 0.005);
+  const step = size * 0.074;
+  for (let along = size * 0.06 + step / 2; along < size * 0.94; along += step) {
+    for (const [x, y, angle] of [[along, size * 0.095, 0], [along, size * 0.905, Math.PI], [size * 0.095, along, -Math.PI / 2], [size * 0.905, along, Math.PI / 2]]) {
+      context.beginPath();
+      context.arc(x, y, step * 0.36, angle, angle + Math.PI);
+      context.stroke();
+      context.fillStyle = `rgba(${cobalt}, 0.85)`;
+      context.beginPath();
+      context.arc(x, y, size * 0.007, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+  // Peony sprays in two opposite corners of the field.
+  const pair = random() < 0.5 ? [[0.13, 0.13, 1, 1], [0.87, 0.87, -1, -1]] : [[0.87, 0.13, -1, 1], [0.13, 0.87, 1, -1]];
+  for (const [x, y, sx, sy] of pair) {
+    context.save();
+    context.translate(x * size, y * size);
+    context.scale(sx, sy);
+    // The stem, curling in from the corner.
+    context.strokeStyle = `rgba(${cobalt}, 0.85)`;
+    context.lineWidth = Math.max(1, size * 0.006);
+    context.beginPath();
+    context.moveTo(size * 0.01, size * 0.01);
+    context.bezierCurveTo(size * 0.12, size * 0.02, size * 0.04, size * 0.12, size * 0.16, size * 0.1);
+    context.stroke();
+    // Leaves: a soft wash with a darker vein.
+    for (const [lx, ly, angle] of [[0.07, 0.04, 0.2], [0.04, 0.09, 1.3], [0.13, 0.1, -0.3]]) {
+      context.save();
+      context.translate(lx * size, ly * size);
+      context.rotate(angle);
+      context.fillStyle = `rgba(${cobalt}, 0.45)`;
+      context.beginPath();
+      context.ellipse(0, 0, size * 0.035, size * 0.014, 0, 0, Math.PI * 2);
+      context.fill();
+      context.strokeStyle = `rgba(${cobalt}, 0.9)`;
+      context.lineWidth = Math.max(1, size * 0.003);
+      context.beginPath();
+      context.moveTo(-size * 0.03, 0);
+      context.lineTo(size * 0.03, 0);
+      context.stroke();
+      context.restore();
+    }
+    // The flower: scalloped rings of petals, darker towards the heart.
+    for (const [r, alpha] of [[0.06, 0.25], [0.042, 0.5], [0.024, 0.85]]) {
+      context.beginPath();
+      for (let a = 0; a <= Math.PI * 2 + 0.01; a += 0.05) {
+        const reach = size * r * (0.82 + 0.18 * Math.abs(Math.sin(a * 4)));
+        context.lineTo(size * 0.06 + Math.cos(a) * reach, size * 0.06 + Math.sin(a) * reach);
+      }
+      context.fillStyle = `rgba(${cobalt}, ${alpha})`;
+      context.fill();
+    }
+    context.restore();
+  }
+  numeralPatch(context, size, "252, 253, 255", 0.85);
+}
+
+/**
+ * Kintsugi: a celadon glaze with fine crazing and pooled colour, broken and mended along
+ * branching seams of gold.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintKintsugi(context, size, random) {
+  const base = context.createRadialGradient(size * 0.45, size * 0.42, 0, size / 2, size / 2, size * 0.78);
+  base.addColorStop(0, "#c9d8c1");
+  base.addColorStop(1, "#98ae93");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  blots(context, size, random, { count: 8, rgb: "110, 140, 112", alpha: [0.12, 0.25], radius: [0.1, 0.3] });
+  blots(context, size, random, { count: 6, rgb: "232, 240, 226", alpha: [0.12, 0.25], radius: [0.1, 0.25] });
+  // Crazing: a net of short hairline cracks in the glaze.
+  context.strokeStyle = "rgba(60, 82, 62, 0.28)";
+  context.lineWidth = Math.max(1, size * 0.0025);
+  for (let i = 0; i < 46; i++) {
+    let x = random() * size;
+    let y = random() * size;
+    let angle = random() * Math.PI * 2;
+    context.beginPath();
+    context.moveTo(x, y);
+    for (let s = 0; s < 4; s++) {
+      angle += (random() - 0.5) * 1.4;
+      x += Math.cos(angle) * size * 0.04;
+      y += Math.sin(angle) * size * 0.04;
+      context.lineTo(x, y);
+    }
+    context.stroke();
+  }
+  // The golden seams: from one side across the face, branching now and then.
+  /** @type {[number, number][][]} */
+  const seams = [];
+  /**
+   * @param {number} x
+   * @param {number} y
+   * @param {number} angle
+   * @param {number} steps
+   * @param {number} depth
+   */
+  const crack = (x, y, angle, steps, depth) => {
+    /** @type {[number, number][]} */
+    const points = [[x, y]];
+    for (let s = 0; s < steps; s++) {
+      angle += (random() - 0.5) * 0.9;
+      x += Math.cos(angle) * size * 0.05;
+      y += Math.sin(angle) * size * 0.05;
+      points.push([x, y]);
+      if (depth < 2 && random() < 0.1) crack(x, y, angle + (random() < 0.5 ? 0.9 : -0.9), Math.floor(steps / 2), depth + 1);
+    }
+    seams.push(points);
+  };
+  const sides = [[0, 0.3 + random() * 0.4, 0], [1, 0.3 + random() * 0.4, Math.PI], [0.3 + random() * 0.4, 0, Math.PI / 2], [0.3 + random() * 0.4, 1, -Math.PI / 2]];
+  const first = Math.floor(random() * 4);
+  for (const side of [first, (first + 1) % 4, (first + 2 + Math.floor(random() * 2)) % 4]) {
+    const [x, y, angle] = sides[side];
+    crack(x * size, y * size, angle + (random() - 0.5) * 0.6, 14, 0);
+  }
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  for (const [style, width, dy] of [["rgba(50, 32, 4, 0.55)", 0.036, 0.005], ["#d4a02c", 0.024, 0], ["rgba(255, 244, 190, 0.9)", 0.007, -0.004]]) {
+    context.strokeStyle = /** @type {string} */ (style);
+    context.lineWidth = Math.max(1, size * /** @type {number} */ (width));
+    for (const points of seams) {
+      context.beginPath();
+      for (const [x, y] of points) context.lineTo(x, y + size * /** @type {number} */ (dy));
+      context.stroke();
+    }
+  }
+  numeralPatch(context, size, "205, 218, 198", 0.62);
+}
+
+/**
+ * A circuit board: green solder mask, traces routed at right angles and forty-five degrees
+ * with vias at their ends, a few parts and silkscreen marks.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintCircuit(context, size, random) {
+  const base = context.createLinearGradient(0, 0, size, size);
+  base.addColorStop(0, "#12552f");
+  base.addColorStop(1, "#0a3a21");
+  context.fillStyle = base;
+  context.fillRect(0, 0, size, size);
+  for (let i = 0; i < size * 0.6; i++) {
+    context.fillStyle = random() < 0.5 ? "rgba(255, 255, 255, 0.04)" : "rgba(0, 0, 0, 0.08)";
+    context.fillRect(random() * size, random() * size, Math.max(1, size * 0.004), Math.max(1, size * 0.004));
+  }
+  const grid = size / 16;
+  /** @type {[number, number][]} */
+  const directions = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  /** @type {[number, number][]} */
+  const vias = [];
+  for (let i = 0; i < 22; i++) {
+    let gx = Math.floor(random() * 17);
+    let gy = Math.floor(random() * 17);
+    let heading = Math.floor(random() * 4) * 2;
+    context.beginPath();
+    context.moveTo(gx * grid, gy * grid);
+    vias.push([gx * grid, gy * grid]);
+    const legs = 2 + Math.floor(random() * 3);
+    for (let leg = 0; leg < legs; leg++) {
+      const run = 1 + Math.floor(random() * 4);
+      gx += directions[heading][0] * run;
+      gy += directions[heading][1] * run;
+      context.lineTo(gx * grid, gy * grid);
+      heading = (heading + (random() < 0.5 ? 1 : 7)) % 8;
+    }
+    vias.push([gx * grid, gy * grid]);
+    context.strokeStyle = "rgba(78, 170, 104, 0.75)";
+    context.lineWidth = Math.max(1, size * (random() < 0.3 ? 0.014 : 0.007));
+    context.stroke();
+  }
+  for (const [x, y] of vias) {
+    context.beginPath();
+    context.arc(x, y, size * 0.014, 0, Math.PI * 2);
+    context.fillStyle = "#c9a54a";
+    context.fill();
+    context.beginPath();
+    context.arc(x, y, size * 0.006, 0, Math.PI * 2);
+    context.fillStyle = "#06180d";
+    context.fill();
+  }
+  // A small part on the rim: a resistor or a capacitor with its label.
+  for (let i = 0; i < 2; i++) {
+    const vertical = random() < 0.5;
+    const along = size * (0.2 + random() * 0.6);
+    const across = size * (random() < 0.5 ? 0.06 : 0.9);
+    const [x, y] = vertical ? [across, along] : [along, across];
+    const [w, h] = vertical ? [size * 0.035, size * 0.07] : [size * 0.07, size * 0.035];
+    context.fillStyle = i ? "#202326" : "#c2a25e";
+    context.fillRect(x - w / 2, y - h / 2, w, h);
+    context.fillStyle = "#d7dadf";
+    if (vertical) {
+      context.fillRect(x - w / 2, y - h / 2, w, h * 0.2);
+      context.fillRect(x - w / 2, y + h * 0.3, w, h * 0.2);
+    } else {
+      context.fillRect(x - w / 2, y - h / 2, w * 0.2, h);
+      context.fillRect(x + w * 0.3, y - h / 2, w * 0.2, h);
+    }
+  }
+  context.fillStyle = "rgba(240, 244, 240, 0.75)";
+  context.font = `bold ${Math.round(size * 0.045)}px ui-monospace, "DejaVu Sans Mono", monospace`;
+  context.textAlign = "left";
+  context.textBaseline = "alphabetic";
+  context.fillText(`R${1 + Math.floor(random() * 40)}`, size * 0.07, size * 0.12);
+  context.fillText(`C${1 + Math.floor(random() * 20)}`, size * 0.78, size * 0.95);
+  numeralPatch(context, size, "8, 40, 22", 0.35);
+}
+
+/**
+ * A pip as a gold pad with a drilled hole; the 1 is a red LED that glows.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} x
+ * @param {number} y
+ * @param {number} radius
+ * @param {string} color
+ * @param {number} value
+ */
+function circuitPip(context, x, y, radius, color, value) {
+  if (value === 1) {
+    context.shadowColor = color;
+    context.shadowBlur = radius * 1.2;
+    const lens = context.createRadialGradient(x - radius * 0.3, y - radius * 0.35, radius * 0.05, x, y, radius);
+    lens.addColorStop(0, "#fff1ec");
+    lens.addColorStop(0.35, color);
+    lens.addColorStop(1, shade(color, 0.45));
+    context.fillStyle = lens;
+    context.beginPath();
+    context.arc(x, y, radius, 0, Math.PI * 2);
+    context.fill();
+    context.shadowBlur = 0;
+    context.strokeStyle = "rgba(230, 236, 240, 0.85)";
+    context.lineWidth = radius * 0.14;
+    context.stroke();
+    return;
+  }
+  context.fillStyle = "rgba(0, 0, 0, 0.35)";
+  context.beginPath();
+  context.arc(x, y + radius * 0.1, radius * 1.12, 0, Math.PI * 2);
+  context.fill();
+  const pad = context.createRadialGradient(x - radius * 0.3, y - radius * 0.3, 0, x, y, radius);
+  pad.addColorStop(0, "#fff3c4");
+  pad.addColorStop(0.5, color);
+  pad.addColorStop(1, shade(color, 0.7));
+  context.fillStyle = pad;
+  context.beginPath();
+  context.arc(x, y, radius, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#06180d";
+  context.beginPath();
+  context.arc(x, y, radius * 0.32, 0, Math.PI * 2);
+  context.fill();
+}
+
+/** A 4×4 ordered (Bayer) dither threshold matrix. */
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+/**
+ * Pixel art: a 16×16 tile of a dusk sky in ordered dithering, a few twinkling stars and a
+ * bevelled border lit from the top left.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {() => number} random
+ */
+function paintPixel(context, size, random) {
+  const n = 16;
+  const cell = size / n;
+  const sky = ["#1b1f5e", "#2d3a9e", "#4a49b8", "#7a4fb5", "#b8577f"];
+  const flip = random() < 0.5;
+  for (let row = 0; row < n; row++) {
+    for (let column = 0; column < n; column++) {
+      const t = ((flip ? n - 1 - row : row) / (n - 1)) * (sky.length - 1);
+      const band = Math.min(sky.length - 2, Math.floor(t));
+      const threshold = (BAYER[(row % 4) * 4 + (column % 4)] + 0.5) / 16;
+      context.fillStyle = sky[t - band > threshold ? band + 1 : band];
+      context.fillRect(column * cell, row * cell, cell + 0.5, cell + 0.5);
+    }
+  }
+  // Stars: dim half pixels, much smaller than a pip.
+  for (let i = 0; i < 9; i++) {
+    const column = 2 + Math.floor(random() * (n - 4));
+    const row = 2 + Math.floor(random() * (n - 4));
+    context.fillStyle = `rgba(255, 236, 170, ${0.45 + random() * 0.3})`;
+    context.fillRect((column + 0.25) * cell, (row + 0.25) * cell, cell / 2, cell / 2);
+  }
+  // The bevel: light top and left, dark bottom and right, a black outline.
+  context.fillStyle = "rgba(255, 255, 255, 0.3)";
+  context.fillRect(cell, cell, size - cell * 2, cell);
+  context.fillRect(cell, cell, cell, size - cell * 2);
+  context.fillStyle = "rgba(0, 0, 0, 0.35)";
+  context.fillRect(cell, size - cell * 2, size - cell * 2, cell);
+  context.fillRect(size - cell * 2, cell, cell, size - cell * 2);
+  context.fillStyle = "#0b0d24";
+  context.fillRect(0, 0, size, cell);
+  context.fillRect(0, size - cell, size, cell);
+  context.fillRect(0, 0, cell, size);
+  context.fillRect(size - cell, 0, cell, size);
+}
+
+/** A pixel of the pixel numerals, of the face. */
+const PIXEL_BLOCK = 0.085;
+/** Digits of 3 × 5 pixels, a row per string. */
+const PIXEL_DIGITS = {
+  0: ["###", "#.#", "#.#", "#.#", "###"],
+  1: [".#.", "##.", ".#.", ".#.", "###"],
+  2: ["###", "..#", "###", "#..", "###"],
+  3: ["###", "..#", ".##", "..#", "###"],
+  4: ["#.#", "#.#", "###", "..#", "..#"],
+  5: ["###", "#..", "###", "..#", "###"],
+  6: ["###", "#..", "###", "#.#", "###"],
+  7: ["###", "..#", ".#.", ".#.", ".#."],
+  8: ["###", "#.#", "###", "#.#", "###"],
+  9: ["###", "#.#", "###", "..#", "###"],
+};
+
+/**
+ * Pixel art numerals: each pixel a little block with a hard drop shadow like the skin's pips,
+ * about as tall as the book numerals of the other skins.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} size
+ * @param {string} text
+ * @param {string} color
+ */
+function pixelNumeral(context, size, text, color) {
+  const block = size * PIXEL_BLOCK;
+  const width = (text.length * 4 - 1) * block;
+  const left = size / 2 - width / 2;
+  const top = size * 0.53 - block * 2.5;
+  [...text].forEach((digit, index) => {
+    PIXEL_DIGITS[/** @type {keyof PIXEL_DIGITS} */ (Number(digit))].forEach((row, y) => {
+      [...row].forEach((cell, x) => {
+        if (cell !== "#") return;
+        const px = left + (index * 4 + x) * block;
+        const py = top + y * block;
+        context.fillStyle = "#0b0d24";
+        context.fillRect(px + block * 0.25, py + block * 0.25, block, block);
+        context.fillStyle = color;
+        context.fillRect(px, py, block, block);
+      });
+    });
+  });
+}
+
+/**
+ * Where the pixel numerals put their ink on a face of size 1: blocks of PIXEL_BLOCK with a
+ * shadow a quarter block down and right.
+ * @param {string} text
+ */
+function pixelNumeralBox(text) {
+  const width = (text.length * 4 - 1) * PIXEL_BLOCK;
+  return { left: 0.5 - width / 2, right: 0.5 + width / 2 + PIXEL_BLOCK / 4, top: 0.53 - PIXEL_BLOCK * 2.5, bottom: 0.53 + PIXEL_BLOCK * 2.75 };
+}
+
+/**
+ * A pip as a square sprite of 4×4 pixels: a lit corner, a shaded edge and a hard drop shadow.
+ * @param {CanvasRenderingContext2D} context
+ * @param {number} x
+ * @param {number} y
+ * @param {number} radius
+ * @param {string} color
+ */
+function pixelPip(context, x, y, radius, color) {
+  const side = Math.round(radius * 1.8);
+  const unit = side / 4;
+  const left = Math.round(x - side / 2);
+  const top = Math.round(y - side / 2);
+  context.fillStyle = "#0b0d24";
+  context.fillRect(left + unit, top + unit, side, side);
+  context.fillStyle = color;
+  context.fillRect(left, top, side, side);
+  context.fillStyle = shade(color, 0.72);
+  context.fillRect(left + unit * 3, top + unit, unit, unit * 3);
+  context.fillRect(left + unit, top + unit * 3, unit * 2, unit);
+  context.fillStyle = "rgba(255, 255, 255, 0.85)";
+  context.fillRect(left + unit * 0.5, top + unit * 0.5, unit, unit);
+}
+
+// Seafaring skins.
+
+/** @type {Record<string, DiceSkin>} */
+export const SKINS = {
+
+  // Ivory with dark pips.
+  light: { face: "#f3ecdc", edge: "#d2c6aa", pip: "#262019", oneColor: "#8c1d18", roughness: 0.5, metalness: 0, group: "dice-skins:dice-classic" },
+  // Black with light pips.
+  dark: { face: "#1f1f25", edge: "#0d0d10", pip: "#efe8d6", roughness: 0.35, metalness: 0.1, group: "dice-skins:dice-classic" },
+  // Honey-coloured hardwood with its grain, the numbers burnt in.
+  wood: {
+    face: "#c99862",
+    edge: "#7b4a22",
+    pip: "#2a1509",
+    oneColor: "#6e1610",
+    roughness: 0.62,
+    metalness: 0,
+    glyph: "numerals",
+    paint: paintWood,
+    numeral: burntNumeral,
+    group: "dice-skins:dice-nature",
+  },
+  // Black volcanic glass: smoky depths, shell-like fracture ripples and a polished sheen.
+  obsidian: {
+    face: "#0f0d13",
+    edge: "#040306",
+    pip: "#ece6d8",
+    oneColor: "#ee6a4f",
+    roughness: 0.18,
+    metalness: 0.05,
+    clearcoat: 1,
+    clearcoatRoughness: 0.08,
+    glyph: "numerals",
+    paint: paintObsidian,
+    numeral: inlaidNumeral,
+    group: "dice-skins:dice-nature",
+  },
+  // Brushed bronze, gone green in the engraved numbers and towards the edges.
+  bronze: {
+    face: "#a87a45",
+    edge: "#4f6b55",
+    pip: "#123a30",
+    oneColor: "#6b1a0e",
+    roughness: 0.38,
+    metalness: 0.45,
+    glyph: "numerals",
+    paint: paintBronze,
+    numeral: engravedNumeral,
+    group: "dice-skins:dice-metal",
+  },
+  // Polished green jade, mottled and faintly veined, with carved pale numerals.
+  jade: {
+    face: "#2f7b58",
+    edge: "#174a34",
+    pip: "#f4f0de",
+    oneColor: "#ffb08a",
+    roughness: 0.3,
+    metalness: 0,
+    clearcoat: 0.7,
+    clearcoatRoughness: 0.15,
+    glyph: "numerals",
+    paint: paintJade,
+    numeral: inlaidNumeral,
+    group: "dice-skins:dice-gem",
+  },
+  // Mother of pearl: soft iridescent bands, dark navy numerals.
+  pearl: {
+    face: "#f1ece6",
+    edge: "#c9c0c8",
+    pip: "#1c2340",
+    oneColor: "#8c1d18",
+    roughness: 0.25,
+    metalness: 0,
+    clearcoat: 1,
+    clearcoatRoughness: 0.1,
+    glyph: "numerals",
+    paint: paintPearl,
+    numeral: inkNumeral,
+    group: "dice-skins:dice-gem",
+  },
+  // Deep cinnabar lacquer with gold-leaf numerals; the 1 in silver leaf.
+  lacquer: {
+    face: "#97201a",
+    edge: "#4e0b08",
+    pip: "#d9ad4a",
+    oneColor: "#d8d8de",
+    roughness: 0.22,
+    metalness: 0,
+    clearcoat: 1,
+    clearcoatRoughness: 0.06,
+    glyph: "numerals",
+    paint: paintLacquer,
+    numeral: leafNumeral,
+    group: "dice-skins:dice-crafted",
+  },
+  // Clear ice: crystal fractures, frost ferns from the edges, rime; deep navy numerals.
+  frost: {
+    face: "#cfe9f5",
+    edge: "#e6f4fa",
+    pip: "#0f2a4a",
+    oneColor: "#b3122e",
+    roughness: 0.15,
+    metalness: 0,
+    clearcoat: 1,
+    clearcoatRoughness: 0.05,
+    glyph: "numerals",
+    paint: paintFrost,
+    numeral: inkNumeral,
+    group: "dice-skins:dice-nature",
+  },
+  // Deep space: nebula clouds and stars, numerals glowing like starlight.
+  galaxy: {
+    face: "#0a0820",
+    edge: "#030210",
+    pip: "#f4f1ff",
+    oneColor: "#ff6fb0",
+    roughness: 0.25,
+    metalness: 0,
+    clearcoat: 0.8,
+    clearcoatRoughness: 0.1,
+    glyph: "numerals",
+    paint: paintGalaxy,
+    numeral: glowNumeral({ "#f4f1ff": "#7fd8ff", "#ff6fb0": "#ff2f8a" }),
+    group: "dice-skins:dice-arcane",
+  },
+  // A cooling lava crust with glowing cracks; the numerals still white-hot, the 1 gone cold.
+  molten: {
+    face: "#1d1612",
+    edge: "#0b0806",
+    pip: "#fff2c2",
+    oneColor: "#a9c4dc",
+    roughness: 0.7,
+    metalness: 0,
+    glyph: "numerals",
+    paint: paintMolten,
+    numeral: glowNumeral({ "#fff2c2": "#ff7a1a", "#a9c4dc": "#4f7fae" }),
+    group: "dice-skins:dice-nature",
+  },
+  // Leaded jewel-coloured panes around a pale medallion with the numeral in dark lead.
+  glass: {
+    face: "#e8dcc0",
+    edge: "#2a2620",
+    pip: "#1b1a1f",
+    oneColor: "#7a0f14",
+    roughness: 0.2,
+    metalness: 0,
+    clearcoat: 1,
+    clearcoatRoughness: 0.05,
+    glyph: "numerals",
+    paint: paintGlass,
+    numeral: inkNumeral,
+    group: "dice-skins:dice-crafted",
+  },
+  // Old bone, porous and stained, the numbers cut in and filled with hatched ink (scrimshaw).
+  bone: {
+    face: "#e2d2ab",
+    edge: "#9c8358",
+    pip: "#24180f",
+    oneColor: "#6e1a12",
+    roughness: 0.68,
+    metalness: 0,
+    glyph: "numerals",
+    paint: paintBone,
+    numeral: scrimshawNumeral,
+    group: "dice-skins:dice-nature",
+  },
+  // Polished brass with engraved gears and rivets, the number on a white enamel dial.
+  clockwork: {
+    face: "#c9a14c",
+    edge: "#5e4316",
+    pip: "#15110c",
+    oneColor: "#8c1d18",
+    roughness: 0.3,
+    metalness: 0.75,
+    glyph: "numerals",
+    paint: paintClockwork,
+    numeral: dialNumeral,
+    group: "dice-skins:dice-metal",
+  },
+  // A cut ruby: facets in deep reds around a flat table, glints, silver numerals; the 1 in gold.
+  ruby: {
+    face: "#a3111f",
+    edge: "#3d020a",
+    pip: "#fbf3f4",
+    oneColor: "#ffd27a",
+    roughness: 0.12,
+    metalness: 0.1,
+    clearcoat: 1,
+    clearcoatRoughness: 0.04,
+    glyph: "numerals",
+    paint: paintRuby,
+    numeral: inlaidNumeral,
+    group: "dice-skins:dice-gem",
+  },
+  // Synthwave: a glowing magenta grid running to a hot horizon, neon numerals.
+  neon: {
+    face: "#14061f",
+    edge: "#05010a",
+    pip: "#effcff",
+    oneColor: "#ffd0f6",
+    roughness: 0.35,
+    metalness: 0,
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.12,
+    glyph: "numerals",
+    paint: paintNeon,
+    numeral: glowNumeral({ "#effcff": "#19e3ff", "#ffd0f6": "#ff2bd6" }),
+    group: "dice-skins:dice-tech",
+  },
+  // White Carrara marble with soft grey veins and a thread of gold, charcoal numerals.
+  marble: {
+    face: "#f2f0ec",
+    edge: "#c9c6c0",
+    pip: "#2b2f36",
+    oneColor: "#8c1d18",
+    roughness: 0.25,
+    metalness: 0,
+    clearcoat: 0.8,
+    clearcoatRoughness: 0.12,
+    glyph: "numerals",
+    paint: paintMarble,
+    numeral: carvedNumeral,
+    group: "dice-skins:dice-nature",
+  },
+  // An amethyst geode: violet crystal points around the middle, pale quartz at the rim.
+  amethyst: {
+    face: "#6b3d9a",
+    edge: "#2e1449",
+    pip: "#fbf5ff",
+    oneColor: "#ffd27a",
+    roughness: 0.15,
+    metalness: 0.05,
+    clearcoat: 1,
+    clearcoatRoughness: 0.06,
+    glyph: "numerals",
+    paint: paintAmethyst,
+    numeral: inlaidNumeral,
+    group: "dice-skins:dice-gem",
+  },
+  // A step-cut sapphire: nested rectangles of deep blue facets, silver numerals; the 1 in gold.
+  sapphire: {
+    face: "#1d3f9e",
+    edge: "#081640",
+    pip: "#f2f6ff",
+    oneColor: "#ffd27a",
+    roughness: 0.12,
+    metalness: 0.1,
+    clearcoat: 1,
+    clearcoatRoughness: 0.04,
+    glyph: "numerals",
+    paint: paintSapphire,
+    numeral: inlaidNumeral,
+    group: "dice-skins:dice-gem",
+  },
+  // Hammered gold with embossed numerals; the 1 in red enamel.
+  gold: {
+    face: "#d8ae48",
+    edge: "#7a5513",
+    pip: "#5e400a",
+    oneColor: "#a3141c",
+    roughness: 0.28,
+    metalness: 0.85,
+    glyph: "numerals",
+    paint: paintGold,
+    numeral: embossedNumeral,
+    group: "dice-skins:dice-metal",
+  },
+  // Speckled grey granite with chiselled numerals.
+  stone: {
+    face: "#8d8a86",
+    edge: "#4b4946",
+    pip: "#1e1d1c",
+    oneColor: "#7a1a12",
+    roughness: 0.85,
+    metalness: 0,
+    glyph: "numerals",
+    paint: paintStone,
+    numeral: carvedNumeral,
+    group: "dice-skins:dice-nature",
+  },
+  // A polar night with green and violet curtains of light, numerals glowing like them.
+  aurora: {
+    face: "#06131f",
+    edge: "#02070d",
+    pip: "#f2fff8",
+    oneColor: "#ffd6f6",
+    roughness: 0.3,
+    metalness: 0,
+    clearcoat: 0.7,
+    clearcoatRoughness: 0.1,
+    glyph: "numerals",
+    paint: paintAurora,
+    numeral: glowNumeral({ "#f2fff8": "#3dffa8", "#ffd6f6": "#c46bff" }),
+    group: "dice-skins:dice-arcane",
+  },
+  // Woven carbon fibre under a clear coat, white numerals and a red racing stripe; the 1 in red.
+  carbon: {
+    face: "#1b1d20",
+    edge: "#08090a",
+    pip: "#eef1f4",
+    oneColor: "#ff3b30",
+    roughness: 0.3,
+    metalness: 0.2,
+    clearcoat: 1,
+    clearcoatRoughness: 0.05,
+    glyph: "numerals",
+    paint: paintCarbon,
+    numeral: inlaidNumeral,
+    group: "dice-skins:dice-tech",
+  },
+  // Bubbling acid: a dark green brew dripping from the rim, numerals glowing toxic green.
+  toxic: {
+    face: "#0f1f0a",
+    edge: "#050a03",
+    pip: "#f4ffd8",
+    oneColor: "#ffe14d",
+    roughness: 0.4,
+    metalness: 0,
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.15,
+    glyph: "numerals",
+    paint: paintToxic,
+    numeral: glowNumeral({ "#f4ffd8": "#8cff1a", "#ffe14d": "#ff8a0a" }),
+    group: "dice-skins:dice-arcane",
+  },
+  // Old parchment with foxing and a singed rim, written in brown ink; the 1 in red ink.
+  parchment: {
+    face: "#e9d9b0",
+    edge: "#8a6532",
+    pip: "#3a2410",
+    oneColor: "#8c1d18",
+    roughness: 0.8,
+    metalness: 0,
+    glyph: "numerals",
+    paint: paintParchment,
+    numeral: inkNumeral,
+    group: "dice-skins:dice-crafted",
+  },
+  // A blood-red moon in a dark sky with drifting clouds, the numerals black against it.
+  bloodmoon: {
+    face: "#1a0508",
+    edge: "#070102",
+    pip: "#150307",
+    oneColor: "#f4e7d0",
+    roughness: 0.35,
+    metalness: 0,
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.12,
+    glyph: "numerals",
+    paint: paintBloodMoon,
+    numeral: silhouetteNumeral,
+    group: "dice-skins:dice-arcane",
+  },
+  // Pale pink lacquer with cherry blossoms on a dark branch, plum numerals.
+  sakura: {
+    face: "#f7e1e6",
+    edge: "#c99aa6",
+    pip: "#3b1830",
+    oneColor: "#b0122e",
+    roughness: 0.3,
+    metalness: 0,
+    clearcoat: 0.8,
+    clearcoatRoughness: 0.1,
+    glyph: "numerals",
+    paint: paintSakura,
+    numeral: inkNumeral,
+    group: "dice-skins:dice-nature",
+  },
+  // Tiger's eye: golden and dark brown silky bands with a shifting shimmer, cream numerals.
+  tigerseye: {
+    face: "#a8701f",
+    edge: "#3e2208",
+    pip: "#fff4dc",
+    oneColor: "#ffb08a",
+    roughness: 0.2,
+    metalness: 0.1,
+    clearcoat: 1,
+    clearcoatRoughness: 0.08,
+    glyph: "numerals",
+    paint: paintTigersEye,
+    numeral: inlaidNumeral,
+    group: "dice-skins:dice-gem",
+  },
+  // Black opal: a dark body full of spectral fire, green and blue with flashes of red and gold.
+  opal: {
+    face: "#11152b",
+    edge: "#05060f",
+    pip: "#f6f8ff",
+    oneColor: "#ffcf6a",
+    roughness: 0.1,
+    metalness: 0,
+    clearcoat: 1,
+    clearcoatRoughness: 0.03,
+    glyph: "numerals",
+    paint: paintOpal,
+    numeral: inlaidNumeral,
+    group: "dice-skins:dice-gem",
+  },
+  // Polished malachite: rings of light and dark green around several eyes, pale numerals.
+  malachite: {
+    face: "#1d7d4c",
+    edge: "#073a22",
+    pip: "#f2fff6",
+    oneColor: "#ffd27a",
+    roughness: 0.18,
+    metalness: 0,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.08,
+    glyph: "numerals",
+    paint: paintMalachite,
+    numeral: inlaidNumeral,
+    group: "dice-skins:dice-gem",
+  },
+  // Clear honey amber with frozen flow lines, bubbles and a small insect caught inside.
+  amber: {
+    face: "#f0a02a",
+    edge: "#8a3a06",
+    pip: "#3b1703",
+    oneColor: "#7d0d06",
+    roughness: 0.14,
+    metalness: 0,
+    clearcoat: 1,
+    clearcoatRoughness: 0.05,
+    glyph: "numerals",
+    paint: paintAmber,
+    numeral: carvedNumeral,
+    group: "dice-skins:dice-gem",
+  },
+  // An etched iron meteorite: crossing lamellae at sixty degrees (Widmanstätten pattern).
+  meteorite: {
+    face: "#8e9297",
+    edge: "#3c3f44",
+    pip: "#121417",
+    oneColor: "#8a1c12",
+    roughness: 0.4,
+    metalness: 0.7,
+    glyph: "numerals",
+    paint: paintMeteorite,
+    numeral: etchedNumeral,
+    group: "dice-skins:dice-metal",
+  },
+  // Heat-tinted titanium: straw, bronze, violet and blue rings around a weld, laser-etched numerals.
+  titanium: {
+    face: "#7a6fa8",
+    edge: "#2c3156",
+    pip: "#101218",
+    oneColor: "#7a0f14",
+    roughness: 0.25,
+    metalness: 0.8,
+    glyph: "numerals",
+    paint: paintTitanium,
+    numeral: etchedNumeral,
+    group: "dice-skins:dice-metal",
+  },
+  // Rusted iron with chips of old teal paint, worn stencil-white numerals; the 1 in warning yellow.
+  rust: {
+    face: "#6e3417",
+    edge: "#2a1206",
+    pip: "#ece3cf",
+    oneColor: "#f0b429",
+    roughness: 0.92,
+    metalness: 0.3,
+    glyph: "numerals",
+    paint: paintRust,
+    numeral: paintedNumeral,
+    group: "dice-skins:dice-metal",
+  },
+  // A ribbed ammonite fossil curling out of pale limestone.
+  ammonite: {
+    face: "#d8cbb0",
+    edge: "#8f7c5a",
+    pip: "#33230f",
+    oneColor: "#7a1a12",
+    roughness: 0.75,
+    metalness: 0,
+    glyph: "numerals",
+    paint: paintAmmonite,
+    numeral: carvedNumeral,
+    group: "dice-skins:dice-nature",
+  },
+  // Honeycomb: wax cells, some capped and some full of honey, the pips dark hexagonal cells.
+  honeycomb: {
+    face: "#d4921f",
+    edge: "#7a4508",
+    pip: "#3a1c03",
+    oneColor: "#7d0d06",
+    roughness: 0.32,
+    metalness: 0,
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.15,
+    paint: paintHoneycomb,
+    pipShape: hexPip,
+    group: "dice-skins:dice-nature",
+  },
+  // Overlapping dragon scales shifting from emerald to teal and violet, golden numerals.
+  dragonscale: {
+    face: "#0b3a2c",
+    edge: "#03140f",
+    pip: "#ffe7a0",
+    oneColor: "#ff7a52",
+    roughness: 0.3,
+    metalness: 0.35,
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.12,
+    glyph: "numerals",
+    paint: paintDragonScale,
+    numeral: inlaidNumeral,
+    group: "dice-skins:dice-arcane",
+  },
+  // A glowing azure circle of runes on dark slate, the numerals lit by it.
+  sigil: {
+    face: "#1d2229",
+    edge: "#0a0c10",
+    pip: "#eef9ff",
+    oneColor: "#ffe2b0",
+    roughness: 0.7,
+    metalness: 0,
+    glyph: "numerals",
+    paint: paintSigil,
+    numeral: glowNumeral({ "#eef9ff": "#3fb6ff", "#ffe2b0": "#ff9d2e" }),
+    group: "dice-skins:dice-arcane",
+  },
+  // Cloisonné: turquoise enamel with gold-wire scrolls and coral flowers, white enamel numerals.
+  cloisonne: {
+    face: "#159a9c",
+    edge: "#0a4f62",
+    pip: "#fbf6ea",
+    oneColor: "#e2483a",
+    roughness: 0.2,
+    metalness: 0.1,
+    clearcoat: 1,
+    clearcoatRoughness: 0.06,
+    glyph: "numerals",
+    paint: paintCloisonne,
+    numeral: wireNumeral,
+    group: "dice-skins:dice-crafted",
+  },
+  // Blue-and-white porcelain: cobalt brushwork borders and peony sprays on a glossy white glaze.
+  porcelain: {
+    face: "#f7f9fd",
+    edge: "#c8d2e6",
+    pip: "#1b3a8f",
+    oneColor: "#a3141c",
+    roughness: 0.15,
+    metalness: 0,
+    clearcoat: 1,
+    clearcoatRoughness: 0.04,
+    glyph: "numerals",
+    paint: paintPorcelain,
+    numeral: inkNumeral,
+    group: "dice-skins:dice-crafted",
+  },
+  // Kintsugi: crazed celadon glaze, its cracks mended with gold.
+  kintsugi: {
+    face: "#b3c4ac",
+    edge: "#6f8569",
+    pip: "#22302a",
+    oneColor: "#8a5a0a",
+    roughness: 0.4,
+    metalness: 0,
+    clearcoat: 0.5,
+    clearcoatRoughness: 0.2,
+    glyph: "numerals",
+    paint: paintKintsugi,
+    numeral: inkNumeral,
+    group: "dice-skins:dice-crafted",
+  },
+  // A circuit board: green solder mask and copper traces, gold pads as pips; the 1 a red LED.
+  circuit: {
+    face: "#0f4a2c",
+    edge: "#052012",
+    pip: "#e8c25a",
+    oneColor: "#ff3b30",
+    roughness: 0.45,
+    metalness: 0.15,
+    paint: paintCircuit,
+    pipShape: circuitPip,
+    group: "dice-skins:dice-tech",
+  },
+  // Pixel art: a dithered dusk sky in a bevelled 8-bit tile, square pixel pips.
+  pixel: {
+    face: "#2d3a9e",
+    edge: "#11143a",
+    pip: "#ffffff",
+    oneColor: "#ff4f6d",
+    roughness: 0.6,
+    metalness: 0,
+    paint: paintPixel,
+    pipShape: pixelPip,
+    numeral: pixelNumeral,
+    numeralBox: pixelNumeralBox,
+    halo: false,
+    group: "dice-skins:dice-tech",
+  },
+};

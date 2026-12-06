@@ -1,0 +1,1295 @@
+/* The `paths` plugin's path styles and motions (SPEC §7.16 row 5). The core's table.css has the
+   generic rules: `.table-path-anim` and its pausing (hidden page, reduced motion), and flow;
+   sea-pack's sea-pack.css has bob, tide and gust. Class names stay the core's
+   (`table-path-anim--<name>`): the core's motion engine (pathMotions.js) sets them. */
+
+.table-path-anim--flicker {
+  animation-name: table-path-flicker;
+  animation-direction: alternate;
+}
+
+.table-path-anim--twinkle {
+  animation-name: table-path-twinkle;
+}
+
+.table-path-anim--pulse {
+  animation-name: table-path-pulse;
+}
+
+.table-path-anim--wave {
+  animation-name: table-path-wave;
+}
+
+@keyframes table-path-flicker {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  60% {
+    opacity: 0.55;
+    transform: translateY(-12%) scale(0.92);
+  }
+
+  100% {
+    opacity: 0.85;
+    transform: translateY(-4%) scale(1.04);
+  }
+}
+
+@keyframes table-path-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.6);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes table-path-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+
+  30% {
+    opacity: 1;
+  }
+}
+
+@keyframes table-path-wave {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+
+  25% {
+    opacity: 1;
+  }
+}
+
+/* Lightning crackles: two bolts take turns, snapping rather than fading. */
+.table-path-anim--crackle,
+.table-path-anim--crackle-alt {
+  animation-timing-function: steps(1, end);
+}
+
+.table-path-anim--crackle {
+  animation-name: table-path-crackle;
+}
+
+.table-path-anim--crackle-alt {
+  animation-name: table-path-crackle-alt;
+}
+
+@keyframes table-path-crackle {
+  0%,
+  55%,
+  100% {
+    opacity: 1;
+  }
+
+  42% {
+    opacity: 0.15;
+  }
+
+  78% {
+    opacity: 0.6;
+  }
+}
+
+@keyframes table-path-crackle-alt {
+  0%,
+  55%,
+  100% {
+    opacity: 0;
+  }
+
+  42% {
+    opacity: 1;
+  }
+
+  78% {
+    opacity: 0.45;
+  }
+}
+
+/* Motions any path can play (objects/pathMotions.js). "Step by step" reveals stamps in turn:
+   each stamp's delay is its place on the path and the cycle is the whole path; the variant sets
+   how much of the cycle a stamp stays visible (about six stamps at once). */
+.table-path-anim[class*="table-path-anim--trail-"] {
+  animation-timing-function: linear;
+  animation-fill-mode: backwards;
+}
+
+.table-path-anim--trail-50 {
+  animation-name: table-path-trail-50;
+}
+
+@keyframes table-path-trail-50 {
+  0% {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+
+  2% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  22% {
+    opacity: 1;
+  }
+
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.table-path-anim--trail-25 {
+  animation-name: table-path-trail-25;
+}
+
+@keyframes table-path-trail-25 {
+  0% {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+
+  1.5% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  11% {
+    opacity: 1;
+  }
+
+  25%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.table-path-anim--trail-12 {
+  animation-name: table-path-trail-12;
+}
+
+@keyframes table-path-trail-12 {
+  0% {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+
+  1% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  5.4% {
+    opacity: 1;
+  }
+
+  12%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.table-path-anim--trail-6 {
+  animation-name: table-path-trail-6;
+}
+
+@keyframes table-path-trail-6 {
+  0% {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+
+  0.6% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  2.7% {
+    opacity: 1;
+  }
+
+  6%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.table-path-anim--trail-3 {
+  animation-name: table-path-trail-3;
+}
+
+@keyframes table-path-trail-3 {
+  0% {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+
+  0.4% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  1.4% {
+    opacity: 1;
+  }
+
+  3%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.table-path-anim--wave-side {
+  animation-name: table-path-wave-side;
+}
+
+@keyframes table-path-wave-side {
+  0%,
+  100% {
+    transform: translateX(-22%);
+  }
+
+  50% {
+    transform: translateX(22%);
+  }
+}
+
+.table-path-anim--sway {
+  animation-name: table-path-sway;
+}
+
+@keyframes table-path-sway {
+  0%,
+  100% {
+    transform: rotate(-11deg);
+  }
+
+  50% {
+    transform: rotate(11deg);
+  }
+}
+
+.table-path-anim--breathe {
+  animation-name: table-path-breathe;
+}
+
+@keyframes table-path-breathe {
+  0%,
+  100% {
+    opacity: 0.7;
+    transform: scale(0.84);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.table-path-anim--breathe-line {
+  animation-name: table-path-breathe-line;
+}
+
+@keyframes table-path-breathe-line {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+.table-path-anim--blink {
+  animation-name: table-path-blink;
+  animation-timing-function: steps(1, end);
+}
+
+@keyframes table-path-blink {
+  0% {
+    opacity: 1;
+  }
+
+  14% {
+    opacity: 0.45;
+  }
+
+  22% {
+    opacity: 0.95;
+  }
+
+  48% {
+    opacity: 0.6;
+  }
+
+  57% {
+    opacity: 1;
+  }
+
+  80% {
+    opacity: 0.35;
+  }
+
+  88% {
+    opacity: 0.85;
+  }
+}
+
+.table-path-anim--spin,
+.table-path-anim--spin-back {
+  animation-name: table-path-spin;
+  animation-timing-function: linear;
+}
+
+.table-path-anim--spin-back {
+  animation-direction: reverse;
+}
+
+@keyframes table-path-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.table-path-anim--turbulence {
+  animation-name: table-path-turbulence;
+}
+
+@keyframes table-path-turbulence {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+
+  17% {
+    transform: translate(7%, -9%) rotate(6deg);
+  }
+
+  34% {
+    transform: translate(-6%, 4%) rotate(-5deg);
+  }
+
+  51% {
+    transform: translate(9%, 6%) rotate(3deg);
+  }
+
+  68% {
+    transform: translate(-8%, -5%) rotate(-7deg);
+  }
+
+  85% {
+    transform: translate(4%, 8%) rotate(4deg);
+  }
+}
+
+.table-path-anim--float {
+  animation-name: table-path-float;
+}
+
+@keyframes table-path-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(var(--path-float, -4px));
+  }
+}
+
+/* "Draw itself" in 24 slots of a cycle (pathMotions.js DRAW_SLOTS): step k (stamp k/16 of the
+   way along the path, or corridor k of the clip around a line) shows from slot k on, the drawing
+   holds, then fades in slots 20–23. Stepped and on a shared grid of instants, so nothing repaints
+   between the steps. */
+.table-path-anim[class*="table-path-anim--draw-in-"] {
+  animation-timing-function: steps(1, end);
+  /* A stamp is placed by its transform attribute: keep SVG's own origin for it (these steps
+     only switch visibility, they never transform). */
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+
+.table-path-anim--draw-in-0 {
+  animation-name: table-path-draw-in-0;
+}
+
+@keyframes table-path-draw-in-0 {
+  0%,
+  100% {
+    visibility: visible;
+  }
+}
+
+.table-path-anim--draw-in-1 {
+  animation-name: table-path-draw-in-1;
+}
+
+@keyframes table-path-draw-in-1 {
+  0% {
+    visibility: hidden;
+  }
+
+  4.167%,
+  100% {
+    visibility: visible;
+  }
+}
+
+.table-path-anim--draw-in-2 {
+  animation-name: table-path-draw-in-2;
+}
+
+@keyframes table-path-draw-in-2 {
+  0% {
+    visibility: hidden;
+  }
+
+  8.333%,
+  100% {
+    visibility: visible;
+  }
+}
+
+.table-path-anim--draw-in-3 {
+  animation-name: table-path-draw-in-3;
+}
+
+@keyframes table-path-draw-in-3 {
+  0% {
+    visibility: hidden;
+  }
+
+  12.5%,
+  100% {
+    visibility: visible;
+  }
+}
+
+.table-path-anim--draw-in-4 {
+  animation-name: table-path-draw-in-4;
+}
+
+@keyframes table-path-draw-in-4 {
+  0% {
+    visibility: hidden;
+  }
+
+  16.667%,
+  100% {
+    visibility: visible;
+  }
+}
+
+.table-path-anim--draw-in-5 {
+  animation-name: table-path-draw-in-5;
+}
+
+@keyframes table-path-draw-in-5 {
+  0% {
+    visibility: hidden;
+  }
+
+  20.833%,
+  100% {
+    visibility: visible;
+  }
+}
+
+.table-path-anim--draw-in-6 {
+  animation-name: table-path-draw-in-6;
+}
+
+@keyframes table-path-draw-in-6 {
+  0% {
+    visibility: hidden;
+  }
+
+  25%,
+  100% {
+    visibility: visible;
+  }
+}
+
+.table-path-anim--draw-in-7 {
+  animation-name: table-path-draw-in-7;
+}
+
+@keyframes table-path-draw-in-7 {
+  0% {
+    visibility: hidden;
+  }
+
+  29.167%,
+  100% {
+    visibility: visible;
+  }
+}
+
+.table-path-anim--draw-in-8 {
+  animation-name: table-path-draw-in-8;
+}
+
+@keyframes table-path-draw-in-8 {
+  0% {
+    visibility: hidden;
+  }
+
+  33.333%,
+  100% {
+    visibility: visible;
+  }
+}
+
+.table-path-anim--draw-in-9 {
+  animation-name: table-path-draw-in-9;
+}
+
+@keyframes table-path-draw-in-9 {
+  0% {
+    visibility: hidden;
+  }
+
+  37.5%,
+  100% {
+    visibility: visible;
+  }
+}
+
+.table-path-anim--draw-in-10 {
+  animation-name: table-path-draw-in-10;
+}
+
+@keyframes table-path-draw-in-10 {
+  0% {
+    visibility: hidden;
+  }
+
+  41.667%,
+  100% {
+    visibility: visible;
+  }
+}
+
+.table-path-anim--draw-in-11 {
+  animation-name: table-path-draw-in-11;
+}
+
+@keyframes table-path-draw-in-11 {
+  0% {
+    visibility: hidden;
+  }
+
+  45.833%,
+  100% {
+    visibility: visible;
+  }
+}
+
+.table-path-anim--draw-in-12 {
+  animation-name: table-path-draw-in-12;
+}
+
+@keyframes table-path-draw-in-12 {
+  0% {
+    visibility: hidden;
+  }
+
+  50%,
+  100% {
+    visibility: visible;
+  }
+}
+
+.table-path-anim--draw-in-13 {
+  animation-name: table-path-draw-in-13;
+}
+
+@keyframes table-path-draw-in-13 {
+  0% {
+    visibility: hidden;
+  }
+
+  54.167%,
+  100% {
+    visibility: visible;
+  }
+}
+
+.table-path-anim--draw-in-14 {
+  animation-name: table-path-draw-in-14;
+}
+
+@keyframes table-path-draw-in-14 {
+  0% {
+    visibility: hidden;
+  }
+
+  58.333%,
+  100% {
+    visibility: visible;
+  }
+}
+
+.table-path-anim--draw-in-15 {
+  animation-name: table-path-draw-in-15;
+}
+
+@keyframes table-path-draw-in-15 {
+  0% {
+    visibility: hidden;
+  }
+
+  62.5%,
+  100% {
+    visibility: visible;
+  }
+}
+
+.table-path-anim--draw-fade {
+  animation-name: table-path-draw-fade;
+  animation-timing-function: steps(1, end);
+}
+
+@keyframes table-path-draw-fade {
+  0%,
+  83.333% {
+    opacity: 1;
+  }
+
+  87.5% {
+    opacity: 0.67;
+  }
+
+  91.667% {
+    opacity: 0.33;
+  }
+
+  95.833%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* "Glint": a bead of light running along the path, then a pause. */
+.table-path-glint {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.table-path-anim--glint {
+  animation-name: table-path-glint;
+  animation-timing-function: ease-in-out;
+}
+
+@keyframes table-path-glint {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: var(--glint-from, 0.05);
+  }
+
+  6%,
+  62% {
+    opacity: 0.85;
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -1;
+  }
+}
+
+/* "March": marching ants. One in three stamps (or dashes along a line) is bright, the bright
+   one jumps forward every third of the cycle. Stepped, so nothing repaints between the steps. */
+.table-path-anim--march {
+  animation-name: table-path-march;
+  animation-timing-function: steps(1, end);
+}
+
+@keyframes table-path-march {
+  0% {
+    opacity: 1;
+  }
+
+  33.3%,
+  100% {
+    opacity: var(--path-march-dim, 0.3);
+  }
+}
+
+/* Dashes along a line only show while bright: dimmed they would smudge the line's gaps. */
+.table-path-extras--march {
+  --path-march-dim: 0;
+}
+
+/* "Heartbeat": lub-dub, then rest. Stamps thump; a line brightens over a swelling glow. */
+.table-path-anim--heartbeat {
+  animation-name: table-path-heartbeat;
+}
+
+@keyframes table-path-heartbeat {
+  0%,
+  42%,
+  100% {
+    transform: scale(1);
+  }
+
+  8% {
+    transform: scale(1.28);
+  }
+
+  16% {
+    transform: scale(1.04);
+  }
+
+  25% {
+    transform: scale(1.2);
+  }
+}
+
+.table-path-aura {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.table-path-anim--heartbeat-aura {
+  animation-name: table-path-heartbeat-aura;
+}
+
+@keyframes table-path-heartbeat-aura {
+  0%,
+  45%,
+  100% {
+    opacity: 0;
+  }
+
+  8% {
+    opacity: 0.35;
+  }
+
+  16% {
+    opacity: 0.1;
+  }
+
+  25% {
+    opacity: 0.28;
+  }
+}
+
+.table-path-anim--heartbeat-line {
+  animation-name: table-path-heartbeat-line;
+}
+
+@keyframes table-path-heartbeat-line {
+  0%,
+  45%,
+  100% {
+    opacity: 0.72;
+  }
+
+  8%,
+  25% {
+    opacity: 1;
+  }
+
+  16% {
+    opacity: 0.85;
+  }
+}
+
+/* "Sparkle", "Ripple", "Rise": small extras along the path, hidden between their moments. */
+.table-path-extras {
+  pointer-events: none;
+}
+
+/* A sparkle, ring or mote in the HTML layer: a small SVG around its place, drawn around 0 0. */
+.table-path-extra {
+  position: absolute;
+  overflow: visible;
+}
+
+.table-path-extras .table-path-anim {
+  opacity: 0;
+}
+
+.table-path-anim--sparkle {
+  animation-name: table-path-sparkle;
+}
+
+@keyframes table-path-sparkle {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(0deg);
+  }
+
+  10% {
+    opacity: 1;
+    transform: scale(1) rotate(30deg);
+  }
+
+  30% {
+    opacity: 0.8;
+    transform: scale(0.8) rotate(60deg);
+  }
+
+  42%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(90deg);
+  }
+}
+
+.table-path-anim--ripple {
+  animation-name: table-path-ripple;
+  animation-timing-function: ease-out;
+}
+
+@keyframes table-path-ripple {
+  0% {
+    opacity: 0.8;
+    transform: scale(0.2);
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+.table-path-anim--rise {
+  animation-name: table-path-rise;
+  animation-timing-function: linear;
+}
+
+@keyframes table-path-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+
+  20% {
+    opacity: 0.85;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(var(--path-rise, -24px));
+  }
+}
+
+/* Runes glow softly in their own colour. */
+.table-path-runes {
+  filter: drop-shadow(0 0 2px currentColor);
+}
+
+/* Off when the system asks for less motion, as in the core's table.css: this sheet loads after
+   it, so its animation names would otherwise win over the core's `animation: none`. */
+@media (prefers-reduced-motion: reduce) {
+  .table-path-anim {
+    animation: none;
+  }
+}
+
+/* ---- Paths (PathObject.js, the plugin paths' kind): the style draws into the SVG; a wide invisible stroke along the
+   curve picks the path, so its box never covers what lies beneath. ------------------------ */
+
+.table-object[data-kind="paths:path"] {
+  pointer-events: none;
+}
+
+.table-object__content.table-path {
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.table-object.is-hidden > .table-path {
+  outline: none;
+}
+
+.table-object.is-hidden .table-path__drawing {
+  opacity: 0.5;
+}
+
+.table-path__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* The drawing's layers (the style's SVG, the HTML layer of moving extras, markers and label)
+   share one opacity, so they blend as one picture. */
+.table-path__drawing,
+.table-path__html {
+  position: absolute;
+  inset: 0;
+}
+
+.table-path__drawing {
+  opacity: var(--path-opacity, 1);
+}
+
+.table-path__label {
+  fill: var(--table-text);
+  font-family: inherit;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: rgba(var(--table-black-rgb), 0.7);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.table-path__hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: max(calc(var(--path-hit, 16) * 1px), calc(14px / var(--cam-scale, 1)));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.table-object.is-path-interactive .table-path__hit {
+  pointer-events: stroke;
+}
+
+.table-object.is-selected .table-path__drawing {
+  filter: drop-shadow(0 0 calc(3px / var(--cam-scale, 1)) rgba(var(--table-accent-rgb), 0.9));
+}
+
+/* Edit mode: arms from each node to its handles, grips that keep their screen size. */
+.table-path__arms line {
+  stroke: rgba(var(--table-accent-rgb), 0.85);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.table-path__handles {
+  position: absolute;
+  inset: 0;
+}
+
+.table-path__node,
+.table-path__control {
+  position: absolute;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%) scale(calc(1 / var(--cam-scale, 1)));
+  box-shadow: 0 1px 4px rgba(var(--table-black-rgb), 0.5);
+  pointer-events: auto;
+  cursor: move;
+}
+
+.table-path__node {
+  width: 12px;
+  height: 12px;
+  background: rgba(var(--table-panel-rgb), 0.95);
+  border: 2px solid rgb(var(--table-accent-rgb));
+}
+
+.table-path__node.is-smooth {
+  border-radius: 50%;
+}
+
+.table-path__node.is-selected {
+  background: rgb(var(--table-accent-rgb));
+}
+
+.table-path__control {
+  width: 9px;
+  height: 9px;
+  background: rgb(var(--table-accent-rgb));
+  border-radius: 50%;
+  cursor: crosshair;
+}
+
+.table-path__node:hover,
+.table-path__control:hover {
+  box-shadow: 0 0 0 4px rgba(var(--table-accent-rgb), 0.3), 0 1px 4px rgba(var(--table-black-rgb), 0.5);
+}
+
+/* The path bar shares the measure bar's look; these are its fields. */
+.table-path-bar__select,
+.table-path-bar__label {
+  height: 28px;
+  padding: 0 8px;
+  color: var(--table-text);
+  font: inherit;
+  font-size: 12px;
+  background: rgba(var(--table-white-rgb), 0.06);
+  border: 1px solid rgba(var(--table-white-rgb), 0.12);
+  border-radius: 14px;
+}
+
+.table-path-bar__select {
+  max-width: 150px;
+}
+
+/* The native dropdown is light whatever the bar's colours: dark text in it. */
+.table-path-bar__select option,
+.table-path-bar__select optgroup {
+  color: #111;
+}
+
+.table-path-bar__label {
+  width: 130px;
+}
+
+.table-path-bar__color {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.table-path-bar__side {
+  font-size: 14px;
+}
+
+/* The path bar's style picker: the current style as a little preview, and a menu of all
+   styles drawn by the table's own renderer. */
+.table-path-picker {
+  position: relative;
+}
+
+.table-path-picker__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  max-width: 170px;
+  padding: 0 10px 0 4px;
+  color: var(--table-text);
+  font: inherit;
+  font-size: 12px;
+  background: rgba(var(--table-white-rgb), 0.06);
+  border: 1px solid rgba(var(--table-white-rgb), 0.12);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.table-path-picker__button:hover,
+.table-path-picker__button:focus-visible,
+.table-path-picker__button[aria-expanded="true"] {
+  border-color: rgba(var(--table-accent-rgb), 0.6);
+  outline: none;
+}
+
+.table-path-picker__preview .table-path-swatch {
+  display: block;
+  width: 46px;
+  height: 18px;
+}
+
+.table-path-picker__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.table-path-picker__menu {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  width: min(450px, calc(100vw - 24px));
+  max-height: min(480px, 62vh);
+  padding: 0 8px 8px;
+  overflow: auto;
+  background: rgba(var(--table-panel-rgb), 0.97);
+  border: 1px solid rgba(var(--table-white-rgb), 0.12);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(var(--table-black-rgb), 0.5);
+}
+
+.table-path-picker__menu.is-below {
+  top: calc(100% + 10px);
+  bottom: auto;
+}
+
+.table-path-picker__menu[hidden] {
+  display: none;
+}
+
+/* A tab per group, sticking to the top of the menu while the previews scroll under it. */
+.table-path-picker__tabs {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 -8px 2px;
+  padding: 8px 8px 6px;
+  background: rgb(var(--table-panel-rgb));
+  border-bottom: 1px solid rgba(var(--table-white-rgb), 0.08);
+}
+
+.table-path-picker__tab {
+  min-height: 24px;
+  padding: 1px 9px;
+  color: var(--table-muted);
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  background: transparent;
+  border: 1px solid rgba(var(--table-white-rgb), 0.16);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.table-path-picker__tab:hover {
+  color: var(--table-text);
+}
+
+.table-path-picker__tab[aria-current="true"] {
+  color: var(--table-text);
+  background: rgba(var(--table-accent-rgb), 0.2);
+  border-color: var(--table-accent);
+}
+
+.table-path-picker__group {
+  margin: 6px 4px 4px;
+  color: var(--table-muted);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.table-path-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+  gap: 4px;
+}
+
+.table-path-picker__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 4px 5px;
+  color: var(--table-text);
+  font: inherit;
+  font-size: 11px;
+  background: rgba(var(--table-white-rgb), 0.03);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.table-path-picker__item .table-path-swatch {
+  width: 90px;
+  height: 35px;
+}
+
+.table-path-picker__item > span {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.table-path-picker__item:hover,
+.table-path-picker__item:focus-visible {
+  background: rgba(var(--table-white-rgb), 0.08);
+  outline: none;
+}
+
+.table-path-picker__item[aria-pressed="true"] {
+  background: rgba(var(--table-accent-rgb), 0.18);
+  border-color: rgba(var(--table-accent-rgb), 0.6);
+}
+
+.table-path-bar__select.table-path-bar__motion {
+  max-width: 180px;
+}
+
+.table-path-bar__select[hidden] {
+  display: none;
+}
+
+.table-path-bar__spacing[hidden] {
+  display: none;
+}
+
+/* Narrow screens: two columns. */
+@media (max-width: 576px) {
+  .table-path-picker__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* The pen tool's draft (PathTool.js), in world space with screen-size lines. It lies in the world's stacking
+   context, above the layers (map 1, objects 2, tokens 3) and table effects (up to 4), so its nodes
+   and segment preview stay visible over maps and images while drawing. */
+.table-viewport.is-path-drawing,
+.table-viewport.is-path-drawing .table-object {
+  cursor: crosshair;
+}
+
+.table-path-draft {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.table-path-draft__curve,
+.table-path-draft__band {
+  fill: none;
+  stroke: rgb(var(--table-accent-rgb));
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.table-path-draft__band {
+  stroke-dasharray: 6 5;
+  opacity: 0.7;
+}
+
+.table-path-draft__arm {
+  stroke: rgba(var(--table-accent-rgb), 0.8);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.table-path-draft__node,
+.table-path-draft__control {
+  fill: rgb(var(--table-accent-rgb));
+  stroke: rgba(var(--table-panel-rgb), 0.95);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.table-path-draft__node {
+  fill: rgba(var(--table-panel-rgb), 0.95);
+  stroke: rgb(var(--table-accent-rgb));
+  stroke-width: 2px;
+}
+
+/* Clicking the first node closes the path. */
+.table-path-draft__node.is-first {
+  fill: rgb(var(--table-accent-rgb));
+}

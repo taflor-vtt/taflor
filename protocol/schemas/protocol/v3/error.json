@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/error.json",
+  "title": "error (server → client)",
+  "description": "SPEC §6.3. Every refusal carries a code: codes are stable API, messages are for people, localised. A failing message never closes the socket.",
+  "type": "object",
+  "required": ["type", "code", "message"],
+  "properties": {
+    "type": {"const": "error"},
+    "code": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/errorCode",
+      "examples": [
+        "json.invalid", "type.unknown", "role.viewer", "role.denied", "csrf.failed", "kind.unavailable",
+        "object.unknown", "object.locked", "die.throttled", "fling.throttled", "combat.manual", "combat.inactive",
+        "doc.invalid", "doc.conflict", "doc.forbidden", "capability.missing",
+        "message.unregistered", "plugin.disabled", "payload.invalid", "payload.too_large", "rate.limited", "internal.error"
+      ],
+      "description": "object.unknown answers both a missing object and one hidden from the sender; there is no 'hidden' code (SPEC §6.3)."
+    },
+    "message": {"type": "string"},
+    "id": {"type": "string", "maxLength": 64, "description": "The object the error is about."},
+    "request": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"},
+    "revision": {"type": "integer", "minimum": 0, "description": "doc.conflict: the document's current revision (SPEC §5.5)."},
+    "path": {"type": "string", "description": "doc.invalid: the JSON Pointer of the failing place in the document."}
+  }
+}

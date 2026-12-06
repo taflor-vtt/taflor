@@ -1,0 +1,16 @@
+{
+  "manifestVersion": 2,
+  "id": "fixture-base",
+  "version": "1.2.0",
+  "kind": "client",
+  "title": {"en": "Fixture base"},
+  "api": "^1.0",
+  "protocol": [3],
+  "entry": "main.js",
+  "contributes": {
+    "tableEffects": ["calm"],
+    "objectKinds": {
+      "lantern": {"dataSchema": "kinds/lantern.json", "layer": "objects"}
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/extension/v1.json",
+  "title": "Server extension descriptor",
+  "description": "SPEC §9.2: the table_extension dict on a server extension's AppConfig, as JSON. Required: id, version, api and protocol. Unknown fields are refused; extension-specific extras go only in fields named 'x-<name>', which the core ignores.",
+  "type": "object",
+  "required": ["id", "version", "api", "protocol"],
+  "additionalProperties": false,
+  "patternProperties": {
+    "^x-[a-z0-9][a-z0-9-]*$": {"description": "An extension-specific extra; the core ignores it."}
+  },
+  "properties": {
+    "id": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"},
+    "version": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/semver"},
+    "api": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A PEP 440 range of taflor_server.api versions, e.g. '>=1.0,<2' (SPEC §9.2)."
+    },
+    "protocol": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/protocolVersions"},
+    "plugin": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"},
+    "urls": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$",
+      "description": "Dotted path of the URLconf mounted at /x/<id>/."
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/capabilityName"},
+      "uniqueItems": true
+    }
+  }
+}

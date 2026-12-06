@@ -1,0 +1,12 @@
+{
+  "steps": {"label": "trail.steps", "spacing": 24, "lifetime": 1400, "scatter": 0},
+  "stars": {"label": "trail.stars", "spacing": 26, "lifetime": 1000, "scatter": 8},
+  "sparks": {"label": "trail.sparks", "spacing": 9, "lifetime": 800, "scatter": 6},
+  "rainbow": {"label": "trail.rainbow", "spacing": 7, "lifetime": 900, "scatter": 0, "hue": true},
+  "paws": {"label": "trail.paws", "spacing": 22, "lifetime": 1500, "scatter": 0, "sparse": true},
+  "hooves": {"label": "trail.hooves", "spacing": 26, "lifetime": 1500, "scatter": 0, "sparse": true},
+  "hearts": {"label": "trail.hearts", "spacing": 24, "lifetime": 1300, "scatter": 7, "sparse": true},
+  "petals": {"label": "trail.petals", "spacing": 18, "lifetime": 1500, "scatter": 8, "sparse": true},
+  "blood": {"label": "trail.blood", "spacing": 24, "lifetime": 2200, "scatter": 3, "sparse": true},
+  "ghosts": {"label": "trail.ghosts", "spacing": 26, "lifetime": 1600, "scatter": 6, "sparse": true}
+}

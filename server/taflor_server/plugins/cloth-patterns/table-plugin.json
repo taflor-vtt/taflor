@@ -1,0 +1,15 @@
+{
+  "manifestVersion": 2,
+  "id": "cloth-patterns",
+  "version": "1.0.0",
+  "kind": "content",
+  "title": {"en": "Cloth patterns", "de": "Tischtuchmuster"},
+  "license": "MPL-2.0 AND CC0-1.0",
+  "description": {"en": "The table cloth's patterns: seamless tiles the GM lays over the cloth's colour."},
+  "contributes": {
+    "clothPatterns": {
+      "names": ["grain", "linen", "marble", "planks", "flagstones", "cobbles", "hex", "argyle", "scales", "damask", "stars", "topo", "circuit"],
+      "data": "patterns.json"
+    }
+  }
+}

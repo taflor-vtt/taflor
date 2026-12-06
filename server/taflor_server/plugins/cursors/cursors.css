@@ -1,0 +1,134 @@
+/* The `cursors` plugin's ghost cursor styles (shapes.js), hand to eye: the paints and motions of
+   their parts under `.table-cursor`. The cursor, its name chip and trails, the shared paints
+   (fill, edge, dark edge, outline, stroke, light, ink line, steel, glass) and the arrow and seafaring styles
+   are the core's (table.css, "Ghost cursors"). */
+
+.table-cursor .c-ink {
+  fill: rgba(var(--table-black-rgb), 0.85);
+}
+
+.table-cursor .c-glow {
+  fill: var(--cursor-color);
+  opacity: 0.4;
+  filter: blur(2.5px);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: table-cursor-pulse 1.8s ease-in-out infinite;
+}
+
+.table-cursor .c-glass-dark {
+  fill: color-mix(in srgb, var(--cursor-color) 35%, rgba(var(--table-black-rgb), 0.55));
+}
+
+.table-cursor .c-flame {
+  fill: color-mix(in srgb, var(--cursor-color) 25%, #fff1b8);
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+}
+
+.table-cursor .c-soft {
+  fill-opacity: 0.85;
+}
+
+.table-cursor__flicker {
+  animation: table-cursor-flicker 1.6s ease-in-out infinite;
+}
+
+.table-cursor__bob {
+  animation: table-cursor-bob 2.6s ease-in-out infinite alternate;
+}
+
+.table-cursor__blink {
+  transform-origin: 16px 16px;
+  animation: table-cursor-blink 6s ease-in-out infinite;
+}
+
+.table-cursor__spin {
+  animation: table-cursor-spin 7s linear infinite;
+}
+
+.table-cursor--cursors--crosshair .table-cursor__name,
+.table-cursor--cursors--orb .table-cursor__name,
+.table-cursor--cursors--comet .table-cursor__name,
+.table-cursor--cursors--rune .table-cursor__name,
+.table-cursor--cursors--magnifier .table-cursor__name,
+.table-cursor--cursors--lantern .table-cursor__name,
+.table-cursor--cursors--wisp .table-cursor__name,
+.table-cursor--cursors--eye .table-cursor__name {
+  top: 12px;
+  left: 16px;
+}
+
+.table-cursor--cursors--quill .table-cursor__name {
+  top: 4px;
+  left: 12px;
+}
+.table-root.is-effects-reduced .table-cursor .c-glow,
+.table-root.is-effects-reduced .table-cursor__spin,
+.table-root.is-effects-reduced .table-cursor__flicker,
+.table-root.is-effects-reduced .table-cursor__bob,
+.table-root.is-effects-reduced .table-cursor__blink {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .table-cursor .c-glow,
+  .table-cursor__spin,
+  .table-cursor__flicker,
+  .table-cursor__bob,
+  .table-cursor__blink {
+    animation: none;
+  }
+}
+
+@keyframes table-cursor-pulse {
+  50% {
+    opacity: 0.6;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes table-cursor-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes table-cursor-flicker {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  30% {
+    opacity: 0.8;
+    transform: scale(0.92, 1.06);
+  }
+
+  60% {
+    opacity: 0.95;
+    transform: scale(1.04, 0.95);
+  }
+}
+
+@keyframes table-cursor-bob {
+  from {
+    transform: translateY(1px);
+  }
+
+  to {
+    transform: translateY(-1.5px);
+  }
+}
+
+@keyframes table-cursor-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+
+  95% {
+    transform: scaleY(0.1);
+  }
+}

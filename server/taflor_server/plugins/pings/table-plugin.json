@@ -1,0 +1,38 @@
+{
+  "manifestVersion": 2,
+  "id": "pings",
+  "version": "1.0.0",
+  "kind": "client",
+  "title": {
+    "en": "Pings"
+  },
+  "description": {
+    "en": "How a user's pings look: 14 styles from a beacon and a starburst to a bell, an eye and a feather."
+  },
+  "api": "^1.0",
+  "protocol": [
+    3
+  ],
+  "entry": "main.js",
+  "styles": [
+    "pings.css"
+  ],
+  "contributes": {
+    "pingStyles": [
+      "beacon",
+      "starburst",
+      "crosshair",
+      "heart",
+      "runes",
+      "splash",
+      "lightning",
+      "arrow",
+      "flame",
+      "compass",
+      "portal",
+      "bell",
+      "eye",
+      "feather"
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/showcase.show.json",
+  "title": "showcase.show (client → server)",
+  "description": "Show a token source's whole picture to everyone (GM only); the server resolves name and picture from the reference (SPEC §5.4).",
+  "type": "object",
+  "required": [
+    "type",
+    "source"
+  ],
+  "properties": {
+    "type": {
+      "const": "showcase.show"
+    },
+    "source": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/sourceRef"
+    }
+  }
+}

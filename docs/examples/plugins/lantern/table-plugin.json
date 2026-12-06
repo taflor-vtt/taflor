@@ -1,0 +1,16 @@
+{
+  "manifestVersion": 2,
+  "id": "lantern",
+  "version": "0.1.0",
+  "kind": "client",
+  "title": {"en": "Lantern", "de": "Laterne"},
+  "description": {"en": "A glowing table effect, a menu entry and a tool: the plugin authoring guide's example."},
+  "license": "CC0-1.0",
+  "api": "^1.0",
+  "entry": "main.js",
+  "labels": {"en": "i18n/en.json", "de": "i18n/de.json"},
+  "contributes": {
+    "tableEffects": ["glow"]
+  },
+  "performance": [{"key": "glow", "cost": {"blink": "low", "gecko": "medium"}}]
+}

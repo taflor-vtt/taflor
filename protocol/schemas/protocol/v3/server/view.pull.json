@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/server/view.pull.json",
+  "title": "view.pull (server → client)",
+  "description": "The GM pulls the view to a rectangle. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type",
+    "rect"
+  ],
+  "properties": {
+    "type": {
+      "const": "view.pull"
+    },
+    "rect": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/rect"
+    },
+    "by": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/userId"
+    }
+  }
+}

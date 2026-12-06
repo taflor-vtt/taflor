@@ -1,0 +1,49 @@
+{
+  "manifestVersion": 2,
+  "id": "image-frames",
+  "version": "1.0.0",
+  "kind": "client",
+  "title": {
+    "en": "Image frames"
+  },
+  "description": {
+    "en": "Frames for images and battlemaps: 25 of them, from carved wood and gilded mouldings to an old film strip and tape."
+  },
+  "api": "^1.0",
+  "protocol": [
+    3
+  ],
+  "entry": "main.js",
+  "styles": [
+    "frames.css"
+  ],
+  "contributes": {
+    "imageFrames": [
+      "wood",
+      "gilded",
+      "iron",
+      "neon",
+      "polaroid",
+      "parchment",
+      "stone",
+      "vines",
+      "frost",
+      "hud",
+      "arcane",
+      "flames",
+      "shadow",
+      "lightning",
+      "stainedglass",
+      "ambilight",
+      "crackedglass",
+      "vignette",
+      "passepartout",
+      "floating",
+      "oldfilm",
+      "candlelight",
+      "mist",
+      "crt",
+      "tape"
+    ]
+  }
+}

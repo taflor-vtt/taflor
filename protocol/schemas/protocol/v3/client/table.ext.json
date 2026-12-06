@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/table.ext.json",
+  "title": "table.ext (client → server)",
+  "description": "Replace what a plugin keeps on the table, table.ext.<plugin> (ctx.table.setExt, SPEC §7.11). GM only; the plugin must be enabled for the game. The answer is table.updated to everyone. null removes the entry.",
+  "type": "object",
+  "required": [
+    "type",
+    "plugin",
+    "value"
+  ],
+  "properties": {
+    "type": {
+      "const": "table.ext"
+    },
+    "plugin": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"
+    },
+    "value": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  }
+}

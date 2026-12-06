@@ -1,0 +1,42 @@
+scenario: roll
+title: A player rolls an expression; everyone sees it, the sender's copy answers the request
+description: >-
+  roll goes through the game's dice system, or the core's standard rolls without one. Every seat
+  gets dice.rolled with the dice system's ext (an object, {} without a system); only the sender's
+  copy carries the request tag. A viewer may not roll.
+capability: dice
+protocol: 3
+spec: ["§6.3", "§6.6", "§8.5"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    vera: {role: viewer}
+steps:
+  - send:
+      from: alice
+      message: {type: roll, request: r1, expression: 2d6+1, label: Attack}
+  - expect:
+      to: alice
+      message:
+        type: dice.rolled
+        request: r1
+        roll_string: 2d6+1
+        header: Attack
+        by_user_id: "@alice"
+        total: "@*"
+        roll_id: "@=roll"
+        at: "@*"
+        ext: "@*"
+  - expect:
+      to: [gm, vera]
+      message: {type: dice.rolled, roll_id: "@roll", roll_string: 2d6+1, by_user_id: "@alice", ext: "@*", request: "@absent"}
+  - send:
+      from: vera
+      message: {type: roll, request: r2, expression: d20}
+  - expect:
+      to: vera
+      message: {type: error, code: role.viewer, request: r2}
+  - never:
+      to: all
+      message: {type: dice.rolled, roll_string: d20}

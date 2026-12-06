@@ -1,0 +1,487 @@
+[
+ {
+  "schema": "sheet/v1/message.json",
+  "valid": [
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "type": "hello",
+    "versions": [
+     1
+    ],
+    "origin": "https://table.example.org",
+    "lang": "de",
+    "theme": {
+     "skin": "default",
+     "tokens": {}
+    },
+    "ref": {
+     "provider": "docs",
+     "kind": "actor",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+    }
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "type": "ready",
+    "caps": [
+     "refresh",
+     "theme"
+    ]
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "type": "auth",
+    "token": "abc"
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "type": "refresh",
+    "reason": "health"
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "type": "token.changed",
+    "id": "t1",
+    "patch": {
+     "x": 3
+    }
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "type": "theme",
+    "skin": "harbour",
+    "tokens": {
+     "--table-bg": "#000"
+    }
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "type": "close"
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "type": "key",
+    "key": "Escape"
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "type": "notice",
+    "message": "Saved"
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "type": "portrait",
+    "actorRef": {
+     "provider": "phasesix",
+     "kind": "character",
+     "id": "12"
+    },
+    "name": "Mira",
+    "imageUrl": "https://x.org/m.png"
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "id": "q1",
+    "type": "roll.request",
+    "spec": "1d20+5",
+    "label": "Attack",
+    "actorRef": {
+     "provider": "phasesix",
+     "kind": "character",
+     "id": "12"
+    }
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "type": "resize",
+    "height": 640
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "type": "open",
+    "ref": {
+     "provider": "docs",
+     "kind": "item",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+    }
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "id": "q2",
+    "type": "doc.get",
+    "doc": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "id": "q3",
+    "type": "doc.update",
+    "doc": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+    "base": 3,
+    "patch": [
+     {
+      "op": "replace",
+      "path": "/hp",
+      "value": 5
+     }
+    ]
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "re": "q2",
+    "type": "doc.get.result",
+    "doc": {
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "revision": 3,
+     "access": 2,
+     "system": "dnd5e",
+     "type": "actor",
+     "subtype": "npc",
+     "schema_version": 1,
+     "name": "Goblin",
+     "data": {},
+     "parent": null
+    }
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "re": "q3",
+    "type": "doc.update.result",
+    "doc": {
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "revision": 4,
+     "access": 2,
+     "system": "dnd5e",
+     "type": "actor",
+     "subtype": "npc",
+     "schema_version": 1,
+     "name": "Goblin",
+     "data": {},
+     "parent": null
+    }
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "re": "q1",
+    "type": "roll.request.result",
+    "roll": {
+     "type": "dice.rolled",
+     "roll_id": "4f0c2a",
+     "at": 1796480000000,
+     "roller": "Mira",
+     "actor": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "color_user_id": 5,
+     "header": "Attack",
+     "description": "",
+     "roll_string": "2d6+1",
+     "modifier": 1,
+     "total": 9,
+     "classes": [
+      "success"
+     ],
+     "dice": [
+      {
+       "value": 3,
+       "sides": 6,
+       "exploded": false
+      },
+      {
+       "value": 5,
+       "sides": 6,
+       "exploded": false
+      }
+     ],
+     "by_user_id": 5,
+     "skin": "dice-skins:bone",
+     "effects": {
+      "six": "dice-effects:burst"
+     },
+     "effect_tint": "event",
+     "player_color": null,
+     "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+    }
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "re": "q3",
+    "type": "error",
+    "code": "doc.conflict",
+    "message": "Changed meanwhile"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "wrong proto",
+    "data": {
+     "proto": "phasesix",
+     "v": 1,
+     "type": "ready",
+     "caps": []
+    }
+   },
+   {
+    "why": "version 2",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 2,
+     "type": "ready",
+     "caps": []
+    }
+   },
+   {
+    "why": "unknown type (v1 PhaseSix name)",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "type": "table-panel-notice",
+     "message": "x"
+    }
+   },
+   {
+    "why": "key other than Escape",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "type": "key",
+     "key": "Enter"
+    }
+   },
+   {
+    "why": "notice longer than 300",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "type": "notice",
+     "message": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+    }
+   },
+   {
+    "why": "portrait with a data URL",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "type": "portrait",
+     "actorRef": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "name": "M",
+     "imageUrl": "data:image/png;base64,AA"
+    }
+   },
+   {
+    "why": "javascript portrait URL",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "type": "portrait",
+     "actorRef": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "name": "M",
+     "imageUrl": "javascript:alert(1)"
+    }
+   },
+   {
+    "why": "hello without origin",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "type": "hello",
+     "versions": [
+      1
+     ],
+     "lang": "de",
+     "theme": {},
+     "ref": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     }
+    }
+   },
+   {
+    "why": "doc.update without base",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "type": "doc.update",
+     "patch": [
+      {
+       "op": "remove",
+       "path": "/a"
+      }
+     ],
+     "doc": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "id": "q9"
+    }
+   },
+   {
+    "why": "roll.request without actorRef",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "type": "roll.request",
+     "spec": "1d20",
+     "label": "x",
+     "id": "q9"
+    }
+   },
+   {
+    "why": "hello theme without skin and tokens",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "type": "hello",
+     "versions": [
+      1
+     ],
+     "origin": "https://t.example.org",
+     "lang": "de",
+     "theme": {},
+     "ref": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     }
+    }
+   },
+   {
+    "why": "theme token not a --table-* property",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "type": "theme",
+     "skin": "harbour",
+     "tokens": {
+      "color": "#000"
+     }
+    }
+   },
+   {
+    "why": "negative resize",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "type": "resize",
+     "height": -5
+    }
+   },
+   {
+    "why": "ref as a bare document id",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "type": "open",
+     "ref": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+    }
+   },
+   {
+    "why": "unknown cap",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "type": "ready",
+     "caps": [
+      "docs"
+     ]
+    }
+   },
+   {
+    "why": "roll.request without id",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "type": "roll.request",
+     "spec": "1d20",
+     "label": "x",
+     "actorRef": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     }
+    }
+   },
+   {
+    "why": "doc.get with only the request id",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "type": "doc.get"
+    }
+   },
+   {
+    "why": "result without re",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "type": "doc.get.result",
+     "doc": {
+      "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+      "revision": 3,
+      "access": 2,
+      "system": "dnd5e",
+      "type": "actor",
+      "subtype": "npc",
+      "schema_version": 1,
+      "name": "Goblin",
+      "data": {},
+      "parent": null
+     }
+    }
+   },
+   {
+    "why": "error without code",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "re": "q1",
+     "type": "error",
+     "message": "no"
+    }
+   },
+   {
+    "why": "token.changed with a JSON Patch",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "type": "token.changed",
+     "id": "t1",
+     "patch": [
+      {
+       "op": "replace",
+       "path": "/x",
+       "value": 3
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/object.create.json",
+  "title": "object.create (client → server)",
+  "description": "Create an object. Players may set only the fields their permissions allow; the server checks that (SPEC §5.3, §7.7). Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type",
+    "kind"
+  ],
+  "properties": {
+    "type": {
+      "const": "object.create"
+    },
+    "request": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"
+    },
+    "kind": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/kindId"
+    },
+    "x": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/coord"
+    },
+    "y": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/coord"
+    },
+    "width": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/size"
+    },
+    "height": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/size"
+    },
+    "rotation": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/coord"
+    },
+    "z": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/z"
+    },
+    "name": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/name"
+    },
+    "data": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/data"
+    },
+    "hidden": {
+      "type": "boolean"
+    },
+    "locked": {
+      "type": "boolean"
+    },
+    "layer": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/layer"
+    },
+    "controlled_by": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/userIds"
+    },
+    "source": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/sourceRef",
+      "description": "The token's source (SPEC §5.4), GM only; replaces v1's character_id, foe_id, character_foe_id and character_vehicle_id. The server resolves name, picture and owner from it."
+    }
+  }
+}

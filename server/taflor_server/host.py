@@ -1,0 +1,590 @@
+"""The server host interface (SPEC §5.8) and the types it speaks in.
+
+A host is what a table lives in: the standalone Taflor instance, or another
+application such as PhaseSix that embeds Taflor. The core asks the host who
+may do what at a table, what a table offers, where tokens come from
+(token source providers, §8.4), what can be added from libraries (§8.6),
+which dice rules apply (§8.5) and what a page needs (§3.5).
+
+The setting ``TABLE_HOST`` names the host class (a dotted path); without it
+the core uses ``DefaultHost``. ``get_host()`` returns the one instance.
+
+Hosts subclass ``DefaultHost`` and override what they need: every method but
+``role_for`` has a core default. The core caches what a socket needs again
+and again (role, capabilities) per connection and never calls the host per
+frame or per preview message (P-7).
+
+This module imports no models, so ``models`` can import it.
+"""
+
+import functools
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any, Literal, Protocol, runtime_checkable
+
+from django.conf import settings
+from django.core.signals import setting_changed
+from django.dispatch import receiver
+from django.utils.module_loading import import_string
+
+from taflor_server import capabilities
+
+if TYPE_CHECKING:
+    from taflor_server.models import Table, TableObject
+
+# -- roles (§4.3) -----------------------------------------------------------
+
+ROLE_GM = "gm"
+ROLE_PLAYER = "player"
+ROLE_VIEWER = "viewer"
+ROLE_DENIED = "denied"
+ROLES = (ROLE_GM, ROLE_PLAYER, ROLE_VIEWER, ROLE_DENIED)
+Role = Literal["gm", "player", "viewer", "denied"]
+
+
+@dataclass(frozen=True)
+class Member:
+    """Someone at a table, for presence and pings: ``color`` blank for the
+    automatic colour."""
+
+    user_id: int
+    name: str
+    role: Role
+    color: str = ""
+
+
+# -- capabilities (§6.4) ----------------------------------------------------
+
+#: The capability catalogue's names (``taflor_server.capabilities``).
+CAPABILITIES = capabilities.NAMES
+#: What a table offers unless its host says otherwise. ``docs`` comes with the
+#: document store, ``rolls`` with a roll log (``TableHost.roll_log``).
+DEFAULT_CAPABILITIES = frozenset(CAPABILITIES) - {"docs", "rolls"}
+
+# -- token sources (§5.4, §8.4) ---------------------------------------------
+
+
+@dataclass(frozen=True)
+class SourceRef:
+    """A reference to a token source: the provider's id and the provider's
+    own ``kind`` and ``id``, all strings. The core treats it as opaque."""
+
+    provider: str
+    kind: str
+    id: str
+
+    def __post_init__(self):
+        for name in ("provider", "kind", "id"):
+            value = getattr(self, name)
+            if not isinstance(value, str) or not value:
+                raise ValueError(f"SourceRef.{name} must be a non-empty string")
+
+    @classmethod
+    def from_dict(cls, value):
+        """The reference stored in ``TableObject.source``; ValueError if it is
+        not one."""
+        if not isinstance(value, Mapping):
+            raise ValueError("a source reference is an object")
+        try:
+            return cls(str(value["provider"]), str(value["kind"]), str(value["id"]))
+        except KeyError as error:
+            raise ValueError(f"a source reference needs {error}") from None
+
+    def as_dict(self):
+        return {"provider": self.provider, "kind": self.kind, "id": self.id}
+
+
+@dataclass(frozen=True)
+class InitiativeSpec:
+    """How a combatant rolls initiative: a dice ``expression``, then
+    ``tiebreak`` values compared in order on equal totals, then chance."""
+
+    expression: str
+    tiebreak: tuple[int, ...] = ()
+
+
+@dataclass(frozen=True)
+class SourceFilter:
+    """A filter the token picker offers for a kind, e.g. role or tier."""
+
+    id: str
+    label: str
+    choices: tuple[tuple[str, str], ...] = ()
+
+
+@dataclass(frozen=True)
+class SourceKind:
+    """A kind of token source a provider lists: its id (the picker's group
+    of entries, ``SourceEntry.group``), label, heading and filters.
+
+    ``group`` here is a heading that gathers several kinds in the picker
+    (e.g. "people" over characters and NPCs); it is not the ``group`` of an
+    entry, which names one of these kinds by its ``id``."""
+
+    id: str
+    label: str
+    group: str = ""
+    filters: tuple[SourceFilter, ...] = ()
+
+
+@dataclass(frozen=True)
+class SourceEntry:
+    """One line of the token picker. ``group`` is the ``SourceKind.id`` it is
+    listed under, which may differ from ``ref.kind`` (the provider's own kind,
+    §8.4); empty means ``ref.kind``."""
+
+    ref: SourceRef
+    name: str
+    image_url: str | None = None
+    group: str = ""
+    detail: str = ""
+
+
+@dataclass
+class SourceRecord:
+    """What a provider knows about a source: the token's name, picture,
+    footprint in grid cells, initial ``data``, the keys it keeps equal to the
+    source (``mirrored_keys``), the users who own it (and so control its
+    tokens), whose frame its tokens wear, and how it rolls initiative.
+
+    ``image_url`` is the token's picture, sent to everyone at the table
+    (players and viewers included); a private portrait belongs behind
+    ``TokenSourceProvider.image``."""
+
+    ref: SourceRef
+    name: str
+    image_url: str | None = None
+    footprint: tuple[int, int] = (1, 1)
+    data: dict = field(default_factory=dict)
+    mirrored_keys: tuple[str, ...] = ()
+    owner_user_ids: tuple[int, ...] = ()
+    frame_user_id: int | None = None
+    initiative: InitiativeSpec | None = None
+
+    def owner(self):
+        """The object's ``owner`` on the wire (§6.5), or None without owners."""
+        if not self.owner_user_ids and self.frame_user_id is None:
+            return None
+        return {
+            "user_ids": list(self.owner_user_ids),
+            "frame_user_id": self.frame_user_id,
+        }
+
+
+# -- data-key policies (§5.3) -----------------------------------------------
+
+WRITABLE_BY = ("server", "gm", "controller")
+PLAYER_PERMISSION = "player-permission:"
+VISIBLE_TO = ("all", "gm")
+
+
+@dataclass(frozen=True)
+class DataKeyPolicy:
+    """Who may write a key of ``TableObject.data`` and who sees it.
+
+    ``writable_by``: ``server`` (only the server and providers), ``gm``,
+    ``controller`` (the GM or a user who controls the object) or
+    ``player-permission:<switch>``. ``visible_to``: ``all`` or ``gm``.
+    ``hidden_by`` names a GM switch key in the same ``data`` that hides the
+    key from players while it is true. ``when`` limits the policy to objects
+    whose fields match, e.g. ``{"source.kind": "foe"}``. ``kind`` ``"*"``
+    applies to every kind.
+    """
+
+    kind: str
+    key: str
+    writable_by: str = "controller"
+    visible_to: str = "all"
+    hidden_by: str | None = None
+    when: Mapping[str, str] | None = None
+
+    def __post_init__(self):
+        if self.writable_by not in WRITABLE_BY and not (
+            self.writable_by.startswith(PLAYER_PERMISSION)
+            and len(self.writable_by) > len(PLAYER_PERMISSION)
+        ):
+            raise ValueError(f"unknown writable_by {self.writable_by!r}")
+        if self.visible_to not in VISIBLE_TO:
+            raise ValueError(f"unknown visible_to {self.visible_to!r}")
+        for path in self.when or {}:
+            if path not in WHEN_FIELDS:
+                raise ValueError(f"unknown when field {path!r}")
+
+    def applies_to(self, kind, source):
+        """Whether the policy covers an object of ``kind`` with ``source``
+        (its ``TableObject.source``, a dict or None)."""
+        if self.kind not in ("*", kind):
+            return False
+        for path, wanted in (self.when or {}).items():
+            if WHEN_FIELDS[path](kind, source) != wanted:
+                return False
+        return True
+
+
+def _source_field(name):
+    def read(kind, source):
+        return source.get(name) if isinstance(source, Mapping) else None
+
+    return read
+
+
+#: What ``DataKeyPolicy.when`` may test.
+WHEN_FIELDS: dict[str, Callable[[str, Any], Any]] = {
+    "source.provider": _source_field("provider"),
+    "source.kind": _source_field("kind"),
+}
+
+
+def policies_for(policies, kind, source):
+    """``{key: policy}`` of the ``policies`` that cover the object; the first
+    one per key wins."""
+    found = {}
+    for policy in policies:
+        if policy.key not in found and policy.applies_to(kind, source):
+            found[policy.key] = policy
+    return found
+
+
+def visible_data(obj, policies, for_gm):
+    """``obj.data`` as a GM (``for_gm``) or a player gets it.
+
+    Players don't get keys a policy keeps for the GM, nor keys hidden behind
+    a GM switch that is on (``hidden_by``). Keys without a policy are
+    visible: they are refused on write (§5.3), so only the server put them
+    there. The dict is shared with ``obj`` when nothing is left out.
+    """
+    data = obj.data
+    if for_gm or not isinstance(data, dict) or not data or not policies:
+        return data
+    covering = policies_for(policies, obj.kind, obj.source)
+    hidden = [
+        key
+        for key, policy in covering.items()
+        if key in data
+        and (
+            policy.visible_to == "gm"
+            or (policy.hidden_by is not None and data.get(policy.hidden_by) is True)
+        )
+    ]
+    if not hidden:
+        return data
+    return {key: value for key, value in data.items() if key not in hidden}
+
+
+# -- providers (§8.4, §8.6, §7.14) ------------------------------------------
+
+
+@runtime_checkable
+class TokenSourceProvider(Protocol):
+    """Where tokens come from: characters, foes, actors in the document
+    store, a host's records."""
+
+    id: str
+
+    def kinds(self, table: "Table") -> list[SourceKind]: ...
+
+    def list(
+        self, table: "Table", user, query: str, kind: str | None, filters: dict
+    ) -> list[SourceEntry]: ...
+
+    def resolve(self, table: "Table", ref: SourceRef) -> SourceRecord:
+        """The record of ``ref``; LookupError if it is not in the table's game."""
+        ...
+
+    def image(self, table: "Table", ref: SourceRef, user, size: int) -> str | None:
+        """The source's whole portrait for ``user`` (permission-checked), or
+        None. Unlike ``SourceRecord.image_url``, which every reader of the
+        table gets as the token's picture, this may be private."""
+        ...
+
+    def apply_token_patch(self, token: "TableObject", patch: dict) -> dict:
+        """Write the mirrored keys of a client's ``patch`` to the source
+        (inside the core's transaction) and return the patch to store."""
+        ...
+
+    def policies(self) -> list[DataKeyPolicy]: ...
+
+
+#: An entry of a library: ``{"id", "name", "kind", "image_url"?, ...}``.
+LibraryEntry = dict
+#: What a library adds: the fields of one object to create (kind, name,
+#: size, data, file or url, source); the core places and creates it.
+ObjectSpec = dict
+
+
+@runtime_checkable
+class LibraryProvider(Protocol):
+    """Content a GM can add to a table: plot elements, wiki pages, packs.
+
+    ``keep_kinds`` (optional) lists what ``keep_as`` turns table objects into,
+    as ``[{"kind", "label", "objects"?}]``: ``kind`` is the ``kind`` the client
+    sends to keep, ``label`` what the GM reads ("Keep as <label>"), and
+    ``objects`` the table object kinds it takes (any kind without it). The
+    page config passes it on as the library's ``keep``; without it the
+    client offers no keeping. A malformed entry is left out and logged.
+    """
+
+    id: str
+    label: str
+
+    def browse(
+        self, table: "Table", user, query: str, path: str | None
+    ) -> list[LibraryEntry]: ...
+
+    def add(self, table: "Table", user, entry_id: str, at) -> list[ObjectSpec]: ...
+
+    def keep_as(
+        self, table: "Table", user, obj: "TableObject", kind: str, name: str
+    ) -> dict | None:
+        """Turn ``obj`` into library content; optional (None: not offered)."""
+        ...
+
+
+@runtime_checkable
+class SheetProvider(Protocol):
+    """Sheet and panel pages for sources (§7.14). A draft: the sheet protocol
+    work (T7 and later) settles it."""
+
+    def sheet_url(self, table: "Table", user, ref: SourceRef) -> str | None: ...
+
+    def allowed_origins(self, table: "Table") -> list[str]: ...
+
+
+# -- dice (§8.5) ------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class DieFace:
+    sides: int
+    value: int
+    exploded: bool = False
+    rerolled: bool = False
+
+
+@dataclass
+class RollResult:
+    expression: str
+    dice: list[DieFace]
+    total: int | None
+    classes: list[str] = field(default_factory=list)
+    detail: dict = field(default_factory=dict)
+    #: The dice system's own data for its client plugin (``dice.classify``,
+    #: ``dice.summary``), keyed by the system's id: ``{"phasesix": {"minimum":
+    #: 5}}``. JSON only, at most ``dice.EXT_MAX_BYTES`` encoded (SPEC §8.5).
+    ext: dict = field(default_factory=dict)
+
+
+#: A parsed roll, the dice system's own (``DiceSystem.parse``).
+RollPlan = Any
+
+
+@runtime_checkable
+class DiceSystem(Protocol):
+    id: str
+    spec: dict
+
+    def parse(self, expression: str) -> RollPlan:
+        """ValueError on bad input."""
+        ...
+
+    def evaluate(self, plan: RollPlan, context: dict, rng) -> RollResult: ...
+
+    def initiative(
+        self, record: SourceRecord | None, token: "TableObject"
+    ) -> InitiativeSpec | None: ...
+
+
+@runtime_checkable
+class RollLog(Protocol):
+    def record(
+        self,
+        game,
+        table,
+        user,
+        actor: SourceRef | None,
+        result: RollResult,
+        visibility: str,
+        entry: dict,
+    ) -> Any:
+        """Keep the roll; the stored record, or None: not logged.
+
+        ``entry`` is the roll's log entry (SPEC §8.5), JSON: the fields of
+        its ``dice.rolled`` the dice log shows, ``roll_id`` and ``at``
+        included. ``history`` returns it as given."""
+        ...
+
+    def history(self, game, user, cursor: str | None, limit: int) -> Any:
+        """A page of the rolls ``user`` may see, newest first:
+        ``{"records": [entry, ...], "cursor": <the next older page's> or
+        None}``, at most ``limit`` entries as ``record`` got them. The cursor
+        is the host's own text; ``cursor`` None asks for the newest page."""
+        ...
+
+
+# -- the host ---------------------------------------------------------------
+
+
+@runtime_checkable
+class TableHost(Protocol):
+    """What the core asks of its host (§5.8).
+
+    Hosts MUST subclass ``DefaultHost``: the core also uses its helpers
+    (``token_provider``, ``resolve``, ``policies``), which this protocol does
+    not list."""
+
+    # identity and roles (§4.3)
+    def role_for(self, table: "Table", user) -> Role: ...
+
+    def recheck_role(self, table: "Table", user, role: Role) -> Role: ...
+
+    def gm_user_ids(self, table: "Table") -> list[int]: ...
+
+    def members(self, table: "Table") -> list[Member]: ...
+
+    def controls(self, obj: "TableObject", user) -> bool | None: ...
+
+    # what a table offers (§6.4, §6.5)
+    def table_capabilities(self, table: "Table") -> set[str]: ...
+
+    def extend_object(self, obj: "TableObject", for_gm: bool) -> dict: ...
+
+    # content (§8)
+    def token_providers(self, table: "Table") -> list[TokenSourceProvider]: ...
+
+    def library_providers(self, table: "Table") -> list[LibraryProvider]: ...
+
+    def sheet_provider(self, table: "Table") -> SheetProvider | None: ...
+
+    def dice_system(self, table: "Table") -> DiceSystem | None: ...
+
+    def roll_log(self, table: "Table") -> RollLog | None: ...
+
+    # pages (§3.5)
+    def page_config(self, request, table: "Table") -> dict:
+        """The host's part of the table page's config (``#table-config``,
+        ``page-config/v1.json``): a fragment of it, with only these keys::
+
+            {"identity": {"backUrl", "backLabel", "myActors",
+                          "me": {"locked"}},
+             "host": {"sheets", "theme"}}
+
+        The core fills the rest from the other methods. It gives
+        ``myActors`` and ``sheets`` only to the GM and the players, and
+        refuses any other key (``ImproperlyConfigured``)."""
+        ...
+
+    def table_props(self, table: "Table", props):
+        """The props ``table`` offers: a subset of ``props`` (a queryset of
+        the active ``TableProp`` rows), e.g. those of the game's world."""
+        ...
+
+    # hooks
+    def table_created(self, table: "Table", user) -> None:
+        """A new table was saved (``operations.create_table``), inside its
+        transaction: the place for a starting layout."""
+        ...
+
+
+class DefaultHost:
+    """The core's defaults for every host method.
+
+    ``role_for`` is the one method a real host must answer itself. The
+    default lets superusers in as GM and nobody else, so an instance without
+    a host gives nothing away; the standalone host (games, memberships,
+    invites; §4.5) replaces it.
+    """
+
+    #: The host's id: the key of its ``meta`` in object shapes.
+    id = "host"
+
+    def role_for(self, table, user) -> Role:
+        if user is not None and user.is_authenticated and user.is_superuser:
+            return ROLE_GM
+        return ROLE_DENIED
+
+    def recheck_role(self, table, user, role) -> Role:
+        """The role of a connected user, asked again while they stay."""
+        return self.role_for(table, user)
+
+    def gm_user_ids(self, table):
+        return []
+
+    def members(self, table):
+        return []
+
+    def controls(self, obj, user):
+        """None: the core rule decides (source owners, ``controlled_by``)."""
+        return None
+
+    def table_capabilities(self, table):
+        capabilities = set(DEFAULT_CAPABILITIES)
+        if self.roll_log(table) is not None:
+            capabilities.add("rolls")
+        return capabilities
+
+    def extend_object(self, obj, for_gm):
+        return {}
+
+    def token_providers(self, table):
+        return []
+
+    def library_providers(self, table):
+        return []
+
+    def sheet_provider(self, table):
+        return None
+
+    def dice_system(self, table):
+        """None until the core's declarative dice interpreter exists (§8.5)."""
+        return None
+
+    def roll_log(self, table):
+        return None
+
+    def page_config(self, request, table):
+        """Nothing of its own: no way back, no actors, no sheets."""
+        return {}
+
+    def table_props(self, table, props):
+        """Every active prop."""
+        return props
+
+    def table_created(self, table, user):
+        """An empty table: the core lays out nothing."""
+
+    # Helpers on top of the interface, for the core.
+
+    def token_provider(self, table, provider_id):
+        """The token source provider ``provider_id`` of ``table``, or None."""
+        return next(
+            (p for p in self.token_providers(table) if p.id == provider_id), None
+        )
+
+    def resolve(self, table, ref):
+        """The record of ``ref`` at ``table``; LookupError without one."""
+        provider = self.token_provider(table, ref.provider)
+        if provider is None:
+            raise LookupError(f"no token source provider {ref.provider!r}")
+        return provider.resolve(table, ref)
+
+    def policies(self, table) -> list[DataKeyPolicy]:
+        """The data-key policies of ``table``'s token source providers."""
+        return [
+            policy
+            for provider in self.token_providers(table)
+            for policy in provider.policies()
+        ]
+
+
+@functools.cache
+def get_host() -> TableHost:
+    """The host ``TABLE_HOST`` names (an instance of it), else ``DefaultHost``."""
+    path = getattr(settings, "TABLE_HOST", None)
+    host_class = import_string(path) if path else DefaultHost
+    return host_class()
+
+
+@receiver(setting_changed)
+def _forget_host(setting, **kwargs):
+    if setting == "TABLE_HOST":
+        get_host.cache_clear()

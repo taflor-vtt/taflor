@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/server/object.converted.json",
+  "title": "object.converted (server → client)",
+  "description": "Answer to object.convert. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type",
+    "ids"
+  ],
+  "properties": {
+    "type": {
+      "const": "object.converted"
+    },
+    "request": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"
+    },
+    "ids": {
+      "type": "array",
+      "items": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId"
+      }
+    }
+  }
+}

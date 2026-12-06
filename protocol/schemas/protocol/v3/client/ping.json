@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/ping.json",
+  "title": "ping (client → server)",
+  "description": "Ping a point. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type",
+    "x",
+    "y"
+  ],
+  "properties": {
+    "type": {
+      "const": "ping"
+    },
+    "x": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/coord"
+    },
+    "y": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/coord"
+    }
+  }
+}

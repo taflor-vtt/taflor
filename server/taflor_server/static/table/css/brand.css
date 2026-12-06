@@ -1,0 +1,20 @@
+/* A skin's touches on the table's chrome that its tokens alone can't make. The table page loads
+   this after the table CSS. The board (cloth, objects, fog, token rings) looks the same in every
+   skin. A host's own looks come with its skin plugins (SPEC §7.6, the `skins` registry). */
+
+/* ---- Heading font --------------------------------------------------------------------------- */
+
+/* The skin's heading font (--table-heading-font) on the real headings: large enough and in mixed
+   case. The small uppercase labels (.table-panel__title, the popups' heads) keep the body font,
+   where a display face's capitals would be hard to read. */
+.table-gminfo-card__title,
+.table-gminfo-card__body h1,
+.table-gminfo-card__body h2,
+.table-gminfo-card__body h3,
+.table-gminfo-card__body h4,
+.table-gminfo-card__body h5,
+.table-initiative__title,
+.table-marker-picker__title,
+.table-showcase__name {
+  font-family: var(--table-heading-font, inherit);
+}

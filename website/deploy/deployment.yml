@@ -1,0 +1,56 @@
+# Docker swarm stack for the Taflor website (static, no database).
+# Copy to ~/deployments/taflor on the server, next to deploy.sh and a .env
+# with REGISTRY_TOKEN (or FORGEJO_TOKEN) for lorebase.eu and the operator's address and phone
+# number for the legal pages (TAFLOR_LEGAL_STREET, TAFLOR_LEGAL_PLACE, TAFLOR_LEGAL_PHONE, see
+# website/nginx/legal.sh). They are not in the repository or the image.
+networks:
+  traefik_public:
+    external: true
+
+services:
+  web:
+    image: ${TAFLOR_WEBSITE_IMAGE:-lorebase.eu/sven/taflor-website:latest}
+    environment:
+      TAFLOR_LEGAL_STREET: ${TAFLOR_LEGAL_STREET:?set in .env}
+      TAFLOR_LEGAL_PLACE: ${TAFLOR_LEGAL_PLACE:?set in .env}
+      TAFLOR_LEGAL_PHONE: ${TAFLOR_LEGAL_PHONE:?set in .env}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      timeout: 5s
+      interval: 30s
+      retries: 3
+      start_period: 10s
+      start_interval: 2s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      replicas: 1
+      labels:
+        - traefik.enable=true
+        - traefik.swarm.network=traefik_public
+        - traefik.http.services.taflor_web.loadbalancer.server.port=80
+        # taflor.org serves the site
+        - traefik.http.routers.taflor_web.rule=Host(`taflor.org`)
+        - traefik.http.routers.taflor_web.priority=10
+        - traefik.http.routers.taflor_web.tls=true
+        - traefik.http.routers.taflor_web.tls.certresolver=myresolver
+        - traefik.http.routers.taflor_web.service=taflor_web
+        # www.taflor.org, taflor.de and www.taflor.de redirect permanently, keeping the path
+        - traefik.http.routers.taflor_redirect.rule=Host(`www.taflor.org`) || Host(`taflor.de`) || Host(`www.taflor.de`)
+        - traefik.http.routers.taflor_redirect.priority=20
+        - traefik.http.routers.taflor_redirect.tls=true
+        - traefik.http.routers.taflor_redirect.tls.certresolver=myresolver
+        - traefik.http.routers.taflor_redirect.service=taflor_web
+        - traefik.http.routers.taflor_redirect.middlewares=taflor_redirect
+        - traefik.http.middlewares.taflor_redirect.redirectregex.regex=^https?://(?:www\.)?taflor\.(?:org|de)(?::[0-9]+)?/?(.*)
+        - traefik.http.middlewares.taflor_redirect.redirectregex.replacement=https://taflor.org/$${1}
+        - traefik.http.middlewares.taflor_redirect.redirectregex.permanent=true
+      update_config:
+        parallelism: 1
+        delay: 2s
+        order: start-first
+    networks:
+      - traefik_public

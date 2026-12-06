@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/manifest/permissions/v1.json",
+  "title": "Permission catalogue",
+  "description": "SPEC §7.3: the names a plugin manifest's 'permissions' may use, what each unlocks, the API version that added it. The manifest schema lists the same names.",
+  "type": "object",
+  "required": [
+    "permissions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "since"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "since": {
+            "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/semver"
+          }
+        }
+      }
+    }
+  }
+}

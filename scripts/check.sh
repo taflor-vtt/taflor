@@ -1,0 +1,327 @@
+#!/usr/bin/env bash
+# The project's checks, one entry point for the team's `claude-herdr check` hook and for CI.
+#
+#   scripts/check.sh units           changed paths on stdin → the test units they affect
+#   scripts/check.sh run [UNIT...]   the quick checks, then the tests of the given units
+#   scripts/check.sh full            the quick checks and every unit
+#   scripts/check.sh tracked-copy DIR   copy what git tracks, as it is in the working tree, to DIR
+#
+# Units: server (Django tests), client (node tests of the table client, the conformance scenarios
+# against OfflineSync included, the testkit's self-tests, the plugins' tests through it, and the
+# plugin bundler's tests: every code plugin bundled and compared with its sources), website
+# (the build, from a tracked-copy of the checkout), protocol (the schema tests of protocol/, in
+# Python and Node), package (the release's Python packages, built from a tracked-copy by
+# scripts/build-packages.sh, with a fresh bundle for every code plugin).
+# Quick checks: ruff check, ruff format --check, makemigrations --check, lint-imports, reuse lint,
+# the version copies (scripts/version.py) and the changelog fragments (changes/).
+#
+# Environment: DATABASE_* as for the server (SPEC §5.7; libpq's defaults when unset).
+# CHECK_SLOT (set by claude-herdr, unique among the runs at a time) names the test databases;
+# without it DATABASE_NAME does, default taflor_check. CHECK_JOBS caps the test processes.
+set -euo pipefail
+
+REUSE_VERSION=6.3.0
+TOWNCRIER_VERSION=26.9.0
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+server="$root/server"
+tests="$server/taflor_server/tests"
+
+if [ -n "${CHECK_SLOT:-}" ]; then
+    # Slots are unique among concurrent runs, so runs never share databases, and runs in the same
+    # slot reuse the template and the clones of the one before.
+    export DATABASE_NAME="taflor_check_$CHECK_SLOT"
+else
+    export DATABASE_NAME="${DATABASE_NAME:-taflor_check}"
+fi
+jobs="${CHECK_JOBS:-$(nproc)}"
+
+failed=()
+passed=()
+
+step() {
+    local name="$1"
+    shift
+    echo "== $name"
+    if "$@"; then
+        passed+=("$name")
+    else
+        echo "!! $name failed"
+        failed+=("$name")
+    fi
+}
+
+uv_run() {
+    (cd "$server" && uv run --frozen --quiet "$@")
+}
+
+# The files git tracks, as they are in the working tree (uncommitted changes and staged new files
+# included, tracked files deleted in the working tree left out), copied to $1. What git can't see
+# stays behind: untracked and ignored files, empty directories, build output. The website's build
+# copies whole directories (the demo takes the table client and plugins with `cp -R`), so on the
+# checkout itself a directory only this checkout has could make it pass where a clean one fails.
+tracked_copy() {
+    local dest="${1:?tracked_copy: no destination}"
+    git -C "$root" rev-parse --is-inside-work-tree >/dev/null 2>&1 ||
+        { echo "tracked-copy: $root is no git checkout" >&2; return 1; }
+    mkdir -p "$dest"
+    (
+        cd "$root"
+        git ls-files -z --cached | while IFS= read -r -d '' file; do
+            if [ -e "$file" ] || [ -L "$file" ]; then printf '%s\0' "$file"; fi
+        done | tar --null --no-recursion -T - -cf -
+    ) | tar -xf - -C "$dest"
+}
+
+# --- units -------------------------------------------------------------------------------------
+
+units() {
+    local path seen=" " unit
+    while IFS= read -r path; do
+        case "$path" in
+            scripts/check.sh) echo ALL; return ;;
+            # The bundler and its tests (they mount every code plugin through the testkit); the
+            # release's packages carry its bundles.
+            scripts/bundle/*) set -- client package ;;
+            # What builds and checks the release's packages (scripts/build-packages.sh).
+            scripts/build-packages.sh | scripts/check-package-bundles.py | \
+                .forgejo/workflows/release.yml | server/pyproject.toml | server/MANIFEST.in)
+                set -- package server ;;
+            protocol/pyproject.toml) set -- protocol server client package ;;
+            # Before *.md: the scenario format and the README are part of the package. The server
+            # depends on taflor-protocol and reads its schemas and catalogues, so it runs too.
+            # The client's conformance test (tests/js/test_conformance_offline.mjs) plays the
+            # package's scenarios with its runner (conformance.js), so the client runs as well.
+            protocol/*) set -- protocol server client ;;
+            # The docs' examples and the how-tos' inline snippets run in the client and server
+            # tests (test_docs_examples.mjs, test_docs_generated.py), and so do the tables
+            # website/docs_hooks.py generates.
+            docs/examples/* | docs/how-to/* | website/docs_hooks.py) set -- website client server ;;
+            # The docs site (website/mkdocs.yml, mkdocs --strict) builds from docs/ and SPEC.md.
+            docs/* | SPEC.md | website/*) set -- website ;;
+            # Before *.md: the README is part of the package. The plugins' tests run through it.
+            testkit/*) set -- client ;;
+            # Before *.md: every file of a bundled plugin is part of its bundle's sources, and the
+            # release's packages carry what the server finds fresh (bundled.py). A plugin's own
+            # tests run in the client unit (through the testkit).
+            server/taflor_server/plugins/*) set -- server client package ;;
+            server/taflor_server/bundled.py) set -- server package ;;
+            *.md | LICENSES/* | REUSE.toml | .forgejo/* | .gitignore) continue ;;
+            server/taflor_server/static/*) set -- server client ;;
+            server/taflor_server/tests/js/* | server/taflor_server/tests/*.mjs) set -- client server ;;
+            # A fixture plugin's own tests run in the client unit (through the testkit).
+            server/taflor_server/tests/fixtures/plugins/*) set -- server client ;;
+            server/*) set -- server ;;
+            *) continue ;;
+        esac
+        for unit in "$@"; do
+            case "$seen" in *" $unit "*) ;; *) seen="$seen$unit " && echo "$unit" ;; esac
+        done
+    done
+}
+
+# --- quick checks ------------------------------------------------------------------------------
+
+check_ruff() {
+    uv_run ruff check . && uv_run ruff format --check . &&
+        # The Python outside server/ (website build, scripts), with the same rules.
+        uv_run ruff check --config pyproject.toml ../website ../scripts ../protocol &&
+        uv_run ruff format --check --config pyproject.toml ../website ../scripts ../protocol
+}
+
+check_version() {
+    "$root/scripts/version.py" check
+}
+
+check_changelog() {
+    # Every fragment in changes/ has a valid name and renders (changes/README.md).
+    (cd "$root" && uvx --quiet --from "towncrier==$TOWNCRIER_VERSION" towncrier build --draft \
+        --version "$("$root/scripts/version.py" show)" >/dev/null)
+}
+
+check_migrations() {
+    # The test settings need no SECRET_KEY. Without a database of DATABASE_NAME, Django only
+    # warns that it cannot check the history.
+    uv_run python -W ignore::RuntimeWarning manage.py makemigrations --check --dry-run \
+        --settings=taflor_server.testing.settings
+}
+
+check_imports() {
+    uv_run lint-imports
+}
+
+check_reuse() {
+    (cd "$root" && uvx --quiet --from "reuse==$REUSE_VERSION" reuse lint)
+}
+
+quick() {
+    step "ruff" check_ruff
+    step "migrations" check_migrations
+    step "lint-imports" check_imports
+    step "reuse" check_reuse
+    step "version" check_version
+    step "changelog" check_changelog
+}
+
+# --- units -------------------------------------------------------------------------------------
+
+test_server() {
+    # test_js_clients runs the client scripts (tests/*_client.mjs) with node, and they import the
+    # testkit and the protocol package: their node packages first, as in the client unit.
+    if command -v node >/dev/null; then node_packages || return 1; fi
+    uv_run python manage.py test --noinput --parallel "$jobs"
+}
+
+protocol_packages() {
+    # protocol/'s node packages (yaml, ajv): its tests and the client's conformance test need them.
+    (cd "$root/protocol" && npm ci --prefer-offline --no-audit --no-fund --silent)
+}
+
+testkit_packages() {
+    # The testkit's node packages (ajv, D9): its self-tests and every plugin's tests need them.
+    (cd "$root/testkit" && npm ci --prefer-offline --no-audit --no-fund --silent)
+}
+
+bundle_packages() {
+    # The plugin bundler's pinned esbuild (S5-B1): its tests build every code plugin's bundle.
+    # --ignore-scripts: esbuild finds its binary through the pinned @esbuild/<platform> package, so
+    # its postinstall (which may fetch one) never runs; the user allows this on developer machines.
+    (cd "$root/scripts/bundle" && npm ci --ignore-scripts --prefer-offline --no-audit --no-fund --silent)
+}
+
+# Every node package the checks use, from the lock files, once per run: the server tests (through
+# the client scripts), the client tests and the protocol tests need them, on a clean checkout too.
+node_packages_installed=""
+node_packages() {
+    [ -n "$node_packages_installed" ] && return 0
+    protocol_packages && testkit_packages && bundle_packages && node_packages_installed=1
+}
+
+test_client() {
+    local script name status=0 plugins="$server/taflor_server/plugins"
+    command -v node >/dev/null || { echo "node is not installed"; return 1; }
+    node_packages || return 1
+    # The fixture plugins' tests (tests/fixtures/plugins/*/tests/) are among these.
+    (cd "$tests" && node --test $(find . -name 'test_*.mjs' | sort)) || status=1
+    (cd "$root/testkit" && node --test $(find tests -name 'test_*.mjs' | sort)) || status=1
+    # The bundled plugins' own tests (SPEC §7.15).
+    if [ -d "$plugins" ] && [ -n "$(find "$plugins" -path '*/tests/test_*.mjs' -print -quit)" ]; then
+        (cd "$plugins" && node --test $(find . -path '*/tests/test_*.mjs' | sort)) || status=1
+    fi
+    # Each code plugin bundled into a temporary folder and started from sources and from bundle by
+    # the testkit (test_equivalence.mjs); the checkout keeps no _bundle/.
+    (cd "$root/scripts/bundle" && node --test $(find tests -name 'test_*.mjs' | sort)) || status=1
+    while IFS= read -r script; do
+        name="${script#./}"
+        (cd "$tests" && node "$name" >/dev/null) || { echo "   $name failed"; status=1; }
+    done < <(cd "$tests" && find . -name '*_client.mjs' | sort)
+    return "$status"
+}
+
+test_website() {
+    local dist src status=0
+    # On a copy of what git tracks (tracked_copy), so the build sees what a clean checkout has.
+    src="$(mktemp -d)"
+    dist="$(mktemp -d)"
+    # This runs in a subshell (run_units): its exit removes both, also when the check is killed.
+    # The paths go into the trap now: the locals are gone when the subshell exits.
+    # shellcheck disable=SC2064
+    trap "rm -rf $(printf '%q %q' "$src" "$dist")" EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    if tracked_copy "$src"; then
+        # From the copy's root: pymdownx.snippets reads SPEC.md relative to it.
+        cd "$src"
+        if [ -f "$src/website/mkdocs.yml" ] && [ -f "$src/website/requirements-docs.txt" ]; then
+            DIST="$dist" uv run --no-project --quiet \
+                --with-requirements "$src/website/requirements-docs.txt" \
+                bash "$src/website/build.sh" || status=1
+        else
+            DIST="$dist" bash "$src/website/build.sh" || status=1
+        fi
+        # The website's own tests (stdlib only): the demo's CSP hash matches its import map, and
+        # tracked_copy leaves out what git doesn't track.
+        python3 -m unittest discover -s "$src/website/tests" || status=1
+        cd "$root"
+    else
+        status=1
+    fi
+    return "$status"
+}
+
+test_package() {
+    local dist src
+    # On a copy of what git tracks, as the release job's clean checkout: the build writes
+    # plugins/<id>/_bundle/ there, never into this checkout.
+    src="$(mktemp -d)"
+    dist="$(mktemp -d)"
+    # shellcheck disable=SC2064
+    trap "rm -rf $(printf '%q %q' "$src" "$dist")" EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    tracked_copy "$src" && bash "$src/scripts/build-packages.sh" "$dist"
+}
+
+test_protocol() {
+    command -v node >/dev/null || { echo "node is not installed"; return 1; }
+    (cd "$root/protocol" && uv run --frozen --quiet python -m unittest discover -s tests) &&
+        node_packages && (cd "$root/protocol" && node --test tests/)
+}
+
+run_in_subshell() {
+    ("$@")
+}
+
+run_units() {
+    local unit
+    for unit in "$@"; do
+        case "$unit" in
+            server) step "server tests" test_server ;;
+            client) step "client tests" test_client ;;
+            website) step "website build" run_in_subshell test_website ;;
+            protocol) step "protocol tests" test_protocol ;;
+            package) step "package build" run_in_subshell test_package ;;
+            ALL) run_units server client website protocol package ;;
+            *) echo "unknown unit: $unit" >&2; failed+=("unknown unit $unit") ;;
+        esac
+    done
+}
+
+join() {
+    local IFS="|"
+    local joined="$*"
+    echo "${joined//|/, }"
+}
+
+summary() {
+    if [ "${#failed[@]}" -eq 0 ]; then
+        echo "checks passed: $(join "${passed[@]}")"
+    else
+        echo "checks FAILED: $(join "${failed[@]}")${passed[*]:+; passed: $(join "${passed[@]}")}"
+        return 1
+    fi
+}
+
+case "${1:-}" in
+    units)
+        units
+        ;;
+    run)
+        shift
+        quick
+        run_units "$@"
+        summary
+        ;;
+    full)
+        quick
+        run_units server client website protocol package
+        summary
+        ;;
+    tracked-copy)
+        tracked_copy "${2:?usage: scripts/check.sh tracked-copy DIR}"
+        ;;
+    *)
+        sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+        exit 2
+        ;;
+esac

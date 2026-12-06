@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/die.set.json",
+  "title": "die.set (client → server)",
+  "description": "Set a placed die to a face. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type",
+    "id",
+    "value"
+  ],
+  "properties": {
+    "type": {
+      "const": "die.set"
+    },
+    "id": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId"
+    },
+    "value": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "description": "At most the die's sides; the server checks that."
+    }
+  }
+}

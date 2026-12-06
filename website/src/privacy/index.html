@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy: Taflor</title>
+  <meta name="description" content="How taflor.org handles data: no cookies, no tracking, no access log.">
+  <link rel="canonical" href="https://taflor.org/privacy/">
+  <link rel="alternate" hreflang="en" href="https://taflor.org/privacy/">
+  <link rel="alternate" hreflang="de" href="https://taflor.org/datenschutz/">
+  <meta name="theme-color" content="#173a4a">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/scheme.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="on-board">
+    <!-- include: partials/header-en.html -->
+  </div>
+  <main id="main" class="legal">
+    <div class="wrap prose">
+      <h1>Privacy policy</h1>
+      <p>This is a translation of the <a href="/datenschutz/" hreflang="de">Datenschutzerklärung</a>. The German version is binding. Last updated: 6 December 2026.</p>
+
+      <h2 id="short">In short</h2>
+      <p>This website consists of static pages. It sets no cookies, uses no analytics or tracking tools and loads nothing from other servers, fonts included. There are no user accounts, forms or comments. Only your choice between light and dark and the demo table's settings are kept in your browser, and only once you change them (see <a href="#storage">browser storage</a>). To deliver a page, the server processes your IP address and your browser's request data, but it keeps no access log.</p>
+
+      <h2 id="controller">Controller</h2>
+      <p>Sven Bröckling, ${TAFLOR_LEGAL_STREET}, ${TAFLOR_LEGAL_PLACE}, Germany<br>
+        Phone: ${TAFLOR_LEGAL_PHONE}, e-mail: <a href="mailto:sven@nimbostratus.de">sven@nimbostratus.de</a></p>
+
+      <h2 id="hosting">Hosting</h2>
+      <p>The website runs on a server rented from Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, located in Hetzner's data centre in Falkenstein/Vogtland, Germany. I run the server myself. Hetzner provides hardware, power and network.</p>
+
+      <h2 id="visits">Visiting the website</h2>
+      <p>When you open a page, your browser sends what is technically needed to deliver it: your IP address, date and time, the requested address, the referring page and your browser and operating system (user agent). The connection is encrypted (HTTPS).</p>
+      <p>Neither the reverse proxy (Traefik) nor the web server (nginx) keeps an access log. Both log errors only: the web server when it cannot process a request, the reverse proxy when a connection breaks off before encryption is set up. Such entries may contain your IP address.</p>
+      <p>The web server's error log is limited to 30 MB. When it is full, the oldest entries are overwritten. It is deleted only when Docker cleans up old containers, and since Docker keeps the most recently stopped containers for a while, it can outlive a few new versions of the website. The reverse proxy's log has no size limit and stays until the reverse proxy is set up again. Neither log has a fixed deletion period.</p>
+      <p>Legal basis: Art. 6(1)(f) GDPR. The legitimate interest is delivering the website and keeping it secure and stable.</p>
+
+      <h2 id="storage">Cookies and browser storage</h2>
+      <p>This website sets no cookies. The product page and the documentation keep one entry in your browser, and only once you switch between light and dark with the button in the header: your choice, in localStorage under <code>taflor-scheme</code>, so that it still applies next time. Until then they follow your system's setting. They store nothing else, neither in localStorage nor in sessionStorage.</p>
+      <p>The demo table at <a href="/demo/">/demo/</a> stores nothing when you open it either, except for one entry while it starts. While it starts one of its plugins, the plugin's name is in sessionStorage under <code>table.activating</code>, and the table removes the entry again once the plugin runs. The entry only stays if the page stops while a plugin starts. The next time it loads, the table then leaves that plugin out once, so that a faulty plugin cannot keep the page from loading. Only when you set something there does it keep it in your browser's storage, so that it still applies the next time. In localStorage these are interface settings (effects and performance, volume, whether others see your cursor, whether the inspector is expanded, whether GM info is shown) and the styles you chose last, that is colour, font and size of notes, paths, measures and markers, which the next new object takes on. sessionStorage holds the selection mode and how far you scrolled in a GM info card. All keys begin with <code>table</code>.</p>
+      <p>The scene itself is not stored. Where you move tokens and what you roll, draw or drop is gone after a reload. None of this is sent to the server.</p>
+      <p>You can delete these entries at any time by removing the site data of taflor.org in your browser's settings. Your browser deletes the sessionStorage entries by itself when you close the tab.</p>
+      <p>The legal basis is § 25 (2) no. 2 of the German Telecommunications Digital Services Data Protection Act (TDDDG): storing them is strictly necessary for the setting you chose yourself to apply.</p>
+
+      <h2 id="contact">Contact by e-mail or phone</h2>
+      <p>If you write or call, your details are processed to answer your request (Art. 6(1)(f) GDPR, or Art. 6(1)(b) GDPR for requests about a contract) and deleted once the request is settled, unless legal retention duties apply.</p>
+
+      <h2 id="sharing">Sharing</h2>
+      <p>No data is passed on to third parties or transferred outside the European Union. There is no automated decision-making or profiling.</p>
+
+      <h2 id="rights">Your rights</h2>
+      <p>You have the right of access (Art. 15 GDPR), rectification (Art. 16), erasure (Art. 17), restriction of processing (Art. 18) and data portability (Art. 20), and you can object to processing based on Art. 6(1)(f) GDPR on grounds relating to your particular situation (Art. 21). Use the contact details above.</p>
+
+      <h2 id="complaint">Complaints</h2>
+      <p>You can lodge a complaint with a data protection supervisory authority (Art. 77 GDPR). The authority responsible for the provider is the Landesbeauftragte für Datenschutz und Informationsfreiheit Nordrhein-Westfalen, Kavalleriestraße 2–4, 40213 Düsseldorf, <a href="https://www.ldi.nrw.de/">www.ldi.nrw.de</a>.</p>
+    </div>
+  </main>
+  <!-- include: partials/footer-en.html -->
+</body>
+</html>

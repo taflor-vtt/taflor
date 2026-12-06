@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taflor: a virtual tabletop to host yourself, built from plugins</title>
+  <meta name="description" content="Taflor is a virtual tabletop for role-playing games, made to host yourself. Effects, skins, dice and tools are plugins, and game systems are to follow. In development, latest release <!-- release: version -->, on PyPI and npm.">
+  <link rel="canonical" href="https://taflor.org/">
+  <link rel="alternate" hreflang="en" href="https://taflor.org/">
+  <link rel="alternate" hreflang="de" href="https://taflor.org/de/">
+  <link rel="alternate" hreflang="x-default" href="https://taflor.org/">
+  <meta name="theme-color" content="#173a4a">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/scheme.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="on-board">
+    <!-- include: partials/header-en.html -->
+
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap">
+        <h1 id="hero-title">A virtual tabletop to host yourself, built from plugins.</h1>
+        <p class="lead">Taflor is the virtual table of PhaseSix, turned into a project of its own. Its effects, skins, dice and tools are plugins already. Game systems and plugins of your own come with the next milestones.</p>
+        <div class="hero-meta">
+          <p class="status-note">Taflor is in development. The latest release is <!-- release: version -->, released on <!-- release: date -->. It installs with <code>pip install taflor-server</code>, on Python 3.14 with PostgreSQL, and runs as a Django app in a host project. Running it on a server of its own comes with M1. The protocol package is taflor-protocol on PyPI and @taflor/protocol on npm. The source code isn't public yet.</p>
+          <div class="actions">
+            <a class="button primary" href="/docs/">Read the documentation</a>
+            <a class="button" href="/demo/">Open the demo table</a>
+          </div>
+        </div>
+
+        <figure class="table-shot">
+          <div class="table-frame">
+            <picture>
+              <source type="image/webp" srcset="/assets/table-1122.webp 1122w, /assets/table-2244.webp 2244w" sizes="(min-width: 72rem) 66rem, calc(100vw - 2.5rem)">
+              <img src="/assets/table-1122.jpg" width="1122" height="788" alt="The demo table: a stone outpost on a battle map, half under fog, with three hero tokens at the door, a ghoul by the long table, a hidden rat in the corner, a measured bow shot and a twenty-sided die.">
+            </picture>
+            <ul class="plugin-labels" aria-hidden="true">
+              <li class="at-fog-styles"><span>fog-styles</span></li>
+              <li class="at-measure"><span>measure</span></li>
+              <li class="at-gminfo left"><span>gminfo</span></li>
+              <li class="at-token-frames"><span>token-frames</span></li>
+              <li class="at-dice"><span>dice</span></li>
+            </ul>
+          </div>
+          <figcaption>The demo table, as the game master sees it. The core draws the board, moves the objects and keeps every player in sync. The fog, the measurement, the GM info pin, the token frames and the die come from the bundled plugins <span class="plugin-name">fog-styles</span>, <span class="plugin-name">measure</span>, <span class="plugin-name">gminfo</span>, <span class="plugin-name">token-frames</span> and <span class="plugin-name">dice</span>.</figcaption>
+        </figure>
+      </div>
+    </section>
+  </div>
+
+  <main id="main">
+    <section id="about" aria-labelledby="about-title">
+      <div class="wrap split">
+        <h2 id="about-title">What Taflor is</h2>
+        <div>
+          <div class="prose">
+            <p>PhaseSix is a website for tabletop role-playing games with a virtual table: maps with fog of war, tokens, notes, dice, an initiative tracker, sound and video. Taflor takes that table out of PhaseSix so that it can run on its own. PhaseSix is to be its first host.</p>
+          </div>
+          <div class="modes">
+            <div>
+              <h3>On your own server, from M1</h3>
+              <p>Planned: one container image and PostgreSQL. A setup wizard creates the first game, and a management interface handles plugins, game systems, games and users.</p>
+            </div>
+            <div>
+              <h3>Inside a host</h3>
+              <p>As Django apps in a host project. PhaseSix is to switch its table to Taflor this way, as its first host. The host decides who sits at which table and where tokens and handouts come from. Starting the standalone image with a preset is planned.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="ideas" aria-labelledby="ideas-title">
+      <div class="wrap split">
+        <h2 id="ideas-title">How it fits together</h2>
+        <dl class="ideas">
+          <div>
+            <dt>Everything is a plugin</dt>
+            <dd>The core draws the board, moves objects and keeps every player in sync. Everything else comes through registries that the core uses itself, and the bundled plugins use the same API as yours.</dd>
+          </div>
+          <div>
+            <dt>Plugins live on your server</dt>
+            <dd>The bundled plugins come from your server, and the browser checks every plugin module against its hash. No plugin code loads from another server. From M2 on you install plugins of your own the same way, and each game pins their version.</dd>
+          </div>
+          <div>
+            <dt>Game systems</dt>
+            <dd>Today the server rolls standard dice itself, or through the host's dice system when it has one, and the table shows the result. A system's client plugin can mark dice and add a line. Full systems, with characters, foes, sheets and a declarative dice spec, come with M3.</dd>
+          </div>
+          <div>
+            <dt>Untrusted code stays in a sandbox</dt>
+            <dd>Planned for M2: code from unvetted sources runs in sandboxed frames, and code that runs in the page itself needs an admin to install it.</dd>
+          </div>
+          <div>
+            <dt>Versioned contracts</dt>
+            <dd>The plugin API, the wire protocol, the plugin manifest and the sheet protocol carry version numbers. JSON Schemas describe the protocol, the manifest and the sheet messages, and a conformance suite checks the server against them. They come in the protocol package.</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section id="status" aria-labelledby="status-title">
+      <div class="wrap split">
+        <h2 id="status-title">Where it stands</h2>
+        <div>
+          <ol class="track">
+            <li class="done">
+              <h3>Done: the specification, the cut from PhaseSix, the generic core and the packages</h3>
+              <p>Released step by step as 0.1.0 to 0.4.1. Release 0.3.0 moved most of the table's features into 23 bundled plugins and brought the plugin loader, hooks and the test kit. Release 0.4.0 brought the first load of a table back near where it was before the plugin split. Since 0.4.1 the packages are on PyPI and npm. The <a href="/docs/changelog/">changelog</a> lists every change.</p>
+            </li>
+            <li class="now">
+              <h3>Now, M1: standalone host</h3>
+              <p>A game master starts the image, runs the setup wizard, invites two players and plays a table with the base plugins.</p>
+            </li>
+            <li>
+              <h3>M2: plugins</h3>
+              <p>A third-party plugin and a sandboxed sheet plugin install, pin, update and roll back.</p>
+            </li>
+            <li>
+              <h3>M3: systems</h3>
+              <p>An example system with one actor type, one sheet and one roll works end to end.</p>
+            </li>
+            <li>
+              <h3>M4: extensions and docs</h3>
+              <p>An example server extension installs through the management interface, and the "first plugin" tutorial works as written.</p>
+            </li>
+            <li>
+              <h3>Version 1.0</h3>
+              <p>The first standalone release, once M1 to M4 are done and the table runs as fast as PhaseSix's table does today.</p>
+            </li>
+          </ol>
+          <p class="track-note">There are no dates. Taflor is maintained alongside PhaseSix, without a support promise.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="limits" aria-labelledby="limits-title">
+      <div class="wrap split">
+        <h2 id="limits-title">Not in version 1</h2>
+        <ul class="limits">
+          <li>No hosted service. You run Taflor yourself, or a hosting service runs it for you.</li>
+          <li>No marketplace and no payments. Plugin catalogues are plain JSON files.</li>
+          <li>No database other than PostgreSQL.</li>
+          <li>No import of Foundry worlds or Roll20 exports.</li>
+          <li>No JavaScript on the server. Dice rules the server checks are declarative.</li>
+          <li>No build step for you. The core and the plugins are plain ES modules, and a host never has to run a build tool.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- include: partials/footer-en.html -->
+</body>
+</html>

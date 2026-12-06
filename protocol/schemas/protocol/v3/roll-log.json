@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/roll-log.json",
+  "title": "roll log page (HTTP, server → client)",
+  "description": "A page of the table's dice log (SPEC §8.5, §6.9): GET <dice log URL>[?cursor=<cursor>] answers the newest page, or the page below the cursor. Entries are newest first and shaped per reader like dice.rolled (§6.7); cursor is the next older page's, null on the last page.",
+  "type": "object",
+  "required": [
+    "records",
+    "cursor"
+  ],
+  "properties": {
+    "records": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    },
+    "cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Opaque, the host's own; sent back as ?cursor= for the next older page."
+    }
+  },
+  "$defs": {
+    "entry": {
+      "description": "One logged roll: the fields of its dice.rolled the dice log shows, with the same roll_id and at.",
+      "type": "object",
+      "required": [
+        "roll_id",
+        "at",
+        "roller",
+        "actor",
+        "color_user_id",
+        "by_user_id",
+        "header",
+        "description",
+        "roll_string",
+        "modifier",
+        "total",
+        "classes",
+        "dice"
+      ],
+      "properties": {
+        "roll_id": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/roll_id"
+        },
+        "at": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/at"
+        },
+        "roller": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/roller"
+        },
+        "actor": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/actor"
+        },
+        "color_user_id": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/color_user_id"
+        },
+        "by_user_id": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/by_user_id"
+        },
+        "header": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/header"
+        },
+        "description": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/description"
+        },
+        "roll_string": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/roll_string"
+        },
+        "modifier": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/modifier"
+        },
+        "total": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/total"
+        },
+        "classes": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/classes"
+        },
+        "dice": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/dice"
+        },
+        "ext": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/ext"
+        },
+        "hidden": {
+          "const": true,
+          "description": "GM only: the roll was for a token hidden from the players, who get roller and actor null instead."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

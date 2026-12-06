@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taflor: ein virtueller Spieltisch zum Selbsthosten, aus Plugins gebaut</title>
+  <meta name="description" content="Taflor ist ein virtueller Spieltisch für Rollenspiele zum Selbsthosten. Effekte, Skins, Würfel und Werkzeuge sind Plugins, Spielsysteme folgen. In Entwicklung, aktuelles Release <!-- release: version -->, auf PyPI und npm.">
+  <link rel="canonical" href="https://taflor.org/de/">
+  <link rel="alternate" hreflang="en" href="https://taflor.org/">
+  <link rel="alternate" hreflang="de" href="https://taflor.org/de/">
+  <link rel="alternate" hreflang="x-default" href="https://taflor.org/">
+  <meta name="theme-color" content="#173a4a">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/scheme.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Zum Inhalt springen</a>
+
+  <div class="on-board">
+    <!-- include: partials/header-de.html -->
+
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap">
+        <h1 id="hero-title">Ein virtueller Spieltisch zum Selbsthosten, aus Plugins gebaut.</h1>
+        <p class="lead">Taflor ist der virtuelle Spieltisch von PhaseSix, herausgelöst als eigenes Projekt. Effekte, Skins, Würfel und Werkzeuge sind schon Plugins. Spielsysteme und eigene Plugins kommen mit den nächsten Meilensteinen.</p>
+        <div class="hero-meta">
+          <p class="status-note">Taflor ist in Entwicklung. Das aktuelle Release ist <!-- release: version --> vom <!-- release: date -->. Du installierst es mit <code>pip install taflor-server</code>, unter Python 3.14 mit PostgreSQL, und es läuft als Django-App in einem Host-Projekt. Auf einem eigenen Server läuft es ab M1. Das Protokollpaket heißt taflor-protocol auf PyPI und @taflor/protocol auf npm. Der Quellcode ist noch nicht öffentlich.</p>
+          <div class="actions">
+            <a class="button primary" href="/docs/" hreflang="en">Dokumentation lesen (englisch)</a>
+            <a class="button" href="/demo/" hreflang="en">Demo-Tisch öffnen (englisch)</a>
+          </div>
+        </div>
+
+        <figure class="table-shot">
+          <div class="table-frame">
+            <picture>
+              <source type="image/webp" srcset="/assets/table-1122.webp 1122w, /assets/table-2244.webp 2244w" sizes="(min-width: 72rem) 66rem, calc(100vw - 2.5rem)">
+              <img src="/assets/table-1122.jpg" width="1122" height="788" alt="Der Demo-Tisch: ein steinerner Außenposten auf einer Kampfkarte, halb im Nebel, mit drei Heldenfiguren an der Tür, einem Ghul am langen Tisch, einer versteckten Ratte in der Ecke, einem ausgemessenen Bogenschuss und einem zwanzigseitigen Würfel.">
+            </picture>
+            <ul class="plugin-labels" aria-hidden="true">
+              <li class="at-fog-styles"><span>fog-styles</span></li>
+              <li class="at-measure"><span>measure</span></li>
+              <li class="at-gminfo left"><span>gminfo</span></li>
+              <li class="at-token-frames"><span>token-frames</span></li>
+              <li class="at-dice"><span>dice</span></li>
+            </ul>
+          </div>
+          <figcaption>Der Demo-Tisch aus Sicht der Spielleitung. Der Kern zeichnet das Brett, bewegt die Objekte und hält alle am Tisch auf demselben Stand. Nebel, Messung, GM-Info-Nadel, Token-Rahmen und Würfel kommen aus den mitgelieferten Plugins <span class="plugin-name">fog-styles</span>, <span class="plugin-name">measure</span>, <span class="plugin-name">gminfo</span>, <span class="plugin-name">token-frames</span> und <span class="plugin-name">dice</span>.</figcaption>
+        </figure>
+      </div>
+    </section>
+  </div>
+
+  <main id="main">
+    <section id="about" aria-labelledby="about-title">
+      <div class="wrap split">
+        <h2 id="about-title">Was Taflor ist</h2>
+        <div>
+          <div class="prose">
+            <p>PhaseSix ist eine Website für Pen-and-Paper-Rollenspiele mit einem virtuellen Spieltisch: Karten mit Kriegsnebel, Spielfiguren, Notizen, Würfel, eine Initiativeleiste, Ton und Video. Taflor löst diesen Tisch aus PhaseSix heraus, damit er auch ohne PhaseSix laufen kann. PhaseSix soll sein erster Host werden.</p>
+          </div>
+          <div class="modes">
+            <div>
+              <h3>Auf deinem eigenen Server, ab M1</h3>
+              <p>Geplant: ein Container-Image und PostgreSQL. Ein Einrichtungsassistent legt das erste Spiel an, und eine Verwaltungsoberfläche kümmert sich um Plugins, Spielsysteme, Spiele und Benutzer.</p>
+            </div>
+            <div>
+              <h3>Innerhalb eines Hosts</h3>
+              <p>Als Django-Apps in einem Host-Projekt. So soll PhaseSix seinen Tisch auf Taflor umstellen, als erster Host. Der Host bestimmt, wer an welchem Tisch sitzt und woher Spielfiguren und Handouts kommen. Das eigenständige Image mit einer Voreinstellung zu starten, ist geplant.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="ideas" aria-labelledby="ideas-title">
+      <div class="wrap split">
+        <h2 id="ideas-title">Wie alles zusammenhängt</h2>
+        <dl class="ideas">
+          <div>
+            <dt>Alles ist ein Plugin</dt>
+            <dd>Der Kern zeichnet das Brett, bewegt Objekte und hält alle am Tisch auf demselben Stand. Alles andere kommt über Registries, die der Kern selbst benutzt, und die mitgelieferten Plugins nutzen dieselbe API wie deine.</dd>
+          </div>
+          <div>
+            <dt>Plugins liegen auf deinem Server</dt>
+            <dd>Die mitgelieferten Plugins kommen von deinem Server, und der Browser prüft jedes Plugin-Modul gegen seinen Hash. Kein Plugin-Code lädt von einem fremden Server. Ab M2 installierst du eigene Plugins genauso, und jedes Spiel legt ihre Version fest.</dd>
+          </div>
+          <div>
+            <dt>Spielsysteme</dt>
+            <dd>Heute würfelt der Server Standardwürfel selbst oder über das Würfelsystem des Hosts, wenn er eins hat, und der Tisch zeigt das Ergebnis. Das Client-Plugin eines Systems kann Würfel markieren und eine Zeile ergänzen. Ganze Systeme mit Charakteren, Gegnern, Bögen und einer deklarativen Würfelbeschreibung kommen mit M3.</dd>
+          </div>
+          <div>
+            <dt>Fremder Code läuft in einer Sandbox</dt>
+            <dd>Geplant für M2: Code aus ungeprüften Quellen läuft in abgeschotteten Frames, und Code, der direkt in der Seite läuft, muss ein Admin installieren.</dd>
+          </div>
+          <div>
+            <dt>Versionierte Schnittstellen</dt>
+            <dd>Plugin-API, Netzwerkprotokoll, Plugin-Manifest und Charakterbogen-Protokoll tragen Versionsnummern. JSON Schemas beschreiben Protokoll, Manifest und Bogen-Nachrichten, und eine Konformitäts-Testsuite prüft, ob der Server sich daran hält. Sie liegen im Protokollpaket.</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section id="status" aria-labelledby="status-title">
+      <div class="wrap split">
+        <h2 id="status-title">Wo Taflor steht</h2>
+        <div>
+          <ol class="track">
+            <li class="done">
+              <h3>Erledigt: die Spezifikation, der Schnitt aus PhaseSix, der allgemeine Kern und die Pakete</h3>
+              <p>Schrittweise erschienen als 0.1.0 bis 0.4.1. Mit 0.3.0 ist der größte Teil der Tischfunktionen in 23 mitgelieferte Plugins gewandert, dazu kamen der Plugin-Lader, Hooks und das Test-Kit. Mit 0.4.0 ist der erste Aufruf eines Tischs wieder fast so schnell wie vor der Aufteilung in Plugins. Seit 0.4.1 liegen die Pakete auf PyPI und npm. Das <a href="/docs/changelog/" hreflang="en">Changelog (englisch)</a> führt jede Änderung auf.</p>
+            </li>
+            <li class="now">
+              <h3>Jetzt, M1: eigenständiger Host</h3>
+              <p>Eine Spielleitung startet das Image, durchläuft den Einrichtungsassistenten, lädt zwei Spieler ein und spielt mit den Basis-Plugins an einem Tisch.</p>
+            </li>
+            <li>
+              <h3>M2: Plugins</h3>
+              <p>Ein Plugin von Dritten und ein Charakterbogen-Plugin in einer Sandbox lassen sich installieren, auf eine Version festlegen, aktualisieren und zurückrollen.</p>
+            </li>
+            <li>
+              <h3>M3: Systeme</h3>
+              <p>Ein Beispielsystem mit einer Charakterart, einem Bogen und einem Wurf funktioniert durchgängig.</p>
+            </li>
+            <li>
+              <h3>M4: Erweiterungen und Doku</h3>
+              <p>Eine Beispiel-Server-Erweiterung lässt sich über die Verwaltungsoberfläche installieren, und das Tutorial "Das erste Plugin" funktioniert so, wie es geschrieben steht.</p>
+            </li>
+            <li>
+              <h3>Version 1.0</h3>
+              <p>Das erste eigenständige Release, sobald M1 bis M4 fertig sind und der Tisch so schnell läuft wie heute der Tisch von PhaseSix.</p>
+            </li>
+          </ol>
+          <p class="track-note">Termine gibt es keine. Taflor wird neben PhaseSix gepflegt, ohne Support-Zusage.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="limits" aria-labelledby="limits-title">
+      <div class="wrap split">
+        <h2 id="limits-title">Nicht in Version 1</h2>
+        <ul class="limits">
+          <li>Kein gehosteter Dienst. Du betreibst Taflor selbst, oder ein Hosting-Dienst betreibt es für dich.</li>
+          <li>Kein Marktplatz und keine Bezahlung. Plugin-Kataloge sind einfache JSON-Dateien.</li>
+          <li>Keine andere Datenbank als PostgreSQL.</li>
+          <li>Kein Import von Foundry-Welten oder Roll20-Exporten.</li>
+          <li>Kein JavaScript auf dem Server. Würfelregeln, die der Server prüft, sind deklarativ.</li>
+          <li>Kein Build-Schritt für dich. Kern und Plugins sind einfache ES-Module, und ein Host muss nie ein Build-Werkzeug ausführen.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- include: partials/footer-de.html -->
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "manifestVersion": 2,
+  "id": "effects-water",
+  "version": "1.0.0",
+  "kind": "client",
+  "title": {
+    "en": "Table effects: Ocean"
+  },
+  "description": {
+    "en": "A calm and a stormy ocean seen from above."
+  },
+  "api": "^1.0",
+  "protocol": [
+    3
+  ],
+  "entry": "main.js",
+  "contributes": {
+    "tableEffects": [
+      "ocean",
+      "ocean-storm"
+    ]
+  }
+}

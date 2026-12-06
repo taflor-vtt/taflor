@@ -1,0 +1,34 @@
+{
+  "sticky": {
+    "label": "note.style.sticky",
+    "font": "papers:default"
+  },
+  "parchment": {
+    "label": "note.style.parchment",
+    "font": "papers:fantasy"
+  },
+  "tablet": {
+    "label": "note.style.tablet",
+    "font": "papers:sans"
+  },
+  "slate": {
+    "label": "note.style.slate",
+    "font": "papers:chalk"
+  },
+  "index": {
+    "label": "note.style.index",
+    "font": "papers:hand"
+  },
+  "letter": {
+    "label": "note.style.letter",
+    "font": "papers:hand"
+  },
+  "typewriter": {
+    "label": "note.style.typewriter",
+    "font": "papers:typewriter"
+  },
+  "hologram": {
+    "label": "note.style.hologram",
+    "font": "papers:tech"
+  }
+}

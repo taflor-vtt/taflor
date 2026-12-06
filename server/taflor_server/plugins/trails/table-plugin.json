@@ -1,0 +1,33 @@
+{
+  "manifestVersion": 2,
+  "id": "trails",
+  "version": "1.0.0",
+  "kind": "skin",
+  "title": {
+    "en": "Movement trails"
+  },
+  "license": "MPL-2.0",
+  "description": {
+    "en": "What the tokens a user moves leave behind: 10 trails from footsteps and stars to petals and ghosts. Data and CSS only, no code."
+  },
+  "styles": [
+    "trails.css"
+  ],
+  "contributes": {
+    "trails": {
+      "names": [
+        "steps",
+        "stars",
+        "sparks",
+        "rainbow",
+        "paws",
+        "hooves",
+        "hearts",
+        "petals",
+        "blood",
+        "ghosts"
+      ],
+      "data": "trails.json"
+    }
+  }
+}

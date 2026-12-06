@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/server/looks.json",
+  "title": "looks (server → client)",
+  "description": "Per-user looks: colours, trails, frames.",
+  "type": "object",
+  "required": [
+    "type",
+    "looks"
+  ],
+  "properties": {
+    "type": {
+      "const": "looks"
+    },
+    "looks": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/looks"
+    }
+  }
+}

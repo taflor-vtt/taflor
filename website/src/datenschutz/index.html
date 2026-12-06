@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Datenschutzerklärung: Taflor</title>
+  <meta name="description" content="Wie taflor.org mit Daten umgeht: keine Cookies, kein Tracking, kein Zugriffsprotokoll.">
+  <link rel="canonical" href="https://taflor.org/datenschutz/">
+  <link rel="alternate" hreflang="de" href="https://taflor.org/datenschutz/">
+  <link rel="alternate" hreflang="en" href="https://taflor.org/privacy/">
+  <meta name="theme-color" content="#173a4a">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script src="/assets/scheme.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Zum Inhalt springen</a>
+  <div class="on-board">
+    <!-- include: partials/header-de.html -->
+  </div>
+  <main id="main" class="legal">
+    <div class="wrap prose">
+      <h1>Datenschutzerklärung</h1>
+      <p>Stand: 6. Dezember 2026</p>
+
+      <h2 id="kurz">Kurz gesagt</h2>
+      <p>Diese Website besteht aus statischen Seiten. Sie setzt keine Cookies, nutzt keine Analyse- oder Tracking-Werkzeuge und lädt keine Inhalte von anderen Servern, auch keine Schriften. Es gibt keine Benutzerkonten, Formulare oder Kommentare. Nur deine Wahl zwischen hell und dunkel und die Einstellungen des Demo-Tischs landen in deinem Browser, und auch das erst, wenn du sie änderst (siehe <a href="#speicher">Speicher im Browser</a>). Damit eine Seite bei dir ankommt, verarbeitet der Server deine IP-Adresse und die Angaben deines Browsers, speichert sie aber nicht in einem Zugriffsprotokoll.</p>
+
+      <h2 id="verantwortlicher">Verantwortlicher</h2>
+      <p>Verantwortlich für die Datenverarbeitung auf dieser Website (taflor.org und taflor.de) ist:</p>
+      <p>Sven Bröckling<br>
+        ${TAFLOR_LEGAL_STREET}<br>
+        ${TAFLOR_LEGAL_PLACE}<br>
+        Deutschland<br>
+        Telefon: ${TAFLOR_LEGAL_PHONE}<br>
+        E-Mail: <a href="mailto:sven@nimbostratus.de">sven@nimbostratus.de</a></p>
+
+      <h2 id="hosting">Hosting</h2>
+      <p>Die Website läuft auf einem Server, den ich bei der Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, gemietet habe. Der Server steht in einem Rechenzentrum von Hetzner in Falkenstein/Vogtland, also in Deutschland. Den Server betreibe ich selbst, Hetzner stellt Hardware, Strom und Netzanbindung.</p>
+
+      <h2 id="aufruf">Aufruf der Website</h2>
+      <p>Wenn du eine Seite aufrufst, sendet dein Browser Daten an den Server, die für die Auslieferung technisch nötig sind: deine IP-Adresse, Datum und Uhrzeit, die aufgerufene Adresse, die Adresse der Seite, von der du kommst (Referrer), sowie Browser und Betriebssystem (User-Agent). Die Verbindung ist per HTTPS verschlüsselt.</p>
+      <p>Der vorgeschaltete Reverse Proxy (Traefik) und der Webserver (nginx) führen kein Zugriffsprotokoll. Beide protokollieren nur Fehler. Der Webserver schreibt einen Eintrag, wenn er eine Anfrage nicht verarbeiten kann, der Reverse Proxy, wenn eine Verbindung abbricht, bevor die Verschlüsselung steht. Solche Einträge können deine IP-Adresse enthalten.</p>
+      <p>Das Fehlerprotokoll des Webservers ist auf 30 MB begrenzt. Wenn es voll ist, werden die ältesten Einträge überschrieben. Gelöscht wird es erst, wenn Docker alte Container aufräumt, und weil Docker die zuletzt beendeten Container eine Weile aufbewahrt, kann es einige neue Versionen der Website überdauern. Das Protokoll des Reverse Proxys hat keine Größengrenze und bleibt bestehen, bis der Reverse Proxy neu eingerichtet wird. Eine feste Löschfrist gibt es für beide Protokolle nicht.</p>
+      <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Mein berechtigtes Interesse besteht darin, die Website auszuliefern und ihren Betrieb sicher und stabil zu halten.</p>
+
+      <h2 id="speicher">Cookies und Speicher im Browser</h2>
+      <p>Diese Website setzt keine Cookies. Die Produktseite und die Dokumentation legen einen Eintrag in deinem Browser ab, und zwar erst, wenn du mit dem Knopf in der Kopfzeile zwischen hell und dunkel wechselst: deine Wahl, im localStorage unter <code>taflor-scheme</code>, damit sie beim nächsten Besuch noch gilt. Bis dahin richten sie sich nach der Einstellung deines Systems. Sonst speichern sie nichts, weder im localStorage noch im sessionStorage.</p>
+      <p>Der Demo-Tisch unter <a href="/demo/">/demo/</a> speichert beim Aufruf ebenfalls nichts, bis auf einen Eintrag während des Starts. Solange der Tisch eines seiner Plugins startet, steht dessen Name im sessionStorage unter <code>table.activating</code>, danach löscht er den Eintrag wieder. Der Eintrag bleibt nur stehen, wenn die Seite beim Start eines Plugins abbricht. Beim nächsten Laden lässt der Tisch dieses Plugin dann einmal weg, damit ein fehlerhaftes Plugin die Seite nicht dauerhaft blockiert. Erst wenn du dort etwas einstellst, merkt er es sich im Speicher deines Browsers, damit es beim nächsten Aufruf noch gilt. Im localStorage sind das Einstellungen der Oberfläche (Effekte und Leistung, Lautstärke, ob dein Mauszeiger für andere sichtbar ist, ob der Inspektor aufgeklappt ist, ob GM-Infos angezeigt werden) und die zuletzt gewählten Stile, also Farbe, Schrift und Größe von Notizen, Pfaden, Maßen und Markierungen, die das nächste neue Objekt übernimmt. Im sessionStorage stehen der Auswahlmodus und wie weit du in einer GM-Info gescrollt hast. Alle Schlüssel beginnen mit <code>table</code>.</p>
+      <p>Die Szene selbst speichert der Demo-Tisch nicht. Wohin du Tokens schiebst, was du würfelst, zeichnest oder ablegst, ist nach dem Neuladen wieder weg. Nichts davon wird an den Server übertragen.</p>
+      <p>Du kannst die Einträge jederzeit löschen, indem du in den Einstellungen deines Browsers die Website-Daten von taflor.org entfernst. Die Einträge im sessionStorage löscht der Browser von selbst, wenn du den Tab schließt.</p>
+      <p>Rechtsgrundlage ist § 25 Abs. 2 Nr. 2 Telekommunikation-Digitale-Dienste-Datenschutz-Gesetz (TDDDG), weil die Speicherung unbedingt erforderlich ist, damit die Einstellung gilt, die du selbst gewählt hast.</p>
+
+      <h2 id="kontakt">Kontakt per E-Mail oder Telefon</h2>
+      <p>Wenn du mir schreibst oder mich anrufst, verarbeite ich deine Angaben, um deine Anfrage zu beantworten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO, bei Anfragen zu einem Vertrag Art. 6 Abs. 1 lit. b DSGVO. Ich lösche deine Angaben, wenn die Anfrage erledigt ist und keine gesetzlichen Aufbewahrungspflichten entgegenstehen.</p>
+
+      <h2 id="weitergabe">Weitergabe</h2>
+      <p>Ich gebe keine Daten an Dritte weiter und übermittle keine Daten in Länder außerhalb der Europäischen Union. Es gibt keine automatisierte Entscheidungsfindung und kein Profiling.</p>
+
+      <h2 id="rechte">Deine Rechte</h2>
+      <p>Du hast das Recht auf Auskunft über die Daten, die ich über dich verarbeite (Art. 15 DSGVO), auf Berichtigung (Art. 16 DSGVO), auf Löschung (Art. 17 DSGVO), auf Einschränkung der Verarbeitung (Art. 18 DSGVO) und auf Datenübertragbarkeit (Art. 20 DSGVO). Gegen eine Verarbeitung auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO kannst du aus Gründen, die sich aus deiner besonderen Situation ergeben, jederzeit Widerspruch einlegen (Art. 21 DSGVO). Wende dich dafür an die Kontaktdaten oben.</p>
+
+      <h2 id="beschwerde">Beschwerde bei einer Aufsichtsbehörde</h2>
+      <p>Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren, wenn du meinst, dass die Verarbeitung deiner Daten gegen die DSGVO verstößt (Art. 77 DSGVO). Für mich zuständig ist:</p>
+      <p>Landesbeauftragte für Datenschutz und Informationsfreiheit Nordrhein-Westfalen<br>
+        Kavalleriestraße 2–4<br>
+        40213 Düsseldorf<br>
+        <a href="https://www.ldi.nrw.de/">www.ldi.nrw.de</a></p>
+      <p lang="en"><a href="/privacy/">English version</a> (the German text is binding)</p>
+    </div>
+  </main>
+  <!-- include: partials/footer-de.html -->
+</body>
+</html>

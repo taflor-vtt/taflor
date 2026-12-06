@@ -1,0 +1,18 @@
+scenario: protocol-mismatch
+title: A client with another protocol version gets the server's version and close 4426
+capability: core
+protocol: 3
+spec: ["§6.2", "§6.3"]
+fixture:
+  seats:
+    old: {role: player, protocol: 2}
+steps:
+  - expect:
+      to: old
+      message: {type: protocol, version: 3}
+  - expectClose:
+      to: old
+      code: 4426
+  - never:
+      to: old
+      message: {type: state}

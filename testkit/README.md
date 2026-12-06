@@ -1,0 +1,47 @@
+<!--
+SPDX-FileCopyrightText: 2026 The Taflor authors
+
+SPDX-License-Identifier: MPL-2.0
+-->
+
+# @taflor/testkit
+
+Test helpers for Taflor table plugins (SPEC §7.15, §13.3). Every bundled plugin's tests use it,
+and third-party plugin repositories get the same checks. It runs in Node (22.15 or newer, for
+`module.registerHooks`) with `node:test`, without a browser. It will be published as npm
+`@taflor/testkit` under MPL-2.0 once the client is a package of its own. Until then the kit
+imports the table client from this repository (`src/client.js` and `src/table.js` name the
+modules).
+
+| export | what |
+|---|---|
+| `fakeHost(options)` | a `ClientHost` (SPEC §3.5) built by the client's own `readClientHost` from a page config: role, user, members, capabilities, language, and the providers (`host.tokens`, `rolls`, `files`, ...) a test names |
+| `memorySync(options)` | the client's `OfflineSync` as the authority: answers like the server, role and permission checks included. Adds `messages` (every server message it delivered), `calls` (every write asked of it, `[method, ...args]`) and `settle()` (resolves once the answers asked for so far are delivered) |
+| `fakeTable(overrides)`, `fakeStore(state)`, `fakeCamera(fields)`, `inert(fields)`, `TABLE_FIELDS` | a real `Table` prototype without the DOM: every constructor field exists, as a working fake or an inert component that accepts any call. `fakeStore({registries})` gives its rows their kind from those registries (a `mountPlugin`'s `registry`), so a kind the mounted plugin registered is found; without it, from the page's. Moved from the client's `tests/js/fakes.mjs`, which re-exports them |
+| `manifestProblems(manifest, {dir})`, `assertValidManifest`, `readManifest(dir)`, `MANIFEST_FILE` | the manifest validator: `@taflor/protocol`'s `manifest/v2.json` with ajv (D9), one line per problem as the server words them. With the plugin's folder, every file the manifest names (`entry`, `styles`, `labels`, data files, `dataSchema`, `types`) must exist inside it, and every schema must compile |
+| `assertRegisteredAsDeclared(registries, plugin)` | the plugin registered exactly the names its manifest declares (R-1), under its namespace (`<plugin>:<name>`, object kinds included), its `performance` keys included; a contribution with a data file may bring more |
+| `assertOwnNamespace({registries, calls}, plugin)` | nothing written outside the plugin's namespace (§7.11): no registry entry under another id, no `data.ext.<other>` in its object writes (`memorySync().calls`) |
+| `declaredIds(plugin)`, `ownedIds(registries, owner)` | what those assertions compare |
+| `perfProbe({budgetMs})` | a first cut of the perf probe: a `FrameScheduler` on simulated frames (60 per second of frame time) whose callbacks are timed for real. `run(frames)`, `stat(owner)`, `assertWithinBudget(owner)` (the scheduler's 2 ms per frame and owner, no callback that threw); `off` and `hidden` switch perf keys and the page |
+| `mountPlugin(manifest, options)` | starts one plugin as the page's loader does (SPEC §7.4): the manifest checked, its Performance switches, labels and data files registered, then `activate(ctx)` with the real context (§7.5), over `fakeHost()`, `memorySync()` and registries of its own. Options: `plugin` (the entry's default export) or `dir` (the plugin's folder: entry, labels and data files are read from it; `@taflor/api` resolves to the core's API module), `host`, `sync`, `settings`, `bundled` (a bundled plugin, as its lock entry says, whose ids are `<plugin>:<name>` like every plugin's), `probe`, `timeoutMs`, `allowFailure`, `registries`, `bundle` (with `dir`: start it from its bundle, `true` for `<dir>/_bundle/` or the path of a `bundle-plugins.mjs --out` folder holding `bundle.json`; throws when the bundle is missing or stale, scripts/bundle), a table's `mounts` and `tools` (its Add entries, HUD buttons and tools go there, as on the page), and `hooks`, the page's `Hooks` (its listeners, filters and providers go there, so the test emits and applies them; without it the plugin gets hooks of its own). Returns `{ctx, activated, registry, emit, messages, sync, host, probe, state, reason, notices, logged, reports, loader, unmount}` (`activated`: what `activate` returned, awaited); throws with the loader's log when the plugin does not start. `unmount()` stops it as the page does (`loader.stop`: `deactivate` within `timeoutMs`, then the rollback) and throws when `deactivate` threw or ran out of time |
+| `fakeCanvas(width, height)`, `runEffect(def, options)` | a 2D canvas that draws nothing and counts its context's calls (`document.createElement("canvas")` and `DOMMatrix` where Node has none), and a `tableEffects` def played on it as the core's engine does: `create`, `resize`, `frames` calls of `frame`, `still`; returns `{frames, avgMs, maxMs, calls}` |
+| `coreRegistries()`, `Registries` | fresh registries with the core's entries (its Performance switches, object kinds, effect groups, ...), as each mount gets them; the client's registries class |
+
+```js
+import test from "node:test";
+import { assertRegisteredAsDeclared, mountPlugin, readManifest } from "@taflor/testkit";
+
+const dir = new URL("..", import.meta.url).pathname;
+
+test("it starts and registers what it declares", async () => {
+  const manifest = readManifest(dir);
+  const mounted = await mountPlugin(manifest, { dir });
+  assertRegisteredAsDeclared(mounted.registry, manifest);
+  await mounted.unmount();
+});
+```
+
+Inside this repository a plugin's tests import the kit by its path
+(`server/taflor_server/tests/fixtures/plugins/fixture-base/tests/test_main.mjs`). The kit's
+own tests are in `tests/`, one file per helper: `npm ci && npm test`. `scripts/check.sh` runs
+them, and every plugin's tests, in the client unit.

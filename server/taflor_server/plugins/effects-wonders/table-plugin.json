@@ -1,0 +1,26 @@
+{
+  "manifestVersion": 2,
+  "id": "effects-wonders",
+  "version": "1.0.0",
+  "kind": "client",
+  "title": {
+    "en": "Table effects: Wonders"
+  },
+  "description": {
+    "en": "Aurora, blossoms, underwater light, arcane sigils and a hologram grid."
+  },
+  "api": "^1.0",
+  "protocol": [
+    3
+  ],
+  "entry": "main.js",
+  "contributes": {
+    "tableEffects": [
+      "aurora",
+      "blossoms",
+      "underwater",
+      "arcane",
+      "hologram"
+    ]
+  }
+}

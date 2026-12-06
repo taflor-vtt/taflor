@@ -1,0 +1,26 @@
+{
+  "manifestVersion": 2,
+  "id": "effects-weather",
+  "version": "1.0.0",
+  "kind": "client",
+  "title": {
+    "en": "Table effects: Weather"
+  },
+  "description": {
+    "en": "Rain, thunderstorm, snow, fog and sandstorm over the table."
+  },
+  "api": "^1.0",
+  "protocol": [
+    3
+  ],
+  "entry": "main.js",
+  "contributes": {
+    "tableEffects": [
+      "rain",
+      "thunderstorm",
+      "snow",
+      "fog",
+      "sandstorm"
+    ]
+  }
+}

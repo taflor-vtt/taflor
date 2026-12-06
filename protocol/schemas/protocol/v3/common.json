@@ -1,0 +1,352 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/common.json",
+  "title": "Protocol v3: shared definitions",
+  "description": "Building blocks of the protocol v3 messages. Numeric limits are those of protocol v1's cleaners (server/taflor_server/protocol.py), which v3 keeps (SPEC §6.6). Limits the schema cannot express (data depth 16, data size 64 KiB, values that depend on the object) stay with the server.",
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "objectId": {"$ref": "#/$defs/uuid", "description": "A table object's id."},
+    "objectIds50": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/objectId"}
+    },
+    "docId": {"$ref": "#/$defs/uuid", "description": "A document's id (SPEC §5.5)."},
+    "tableId": {
+      "description": "A table's id: a positive integer, as in /ws/table/<table_id>/ (SPEC §6.1).",
+      "type": "integer",
+      "minimum": 1
+    },
+    "coord": {"type": "number", "minimum": -1000000, "maximum": 1000000},
+    "size": {"type": "number", "exclusiveMinimum": 0, "maximum": 1000000},
+    "z": {"type": "integer", "minimum": -1000000000, "maximum": 1000000000},
+    "name": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "v1 cuts longer names to 120 characters instead of refusing them."
+    },
+    "layer": {
+      "enum": ["map", "objects", "tokens"],
+      "description": "The core layers; plugin kinds add no layers in API 1.0 (SPEC §7.7)."
+    },
+    "data": {
+      "type": "object",
+      "description": "Kind-specific data, shaped per reader by the data-key policies (SPEC §5.3). Plugin data lives under data.ext.<plugin id> (§7.11). The core kinds' data schemas come with their base plugins (§7.16); until then the server's cleaners define them.",
+      "properties": {
+        "ext": {
+          "type": "object",
+          "propertyNames": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"},
+          "additionalProperties": {"type": "object"}
+        }
+      }
+    },
+    "userIds": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/userId"}
+    },
+    "point": {
+      "type": "object",
+      "required": ["x", "y"],
+      "properties": {"x": {"$ref": "#/$defs/coord"}, "y": {"$ref": "#/$defs/coord"}}
+    },
+    "rect": {
+      "type": "object",
+      "required": ["x", "y", "width", "height"],
+      "properties": {
+        "x": {"$ref": "#/$defs/coord"},
+        "y": {"$ref": "#/$defs/coord"},
+        "width": {"$ref": "#/$defs/size"},
+        "height": {"$ref": "#/$defs/size"}
+      }
+    },
+    "sourceRef": {
+      "description": "A token source reference; the core treats it as opaque (SPEC §5.4).",
+      "type": "object",
+      "required": ["provider", "kind", "id"],
+      "additionalProperties": false,
+      "properties": {
+        "provider": {"type": "string", "minLength": 1},
+        "kind": {"type": "string", "minLength": 1},
+        "id": {"type": "string", "minLength": 1}
+      }
+    },
+    "owner": {
+      "description": "The users who own the object's source and so control it, and whose token frame it wears (SPEC §5.4, §6.5). null on the object when it has neither.",
+      "type": "object",
+      "required": ["user_ids", "frame_user_id"],
+      "properties": {
+        "user_ids": {"$ref": "#/$defs/userIds"},
+        "frame_user_id": {
+          "anyOf": [{"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/userId"}, {"type": "null"}],
+          "description": "The user whose token frame (looks.frames) the token wears; null: the GM's (looks.gm)."
+        }
+      }
+    },
+    "objectPatch": {
+      "description": "The fields a client may change. Which of them a player may change depends on the kind and the table's permissions (SPEC §5.3, §7.7); the server checks that.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "x": {"$ref": "#/$defs/coord"},
+        "y": {"$ref": "#/$defs/coord"},
+        "width": {"$ref": "#/$defs/size"},
+        "height": {"$ref": "#/$defs/size"},
+        "rotation": {"$ref": "#/$defs/coord"},
+        "z": {"$ref": "#/$defs/z"},
+        "name": {"$ref": "#/$defs/name"},
+        "data": {"$ref": "#/$defs/data"},
+        "hidden": {"type": "boolean"},
+        "locked": {"type": "boolean"},
+        "layer": {"$ref": "#/$defs/layer"},
+        "controlled_by": {"$ref": "#/$defs/userIds"}
+      }
+    },
+    "pathNodes": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "required": ["x", "y"],
+        "additionalProperties": false,
+        "properties": {
+          "x": {"$ref": "#/$defs/coord"},
+          "y": {"$ref": "#/$defs/coord"},
+          "in": {"$ref": "#/$defs/handle"},
+          "out": {"$ref": "#/$defs/handle"},
+          "type": {"enum": ["smooth", "corner"], "default": "corner"}
+        }
+      }
+    },
+    "handle": {
+      "anyOf": [
+        {"type": "null"},
+        {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/coord"}}
+      ]
+    },
+    "savedView": {
+      "type": "object",
+      "required": ["id", "name", "x", "y", "scale"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[0-9A-Za-z_-]{1,32}$"},
+        "name": {"type": "string", "minLength": 1, "maxLength": 60},
+        "x": {"$ref": "#/$defs/coord"},
+        "y": {"$ref": "#/$defs/coord"},
+        "scale": {"type": "number", "minimum": 0.1, "maximum": 6}
+      }
+    },
+    "person": {
+      "description": "One person at the table, all their sockets together.",
+      "type": "object",
+      "required": ["key", "user_id", "name", "role", "count"],
+      "properties": {
+        "key": {"type": "string", "description": "u<id> for users, a<hex> for anonymous viewers."},
+        "user_id": {"anyOf": [{"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/userId"}, {"type": "null"}]},
+        "name": {"type": ["string", "null"]},
+        "role": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/role"},
+        "color": {"type": ["string", "null"]},
+        "rtt": {"type": ["number", "null"], "minimum": 0},
+        "count": {"type": "integer", "minimum": 1}
+      }
+    },
+    "showcase": {
+      "type": "object",
+      "required": ["key", "kind", "name", "image_url"],
+      "properties": {
+        "key": {"type": "string", "minLength": 1, "description": "New for every showcase, so clients can tell a new one from the same one again."},
+        "kind": {"type": "string"},
+        "name": {"type": "string"},
+        "image_url": {"type": ["string", "null"], "description": "The whole picture, or null: a name-only card."}
+      },
+      "description": "What the GM shows everyone. 'kind' is a plain label the host chooses (a source's kind, 'handout', 'location'); the showcase carries no source reference, since the server resolves name and picture."
+    },
+    "combat": {
+      "type": "object",
+      "required": ["round", "started", "active", "combatants"],
+      "properties": {
+        "round": {"type": "integer", "minimum": 0},
+        "started": {"type": "boolean"},
+        "active": {
+          "anyOf": [{"$ref": "#/$defs/objectId"}, {"const": "hidden"}, {"type": "null"}],
+          "description": "'hidden' for players when the active token is hidden from them."
+        },
+        "combatants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["token_id", "initiative", "rolled"],
+            "properties": {
+              "token_id": {"$ref": "#/$defs/objectId"},
+              "initiative": {"type": ["integer", "null"]},
+              "rolled": {"type": "boolean"}
+            }
+          }
+        }
+      }
+    },
+    "table": {
+      "description": "The table as the client sees it (SPEC §6.4).",
+      "type": "object",
+      "required": ["id", "name", "settings", "ext"],
+      "properties": {
+        "id": {"$ref": "#/$defs/tableId"},
+        "name": {"type": "string", "minLength": 1, "maxLength": 80},
+        "settings": {"$ref": "#/$defs/tableSettings"},
+        "ext": {
+          "type": "object",
+          "description": "Per plugin id, what the plugin keeps on the table (ctx.table.setExt, SPEC §7.11; message table.ext).",
+          "propertyNames": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"}
+        }
+      }
+    },
+    "tableSettings": {
+      "description": "The table's core settings, complete (SPEC §6.4).",
+      "type": "object",
+      "required": ["background_color", "cloth_image_url", "pattern", "grid_defaults", "start_view", "effect", "player_permissions", "cursors"],
+      "properties": {
+        "background_color": {"$ref": "#/$defs/color"},
+        "cloth_image_url": {"type": ["string", "null"], "description": "Read-only: set by uploading the cloth image over HTTP."},
+        "pattern": {"$ref": "#/$defs/clothPattern", "required": ["enabled", "key", "color", "opacity", "scale"]},
+        "grid_defaults": {"$ref": "#/$defs/gridDefaults", "required": ["size", "color", "opacity", "unit", "amount"]},
+        "start_view": {"$ref": "#/$defs/startView"},
+        "effect": {"$ref": "#/$defs/tableEffect", "required": ["kind", "layer", "intensity"]},
+        "player_permissions": {"type": "object", "description": "The players' permission switches (SPEC §4.4). A key that names an object kind uses its kind id: bare for a core kind, '<plugin>:<name>' for a plugin's ('paths:path')."},
+        "cursors": {"type": "boolean", "description": "Whether the table shares ghost cursors."}
+      }
+    },
+    "tableSettingsPatch": {
+      "description": "A partial change of the table's settings. pattern, grid_defaults, effect and player_permissions merge key by key over the current values; start_view is replaced whole, null clears it.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "background_color": {"$ref": "#/$defs/color"},
+        "pattern": {"$ref": "#/$defs/clothPattern", "minProperties": 1},
+        "grid_defaults": {"$ref": "#/$defs/gridDefaults", "minProperties": 1},
+        "start_view": {"$ref": "#/$defs/startView"},
+        "effect": {"$ref": "#/$defs/tableEffect", "minProperties": 1},
+        "player_permissions": {"type": "object", "minProperties": 1},
+        "cursors": {"type": "boolean"}
+      }
+    },
+    "color": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+    "clothPattern": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "key": {"type": "string", "minLength": 1, "description": "A clothPatterns entry, '<plugin>:<name>' (SPEC §3.6), or the core's 'image'."},
+        "color": {"anyOf": [{"$ref": "#/$defs/color"}, {"type": "null"}]},
+        "opacity": {"type": "number", "minimum": 0, "maximum": 1},
+        "scale": {"type": "number", "minimum": 0.25, "maximum": 4}
+      }
+    },
+    "gridDefaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "size": {"type": "number", "minimum": 8, "maximum": 1000},
+        "color": {"$ref": "#/$defs/color"},
+        "opacity": {"type": "number", "minimum": 0, "maximum": 1},
+        "unit": {"type": "string"},
+        "amount": {"type": "number"}
+      }
+    },
+    "startView": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": ["x", "y", "scale"],
+          "additionalProperties": false,
+          "properties": {
+            "x": {"type": "number", "minimum": -1000000, "maximum": 1000000},
+            "y": {"type": "number", "minimum": -1000000, "maximum": 1000000},
+            "scale": {"type": "number", "minimum": 0.1, "maximum": 6}
+          }
+        },
+        {"type": "null"}
+      ]
+    },
+    "tableEffect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"type": "string", "minLength": 1, "description": "A tableEffects entry, '<plugin>:<name>' (SPEC §3.6), or the core's 'none'."},
+        "layer": {"enum": ["below", "above"]},
+        "intensity": {"type": "number", "minimum": 0.1, "maximum": 1}
+      }
+    },
+    "looks": {
+      "description": "Per-user looks, keyed by user id (SPEC §6.4): cursor colours, trails and token frames, and the GM's frame. A token wears frames[owner.frame_user_id], else gm.",
+      "type": "object",
+      "required": ["gm", "gm_id", "frames", "colors", "trails"],
+      "properties": {
+        "gm": {"type": "string", "description": "The GM's token frame: a tokenFrames entry, '<plugin>:<name>', or the core's 'classic'."},
+        "gm_id": {"anyOf": [{"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/userId"}, {"type": "null"}]},
+        "frames": {"$ref": "#/$defs/perUser", "description": "Each user's token frame: a tokenFrames entry, '<plugin>:<name>', or the core's 'classic'."},
+        "colors": {"$ref": "#/$defs/perUser"},
+        "trails": {"$ref": "#/$defs/perUser", "description": "Each user's token trail: a trails entry, '<plugin>:<name>', or the core's 'none'."}
+      }
+    },
+    "perUser": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[1-9][0-9]*$"},
+      "additionalProperties": {"type": "string"}
+    },
+    "dieFace": {
+      "description": "One face drawn in a roll (SPEC §8.5 DieFace).",
+      "type": "object",
+      "required": ["value", "sides", "exploded"],
+      "properties": {
+        "value": {"type": "integer"},
+        "sides": {"type": "integer", "minimum": 1},
+        "exploded": {"type": "boolean", "description": "This face exploded: another die followed it."}
+      }
+    },
+    "doc": {
+      "type": "object",
+      "required": ["id", "revision", "access"],
+      "properties": {
+        "id": {"$ref": "#/$defs/docId"},
+        "revision": {"type": "integer", "minimum": 0},
+        "access": {"type": "integer", "minimum": 1, "maximum": 3, "description": "The reader's level: 1 limited, 2 observer, 3 owner."},
+        "system": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"},
+        "type": {"type": "string"},
+        "subtype": {"type": "string"},
+        "schema_version": {"type": "integer", "minimum": 1},
+        "name": {"type": "string", "maxLength": 200},
+        "data": {"type": "object"},
+        "parent": {"anyOf": [{"$ref": "#/$defs/docId"}, {"type": "null"}]}
+      },
+      "description": "A document shaped for the reader (SPEC §5.5): {id, revision, access, system, type, subtype, schema_version, name, data, parent}, without owner and timestamps. A reader with access 'limited' gets the name and the data keys the system's schema marks as limited.",
+      "x-taflor-open": "Working draft: confirmed or changed when M3 (documents) starts."
+    },
+    "jsonPatch": {
+      "description": "An RFC 6902 JSON Patch.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["op", "path"],
+        "properties": {
+          "op": {"enum": ["add", "remove", "replace", "move", "copy", "test"]},
+          "path": {"type": "string", "pattern": "^(/([^~/]|~[01])*)*$"},
+          "from": {"type": "string", "pattern": "^(/([^~/]|~[01])*)*$"},
+          "value": true
+        },
+        "allOf": [
+          {"if": {"properties": {"op": {"enum": ["add", "replace", "test"]}}}, "then": {"required": ["value"]}},
+          {"if": {"properties": {"op": {"enum": ["move", "copy"]}}}, "then": {"required": ["from"]}}
+        ]
+      }
+    }
+  }
+}

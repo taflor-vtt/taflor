@@ -1,0 +1,1208 @@
+/* The `image-frames` plugin's frames (set1.js … set4.js): each frame's palette (--if-a…) on
+   .if-<name>, its parts and its motion. The frame layer, sheets and edge strips, and the pause of
+   every frame's motion (camera moving, reduced motion, "reduce effects") are the core's
+   (table.css, "Image frames"). */
+
+/* ---- Set 1: wood, gilded, iron, neon, polaroid (set1.js) ------------------------------------ */
+
+.if-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* A strip along one edge (edgeStrips), turned around its top left corner; it clips its content. */
+.table-image-frame > .if-strip {
+  right: auto;
+  bottom: auto;
+  overflow: hidden;
+  transform-origin: 0 0;
+}
+
+/* 1 Wood: a carved dark moulding with its grain. */
+.if-image-frames--wood {
+  --if-a: #5b3a21;
+  --if-b: #7f5332;
+  --if-c: #2a180c;
+  --if-d: #a8774a;
+}
+
+.if-image-frames--wood .if-grain {
+  stroke: var(--if-c);
+  stroke-opacity: 0.35;
+}
+
+/* 2 Gilded: an ornate gold moulding with corner flourishes; a glint runs around it now and then. */
+.if-image-frames--gilded {
+  --if-a: #a67a28;
+  --if-b: #d9b45a;
+  --if-c: #4f3409;
+  --if-d: #f6e3a0;
+  --if-glint: rgba(255, 249, 222, 0.75);
+}
+
+.if-image-frames--gilded .if-beads {
+  stroke: var(--if-d);
+  stroke-linecap: round;
+  stroke-opacity: 0.85;
+}
+
+.if-image-frames--gilded .if-flourish {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.if-image-frames--gilded .if-flourish-edge {
+  stroke: var(--if-c);
+}
+
+.if-image-frames--gilded .if-flourish-rose {
+  fill: var(--if-d);
+  stroke: var(--if-c);
+}
+
+.if-image-frames--gilded .if-glint {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(3 * var(--if-t));
+  height: 100%;
+  background: linear-gradient(105deg, transparent 25%, var(--if-glint) 50%, transparent 75%);
+  transform: translateX(-100%);
+  animation: if-glint 14s ease-in-out infinite both;
+}
+
+.if-image-frames--gilded .if-strip--right .if-glint {
+  animation-delay: 2.4s;
+}
+
+.if-image-frames--gilded .if-strip--bottom .if-glint {
+  animation-delay: 4.8s;
+}
+
+.if-image-frames--gilded .if-strip--left .if-glint {
+  animation-delay: 7.2s;
+}
+
+/* 3 Iron: dark bands with rivets and riveted corner plates. */
+.if-image-frames--iron {
+  --if-a: #43484e;
+  --if-b: #6c737b;
+  --if-c: #1a1d21;
+  --if-d: #9ca3ab;
+}
+
+.if-image-frames--iron .if-plate {
+  stroke: var(--if-c);
+}
+
+.if-image-frames--iron .if-rivet-shadow {
+  fill: rgba(0, 0, 0, 0.5);
+}
+
+/* 4 Neon: a glowing tube around the image with a backlight; it flickers now and then. */
+.if-image-frames--neon {
+  --if-a: #ff4fd8;
+  --if-b: #fff0fb;
+  --if-cap: #2b2b33;
+}
+
+.if-image-frames--neon .if-neon-glass {
+  stroke: var(--if-a);
+  stroke-linecap: round;
+}
+
+.if-image-frames--neon .if-neon-core {
+  stroke: var(--if-b);
+  stroke-linecap: round;
+  stroke-opacity: 0.9;
+}
+
+.if-image-frames--neon .if-neon-cap {
+  fill: var(--if-cap);
+}
+
+.if-image-frames--neon .if-neon-tube,
+.if-image-frames--neon .if-neon-backlight {
+  animation: if-neon-flicker 9s linear infinite;
+}
+
+/* 5 Instant photo: a paper border, wider at the bottom, and its shadow. Pure CSS. */
+.if-image-frames--polaroid {
+  --if-a: #f1ede3;
+}
+
+.if-image-frames--polaroid .if-polaroid__paper {
+  /* The paper reaches two thicknesses below the layer for the wide bottom margin. */
+  height: auto;
+  bottom: calc(-2 * var(--if-t));
+  border: var(--if-t) solid var(--if-a);
+  border-bottom-width: calc(3 * var(--if-t));
+  box-sizing: border-box;
+  box-shadow:
+    0 calc(0.4 * var(--if-t)) calc(1.4 * var(--if-t)) rgba(0, 0, 0, 0.55),
+    inset 0 0 0 max(1px, calc(0.05 * var(--if-t))) rgba(0, 0, 0, 0.2),
+    inset 0 calc(0.08 * var(--if-t)) calc(0.2 * var(--if-t)) rgba(0, 0, 0, 0.3);
+}
+
+/* ---- Set 3: the quiet ones (set3.js) ---------------------------------------------------------
+   TV backlight, cracked glass, vignette, mat board and floating. Low contrast and thin; only the
+   backlight moves (a slow breath, opacity only) and the core's shared rule pauses it. */
+
+/* 16 TV backlight: a small canvas of the image's edge colours, stretched around it. */
+.if-image-frames--ambilight .if-ambilight__glow {
+  opacity: 0.9;
+  animation: if-ambilight-breathe 11s ease-in-out infinite;
+}
+
+/* 17 Cracked glass: fine light cracks with a dark edge from one corner (chosen per image), a faint glare. */
+.if-image-frames--crackedglass {
+  --if-crack: rgba(255, 255, 255, 0.55);
+  --if-crack-shade: rgba(0, 0, 0, 0.3);
+  --if-glare: rgba(255, 255, 255, 0.09);
+}
+
+.if-image-frames--crackedglass .if-crackedglass__pane {
+  overflow: hidden;
+}
+
+.if-image-frames--crackedglass .if-crack,
+.if-image-frames--crackedglass .if-crack-shade {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.if-image-frames--crackedglass .if-crack {
+  stroke: var(--if-crack);
+}
+
+.if-image-frames--crackedglass .if-crack-shade {
+  stroke: var(--if-crack-shade);
+}
+
+.if-image-frames--crackedglass .if-crack-impact {
+  fill: var(--if-crack);
+  opacity: 0.5;
+}
+
+/* 18 Vignette: a soft dark falloff towards the corners, like an old lens. */
+.if-image-frames--vignette {
+  --if-a: rgba(0, 0, 0, 0.5);
+}
+
+.if-image-frames--vignette .if-vignette__shade {
+  background: radial-gradient(ellipse farthest-corner at 50% 50%, transparent 48%, rgba(0, 0, 0, 0.12) 68%, var(--if-a) 100%);
+}
+
+/* 19 Mat board: a pale board reaching 1.8 thicknesses past the image, a bevelled cut at the
+   opening and a soft shadow under the board. */
+.if-image-frames--passepartout {
+  --if-a: #ddd6c6;
+  --if-b: #ece6da;
+  --if-bevel-lit: #faf7f0;
+  --if-bevel-shade: #cfc6b3;
+}
+
+.if-image-frames--passepartout .if-passepartout__shadow {
+  box-shadow: 0 calc(0.25 * var(--if-t)) calc(min(1.2 * var(--if-t), 120px)) rgba(0, 0, 0, 0.45);
+}
+
+.if-image-frames--passepartout .if-bevel-lit {
+  fill: var(--if-bevel-lit);
+}
+
+.if-image-frames--passepartout .if-bevel-shade {
+  fill: var(--if-bevel-shade);
+}
+
+.if-image-frames--passepartout .if-mat-edge {
+  stroke: rgba(0, 0, 0, 0.25);
+}
+
+/* 20 Floating: the image lifts off the table, layered shadows under it and a faint light rim. */
+.if-image-frames--floating .if-floating__lift {
+  top: var(--if-t);
+  left: var(--if-t);
+  width: var(--if-w);
+  height: var(--if-h);
+  box-shadow:
+    0 calc(0.12 * var(--if-t)) calc(0.25 * var(--if-t)) rgba(0, 0, 0, 0.3),
+    0 calc(0.5 * var(--if-t)) calc(min(1.2 * var(--if-t), 100px)) rgba(0, 0, 0, 0.3),
+    0 calc(1.2 * var(--if-t)) calc(min(2.6 * var(--if-t), 180px)) rgba(0, 0, 0, 0.25),
+    inset 0 0 0 max(1px, calc(0.025 * var(--if-t))) rgba(255, 255, 255, 0.16),
+    inset 0 max(1px, calc(0.04 * var(--if-t))) 0 rgba(255, 255, 255, 0.2);
+}
+
+/* ---- Set 2: parchment to stained glass (set2.js) --------------------------------------------
+   SVG sheets and edge strips (the core's .if-sheet and .if-edge). Only whole sheets, strips and
+   plain elements move, on transform and opacity; with the animations off they show their
+   resting state. */
+
+/* Parchment: a sepia vignette under the charred, torn rim. */
+.table-image-frame.if-image-frames--parchment {
+  --if-pa-char: #130b06;
+  --if-pa-scorch: rgba(86, 45, 14, 0.62);
+  --if-pa-ember: rgba(226, 118, 42, 0.6);
+  --if-pa-shade: rgba(78, 42, 12, 0.7);
+  --if-pa-tint: rgba(150, 104, 44, 0.24);
+
+  background: radial-gradient(ellipse at center, transparent 55%, var(--if-pa-tint));
+  box-shadow: inset 0 0 calc(var(--if-t) * 1.4) calc(var(--if-t) * 0.2) var(--if-pa-shade);
+}
+
+.if-image-frames--parchment .if-pa-char { fill: var(--if-pa-char); }
+.if-image-frames--parchment .if-pa-scorch { fill: var(--if-pa-scorch); }
+.if-image-frames--parchment .if-pa-ember { stroke: var(--if-pa-ember); }
+
+/* Stone: two sets of carved runes glow in turn. */
+.table-image-frame.if-image-frames--stone {
+  --if-st-a: #6b6964;
+  --if-st-b: #5c5a56;
+  --if-st-c: #78756f;
+  --if-st-joint: #2b2a28;
+  --if-st-rune: #93e6f0;
+  --if-st-halo: rgba(110, 220, 236, 0.32);
+}
+
+.if-image-frames--stone .if-st-face { stroke: var(--if-st-joint); }
+.if-image-frames--stone .if-st-face--0 { fill: var(--if-st-a); }
+.if-image-frames--stone .if-st-face--1 { fill: var(--if-st-b); }
+.if-image-frames--stone .if-st-face--2 { fill: var(--if-st-c); }
+.if-image-frames--stone .if-st-sheen-hi { stop-color: rgba(255, 255, 255, 0.2); }
+.if-image-frames--stone .if-st-sheen-mid { stop-color: rgba(255, 255, 255, 0); }
+.if-image-frames--stone .if-st-sheen-lo { stop-color: rgba(0, 0, 0, 0.28); }
+.if-image-frames--stone .if-st-cast { stroke: rgba(0, 0, 0, 0.45); }
+.if-image-frames--stone .if-st-light { stroke: rgba(255, 255, 255, 0.26); }
+.if-image-frames--stone .if-st-shade { stroke: rgba(0, 0, 0, 0.38); }
+.if-image-frames--stone .if-st-crack { stroke: rgba(22, 20, 18, 0.65); }
+.if-image-frames--stone .if-st-speck { stroke: rgba(232, 226, 214, 0.22); }
+.if-image-frames--stone .if-st-carve { stroke: #22211e; }
+.if-image-frames--stone .if-st-halo { stroke: var(--if-st-halo); }
+.if-image-frames--stone .if-st-glow { stroke: var(--if-st-rune); }
+
+.if-image-frames--stone .if-st-runes {
+  opacity: 0.4;
+  animation: if-st-pulse 6s ease-in-out infinite;
+}
+
+.if-image-frames--stone .if-st-runes--1 {
+  animation-delay: -3s;
+}
+
+/* Vines: the crest leaves and the small ones sway against each other. */
+.table-image-frame.if-image-frames--vines {
+  --if-vi-stem: #3e5c26;
+  --if-vi-stem2: #2b4019;
+  --if-vi-leaf-a: #5e9340;
+  --if-vi-leaf-b: #7cae4e;
+  --if-vi-vein: rgba(32, 56, 20, 0.7);
+  --if-vi-blossom: #f1e4ee;
+  --if-vi-heart: #e9c54b;
+}
+
+.if-image-frames--vines .if-vi-stem { stroke: var(--if-vi-stem); }
+.if-image-frames--vines .if-vi-stem2 { stroke: var(--if-vi-stem2); }
+.if-image-frames--vines .if-vi-shadow { fill: rgba(0, 0, 0, 0.32); }
+.if-image-frames--vines .if-vi-shadow-line { stroke: rgba(0, 0, 0, 0.3); }
+.if-image-frames--vines .if-vi-leaf--0 { fill: var(--if-vi-leaf-a); }
+.if-image-frames--vines .if-vi-leaf--1 { fill: var(--if-vi-leaf-b); }
+.if-image-frames--vines .if-vi-vein { stroke: var(--if-vi-vein); }
+.if-image-frames--vines .if-vi-blossom { fill: var(--if-vi-blossom); }
+.if-image-frames--vines .if-vi-heart { stroke: var(--if-vi-heart); }
+
+.if-image-frames--vines .if-vi-leaves--0 {
+  animation: if-vi-sway-a 6s ease-in-out infinite;
+}
+
+.if-image-frames--vines .if-vi-leaves--1 {
+  animation: if-vi-sway-b 7.5s ease-in-out infinite;
+}
+
+/* Frost: a cold haze at the edges and corners; the crystals shimmer, their tips sparkle. */
+.table-image-frame.if-image-frames--frost {
+  --if-fr-line: rgba(226, 245, 255, 0.78);
+  --if-fr-haze: rgba(188, 228, 255, 0.22);
+  --if-fr-mist: rgba(214, 238, 255, 0.42);
+
+  background:
+    radial-gradient(circle at 0 0, var(--if-fr-mist), transparent calc(var(--if-t) * 2.6)),
+    radial-gradient(circle at 100% 0, var(--if-fr-mist), transparent calc(var(--if-t) * 2.6)),
+    radial-gradient(circle at 100% 100%, var(--if-fr-mist), transparent calc(var(--if-t) * 2.6)),
+    radial-gradient(circle at 0 100%, var(--if-fr-mist), transparent calc(var(--if-t) * 2.6));
+  box-shadow: inset 0 0 calc(var(--if-t) * 1.1) calc(var(--if-t) * 0.12) var(--if-fr-mist);
+}
+
+.if-image-frames--frost .if-fr-line { stroke: var(--if-fr-line); }
+.if-image-frames--frost .if-fr-haze { stroke: var(--if-fr-haze); }
+.if-image-frames--frost .if-fr-bright { stroke: #fff; }
+.if-image-frames--frost .if-fr-sparkle { fill: #fff; }
+
+.if-image-frames--frost .if-fr-shimmer {
+  opacity: 0.25;
+  animation: if-fr-shimmer 8s ease-in-out infinite;
+}
+
+.if-image-frames--frost .if-fr-sparkles {
+  opacity: 0.6;
+  animation: if-fr-twinkle 4s ease-in-out infinite;
+}
+
+.if-image-frames--frost .if-fr-sparkles--1 {
+  animation-delay: -2s;
+}
+
+/* HUD: a scan line runs down the image every few seconds; a status light blinks. */
+.table-image-frame.if-image-frames--hud {
+  --if-hud: #5ef2ff;
+  --if-hud-rgb: 94, 242, 255;
+  --if-hud-light: #ffb347;
+}
+
+.if-image-frames--hud .if-hud-line,
+.if-image-frames--hud .if-hud-marker { stroke: var(--if-hud); }
+.if-image-frames--hud .if-hud-marker { fill: var(--if-hud); stroke: none; }
+.if-image-frames--hud .if-hud-glow { stroke: rgba(var(--if-hud-rgb), 0.22); }
+.if-image-frames--hud .if-hud-tick { stroke: rgba(var(--if-hud-rgb), 0.6); }
+.if-image-frames--hud .if-hud-rim { stroke: rgba(var(--if-hud-rgb), 0.22); }
+
+.if-image-frames--hud .if-hud-text {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  letter-spacing: 0.08em;
+  fill: rgba(var(--if-hud-rgb), 0.85);
+}
+
+.if-image-frames--hud .if-hud-scanbox {
+  overflow: hidden;
+}
+
+/* The line is the scan element's bottom edge: from above the image down to its bottom. */
+.if-image-frames--hud .if-hud-scan {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent calc(100% - var(--if-t) * 2.5),
+    rgba(var(--if-hud-rgb), 0.12) calc(100% - var(--if-t) * 0.12),
+    rgba(var(--if-hud-rgb), 0.7) 100%
+  );
+  transform: translateY(-100%);
+  animation: if-hud-scan 9s linear infinite;
+}
+
+.if-image-frames--hud .if-hud-blink {
+  top: calc(var(--if-t) * 0.62);
+  right: calc(var(--if-t) * 0.62);
+  left: auto;
+  width: calc(var(--if-t) * 0.16);
+  height: calc(var(--if-t) * 0.16);
+  border-radius: 50%;
+  background: var(--if-hud-light);
+  animation: if-hud-blink 2s steps(1, end) infinite;
+}
+
+/* Arcane: three sets of the same sigils, each a third of a step further on, shown in turn so
+   the band creeps clockwise; the inner ring breathes. */
+.table-image-frame.if-image-frames--arcane {
+  --if-ar-sigil: #e8d6ff;
+  --if-ar-rgb: 170, 112, 255;
+}
+
+.if-image-frames--arcane .if-ar-aura {
+  inset: var(--if-t);
+  width: auto;
+  height: auto;
+  box-shadow:
+    0 0 calc(var(--if-t) * 0.8) calc(var(--if-t) * 0.12) rgba(var(--if-ar-rgb), 0.45),
+    inset 0 0 calc(var(--if-t) * 0.3) rgba(var(--if-ar-rgb), 0.3);
+}
+
+.if-image-frames--arcane .if-ar-ring { stroke: rgba(var(--if-ar-rgb), 0.7); }
+.if-image-frames--arcane .if-ar-ring--outer { stroke: rgba(var(--if-ar-rgb), 0.4); }
+.if-image-frames--arcane .if-ar-diamond { fill: var(--if-ar-sigil); }
+.if-image-frames--arcane .if-ar-halo { stroke: rgba(var(--if-ar-rgb), 0.32); }
+.if-image-frames--arcane .if-ar-sigil { stroke: var(--if-ar-sigil); }
+
+.if-image-frames--arcane .if-ar-band {
+  opacity: 0;
+  animation: if-ar-step 4.5s linear infinite;
+}
+
+.if-image-frames--arcane .if-ar-band--0 {
+  opacity: 0.85;
+}
+
+.if-image-frames--arcane .if-ar-band--1 {
+  animation-delay: -3s;
+}
+
+.if-image-frames--arcane .if-ar-band--2 {
+  animation-delay: -1.5s;
+}
+
+.if-image-frames--arcane .if-ar-pulse {
+  opacity: 0.4;
+  animation: if-ar-breathe 6s ease-in-out infinite;
+}
+
+/* Flames: two sets of tongues flicker from the image's edge, embers rise in three waves. */
+.table-image-frame.if-image-frames--flames {
+  --if-fl-outer: #b9270f;
+  --if-fl-middle: #ff6b1a;
+  --if-fl-core: #ffd25a;
+  --if-fl-ember: #ffb347;
+  --if-fl-hot: #fff0b0;
+  --if-fl-rgb: 255, 96, 20;
+}
+
+.if-image-frames--flames .if-fl-glow {
+  inset: var(--if-t);
+  width: auto;
+  height: auto;
+  box-shadow:
+    0 0 calc(var(--if-t) * 0.8) calc(var(--if-t) * 0.15) rgba(var(--if-fl-rgb), 0.5),
+    inset 0 0 calc(var(--if-t) * 0.25) rgba(var(--if-fl-rgb), 0.35);
+}
+
+.if-image-frames--flames .if-fl-outer { fill: var(--if-fl-outer); }
+.if-image-frames--flames .if-fl-middle { fill: var(--if-fl-middle); }
+.if-image-frames--flames .if-fl-core { fill: var(--if-fl-core); }
+.if-image-frames--flames .if-fl-ember { stroke: var(--if-fl-ember); }
+.if-image-frames--flames .if-fl-ember--hot { stroke: var(--if-fl-hot); }
+
+.if-image-frames--flames .if-fl-tongues--0.if-edge--y { animation: if-fl-flicker-y 1.9s ease-in-out infinite; }
+.if-image-frames--flames .if-fl-tongues--0.if-edge--x { animation: if-fl-flicker-x 1.9s ease-in-out infinite; }
+
+.if-image-frames--flames .if-fl-tongues--1 {
+  opacity: 0.7;
+}
+
+.if-image-frames--flames .if-fl-tongues--1.if-edge--y {
+  animation:
+    if-fl-flicker-y 2.6s ease-in-out -1.1s infinite,
+    if-fl-fade 1.7s ease-in-out infinite;
+}
+
+.if-image-frames--flames .if-fl-tongues--1.if-edge--x {
+  animation:
+    if-fl-flicker-x 2.6s ease-in-out -1.1s infinite,
+    if-fl-fade 1.7s ease-in-out infinite;
+}
+
+.if-image-frames--flames .if-fl-embers {
+  opacity: 0;
+  animation: if-fl-rise 3.6s linear infinite;
+}
+
+.if-image-frames--flames .if-fl-embers--0 {
+  opacity: 0.6;
+}
+
+.if-image-frames--flames .if-fl-embers--1 {
+  animation-delay: -1.2s;
+}
+
+.if-image-frames--flames .if-fl-embers--2 {
+  animation-delay: -2.4s;
+}
+
+/* Shadow: a dark pool under the image; two sets of tendrils breathe outward. */
+.table-image-frame.if-image-frames--shadow {
+  --if-sh-rgb: 6, 4, 12;
+  --if-sh-wisp: rgba(8, 6, 14, 0.78);
+  --if-sh-wisp-b: rgba(34, 22, 50, 0.62);
+}
+
+.if-image-frames--shadow .if-sh-pool {
+  inset: var(--if-t);
+  width: auto;
+  height: auto;
+  box-shadow: 0 0 calc(var(--if-t) * 0.9) calc(var(--if-t) * 0.35) rgba(var(--if-sh-rgb), 0.85);
+}
+
+.if-image-frames--shadow .if-sh-puff { fill: rgba(var(--if-sh-rgb), 0.7); }
+.if-image-frames--shadow .if-sh-wisp--0 { fill: var(--if-sh-wisp); }
+.if-image-frames--shadow .if-sh-wisp--1 { fill: var(--if-sh-wisp-b); }
+
+.if-image-frames--shadow .if-sh-tendrils--0.if-edge--y { animation: if-sh-breathe-y 7s ease-in-out infinite; }
+.if-image-frames--shadow .if-sh-tendrils--0.if-edge--x { animation: if-sh-breathe-x 7s ease-in-out infinite; }
+
+.if-image-frames--shadow .if-sh-tendrils--1.if-edge--y {
+  animation:
+    if-sh-breathe-y 9s ease-in-out -4s infinite,
+    if-sh-fade 9s ease-in-out infinite;
+}
+
+.if-image-frames--shadow .if-sh-tendrils--1.if-edge--x {
+  animation:
+    if-sh-breathe-x 9s ease-in-out -4s infinite,
+    if-sh-fade 9s ease-in-out infinite;
+}
+
+/* Lightning: three sets of arcs flash in steps (most frames change nothing), on durations that
+   are whole multiples of 1.6 s. */
+.table-image-frame.if-image-frames--lightning {
+  --if-li-core: #f4f9ff;
+  --if-li-rgb: 110, 180, 255;
+}
+
+.if-image-frames--lightning .if-li-glow-rim {
+  inset: var(--if-t);
+  width: auto;
+  height: auto;
+  box-shadow: 0 0 calc(var(--if-t) * 0.45) rgba(var(--if-li-rgb), 0.4);
+}
+
+.if-image-frames--lightning .if-li-rim { stroke: rgba(var(--if-li-rgb), 0.55); }
+.if-image-frames--lightning .if-li-glow { stroke: rgba(var(--if-li-rgb), 0.42); }
+.if-image-frames--lightning .if-li-core { stroke: var(--if-li-core); }
+
+.if-image-frames--lightning .if-li-arcs {
+  opacity: 0;
+  animation: if-li-flash 3.2s steps(1, end) infinite;
+}
+
+.if-image-frames--lightning .if-li-arcs--0 {
+  opacity: 0.7;
+}
+
+.if-image-frames--lightning .if-li-arcs--1 {
+  animation-duration: 4.8s;
+  animation-delay: -1.6s;
+}
+
+.if-image-frames--lightning .if-li-arcs--2 {
+  animation-duration: 6.4s;
+  animation-delay: -4.8s;
+}
+
+/* Stained glass: six jewel colours, each a gradient that repeats along the panes. */
+.table-image-frame.if-image-frames--stainedglass {
+  --if-sg-0: #b3122e;
+  --if-sg-1: #1f4fb5;
+  --if-sg-2: #1f8a4c;
+  --if-sg-3: #d9a21b;
+  --if-sg-4: #6b2fa3;
+  --if-sg-5: #198f9c;
+  --if-sg-lead: #161514;
+}
+
+.if-image-frames--stainedglass .if-sg-pane,
+.if-image-frames--stainedglass .if-sg-rose { fill-opacity: 0.88; }
+.if-image-frames--stainedglass .if-sg-stop-hi { stop-color: color-mix(in srgb, var(--if-sg) 62%, #fff); }
+.if-image-frames--stainedglass .if-sg-stop { stop-color: var(--if-sg); }
+.if-image-frames--stainedglass .if-sg-stop-lo { stop-color: color-mix(in srgb, var(--if-sg) 70%, #000); }
+.if-image-frames--stainedglass .if-sg-sheen { stop-color: rgba(255, 255, 255, 0.2); }
+.if-image-frames--stainedglass .if-sg-sheen--clear { stop-color: rgba(255, 255, 255, 0); }
+.if-image-frames--stainedglass .if-sg-lead { stroke: var(--if-sg-lead); }
+
+/* The shared pause freezes a frame where it is. Where that could stop mid-flash (lightning),
+   with the scan line across the image (HUD) or between two sets of sigils (arcane), reduced
+   effects and reduced motion show the resting state instead; moving the camera only pauses. */
+.table-root.is-effects-reduced .table-image-frame .if-li-arcs,
+.table-root.is-effects-reduced .table-image-frame .if-hud-scan,
+.table-root.is-effects-reduced .table-image-frame .if-ar-band,
+.table-effect-off--image-frames .table-image-frame .if-li-arcs,
+.table-effect-off--image-frames .table-image-frame .if-hud-scan,
+.table-effect-off--image-frames .table-image-frame .if-ar-band {
+  animation-name: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .table-image-frame .if-li-arcs,
+  .table-image-frame .if-hud-scan,
+  .table-image-frame .if-ar-band {
+    animation-name: none;
+  }
+}
+
+
+/* ---- Set 4: old film to tape (set4.js) ------------------------------------------------------
+   The quiet frames. Low contrast, slow, small motion on transform and opacity; paused at any
+   moment they still look calm, so none of them needs a resting state of its own. */
+
+/* Old film: grain at the edges, the gate's round corners, a rare scratch, a gentle flicker. */
+.table-image-frame.if-image-frames--oldfilm {
+  --if-of-dark: rgba(20, 14, 8, 0.85);
+  --if-of-shade: rgba(24, 17, 10, 0.38);
+  --if-of-light: #fff6e2;
+
+  box-shadow: inset 0 0 calc(var(--if-t) * 1.2) calc(var(--if-t) * 0.1) var(--if-of-shade);
+}
+
+.if-image-frames--oldfilm .if-of-gate { fill: var(--if-of-dark); }
+.if-image-frames--oldfilm .if-of-grain { opacity: 0.55; }
+.if-image-frames--oldfilm .if-of-grain--inner { opacity: 0.25; }
+.if-image-frames--oldfilm .if-of-grain-light { stroke: rgba(255, 248, 230, 0.7); }
+.if-image-frames--oldfilm .if-of-grain-dark { stroke: rgba(10, 8, 5, 0.7); }
+.if-image-frames--oldfilm .if-of-scratch { stroke: rgba(255, 248, 230, 0.32); }
+.if-image-frames--oldfilm .if-of-scratch--dark { stroke: rgba(10, 8, 5, 0.28); }
+
+/* Each set of scratches shows for a moment once per cycle. */
+.if-image-frames--oldfilm .if-of-scratches {
+  opacity: 0;
+  animation: if-of-scratch 7.2s steps(1, end) infinite;
+}
+
+.if-image-frames--oldfilm .if-of-scratches--1 {
+  animation-duration: 10.8s;
+  animation-delay: -4.8s;
+}
+
+.if-image-frames--oldfilm .if-of-flicker {
+  opacity: 0.03;
+  background: var(--if-of-light);
+  animation: if-of-flicker 2.7s linear infinite;
+}
+
+/* Candlelight: warm pools of light in the corners over a dim warm rim, flickering softly. */
+.table-image-frame.if-image-frames--candlelight {
+  --if-cl-light: rgba(255, 170, 74, 0.3);
+  --if-cl-rim: rgba(255, 150, 60, 0.2);
+
+  box-shadow: inset 0 0 calc(var(--if-t) * 1.6) calc(var(--if-t) * 0.2) rgba(38, 18, 6, 0.42);
+}
+
+.if-image-frames--candlelight .if-cl-glow {
+  opacity: 0.75;
+  animation: if-cl-flicker 3.1s ease-in-out infinite;
+}
+
+.if-image-frames--candlelight .if-cl-glow--a {
+  background:
+    radial-gradient(circle at 0 100%, var(--if-cl-light), transparent calc(var(--if-t) * 5)),
+    radial-gradient(circle at 100% 0, var(--if-cl-light), transparent calc(var(--if-t) * 3.5));
+}
+
+.if-image-frames--candlelight .if-cl-glow--b {
+  background:
+    radial-gradient(circle at 100% 100%, var(--if-cl-light), transparent calc(var(--if-t) * 5)),
+    radial-gradient(circle at 0 0, var(--if-cl-light), transparent calc(var(--if-t) * 3.5));
+  animation-duration: 2.3s;
+  animation-delay: -1.1s;
+}
+
+.if-image-frames--candlelight .if-cl-glow--rim {
+  box-shadow: inset 0 0 calc(var(--if-t) * 0.9) var(--if-cl-rim);
+  animation-duration: 4.3s;
+  animation-delay: -2s;
+}
+
+/* Mist: one slim strip per side, clipped to the image; the bank inside drifts slowly along the
+   side and thickens and thins. */
+.table-image-frame.if-image-frames--mist {
+  --if-mi-fog: rgba(226, 233, 241, 0.42);
+
+  box-shadow: inset 0 0 calc(var(--if-t) * 1.4) rgba(226, 233, 241, 0.14);
+}
+
+.if-image-frames--mist .if-mi-strip {
+  overflow: hidden;
+}
+
+.table-image-frame.if-image-frames--mist .if-mi-strip > .if-sheet {
+  position: absolute;
+  overflow: visible;
+}
+
+.if-image-frames--mist .if-mi-puff { stop-color: var(--if-mi-fog); }
+.if-image-frames--mist .if-mi-puff--half { stop-opacity: 0.5; }
+.if-image-frames--mist .if-mi-puff--clear { stop-opacity: 0; }
+
+.if-image-frames--mist .if-mi-strip--top .if-mi-bank {
+  animation:
+    if-mi-drift-x 24s ease-in-out infinite alternate,
+    if-mi-breathe 13s ease-in-out infinite;
+}
+
+.if-image-frames--mist .if-mi-strip--bottom .if-mi-bank {
+  animation:
+    if-mi-drift-x 27s ease-in-out -11s infinite alternate-reverse,
+    if-mi-breathe 15s ease-in-out -6s infinite;
+}
+
+.if-image-frames--mist .if-mi-strip--left .if-mi-bank {
+  animation:
+    if-mi-drift-y 29s ease-in-out -9s infinite alternate,
+    if-mi-breathe 14s ease-in-out -3s infinite;
+}
+
+.if-image-frames--mist .if-mi-strip--right .if-mi-bank {
+  animation:
+    if-mi-drift-y 25s ease-in-out -4s infinite alternate-reverse,
+    if-mi-breathe 16s ease-in-out -9s infinite;
+}
+
+/* CRT: faint scanlines, round dark corners, a glare and a slow refresh band. */
+.table-image-frame.if-image-frames--crt {
+  --if-crt-line: max(1px, calc(var(--if-t) * 0.035));
+
+  box-shadow: inset 0 0 calc(var(--if-t) * 1.3) calc(var(--if-t) * 0.15) rgba(0, 0, 0, 0.42);
+}
+
+.if-image-frames--crt .if-crt-lines {
+  opacity: 0.6;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.18) 0,
+    rgba(0, 0, 0, 0.18) var(--if-crt-line),
+    transparent var(--if-crt-line),
+    transparent calc(var(--if-crt-line) * 2)
+  );
+}
+
+.if-image-frames--crt .if-crt-bezel { fill: rgba(6, 7, 8, 0.92); }
+.if-image-frames--crt .if-crt-glass { stroke: rgba(255, 255, 255, 0.07); }
+.if-image-frames--crt .if-crt-glare { stop-color: rgba(255, 255, 255, 0.07); }
+.if-image-frames--crt .if-crt-glare--clear { stop-color: rgba(255, 255, 255, 0); }
+
+.if-image-frames--crt .if-crt-refreshbox {
+  overflow: hidden;
+}
+
+/* The band sits at the bottom of a box as tall as the image, which runs from above the image
+   to below it. */
+.if-image-frames--crt .if-crt-refresh {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent calc(100% - var(--if-t) * 3),
+    rgba(255, 255, 255, 0.05) calc(100% - var(--if-t) * 1.2),
+    transparent 100%
+  );
+  transform: translateY(-100%);
+  animation: if-crt-refresh 11s linear infinite;
+}
+
+/* Tape: translucent strips across the corners. */
+.table-image-frame.if-image-frames--tape {
+  --if-tp-tape: rgba(240, 234, 214, 0.42);
+}
+
+.if-image-frames--tape .if-tp-strip {
+  fill: var(--if-tp-tape);
+  stroke: rgba(255, 255, 255, 0.2);
+}
+
+.if-image-frames--tape .if-tp-shadow { fill: rgba(0, 0, 0, 0.18); }
+.if-image-frames--tape .if-tp-shine { stroke: rgba(255, 255, 255, 0.07); }
+/* Sweep along the strip (--if-len) in the first 17 % (2.4 s), then rest out of sight. */
+@keyframes if-glint {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  17%,
+  100% {
+    transform: translateX(var(--if-len));
+  }
+}
+
+@keyframes if-neon-flicker {
+  0%,
+  78%,
+  80.5%,
+  83%,
+  100% {
+    opacity: 1;
+  }
+
+  79% {
+    opacity: 0.45;
+  }
+
+  81.5% {
+    opacity: 0.7;
+  }
+
+  82% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes if-ambilight-breathe {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+
+  50% {
+    opacity: 0.62;
+  }
+}
+
+@keyframes if-st-pulse {
+  0%,
+  100% {
+    opacity: 0.12;
+  }
+
+  50% {
+    opacity: 0.9;
+  }
+}
+
+@keyframes if-vi-sway-a {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+
+  50% {
+    transform: translate(calc(var(--if-t) * 0.05), calc(var(--if-t) * -0.035));
+  }
+}
+
+@keyframes if-vi-sway-b {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+
+  50% {
+    transform: translate(calc(var(--if-t) * -0.045), calc(var(--if-t) * 0.03));
+  }
+}
+
+@keyframes if-fr-shimmer {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  50% {
+    opacity: 0.65;
+  }
+}
+
+@keyframes if-fr-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes if-hud-scan {
+  0% {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+
+  4% {
+    opacity: 1;
+  }
+
+  46% {
+    opacity: 1;
+  }
+
+  50%,
+  100% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+}
+
+@keyframes if-hud-blink {
+  0% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes if-ar-step {
+  0% {
+    opacity: 0;
+  }
+
+  8%,
+  33% {
+    opacity: 0.9;
+  }
+
+  41%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes if-ar-breathe {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+
+  50% {
+    opacity: 0.8;
+  }
+}
+
+@keyframes if-fl-flicker-y {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+
+  18% {
+    transform: scaleY(1.12);
+  }
+
+  34% {
+    transform: scaleY(0.9);
+  }
+
+  52% {
+    transform: scaleY(1.07);
+  }
+
+  70% {
+    transform: scaleY(0.94);
+  }
+
+  86% {
+    transform: scaleY(1.1);
+  }
+}
+
+@keyframes if-fl-flicker-x {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+
+  18% {
+    transform: scaleX(1.12);
+  }
+
+  34% {
+    transform: scaleX(0.9);
+  }
+
+  52% {
+    transform: scaleX(1.07);
+  }
+
+  70% {
+    transform: scaleX(0.94);
+  }
+
+  86% {
+    transform: scaleX(1.1);
+  }
+}
+
+@keyframes if-fl-fade {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+
+  40% {
+    opacity: 0.35;
+  }
+
+  65% {
+    opacity: 0.75;
+  }
+}
+
+@keyframes if-fl-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(calc(var(--if-t) * -1.4));
+  }
+}
+
+@keyframes if-sh-breathe-y {
+  0%,
+  100% {
+    transform: scaleY(0.9);
+  }
+
+  50% {
+    transform: scaleY(1.18);
+  }
+}
+
+@keyframes if-sh-breathe-x {
+  0%,
+  100% {
+    transform: scaleX(0.9);
+  }
+
+  50% {
+    transform: scaleX(1.18);
+  }
+}
+
+@keyframes if-sh-fade {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@keyframes if-li-flash {
+  0% {
+    opacity: 0;
+  }
+
+  60% {
+    opacity: 1;
+  }
+
+  62% {
+    opacity: 0.3;
+  }
+
+  64% {
+    opacity: 1;
+  }
+
+  67%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes if-of-scratch {
+  0% {
+    opacity: 0;
+  }
+
+  70% {
+    opacity: 1;
+  }
+
+  73% {
+    opacity: 0.5;
+  }
+
+  76%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes if-of-flicker {
+  0%,
+  100% {
+    opacity: 0.03;
+  }
+
+  12% {
+    opacity: 0.06;
+  }
+
+  25% {
+    opacity: 0.02;
+  }
+
+  41% {
+    opacity: 0.055;
+  }
+
+  58% {
+    opacity: 0.03;
+  }
+
+  73% {
+    opacity: 0.065;
+  }
+
+  87% {
+    opacity: 0.025;
+  }
+}
+
+@keyframes if-cl-flicker {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+
+  17% {
+    opacity: 0.9;
+  }
+
+  31% {
+    opacity: 0.68;
+  }
+
+  52% {
+    opacity: 0.86;
+  }
+
+  69% {
+    opacity: 0.62;
+  }
+
+  84% {
+    opacity: 0.82;
+  }
+}
+
+@keyframes if-mi-drift-x {
+  from {
+    transform: translateX(calc(var(--if-t) * -0.6));
+  }
+
+  to {
+    transform: translateX(calc(var(--if-t) * 0.6));
+  }
+}
+
+@keyframes if-mi-drift-y {
+  from {
+    transform: translateY(calc(var(--if-t) * -0.6));
+  }
+
+  to {
+    transform: translateY(calc(var(--if-t) * 0.6));
+  }
+}
+
+@keyframes if-mi-breathe {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes if-crt-refresh {
+  from {
+    transform: translateY(-100%);
+  }
+
+  to {
+    transform: translateY(calc(var(--if-t) * 3));
+  }
+}

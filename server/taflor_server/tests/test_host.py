@@ -1,0 +1,688 @@
+"""The host interface (SPEC §5.8), its types, ``FakeHost`` and ``api``."""
+
+import shutil
+import tempfile
+from unittest import mock
+
+import psycopg
+from django.contrib.auth.models import AnonymousUser
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection, connections, transaction
+from django.test import TestCase, override_settings
+
+from taflor_server import api
+from taflor_server.host import (
+    DEFAULT_CAPABILITIES,
+    ROLE_DENIED,
+    ROLE_GM,
+    ROLE_PLAYER,
+    ROLE_VIEWER,
+    DataKeyPolicy,
+    DefaultHost,
+    SourceRecord,
+    SourceRef,
+    TableHost,
+    TokenSourceProvider,
+    get_host,
+)
+from taflor_server.models import Table, TableObject
+from taflor_server.testing.fakehost import FakeHost, FakeProvider
+from taflor_server.testing.fixtures import make_game, make_object, make_table, make_user
+
+FAKE_HOST = "taflor_server.testing.fakehost.FakeHost"
+
+
+class SourceRefTests(TestCase):
+    def test_round_trip(self):
+        ref = SourceRef("docs", "actor", "6f1c")
+        self.assertEqual(SourceRef.from_dict(ref.as_dict()), ref)
+        self.assertEqual(
+            SourceRef.from_dict({"provider": "p", "kind": "k", "id": 12}).id, "12"
+        )
+
+    def test_invalid(self):
+        for value in (None, [], {"provider": "p", "kind": "k"}):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                SourceRef.from_dict(value)
+        with self.assertRaises(ValueError):
+            SourceRef("p", "", "1")
+
+    def test_record_owner(self):
+        ref = SourceRef("p", "k", "1")
+        self.assertIsNone(SourceRecord(ref, "A").owner())
+        self.assertEqual(
+            SourceRecord(ref, "A", owner_user_ids=(3, 4), frame_user_id=3).owner(),
+            {"user_ids": [3, 4], "frame_user_id": 3},
+        )
+
+
+class DataKeyPolicyTests(TestCase):
+    def test_values_are_checked(self):
+        DataKeyPolicy("token", "x", writable_by="player-permission:move")
+        for fields in (
+            {"writable_by": "anyone"},
+            {"writable_by": "player-permission:"},
+            {"visible_to": "players"},
+            {"when": {"name": "x"}},
+        ):
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                DataKeyPolicy("token", "x", **fields)
+
+    def test_applies_to(self):
+        policy = DataKeyPolicy("token", "x", when={"source.kind": "foe"})
+        foe = {"provider": "p", "kind": "foe", "id": "1"}
+        self.assertTrue(policy.applies_to("token", foe))
+        self.assertFalse(policy.applies_to("token", {**foe, "kind": "pet"}))
+        self.assertFalse(policy.applies_to("token", None))
+        self.assertFalse(policy.applies_to("image", foe))
+        self.assertTrue(DataKeyPolicy("*", "x").applies_to("image", None))
+
+
+class GetHostTests(TestCase):
+    @override_settings(TABLE_HOST=None)
+    def test_default(self):
+        self.assertIs(type(get_host()), DefaultHost)
+        self.assertIs(get_host(), get_host())
+
+    def test_setting_names_the_host(self):
+        with override_settings(TABLE_HOST=FAKE_HOST):
+            host = get_host()
+            self.assertIsInstance(host, FakeHost)
+            self.assertIsInstance(host, TableHost)
+            self.assertIsInstance(host.provider, TokenSourceProvider)
+        with override_settings(TABLE_HOST=None):
+            self.assertIs(type(get_host()), DefaultHost)
+
+
+class DefaultHostTests(TestCase):
+    def setUp(self):
+        self.host = DefaultHost()
+        self.table = make_table(host=FakeHost()).table
+
+    def test_only_superusers_get_in(self):
+        admin = make_user("admin", is_superuser=True)
+        self.assertEqual(self.host.role_for(self.table, admin), ROLE_GM)
+        self.assertEqual(self.host.role_for(self.table, make_user("ann")), ROLE_DENIED)
+        self.assertEqual(self.host.role_for(self.table, AnonymousUser()), ROLE_DENIED)
+        self.assertEqual(self.host.recheck_role(self.table, admin, ROLE_GM), ROLE_GM)
+
+    def test_defaults(self):
+        # The key of its additions in object shapes, as SPEC §8.4 names it.
+        self.assertEqual(self.host.id, "host")
+        self.assertEqual(
+            self.host.table_capabilities(self.table), set(DEFAULT_CAPABILITIES)
+        )
+        self.assertNotIn("rolls", self.host.table_capabilities(self.table))
+        self.assertEqual(self.host.token_providers(self.table), [])
+        self.assertEqual(self.host.policies(self.table), [])
+        self.assertIsNone(self.host.controls(TableObject(table=self.table), None))
+        self.assertEqual(
+            self.host.extend_object(TableObject(table=self.table), True), {}
+        )
+        with self.assertRaises(LookupError):
+            self.host.resolve(self.table, SourceRef("fake", "foe", "1"))
+
+
+@override_settings(TABLE_HOST=FAKE_HOST)
+class FakeHostTests(TestCase):
+    def setUp(self):
+        self.host = get_host()
+        self.fixture = make_table(seats={"gm": ROLE_GM, "ann": ROLE_PLAYER})
+        self.table = self.fixture.table
+
+    def test_roles(self):
+        self.assertEqual(self.host.role_for(self.table, self.fixture["gm"]), ROLE_GM)
+        self.assertEqual(
+            self.host.role_for(self.table, self.fixture["ann"]), ROLE_PLAYER
+        )
+        self.assertEqual(self.host.role_for(self.table, make_user("eve")), ROLE_DENIED)
+        self.assertEqual(self.host.role_for(self.table, AnonymousUser()), ROLE_DENIED)
+        public = make_table(game=make_game(public_view=True)).table
+        self.assertEqual(self.host.role_for(public, AnonymousUser()), ROLE_VIEWER)
+        self.assertEqual(self.host.gm_user_ids(self.table), [self.fixture["gm"].pk])
+        self.assertEqual(
+            [(m.name, m.role) for m in self.host.members(self.table)],
+            [("gm", ROLE_GM), ("ann", ROLE_PLAYER)],
+        )
+
+    def test_capabilities(self):
+        self.assertIn("rolls", self.host.table_capabilities(self.table))
+        self.host.capabilities[self.table.pk] = {"core", "fog"}
+        self.assertEqual(self.host.table_capabilities(self.table), {"core", "fog"})
+
+    def test_provider_lists_only_its_game(self):
+        provider = self.host.provider
+        mira = provider.add(self.fixture.game, "character", "Mira", tags={"role": "pc"})
+        provider.add(self.fixture.game, "character", "Nob", tags={"role": "npc"})
+        provider.add(self.fixture.game, "foe", "Wolf", tags={"tier": "1"})
+        provider.add(make_game(), "character", "Elsewhere")
+        gm = self.fixture["gm"]
+        names = [e.name for e in provider.list(self.table, gm, "", None, {})]
+        self.assertEqual(names, ["Mira", "Nob", "Wolf"])
+        entries = provider.list(self.table, gm, "", "character", {"role": "pc"})
+        self.assertEqual([e.ref for e in entries], [mira])
+        self.assertEqual(
+            [e.name for e in provider.list(self.table, gm, "wol", None, {})], ["Wolf"]
+        )
+
+    def test_resolve_refuses_other_games(self):
+        provider = self.host.provider
+        here = provider.add(
+            self.fixture.game,
+            "vehicle",
+            "Cart",
+            footprint=(2, 3),
+            data={"health": 9},
+            mirrored_keys=("health",),
+        )
+        there = provider.add(make_game(), "vehicle", "Ship")
+        record = self.host.resolve(self.table, here)
+        self.assertEqual(
+            (record.name, record.footprint, record.data),
+            ("Cart", (2, 3), {"health": 9}),
+        )
+        with self.assertRaises(LookupError):
+            self.host.resolve(self.table, there)
+        with self.assertRaises(LookupError):
+            self.host.resolve(self.table, SourceRef("nobody", "x", "1"))
+
+    def test_private_pictures(self):
+        provider = self.host.provider
+        ann = self.fixture["ann"]
+        ref = provider.add(
+            self.fixture.game,
+            "character",
+            "Mira",
+            image_url="/mira-token.webp",
+            portrait_url="/mira.webp",
+            private_portrait=True,
+            owner_user_ids=(ann.pk,),
+        )
+        self.assertEqual(provider.image(self.table, ref, ann, 64), "/mira.webp")
+        self.assertEqual(
+            provider.image(self.table, ref, self.fixture["gm"], 64), "/mira.webp"
+        )
+        # The token picture is everyone's; the portrait isn't.
+        self.assertEqual(
+            self.host.resolve(self.table, ref).image_url, "/mira-token.webp"
+        )
+        self.assertIsNone(provider.image(self.table, ref, make_user("eve"), 64))
+
+    def test_write_back(self):
+        provider = self.host.provider
+        pet = provider.add(
+            self.fixture.game,
+            "pet",
+            "Rex",
+            data={"health": 5, "civic": 1},
+            mirrored_keys=("health", "civic"),
+            write_back=("health",),
+        )
+        token = make_object(self.table, kind="token", source=pet)
+        patch = provider.apply_token_patch(
+            token, {"x": 3, "data": {"health": 2, "civic": 4, "mood": "ok"}}
+        )
+        self.assertEqual(patch, {"x": 3, "data": {"health": 2, "mood": "ok"}})
+        self.assertEqual(provider.sources[pet].data, {"health": 2, "civic": 1})
+        plain = make_object(self.table, kind="token")
+        self.assertEqual(
+            provider.apply_token_patch(plain, {"data": {"civic": 1}}),
+            {"data": {"civic": 1}},
+        )
+
+
+@override_settings(TABLE_HOST=FAKE_HOST)
+class SyncSourceTests(TestCase):
+    def setUp(self):
+        self.host = get_host()
+        self.fixture = make_table()
+        self.provider = self.host.provider
+        self.ref = self.provider.add(
+            self.fixture.game,
+            "character",
+            "Mira",
+            data={"health": 5},
+            mirrored_keys=("health", "civic"),
+        )
+        other_table = make_table(game=self.fixture.game).table
+        self.tokens = [
+            make_object(
+                self.fixture.table,
+                kind="token",
+                source=self.ref,
+                data={"health": 5, "mood": "ok"},
+            ),
+            make_object(other_table, kind="token", source=self.ref, data={"health": 5}),
+        ]
+        self.unrelated = make_object(
+            self.fixture.table, kind="token", data={"health": 5}
+        )
+
+    def test_mirrored_keys_reach_every_token(self):
+        with mock.patch.object(api, "_broadcast_upserted") as broadcast:
+            with self.captureOnCommitCallbacks(execute=True):
+                changed = self.provider.update(self.ref, health=2, notes="not mirrored")
+        self.assertCountEqual(changed, self.tokens)
+        self.assertCountEqual(
+            [call.args[0] for call in broadcast.call_args_list], self.tokens
+        )
+        for token in self.tokens:
+            token.refresh_from_db()
+            self.assertEqual(token.data["health"], 2)
+            self.assertNotIn("notes", token.data)
+        self.assertEqual(self.tokens[0].data["mood"], "ok")
+        self.unrelated.refresh_from_db()
+        self.assertEqual(self.unrelated.data, {"health": 5})
+
+    def test_unchanged_tokens_are_left_alone(self):
+        with mock.patch.object(api, "_broadcast_upserted") as broadcast:
+            with self.captureOnCommitCallbacks(execute=True):
+                self.assertEqual(api.sync_source(self.ref, {"health": 5}), [])
+                self.assertEqual(api.sync_source(self.ref, {}), [])
+        broadcast.assert_not_called()
+
+    def test_none_removes_the_key(self):
+        api.sync_source(self.ref, {"civic": 3})
+        with (
+            self.captureOnCommitCallbacks(),
+            mock.patch.object(api, "_broadcast_upserted"),
+        ):
+            api.sync_source(self.ref, {"civic": None})
+        self.tokens[0].refresh_from_db()
+        self.assertEqual(self.tokens[0].data, {"health": 5, "mood": "ok"})
+
+    def test_source_removed(self):
+        with mock.patch.object(api, "_broadcast_upserted") as broadcast:
+            with self.captureOnCommitCallbacks(execute=True):
+                changed = self.provider.remove(self.ref)
+        self.assertCountEqual(changed, self.tokens)
+        self.assertEqual(broadcast.call_count, 2)
+        for token in self.tokens:
+            token.refresh_from_db()
+            self.assertIsNone(token.source)
+            self.assertEqual(token.data["health"], 5)
+
+    def test_object_changed(self):
+        with mock.patch.object(api, "_broadcast_upserted") as broadcast:
+            with self.captureOnCommitCallbacks(execute=True):
+                api.object_changed(self.unrelated)
+        broadcast.assert_called_once_with(self.unrelated)
+
+
+class TableLockTests(TestCase):
+    def test_needs_a_transaction(self):
+        table = make_table(host=FakeHost()).table
+        # TestCase wraps every test in a transaction; leave it for the check.
+        with mock.patch.object(connections["default"], "in_atomic_block", False):
+            with self.assertRaises(RuntimeError):
+                api.table_lock(table)
+
+    def test_conflicts_with_itself(self):
+        table = make_table(host=FakeHost()).table
+        settings = connection.settings_dict
+        with transaction.atomic():
+            api.table_lock(table)
+            api.table_lock(table)  # again in the same transaction
+            with psycopg.connect(
+                dbname=settings["NAME"],
+                host=settings["HOST"] or None,
+                port=settings["PORT"] or None,
+                user=settings["USER"] or None,
+                password=settings["PASSWORD"] or None,
+                autocommit=True,
+            ) as other:
+                taken = other.execute(
+                    "SELECT pg_try_advisory_lock(%s::integer, %s::integer)",
+                    [api.LOCK_NAMESPACE, table.pk],
+                ).fetchone()[0]
+                other_table = other.execute(
+                    "SELECT pg_try_advisory_lock(%s::integer, %s::integer)",
+                    [api.LOCK_NAMESPACE, table.pk + 1],
+                ).fetchone()[0]
+        self.assertFalse(taken)
+        self.assertTrue(other_table)
+
+
+@override_settings(TABLE_HOST=FAKE_HOST)
+class CloneTableTests(TestCase):
+    def setUp(self):
+        self.media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.media, ignore_errors=True)
+        self.enterContext(override_settings(MEDIA_ROOT=self.media))
+        self.host = get_host()
+        self.fixture = make_table(
+            seats={"gm": ROLE_GM, "ann": ROLE_PLAYER},
+            settings={"pattern": "linen"},
+            start_view={"x": 1, "y": 2, "scale": 1},
+        )
+        self.provider = self.host.provider
+        game = self.fixture.game
+        self.npc = self.provider.add(game, "character", "Nob", tags={"role": "npc"})
+        self.pc = self.provider.add(game, "character", "Mira", tags={"role": "pc"})
+        self.foe = self.provider.add(game, "foe", "Wolf")
+        table = self.fixture.table
+        self.npc_token = make_object(table, kind="token", source=self.npc, z=3)
+        self.pc_token = make_object(
+            table, kind="token", source=self.pc, controlled_by=[self.fixture["ann"]]
+        )
+        self.foe_token = make_object(
+            table, kind="token", source=self.foe, controlled_by=[self.fixture["ann"]]
+        )
+        self.marker = make_object(
+            table, kind="markers:marker", data={}, created_by=self.fixture["gm"]
+        )
+        self.image = make_object(table, kind="image", hidden=True, locked=True)
+        self.image.file = SimpleUploadedFile("map.png", b"not really a png")
+        self.image.save()
+
+    def clone(self, **kwargs):
+        to_game = make_game()
+        new_npc = SourceRef("fake", "character", "99")
+
+        def remap(ref):
+            if ref == self.npc:
+                return new_npc
+            if ref == self.pc:
+                return None
+            return ref
+
+        with mock.patch.object(api, "_refresh_fog") as refresh:
+            clone = api.clone_table(self.fixture.table, to_game, remap, **kwargs)
+        refresh.assert_called_once_with(clone)
+        return clone, to_game, new_npc
+
+    def test_copy(self):
+        object_map = {}
+        clone, to_game, new_npc = self.clone(
+            object_map=object_map, created_by=self.fixture["gm"]
+        )
+        self.assertEqual(clone.game, to_game)
+        self.assertEqual(
+            (clone.name, clone.settings, clone.start_view),
+            ("Table", {"pattern": "linen"}, {"x": 1, "y": 2, "scale": 1}),
+        )
+        objects = {obj.pk: obj for obj in clone.tableobject_set.all()}
+        self.assertEqual(len(objects), 4)  # the player character's token is gone
+        self.assertNotIn(self.pc_token.pk, object_map)
+        self.assertEqual(object_map[self.npc_token.pk].source, new_npc.as_dict())
+        self.assertEqual(object_map[self.foe_token.pk].source, self.foe.as_dict())
+        self.assertEqual(object_map[self.foe_token.pk].controller_ids(), [])
+        marker = object_map[self.marker.pk]
+        self.assertEqual(marker.data["color_user_id"], self.fixture["gm"].pk)
+        image = object_map[self.image.pk]
+        self.assertTrue(image.hidden and image.locked)
+        self.assertNotEqual(image.file.name, self.image.file.name)
+        with image.file.open("rb") as file:
+            self.assertEqual(file.read(), b"not really a png")
+        self.assertEqual(set(objects), {obj.pk for obj in object_map.values()})
+
+    def test_keep(self):
+        clone, _game, _ref = self.clone(keep=lambda obj: obj.kind == "token")
+        self.assertEqual(
+            sorted(clone.tableobject_set.values_list("kind", flat=True)),
+            ["token", "token"],
+        )
+
+    def test_without_remap_references_stay(self):
+        to_game = make_game()
+        with mock.patch.object(api, "_refresh_fog"):
+            clone = api.clone_table(self.fixture.table, to_game)
+        sources = [obj.source for obj in clone.tableobject_set.exclude(source=None)]
+        self.assertCountEqual(
+            sources, [r.as_dict() for r in (self.npc, self.pc, self.foe)]
+        )
+
+
+@override_settings(TABLE_HOST=FAKE_HOST)
+class SnapshotTests(TestCase):
+    def setUp(self):
+        self.host = get_host()
+        self.fixture = make_table(seats={"gm": ROLE_GM, "ann": ROLE_PLAYER})
+        table = self.fixture.table
+        game = self.fixture.game
+        ann = self.fixture["ann"]
+        self.mira = self.host.provider.add(
+            game,
+            "character",
+            "Mira",
+            image_url="/mira.webp",
+            owner_user_ids=(ann.pk,),
+            frame_user_id=ann.pk,
+        )
+        self.wolf = self.host.provider.add(game, "foe", "Wolf", image_url="/wolf.webp")
+        self.tokens = [
+            make_object(table, kind="token", source=self.mira, z=1),
+            make_object(table, kind="token", source=self.mira, z=2),
+            make_object(
+                table, kind="token", source=self.wolf, z=3, data={"protection_used": 1}
+            ),
+            make_object(
+                table, kind="token", source=SourceRef("fake", "foe", "gone"), z=4
+            ),
+        ]
+        self.hidden = make_object(table, kind="image", hidden=True, z=5)
+        self.fogged = make_object(table, kind="image", fogged=True, z=6)
+        self.host.set_meta(
+            self.tokens[2], everyone={"tier": 2}, gm={"plot_item": {"id": 3}}
+        )
+        self.as_dict = mock.patch.object(
+            Table, "as_dict", lambda table: {"id": table.pk}
+        )
+        self.as_dict.start()
+        self.addCleanup(self.as_dict.stop)
+
+    def test_gm(self):
+        with mock.patch.object(
+            FakeProvider, "resolve", wraps=self.host.provider.resolve
+        ) as resolve:
+            state = api.snapshot(self.fixture.table)
+        self.assertEqual(resolve.call_count, 3)  # each source once
+        self.assertEqual(state["table"], {"id": self.fixture.table.pk})
+        self.assertIn("rolls", state["capabilities"])
+        objects = state["objects"]
+        self.assertEqual(len(objects), 6)
+        mira, _copy, wolf, gone = objects[:4]
+        ann = self.fixture["ann"].pk
+        self.assertEqual(mira["owner"], {"user_ids": [ann], "frame_user_id": ann})
+        self.assertEqual(mira["url"], "/mira.webp")
+        self.assertIsNone(wolf["owner"])
+        self.assertEqual(wolf["meta"], {"fake": {"tier": 2, "plot_item": {"id": 3}}})
+        self.assertEqual(wolf["data"], {"protection_used": 1})
+        self.assertIsNone(gone["owner"])
+        self.assertIsNone(gone["url"])
+
+    def test_player(self):
+        state = api.snapshot(self.fixture.table, as_role=ROLE_PLAYER)
+        ids = [obj["id"] for obj in state["objects"]]
+        self.assertEqual(ids, [str(token.pk) for token in self.tokens])
+        wolf = state["objects"][2]
+        self.assertEqual(wolf["meta"], {"fake": {"tier": 2}})
+        self.assertEqual(wolf["data"], {})
+
+
+class HostFacingApiTests(TestCase):
+    """``api.broadcast_roll``, ``show``, ``people``, ``tables_with_people``
+    and ``place_free``: what hosts call besides the source hooks."""
+
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        self.fixture = make_table(seats={"gm": ROLE_GM})
+        self.table, self.game = self.fixture.table, self.fixture.game
+        self.other = Table.objects.create(game=self.game, name="Second")
+        self.elsewhere = make_table().table
+
+    def sent(self, run):
+        with (
+            mock.patch("taflor_server.protocol.group_send") as group_send,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            run()
+        return [(call.args[0], call.args[1]) for call in group_send.call_args_list]
+
+    def test_broadcast_roll(self):
+        from taflor_server.host import DieFace, RollResult
+
+        foe = SourceRef("fake", "foe", "9")
+        token = make_object(self.table, kind="token", hidden=True, source=foe)
+        result = RollResult("2d6", [DieFace(6, 4), DieFace(6, 6, True)], 10, ["crit"])
+        sent = self.sent(
+            lambda: api.broadcast_roll(
+                self.table, result, self.fixture["gm"], name="Mira", token=token
+            )
+        )
+        (gm_group, gm), (players_group, players) = sent
+        self.assertEqual(
+            (gm_group, players_group), (self.table.gm_group, self.table.players_group)
+        )
+        self.assertEqual(gm["type"], "dice.rolled")
+        self.assertEqual((gm["total"], gm["classes"]), (10, ["crit"]))
+        self.assertEqual(gm["dice"][1], {"value": 6, "sides": 6, "exploded": True})
+        self.assertEqual((gm["token_id"], gm["roller"]), (str(token.pk), "Mira"))
+        # The token is hidden: players see the dice, not on whom they fell.
+        self.assertEqual(gm["actor"], foe.as_dict())
+        self.assertEqual(
+            (players["token_id"], players["roller"], players["actor"]),
+            (None, None, None),
+        )
+
+    def test_broadcast_roll_records_on_request(self):
+        from taflor_server.host import DieFace, RollResult
+
+        log = get_host().rolls
+        log.records.clear()
+        result = RollResult("1d20", [DieFace(20, 17)], 17)
+        gm = self.fixture["gm"]
+        sent = self.sent(lambda: api.broadcast_roll(self.table, result, gm))
+        self.assertEqual(log.records, [], "the host keeps its own record by default")
+        sent = self.sent(
+            lambda: api.broadcast_roll(self.table, result, gm, record=True)
+        )
+        (record,) = log.records
+        self.assertEqual(record["entry"]["roll_id"], sent[0][1]["roll_id"])
+        self.assertEqual(record["entry"]["at"], sent[0][1]["at"])
+
+    def test_a_host_logged_roll_on_a_hidden_token_keeps_it_from_players(self):
+        # A host that logs a roll itself stores api.roll_log_entry: the history
+        # keeps the hidden token's roller and actor from the players, as live.
+        from taflor_server import dice
+        from taflor_server.host import DieFace, RollResult
+
+        log = get_host().rolls
+        log.records.clear()
+        gm = self.fixture["gm"]
+        ann = make_user("ann")
+        get_host().seat(self.table, ann, ROLE_PLAYER)
+        foe = SourceRef("fake", "foe", "9")
+        token = make_object(self.table, kind="token", hidden=True, source=foe)
+        result = RollResult("1d20", [DieFace(20, 17)], 17)
+        sent = self.sent(
+            lambda: api.broadcast_roll(self.table, result, gm, name="Mira", token=token)
+        )
+        message = sent[0][1]
+        entry = api.roll_log_entry(message, token)
+        self.assertEqual(
+            (entry["roll_id"], entry["at"], entry["hidden"]),
+            (message["roll_id"], message["at"], True),
+        )
+        log.record(self.game, self.table, gm, foe, result, "all", entry)
+        (gm_entry,) = dice.roll_history(self.table, gm)["records"]
+        self.assertEqual(
+            (gm_entry["roller"], gm_entry["actor"], gm_entry["hidden"]),
+            ("Mira", foe.as_dict(), True),
+        )
+        (player_entry,) = dice.roll_history(self.table, ann)["records"]
+        self.assertEqual((player_entry["roller"], player_entry["actor"]), (None, None))
+        self.assertNotIn("hidden", player_entry)
+        self.assertEqual(player_entry["roll_id"], message["roll_id"])
+        # A shown token's roll has no hidden flag.
+        shown = make_object(self.table, kind="token", source=foe)
+        self.assertNotIn("hidden", api.roll_log_entry(message, shown))
+
+    def test_show_on_every_table_of_the_game(self):
+        from taflor_server import protocol
+
+        showcase = {
+            "key": "map-1",
+            "kind": "map",
+            "name": "Map",
+            "image_url": "/m.webp",
+        }
+        sent = self.sent(lambda: api.show(self.game, showcase))
+        groups = {group for group, _message in sent}
+        self.assertEqual(
+            groups,
+            {
+                self.table.gm_group,
+                self.table.players_group,
+                self.other.gm_group,
+                self.other.players_group,
+            },
+        )
+        self.assertEqual(protocol.get_showcase(self.other), showcase)
+        self.assertIsNone(protocol.get_showcase(self.elsewhere))
+        # Without a key it gets a new one.
+        self.sent(lambda: api.show(self.game, {**showcase, "key": ""}))
+        self.assertNotIn(protocol.get_showcase(self.table)["key"], ("", "map-1"))
+        self.sent(lambda: api.show(self.game, None))
+        self.assertIsNone(protocol.get_showcase(self.table))
+
+    def test_people_and_tables_with_people(self):
+        from taflor_server import presence
+
+        self.assertEqual(api.people(self.table), [])
+        self.assertEqual(api.tables_with_people(self.game), [])
+        gm = self.fixture["gm"]
+        presence.join(self.other, "channel-1", presence.entry_for(gm, ROLE_GM))
+        presence.join(self.elsewhere, "channel-2", presence.entry_for(gm, ROLE_GM))
+        self.assertEqual(api.tables_with_people(self.game), [self.other.pk])
+        (person,) = api.people(self.other)
+        self.assertEqual((person["user_id"], person["role"]), (gm.pk, ROLE_GM))
+
+    def test_place_free(self):
+        make_object(self.table, x=0, y=0, width=200, height=200)
+        with transaction.atomic():
+            x, y = api.place_free(self.table, 50, 50, 100, 100)
+        self.assertFalse(x < 200 and y < 200 and x + 100 > 0 and y + 100 > 0)
+        with transaction.atomic():
+            self.assertEqual(api.place_free(self.table, 400, 400, 100, 100), (400, 400))
+
+
+class TablePropsHookTests(TestCase):
+    """``TableHost.table_props`` decides which active props a table offers."""
+
+    def setUp(self):
+        from taflor_server.models import TableProp
+
+        TableProp.objects.all().delete()
+        for identifier in ("candle", "lamp"):
+            TableProp.objects.create(
+                identifier=identifier, names={"en": identifier}, procedural=identifier
+            )
+        self.table = make_table().table
+
+    def test_all_active_props_by_default(self):
+        from taflor_server import props
+
+        self.assertEqual(
+            [prop["identifier"] for prop in props.library(self.table)],
+            ["candle", "lamp"],
+        )
+
+    def test_the_host_narrows_them(self):
+        from taflor_server import props
+        from taflor_server.protocol import ProtocolError
+
+        with mock.patch.object(
+            type(get_host()),
+            "table_props",
+            lambda host, table, offered: offered.filter(identifier="lamp"),
+            create=True,
+        ):
+            self.assertEqual(
+                [prop["identifier"] for prop in props.library(self.table)], ["lamp"]
+            )
+            self.assertEqual(list(props.state_props(self.table)), ["lamp"])
+            with self.assertRaises(ProtocolError):
+                props.available_prop(self.table, "candle")

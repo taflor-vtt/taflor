@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/plugin.error.json",
+  "title": "plugin.error (client → server)",
+  "description": "An error the plugin loader's guards caught (SPEC §6.6). Every role may send it; the server rate-limits it, truncates 'message' to 500 characters, never broadcasts it.",
+  "type": "object",
+  "required": [
+    "type",
+    "plugin",
+    "version",
+    "where",
+    "message"
+  ],
+  "properties": {
+    "type": {
+      "const": "plugin.error"
+    },
+    "plugin": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"
+    },
+    "version": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/semver"
+    },
+    "where": {
+      "enum": [
+        "activate",
+        "deactivate",
+        "render",
+        "frame",
+        "menu",
+        "tool",
+        "message",
+        "hook",
+        "attach",
+        "offline",
+        "dragHandle"
+      ],
+      "description": "Which guard caught it (SPEC §7.4): activation, deactivation, render, per-frame (§7.10.3), menu builder, tool handler, message handler or hook listener callbacks, a bundled kind's attach or detach (D21), a kind's offline rules or its drag handle (§7.7)."
+    },
+    "message": {
+      "type": "string"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1,
+      "description": "Identical errors the loader folded into this report since its last one; a burst costs one message."
+    }
+  }
+}

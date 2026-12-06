@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/object.update.json",
+  "title": "object.update (client → server)",
+  "description": "Change an object. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type",
+    "id",
+    "patch"
+  ],
+  "properties": {
+    "type": {
+      "const": "object.update"
+    },
+    "id": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId"
+    },
+    "patch": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectPatch"
+    },
+    "fling": {
+      "type": "object",
+      "required": [
+        "ms"
+      ],
+      "additionalProperties": false,
+      "description": "A toss of a die or prop: the patch then changes only x, y and rotation.",
+      "properties": {
+        "ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1500
+        },
+        "roll": {
+          "const": true
+        }
+      }
+    }
+  }
+}

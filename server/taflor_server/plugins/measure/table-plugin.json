@@ -1,0 +1,56 @@
+{
+  "manifestVersion": 2,
+  "id": "measure",
+  "version": "1.0.0",
+  "kind": "client",
+  "title": {
+    "en": "Measurements",
+    "de": "Messungen"
+  },
+  "description": {
+    "en": "The measure object: a line, circle, cone or rectangle on the table with its size in the battlemap's units, and its bar for shape, colour and a cone's opening."
+  },
+  "license": "MPL-2.0",
+  "api": "^1.0",
+  "protocol": [
+    3
+  ],
+  "entry": "main.js",
+  "styles": [
+    "measure.css"
+  ],
+  "contributes": {
+    "objectKinds": {
+      "measure": {
+        "layer": "objects",
+        "snap": "cell",
+        "carriedByMaps": { "keepsSize": true },
+        "unit": "px",
+        "minSize": 8,
+        "maxSize": null,
+        "fixedSize": false,
+        "defaults": {
+          "width": 320,
+          "height": 8,
+          "data": {
+            "shape": "line",
+            "color": "#e8b04a"
+          }
+        },
+        "playerFields": {
+          "create": true,
+          "update": [
+            "x",
+            "y",
+            "width",
+            "height",
+            "rotation",
+            "name",
+            "data"
+          ]
+        },
+        "dataSchema": "measure.schema.json"
+      }
+    }
+  }
+}

@@ -1,0 +1,192 @@
+[
+ {
+  "schema": "conformance/v3/scenario.json",
+  "valid": [
+   {
+    "scenario": "tiny",
+    "title": "t",
+    "capability": "core",
+    "protocol": 3,
+    "fixture": {
+     "seats": {
+      "gm": {
+       "role": "gm"
+      }
+     }
+    },
+    "steps": [
+     {
+      "expect": {
+       "to": "gm",
+       "message": {
+        "type": "state"
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "invalid": [
+   {
+    "why": "two keys in one step",
+    "data": {
+     "scenario": "tiny",
+     "title": "t",
+     "capability": "core",
+     "protocol": 3,
+     "fixture": {
+      "seats": {
+       "gm": {
+        "role": "gm"
+       }
+      }
+     },
+     "steps": [
+      {
+       "send": {
+        "from": "gm",
+        "message": {
+         "type": "ping",
+         "x": 1,
+         "y": 1
+        }
+       },
+       "expect": {
+        "to": "gm",
+        "message": {
+         "type": "ping"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "why": "seat named all",
+    "data": {
+     "scenario": "tiny",
+     "title": "t",
+     "capability": "core",
+     "protocol": 3,
+     "fixture": {
+      "seats": {
+       "all": {
+        "role": "gm"
+       }
+      }
+     },
+     "steps": [
+      {
+       "expect": {
+        "to": "all",
+        "message": {
+         "type": "state"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "why": "anonymous player",
+    "data": {
+     "scenario": "tiny",
+     "title": "t",
+     "capability": "core",
+     "protocol": 3,
+     "fixture": {
+      "seats": {
+       "p": {
+        "role": "player",
+        "anonymous": true
+       }
+      }
+     },
+     "steps": [
+      {
+       "expect": {
+        "to": "p",
+        "message": {
+         "type": "state"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "why": "unknown step",
+    "data": {
+     "scenario": "tiny",
+     "title": "t",
+     "capability": "core",
+     "protocol": 3,
+     "fixture": {
+      "seats": {
+       "gm": {
+        "role": "gm"
+       }
+      }
+     },
+     "steps": [
+      {
+       "wait": 100
+      }
+     ]
+    }
+   },
+   {
+    "why": "protocol 1",
+    "data": {
+     "scenario": "tiny",
+     "title": "t",
+     "capability": "core",
+     "protocol": 1,
+     "fixture": {
+      "seats": {
+       "gm": {
+        "role": "gm"
+       }
+      }
+     },
+     "steps": [
+      {
+       "expect": {
+        "to": "gm",
+        "message": {
+         "type": "state"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "why": "protocol 2",
+    "data": {
+     "scenario": "tiny",
+     "title": "t",
+     "capability": "core",
+     "protocol": 2,
+     "fixture": {
+      "seats": {
+       "gm": {
+        "role": "gm"
+       }
+      }
+     },
+     "steps": [
+      {
+       "expect": {
+        "to": "gm",
+        "message": {
+         "type": "state"
+        }
+       }
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

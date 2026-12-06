@@ -1,0 +1,31 @@
+# The changelog fragment of a pull request (changes/README.md). A workflow of its own, so that adding
+# or removing the skip-changelog label re-runs this check, and only this one.
+name: changelog
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+env:
+  UV_VERSION: "0.13.13"
+
+jobs:
+  changelog:
+    # Every pull request adds a fragment to changes/ (changes/README.md), unless it is labelled
+    # skip-changelog (tests, refactoring, CI).
+    if: "!contains(github.event.pull_request.labels.*.name, 'skip-changelog')"
+    runs-on: docker
+    container:
+      image: python:3.14-trixie
+    steps:
+      # The job image has no Node, and the runner needs it to run the checkout action.
+      - name: Node for the actions
+        run: apt-get update --quiet && apt-get install --yes --quiet --no-install-recommends nodejs
+      - uses: https://code.forgejo.org/actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: A changelog fragment
+        run: |
+          git config --global --add safe.directory "$PWD"
+          pip install --quiet "uv==$UV_VERSION"
+          uvx --from towncrier==26.9.0 towncrier check --compare-with "${{ github.event.pull_request.base.sha }}"

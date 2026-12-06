@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/server/saved_views.updated.json",
+  "title": "saved_views.updated (server → client)",
+  "description": "The user's saved views, to all their sockets. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type",
+    "saved_views"
+  ],
+  "properties": {
+    "type": {
+      "const": "saved_views.updated"
+    },
+    "saved_views": {
+      "type": "array",
+      "items": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/savedView"
+      }
+    }
+  }
+}

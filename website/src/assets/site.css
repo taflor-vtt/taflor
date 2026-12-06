@@ -1,0 +1,766 @@
+/* Taflor product page. Self-hosted fonts only (SIL OFL 1.1, see fonts/). */
+
+@font-face {
+  font-family: "Familjen Grotesk";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("fonts/familjen-grotesk.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url("fonts/source-serif-4.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: italic;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url("fonts/source-serif-4-italic.woff2") format("woff2");
+}
+
+/* Colours: a game board on a birch table by day, on a fjord night by night. The board itself
+   (header, hero, footer) is fjord in both schemes. The scheme follows the system unless the
+   visitor chose one (scheme.js sets data-scheme on <html>). */
+
+:root {
+  color-scheme: light dark;
+
+  --board: #173a4a;       /* fjord: header, hero, footer */
+  --board-line: rgb(77 117 134 / 0.32);
+  --board-text: #e6e9e3;
+  --board-soft: #c4d0cf;
+  --amber: #e3a72f;       /* the core: the current step, focus on the board */
+  --ink-on-amber: #232c30;
+
+  --page: light-dark(#e6e9e3, #0e2029);
+  --raised: light-dark(#f2f4ef, #142d39);
+  --text: light-dark(#232c30, #e3e8e2);
+  --soft: light-dark(#4a575d, #a9b7ba);
+  --mark: light-dark(#4f6a33, #b4ca8c);   /* lichen: links on hover, done */
+  --rule: light-dark(rgb(35 44 48 / 0.16), rgb(227 232 226 / 0.14));
+  --focus: light-dark(#173a4a, #e3a72f);
+
+  --sans: "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+
+  --step--1: 0.875rem;
+  --step-0: 1.125rem;
+  --step-1: 1.375rem;
+  --step-2: 1.75rem;
+  --step-3: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem);
+  --step-4: clamp(2.4rem, 1.3rem + 4.2vw, 4rem);
+
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+  --wide: 72rem;
+  --measure: 36em;
+}
+
+:root[data-scheme="light"] {
+  color-scheme: light;
+}
+
+:root[data-scheme="dark"] {
+  color-scheme: dark;
+}
+
+/* Browsers without light-dark() (before 2024) get the light scheme. */
+@supports not (color: light-dark(#000, #fff)) {
+  :root {
+    --page: #e6e9e3;
+    --raised: #f2f4ef;
+    --text: #232c30;
+    --soft: #4a575d;
+    --mark: #4f6a33;
+    --rule: rgb(35 44 48 / 0.16);
+    --focus: #173a4a;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--serif);
+  font-size: var(--step-0);
+  line-height: 1.65;
+  font-optical-sizing: auto;
+}
+
+h1,
+h2,
+h3,
+dt,
+figcaption,
+.wordmark,
+.site-nav,
+.button,
+.scheme-toggle,
+.plugin-labels {
+  font-family: var(--sans);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.1;
+  font-weight: 650;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0 0 1em;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  color: var(--mark);
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.wrap {
+  max-width: var(--wide);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--gutter);
+  top: -4rem;
+  z-index: 10;
+  padding: 0.5rem 0.9rem;
+  background: var(--amber);
+  color: var(--ink-on-amber);
+  font-family: var(--sans);
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+/* The board: header, hero and footer. A faint grid sets it off from the dark page. */
+
+.on-board {
+  --focus: var(--amber);
+  background-color: var(--board);
+  background-image:
+    linear-gradient(var(--board-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--board-line) 1px, transparent 1px);
+  background-size: 2.5rem 2.5rem;
+  background-position: -1px -1px;
+  color: var(--board-text);
+}
+
+.on-board a:hover {
+  color: var(--amber);
+}
+
+.site-header .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  padding-block: 1.25rem;
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: var(--step-1);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.wordmark svg {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+/* Phones: the wordmark and the light/dark button in the first row, the navigation below. */
+.scheme-toggle {
+  order: 2;
+}
+
+.site-nav {
+  order: 3;
+  flex-basis: 100%;
+}
+
+@media (min-width: 48rem) {
+  .site-nav {
+    order: 2;
+    flex-basis: auto;
+    margin-left: auto;
+  }
+
+  .scheme-toggle {
+    order: 3;
+  }
+}
+
+.site-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem clamp(1rem, 2vw, 1.5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1rem;
+}
+
+.site-nav a {
+  text-decoration: none;
+  padding-block: 0.25rem;
+  border-bottom: 1px solid transparent;
+}
+
+.site-nav a:hover {
+  border-bottom-color: currentColor;
+}
+
+.site-nav .lang {
+  color: var(--amber);
+}
+
+/* Light or dark: a half-lit disc that turns with the scheme. */
+
+.scheme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid rgb(230 233 227 / 0.45);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--board-text);
+  cursor: pointer;
+}
+
+.scheme-toggle[hidden] {
+  display: none;
+}
+
+/* Without light-dark() the page stays light (see the tokens), so the button would do nothing. */
+@supports not (color: light-dark(#000, #fff)) {
+  :root,
+  :root[data-scheme] {
+    color-scheme: light;
+  }
+
+  .scheme-toggle {
+    display: none;
+  }
+}
+
+.scheme-toggle:hover {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+.scheme-toggle svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  transition: transform 0.3s ease;
+}
+
+.scheme-toggle[aria-pressed="true"] svg {
+  transform: rotate(180deg);
+}
+
+/* Hero: the text on the board, then the table, lying across the board's lower edge. */
+
+.hero {
+  padding-top: clamp(1.5rem, 5vw, 4rem);
+}
+
+.hero h1 {
+  font-size: var(--step-4);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  max-width: 15ch;
+}
+
+.hero .lead {
+  margin: 1.5rem 0 0;
+  max-width: 34em;
+  font-size: 1.2rem;
+  line-height: 1.55;
+}
+
+.hero-meta {
+  display: grid;
+  gap: 1.5rem 3rem;
+  margin-top: 1.75rem;
+}
+
+@media (min-width: 60rem) {
+  .hero-meta {
+    grid-template-columns: minmax(0, 34em) auto;
+    align-items: end;
+    justify-content: space-between;
+  }
+}
+
+.status-note {
+  margin: 0;
+  padding-left: 1rem;
+  border-left: 3px solid var(--amber);
+  color: var(--board-soft);
+  font-size: 1.05rem;
+}
+
+.status-note code {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  color: var(--board-text);
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.7rem 1.2rem;
+  border: 2px solid var(--board-text);
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-decoration: none;
+  line-height: 1.2;
+}
+
+.button.primary {
+  background: var(--board-text);
+  color: var(--board);
+}
+
+.on-board .button:hover {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--ink-on-amber);
+}
+
+/* The board's edge runs through the middle of the table picture: below it, the page colour
+   reaches across the whole width, behind the picture and its caption. */
+
+.on-board {
+  overflow-x: clip;
+}
+
+.table-shot {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  margin: clamp(2rem, 5vw, 3.5rem) 0 0;
+  padding-bottom: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+.table-shot::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: calc(100cqw * 788 / 1122 * 0.55);
+  bottom: 0;
+  left: calc(50% - 50vw);
+  right: calc(50% - 50vw);
+  background: var(--page);
+}
+
+.table-frame {
+  position: relative;
+  border: 1px solid #4d7586;
+  background: #0f1c22;
+}
+
+.table-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.plugin-name {
+  white-space: nowrap;
+}
+
+.table-shot figcaption {
+  max-width: 44em;
+  margin-top: 0.9rem;
+  color: var(--soft);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+/* Which plugin draws what: a point on the picture and its plugin's name. Shown where the
+   picture is large enough. The caption names them for everyone (the list is aria-hidden). */
+
+.plugin-labels {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .plugin-labels {
+    display: block;
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.85rem;
+    line-height: 1;
+  }
+
+  .plugin-labels li {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    transform: translate(-0.4rem, -50%);
+  }
+
+  .plugin-labels li::before {
+    content: "";
+    flex: none;
+    width: 0.8rem;
+    height: 0.8rem;
+    border: 2px solid var(--amber);
+    border-radius: 50%;
+    background: rgb(23 58 74 / 0.7);
+  }
+
+  .plugin-labels span {
+    white-space: nowrap;
+    padding: 0.3rem 0.5rem;
+    background: var(--board);
+    color: var(--board-text);
+    border-left: 2px solid var(--amber);
+    font-weight: 600;
+  }
+
+  /* Where each label points, in % of the picture (table-1122.jpg is 1122 × 788). */
+  .plugin-labels .at-fog-styles {
+    --x: 26%;
+    --y: 9%;
+  }
+
+  .plugin-labels .at-measure {
+    --x: 48.1%;
+    --y: 57.6%;
+  }
+
+  .plugin-labels .at-gminfo {
+    --x: 64%;
+    --y: 10.9%;
+  }
+
+  .plugin-labels .at-token-frames {
+    --x: 40.6%;
+    --y: 83.2%;
+  }
+
+  .plugin-labels .at-dice {
+    --x: 35.2%;
+    --y: 95.2%;
+  }
+
+  /* A label left of its point, where the right side would leave the picture. */
+  .plugin-labels .left {
+    flex-direction: row-reverse;
+    transform: translate(calc(-100% + 0.4rem), -50%);
+  }
+
+  .plugin-labels .left span {
+    border-left: 0;
+    border-right: 2px solid var(--amber);
+  }
+}
+
+/* Page sections: the heading in a narrow column on the left. */
+
+main > section {
+  padding-block: clamp(2.75rem, 6vw, 4.5rem);
+}
+
+main > section + section {
+  border-top: 1px solid var(--rule);
+}
+
+.split {
+  display: grid;
+  gap: 1.25rem 4rem;
+}
+
+@media (min-width: 60rem) {
+  .split {
+    grid-template-columns: 14rem minmax(0, 1fr);
+  }
+}
+
+.split > h2 {
+  font-size: var(--step-3);
+  letter-spacing: -0.015em;
+}
+
+.prose {
+  max-width: var(--measure);
+}
+
+.modes,
+.ideas,
+.limits {
+  display: grid;
+  gap: 1.75rem 3rem;
+  margin: 0;
+}
+
+@media (min-width: 48rem) {
+  .modes,
+  .ideas,
+  .limits {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.modes {
+  margin-top: 2rem;
+}
+
+.modes h3,
+.ideas dt {
+  font-size: var(--step-1);
+  font-weight: 650;
+  line-height: 1.2;
+  margin-bottom: 0.4rem;
+}
+
+.modes p,
+.ideas dd {
+  margin: 0;
+  max-width: 32em;
+}
+
+/* Status: squares on a line, like a path across the board. */
+
+.track {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-width: 44rem;
+}
+
+.track li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  column-gap: 1rem;
+  padding-bottom: 1.4rem;
+}
+
+.track li::before {
+  content: "";
+  grid-row: 1 / span 2;
+  justify-self: center;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.4rem;
+  border: 2px solid var(--soft);
+  background: var(--page);
+  z-index: 1;
+}
+
+.track li::after {
+  content: "";
+  position: absolute;
+  left: calc(1.125rem - 1px);
+  top: 1.6rem;
+  bottom: 0;
+  width: 2px;
+  background: var(--rule);
+}
+
+.track li:last-child::after {
+  display: none;
+}
+
+.track .done::before {
+  background: var(--mark);
+  border-color: var(--mark);
+}
+
+.track .now::before {
+  background: var(--amber);
+  border-color: var(--amber);
+  border-radius: 50%;
+}
+
+.track h3 {
+  font-size: var(--step-0);
+  line-height: 1.4;
+}
+
+.track p {
+  margin: 0.2rem 0 0;
+}
+
+.track .done p,
+.track-note {
+  color: var(--soft);
+}
+
+.track-note {
+  max-width: var(--measure);
+  margin: 0.5rem 0 0;
+}
+
+.limits {
+  padding: 0;
+  list-style: none;
+  gap: 0.9rem 3rem;
+}
+
+.limits li {
+  max-width: 32em;
+  padding-left: 1.4rem;
+  position: relative;
+}
+
+.limits li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.75em;
+  width: 0.7rem;
+  height: 2px;
+  background: var(--soft);
+}
+
+/* Footer */
+
+.site-footer .wrap {
+  display: grid;
+  gap: 2rem 4rem;
+  padding-block: 3rem;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+@media (min-width: 48rem) {
+  .site-footer .wrap {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.site-footer h2 {
+  font-size: var(--step-1);
+  margin-bottom: 0.5rem;
+}
+
+.site-footer p {
+  max-width: 34em;
+  color: var(--board-soft);
+}
+
+.legal-links {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgb(230 233 227 / 0.2);
+  font-family: var(--sans);
+}
+
+/* Legal and placeholder pages */
+
+.legal .wrap,
+.placeholder .wrap {
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.placeholder .wrap {
+  min-height: 60vh;
+}
+
+.legal h1,
+.placeholder h1 {
+  font-size: var(--step-3);
+  margin-bottom: 1rem;
+}
+
+.legal h2 {
+  font-size: var(--step-1);
+  margin: 2.25rem 0 0.6rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scheme-toggle svg {
+    transition: none;
+  }
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+    --page: #fff;
+    --text: #000;
+    --soft: #333;
+  }
+
+  .on-board {
+    background: none;
+    color: #000;
+  }
+
+  .site-nav,
+  .actions,
+  .plugin-labels {
+    display: none;
+  }
+}

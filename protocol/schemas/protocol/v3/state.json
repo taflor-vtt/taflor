@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/state.json",
+  "title": "state (server → client)",
+  "description": "SPEC §6.4: the first message on a socket, and again after each reconnect, shaped for the reader (§6.7).",
+  "type": "object",
+  "required": [
+    "type", "server_time", "me", "capabilities", "plugins", "extensions", "table", "objects",
+    "combat", "showcase", "props", "looks", "presence", "saved_views"
+  ],
+  "properties": {
+    "type": {"const": "state"},
+    "server_time": {
+      "type": "integer",
+      "description": "The server's clock in milliseconds since the epoch, the time base of media playback (SPEC §6.4)."
+    },
+    "me": {
+      "type": "object",
+      "required": ["user_id", "role", "is_gm", "presence_key"],
+      "properties": {
+        "user_id": {
+          "anyOf": [{"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/userId"}, {"type": "null"}],
+          "description": "null for anonymous viewers (SPEC §4.3)."
+        },
+        "role": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/role"},
+        "is_gm": {"type": "boolean"},
+        "presence_key": {"type": "string"}
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/capabilityName"},
+      "description": "Names from the capability catalogue data/capabilities.json, or '<id>.<name>' of a server extension."
+    },
+    "plugins": {
+      "description": "The game's plugin lock minus plugins the table switched off; the client loads exactly these, in this order (SPEC §6.4, §7.4).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "version", "url", "integrity", "settings"],
+        "properties": {
+          "id": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"},
+          "version": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/semver"},
+          "url": {
+            "type": ["string", "null"],
+            "description": "The entry module to import; null for content and skin plugins, whose files the client finds under /plugins/<id>/<version>/ (SPEC §6.1)."
+          },
+          "integrity": {
+            "type": ["string", "null"],
+            "pattern": "^sha(256|384|512)-[A-Za-z0-9+/]+={0,2}$",
+            "description": "Subresource integrity of the entry module; null exactly when url is null."
+          },
+          "settings": {"type": "object"}
+        },
+        "anyOf": [
+          {"properties": {"url": {"type": "string"}, "integrity": {"type": "string"}}},
+          {"properties": {"url": {"type": "null"}, "integrity": {"type": "null"}}}
+        ]
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "description": "Server extensions enabled for this game: {id: version}.",
+      "propertyNames": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"},
+      "additionalProperties": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/semver"}
+    },
+    "table": {"$ref": "common.json#/$defs/table"},
+    "objects": {"type": "array", "items": {"$ref": "object.json"}},
+    "combat": {"anyOf": [{"type": "null"}, {"$ref": "common.json#/$defs/combat"}]},
+    "showcase": {"anyOf": [{"type": "null"}, {"$ref": "common.json#/$defs/showcase"}]},
+    "props": {
+      "type": "object",
+      "description": "The props this table offers, by id (TableHost.table_props): the server's prop library. Props that plugins register come through the props registry (§7.6) instead."
+    },
+    "looks": {"$ref": "common.json#/$defs/looks"},
+    "presence": {"type": "array", "items": {"$ref": "common.json#/$defs/person"}},
+    "saved_views": {"type": "array", "items": {"$ref": "common.json#/$defs/savedView"}}
+  }
+}

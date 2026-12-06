@@ -1,0 +1,14 @@
+{
+  "manifestVersion": 2,
+  "id": "ink-cobalt",
+  "version": "0.1.0",
+  "kind": "skin",
+  "title": {"en": "Cobalt ink", "de": "Kobalttinte"},
+  "description": {"en": "One more ink for text labels, data and CSS without code: the plugin authoring guide's skin example."},
+  "license": "CC0-1.0",
+  "styles": ["inks.css"],
+  "labels": {"en": "i18n/en.json", "de": "i18n/de.json"},
+  "contributes": {
+    "noteInks": {"names": ["cobalt"], "data": "inks.json"}
+  }
+}

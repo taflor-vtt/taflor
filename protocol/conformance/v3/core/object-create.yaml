@@ -1,0 +1,24 @@
+scenario: object-create
+title: A created object reaches everyone, the answer only the sender
+capability: core
+protocol: 3
+spec: ["§6.3", "§6.6"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+steps:
+  - send:
+      from: gm
+      message: {type: object.create, request: c1, kind: note, x: 40, y: 60, name: Clue}
+  - expect:
+      to: gm
+      message: {type: object.created, request: c1, id: "@=clue"}
+  - expect:
+      to: alice
+      message:
+        type: object.upserted
+        object: {id: "@clue", kind: note, name: Clue, hidden: false}
+  - never:
+      to: alice
+      message: {type: object.created}

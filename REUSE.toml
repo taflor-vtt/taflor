@@ -1,0 +1,193 @@
+version = 1
+SPDX-PackageName = "Taflor"
+SPDX-PackageDownloadLocation = "https://lorebase.eu/sven/taflor"
+
+# Licences by path (SPEC §3.1, OD-4). Where several annotations match a file, the last one wins,
+# so the general ones come first. A file's own SPDX header takes precedence over this file.
+# Third-party assets are listed with their source in docs/assets.md.
+
+# Everything else: the server (taflor-server), the website, the docs, the tooling.
+[[annotations]]
+path = "**"
+SPDX-FileCopyrightText = "2026 The Taflor authors"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# The documentation and the website's texts (pages, partials, llms.txt): CC-BY-4.0. So are the logo
+# and the board graphic in every copy, since the pages include them inline. The website's build
+# scripts, configuration and CSS stay under the default above.
+[[annotations]]
+path = [
+    "docs/**",
+    "website/src/**/*.html",
+    "website/src/llms.txt",
+    "website/src/partials/*.svg",
+    "website/src/assets/favicon.svg",
+    "website/docs-overrides/assets/taflor/logo.svg",
+]
+SPDX-FileCopyrightText = "2026 The Taflor authors"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# The docs' example plugins and dice system (docs/examples/): public domain, so authors copy them
+# into plugins of any licence. After the docs' CC-BY-4.0 block: the later annotation wins.
+[[annotations]]
+path = "docs/examples/**"
+SPDX-FileCopyrightText = "2026 The Taflor authors"
+SPDX-License-Identifier = "CC0-1.0"
+
+# The table client (@taflor/client) and its tests (the testkit's precursor): MPL-2.0, so client
+# plugins may use any licence.
+[[annotations]]
+path = [
+    "server/taflor_server/static/table/js/**",
+    "server/taflor_server/static/table/css/**",
+    "server/taflor_server/static/table/dev.html",
+    "server/taflor_server/static/table/dev-media/*.json",
+    "server/taflor_server/static/table/tsconfig.json",
+    "server/taflor_server/tests/js/**",
+    "server/taflor_server/tests/*.mjs",
+    # The bundled base plugins are client code taken out of the core (SPEC §7.16).
+    "server/taflor_server/plugins/**",
+]
+SPDX-FileCopyrightText = "2026 The Taflor authors"
+SPDX-License-Identifier = "MPL-2.0"
+
+# The protocol package (@taflor/protocol, pip taflor-protocol): schemas, conformance scenarios and
+# their tests, MPL-2.0 like the client (SPEC §3.1, OD-4).
+[[annotations]]
+path = "protocol/**"
+SPDX-FileCopyrightText = "2026 The Taflor authors"
+SPDX-License-Identifier = "MPL-2.0"
+
+# Own artwork dedicated to the public domain (plugins/cloth-patterns/LICENSE.md,
+# dev-media/README.md). After the plugins' MPL-2.0 block: the later annotation wins.
+[[annotations]]
+path = [
+    "server/taflor_server/plugins/cloth-patterns/tiles/**",
+    "server/taflor_server/plugins/cloth-patterns/LICENSE.md",
+    "server/taflor_server/static/table/dev-media/crate.glb",
+]
+SPDX-FileCopyrightText = "2026 The Taflor authors"
+SPDX-License-Identifier = "CC0-1.0"
+
+# Vendored libraries (static/table/js/vendor/README.md).
+[[annotations]]
+path = [
+    "server/taflor_server/static/table/js/vendor/three-*.js",
+    "server/taflor_server/static/table/js/vendor/LICENSE-three.txt",
+]
+SPDX-FileCopyrightText = "2010-2024 three.js authors"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = [
+    "server/taflor_server/static/table/js/vendor/cannon-es-*.js",
+    "server/taflor_server/static/table/js/vendor/LICENSE-cannon-es.txt",
+]
+SPDX-FileCopyrightText = "2015 cannon.js Authors"
+SPDX-License-Identifier = "MIT"
+
+# Fonts of the table (the papers plugin's and the core's Pirata One), each with its licence
+# file next to it. After the plugins' MPL-2.0 block: the later annotation wins.
+[[annotations]]
+path = [
+    "server/taflor_server/plugins/papers/fonts/caveat-latin.woff2",
+    "server/taflor_server/plugins/papers/fonts/Caveat-OFL.txt",
+]
+SPDX-FileCopyrightText = "2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = [
+    "server/taflor_server/plugins/papers/fonts/im-fell-english-latin.woff2",
+    "server/taflor_server/plugins/papers/fonts/IMFellEnglish-OFL.txt",
+]
+SPDX-FileCopyrightText = "2010 Igino Marini (mail@iginomarini.com)"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = [
+    "server/taflor_server/plugins/papers/fonts/metamorphous-latin.woff2",
+    "server/taflor_server/plugins/papers/fonts/Metamorphous-OFL.txt",
+]
+SPDX-FileCopyrightText = "2011-2012 Sorkin Type Co (www.sorkintype.com), with Reserved Font Name 'Metamorphous'"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = [
+    "server/taflor_server/plugins/papers/fonts/noto-sans-latin.woff2",
+    "server/taflor_server/plugins/papers/fonts/NotoSans-OFL.txt",
+]
+SPDX-FileCopyrightText = "2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = [
+    "server/taflor_server/plugins/papers/fonts/oxanium-latin.woff2",
+    "server/taflor_server/plugins/papers/fonts/Oxanium-OFL.txt",
+]
+SPDX-FileCopyrightText = "2019 The Oxanium Project Authors (https://github.com/sevmeyer/oxanium)"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = [
+    "server/taflor_server/plugins/sea-pack/fonts/pirata-one-latin.woff2",
+    "server/taflor_server/plugins/sea-pack/fonts/PirataOne-OFL.txt",
+]
+SPDX-FileCopyrightText = "2012 Rodrigo Fuenzalida, Nicolas Massi, with Reserved Font Name 'Pirata'"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = [
+    "server/taflor_server/plugins/papers/fonts/playfair-display-latin.woff2",
+    "server/taflor_server/plugins/papers/fonts/PlayfairDisplay-OFL.txt",
+]
+SPDX-FileCopyrightText = "2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name 'Playfair Display'"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = [
+    "server/taflor_server/plugins/papers/fonts/schoolbell-latin.woff2",
+    "server/taflor_server/plugins/papers/fonts/Schoolbell-LICENSE.txt",
+]
+SPDX-FileCopyrightText = "2010 Font Diner, Inc DBA Sideshow"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = [
+    "server/taflor_server/plugins/papers/fonts/special-elite-latin.woff2",
+    "server/taflor_server/plugins/papers/fonts/SpecialElite-LICENSE.txt",
+]
+SPDX-FileCopyrightText = "2010 Brian J. Bonislawsky DBA Astigmatic (AOETI)"
+SPDX-License-Identifier = "Apache-2.0"
+
+# The sandbox's music, "Yavonian Folk Music" by Frank Kröner (credited as "efka"), CC0 (docs/assets.md).
+[[annotations]]
+path = "server/taflor_server/static/table/sandbox/yavonian-folk-music.mp3"
+SPDX-FileCopyrightText = "Frank Kröner"
+SPDX-License-Identifier = "CC0-1.0"
+
+# The sandbox's battlemap by Sven Bröckling, CC0 (docs/assets.md): the SVG and its 2× raster.
+[[annotations]]
+path = [
+    "server/taflor_server/static/table/sandbox/battlemap.svg",
+    "server/taflor_server/static/table/sandbox/battlemap.jpg",
+]
+SPDX-FileCopyrightText = "2026 Sven Bröckling"
+SPDX-License-Identifier = "CC0-1.0"
+
+# Fonts of the website.
+[[annotations]]
+path = [
+    "website/src/assets/fonts/familjen-grotesk.woff2",
+    "website/src/assets/fonts/OFL-familjen-grotesk.txt",
+]
+SPDX-FileCopyrightText = "2021 The Familjen Grotesk Project Authors (https://github.com/Familjen-Sthlm/Familjen-Grotesk)"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = [
+    "website/src/assets/fonts/source-serif-4*.woff2",
+    "website/src/assets/fonts/OFL-source-serif-4.txt",
+]
+SPDX-FileCopyrightText = "2014-2023 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'"
+SPDX-License-Identifier = "OFL-1.1"

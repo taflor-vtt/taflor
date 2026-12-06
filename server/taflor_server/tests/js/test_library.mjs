@@ -1,0 +1,369 @@
+// The host's libraries (SPEC §6.9, §8.6): the page config as the client reads it, the requests
+// the ClientHost's library sends, the picker (browse, folders, add) and "Keep as …" on the table.
+import assert from "node:assert/strict";
+import test from "node:test";
+
+const stored = new Map();
+globalThis.window = {
+  addEventListener() {},
+  removeEventListener() {},
+  setTimeout: (fn, ms) => setTimeout(fn, ms),
+  clearTimeout: (id) => clearTimeout(id),
+  localStorage: {
+    getItem: (key) => stored.get(key) ?? null,
+    setItem: (key, value) => stored.set(key, String(value)),
+    removeItem: (key) => stored.delete(key),
+  },
+};
+/** Just enough DOM for the picker: elements with children, attributes, classes and listeners. */
+class Element {
+  constructor(tag) {
+    this.tagName = tag.toUpperCase();
+    this.children = [];
+    this.attributes = {};
+    this.dataset = {};
+    this.style = { setProperty() {} };
+    this.listeners = {};
+    this.hidden = false;
+    this.disabled = false;
+    this.value = "";
+    this.textContent = "";
+    const classes = new Set();
+    this.classList = {
+      add: (...names) => names.forEach((name) => classes.add(name)),
+      remove: (...names) => names.forEach((name) => classes.delete(name)),
+      toggle: (name, on) => ((on ?? !classes.has(name)) ? classes.add(name) : classes.delete(name)),
+      contains: (name) => classes.has(name),
+    };
+  }
+  set className(value) { this.classList.add(...String(value).split(/\s+/).filter(Boolean)); }
+  setAttribute(name, value) { this.attributes[name] = String(value); }
+  getAttribute(name) { return this.attributes[name] ?? null; }
+  removeAttribute(name) { delete this.attributes[name]; }
+  append(...nodes) { for (const node of nodes) if (typeof node === "object") this.children.push(node); }
+  replaceChildren(...nodes) { this.children = []; this.append(...nodes); }
+  addEventListener(type, listener) { (this.listeners[type] ??= []).push(listener); }
+  click() { for (const listener of this.listeners.click || []) listener({}); }
+  focus() { globalThis.document.activeElement = this; }
+  /** Every element below with the tag (only "button" is asked for). */
+  querySelectorAll(tag) {
+    const found = [];
+    const walk = (node) => {
+      for (const child of node.children) {
+        if (child.tagName === tag.toUpperCase()) found.push(child);
+        walk(child);
+      }
+    };
+    walk(this);
+    return found;
+  }
+  /** The text of the element and everything in it. */
+  get text() { return [this.textContent, ...this.children.map((child) => child.text)].join(""); }
+}
+globalThis.document = {
+  documentElement: { lang: "en" },
+  activeElement: null,
+  addEventListener() {},
+  removeEventListener() {},
+  createElement: (tag) => new Element(tag),
+  createElementNS: (_ns, tag) => new Element(tag),
+};
+
+const { FOLDER, isLibraryEntry, keepLabel, keepTargets, libraryErrorText, readLibraries } = await import("../../static/table/js/library.js");
+const { HttpError } = await import("../../static/table/js/http.js");
+const { addHidden, entryIcon, LibraryPicker } = await import("../../static/table/js/LibraryPicker.js");
+const { offlineClientHost, readClientHost } = await import("../../static/table/js/clientHost.js");
+const { OfflineSync } = await import("../../static/table/js/OfflineSync.js");
+const { fakeHost, fakeStore, fakeTable } = await import("./fakes.mjs");
+
+const ADVENTURE = {
+  id: "adventure",
+  label: "Adventure",
+  keep: [
+    { kind: "handout", label: "Handout", objects: ["image"] },
+    { kind: "location", label: "Location", objects: ["image"] },
+  ],
+};
+const WORLD = { id: "world", label: "World", keep: [] };
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const refusal = (code, status = 400) => new HttpError("server text", status, { error: "server text", code });
+
+test("the page config's libraries are read leniently: what is missing gets its default", () => {
+  assert.deepEqual(readLibraries(null), []);
+  assert.deepEqual(readLibraries([ADVENTURE, WORLD]), [ADVENTURE, WORLD]);
+  assert.deepEqual(readLibraries([{ id: "pack" }, { label: "no id" }, { id: "x", label: "X", keep: [{ kind: "page" }, { label: "no kind" }] }]), [
+    { id: "pack", label: "pack", keep: [] },
+    { id: "x", label: "X", keep: [{ kind: "page", label: "page" }] },
+  ]);
+  assert.equal(isLibraryEntry({ id: "a", name: "A", kind: "image" }), true);
+  assert.equal(isLibraryEntry({ id: "", name: "A", kind: "image" }), false);
+  assert.equal(isLibraryEntry({ id: "a", kind: "image" }), false);
+});
+
+test("an object is kept where a keep kind takes its kind; the library is named when several keep", () => {
+  const pack = { id: "pack", label: "Pack", keep: [{ kind: "page", label: "Page" }] };
+  assert.deepEqual(keepTargets([ADVENTURE, WORLD], "image").map((target) => target.kind.kind), ["handout", "location"]);
+  assert.deepEqual(keepTargets([ADVENTURE, WORLD], "note"), []);
+  // A keep kind without `objects` takes any object.
+  assert.deepEqual(keepTargets([ADVENTURE, pack], "note").map((target) => target.library.id), ["pack"]);
+  const [first] = keepTargets([ADVENTURE, pack], "image");
+  assert.equal(keepLabel(first, false), "Keep as Handout…");
+  assert.equal(keepLabel(first, true), "Keep in Adventure as Handout…");
+});
+
+test("the codes of §6.9 are said in words; other refusals keep the server's text", () => {
+  assert.equal(libraryErrorText(refusal("role.denied", 403), "add"), "Only the game master can use the library.");
+  assert.equal(libraryErrorText(refusal("role.viewer", 403), "browse"), "Only the game master can use the library.");
+  assert.equal(libraryErrorText(refusal("object.unknown", 404), "browse"), "This library is not available at this table.");
+  assert.match(libraryErrorText(refusal("object.unknown", 404), "add"), /^This entry is no longer in the library/);
+  assert.equal(libraryErrorText(refusal("object.unknown", 404), "keep"), "This object is no longer on the table.");
+  assert.equal(libraryErrorText(refusal("capability.missing"), "add"), "This table does not offer what this entry adds.");
+  assert.equal(libraryErrorText(refusal("payload.too_large"), "add"), "A file of this entry is larger than this table takes.");
+  assert.equal(libraryErrorText(refusal("payload.invalid"), "keep"), "server text");
+  assert.equal(libraryErrorText(new Error("Could not reach the server"), "browse"), "Could not reach the server");
+});
+
+test("the host's library browses, adds and keeps on the library URLs, as JSON with the CSRF token", async () => {
+  const requests = [];
+  const answers = [
+    { entries: [{ id: "handout:1", name: "Letter", kind: "handout" }, { name: "broken" }] },
+    { objects: [{ id: "o1" }, { id: "o2" }] },
+    { kept: { kind: "handout", id: 4 }, object: { id: "o9", meta: { standin: { plot_item: {} } } } },
+  ];
+  globalThis.fetch = async (url, init = {}) => {
+    requests.push({ url, method: init.method || "GET", headers: init.headers, body: init.body ? JSON.parse(init.body) : null });
+    const json = answers.shift();
+    return { ok: true, status: 200, type: "basic", redirected: false, headers: { get: () => "application/json" }, json: async () => json };
+  };
+  let readOnly = false;
+  const config = { csrf_token: "tok", host: { library: { url: "/api/v1/tables/7/library/{provider}/", providers: [ADVENTURE] } } };
+  const library = readClientHost(config, { readOnly: () => readOnly }).library;
+  assert.deepEqual(library.providers, [ADVENTURE]);
+  // Entries without a name are left out.
+  assert.deepEqual(await library.browse("adventure", { q: "let", path: "3" }), [{ id: "handout:1", name: "Letter", kind: "handout" }]);
+  assert.deepEqual(await library.add("adventure", { entry: "handout:1", x: 10.4, y: -3.6, q: "let", path: "3", hidden: true }), [{ id: "o1" }, { id: "o2" }]);
+  assert.deepEqual(await library.keep("adventure", { object: "o9", kind: "handout", name: "Letter" }), { id: "o9", meta: { standin: { plot_item: {} } } });
+  assert.deepEqual(requests.map((request) => [request.method, request.url]), [
+    ["GET", "/api/v1/tables/7/library/adventure/?q=let&path=3"],
+    ["POST", "/api/v1/tables/7/library/adventure/add/"],
+    ["POST", "/api/v1/tables/7/library/adventure/keep/"],
+  ]);
+  assert.deepEqual(requests[1].body, { entry: "handout:1", x: 10, y: -4, q: "let", path: "3", hidden: true });
+  assert.deepEqual(requests[2].body, { object: "o9", kind: "handout", name: "Letter" });
+  assert.deepEqual(requests[1].headers, { Accept: "application/json", "Content-Type": "application/json", "X-CSRFToken": "tok" });
+  // Read-only (a locked master table): adding and keeping are refused before they go out.
+  readOnly = true;
+  await assert.rejects(library.add("adventure", { entry: "handout:1", x: 0, y: 0 }), /read-only/);
+  await assert.rejects(library.keep("adventure", { object: "o9", kind: "handout", name: "Letter" }), /read-only/);
+  assert.equal(requests.length, 3);
+  // Without a library in the page, or one without providers: none.
+  assert.equal(readClientHost({}).library, undefined);
+  assert.equal(readClientHost({ host: { library: { url: "/l/{provider}/", providers: [] } } }).library, undefined);
+});
+
+test("an offline table has no library", () => {
+  const sync = new OfflineSync({ table: { id: 1 } });
+  assert.equal(offlineClientHost(sync).library, undefined);
+});
+
+/** A picker over a fake host library whose answers the test sets per library and path. */
+function picker({ libraries = [ADVENTURE, WORLD], entries = {}, add } = {}) {
+  const calls = [];
+  const added = [];
+  const errors = [];
+  const library = {
+    providers: libraries,
+    async browse(library, where) {
+      calls.push(["browse", library, where]);
+      const answer = entries[`${library}:${where.path}`];
+      if (answer instanceof Error) throw answer;
+      return (answer || []).filter((entry) => !where.q || entry.name.toLowerCase().includes(where.q.toLowerCase()));
+    },
+    async add(library, request) {
+      calls.push(["add", library, request]);
+      return add ? add(request) : [{ id: "new", x: 0, y: 0, width: 10, height: 10 }];
+    },
+  };
+  const root = new Element("div");
+  const instance = new LibraryPicker({ root, library, onAdded: (objects) => added.push(objects), onError: (text) => errors.push(text) });
+  return { instance, calls, added, errors };
+}
+
+const cards = (instance) => instance.list.querySelectorAll("button");
+
+test("the picker browses each library with its own search and folder, and adds under them", async () => {
+  stored.clear();
+  const letter = { id: "handout:1", name: "Letter", kind: "handout", image_url: "/m/letter.png" };
+  const chapter = { id: "plot:3", name: "Chapter one", kind: FOLDER, path: "3" };
+  const ghouls = { id: "foe:2", name: "Ghoul", kind: "foe", count: 3 };
+  const { instance, calls, added } = picker({
+    entries: { "adventure:": [chapter, letter], "adventure:3": [ghouls], "world:": [{ id: "text:5", name: "The vale", kind: "text" }] },
+  });
+  instance.open({ x: 40, y: 60 });
+  await flush();
+  assert.equal(instance.tabList.hidden, false);
+  assert.deepEqual(cards(instance).map((card) => card.getAttribute("aria-label")), ["Open Chapter one", "Add Letter"]);
+  assert.equal(instance.trail.hidden, true);
+  // A folder opens with an empty search; the trail leads back.
+  cards(instance)[0].click();
+  await flush();
+  assert.deepEqual(calls.at(-1), ["browse", "adventure", { q: "", path: "3" }]);
+  assert.equal(instance.trail.hidden, false);
+  assert.equal(instance.trail.text, "Adventure›Chapter one");
+  const [card] = cards(instance);
+  assert.equal(card.getAttribute("aria-label"), "Add Ghoul (3 objects)");
+  assert.match(card.text, /foe × 3/);
+  // The other library keeps its own place, and so does this one.
+  instance.select("world");
+  await flush();
+  assert.deepEqual(calls.at(-1), ["browse", "world", { q: "", path: "" }]);
+  instance.select("adventure");
+  await flush();
+  assert.deepEqual(calls.at(-1), ["browse", "adventure", { q: "", path: "3" }]);
+  // Added under the folder it was listed in, hidden by default; the dialog closes.
+  cards(instance)[0].click();
+  await flush();
+  assert.deepEqual(calls.at(-1), ["add", "adventure", { entry: "foe:2", x: 40, y: 60, q: "", path: "3", hidden: true }]);
+  assert.equal(added.length, 1);
+  assert.equal(instance.isOpen, false);
+  // Back at the top, from the trail.
+  instance.open({ x: 0, y: 0 });
+  await flush();
+  instance.trail.children[0].click();
+  await flush();
+  assert.deepEqual(calls.at(-1), ["browse", "adventure", { q: "", path: "" }]);
+  assert.equal(instance.trail.hidden, true);
+});
+
+test("the search is sent with the add, and Add hidden is remembered off", async () => {
+  stored.clear();
+  const { instance, calls } = picker({ libraries: [WORLD], entries: { "world:": [{ id: "image:1", name: "Map of the vale", kind: "image" }, { id: "image:2", name: "Inn", kind: "image" }] } });
+  instance.open({ x: 0, y: 0 });
+  // One library: no tabs.
+  assert.equal(instance.tabList.hidden, true);
+  instance.searchInput.value = "vale";
+  for (const listener of instance.searchInput.listeners.input) listener({});
+  for (const listener of instance.searchInput.listeners.keydown) listener({ key: "Enter", preventDefault() {} });
+  await flush();
+  assert.deepEqual(calls.at(-1), ["browse", "world", { q: "vale", path: "" }]);
+  assert.equal(cards(instance).length, 1);
+  instance.hiddenInput.checked = false;
+  for (const listener of instance.hiddenInput.listeners.change) listener({});
+  assert.equal(addHidden(), false);
+  cards(instance)[0].click();
+  await flush();
+  assert.deepEqual(calls.at(-1), ["add", "world", { entry: "image:1", x: 0, y: 0, q: "vale", path: "", hidden: false }]);
+  stored.clear();
+});
+
+test("an add typed and clicked within the search's delay names the search the list was loaded with", async () => {
+  stored.clear();
+  const { instance, calls, errors } = picker({ libraries: [WORLD], entries: { "world:": [{ id: "image:1", name: "Map of the vale", kind: "image" }, { id: "image:2", name: "Inn", kind: "image" }] } });
+  instance.open({ x: 0, y: 0 });
+  await flush();
+  assert.equal(cards(instance).length, 2);
+  instance.hiddenInput.checked = true;
+  for (const listener of instance.hiddenInput.listeners.change) listener({});
+  // "inn" is typed, and before the list follows it the GM clicks the map that is still shown.
+  instance.searchInput.value = "inn";
+  for (const listener of instance.searchInput.listeners.input) listener({});
+  cards(instance)[0].click();
+  await flush();
+  assert.deepEqual(calls.at(-1), ["add", "world", { entry: "image:1", x: 0, y: 0, q: "", path: "", hidden: true }]);
+  assert.deepEqual(errors, []);
+  assert.equal(instance.isOpen, false);
+  // The closed picker drops the waiting search; the typed one is the next list's.
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.equal(calls.filter(([kind]) => kind === "browse").length, 1);
+  instance.open({ x: 0, y: 0 });
+  await flush();
+  assert.deepEqual(calls.at(-1), ["browse", "world", { q: "inn", path: "" }]);
+  assert.deepEqual(instance.listed, { q: "inn", path: "" });
+  stored.clear();
+});
+
+test("empty libraries, failed browses and refused adds are said in words; a gone entry reloads", async () => {
+  const { instance, calls, errors } = picker({
+    libraries: [ADVENTURE],
+    entries: { "adventure:": [{ id: "handout:1", name: "Letter", kind: "handout" }] },
+    add: () => {
+      throw refusal("object.unknown", 404);
+    },
+  });
+  instance.open({ x: 0, y: 0 });
+  await flush();
+  cards(instance)[0].click();
+  await flush();
+  await flush();
+  assert.match(errors[0], /^This entry is no longer in the library/);
+  assert.equal(instance.isOpen, true);
+  assert.deepEqual(calls.map((call) => call[0]), ["browse", "add", "browse"]);
+
+  const empty = picker({ libraries: [WORLD], entries: { "world:": [] } });
+  empty.instance.open({ x: 0, y: 0 });
+  await flush();
+  assert.equal(empty.instance.list.text, "There is nothing to add here yet.");
+  const failed = picker({ libraries: [WORLD], entries: { "world:": refusal("role.denied", 403) } });
+  failed.instance.open({ x: 0, y: 0 });
+  await flush();
+  assert.equal(failed.instance.list.text, "Only the game master can use the library.");
+  const missing = picker({ libraries: [WORLD], add: () => { throw refusal("capability.missing"); }, entries: { "world:": [{ id: "d", name: "Die", kind: "dice:die" }] } });
+  missing.instance.open({ x: 0, y: 0 });
+  await flush();
+  cards(missing.instance)[0].click();
+  await flush();
+  assert.deepEqual(missing.errors, ["This table does not offer what this entry adds."]);
+});
+
+test("an entry without a picture shows the sign of its kind", () => {
+  assert.equal(entryIcon(FOLDER), "book");
+  assert.equal(entryIcon("location"), "image");
+  assert.equal(entryIcon("text"), "note");
+  assert.equal(entryIcon("foe"), "pawn");
+  assert.equal(entryIcon("pack.widget"), "objects");
+});
+
+test("Keep as … is offered to the GM for what a library keeps, asks the name and keeps it", async () => {
+  const image = { id: "img", kind: "image", data: { id: "img", kind: "image", name: "Old map" } };
+  const note = { id: "n", kind: "note", data: { id: "n", kind: "note", name: "Note" } };
+  const kept = [];
+  const notes = [];
+  const library = {
+    providers: [ADVENTURE, WORLD],
+    async keep(id, request) {
+      kept.push([id, request]);
+      return { id: "img", kind: "image", name: request.name, meta: { standin: { plot_item: { id: 4 } } } };
+    },
+  };
+  const upserts = [];
+  const store = fakeStore({ me: { user_id: 1, is_gm: true }, objects: [image, note] });
+  store.upsert = (object) => upserts.push(object);
+  const prompts = [];
+  const table = fakeTable({
+    store,
+    host: Object.assign(fakeHost(), { library }),
+    keepAsPrompt: { open: async (name, title) => (prompts.push([name, title]), "The old map") },
+    hud: { notify: (text, kind) => notes.push([text, kind]) },
+  });
+  table.libraries = [ADVENTURE, WORLD];
+  assert.deepEqual(table.keepActions(image).map((action) => action.label), ["Keep as Handout…", "Keep as Location…"]);
+  assert.deepEqual(table.keepActions(note), []);
+  // The context menu offers the same, for one object only.
+  assert.deepEqual(table.tableMenu.keepItems([image]).map((item) => [item.label, !!item.separator]), [["Keep as Handout…", true], ["Keep as Location…", false]]);
+  assert.deepEqual(table.tableMenu.keepItems([image, note]), []);
+  await table.keepInLibrary(image, { library: ADVENTURE, kind: ADVENTURE.keep[1] });
+  assert.deepEqual(prompts, [["Old map", "Keep as Location"]]);
+  assert.deepEqual(kept, [["adventure", { object: "img", kind: "location", name: "The old map" }]]);
+  assert.equal(upserts[0].meta.standin.plot_item.id, 4);
+  assert.deepEqual(notes, [["Kept The old map as Location.", "info"]]);
+  // A refusal is said in words.
+  library.keep = async () => { throw refusal("payload.invalid"); };
+  await table.keepInLibrary(image, { library: ADVENTURE, kind: ADVENTURE.keep[0] });
+  assert.deepEqual(notes.at(-1), ["server text", "error"]);
+  // Players and hosts without a library get nothing.
+  table.host = fakeHost();
+  assert.deepEqual(table.keepActions(image), []);
+  table.host = Object.assign(fakeHost(), { library });
+  store.access.update({ me: { user_id: 2, is_gm: false } });
+  assert.deepEqual(table.keepActions(image), []);
+});

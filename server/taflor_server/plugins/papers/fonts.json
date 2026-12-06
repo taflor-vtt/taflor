@@ -1,0 +1,29 @@
+{
+  "default": {
+    "label": "note.font.default"
+  },
+  "hand": {
+    "label": "note.font.hand"
+  },
+  "serif": {
+    "label": "note.font.serif"
+  },
+  "fantasy": {
+    "label": "note.font.fantasy"
+  },
+  "typewriter": {
+    "label": "note.font.typewriter"
+  },
+  "chalk": {
+    "label": "note.font.chalk"
+  },
+  "sans": {
+    "label": "note.font.sans"
+  },
+  "tech": {
+    "label": "note.font.tech"
+  },
+  "oldprint": {
+    "label": "note.font.oldprint"
+  }
+}

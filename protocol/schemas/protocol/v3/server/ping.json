@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/server/ping.json",
+  "title": "ping (server → client)",
+  "description": "Another user's ping. Fields and limits carried over from protocol v1 (SPEC §6.6: v3 keeps v1's set).",
+  "type": "object",
+  "required": [
+    "type",
+    "x",
+    "y",
+    "by"
+  ],
+  "properties": {
+    "type": {
+      "const": "ping"
+    },
+    "x": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/coord"
+    },
+    "y": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/coord"
+    },
+    "by": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/userId"
+    },
+    "name": {
+      "type": "string"
+    },
+    "gm": {
+      "type": "boolean"
+    },
+    "style": {
+      "type": "string",
+      "description": "The sender's style: a pingStyles entry, '<plugin>:<name>' (SPEC §3.6), or the core's 'ripple'."
+    }
+  }
+}

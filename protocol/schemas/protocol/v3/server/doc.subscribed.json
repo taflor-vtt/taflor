@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/server/doc.subscribed.json",
+  "title": "doc.subscribed (server → client)",
+  "description": "Answer to doc.subscribe: the documents matching the query, shaped for the reader.",
+  "x-taflor-open": "Working draft: confirmed or changed when M3 (documents) starts.",
+  "type": "object",
+  "required": [
+    "type",
+    "request",
+    "docs"
+  ],
+  "properties": {
+    "type": {
+      "const": "doc.subscribed"
+    },
+    "request": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"
+    },
+    "docs": {
+      "type": "array",
+      "items": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/doc"
+      }
+    }
+  }
+}

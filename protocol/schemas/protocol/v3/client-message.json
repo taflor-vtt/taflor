@@ -1,0 +1,633 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client-message.json",
+  "title": "Any client → server message of protocol v3",
+  "description": "Dispatches on 'type' to the schema of that message (SPEC §6.6). Namespaced messages x.<id>.<name> are checked here only for the envelope; their payload schema comes from the plugin manifest or the server extension (SPEC §6.6, §7.3).",
+  "type": "object",
+  "required": [
+    "type"
+  ],
+  "properties": {
+    "type": {
+      "anyOf": [
+        {
+          "enum": [
+            "battlemap.remove",
+            "combat.activate",
+            "combat.add",
+            "combat.begin",
+            "combat.end",
+            "combat.next",
+            "combat.prev",
+            "combat.remove",
+            "combat.roll",
+            "combat.set_initiative",
+            "cursor",
+            "cursor.leave",
+            "die.roll",
+            "die.set",
+            "doc.create",
+            "doc.delete",
+            "doc.subscribe",
+            "doc.unsubscribe",
+            "doc.update",
+            "fog.reset",
+            "object.convert",
+            "object.create",
+            "object.delete",
+            "object.duplicate",
+            "object.preview",
+            "object.update",
+            "ping",
+            "plugin.error",
+            "presence.ping",
+            "roll",
+            "ruler",
+            "saved_views.set",
+            "showcase.hide",
+            "showcase.show",
+            "table.ext",
+            "table.update",
+            "tokens.gather",
+            "view.pull"
+          ]
+        },
+        {
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/namespacedType"
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "battlemap.remove"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/battlemap.remove.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "combat.activate"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/combat.activate.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "combat.add"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/combat.add.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "combat.begin"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/combat.begin.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "combat.end"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/combat.end.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "combat.next"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/combat.next.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "combat.prev"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/combat.prev.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "combat.remove"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/combat.remove.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "combat.roll"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/combat.roll.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "combat.set_initiative"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/combat.set_initiative.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "cursor"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/cursor.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "cursor.leave"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/cursor.leave.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "die.roll"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/die.roll.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "die.set"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/die.set.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "doc.create"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/doc.create.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "doc.delete"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/doc.delete.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "doc.subscribe"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/doc.subscribe.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "doc.unsubscribe"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/doc.unsubscribe.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "doc.update"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/doc.update.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "fog.reset"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/fog.reset.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "object.convert"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/object.convert.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "object.create"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/object.create.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "object.delete"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/object.delete.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "object.duplicate"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/object.duplicate.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "object.preview"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/object.preview.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "object.update"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/object.update.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ping"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/ping.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "plugin.error"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/plugin.error.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "presence.ping"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/presence.ping.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "roll"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/roll.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ruler"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/ruler.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "saved_views.set"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/saved_views.set.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "showcase.hide"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/showcase.hide.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "showcase.show"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/showcase.show.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "table.ext"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/table.ext.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "table.update"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/table.update.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tokens.gather"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/tokens.gather.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "view.pull"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/view.pull.json"
+      }
+    }
+  ]
+}

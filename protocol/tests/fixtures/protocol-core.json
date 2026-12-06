@@ -1,0 +1,3368 @@
+[
+ {
+  "schema": "protocol/v3/envelope.json",
+  "valid": [
+   {
+    "type": "object.delete",
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+   },
+   {
+    "type": "x.sea-pack.gull-cry",
+    "at": [
+     1,
+     2
+    ]
+   },
+   {
+    "type": "doc.get",
+    "request": "r1"
+   },
+   {
+    "type": "object.delete",
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "sent_by_a_newer_client": true
+   }
+  ],
+  "invalid": [
+   {
+    "why": "no type",
+    "data": {
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+    }
+   },
+   {
+    "why": "type not a string",
+    "data": {
+     "type": 3
+    }
+   },
+   {
+    "why": "request longer than 64",
+    "data": {
+     "type": "ping",
+     "request": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+    }
+   },
+   {
+    "why": "not an object",
+    "data": [
+     "ping"
+    ]
+   },
+   {
+    "why": "bad namespaced type",
+    "data": {
+     "type": "x.Sea.gull"
+    }
+   },
+   {
+    "why": "namespaced name with capitals",
+    "data": {
+     "type": "x.sea-pack.Gull"
+    }
+   },
+   {
+    "why": "namespaced name with a dot",
+    "data": {
+     "type": "x.sea-pack.gull.cry"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/error.json",
+  "valid": [
+   {
+    "type": "error",
+    "code": "object.locked",
+    "message": "This object is locked.",
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+   },
+   {
+    "type": "error",
+    "code": "payload.too_large",
+    "message": "Too large",
+    "request": "r9"
+   },
+   {
+    "type": "error",
+    "code": "x.sea-pack.no_gulls",
+    "message": "No gulls today"
+   },
+   {
+    "type": "error",
+    "code": "doc.conflict",
+    "message": "Changed meanwhile"
+   },
+   {
+    "type": "error",
+    "code": "doc.conflict",
+    "message": "Changed meanwhile",
+    "request": "r3",
+    "revision": 13
+   },
+   {
+    "type": "error",
+    "code": "doc.invalid",
+    "message": "hp must be a number",
+    "request": "r3",
+    "path": "/hp/value"
+   },
+   {
+    "type": "error",
+    "code": "object.unknown",
+    "message": "unknown object",
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "code missing (v1 errors have none)",
+    "data": {
+     "type": "error",
+     "message": "unknown object"
+    }
+   },
+   {
+    "why": "code without area",
+    "data": {
+     "type": "error",
+     "code": "locked",
+     "message": "x"
+    }
+   },
+   {
+    "why": "message missing",
+    "data": {
+     "type": "error",
+     "code": "json.invalid"
+    }
+   },
+   {
+    "why": "code in capitals",
+    "data": {
+     "type": "error",
+     "code": "Object.Locked",
+     "message": "x"
+    }
+   },
+   {
+    "why": "revision not an integer",
+    "data": {
+     "type": "error",
+     "code": "doc.conflict",
+     "message": "x",
+     "revision": "13"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/object.json",
+  "valid": [
+   {
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "kind": "token",
+    "name": "Mira",
+    "x": 120,
+    "y": 80,
+    "width": 64,
+    "height": 64,
+    "rotation": 0,
+    "z": 12,
+    "layer": "tokens",
+    "hidden": false,
+    "fogged": false,
+    "locked": false,
+    "url": "/media/table/7/mira.webp",
+    "controlled_by": [
+     5
+    ],
+    "source": {
+     "provider": "phasesix",
+     "kind": "character",
+     "id": "12"
+    },
+    "owner": {
+     "user_ids": [
+      5
+     ],
+     "frame_user_id": 5
+    },
+    "data": {
+     "health": {
+      "value": 9,
+      "max": 12
+     },
+     "ext": {
+      "pbta": {
+       "conditions": [
+        "angry"
+       ]
+      }
+     }
+    },
+    "meta": {
+     "phasesix": {
+      "plot_item": {
+       "kind": "handout",
+       "id": 3,
+       "name": "Map",
+       "url": "/m"
+      }
+     }
+    }
+   },
+   {
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "kind": "sea-pack:handout-card",
+    "name": "Mira",
+    "x": 120,
+    "y": 80,
+    "width": 64,
+    "height": 64,
+    "rotation": 0,
+    "z": 12,
+    "layer": "tokens",
+    "hidden": false,
+    "fogged": false,
+    "locked": false,
+    "url": null,
+    "controlled_by": [
+     5
+    ],
+    "source": null,
+    "owner": null,
+    "data": {
+     "health": {
+      "value": 9,
+      "max": 12
+     },
+     "ext": {
+      "pbta": {
+       "conditions": [
+        "angry"
+       ]
+      }
+     }
+    },
+    "meta": {}
+   },
+   {
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "kind": "note",
+    "name": "Mira",
+    "x": 120,
+    "y": 80,
+    "width": 64,
+    "height": 64,
+    "rotation": 0,
+    "z": 12,
+    "layer": "tokens",
+    "hidden": false,
+    "fogged": false,
+    "locked": false,
+    "url": "/media/table/7/mira.webp",
+    "controlled_by": [
+     5
+    ],
+    "source": {
+     "provider": "phasesix",
+     "kind": "character",
+     "id": "12"
+    },
+    "owner": {
+     "user_ids": [
+      5
+     ],
+     "frame_user_id": 5
+    },
+    "data": {
+     "health": {
+      "value": 9,
+      "max": 12
+     },
+     "ext": {
+      "pbta": {
+       "conditions": [
+        "angry"
+       ]
+      }
+     }
+    },
+    "meta": {
+     "phasesix": {
+      "plot_item": {
+       "kind": "handout",
+       "id": 3,
+       "name": "Map",
+       "url": "/m"
+      }
+     }
+    },
+    "html": "<p>Clue</p>"
+   },
+   {
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "kind": "map",
+    "name": "Mira",
+    "x": 120,
+    "y": 80,
+    "width": 64,
+    "height": 64,
+    "rotation": 0,
+    "z": 12,
+    "layer": "map",
+    "hidden": false,
+    "fogged": false,
+    "locked": false,
+    "url": "/media/table/7/mira.webp",
+    "controlled_by": [
+     5
+    ],
+    "source": {
+     "provider": "phasesix",
+     "kind": "character",
+     "id": "12"
+    },
+    "owner": {
+     "user_ids": [
+      5
+     ],
+     "frame_user_id": 5
+    },
+    "data": {
+     "health": {
+      "value": 9,
+      "max": 12
+     },
+     "ext": {
+      "pbta": {
+       "conditions": [
+        "angry"
+       ]
+      }
+     }
+    },
+    "meta": {
+     "phasesix": {
+      "plot_item": {
+       "kind": "handout",
+       "id": 3,
+       "name": "Map",
+       "url": "/m"
+      }
+     }
+    },
+    "fog": {
+     "cols": 4,
+     "rows": 3,
+     "explored": "eJxjYAAAAAQAAQ=="
+    }
+   },
+   {
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "kind": "map",
+    "name": "Mira",
+    "x": 120,
+    "y": 80,
+    "width": 64,
+    "height": 64,
+    "rotation": 0,
+    "z": 12,
+    "layer": "map",
+    "hidden": false,
+    "fogged": false,
+    "locked": false,
+    "url": "/media/table/7/mira.webp",
+    "controlled_by": [
+     5
+    ],
+    "source": null,
+    "owner": null,
+    "data": {
+     "health": {
+      "value": 9,
+      "max": 12
+     },
+     "ext": {
+      "pbta": {
+       "conditions": [
+        "angry"
+       ]
+      }
+     }
+    },
+    "meta": {
+     "phasesix": {
+      "plot_item": {
+       "kind": "handout",
+       "id": 3,
+       "name": "Map",
+       "url": "/m"
+      }
+     }
+    },
+    "fog": null
+   },
+   {
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "kind": "markers:marker",
+    "name": "Mira",
+    "x": 120,
+    "y": 80,
+    "width": 64,
+    "height": 64,
+    "rotation": 0,
+    "z": 12,
+    "layer": "objects",
+    "hidden": false,
+    "fogged": false,
+    "locked": false,
+    "url": "/media/table/7/mira.webp",
+    "controlled_by": [
+     5
+    ],
+    "source": null,
+    "owner": null,
+    "data": {
+     "health": {
+      "value": 9,
+      "max": 12
+     },
+     "ext": {
+      "pbta": {
+       "conditions": [
+        "angry"
+       ]
+      }
+     }
+    },
+    "meta": {
+     "phasesix": {
+      "plot_item": {
+       "kind": "handout",
+       "id": 3,
+       "name": "Map",
+       "url": "/m"
+      }
+     }
+    },
+    "created_by_id": 5
+   },
+   {
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "kind": "gminfo:gminfo",
+    "name": "Mira",
+    "x": 120,
+    "y": 80,
+    "width": 64,
+    "height": 64,
+    "rotation": 0,
+    "z": 12,
+    "layer": "objects",
+    "hidden": true,
+    "fogged": false,
+    "locked": false,
+    "url": "/media/table/7/mira.webp",
+    "controlled_by": [
+     5
+    ],
+    "source": {
+     "provider": "phasesix",
+     "kind": "character",
+     "id": "12"
+    },
+    "owner": {
+     "user_ids": [
+      5
+     ],
+     "frame_user_id": 5
+    },
+    "data": {
+     "health": {
+      "value": 9,
+      "max": 12
+     },
+     "ext": {
+      "pbta": {
+       "conditions": [
+        "angry"
+       ]
+      }
+     }
+    },
+    "meta": {
+     "phasesix": {
+      "plot_item": {
+       "kind": "handout",
+       "id": 3,
+       "name": "Map",
+       "url": "/m"
+      }
+     }
+    },
+    "html": ""
+   },
+   {
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "kind": "token",
+    "name": "Mira",
+    "x": 120,
+    "y": 80,
+    "width": 64,
+    "height": 64,
+    "rotation": 0,
+    "z": 12,
+    "layer": "tokens",
+    "hidden": false,
+    "fogged": false,
+    "locked": false,
+    "url": "/media/table/7/mira.webp",
+    "controlled_by": [
+     5
+    ],
+    "source": {
+     "provider": "phasesix",
+     "kind": "character",
+     "id": "12"
+    },
+    "owner": {
+     "user_ids": [],
+     "frame_user_id": null
+    },
+    "data": {
+     "health": {
+      "value": 9,
+      "max": 12
+     },
+     "ext": {
+      "pbta": {
+       "conditions": [
+        "angry"
+       ]
+      }
+     }
+    },
+    "meta": {
+     "phasesix": {
+      "plot_item": {
+       "kind": "handout",
+       "id": 3,
+       "name": "Map",
+       "url": "/m"
+      }
+     }
+    }
+   },
+   {
+    "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "kind": "sea-pack:handout-card",
+    "name": "Mira",
+    "x": 120,
+    "y": 80,
+    "width": 64,
+    "height": 64,
+    "rotation": 0,
+    "z": 12,
+    "layer": "objects",
+    "hidden": false,
+    "fogged": false,
+    "locked": false,
+    "url": null,
+    "controlled_by": [
+     5
+    ],
+    "source": null,
+    "owner": null,
+    "data": {
+     "ext": {
+      "sea-pack": {
+       "text": "Ahoy"
+      }
+     }
+    },
+    "meta": {
+     "phasesix": {
+      "plot_item": {
+       "kind": "handout",
+       "id": 3,
+       "name": "Map",
+       "url": "/m"
+      }
+     }
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "v1 identity field instead of source/owner",
+    "data": {
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "kind": "token",
+     "name": "Mira",
+     "x": 120,
+     "y": 80,
+     "width": 64,
+     "height": 64,
+     "rotation": 0,
+     "z": 12,
+     "layer": "tokens",
+     "hidden": false,
+     "fogged": false,
+     "locked": false,
+     "url": "/media/table/7/mira.webp",
+     "controlled_by": [
+      5
+     ],
+     "data": {
+      "health": {
+       "value": 9,
+       "max": 12
+      },
+      "ext": {
+       "pbta": {
+        "conditions": [
+         "angry"
+        ]
+       }
+      }
+     },
+     "meta": {
+      "phasesix": {
+       "plot_item": {
+        "kind": "handout",
+        "id": 3,
+        "name": "Map",
+        "url": "/m"
+       }
+      }
+     },
+     "character_id": 12
+    }
+   },
+   {
+    "why": "meta key is not a plugin id",
+    "data": {
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "kind": "token",
+     "name": "Mira",
+     "x": 120,
+     "y": 80,
+     "width": 64,
+     "height": 64,
+     "rotation": 0,
+     "z": 12,
+     "layer": "tokens",
+     "hidden": false,
+     "fogged": false,
+     "locked": false,
+     "url": "/media/table/7/mira.webp",
+     "controlled_by": [
+      5
+     ],
+     "source": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "owner": {
+      "user_ids": [
+       5
+      ],
+      "frame_user_id": 5
+     },
+     "data": {
+      "health": {
+       "value": 9,
+       "max": 12
+      },
+      "ext": {
+       "pbta": {
+        "conditions": [
+         "angry"
+        ]
+       }
+      }
+     },
+     "meta": {
+      "Phase Six": {}
+     }
+    }
+   },
+   {
+    "why": "unknown layer",
+    "data": {
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "kind": "token",
+     "name": "Mira",
+     "x": 120,
+     "y": 80,
+     "width": 64,
+     "height": 64,
+     "rotation": 0,
+     "z": 12,
+     "layer": "sky",
+     "hidden": false,
+     "fogged": false,
+     "locked": false,
+     "url": "/media/table/7/mira.webp",
+     "controlled_by": [
+      5
+     ],
+     "source": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "owner": {
+      "user_ids": [
+       5
+      ],
+      "frame_user_id": 5
+     },
+     "data": {
+      "health": {
+       "value": 9,
+       "max": 12
+      },
+      "ext": {
+       "pbta": {
+        "conditions": [
+         "angry"
+        ]
+       }
+      }
+     },
+     "meta": {
+      "phasesix": {
+       "plot_item": {
+        "kind": "handout",
+        "id": 3,
+        "name": "Map",
+        "url": "/m"
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "negative width",
+    "data": {
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "kind": "token",
+     "name": "Mira",
+     "x": 120,
+     "y": 80,
+     "width": -1,
+     "height": 64,
+     "rotation": 0,
+     "z": 12,
+     "layer": "tokens",
+     "hidden": false,
+     "fogged": false,
+     "locked": false,
+     "url": "/media/table/7/mira.webp",
+     "controlled_by": [
+      5
+     ],
+     "source": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "owner": {
+      "user_ids": [
+       5
+      ],
+      "frame_user_id": 5
+     },
+     "data": {
+      "health": {
+       "value": 9,
+       "max": 12
+      },
+      "ext": {
+       "pbta": {
+        "conditions": [
+         "angry"
+        ]
+       }
+      }
+     },
+     "meta": {
+      "phasesix": {
+       "plot_item": {
+        "kind": "handout",
+        "id": 3,
+        "name": "Map",
+        "url": "/m"
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "controlled_by holds a name",
+    "data": {
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "kind": "token",
+     "name": "Mira",
+     "x": 120,
+     "y": 80,
+     "width": 64,
+     "height": 64,
+     "rotation": 0,
+     "z": 12,
+     "layer": "tokens",
+     "hidden": false,
+     "fogged": false,
+     "locked": false,
+     "url": "/media/table/7/mira.webp",
+     "controlled_by": [
+      "alice"
+     ],
+     "source": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "owner": {
+      "user_ids": [
+       5
+      ],
+      "frame_user_id": 5
+     },
+     "data": {
+      "health": {
+       "value": 9,
+       "max": 12
+      },
+      "ext": {
+       "pbta": {
+        "conditions": [
+         "angry"
+        ]
+       }
+      }
+     },
+     "meta": {
+      "phasesix": {
+       "plot_item": {
+        "kind": "handout",
+        "id": 3,
+        "name": "Map",
+        "url": "/m"
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "source id not a string",
+    "data": {
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "kind": "token",
+     "name": "Mira",
+     "x": 120,
+     "y": 80,
+     "width": 64,
+     "height": 64,
+     "rotation": 0,
+     "z": 12,
+     "layer": "tokens",
+     "hidden": false,
+     "fogged": false,
+     "locked": false,
+     "url": "/media/table/7/mira.webp",
+     "controlled_by": [
+      5
+     ],
+     "source": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": 12
+     },
+     "owner": {
+      "user_ids": [
+       5
+      ],
+      "frame_user_id": 5
+     },
+     "data": {
+      "health": {
+       "value": 9,
+       "max": 12
+      },
+      "ext": {
+       "pbta": {
+        "conditions": [
+         "angry"
+        ]
+       }
+      }
+     },
+     "meta": {
+      "phasesix": {
+       "plot_item": {
+        "kind": "handout",
+        "id": 3,
+        "name": "Map",
+        "url": "/m"
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "note without html",
+    "data": {
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "kind": "note",
+     "name": "Mira",
+     "x": 120,
+     "y": 80,
+     "width": 64,
+     "height": 64,
+     "rotation": 0,
+     "z": 12,
+     "layer": "tokens",
+     "hidden": false,
+     "fogged": false,
+     "locked": false,
+     "url": "/media/table/7/mira.webp",
+     "controlled_by": [
+      5
+     ],
+     "source": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "owner": {
+      "user_ids": [
+       5
+      ],
+      "frame_user_id": 5
+     },
+     "data": {
+      "health": {
+       "value": 9,
+       "max": 12
+      },
+      "ext": {
+       "pbta": {
+        "conditions": [
+         "angry"
+        ]
+       }
+      }
+     },
+     "meta": {
+      "phasesix": {
+       "plot_item": {
+        "kind": "handout",
+        "id": 3,
+        "name": "Map",
+        "url": "/m"
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "marker without created_by_id",
+    "data": {
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "kind": "markers:marker",
+     "name": "Mira",
+     "x": 120,
+     "y": 80,
+     "width": 64,
+     "height": 64,
+     "rotation": 0,
+     "z": 12,
+     "layer": "objects",
+     "hidden": false,
+     "fogged": false,
+     "locked": false,
+     "url": "/media/table/7/mira.webp",
+     "controlled_by": [
+      5
+     ],
+     "source": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "owner": {
+      "user_ids": [
+       5
+      ],
+      "frame_user_id": 5
+     },
+     "data": {
+      "health": {
+       "value": 9,
+       "max": 12
+      },
+      "ext": {
+       "pbta": {
+        "conditions": [
+         "angry"
+        ]
+       }
+      }
+     },
+     "meta": {
+      "phasesix": {
+       "plot_item": {
+        "kind": "handout",
+        "id": 3,
+        "name": "Map",
+        "url": "/m"
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "map without fog",
+    "data": {
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "kind": "map",
+     "name": "Mira",
+     "x": 120,
+     "y": 80,
+     "width": 64,
+     "height": 64,
+     "rotation": 0,
+     "z": 12,
+     "layer": "map",
+     "hidden": false,
+     "fogged": false,
+     "locked": false,
+     "url": "/media/table/7/mira.webp",
+     "controlled_by": [
+      5
+     ],
+     "source": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "owner": {
+      "user_ids": [
+       5
+      ],
+      "frame_user_id": 5
+     },
+     "data": {
+      "health": {
+       "value": 9,
+       "max": 12
+      },
+      "ext": {
+       "pbta": {
+        "conditions": [
+         "angry"
+        ]
+       }
+      }
+     },
+     "meta": {
+      "phasesix": {
+       "plot_item": {
+        "kind": "handout",
+        "id": 3,
+        "name": "Map",
+        "url": "/m"
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "url absent instead of null",
+    "data": {
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "kind": "token",
+     "name": "Mira",
+     "x": 120,
+     "y": 80,
+     "width": 64,
+     "height": 64,
+     "rotation": 0,
+     "z": 12,
+     "layer": "tokens",
+     "hidden": false,
+     "fogged": false,
+     "locked": false,
+     "controlled_by": [
+      5
+     ],
+     "source": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "owner": {
+      "user_ids": [
+       5
+      ],
+      "frame_user_id": 5
+     },
+     "data": {
+      "health": {
+       "value": 9,
+       "max": 12
+      },
+      "ext": {
+       "pbta": {
+        "conditions": [
+         "angry"
+        ]
+       }
+      }
+     },
+     "meta": {
+      "phasesix": {
+       "plot_item": {
+        "kind": "handout",
+        "id": 3,
+        "name": "Map",
+        "url": "/m"
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "fog.explored not a string",
+    "data": {
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "kind": "map",
+     "name": "Mira",
+     "x": 120,
+     "y": 80,
+     "width": 64,
+     "height": 64,
+     "rotation": 0,
+     "z": 12,
+     "layer": "map",
+     "hidden": false,
+     "fogged": false,
+     "locked": false,
+     "url": "/media/table/7/mira.webp",
+     "controlled_by": [
+      5
+     ],
+     "source": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "owner": {
+      "user_ids": [
+       5
+      ],
+      "frame_user_id": 5
+     },
+     "data": {
+      "health": {
+       "value": 9,
+       "max": 12
+      },
+      "ext": {
+       "pbta": {
+        "conditions": [
+         "angry"
+        ]
+       }
+      }
+     },
+     "meta": {
+      "phasesix": {
+       "plot_item": {
+        "kind": "handout",
+        "id": 3,
+        "name": "Map",
+        "url": "/m"
+       }
+      }
+     },
+     "fog": {
+      "cols": 2,
+      "rows": 2,
+      "explored": [
+       1,
+       0,
+       1,
+       1
+      ]
+     }
+    }
+   },
+   {
+    "why": "fog without columns",
+    "data": {
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "kind": "map",
+     "name": "Mira",
+     "x": 120,
+     "y": 80,
+     "width": 64,
+     "height": 64,
+     "rotation": 0,
+     "z": 12,
+     "layer": "map",
+     "hidden": false,
+     "fogged": false,
+     "locked": false,
+     "url": "/media/table/7/mira.webp",
+     "controlled_by": [
+      5
+     ],
+     "source": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "owner": {
+      "user_ids": [
+       5
+      ],
+      "frame_user_id": 5
+     },
+     "data": {
+      "health": {
+       "value": 9,
+       "max": 12
+      },
+      "ext": {
+       "pbta": {
+        "conditions": [
+         "angry"
+        ]
+       }
+      }
+     },
+     "meta": {
+      "phasesix": {
+       "plot_item": {
+        "kind": "handout",
+        "id": 3,
+        "name": "Map",
+        "url": "/m"
+       }
+      }
+     },
+     "fog": {
+      "cols": 0,
+      "rows": 2,
+      "explored": ""
+     }
+    }
+   },
+   {
+    "why": "owner without frame_user_id",
+    "data": {
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "kind": "token",
+     "name": "Mira",
+     "x": 120,
+     "y": 80,
+     "width": 64,
+     "height": 64,
+     "rotation": 0,
+     "z": 12,
+     "layer": "tokens",
+     "hidden": false,
+     "fogged": false,
+     "locked": false,
+     "url": "/media/table/7/mira.webp",
+     "controlled_by": [
+      5
+     ],
+     "source": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "owner": {
+      "user_ids": [
+       5
+      ]
+     },
+     "data": {
+      "health": {
+       "value": 9,
+       "max": 12
+      },
+      "ext": {
+       "pbta": {
+        "conditions": [
+         "angry"
+        ]
+       }
+      }
+     },
+     "meta": {
+      "phasesix": {
+       "plot_item": {
+        "kind": "handout",
+        "id": 3,
+        "name": "Map",
+        "url": "/m"
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "a plugin kind with a dot (protocol v2's form)",
+    "data": {
+     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "kind": "sea-pack.handout-card",
+     "name": "Mira",
+     "x": 120,
+     "y": 80,
+     "width": 64,
+     "height": 64,
+     "rotation": 0,
+     "z": 12,
+     "layer": "objects",
+     "hidden": false,
+     "fogged": false,
+     "locked": false,
+     "url": null,
+     "controlled_by": [
+      5
+     ],
+     "source": null,
+     "owner": null,
+     "data": {
+      "ext": {
+       "sea-pack": {
+        "text": "Ahoy"
+       }
+      }
+     },
+     "meta": {
+      "phasesix": {
+       "plot_item": {
+        "kind": "handout",
+        "id": 3,
+        "name": "Map",
+        "url": "/m"
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/state.json",
+  "valid": [
+   {
+    "type": "state",
+    "server_time": 1733400000123,
+    "me": {
+     "user_id": 5,
+     "role": "player",
+     "is_gm": false,
+     "presence_key": "u5"
+    },
+    "capabilities": [
+     "core",
+     "players",
+     "fog",
+     "combat",
+     "docs",
+     "pbta.moves"
+    ],
+    "plugins": [
+     {
+      "id": "effects-weather",
+      "version": "1.0.0",
+      "url": "/plugins/effects-weather/1.0.0/index.js",
+      "integrity": "sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K/uxy9rx7HNQlGYl1kPzQho1wx4JwY8wC",
+      "settings": {}
+     }
+    ],
+    "extensions": {
+     "pbta": "1.2.0"
+    },
+    "table": {
+     "id": 7,
+     "name": "Ruins",
+     "settings": {
+      "background_color": "#1d2b33",
+      "cloth_image_url": null,
+      "pattern": {
+       "enabled": false,
+       "key": "cloth-patterns:linen",
+       "color": null,
+       "opacity": 0.3,
+       "scale": 1.0
+      },
+      "grid_defaults": {
+       "size": 64,
+       "color": "#000000",
+       "opacity": 0.4,
+       "unit": "m",
+       "amount": 1
+      },
+      "start_view": null,
+      "effect": {
+       "kind": "none",
+       "layer": "below",
+       "intensity": 0.6
+      },
+      "player_permissions": {
+       "token": {
+        "move": true
+       }
+      },
+      "cursors": true
+     },
+     "ext": {
+      "effects-weather": {
+       "rain": 0.4
+      }
+     }
+    },
+    "objects": [
+     {
+      "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+      "kind": "token",
+      "name": "Mira",
+      "x": 120,
+      "y": 80,
+      "width": 64,
+      "height": 64,
+      "rotation": 0,
+      "z": 12,
+      "layer": "tokens",
+      "hidden": false,
+      "fogged": false,
+      "locked": false,
+      "url": "/media/table/7/mira.webp",
+      "controlled_by": [
+       5
+      ],
+      "source": {
+       "provider": "phasesix",
+       "kind": "character",
+       "id": "12"
+      },
+      "owner": {
+       "user_ids": [
+        5
+       ],
+       "frame_user_id": 5
+      },
+      "data": {
+       "health": {
+        "value": 9,
+        "max": 12
+       },
+       "ext": {
+        "pbta": {
+         "conditions": [
+          "angry"
+         ]
+        }
+       }
+      },
+      "meta": {
+       "phasesix": {
+        "plot_item": {
+         "kind": "handout",
+         "id": 3,
+         "name": "Map",
+         "url": "/m"
+        }
+       }
+      }
+     }
+    ],
+    "combat": null,
+    "showcase": null,
+    "props": {},
+    "looks": {
+     "gm": "classic",
+     "gm_id": 1,
+     "frames": {
+      "5": "sea-pack:porthole"
+     },
+     "colors": {
+      "5": "#aa3300"
+     },
+     "trails": {
+      "5": "trails:sparks"
+     }
+    },
+    "presence": [
+     {
+      "key": "u5",
+      "user_id": 5,
+      "name": "Alice",
+      "role": "player",
+      "color": "#aa3300",
+      "rtt": 40,
+      "count": 1
+     }
+    ],
+    "saved_views": [
+     {
+      "id": "hall",
+      "name": "Great hall",
+      "x": 10,
+      "y": 20,
+      "scale": 1.5
+     }
+    ]
+   },
+   {
+    "type": "state",
+    "server_time": 1733400000123,
+    "me": {
+     "user_id": null,
+     "role": "viewer",
+     "is_gm": false,
+     "presence_key": "a1b2c3"
+    },
+    "capabilities": [
+     "core",
+     "players",
+     "fog",
+     "combat",
+     "docs",
+     "pbta.moves"
+    ],
+    "plugins": [
+     {
+      "id": "effects-weather",
+      "version": "1.0.0",
+      "url": "/plugins/effects-weather/1.0.0/index.js",
+      "integrity": "sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K/uxy9rx7HNQlGYl1kPzQho1wx4JwY8wC",
+      "settings": {}
+     }
+    ],
+    "extensions": {
+     "pbta": "1.2.0"
+    },
+    "table": {
+     "id": 7,
+     "name": "Ruins",
+     "settings": {
+      "background_color": "#1d2b33",
+      "cloth_image_url": null,
+      "pattern": {
+       "enabled": false,
+       "key": "cloth-patterns:linen",
+       "color": null,
+       "opacity": 0.3,
+       "scale": 1.0
+      },
+      "grid_defaults": {
+       "size": 64,
+       "color": "#000000",
+       "opacity": 0.4,
+       "unit": "m",
+       "amount": 1
+      },
+      "start_view": null,
+      "effect": {
+       "kind": "none",
+       "layer": "below",
+       "intensity": 0.6
+      },
+      "player_permissions": {
+       "token": {
+        "move": true
+       }
+      },
+      "cursors": true
+     },
+     "ext": {
+      "effects-weather": {
+       "rain": 0.4
+      }
+     }
+    },
+    "objects": [],
+    "combat": {
+     "round": 1,
+     "started": true,
+     "active": "hidden",
+     "combatants": [
+      {
+       "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+       "initiative": 12,
+       "rolled": true
+      }
+     ]
+    },
+    "showcase": null,
+    "props": {},
+    "looks": {
+     "gm": "classic",
+     "gm_id": 1,
+     "frames": {
+      "5": "sea-pack:porthole"
+     },
+     "colors": {
+      "5": "#aa3300"
+     },
+     "trails": {
+      "5": "trails:sparks"
+     }
+    },
+    "presence": [
+     {
+      "key": "u5",
+      "user_id": 5,
+      "name": "Alice",
+      "role": "player",
+      "color": "#aa3300",
+      "rtt": 40,
+      "count": 1
+     }
+    ],
+    "saved_views": []
+   },
+   {
+    "type": "state",
+    "server_time": 1733400000123,
+    "me": {
+     "user_id": 5,
+     "role": "player",
+     "is_gm": false,
+     "presence_key": "u5"
+    },
+    "capabilities": [
+     "core",
+     "players",
+     "fog",
+     "combat",
+     "docs",
+     "pbta.moves"
+    ],
+    "plugins": [
+     {
+      "id": "sea-pack",
+      "version": "1.0.0",
+      "url": null,
+      "integrity": null,
+      "settings": {}
+     }
+    ],
+    "extensions": {
+     "pbta": "1.2.0"
+    },
+    "table": {
+     "id": 7,
+     "name": "Ruins",
+     "settings": {
+      "background_color": "#1d2b33",
+      "cloth_image_url": null,
+      "pattern": {
+       "enabled": false,
+       "key": "cloth-patterns:linen",
+       "color": null,
+       "opacity": 0.3,
+       "scale": 1.0
+      },
+      "grid_defaults": {
+       "size": 64,
+       "color": "#000000",
+       "opacity": 0.4,
+       "unit": "m",
+       "amount": 1
+      },
+      "start_view": null,
+      "effect": {
+       "kind": "none",
+       "layer": "below",
+       "intensity": 0.6
+      },
+      "player_permissions": {
+       "token": {
+        "move": true
+       }
+      },
+      "cursors": true
+     },
+     "ext": {
+      "effects-weather": {
+       "rain": 0.4
+      }
+     }
+    },
+    "objects": [
+     {
+      "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+      "kind": "token",
+      "name": "Mira",
+      "x": 120,
+      "y": 80,
+      "width": 64,
+      "height": 64,
+      "rotation": 0,
+      "z": 12,
+      "layer": "tokens",
+      "hidden": false,
+      "fogged": false,
+      "locked": false,
+      "url": "/media/table/7/mira.webp",
+      "controlled_by": [
+       5
+      ],
+      "source": {
+       "provider": "phasesix",
+       "kind": "character",
+       "id": "12"
+      },
+      "owner": {
+       "user_ids": [
+        5
+       ],
+       "frame_user_id": 5
+      },
+      "data": {
+       "health": {
+        "value": 9,
+        "max": 12
+       },
+       "ext": {
+        "pbta": {
+         "conditions": [
+          "angry"
+         ]
+        }
+       }
+      },
+      "meta": {
+       "phasesix": {
+        "plot_item": {
+         "kind": "handout",
+         "id": 3,
+         "name": "Map",
+         "url": "/m"
+        }
+       }
+      }
+     }
+    ],
+    "combat": null,
+    "showcase": null,
+    "props": {},
+    "looks": {
+     "gm": "classic",
+     "gm_id": 1,
+     "frames": {
+      "5": "sea-pack:porthole"
+     },
+     "colors": {
+      "5": "#aa3300"
+     },
+     "trails": {
+      "5": "trails:sparks"
+     }
+    },
+    "presence": [
+     {
+      "key": "u5",
+      "user_id": 5,
+      "name": "Alice",
+      "role": "player",
+      "color": "#aa3300",
+      "rtt": 40,
+      "count": 1
+     }
+    ],
+    "saved_views": [
+     {
+      "id": "hall",
+      "name": "Great hall",
+      "x": 10,
+      "y": 20,
+      "scale": 1.5
+     }
+    ]
+   }
+  ],
+  "invalid": [
+   {
+    "why": "capabilities missing",
+    "data": {
+     "type": "state",
+     "server_time": 1733400000.123,
+     "me": {
+      "user_id": 5,
+      "role": "player",
+      "is_gm": false,
+      "presence_key": "u5"
+     },
+     "plugins": [
+      {
+       "id": "effects-weather",
+       "version": "1.0.0",
+       "url": "/plugins/effects-weather/1.0.0/index.js",
+       "integrity": "sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K/uxy9rx7HNQlGYl1kPzQho1wx4JwY8wC",
+       "settings": {}
+      }
+     ],
+     "extensions": {
+      "pbta": "1.2.0"
+     },
+     "table": {
+      "id": 7,
+      "name": "Ruins",
+      "settings": {},
+      "ext": {
+       "effects-weather": {
+        "rain": 0.4
+       }
+      }
+     },
+     "objects": [
+      {
+       "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+       "kind": "token",
+       "name": "Mira",
+       "x": 120,
+       "y": 80,
+       "width": 64,
+       "height": 64,
+       "rotation": 0,
+       "z": 12,
+       "layer": "tokens",
+       "hidden": false,
+       "fogged": false,
+       "locked": false,
+       "url": "/media/table/7/mira.webp",
+       "controlled_by": [
+        5
+       ],
+       "source": {
+        "provider": "phasesix",
+        "kind": "character",
+        "id": "12"
+       },
+       "owner": {
+        "user_ids": [
+         5
+        ],
+        "frame_user_id": 5
+       },
+       "data": {
+        "health": {
+         "value": 9,
+         "max": 12
+        },
+        "ext": {
+         "pbta": {
+          "conditions": [
+           "angry"
+          ]
+         }
+        }
+       },
+       "meta": {
+        "phasesix": {
+         "plot_item": {
+          "kind": "handout",
+          "id": 3,
+          "name": "Map",
+          "url": "/m"
+         }
+        }
+       }
+      }
+     ],
+     "combat": null,
+     "showcase": null,
+     "props": {},
+     "looks": {
+      "colors": {
+       "5": "#aa3300"
+      }
+     },
+     "presence": [
+      {
+       "key": "u5",
+       "user_id": 5,
+       "name": "Alice",
+       "role": "player",
+       "color": "#aa3300",
+       "rtt": 40,
+       "count": 1
+      }
+     ],
+     "saved_views": [
+      {
+       "id": "hall",
+       "name": "Great hall",
+       "x": 10,
+       "y": 20,
+       "scale": 1.5
+      }
+     ]
+    }
+   },
+   {
+    "why": "plugins missing",
+    "data": {
+     "type": "state",
+     "server_time": 1733400000.123,
+     "me": {
+      "user_id": 5,
+      "role": "player",
+      "is_gm": false,
+      "presence_key": "u5"
+     },
+     "capabilities": [
+      "core",
+      "players",
+      "fog",
+      "combat",
+      "docs",
+      "pbta.moves"
+     ],
+     "extensions": {
+      "pbta": "1.2.0"
+     },
+     "table": {
+      "id": 7,
+      "name": "Ruins",
+      "settings": {},
+      "ext": {
+       "effects-weather": {
+        "rain": 0.4
+       }
+      }
+     },
+     "objects": [
+      {
+       "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+       "kind": "token",
+       "name": "Mira",
+       "x": 120,
+       "y": 80,
+       "width": 64,
+       "height": 64,
+       "rotation": 0,
+       "z": 12,
+       "layer": "tokens",
+       "hidden": false,
+       "fogged": false,
+       "locked": false,
+       "url": "/media/table/7/mira.webp",
+       "controlled_by": [
+        5
+       ],
+       "source": {
+        "provider": "phasesix",
+        "kind": "character",
+        "id": "12"
+       },
+       "owner": {
+        "user_ids": [
+         5
+        ],
+        "frame_user_id": 5
+       },
+       "data": {
+        "health": {
+         "value": 9,
+         "max": 12
+        },
+        "ext": {
+         "pbta": {
+          "conditions": [
+           "angry"
+          ]
+         }
+        }
+       },
+       "meta": {
+        "phasesix": {
+         "plot_item": {
+          "kind": "handout",
+          "id": 3,
+          "name": "Map",
+          "url": "/m"
+         }
+        }
+       }
+      }
+     ],
+     "combat": null,
+     "showcase": null,
+     "props": {},
+     "looks": {
+      "colors": {
+       "5": "#aa3300"
+      }
+     },
+     "presence": [
+      {
+       "key": "u5",
+       "user_id": 5,
+       "name": "Alice",
+       "role": "player",
+       "color": "#aa3300",
+       "rtt": 40,
+       "count": 1
+      }
+     ],
+     "saved_views": [
+      {
+       "id": "hall",
+       "name": "Great hall",
+       "x": 10,
+       "y": 20,
+       "scale": 1.5
+      }
+     ]
+    }
+   },
+   {
+    "why": "role denied never reaches a socket",
+    "data": {
+     "type": "state",
+     "server_time": 1733400000.123,
+     "me": {
+      "user_id": 5,
+      "role": "denied",
+      "is_gm": false,
+      "presence_key": "u5"
+     },
+     "capabilities": [
+      "core",
+      "players",
+      "fog",
+      "combat",
+      "docs",
+      "pbta.moves"
+     ],
+     "plugins": [
+      {
+       "id": "effects-weather",
+       "version": "1.0.0",
+       "url": "/plugins/effects-weather/1.0.0/index.js",
+       "integrity": "sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K/uxy9rx7HNQlGYl1kPzQho1wx4JwY8wC",
+       "settings": {}
+      }
+     ],
+     "extensions": {
+      "pbta": "1.2.0"
+     },
+     "table": {
+      "id": 7,
+      "name": "Ruins",
+      "settings": {},
+      "ext": {
+       "effects-weather": {
+        "rain": 0.4
+       }
+      }
+     },
+     "objects": [
+      {
+       "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+       "kind": "token",
+       "name": "Mira",
+       "x": 120,
+       "y": 80,
+       "width": 64,
+       "height": 64,
+       "rotation": 0,
+       "z": 12,
+       "layer": "tokens",
+       "hidden": false,
+       "fogged": false,
+       "locked": false,
+       "url": "/media/table/7/mira.webp",
+       "controlled_by": [
+        5
+       ],
+       "source": {
+        "provider": "phasesix",
+        "kind": "character",
+        "id": "12"
+       },
+       "owner": {
+        "user_ids": [
+         5
+        ],
+        "frame_user_id": 5
+       },
+       "data": {
+        "health": {
+         "value": 9,
+         "max": 12
+        },
+        "ext": {
+         "pbta": {
+          "conditions": [
+           "angry"
+          ]
+         }
+        }
+       },
+       "meta": {
+        "phasesix": {
+         "plot_item": {
+          "kind": "handout",
+          "id": 3,
+          "name": "Map",
+          "url": "/m"
+         }
+        }
+       }
+      }
+     ],
+     "combat": null,
+     "showcase": null,
+     "props": {},
+     "looks": {
+      "colors": {
+       "5": "#aa3300"
+      }
+     },
+     "presence": [
+      {
+       "key": "u5",
+       "user_id": 5,
+       "name": "Alice",
+       "role": "player",
+       "color": "#aa3300",
+       "rtt": 40,
+       "count": 1
+      }
+     ],
+     "saved_views": [
+      {
+       "id": "hall",
+       "name": "Great hall",
+       "x": 10,
+       "y": 20,
+       "scale": 1.5
+      }
+     ]
+    }
+   },
+   {
+    "why": "v1 flat table without settings/ext",
+    "data": {
+     "type": "state",
+     "server_time": 1733400000.123,
+     "me": {
+      "user_id": 5,
+      "role": "player",
+      "is_gm": false,
+      "presence_key": "u5"
+     },
+     "capabilities": [
+      "core",
+      "players",
+      "fog",
+      "combat",
+      "docs",
+      "pbta.moves"
+     ],
+     "plugins": [
+      {
+       "id": "effects-weather",
+       "version": "1.0.0",
+       "url": "/plugins/effects-weather/1.0.0/index.js",
+       "integrity": "sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K/uxy9rx7HNQlGYl1kPzQho1wx4JwY8wC",
+       "settings": {}
+      }
+     ],
+     "extensions": {
+      "pbta": "1.2.0"
+     },
+     "table": {
+      "id": 7,
+      "name": "Ruins",
+      "background_color": "#000000"
+     },
+     "objects": [
+      {
+       "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+       "kind": "token",
+       "name": "Mira",
+       "x": 120,
+       "y": 80,
+       "width": 64,
+       "height": 64,
+       "rotation": 0,
+       "z": 12,
+       "layer": "tokens",
+       "hidden": false,
+       "fogged": false,
+       "locked": false,
+       "url": "/media/table/7/mira.webp",
+       "controlled_by": [
+        5
+       ],
+       "source": {
+        "provider": "phasesix",
+        "kind": "character",
+        "id": "12"
+       },
+       "owner": {
+        "user_ids": [
+         5
+        ],
+        "frame_user_id": 5
+       },
+       "data": {
+        "health": {
+         "value": 9,
+         "max": 12
+        },
+        "ext": {
+         "pbta": {
+          "conditions": [
+           "angry"
+          ]
+         }
+        }
+       },
+       "meta": {
+        "phasesix": {
+         "plot_item": {
+          "kind": "handout",
+          "id": 3,
+          "name": "Map",
+          "url": "/m"
+         }
+        }
+       }
+      }
+     ],
+     "combat": null,
+     "showcase": null,
+     "props": {},
+     "looks": {
+      "colors": {
+       "5": "#aa3300"
+      }
+     },
+     "presence": [
+      {
+       "key": "u5",
+       "user_id": 5,
+       "name": "Alice",
+       "role": "player",
+       "color": "#aa3300",
+       "rtt": 40,
+       "count": 1
+      }
+     ],
+     "saved_views": [
+      {
+       "id": "hall",
+       "name": "Great hall",
+       "x": 10,
+       "y": 20,
+       "scale": 1.5
+      }
+     ]
+    }
+   },
+   {
+    "why": "plugin version not semver",
+    "data": {
+     "type": "state",
+     "server_time": 1733400000.123,
+     "me": {
+      "user_id": 5,
+      "role": "player",
+      "is_gm": false,
+      "presence_key": "u5"
+     },
+     "capabilities": [
+      "core",
+      "players",
+      "fog",
+      "combat",
+      "docs",
+      "pbta.moves"
+     ],
+     "plugins": [
+      {
+       "id": "fx",
+       "version": "1.0",
+       "url": null,
+       "integrity": null,
+       "settings": {}
+      }
+     ],
+     "extensions": {
+      "pbta": "1.2.0"
+     },
+     "table": {
+      "id": 7,
+      "name": "Ruins",
+      "settings": {},
+      "ext": {
+       "effects-weather": {
+        "rain": 0.4
+       }
+      }
+     },
+     "objects": [
+      {
+       "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+       "kind": "token",
+       "name": "Mira",
+       "x": 120,
+       "y": 80,
+       "width": 64,
+       "height": 64,
+       "rotation": 0,
+       "z": 12,
+       "layer": "tokens",
+       "hidden": false,
+       "fogged": false,
+       "locked": false,
+       "url": "/media/table/7/mira.webp",
+       "controlled_by": [
+        5
+       ],
+       "source": {
+        "provider": "phasesix",
+        "kind": "character",
+        "id": "12"
+       },
+       "owner": {
+        "user_ids": [
+         5
+        ],
+        "frame_user_id": 5
+       },
+       "data": {
+        "health": {
+         "value": 9,
+         "max": 12
+        },
+        "ext": {
+         "pbta": {
+          "conditions": [
+           "angry"
+          ]
+         }
+        }
+       },
+       "meta": {
+        "phasesix": {
+         "plot_item": {
+          "kind": "handout",
+          "id": 3,
+          "name": "Map",
+          "url": "/m"
+         }
+        }
+       }
+      }
+     ],
+     "combat": null,
+     "showcase": null,
+     "props": {},
+     "looks": {
+      "colors": {
+       "5": "#aa3300"
+      }
+     },
+     "presence": [
+      {
+       "key": "u5",
+       "user_id": 5,
+       "name": "Alice",
+       "role": "player",
+       "color": "#aa3300",
+       "rtt": 40,
+       "count": 1
+      }
+     ],
+     "saved_views": [
+      {
+       "id": "hall",
+       "name": "Great hall",
+       "x": 10,
+       "y": 20,
+       "scale": 1.5
+      }
+     ]
+    }
+   },
+   {
+    "why": "server_time in seconds with a fraction",
+    "data": {
+     "type": "state",
+     "server_time": 1733400000.123,
+     "me": {
+      "user_id": 5,
+      "role": "player",
+      "is_gm": false,
+      "presence_key": "u5"
+     },
+     "capabilities": [
+      "core",
+      "players",
+      "fog",
+      "combat",
+      "docs",
+      "pbta.moves"
+     ],
+     "plugins": [
+      {
+       "id": "effects-weather",
+       "version": "1.0.0",
+       "url": "/plugins/effects-weather/1.0.0/index.js",
+       "integrity": "sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K/uxy9rx7HNQlGYl1kPzQho1wx4JwY8wC",
+       "settings": {}
+      }
+     ],
+     "extensions": {
+      "pbta": "1.2.0"
+     },
+     "table": {
+      "id": 7,
+      "name": "Ruins",
+      "settings": {},
+      "ext": {
+       "effects-weather": {
+        "rain": 0.4
+       }
+      }
+     },
+     "objects": [
+      {
+       "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+       "kind": "token",
+       "name": "Mira",
+       "x": 120,
+       "y": 80,
+       "width": 64,
+       "height": 64,
+       "rotation": 0,
+       "z": 12,
+       "layer": "tokens",
+       "hidden": false,
+       "fogged": false,
+       "locked": false,
+       "url": "/media/table/7/mira.webp",
+       "controlled_by": [
+        5
+       ],
+       "source": {
+        "provider": "phasesix",
+        "kind": "character",
+        "id": "12"
+       },
+       "owner": {
+        "user_ids": [
+         5
+        ],
+        "frame_user_id": 5
+       },
+       "data": {
+        "health": {
+         "value": 9,
+         "max": 12
+        },
+        "ext": {
+         "pbta": {
+          "conditions": [
+           "angry"
+          ]
+         }
+        }
+       },
+       "meta": {
+        "phasesix": {
+         "plot_item": {
+          "kind": "handout",
+          "id": 3,
+          "name": "Map",
+          "url": "/m"
+         }
+        }
+       }
+      }
+     ],
+     "combat": null,
+     "showcase": null,
+     "props": {},
+     "looks": {
+      "gm": "classic",
+      "gm_id": 1,
+      "frames": {
+       "5": "sea-pack:porthole"
+      },
+      "colors": {
+       "5": "#aa3300"
+      },
+      "trails": {
+       "5": "trails:sparks"
+      }
+     },
+     "presence": [
+      {
+       "key": "u5",
+       "user_id": 5,
+       "name": "Alice",
+       "role": "player",
+       "color": "#aa3300",
+       "rtt": 40,
+       "count": 1
+      }
+     ],
+     "saved_views": [
+      {
+       "id": "hall",
+       "name": "Great hall",
+       "x": 10,
+       "y": 20,
+       "scale": 1.5
+      }
+     ]
+    }
+   },
+   {
+    "why": "table id as a string",
+    "data": {
+     "type": "state",
+     "server_time": 1733400000123,
+     "me": {
+      "user_id": 5,
+      "role": "player",
+      "is_gm": false,
+      "presence_key": "u5"
+     },
+     "capabilities": [
+      "core",
+      "players",
+      "fog",
+      "combat",
+      "docs",
+      "pbta.moves"
+     ],
+     "plugins": [
+      {
+       "id": "effects-weather",
+       "version": "1.0.0",
+       "url": "/plugins/effects-weather/1.0.0/index.js",
+       "integrity": "sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K/uxy9rx7HNQlGYl1kPzQho1wx4JwY8wC",
+       "settings": {}
+      }
+     ],
+     "extensions": {
+      "pbta": "1.2.0"
+     },
+     "table": {
+      "id": "7",
+      "name": "Ruins",
+      "settings": {},
+      "ext": {}
+     },
+     "objects": [
+      {
+       "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+       "kind": "token",
+       "name": "Mira",
+       "x": 120,
+       "y": 80,
+       "width": 64,
+       "height": 64,
+       "rotation": 0,
+       "z": 12,
+       "layer": "tokens",
+       "hidden": false,
+       "fogged": false,
+       "locked": false,
+       "url": "/media/table/7/mira.webp",
+       "controlled_by": [
+        5
+       ],
+       "source": {
+        "provider": "phasesix",
+        "kind": "character",
+        "id": "12"
+       },
+       "owner": {
+        "user_ids": [
+         5
+        ],
+        "frame_user_id": 5
+       },
+       "data": {
+        "health": {
+         "value": 9,
+         "max": 12
+        },
+        "ext": {
+         "pbta": {
+          "conditions": [
+           "angry"
+          ]
+         }
+        }
+       },
+       "meta": {
+        "phasesix": {
+         "plot_item": {
+          "kind": "handout",
+          "id": 3,
+          "name": "Map",
+          "url": "/m"
+         }
+        }
+       }
+      }
+     ],
+     "combat": null,
+     "showcase": null,
+     "props": {},
+     "looks": {
+      "gm": "classic",
+      "gm_id": 1,
+      "frames": {
+       "5": "sea-pack:porthole"
+      },
+      "colors": {
+       "5": "#aa3300"
+      },
+      "trails": {
+       "5": "trails:sparks"
+      }
+     },
+     "presence": [
+      {
+       "key": "u5",
+       "user_id": 5,
+       "name": "Alice",
+       "role": "player",
+       "color": "#aa3300",
+       "rtt": 40,
+       "count": 1
+      }
+     ],
+     "saved_views": [
+      {
+       "id": "hall",
+       "name": "Great hall",
+       "x": 10,
+       "y": 20,
+       "scale": 1.5
+      }
+     ]
+    }
+   },
+   {
+    "why": "v1 looks with characters instead of frames",
+    "data": {
+     "type": "state",
+     "server_time": 1733400000123,
+     "me": {
+      "user_id": 5,
+      "role": "player",
+      "is_gm": false,
+      "presence_key": "u5"
+     },
+     "capabilities": [
+      "core",
+      "players",
+      "fog",
+      "combat",
+      "docs",
+      "pbta.moves"
+     ],
+     "plugins": [
+      {
+       "id": "effects-weather",
+       "version": "1.0.0",
+       "url": "/plugins/effects-weather/1.0.0/index.js",
+       "integrity": "sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K/uxy9rx7HNQlGYl1kPzQho1wx4JwY8wC",
+       "settings": {}
+      }
+     ],
+     "extensions": {
+      "pbta": "1.2.0"
+     },
+     "table": {
+      "id": 7,
+      "name": "Ruins",
+      "settings": {},
+      "ext": {
+       "effects-weather": {
+        "rain": 0.4
+       }
+      }
+     },
+     "objects": [
+      {
+       "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+       "kind": "token",
+       "name": "Mira",
+       "x": 120,
+       "y": 80,
+       "width": 64,
+       "height": 64,
+       "rotation": 0,
+       "z": 12,
+       "layer": "tokens",
+       "hidden": false,
+       "fogged": false,
+       "locked": false,
+       "url": "/media/table/7/mira.webp",
+       "controlled_by": [
+        5
+       ],
+       "source": {
+        "provider": "phasesix",
+        "kind": "character",
+        "id": "12"
+       },
+       "owner": {
+        "user_ids": [
+         5
+        ],
+        "frame_user_id": 5
+       },
+       "data": {
+        "health": {
+         "value": 9,
+         "max": 12
+        },
+        "ext": {
+         "pbta": {
+          "conditions": [
+           "angry"
+          ]
+         }
+        }
+       },
+       "meta": {
+        "phasesix": {
+         "plot_item": {
+          "kind": "handout",
+          "id": 3,
+          "name": "Map",
+          "url": "/m"
+         }
+        }
+       }
+      }
+     ],
+     "combat": null,
+     "showcase": null,
+     "props": {},
+     "looks": {
+      "gm": "classic",
+      "gm_id": 1,
+      "characters": {
+       "12": "sea-pack:porthole"
+      },
+      "colors": {},
+      "trails": {}
+     },
+     "presence": [
+      {
+       "key": "u5",
+       "user_id": 5,
+       "name": "Alice",
+       "role": "player",
+       "color": "#aa3300",
+       "rtt": 40,
+       "count": 1
+      }
+     ],
+     "saved_views": [
+      {
+       "id": "hall",
+       "name": "Great hall",
+       "x": 10,
+       "y": 20,
+       "scale": 1.5
+      }
+     ]
+    }
+   },
+   {
+    "why": "v1 flat table settings",
+    "data": {
+     "type": "state",
+     "server_time": 1733400000123,
+     "me": {
+      "user_id": 5,
+      "role": "player",
+      "is_gm": false,
+      "presence_key": "u5"
+     },
+     "capabilities": [
+      "core",
+      "players",
+      "fog",
+      "combat",
+      "docs",
+      "pbta.moves"
+     ],
+     "plugins": [
+      {
+       "id": "effects-weather",
+       "version": "1.0.0",
+       "url": "/plugins/effects-weather/1.0.0/index.js",
+       "integrity": "sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K/uxy9rx7HNQlGYl1kPzQho1wx4JwY8wC",
+       "settings": {}
+      }
+     ],
+     "extensions": {
+      "pbta": "1.2.0"
+     },
+     "table": {
+      "id": 7,
+      "name": "Ruins",
+      "background_color": "#000000",
+      "settings": {},
+      "ext": {}
+     },
+     "objects": [
+      {
+       "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+       "kind": "token",
+       "name": "Mira",
+       "x": 120,
+       "y": 80,
+       "width": 64,
+       "height": 64,
+       "rotation": 0,
+       "z": 12,
+       "layer": "tokens",
+       "hidden": false,
+       "fogged": false,
+       "locked": false,
+       "url": "/media/table/7/mira.webp",
+       "controlled_by": [
+        5
+       ],
+       "source": {
+        "provider": "phasesix",
+        "kind": "character",
+        "id": "12"
+       },
+       "owner": {
+        "user_ids": [
+         5
+        ],
+        "frame_user_id": 5
+       },
+       "data": {
+        "health": {
+         "value": 9,
+         "max": 12
+        },
+        "ext": {
+         "pbta": {
+          "conditions": [
+           "angry"
+          ]
+         }
+        }
+       },
+       "meta": {
+        "phasesix": {
+         "plot_item": {
+          "kind": "handout",
+          "id": 3,
+          "name": "Map",
+          "url": "/m"
+         }
+        }
+       }
+      }
+     ],
+     "combat": null,
+     "showcase": null,
+     "props": {},
+     "looks": {
+      "gm": "classic",
+      "gm_id": 1,
+      "frames": {
+       "5": "sea-pack:porthole"
+      },
+      "colors": {
+       "5": "#aa3300"
+      },
+      "trails": {
+       "5": "trails:sparks"
+      }
+     },
+     "presence": [
+      {
+       "key": "u5",
+       "user_id": 5,
+       "name": "Alice",
+       "role": "player",
+       "color": "#aa3300",
+       "rtt": 40,
+       "count": 1
+      }
+     ],
+     "saved_views": [
+      {
+       "id": "hall",
+       "name": "Great hall",
+       "x": 10,
+       "y": 20,
+       "scale": 1.5
+      }
+     ]
+    }
+   },
+   {
+    "why": "settings without cursors",
+    "data": {
+     "type": "state",
+     "server_time": 1733400000123,
+     "me": {
+      "user_id": 5,
+      "role": "player",
+      "is_gm": false,
+      "presence_key": "u5"
+     },
+     "capabilities": [
+      "core",
+      "players",
+      "fog",
+      "combat",
+      "docs",
+      "pbta.moves"
+     ],
+     "plugins": [
+      {
+       "id": "effects-weather",
+       "version": "1.0.0",
+       "url": "/plugins/effects-weather/1.0.0/index.js",
+       "integrity": "sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K/uxy9rx7HNQlGYl1kPzQho1wx4JwY8wC",
+       "settings": {}
+      }
+     ],
+     "extensions": {
+      "pbta": "1.2.0"
+     },
+     "table": {
+      "id": 7,
+      "name": "Ruins",
+      "settings": {
+       "background_color": "#1d2b33",
+       "cloth_image_url": null,
+       "pattern": {
+        "enabled": false,
+        "key": "cloth-patterns:linen",
+        "color": null,
+        "opacity": 0.3,
+        "scale": 1.0
+       },
+       "grid_defaults": {
+        "size": 64,
+        "color": "#000000",
+        "opacity": 0.4,
+        "unit": "m",
+        "amount": 1
+       },
+       "start_view": null,
+       "effect": {
+        "kind": "none",
+        "layer": "below",
+        "intensity": 0.6
+       },
+       "player_permissions": {
+        "token": {
+         "move": true
+        }
+       }
+      },
+      "ext": {
+       "effects-weather": {
+        "rain": 0.4
+       }
+      }
+     },
+     "objects": [
+      {
+       "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+       "kind": "token",
+       "name": "Mira",
+       "x": 120,
+       "y": 80,
+       "width": 64,
+       "height": 64,
+       "rotation": 0,
+       "z": 12,
+       "layer": "tokens",
+       "hidden": false,
+       "fogged": false,
+       "locked": false,
+       "url": "/media/table/7/mira.webp",
+       "controlled_by": [
+        5
+       ],
+       "source": {
+        "provider": "phasesix",
+        "kind": "character",
+        "id": "12"
+       },
+       "owner": {
+        "user_ids": [
+         5
+        ],
+        "frame_user_id": 5
+       },
+       "data": {
+        "health": {
+         "value": 9,
+         "max": 12
+        },
+        "ext": {
+         "pbta": {
+          "conditions": [
+           "angry"
+          ]
+         }
+        }
+       },
+       "meta": {
+        "phasesix": {
+         "plot_item": {
+          "kind": "handout",
+          "id": 3,
+          "name": "Map",
+          "url": "/m"
+         }
+        }
+       }
+      }
+     ],
+     "combat": null,
+     "showcase": null,
+     "props": {},
+     "looks": {
+      "gm": "classic",
+      "gm_id": 1,
+      "frames": {
+       "5": "sea-pack:porthole"
+      },
+      "colors": {
+       "5": "#aa3300"
+      },
+      "trails": {
+       "5": "trails:sparks"
+      }
+     },
+     "presence": [
+      {
+       "key": "u5",
+       "user_id": 5,
+       "name": "Alice",
+       "role": "player",
+       "color": "#aa3300",
+       "rtt": 40,
+       "count": 1
+      }
+     ],
+     "saved_views": [
+      {
+       "id": "hall",
+       "name": "Great hall",
+       "x": 10,
+       "y": 20,
+       "scale": 1.5
+      }
+     ]
+    }
+   },
+   {
+    "why": "plugin with url but no integrity",
+    "data": {
+     "type": "state",
+     "server_time": 1733400000123,
+     "me": {
+      "user_id": 5,
+      "role": "player",
+      "is_gm": false,
+      "presence_key": "u5"
+     },
+     "capabilities": [
+      "core",
+      "players",
+      "fog",
+      "combat",
+      "docs",
+      "pbta.moves"
+     ],
+     "plugins": [
+      {
+       "id": "sea-pack",
+       "version": "1.0.0",
+       "url": "/plugins/sea-pack/1.0.0/index.js",
+       "integrity": null,
+       "settings": {}
+      }
+     ],
+     "extensions": {
+      "pbta": "1.2.0"
+     },
+     "table": {
+      "id": 7,
+      "name": "Ruins",
+      "settings": {
+       "background_color": "#1d2b33",
+       "cloth_image_url": null,
+       "pattern": {
+        "enabled": false,
+        "key": "cloth-patterns:linen",
+        "color": null,
+        "opacity": 0.3,
+        "scale": 1.0
+       },
+       "grid_defaults": {
+        "size": 64,
+        "color": "#000000",
+        "opacity": 0.4,
+        "unit": "m",
+        "amount": 1
+       },
+       "start_view": null,
+       "effect": {
+        "kind": "none",
+        "layer": "below",
+        "intensity": 0.6
+       },
+       "player_permissions": {
+        "token": {
+         "move": true
+        }
+       },
+       "cursors": true
+      },
+      "ext": {
+       "effects-weather": {
+        "rain": 0.4
+       }
+      }
+     },
+     "objects": [
+      {
+       "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+       "kind": "token",
+       "name": "Mira",
+       "x": 120,
+       "y": 80,
+       "width": 64,
+       "height": 64,
+       "rotation": 0,
+       "z": 12,
+       "layer": "tokens",
+       "hidden": false,
+       "fogged": false,
+       "locked": false,
+       "url": "/media/table/7/mira.webp",
+       "controlled_by": [
+        5
+       ],
+       "source": {
+        "provider": "phasesix",
+        "kind": "character",
+        "id": "12"
+       },
+       "owner": {
+        "user_ids": [
+         5
+        ],
+        "frame_user_id": 5
+       },
+       "data": {
+        "health": {
+         "value": 9,
+         "max": 12
+        },
+        "ext": {
+         "pbta": {
+          "conditions": [
+           "angry"
+          ]
+         }
+        }
+       },
+       "meta": {
+        "phasesix": {
+         "plot_item": {
+          "kind": "handout",
+          "id": 3,
+          "name": "Map",
+          "url": "/m"
+         }
+        }
+       }
+      }
+     ],
+     "combat": null,
+     "showcase": null,
+     "props": {},
+     "looks": {
+      "gm": "classic",
+      "gm_id": 1,
+      "frames": {
+       "5": "sea-pack:porthole"
+      },
+      "colors": {
+       "5": "#aa3300"
+      },
+      "trails": {
+       "5": "trails:sparks"
+      }
+     },
+     "presence": [
+      {
+       "key": "u5",
+       "user_id": 5,
+       "name": "Alice",
+       "role": "player",
+       "color": "#aa3300",
+       "rtt": 40,
+       "count": 1
+      }
+     ],
+     "saved_views": [
+      {
+       "id": "hall",
+       "name": "Great hall",
+       "x": 10,
+       "y": 20,
+       "scale": 1.5
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/capabilities.json",
+  "valid": [
+   {
+    "capabilities": [
+     {
+      "name": "core",
+      "description": "x",
+      "gates": [],
+      "since": "1.0.0"
+     }
+    ]
+   },
+   {
+    "capabilities": [
+     {
+      "name": "paths",
+      "description": "x",
+      "gates": [],
+      "kinds": [
+       "paths:path"
+      ],
+      "since": "1.0.0"
+     },
+     {
+      "name": "pbta.moves",
+      "description": "x",
+      "gates": [
+       "x.pbta.move"
+      ],
+      "since": "1.2.0"
+     }
+    ]
+   }
+  ],
+  "invalid": [
+   {
+    "why": "gates missing",
+    "data": {
+     "capabilities": [
+      {
+       "name": "core",
+       "description": "x",
+       "since": "1.0.0"
+      }
+     ]
+    }
+   },
+   {
+    "why": "bad name",
+    "data": {
+     "capabilities": [
+      {
+       "name": "Core",
+       "description": "x",
+       "gates": [],
+       "since": "1.0.0"
+      }
+     ]
+    }
+   },
+   {
+    "why": "kind with capitals",
+    "data": {
+     "capabilities": [
+      {
+       "name": "paths",
+       "description": "x",
+       "gates": [],
+       "kinds": [
+        "Path"
+       ],
+       "since": "1.0.0"
+      }
+     ]
+    }
+   },
+   {
+    "why": "open note on an entry (no longer allowed)",
+    "data": {
+     "capabilities": [
+      {
+       "name": "core",
+       "description": "x",
+       "gates": [],
+       "since": "1.0.0",
+       "x-taflor-open": "?"
+      }
+     ]
+    }
+   },
+   {
+    "why": "a plugin kind with a dot (protocol v2's form)",
+    "data": {
+     "capabilities": [
+      {
+       "name": "core",
+       "description": "x",
+       "gates": [],
+       "since": "1.0.0",
+       "kinds": [
+        "dice.die"
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

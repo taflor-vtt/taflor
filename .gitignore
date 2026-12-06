@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+
+# Node
+node_modules/
+
+# Website build output
+website/dist/
+
+# Plugin bundles (scripts/bundle): built by the release job and on demand, never committed
+server/taflor_server/plugins/*/_bundle/
+
+# Local data of a development server (TABLE_DATA_DIR default)
+server/.data/

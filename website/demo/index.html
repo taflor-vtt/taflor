@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo table: Taflor</title>
+  <meta name="description" content="Move tokens, measure, run a combat round and roll 3D dice on the Taflor table, right in your browser. No account, nothing is saved.">
+  <meta name="theme-color" content="#173a4a">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="table/css/table.css">
+  <link rel="stylesheet" href="table/css/markers.css">
+  <link rel="stylesheet" href="table/css/marker-effects.css">
+  <link rel="stylesheet" href="table/css/token-trails.css">
+  <link rel="stylesheet" href="table/css/sandbox.css">
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body class="table-sandbox-page">
+  <header class="sandbox-bar">
+    <a class="sandbox-bar__back" href="/">
+      <span aria-hidden="true">&larr;</span> <span class="sandbox-bar__brand">Taflor</span>
+    </a>
+    <p class="sandbox-bar__badge">
+      <strong>Demo</strong><span class="sandbox-bar__note">: nothing is saved</span>
+    </p>
+    <div class="sandbox-bar__tools">
+      <nav class="sandbox-bar__views" aria-label="Play as">
+        <a href="./" data-demo-view="gm">Game master</a>
+        <a href="./?as=player" data-demo-view="player">Player</a>
+      </nav>
+      <button type="button" class="sandbox-bar__button" data-demo-roll>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3"/><circle cx="5" cy="5" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="11" cy="11" r="1.2"/></svg>
+        Roll dice
+      </button>
+      <!-- A fresh page is a fresh scene: nothing to send anywhere -->
+      <a class="sandbox-bar__button" href="./" data-demo-reset>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9"/><path d="M2.5 1.5v3h3"/></svg>
+        Reset
+      </a>
+    </div>
+    <a class="sandbox-bar__cta" href="/docs/">
+      <span class="sandbox-bar__long">Read the docs</span><span class="sandbox-bar__short">Docs</span>
+    </a>
+  </header>
+  <div id="table-root"></div>
+  <noscript><p class="demo-noscript">The demo table needs JavaScript. It runs entirely in your browser and sends nothing anywhere.</p></noscript>
+  <!-- The plugins' one core module (SPEC §7.1); nginx allows exactly this map by its hash. -->
+  <script type="importmap">{"imports": {"@taflor/api": "./table/js/api/index.js"}}</script>
+  <script type="module" src="demo.js"></script>
+</body>
+</html>

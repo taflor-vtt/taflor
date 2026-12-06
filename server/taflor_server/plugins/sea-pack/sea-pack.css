@@ -1,0 +1,802 @@
+/*
+ * The bundled plugin sea-pack: the looks of its entries. Its persisted ids are `sea-pack:<name>`
+ * (`sea-pack:helm`), and the attributes and classes the core sets from them carry the id through
+ * cssId, with `--` for the colon: a token's data-frame, an image frame's class `if-<id>`, a note's
+ * data-note-style and data-note-font (`[data-frame="sea-pack--helm"]`). Only transform and opacity animate; the core pauses the motion while the camera
+ * moves and stops it with reduced motion or the catalogue's Performance switch.
+ *
+ * Pirata One (fonts/, SIL OFL 1.1, docs/assets.md) is the pirate note font and the wanted
+ * poster's type. Its URL carries the file's own hash (`?v=` + sha256[:12]), as the papers
+ * plugin's fonts do; tests/test_bundled.py (PluginStylesheetTests) names it.
+ */
+
+/* ---- Note papers (wanted, logbook) and the pirate font --------------------------------------- */
+
+/* Pirata One: OFL 1.1, from Google Fonts (its licence next to the file in fonts/). */
+@font-face {
+  font-family: "Table Pirata One";
+  src: url("fonts/pirata-one-latin.woff2?v=44b3b2295b84") format("woff2");
+  font-display: swap;
+}
+
+.table-note[data-note-font="sea-pack--pirate"] {
+  --note-font-scale: 1.1;
+
+  font-family: "Table Pirata One", "Table MetaMorphous", Georgia, serif;
+  letter-spacing: 0.02em;
+}
+
+/* Wanted poster: coarse, sun-bleached paper with torn edges, stains and a nail at each top corner. */
+.table-note[data-note-style="sea-pack--wanted"] {
+  --note-py: 26;
+  --note-px: 22;
+
+  color: #2b1d10;
+  background:
+    radial-gradient(ellipse at 50% 45%, transparent 50%, rgba(110, 72, 30, 0.38) 100%),
+    radial-gradient(circle at 78% 22%, rgba(120, 80, 30, 0.16), transparent 18%),
+    radial-gradient(circle at 18% 78%, rgba(120, 80, 30, 0.13), transparent 22%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 0.4 0 0 0 0 0.27 0 0 0 0 0.1 0 0 0 0.2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    #e6d3a6;
+  border-radius: 0;
+  /* A torn edge all round. */
+  clip-path: polygon(0 2%, 6% 0, 13% 1.5%, 21% 0, 30% 1%, 41% 0, 52% 1.6%, 63% 0.2%, 74% 1.2%, 86% 0, 94% 1.4%, 100% 0.4%, 99% 12%, 100% 26%, 98.8% 41%, 100% 57%, 99.2% 73%, 100% 88%, 98.6% 100%, 87% 98.6%, 75% 100%, 62% 98.8%, 49% 100%, 37% 98.6%, 24% 100%, 12% 98.8%, 1% 100%, 0.4% 86%, 1.2% 70%, 0 54%, 1% 38%, 0 22%);
+  /* The torn edge clips the outer shadow away: the poster lies flat on the table. */
+  box-shadow: inset 0 0 22px rgba(110, 70, 25, 0.45);
+}
+
+/* The nails: a dark head with a glint, at each top corner. */
+.table-note[data-note-style="sea-pack--wanted"]::before {
+  position: absolute;
+  inset: 8px 10px auto;
+  height: 9px;
+  content: "";
+  background:
+    radial-gradient(circle at 4.5px 4.5px, #f4efe2 0 1px, #4a4740 1.6px 3.6px, rgba(0, 0, 0, 0.35) 4.2px, transparent 4.6px) left / 9px 9px no-repeat,
+    radial-gradient(circle at 4.5px 4.5px, #f4efe2 0 1px, #4a4740 1.6px 3.6px, rgba(0, 0, 0, 0.35) 4.2px, transparent 4.6px) right / 9px 9px no-repeat;
+  pointer-events: none;
+}
+
+/* Captain's log: a yellowed ledger page bound in leather, ruled with a red double margin. */
+.table-note[data-note-style="sea-pack--logbook"] {
+  --note-py: 16;
+  --note-px: 16;
+  --note-pl: 30;
+  --note-frame: 0;
+
+  color: #2a1e14;
+  background:
+    linear-gradient(90deg, #4a2e1a 0 10px, #6b4428 10px 12px, transparent 12px),
+    linear-gradient(90deg, transparent 22px, rgba(170, 50, 40, 0.55) 22px 23px, transparent 23px 25px, rgba(170, 50, 40, 0.55) 25px 26px, transparent 26px),
+    radial-gradient(ellipse at 70% 30%, rgba(255, 248, 225, 0.5), transparent 60%),
+    linear-gradient(180deg, #efe1bd, #e2cf9f);
+  border-radius: 2px 4px 4px 2px;
+  box-shadow:
+    inset 12px 0 10px -6px rgba(40, 22, 8, 0.45),
+    inset -6px 0 14px rgba(110, 72, 30, 0.25),
+    0 2px 4px rgba(var(--table-black-rgb), 0.35),
+    0 10px 28px rgba(var(--table-black-rgb), 0.45);
+}
+
+/* Stitches on the leather spine. */
+.table-note[data-note-style="sea-pack--logbook"]::before {
+  position: absolute;
+  inset: 6px auto 6px 4px;
+  width: 2px;
+  content: "";
+  background: repeating-linear-gradient(180deg, rgba(232, 214, 170, 0.75) 0 5px, transparent 5px 10px);
+  pointer-events: none;
+}
+
+.table-note[data-note-style="sea-pack--logbook"] .table-note__text {
+  background: repeating-linear-gradient(transparent 0 calc(1lh - 1px), rgba(90, 110, 150, 0.32) calc(1lh - 1px) 1lh);
+  background-attachment: local;
+}
+
+/* ---- Token frames: colours and tempo (tokenFrames.js) ---------------------------------------- */
+
+.table-token[data-frame="sea-pack--helm"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 12%, #7a4a24);
+  --tf-b: #2b1a0c;
+  --tf-c: #d6a46a;
+  --tf-d: color-mix(in srgb, var(--token-color) 20%, #c9a043);
+  --tf-sway: 6deg;
+  --tf-duration: 7s;
+}
+
+.table-token[data-shape="square"][data-frame="sea-pack--helm"] {
+  --tf-sway: 0.8deg;
+}
+
+.table-token[data-frame="sea-pack--porthole"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 15%, #c99a3e);
+  --tf-b: #4a3210;
+  --tf-c: #f6dc94;
+  --tf-d: #a87d2c;
+  --tf-e: #ffffff;
+  --tf-low: 0.15;
+  --tf-high: 0.95;
+  --tf-rest: 0.5;
+  --tf-duration: 5s;
+}
+
+.table-token[data-frame="sea-pack--lifebuoy"] {
+  --tf-a: #f4f1ea;
+  --tf-b: color-mix(in srgb, var(--token-color) 30%, #d8322b);
+  --tf-c: #efdcae;
+  --tf-d: #6b5534;
+  --tf-e: #ffffff;
+  --tf-duration: 6s;
+}
+
+.table-token[data-frame="sea-pack--compassrose"] {
+  --tf-a: #efe3c2;
+  --tf-b: #2d2418;
+  --tf-c: var(--token-color);
+  --tf-d: #6a543a;
+  --tf-e: var(--token-color);
+  --tf-spin-opacity: 0.9;
+  --tf-low: 0.5;
+  --tf-high: 0.9;
+  --tf-duration: 60s;
+}
+
+.table-token[data-frame="sea-pack--waves"] {
+  --tf-a: color-mix(in srgb, var(--token-color) 15%, #e9fbff);
+  --tf-b: #0e4a66;
+  --tf-c: #ffffff;
+  --tf-d: color-mix(in srgb, var(--token-color) 25%, #1f7fa6);
+  --tf-spin-opacity: 1;
+  --tf-low: 0.6;
+  --tf-high: 1;
+  --tf-duration: 40s;
+}
+
+.table-token[data-frame="sea-pack--waves"] .tf-anim {
+  filter: drop-shadow(0 0.5px 1px rgba(var(--table-black-rgb), 0.5));
+}
+
+/* ---- Dice effects: the parts tidal wave, cannon fire and doubloons draw (diceEffects.js) ----- */
+
+.dice-fx {
+  position: absolute;
+  pointer-events: none;
+}
+
+.dice-fx--ring {
+  border: 3px solid currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 16px currentColor, inset 0 0 12px currentColor;
+}
+
+/* ---- Image frames (imageFrames.js) ------------------------------------------------------------
+   Outer frames on SVG sheets; only the porthole's glint and the net move, and both look right
+   wherever they are paused. */
+
+
+/* Porthole: a bolted brass ring, hinged left, dogged right; a glint crosses the glass. */
+.table-image-frame.if-sea-pack--porthole {
+  --if-po-brass: #b88a3e;
+  --if-po-brass-light: #f1d48c;
+  --if-po-brass-dark: #5e4119;
+}
+
+.if-sea-pack--porthole .if-po-brass { stop-color: var(--if-po-brass); }
+.if-sea-pack--porthole .if-po-brass-light { stop-color: var(--if-po-brass-light); }
+.if-sea-pack--porthole .if-po-brass-dark { stop-color: var(--if-po-brass-dark); }
+.if-sea-pack--porthole .if-po-shadow { fill: rgba(0, 0, 0, 0.32); }
+.if-sea-pack--porthole .if-po-groove { stroke: rgba(70, 46, 14, 0.55); }
+.if-sea-pack--porthole .if-po-rim { stroke: rgba(40, 26, 8, 0.75); }
+.if-sea-pack--porthole .if-po-edge { stroke: rgba(255, 236, 180, 0.45); }
+.if-sea-pack--porthole .if-po-bolt { fill: #6d4f22; stroke: rgba(255, 228, 160, 0.55); stroke-width: 0.6px; }
+.if-sea-pack--porthole .if-po-hinge { fill: #8a6528; stroke: rgba(40, 26, 8, 0.7); stroke-width: 0.6px; }
+.if-sea-pack--porthole .if-po-dog { fill: #7a5a24; stroke: rgba(40, 26, 8, 0.7); stroke-width: 0.6px; }
+.if-sea-pack--porthole .if-po-dog--wing { fill: #9a7432; }
+.if-sea-pack--porthole .if-po-shine { fill: rgba(255, 240, 200, 0.75); }
+
+/* The glass over the image: a cool sheen and a glint that sweeps across now and then. */
+.if-sea-pack--porthole .if-po-glass {
+  inset: var(--if-t);
+  width: auto;
+  height: auto;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(210, 236, 255, 0.12), transparent 42%, transparent 70%, rgba(210, 236, 255, 0.08));
+  box-shadow: inset 0 0 calc(var(--if-t) * 0.9) rgba(0, 0, 0, 0.35);
+}
+
+.if-sea-pack--porthole .if-po-glint {
+  position: absolute;
+  inset: -50%;
+  background: linear-gradient(115deg, transparent 44%, rgba(255, 255, 255, 0.16) 48%, rgba(255, 255, 255, 0.05) 51%, transparent 55%);
+  transform: translateX(-60%);
+  animation: if-po-glint 16s ease-in-out infinite;
+}
+
+@keyframes if-po-glint {
+  0%,
+  62% {
+    transform: translateX(-60%);
+  }
+
+  86%,
+  100% {
+    transform: translateX(60%);
+  }
+}
+
+/* Wanted poster: rough paper, inked type, nails. */
+.table-image-frame.if-sea-pack--wanted {
+  --if-wa-paper: #e6d3a6;
+  --if-wa-paper-edge: #c3a46a;
+  --if-wa-ink: #2b1d10;
+}
+
+.if-sea-pack--wanted .if-wa-paper { stop-color: var(--if-wa-paper); }
+.if-sea-pack--wanted .if-wa-paper-edge { stop-color: var(--if-wa-paper-edge); }
+.if-sea-pack--wanted .if-wa-shadow { fill: rgba(0, 0, 0, 0.4); }
+.if-sea-pack--wanted .if-wa-stain { stop-color: rgba(122, 84, 36, 0.22); }
+.if-sea-pack--wanted .if-wa-stain--clear { stop-color: rgba(122, 84, 36, 0); }
+.if-sea-pack--wanted .if-wa-crease { stroke: rgba(255, 250, 236, 0.35); }
+.if-sea-pack--wanted .if-wa-rule { stroke: var(--if-wa-ink); }
+
+/* The poster's type: Pirata One, the pirate note font (its @font-face is above). */
+.if-sea-pack--wanted .if-wa-title,
+.if-sea-pack--wanted .if-wa-subtitle {
+  fill: var(--if-wa-ink);
+  font-family: "Table Pirata One", Rockwell, Georgia, serif;
+}
+.if-sea-pack--wanted .if-wa-nail { fill: #3b3a36; }
+.if-sea-pack--wanted .if-wa-nail-shadow { fill: rgba(0, 0, 0, 0.35); }
+.if-sea-pack--wanted .if-wa-nail-shine { fill: rgba(255, 255, 255, 0.45); }
+
+/* Rope and net: a hemp rope, cork floats, a fishing net over two corners, a starfish. */
+.table-image-frame.if-sea-pack--netrope {
+  --if-nr-rope: #c7a46a;
+  --if-nr-rope-dark: #7d5d2f;
+  --if-nr-net: rgba(226, 214, 186, 0.8);
+}
+
+.if-sea-pack--netrope .if-nr-strand { fill: var(--if-nr-rope); }
+.if-sea-pack--netrope .if-nr-groove { fill: var(--if-nr-rope-dark); }
+.if-sea-pack--netrope .if-nr-edge { stroke: #4a3519; }
+.if-sea-pack--netrope .if-nr-shadow { stroke: rgba(0, 0, 0, 0.35); }
+.if-sea-pack--netrope .if-nr-light { stroke: rgba(255, 244, 214, 0.18); }
+.if-sea-pack--netrope .if-nr-float { fill: #b5562c; stroke: #5a2610; stroke-width: 0.6px; }
+.if-sea-pack--netrope .if-nr-float-band { stroke: rgba(40, 18, 6, 0.6); }
+.if-sea-pack--netrope .if-nr-mesh { stroke: var(--if-nr-net); }
+.if-sea-pack--netrope .if-nr-knot { stroke: var(--if-nr-net); }
+.if-sea-pack--netrope .if-nr-star { fill: #e07a3c; stroke: #8c3c14; }
+.if-sea-pack--netrope .if-nr-star-dots { stroke: rgba(255, 220, 170, 0.8); }
+
+.table-image-frame.if-sea-pack--netrope > .if-nr-net {
+  animation: if-nr-sway 9s ease-in-out infinite alternate;
+}
+
+.table-image-frame.if-sea-pack--netrope > .if-nr-net--tl { transform-origin: 0 0; }
+.table-image-frame.if-sea-pack--netrope > .if-nr-net--br { transform-origin: 100% 100%; animation-delay: -4s; }
+
+@keyframes if-nr-sway {
+  from {
+    transform: rotate(-1.2deg);
+  }
+
+  to {
+    transform: rotate(1.2deg);
+  }
+}
+
+/* Ship's hull: tarred oak planks, brass brackets and a plate. */
+.table-image-frame.if-sea-pack--hull {
+  --if-hu-wood: #6b4a2b;
+}
+
+.if-sea-pack--hull .if-hu-wood { fill: var(--if-hu-wood); }
+.if-sea-pack--hull .if-hu-wood--0 { fill: color-mix(in srgb, var(--if-hu-wood), #fff 12%); }
+.if-sea-pack--hull .if-hu-wood--1 { fill: color-mix(in srgb, var(--if-hu-wood), #000 12%); }
+.if-sea-pack--hull .if-hu-wood--2 { fill: color-mix(in srgb, var(--if-hu-wood), #000 26%); }
+.if-sea-pack--hull .if-hu-wood--3 { fill: var(--if-hu-wood); }
+.if-sea-pack--hull .if-hu-grain { stroke: rgba(30, 18, 8, 0.28); }
+.if-sea-pack--hull .if-hu-seam { stroke: rgba(18, 10, 4, 0.85); }
+.if-sea-pack--hull .if-hu-nail { stroke: rgba(24, 14, 6, 0.75); }
+.if-sea-pack--hull .if-hu-edge { stroke: #1d1209; }
+.if-sea-pack--hull .if-hu-brass-light { stop-color: #e9c879; }
+.if-sea-pack--hull .if-hu-brass-dark { stop-color: #8a6224; }
+.if-sea-pack--hull .if-hu-bracket { stroke: rgba(50, 32, 8, 0.8); }
+.if-sea-pack--hull .if-hu-rivet { fill: #5c4118; stroke: rgba(255, 232, 170, 0.6); stroke-width: 0.5px; }
+.if-sea-pack--hull .if-hu-engrave { stroke: rgba(70, 46, 12, 0.6); }
+
+/* Treasure map: old paper scorched at its edge, a graduated border, a rose, a trail to the X. */
+.table-image-frame.if-sea-pack--treasuremap {
+  --if-tm-paper: #e9d6a8;
+  --if-tm-paper-edge: #c49a58;
+  --if-tm-ink: #3a2612;
+}
+
+.if-sea-pack--treasuremap .if-tm-paper { stop-color: var(--if-tm-paper); }
+.if-sea-pack--treasuremap .if-tm-paper-edge { stop-color: var(--if-tm-paper-edge); }
+.if-sea-pack--treasuremap .if-tm-scorch { stroke: rgba(92, 46, 12, 0.75); }
+.if-sea-pack--treasuremap .if-tm-char { stroke: #1c0f05; }
+.if-sea-pack--treasuremap .if-tm-rule { stroke: var(--if-tm-ink); }
+.if-sea-pack--treasuremap .if-tm-ink { fill: var(--if-tm-ink); }
+.if-sea-pack--treasuremap .if-tm-x { stroke: #a8261a; }
+.if-sea-pack--treasuremap .if-tm-rose-ring { stroke: var(--if-tm-ink); }
+.if-sea-pack--treasuremap .if-tm-rose { fill: #f1e2bd; stroke: var(--if-tm-ink); }
+.if-sea-pack--treasuremap .if-tm-rose--dark { fill: var(--if-tm-ink); }
+
+/* ---- Pings: anchor, cannonball, spyglass (pings.js) ------------------------------------------
+   Their own parts and motion; the parts they share with the core's pings (ground ring, drops,
+   flash, ring and dot, the light details) and the reduced-motion still ping are the core's. */
+
+/* Anchor: it drops on its chain, lands on its crown with a splash, rocks and settles. */
+.table-ping__anchor {
+  animation: table-ping-anchor 1.3s cubic-bezier(0.5, 0, 0.6, 1) forwards;
+}
+
+.table-ping--sea-pack--anchor .table-ping__ground,
+.table-ping--sea-pack--anchor .table-ping__drop,
+.table-ping--sea-pack--cannonball .table-ping__ground,
+.table-ping--sea-pack--cannonball .table-ping__drop {
+  animation-iteration-count: 1;
+  animation-delay: 0.44s;
+}
+
+/* Cannonball: an iron ball arcs in, its shadow growing under it, strikes with a flash and a
+   spray, and rolls a little way on. */
+.table-ping__iron {
+  fill: #2b2f36;
+  stroke-width: 1.6;
+}
+
+.table-ping__ball {
+  animation: table-ping-cannonball 1.3s linear forwards;
+}
+
+.table-ping__shadow {
+  position: absolute;
+  top: -5px;
+  left: -12px;
+  width: 24px;
+  height: 10px;
+  background: radial-gradient(closest-side, rgba(var(--table-black-rgb), 0.55), transparent);
+  border-radius: 50%;
+  opacity: 0;
+  animation: table-ping-shadow 0.52s ease-in forwards;
+}
+
+.table-ping--sea-pack--cannonball .table-ping__flash {
+  animation-delay: 0.5s;
+}
+
+.table-ping--sea-pack--cannonball .table-ping__ground,
+.table-ping--sea-pack--cannonball .table-ping__drop {
+  animation-delay: 0.52s;
+}
+
+/* Spyglass: it slides in towards the spot, its lens glints twice and a ring marks the view. */
+.table-ping__scope {
+  animation: table-ping-scope 0.55s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+.table-ping__lens {
+  fill: color-mix(in srgb, var(--ping-color) 30%, #dff6ff);
+}
+
+.table-ping__glint {
+  opacity: 0;
+  transform-origin: 33px 71px;
+  animation: table-ping-glint 0.8s ease-out 0.5s 2;
+}
+
+.table-ping--sea-pack--spyglass .table-ping__ring {
+  animation-delay: 0.5s;
+}
+
+@keyframes table-ping-anchor {
+  0% {
+    opacity: 0;
+    transform: translateY(-80px) rotate(-6deg);
+  }
+
+  10% {
+    opacity: 1;
+  }
+
+  34% {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  46% {
+    transform: translateY(-5px) rotate(6deg);
+  }
+
+  60% {
+    transform: translateY(0) rotate(-3deg);
+  }
+
+  74%,
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg);
+  }
+}
+
+@keyframes table-ping-cannonball {
+  0% {
+    opacity: 0;
+    transform: translate(-72px, -70px) scale(0.6);
+  }
+
+  8% {
+    opacity: 1;
+  }
+
+  20% {
+    transform: translate(-46px, -86px) scale(0.75);
+  }
+
+  30% {
+    transform: translate(-20px, -54px) scale(0.9);
+  }
+
+  40% {
+    transform: translate(0, 0) scale(1);
+  }
+
+  50% {
+    transform: translate(6px, -7px) scale(1);
+  }
+
+  60% {
+    transform: translate(10px, 0) scale(1);
+  }
+
+  70%,
+  100% {
+    opacity: 1;
+    transform: translate(13px, 0) scale(1);
+  }
+}
+
+@keyframes table-ping-shadow {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes table-ping-scope {
+  from {
+    opacity: 0;
+    transform: translate(-22px, -22px) scale(0.7);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes table-ping-glint {
+  0% {
+    opacity: 0;
+    transform: scale(0) rotate(0deg);
+  }
+
+  35% {
+    opacity: 1;
+    transform: scale(1.15) rotate(40deg);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(0.2) rotate(90deg);
+  }
+}
+
+/* ---- Trail: the wake (main.js) --------------------------------------------------------------- */
+
+/* Wake: a ship's wake, a V opening behind the token. Each mark holds two short foam arms, one to
+   each side, that drift apart as the mark ages; since older marks lie farther back, the arms join
+   into two lines diverging from the token. The mark itself is a soft churned patch in the middle. */
+.table-token-trail--sea-pack--wake {
+  --trail-foam: color-mix(in srgb, var(--trail-mark-color) 25%, #effcff);
+  box-shadow: 0 0 6px 4px color-mix(in srgb, var(--trail-foam) 30%, transparent);
+}
+.table-token-trail--sea-pack--wake::before,
+.table-token-trail--sea-pack--wake::after {
+  top: -1.75px;
+  left: -8px;
+  width: 16px;
+  height: 3.5px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--trail-foam) 25%, var(--trail-foam) 75%, transparent);
+  box-shadow:
+    0 0 2px 0.5px color-mix(in srgb, var(--trail-mark-color) 70%, transparent),
+    0 0.5px 1px rgba(var(--table-black-rgb, 0, 0, 0), 0.3);
+  animation-name: table-token-trail-wake;
+  animation-duration: inherit;
+  animation-delay: inherit;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+.table-token-trail--sea-pack--wake::before { --arm: -1; }
+.table-token-trail--sea-pack--wake::after { --arm: 1; }
+
+/* An arm moves out from the middle and lies slanted, its front end nearer the path. */
+@keyframes table-token-trail-wake {
+  0% { transform: translateY(calc(var(--arm) * 1px)) rotate(calc(var(--arm) * -18deg)) scaleX(0.6); }
+  18% { transform: translateY(calc(var(--arm) * 11px)) rotate(calc(var(--arm) * -16deg)) scaleX(0.9); }
+  100% { transform: translateY(calc(var(--arm) * 40px)) rotate(calc(var(--arm) * -12deg)) scaleX(1.2); }
+}
+
+.table-looks__trail .table-token-trail--sea-pack--wake {
+  --trail-dy: 0px !important;
+}
+
+.table-looks__trail .table-token-trail--sea-pack--wake::before,
+.table-looks__trail .table-token-trail--sea-pack--wake::after {
+  animation: none;
+  transform: translateY(calc(var(--arm) * (14px - var(--trail-index, 0) * 3px))) rotate(calc(var(--arm) * -14deg));
+}
+
+/* ---- Ghost cursors: the hook's steel and the spyglass's glint (cursors.js) ------------------
+   The core draws the cursor and its other parts (`.table-cursor`, `c-*`, table.css). */
+/* Steel: a pale grey stroke over a dark outline (a hook). */
+.table-cursor .c-steel {
+  fill: none;
+  stroke: #d9dee6;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A glint on the spyglass's lens, now and then; still with reduced effects or motion. */
+.table-cursor__glint {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: table-cursor-glint 4s ease-in-out infinite;
+}
+
+.table-root.is-effects-reduced .table-cursor__glint {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table-cursor__glint {
+    animation: none;
+  }
+}
+
+@keyframes table-cursor-glint {
+  0%,
+  80%,
+  100% {
+    opacity: 0.4;
+    transform: scale(0.6);
+  }
+
+  88% {
+    opacity: 1;
+    transform: scale(1.8);
+  }
+}
+
+/* ---- Path motions: bob, tide and gust (paths.js) ------------------------------------------
+   The core's motion engine sets the class names (`table-path-anim--<animation>`) and pauses
+   them with the page (table.css); the styles' own flow is the core's. */
+/* "Bob": a buoy riding the swell. A stamp rocks on its own; a line rides as a whole. */
+.table-path-anim--bob {
+  animation-name: table-path-bob;
+}
+
+@keyframes table-path-bob {
+  0%,
+  100% {
+    transform: translateY(8%) rotate(-7deg);
+  }
+
+  50% {
+    transform: translateY(-12%) rotate(7deg);
+  }
+}
+
+.table-path-anim--bob-line {
+  animation-name: table-path-bob-line;
+}
+
+@keyframes table-path-bob-line {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-0.25deg);
+  }
+
+  50% {
+    transform: translateY(var(--path-float, -4px)) rotate(0.25deg);
+  }
+}
+
+/* "Tide": a lighter band washes up the path and back. */
+.table-path-tide {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.table-path-anim--tide {
+  animation-name: table-path-tide;
+}
+
+@keyframes table-path-tide {
+  0%,
+  100% {
+    opacity: 0.1;
+    stroke-dashoffset: var(--tide-from, 0.2);
+  }
+
+  50% {
+    opacity: 0.55;
+    stroke-dashoffset: calc(var(--tide-from, 0.2) - 1);
+  }
+}
+
+/* "Gust": stamps bend in a gust, then spring back. */
+.table-path-anim--gust {
+  animation-name: table-path-gust;
+}
+
+@keyframes table-path-gust {
+  0%,
+  100% {
+    transform: rotate(0deg) skewX(0deg);
+  }
+
+  12% {
+    transform: rotate(16deg) skewX(-6deg);
+  }
+
+  30% {
+    transform: rotate(5deg) skewX(-2deg);
+  }
+
+  42% {
+    transform: rotate(11deg) skewX(-4deg);
+  }
+
+  70% {
+    transform: rotate(0deg) skewX(0deg);
+  }
+}
+
+/* ---- Effect markers: the whirlpool and the sea spray (markers.js) --------------------------
+   The core's effectArt.js builds them (`table-effect--<id>`, a layer per span); the effect box,
+   the shared keyframes (table-fx-breathe, -turn, -drift) and the still pose of reduced effects
+   are the core's (marker-effects.css). */
+/* Whirlpool: a funnel of dark water with foam streaks curling into its eye, turning slowly. */
+.table-effect--sea-pack--whirlpool .table-effect__water {
+  inset: 2%;
+  background:
+    radial-gradient(closest-side, rgba(4, 18, 28, 0.95) 0 14%, rgba(12, 46, 62, 0.85) 30%, color-mix(in srgb, rgba(36, 104, 122, 0.6) 82%, var(--fx)) 62%, rgba(80, 150, 162, 0.22) 88%, transparent);
+  border-radius: 50%;
+  animation: table-fx-breathe 6s ease-in-out infinite alternate;
+}
+
+.table-effect--sea-pack--whirlpool .table-effect__eye {
+  inset: 38%;
+  background: radial-gradient(closest-side, rgba(0, 6, 10, 0.95), rgba(0, 10, 16, 0.6) 60%, transparent);
+  border-radius: 50%;
+}
+
+.table-effect--sea-pack--whirlpool .table-effect__swirl {
+  transform-origin: 50% 50%;
+  animation: table-fx-turn-back 16s linear infinite;
+}
+
+.table-effect--sea-pack--whirlpool .table-effect__swirl--inner {
+  animation-duration: 7s;
+}
+
+.table-effect--sea-pack--whirlpool .table-effect__foam-line {
+  fill: none;
+  stroke: color-mix(in srgb, rgba(236, 248, 250, 0.85) 85%, var(--fx));
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 26 10 8 12;
+  opacity: 0.8;
+}
+
+.table-effect--sea-pack--whirlpool .table-effect__swirl--inner .table-effect__foam-line {
+  stroke-width: 1.4;
+  opacity: 0.6;
+}
+
+/* Sea spray: a wave curling over and breaking against a low rock, spray and foam bursting up
+   where it strikes, a drifting veil of spray. */
+.table-effect--sea-pack--seaspray .table-effect__surge {
+  inset: 30% 0 0;
+  background:
+    radial-gradient(ellipse 56% 34% at 50% 64%, color-mix(in srgb, rgba(40, 110, 128, 0.5) 85%, var(--fx)), transparent),
+    radial-gradient(ellipse 70% 18% at 50% 76%, rgba(16, 52, 64, 0.4), transparent);
+}
+
+/* The burst: foam clouds and droplets thrown up where the wave meets the rock, in front of the
+   wave and the rock (the drawing comes after the layers). */
+.table-effect--sea-pack--seaspray .table-effect__foam,
+.table-effect--sea-pack--seaspray .table-effect__drop,
+.table-effect--sea-pack--seaspray .table-effect__mist {
+  z-index: 1;
+}
+
+.table-effect--sea-pack--seaspray .table-effect__foam {
+  bottom: calc(18% + var(--i) * 6%);
+  left: calc(56% + var(--i) * 9%);
+  width: calc(30% - var(--i) * 4%);
+  height: calc(40% + var(--i) * 6%);
+  background:
+    radial-gradient(ellipse 50% 40% at 50% 78%, rgba(252, 254, 255, 0.95), rgba(232, 244, 248, 0.55) 55%, transparent 75%),
+    radial-gradient(ellipse 34% 30% at 40% 44%, rgba(248, 252, 255, 0.8), transparent 70%),
+    radial-gradient(ellipse 26% 24% at 62% 24%, color-mix(in srgb, rgba(240, 250, 252, 0.6) 85%, var(--fx)), transparent 70%);
+  transform-origin: 50% 100%;
+  animation: table-fx-surge calc(3s + var(--i) * 0.5s) ease-in-out infinite;
+  animation-delay: calc(var(--i) * -1.1s);
+}
+
+.table-effect--sea-pack--seaspray .table-effect__drop {
+  bottom: 40%;
+  left: calc(62% + var(--i) * 3%);
+  width: 5.5cqmin;
+  height: 5.5cqmin;
+  background: radial-gradient(circle at 40% 35%, #fff, rgba(220, 242, 248, 0.85) 45%, rgba(200, 232, 240, 0) 72%);
+  border-radius: 50%;
+  /* At rest: a fan of droplets thrown up and back over the crest. */
+  transform: translate(calc((var(--i) - 5) * 1.6cqw), calc(-12cqh - (4 - var(--i)) * (4 - var(--i)) * -0.7cqh));
+  animation: table-fx-spray calc(2.2s + var(--i) * 0.13s) ease-out infinite;
+  animation-delay: calc(var(--i) * -0.37s);
+}
+
+.table-effect--sea-pack--seaspray .table-effect__mist {
+  inset: 4% 0 34% 30%;
+  background:
+    radial-gradient(ellipse 40% 38% at 50% 64%, rgba(240, 248, 252, 0.42), transparent 70%),
+    radial-gradient(ellipse 34% 30% at 72% 44%, rgba(236, 246, 250, 0.32), transparent 70%);
+  animation: table-fx-drift 7s ease-in-out infinite alternate;
+}
+
+.table-effect--sea-pack--seaspray .table-effect__wave { fill: color-mix(in srgb, #1d6074 82%, var(--fx)); }
+.table-effect--sea-pack--seaspray .table-effect__wave-face { fill: color-mix(in srgb, rgba(84, 168, 178, 0.75) 85%, var(--fx)); }
+
+.table-effect--sea-pack--seaspray .table-effect__lip {
+  fill: none;
+  stroke: rgba(248, 253, 255, 0.95);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+}
+
+.table-effect--sea-pack--seaspray .table-effect__rock { fill: #3b4046; }
+.table-effect--sea-pack--seaspray .table-effect__rock-edge { fill: none; stroke: rgba(150, 160, 170, 0.75); stroke-width: 1.2; stroke-linecap: round; }
+
+.table-effect--sea-pack--seaspray .table-effect__lace {
+  fill: none;
+  stroke: rgba(246, 252, 255, 0.85);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+@keyframes table-fx-turn-back {
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes table-fx-surge {
+  0%, 100% { opacity: 0.7; transform: scale(0.82, 0.55); }
+  45% { opacity: 1; transform: scale(1.06, 1.12); }
+  70% { opacity: 0.86; transform: scale(0.96, 0.86); }
+}
+
+@keyframes table-fx-spray {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.5); }
+  12% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc((var(--i) - 4) * 3cqw), -42cqh) scale(1.1); }
+}

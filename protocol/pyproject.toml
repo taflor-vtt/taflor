@@ -1,0 +1,39 @@
+[project]
+name = "taflor-protocol"
+dynamic = ["version"]
+description = "Taflor's wire protocol, plugin manifest and sheet protocol as JSON Schemas, plus the conformance scenarios"
+readme = "README.md"
+requires-python = ">=3.14"
+license = "MPL-2.0"
+dependencies = []
+
+[project.optional-dependencies]
+# taflor_protocol.validator() needs jsonschema; the server installs the package with this extra.
+validate = ["jsonschema>=4.26"]
+# taflor_protocol.scenarios() reads the conformance scenarios, which are YAML.
+scenarios = ["pyyaml>=6.0"]
+
+[dependency-groups]
+dev = [
+    "jsonschema>=4.26",
+    "pyyaml>=6.0",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+# The version is the product's (SPEC §3.7), kept in taflor_protocol.__version__ by
+# scripts/version.py.
+[tool.hatch.version]
+path = "taflor_protocol/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["taflor_protocol"]
+
+# One copy of the schemas: the wheel takes them from the package root, the npm package ships the
+# same folders (SPEC §3.1: @taflor/protocol is the single source).
+[tool.hatch.build.targets.wheel.force-include]
+"schemas" = "taflor_protocol/schemas"
+"data" = "taflor_protocol/data"
+"conformance" = "taflor_protocol/conformance"

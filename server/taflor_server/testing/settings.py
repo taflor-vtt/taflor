@@ -1,0 +1,31 @@
+"""Settings of the test runs: the standalone settings with what tests need.
+
+``manage.py test`` uses them unless ``DJANGO_SETTINGS_MODULE`` or ``--settings`` names others.
+"""
+
+import importlib.util
+import os
+
+# The standalone settings refuse to start without a SECRET_KEY unless DEBUG; tests run without
+# DEBUG, as production does.
+os.environ.setdefault("SECRET_KEY", "taflor-tests-only")
+
+from taflor_server.standalone.settings import *
+
+DEBUG = False
+ALLOWED_HOSTS = ["testserver", "localhost", "127.0.0.1"]
+
+# Tests run against ``FakeHost`` (SPEC §13.3): seats, capabilities and token
+# sources in memory, filled by ``testing.fixtures.make_table``.
+TABLE_HOST = "taflor_server.testing.fakehost.FakeHost"
+
+# The plugins run their source modules, whether or not the checkout has bundles; the bundle
+# tests switch them on with fixtures.
+TAFLOR_PLUGIN_BUNDLES = "off"
+
+# The stand-in host (SPEC §12.1): a game platform's models and ``StandInHost`` for the
+# host-specific tests, which switch to it with ``override_settings(TABLE_HOST=...)``. Only
+# the test settings install it, and only from the repository: the wheel and the sdist leave
+# it out.
+if importlib.util.find_spec("taflor_server.testing.standin") is not None:
+    INSTALLED_APPS = [*INSTALLED_APPS, "taflor_server.testing.standin"]  # noqa: F405
