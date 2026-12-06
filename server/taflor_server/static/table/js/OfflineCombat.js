@@ -3,7 +3,7 @@ import { Access } from "./access.js";
 import { playersToken } from "./CombatTracker.js";
 import { initiativeSpec, rollExpression, rollFields } from "./diceSystems.js";
 import { ERROR, refusal } from "./errorCodes.js";
-import { FOE_KINDS, isPcSource, rollActor, SOURCE_KINDS, sameSource, sourceIdOf, sourceOf, sourceRef } from "./objectSource.js";
+import { FOE_KINDS, rollActor, sameSource, sourceIdOf, sourceOf, sourceRef } from "./objectSource.js";
 
 /** @typedef {import("./types.js").Combat} Combat */
 /** @typedef {import("./types.js").CombatRequest} CombatRequest */
@@ -286,33 +286,18 @@ export class OfflineCombat {
 
   /**
    * A token its player rolls for, which "Roll for all NPCs" leaves out: one with controllers or
-   * an owned source (`playersToken`, as the server's `combat.is_pc_token`), or a player
-   * character's or a pet's token by its source (`_isPc`), for objects that carry no owner.
+   * an owned source (`playersToken`, as the server's `combat.is_pc_token`).
    * @param {string} id
    */
   _playersToken(id) {
     const token = this.objects.get(id);
-    return !!token && (playersToken(token) || this._isPc(id));
+    return !!token && playersToken(token);
   }
 
   /** @param {string} id */
   _visible(id) {
     const object = this.objects.get(id);
     return !!object && !object.hidden;
-  }
-
-  /**
-   * A PC token: linked to a player's character or to its pet (the player rolls for both).
-   * @param {string} id
-   */
-  _isPc(id) {
-    const source = sourceOf(this.objects.get(id));
-    if (!source) return false;
-    if (source.kind === SOURCE_KINDS.pet) return true;
-    return (
-      source.kind === SOURCE_KINDS.character &&
-      this.sources.some((candidate) => isPcSource(candidate) && sameSource(sourceRef(candidate.provider, candidate.kind, candidate.id), source))
-    );
   }
 
   /**
