@@ -13,6 +13,7 @@ import { CombatTracker } from "./CombatTracker.js";
 import { ContextMenu } from "./ContextMenu.js";
 import { DiceLog } from "./DiceLog.js";
 import { ERROR } from "./errorCodes.js";
+import { TableSkin } from "./skin.js";
 import { KeepAsPrompt, UploadDialog } from "./UploadDialog.js";
 import { DicePanel } from "./DicePanel.js";
 import { DiceTray } from "./DiceTray.js";
@@ -201,6 +202,8 @@ export class Table {
     /** The user's own characters: a player may open only these in the character panel. */
     this.myCharacters = myCharacters;
     root.classList.add("table-root");
+    /** The page's skin (`host.theme.skin`): its tokens and stylesheet, once its plugin registers it. */
+    this.skin = new TableSkin(root, registries.registry("skins"), host.theme?.skin ?? "");
 
     this.viewport = div("table-viewport");
     this.viewport.tabIndex = 0;
@@ -851,6 +854,7 @@ export class Table {
       this.denyAccess();
       return;
     }
+    this.skin.settle();
     this._applyAccess();
     if (this.sync.held) this.sync.release?.();
     else this.sync.connect();

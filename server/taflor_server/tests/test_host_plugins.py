@@ -141,7 +141,7 @@ class HostPluginDirsTests(SimpleTestCase):
             f"TABLE_HOST_PLUGIN_DIRS names what is no directory: {missing}",
         ):
             load(self.root, missing)
-        for value in (str(self.root), [None]):
+        for value in (str(self.root), [None], None, 1, {str(self.root): 1}):
             with (
                 self.subTest(value=value),
                 override_settings(TABLE_HOST_PLUGIN_DIRS=value),

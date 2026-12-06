@@ -217,8 +217,12 @@ loader.
 
 A table skin is a skin plugin too: a `skins` data file sets the core's colours, sizes and heading
 font, each value checked against its token's type (see [skin tokens](../reference/registries.md#skin-tokens)
-and the `harbour-skin` example). Taflor 0.3.0 checks and keeps table skins in the registry; the
-table page doesn't apply one yet. A skin's CSS may also colour the dice effects with
+and the `harbour-skin` example). The host picks the table's skin by its id in the page config
+(`host.theme.skin`, such as `harbour-skin:harbour`). The table page then sets the skin's tokens on
+the table, links its `stylesheet` and marks the table's root with `data-skin="harbour-skin--harbour"`
+for the skin's own CSS. A skin that registers late applies then, and one whose plugin stops is
+taken off again. An id that no plugin registers keeps the core's look, with one warning in the
+console. The skin's `defaults` (a token frame and a cloth pattern) are not applied yet. A skin's CSS may also colour the dice effects with
 `--dice-<event>` (`one`, `six`, `explode`, `crit`, `megacrit`): write them as `#rrggbb`, since a
 translucent colour or any other value falls back to the event's own colour.
 
