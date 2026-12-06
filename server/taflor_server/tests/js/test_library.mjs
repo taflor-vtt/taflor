@@ -69,7 +69,7 @@ globalThis.document = {
   createElementNS: (_ns, tag) => new Element(tag),
 };
 
-const { alreadyKept, FOLDER, isLibraryEntry, keepLabel, keepTargets, libraryErrorText, readLibraries } = await import(
+const { alreadyKept, FOLDER, isLibraryEntry, keepLabel, keepTargets, keptInfo, libraryErrorText, readLibraries } = await import(
   "../../static/table/js/library.js"
 );
 const { HttpError } = await import("../../static/table/js/http.js");
@@ -130,6 +130,7 @@ test("an object kept before is refused with the library's text and a link to wha
   const kept = (url) => new HttpError('This is kept already as "Poster".', 409, { error: "x", code: "keep.already", kept: { name: "Poster", url } });
   assert.deepEqual(alreadyKept(kept("/media/handouts/poster.png")), {
     message: 'This is kept already as "Poster".',
+    name: "Poster",
     url: "https://table.example/media/handouts/poster.png",
   });
   assert.equal(alreadyKept(kept("https://host.example/plots/4/")).url, "https://host.example/plots/4/");
@@ -141,6 +142,13 @@ test("an object kept before is refused with the library's text and a link to wha
   // Any other refusal is not this one.
   assert.equal(alreadyKept(refusal("payload.invalid")), null);
   assert.equal(alreadyKept(new Error("offline")), null);
+});
+
+test("keptInfo: the name and the web link of what a library kept, from whatever the host sent", () => {
+  window.location = { href: "https://table.example/tables/3/" };
+  assert.deepEqual(keptInfo({ name: " Letter ", url: "/plots/4/", id: 7 }), { name: "Letter", url: "https://table.example/plots/4/" });
+  assert.deepEqual(keptInfo({ name: 4, url: "javascript:alert(1)" }), { name: "", url: null });
+  for (const kept of [null, undefined, "Letter", ["Letter"]]) assert.deepEqual(keptInfo(kept), { name: "", url: null });
 });
 
 test("the host's library browses, adds and keeps on the library URLs, as JSON with the CSRF token", async () => {
@@ -461,6 +469,11 @@ test("Keep as … is offered to the GM for what a library keeps, asks the name a
   assert.deepEqual(kept, [["adventure", { object: "img", kind: "location", name: "The old map" }]]);
   assert.equal(upserts[0].meta.standin.plot_item.id, 4);
   assert.deepEqual(notes, [["Kept The old map as Location.", "info"]]);
+  // Kept: no keeping offered any more, the inspector shows it as kept.
+  assert.deepEqual(table.keptObjects.get("img"), { name: "The old map", url: null });
+  assert.deepEqual(table.keepActions(image), []);
+  assert.deepEqual(table.tableMenu.keepItems([image]), []);
+  table.keptObjects.clear();
   // A refusal is said in words.
   library.keep = async () => { throw refusal("payload.invalid"); };
   await table.keepInLibrary(image, { library: ADVENTURE, kind: ADVENTURE.keep[0] });
@@ -472,6 +485,10 @@ test("Keep as … is offered to the GM for what a library keeps, asks the name a
   };
   await table.keepInLibrary(image, { library: ADVENTURE, kind: ADVENTURE.keep[0] });
   assert.deepEqual(notes.at(-1), ['This is kept already as "Poster".', "info", { href: "https://table.example/media/poster.png", text: "Open" }]);
+  // Learnt from the refusal: kept as the library says, with its link.
+  assert.deepEqual(table.keptObjects.get("img"), { name: "Poster", url: "https://table.example/media/poster.png" });
+  assert.deepEqual(table.keepActions(image), []);
+  table.keptObjects.clear();
   // Players and hosts without a library get nothing.
   table.host = fakeHost();
   assert.deepEqual(table.keepActions(image), []);

@@ -85,15 +85,27 @@ export function keepLabel(target, named) {
 
 /**
  * A keep the library refused because it kept the object before (`keep.already`, HTTP 409): the
- * server's text, and the link to what it kept (`kept.url`, an http(s) URL or a path of the
- * page's site), or null for any other error.
+ * server's text, and the name of what it kept and the link to it (`kept.url`, an http(s) URL or
+ * a path of the page's site, `keptInfo`), or null for any other error.
  * @param {unknown} error
- * @returns {{message: string, url: string | null} | null}
+ * @returns {{message: string, name: string, url: string | null} | null}
  */
 export function alreadyKept(error) {
   if (!(error instanceof HttpError) || error.code !== ERROR.keepAlready) return null;
-  const kept = error.body?.kept;
-  const href = kept && typeof kept === "object" && typeof kept.url === "string" ? kept.url : "";
+  return { message: error.message, ...keptInfo(error.body?.kept) };
+}
+
+/**
+ * What a library kept, as the GM is shown it (the `kept` of a keep, of an upload kept with it or
+ * of a `keep.already` refusal, SPEC §6.9): its name ("" when it says none) and its link, only a
+ * web address.
+ * @param {unknown} kept
+ * @returns {{name: string, url: string | null}}
+ */
+export function keptInfo(kept) {
+  const record = /** @type {Record<string, unknown>} */ (kept && typeof kept === "object" && !Array.isArray(kept) ? kept : {});
+  const name = typeof record.name === "string" ? record.name.trim() : "";
+  const href = typeof record.url === "string" ? record.url : "";
   let url = null;
   if (href) {
     try {
@@ -103,7 +115,7 @@ export function alreadyKept(error) {
       url = null;
     }
   }
-  return { message: error.message, url };
+  return { name, url };
 }
 
 /**

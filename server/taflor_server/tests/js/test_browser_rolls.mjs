@@ -164,3 +164,38 @@ test("the sandbox rolls its expression; an older config's dice count stands for 
   assert.deepEqual([old.roll_string, old.dice.length, old.classes], ["4d6", 4, []]);
   assert.deepEqual(sandbox({ header: "Test roll", expression: "2d6!" }), []);
 });
+
+test("offline, the owners of a token's source act for it, and Roll for all NPCs leaves every player's token out", () => {
+  const foe = (id, extra = {}) => ({ ...token(id, ref("foe", id)), ...extra });
+  const objects = new Map([
+    // Owned through its source, no controllers: the player's, as the server's shaping.controls.
+    ["owned", foe("owned", { owner: { user_ids: [2], frame_user_id: 2 } })],
+    ["ticked", foe("ticked", { controlled_by: [3] })],
+    ["wolf", foe("wolf")],
+  ]);
+  const sources = [...objects.keys()].map((id) => record("foe", id, { initiative: { expression: "1d6" } }));
+  const gm = new OfflineCombat({ me: GM, objects, sources });
+  gm.handle({ type: "combat.add", token_ids: ["owned", "ticked", "wolf"] });
+  const npcs = gm.handle({ type: "combat.roll", who: "npcs" });
+  assert.deepEqual(npcs.rolls?.map((roll) => roll.token_id), ["wolf"]);
+  // The owner rolls for their token, a stranger doesn't.
+  const owner = new OfflineCombat({ me: { user_id: 2, role: "player", is_gm: false }, objects, sources, seed: gm.snapshot() });
+  assert.deepEqual(owner.handle({ type: "combat.roll", token_ids: ["owned"] }).rolls?.map((roll) => roll.token_id), ["owned"]);
+  const stranger = new OfflineCombat({ me: { user_id: 4, role: "player", is_gm: false }, objects, sources, seed: gm.snapshot() });
+  assert.equal(stranger.handle({ type: "combat.roll", token_ids: ["owned"] }).error?.code, "role.denied");
+});
+
+test("offline, Roll for all NPCs rolls a PC's or a pet's token that nobody owns or controls, as the server does", () => {
+  const objects = new Map([
+    ["hero", token("hero", ref("character", "hero"))],
+    ["hound", token("hound", ref("pet", "hound"))],
+  ]);
+  // A player character's record with an owner, but its token carries no owner and no controllers.
+  const sources = [
+    record("character", "hero", { owner_user_id: 2, initiative: { expression: "1d6" } }),
+    record("pet", "hound", { owner_user_id: 2, initiative: { expression: "1d4" } }),
+  ];
+  const combat = new OfflineCombat({ me: GM, objects, sources });
+  combat.handle({ type: "combat.add", token_ids: ["hero", "hound"] });
+  assert.deepEqual(combat.handle({ type: "combat.roll", who: "npcs" }).rolls?.map((roll) => roll.token_id), ["hero", "hound"]);
+});

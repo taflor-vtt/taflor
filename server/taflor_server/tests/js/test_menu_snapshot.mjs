@@ -90,6 +90,7 @@ function tableFor(role) {
     actions: table.actions,
     players: [{ user_id: 2, name: "Pia" }],
     keepActions: (object) => table.keepActions(object),
+    keptOf: (object) => table.keptObjects.get(object.id) ?? null,
     mounts: table.mounts,
   });
   table._attachKinds();
@@ -157,4 +158,29 @@ test("the context menus and the inspector match the snapshot, for every kind and
   if (process.env.UPDATE_SNAPSHOT) writeFileSync(SNAPSHOT, `${JSON.stringify(now, null, 1)}\n`);
   const before = JSON.parse(readFileSync(SNAPSHOT, "utf8"));
   for (const role of Object.keys(before)) assert.deepEqual(now[role], before[role], role);
+});
+
+test("a kept object shows what the library kept, with its link, instead of Keep as …", () => {
+  const table = tableFor("gm");
+  const keep = () => table.inspector.keepGroup;
+  inspectorOf(table, ["note"]);
+  assert.equal(keep().hidden, false);
+  assert.deepEqual(keep().children[1].children.map((child) => child.textContent), ["Keep as Handout…"]);
+  table.keptObjects.set("note", { name: "Letter", url: "https://host.example/plots/4/" });
+  inspectorOf(table, ["note"]);
+  const [line] = keep().children[1].children;
+  assert.equal(line.className, "table-panel__muted table-inspector__kept");
+  assert.equal(line.textContent, 'Kept as "Letter".');
+  const [link] = line.children;
+  assert.deepEqual([link.tagName, link.textContent, link.href, link.target, link.rel], ["A", "Open", "https://host.example/plots/4/", "_blank", "noopener noreferrer"]);
+  // The context menu offers no keeping either.
+  assert.deepEqual(table.tableMenu.keepItems([table.store.get("note")]), []);
+  // Without a name or a link: only that it is kept.
+  table.keptObjects.set("note", { name: "", url: null });
+  inspectorOf(table, ["note"]);
+  assert.deepEqual(keep().children[1].children.map((child) => [child.textContent, child.children.length]), [["Kept in the library.", 0]]);
+  // A player sees none of it.
+  table.store.access.update({ me: { user_id: 2, is_gm: false } });
+  inspectorOf(table, ["note"]);
+  assert.ok(table.inspector.element.hidden || keep().hidden || !table.inspector.element.contains(keep()));
 });

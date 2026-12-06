@@ -3391,6 +3391,15 @@ body.is-transforming .table-step-arrows {
   font-size: 12px;
 }
 
+/* What a library kept of the selected object, with the link to it (Inspector._showKeep). */
+.table-inspector__kept {
+  margin: 0;
+}
+
+.table-inspector__kept-link {
+  color: var(--table-accent);
+}
+
 /* A plugin's drawer (Drawers.js): the pickers' panel, its body scrolls. */
 .table-drawer__body {
   flex: 1 1 auto;

@@ -1,7 +1,9 @@
 // @ts-check
+import { Access } from "./access.js";
+import { playersToken } from "./CombatTracker.js";
 import { initiativeSpec, rollExpression, rollFields } from "./diceSystems.js";
 import { ERROR, refusal } from "./errorCodes.js";
-import { FOE_KINDS, isPcSource, rollActor, SOURCE_KINDS, sameSource, sourceIdOf, sourceOf, sourceRef } from "./objectSource.js";
+import { FOE_KINDS, rollActor, sameSource, sourceIdOf, sourceOf, sourceRef } from "./objectSource.js";
 
 /** @typedef {import("./types.js").Combat} Combat */
 /** @typedef {import("./types.js").CombatRequest} CombatRequest */
@@ -51,6 +53,8 @@ export class OfflineCombat {
    */
   constructor({ me, objects, sources, rollOnSite = true, seed = null }) {
     this.me = me;
+    /** Who controls a token, as the live client has it (`Access.controls`). */
+    this._access = new Access({ me });
     this.objects = objects;
     this.sources = sources;
     this.rollOnSite = rollOnSite;
@@ -116,7 +120,7 @@ export class OfflineCombat {
         let ids;
         if ("who" in request && request.who === "npcs") {
           if (!gm) return denied();
-          ids = state.combatants.filter((entry) => entry.initiative === null && !this._isPc(entry.token_id)).map((entry) => entry.token_id);
+          ids = state.combatants.filter((entry) => entry.initiative === null && !this._playersToken(entry.token_id)).map((entry) => entry.token_id);
         } else {
           if ("who" in request) return { error: refusal("who must be npcs") };
           const named = this._tokens(request.token_ids);
@@ -268,32 +272,32 @@ export class OfflineCombat {
     return [...new Set(ids)];
   }
 
-  /** @param {string} id */
+  /**
+   * Whether the user acts for the token: the GM, else its controllers and the owners of its
+   * source (`Access.controls`, SPEC §5.4), a hidden one the GM only.
+   * @param {string} id
+   */
   _mayControl(id) {
     const object = this.objects.get(id);
     if (!object) return false;
     if (this.me.is_gm) return true;
-    return !object.hidden && this.me.user_id !== null && object.controlled_by.includes(this.me.user_id);
+    return !object.hidden && this._access.controls(object);
+  }
+
+  /**
+   * A token its player rolls for, which "Roll for all NPCs" leaves out: one with controllers or
+   * an owned source (`playersToken`, as the server's `combat.is_pc_token`).
+   * @param {string} id
+   */
+  _playersToken(id) {
+    const token = this.objects.get(id);
+    return !!token && playersToken(token);
   }
 
   /** @param {string} id */
   _visible(id) {
     const object = this.objects.get(id);
     return !!object && !object.hidden;
-  }
-
-  /**
-   * A PC token: linked to a player's character or to its pet (the player rolls for both).
-   * @param {string} id
-   */
-  _isPc(id) {
-    const source = sourceOf(this.objects.get(id));
-    if (!source) return false;
-    if (source.kind === SOURCE_KINDS.pet) return true;
-    return (
-      source.kind === SOURCE_KINDS.character &&
-      this.sources.some((candidate) => isPcSource(candidate) && sameSource(sourceRef(candidate.provider, candidate.kind, candidate.id), source))
-    );
   }
 
   /**

@@ -28,7 +28,7 @@ import { CORE_OWNER, registries } from "./plugins/registry.js";
 import { t } from "./i18n.js";
 import { ImageEffects } from "./ImageEffects.js";
 import { InitiativePrompt } from "./InitiativePrompt.js";
-import { alreadyKept, keepLabel, keepTargets, libraryErrorText } from "./library.js";
+import { alreadyKept, keepLabel, keepTargets, keptInfo, libraryErrorText } from "./library.js";
 import { LibraryPicker } from "./LibraryPicker.js";
 import { Inspector } from "./Inspector.js";
 import { LooksPanel } from "./LooksPanel.js";
@@ -426,6 +426,7 @@ export class Table {
       camera: this.camera,
       onError: (message) => this.hud.notify(message, "error"),
       keepActions: (object) => this.keepActions(object),
+      keptOf: (object) => this.keptObjects.get(object.id) ?? null,
       mounts: this.mounts,
     });
     this.menu = new ContextMenu(root);
@@ -546,7 +547,9 @@ export class Table {
       camera: this.camera,
       files: host.files,
       enabled: () => this.access.mayManage,
-      onUploaded: (object) => {
+      onUploaded: (object, kept) => {
+        // Kept with the upload: the inspector shows it as kept from the start.
+        if (kept) this._rememberKept(object.id, keptInfo(kept), object.name);
         this.store.upsert(object);
         this.selection.set([object.id]);
       },
@@ -576,6 +579,14 @@ export class Table {
       onDrop: (files) => this.uploader.uploadFiles(files, this.camera.center()),
     });
     this.keepAsPrompt = new KeepAsPrompt({ root });
+    /**
+     * What a library kept of the table's objects, as far as this page has learnt it: a keep, an
+     * upload kept with it, a `keep.already` refusal. By object id, its name and link. The state
+     * doesn't say what is kept (SPEC §6.9), so after a reload an object kept before is learnt
+     * from the library's refusal.
+     * @type {Map<string, {name: string, url: string | null}>}
+     */
+    this.keptObjects = new Map();
     /** The last paste of copied objects, to cascade the next one at the same spot. */
     /** @type {{text: string, at: {x: number, y: number}, count: number} | null} */
     this._lastPaste = null;
@@ -1918,12 +1929,13 @@ export class Table {
   /**
    * What a library can keep an object as (GM only, one object at a time): every library's keep
    * kind that takes the object's kind, each with its words ("Keep as Handout …", with the
-   * library's name when more than one library keeps).
+   * library's name when more than one library keeps). None for an object known to be kept
+   * (`keptObjects`): the inspector shows it as kept instead.
    * @param {import("./objects/TableObject.js").TableObject} object
    * @returns {{label: string, run: () => void}[]}
    */
   keepActions(object) {
-    if (!this.access.mayManage || !this.host.library) return [];
+    if (!this.access.mayManage || !this.host.library || this.keptObjects.has(object.id)) return [];
     const targets = keepTargets(this.libraries, object.kind);
     const named = new Set(targets.map((target) => target.library.id)).size > 1;
     return targets.map((target) => ({ label: keepLabel(target, named), run: () => this.keepInLibrary(object, target) }));
@@ -1942,17 +1954,31 @@ export class Table {
     if (name === null || !this.access.mayManage || !this.store.get(object.id)) return;
     try {
       const kept = await library.keep(target.library.id, { object: object.id, kind: target.kind.kind, name });
+      this._rememberKept(object.id, { name, url: null });
       if (kept) this.store.upsert(kept);
       this.hud.notify(t("library.kept", { name, label: target.kind.label }), "info");
     } catch (error) {
       // Kept before: the library's text and a link to what it kept.
       const already = alreadyKept(error);
       if (already) {
+        this._rememberKept(object.id, already, object.data.name);
         this.hud.notify(already.message, "info", false, already.url ? { href: already.url, text: t("library.openKept") } : null);
         return;
       }
       this.hud.notify(libraryErrorText(error, "keep"), "error");
     }
+  }
+
+  /**
+   * Note what a library kept of an object (`keptObjects`), named after the object when the
+   * library says no name, and show it in the inspector.
+   * @param {string} id
+   * @param {{name: string, url: string | null}} kept
+   * @param {string} [fallback]  the object's name
+   */
+  _rememberKept(id, { name, url }, fallback = "") {
+    this.keptObjects.set(id, { name: name || fallback.trim(), url });
+    if (this.selection.has(id)) this.inspector.update();
   }
 
   /**
