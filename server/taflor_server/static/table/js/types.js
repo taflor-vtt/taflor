@@ -369,6 +369,8 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * @property {string | null} [image_url]
  * @property {string} [path]
  * @property {number} [count]
+ * @property {string} [icon]  one of the server's `LIBRARY_ICONS`, for an entry without a picture
+ * @property {string} [label]  what the GM reads for its kind, in their language
  */
 
 /**
