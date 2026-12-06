@@ -15,6 +15,9 @@
 # for a reverse proxy on the same machine; TAFLOR_BIND and TAFLOR_PORT change that.
 # Without TLS (a LAN, or a first try on localhost) set TABLE_SECURE_COOKIES=false.
 # `docker compose build` builds the image from this checkout instead of pulling it.
+# The first start prints a setup token for the wizard at /setup/ (`docker compose logs taflor`, or
+# `docker compose exec taflor cat /data/setup-token`). `docker compose exec taflor taflor --help`
+# lists the operator commands: createadmin, setup reset, doctor, backup.
 name: taflor
 
 services:

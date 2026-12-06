@@ -35,6 +35,10 @@ dependencies = [
     "taflor-protocol[validate]==0.8.0.dev0",
 ]
 
+# The standalone instance's operator commands (taflor_server/standalone/cli.py, SPEC §2.6).
+[project.scripts]
+taflor = "taflor_server.standalone.cli:main"
+
 [project.urls]
 Homepage = "https://taflor.org/"
 Documentation = "https://taflor.org/docs/"
