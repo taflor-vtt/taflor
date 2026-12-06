@@ -1,1 +1,1 @@
-`SourceRecord.reveals_fog` (true by default) lets a host say that tokens of a player's source explore nothing, for example pets or vehicles. Their tokens are still never fogged.
+Hosts upgrading from 0.5: `SourceRecord.reveals_fog` lets a host say that tokens of a player's source explore nothing, for example pets or vehicles. It is true by default, so every owned source reveals as before. Tokens with it off are still never fogged for their player.

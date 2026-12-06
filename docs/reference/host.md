@@ -2,7 +2,7 @@
 id: host-interface
 summary: The server's host interface - TableHost, the providers, the dice system and roll log, the page config v1, the API functions a host calls and the settings it sets - with the contract of each part and what is stable since 0.5.
 kind: reference
-since: unreleased
+since: 0.6.0
 applies_to: pre-release
 ---
 

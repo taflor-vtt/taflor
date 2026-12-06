@@ -2,7 +2,7 @@
 id: operations
 summary: Running a Taflor instance. Placeholder until milestone M1.
 kind: how-to
-since: unreleased
+since: 0.1.0
 applies_to: pre-release
 ---
 

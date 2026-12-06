@@ -29,6 +29,7 @@ nav:
       - Testing a plugin: how-to/testing.md
   - Systems and dice: how-to/systems.md
   - A host's own plugins: how-to/host-plugins.md
+  - Upgrading a host: how-to/upgrading.md
   - Server extensions: how-to/extensions.md
   - Operations: how-to/operations.md
   - Releases and versioning: explanation/releases.md
