@@ -13,7 +13,6 @@ from django.db.models.signals import m2m_changed, post_save, pre_delete, pre_sav
 from django.dispatch import receiver
 
 from taflor_server import api
-from taflor_server.models import Table
 from taflor_server.testing.standin import host
 from taflor_server.testing.standin.models import (
     Campaign,
@@ -48,7 +47,7 @@ def mirrored(record):
 
 
 def tables_of_campaign(campaign):
-    return Table.objects.filter(game__standin_scope__campaign=campaign)
+    return api.tables(ScopeLink.objects.filter(campaign=campaign).values("game"))
 
 
 @receiver(pre_save, sender=Character)

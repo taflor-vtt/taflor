@@ -1,0 +1,137 @@
+---
+id: server-api
+summary: The server's public API, taflor_server.api - the operations a host calls to change tables, the helpers that link its records to games, tables and objects, and which model fields it may read.
+kind: reference
+since: 0.6.0
+applies_to: pre-release
+---
+
+# Server API (`taflor_server.api`) { #server-api }
+
+`taflor_server.api` is the only module a host or a server extension imports (SPEC §9.4). Every name
+in its `__all__` is public and follows semver. Everything else in `taflor_server` is private and may
+change in any release. The host interface itself (`TableHost`, the providers, `DiceSystem`,
+`RollLog`) is in `taflor_server.host`.
+
+## Operations { #operations }
+
+The operations are the game master's changes to a table. They run the same validation as the
+protocol's messages (protocol v3), save, and send the change to every open table after the
+transaction commits, so a table updates live whoever made the change. Run them inside your own
+`transaction.atomic()` when they belong to a larger change. Wrap that transaction in
+`remove_files_on_error()` when it stores files, so they go again on a rollback.
+
+They act as the game master and check no role. When a person asks for the change, call
+`require_gm(table, user)` first. It raises Django's `PermissionDenied` unless the host's
+`role_for` makes them the game master.
+
+| function | what it does | returns |
+|---|---|---|
+| `require_gm(table, user)` | `PermissionDenied` unless `user` is the table's game master | `None` |
+| `create_table(game, name, user=None)` | a new table. `TableHost.table_created(table, user)` lays out its starting content in the same transaction | the table |
+| `update_table(table, patch)` | a `table.update` patch: name, cloth, battlemap defaults, start view and the other table settings | the table |
+| `get_object(table, object_id)` | the object with that UUID (or its text), hidden ones included | the object |
+| `create_object(table, user, kind, values)` | an object from the fields of an `object.create` message without `type`, `kind` and `request`. Tokens, props, GM info and dice are centred on `x`/`y`. A new object goes on top unless `z` is given | the object |
+| `create_file_object(table, user, content, content_type, x, y, *, name="", kind=None, hidden=False, fields=None)` | an image, map, audio or video object from a file or bytes, checked like an upload. `kind=KIND_MAP` makes an image a battlemap with the table's default grid. `fields` may set `width`, `height`, `rotation`, `layer`, `locked` and `data` | the object |
+| `update_object(table, object_id, patch, *, by=None)` | an `object.update` patch. Tokens on a moved battlemap move with it. A linked token's mirrored keys go to its provider (`apply_token_patch`). `by` is the user id the clients show as the author | `(obj, carried)`, carried being the tokens the map took along |
+| `change_die(table, object_id, value=None, *, roll=False, by=None)` | sets a placed die, or rolls it (1 to its sides). No `Roll` is recorded | the die |
+| `delete_object(table, obj)` | deletes the object with its file and its place in combat | `None` |
+| `reset_fog(table, obj)` | clears a battlemap's explored fog. The players' tokens on it reveal around them again | the map |
+| `remove_battlemap(table, obj)` | makes a battlemap a plain image on the objects layer, without grid or fog | the image |
+| `keep_from_table(table, user, provider, obj, kind, name)` | keeps the object as library content (`LibraryProvider.keep_as`) and sends it again | what the provider kept |
+| `max_upload_bytes()` | the largest file `create_file_object` takes (`TABLE_MAX_UPLOAD_MB`), for a host's upload form | bytes |
+
+`user` is the person the object is created for: its `created_by`, and for a new die the dice skin
+it gets. Pass `None` for content the host lays out itself.
+
+Errors:
+
+- `ProtocolError`: invalid input, an unknown kind or an object the table doesn't have. Its message
+  is translated and meant for the user.
+- `UploadError`: an unusable file (too large, the wrong type, an image that doesn't decode).
+- Django's `ValidationError`: an invalid table name in `create_table`, an invalid game in
+  `create_game`.
+
+```python
+from django.db import transaction
+
+from taflor_server import api
+
+
+def lay_out_harbour(table, user, harbour_png):
+    api.require_gm(table, user)
+    with api.remove_files_on_error(), transaction.atomic():
+        api.create_file_object(
+            table, user, harbour_png, "image/png", 0, 0, name="Harbour", kind=api.KIND_MAP
+        )
+        api.create_object(
+            table, user, api.KIND_NOTE, {"x": 0, "y": -300, "data": {"text": "Low tide at dusk."}}
+        )
+```
+
+## Links to games, tables and objects { #links }
+
+A host keeps its own records (campaigns, characters, handouts) and links them to the table's
+models with foreign keys. It never imports `taflor_server.models`: the foreign keys name the
+models by their label, and the helpers below replace the queries it would otherwise write.
+
+```python
+class CampaignGame(models.Model):
+    campaign = models.OneToOneField("campaigns.Campaign", on_delete=models.CASCADE)
+    game = models.OneToOneField("table.Game", on_delete=models.CASCADE)
+
+
+class HandoutLink(models.Model):
+    table_object = models.OneToOneField("table.TableObject", on_delete=models.CASCADE)
+    handout = models.ForeignKey("plots.Handout", on_delete=models.CASCADE)
+```
+
+| name | what it gives |
+|---|---|
+| `create_game(key, name, *, system="")` | a new game: `key` a unique slug, `system` the plugin id of its game system or blank |
+| `tables(games)` | the tables of a game or of several (games, their pks or a queryset of either), a `Table` queryset ordered by name |
+| `source_of(obj)` | the `SourceRef` a token links, or `None` |
+| `objects_with_source(ref, table=None)` | the objects that link the source `ref`, of `table` only if given, a `TableObject` queryset |
+| `KIND_IMAGE`, `KIND_MAP`, `KIND_TOKEN`, `KIND_NOTE`, `KIND_PROP` | the core's kinds, bare |
+| `KIND_AUDIO`, `KIND_VIDEO`, `KIND_MEASURE`, `KIND_PATH`, `KIND_MARKER`, `KIND_GMINFO`, `KIND_DIE` | the bundled plugins' kinds, `<plugin>:<name>` (`media:audio`, `dice:die`, ...) |
+
+```python
+tables = api.tables(CampaignGame.objects.filter(campaign=campaign).values("game"))
+tokens = api.objects_with_source(SourceRef("campaigns", "character", str(character.pk)))
+```
+
+### What a host may read { #stable-fields }
+
+The objects these helpers and the host interface hand over are model instances. These fields are
+stable for reading. Everything else on the models is private, and a host changes tables only
+through the operations above.
+
+| model (label) | stable fields |
+|---|---|
+| `Game` (`table.Game`) | `pk`, `key`, `name`, `system` |
+| `Table` (`table.Table`) | `pk`, `game` (`game_id`), `name` |
+| `TableObject` (`table.TableObject`) | `pk` (a UUID), `table` (`table_id`), `kind`, `name`, `x`, `y`, `width`, `height`, `hidden`, `data`, `file` |
+
+The deletion signals of `Table` and `TableObject` (`pre_delete`, `post_delete`) are stable, so a
+host can connect to them with the label as sender (`sender="table.TableObject"`). Save signals are
+not: the core writes some fields with `QuerySet.update()`, which sends none. A link row with
+`on_delete=CASCADE` usually needs no signal at all.
+
+## Keeping tables in step with the host { #sync }
+
+| function | what it does |
+|---|---|
+| `sync_source(ref, values)` | writes `values` into the data of every token that links `ref`. A `None` value removes the key |
+| `source_removed(ref)` | the source is gone: its tokens lose the link and keep their last data |
+| `object_changed(obj)` | sends the object again after something the host shows of it changed |
+| `members_changed(table)` | tells the table's clients that its members changed |
+| `clone_table(table, to_game, remap=None, keep=None, *, name=None, created_by=None, object_map=None)` | copies a table with its objects into another game |
+| `table_lock(table)` | holds the table's lock until the transaction ends (SPEC §5.7) |
+| `snapshot(table, as_role)` and `shape_objects(table, objects, for_gm)` | the table as a role would receive it, for pages that only show it |
+| `broadcast_roll(...)`, `roll_log_entry(message, token=None)` | a roll made outside the table, and its log entry |
+| `show(game, showcase)` | a showcase on every table of a game |
+| `people(table)`, `tables_with_people(game)` | who sits at which table now |
+| `place_free(table, x, y, width, height, layers=None)` | room for a new object |
+| `save_file(...)`, `remove_files_on_error()` | storing files with the core's rollback rules |
+
+Their docstrings in `taflor_server/api.py` give the details.

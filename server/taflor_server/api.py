@@ -1,20 +1,39 @@
 """The public server API (SPEC §9.4): what hosts and server extensions call.
 
 Only names exported here are public; everything else in ``taflor_server`` is
-private. This first part covers what hosts need to keep tables in step with
-their records (``sync_source``, ``source_removed``, ``object_changed``), to
-serialise with the core (``table_lock``), to copy tables between games
-(``clone_table``) and to show a table without a socket (``snapshot``). Hosts
-also show rolls from outside (``broadcast_roll``, and ``roll_log_entry`` for
-the rolls they log themselves) and a showcase on every
-table of a game (``show``), ask who sits at which table (``people``,
-``tables_with_people``), find room for new objects (``place_free``) and
-store files with the core's rollback rules (``save_file`` inside
-``remove_files_on_error``).
+private. docs/reference/api.md lists every name with its contract.
+
+- Operations: the game master's changes to a table, through the same
+  validation as the protocol's messages (``create_table``,
+  ``update_table``, ``get_object``, ``create_object``,
+  ``create_file_object``, ``update_object``, ``change_die``,
+  ``delete_object``, ``reset_fog``, ``remove_battlemap``,
+  ``keep_from_table``). They act as the game master and check no role:
+  check it first with ``require_gm``. Invalid input raises
+  ``ProtocolError`` (its message is translated and meant for the user),
+  an unusable file ``UploadError``.
+- Links to the host's records: the core's kinds (``KIND_*``), a game's
+  tables (``tables``, ``create_game``), an object's source
+  (``source_of``) and the objects of a source (``objects_with_source``).
+- Keeping tables in step with the host's records (``sync_source``,
+  ``source_removed``, ``object_changed``, ``members_changed``),
+  serialising with the core (``table_lock``), copying tables between games
+  (``clone_table``) and showing a table without a socket (``snapshot``).
+  Hosts also show rolls from outside (``broadcast_roll``, and
+  ``roll_log_entry`` for the rolls they log themselves) and a showcase on
+  every table of a game (``show``), ask who sits at which table
+  (``people``, ``tables_with_people``), find room for new objects
+  (``place_free``) and store files with the core's rollback rules
+  (``save_file`` inside ``remove_files_on_error``).
 
 Changes reach the connected clients after the transaction commits, in the
-object shape of protocol version 2 (SPEC §6.5). What the host adds to that
+object shape of protocol version 3 (SPEC §6.5). What the host adds to that
 shape is cached (``shaping``); the functions here forget what they change.
+
+The models: a host links its records to ``Game``, ``Table`` and
+``TableObject`` with foreign keys to ``"table.Game"``, ``"table.Table"``
+and ``"table.TableObject"``. Of their fields, the ones docs/reference/api.md
+lists are stable for reading; write through the functions here.
 """
 
 import copy
@@ -23,31 +42,78 @@ import posixpath
 from django.core.files.base import ContentFile
 from django.db import connection, transaction
 
-from taflor_server import dice, docs, placement, presence, protocol, shaping
+from taflor_server import dice, docs, operations, placement, presence, protocol, shaping
 from taflor_server.host import ROLE_GM, SourceRef, get_host
-from taflor_server.models import Table, TableObject
-from taflor_server.uploads import remove_files_on_error, save_file
+from taflor_server.models import Game, Table, TableObject
+from taflor_server.protocol import ProtocolError
+from taflor_server.uploads import UploadError, remove_files_on_error, save_file
 
 __all__ = [
+    "KIND_AUDIO",
+    "KIND_DIE",
+    "KIND_GMINFO",
+    "KIND_IMAGE",
+    "KIND_MAP",
+    "KIND_MARKER",
+    "KIND_MEASURE",
+    "KIND_NOTE",
+    "KIND_PATH",
+    "KIND_PROP",
+    "KIND_TOKEN",
+    "KIND_VIDEO",
+    "ProtocolError",
     "SourceRef",
+    "UploadError",
     "broadcast_roll",
+    "change_die",
     "clone_table",
+    "create_file_object",
+    "create_game",
+    "create_object",
+    "create_table",
+    "delete_object",
     "docs",
+    "get_object",
+    "keep_from_table",
+    "max_upload_bytes",
     "members_changed",
     "object_changed",
+    "objects_with_source",
     "people",
     "place_free",
+    "remove_battlemap",
+    "remove_files_on_error",
+    "require_gm",
+    "reset_fog",
+    "roll_log_entry",
+    "save_file",
     "shape_objects",
     "show",
     "snapshot",
+    "source_of",
     "source_removed",
     "sync_source",
-    "remove_files_on_error",
-    "roll_log_entry",
-    "save_file",
     "table_lock",
+    "tables",
     "tables_with_people",
+    "update_object",
+    "update_table",
 ]
+
+#: The core's object kinds (bare, SPEC §5.2) and the bundled base plugins'
+#: (``<plugin>:<name>``, §7.7): what ``TableObject.kind`` holds for them.
+KIND_IMAGE = TableObject.KIND_IMAGE
+KIND_MAP = TableObject.KIND_MAP
+KIND_TOKEN = TableObject.KIND_TOKEN
+KIND_NOTE = TableObject.KIND_NOTE
+KIND_PROP = TableObject.KIND_PROP
+KIND_AUDIO = TableObject.KIND_AUDIO
+KIND_VIDEO = TableObject.KIND_VIDEO
+KIND_MEASURE = TableObject.KIND_MEASURE
+KIND_PATH = TableObject.KIND_PATH
+KIND_MARKER = TableObject.KIND_MARKER
+KIND_GMINFO = TableObject.KIND_GMINFO
+KIND_DIE = TableObject.KIND_DIE
 
 #: The first key of a table's advisory lock; the second is the table's pk.
 #: The same lock as ``fog.lock``, so extensions serialise with the core.
@@ -227,7 +293,7 @@ def clone_table(
 
 
 def shape_objects(table, objects, for_gm, host=None):
-    """The wire shapes (protocol v2, SPEC §6.5) of ``objects`` of ``table``
+    """The wire shapes (protocol v3, SPEC §6.5) of ``objects`` of ``table``
     for a GM (``for_gm``) or a player.
 
     Each distinct source is resolved once (and cached, ``shaping``): its
@@ -319,7 +385,7 @@ def show(game, showcase):
             showcase.get("name", ""),
             showcase.get("image_url"),
         )
-    for table in Table.objects.filter(game=game):
+    for table in tables(game):
         protocol.set_showcase(table, showcase)
 
 
@@ -331,9 +397,7 @@ def people(table):
 
 def tables_with_people(game):
     """The ids of ``game``'s tables someone is at now."""
-    return presence.tables_with_people(
-        Table.objects.filter(game=game).values_list("pk", flat=True)
-    )
+    return presence.tables_with_people(tables(game).values_list("pk", flat=True))
 
 
 def place_free(table, x, y, width, height, layers=None):
@@ -342,6 +406,172 @@ def place_free(table, x, y, width, height, layers=None):
     inside the transaction that creates the object: it locks the table, so
     concurrent placements never overlap."""
     return placement.place_free(table, x, y, width, height, layers=layers)
+
+
+# -- operations (SPEC §9.4): the game master's changes to a table ----------------
+
+
+def require_gm(table, user):
+    """Raise ``django.core.exceptions.PermissionDenied`` unless the host
+    makes ``user`` the game master of ``table`` (``TableHost.role_for``).
+
+    The operations below check no role, as the socket checks it once at
+    connect. Call this first when a person asks for the change."""
+    operations.require_gm(table, user)
+
+
+def create_table(game, name, user=None):
+    """A new table of ``game`` named ``name`` and return it.
+
+    ``TableHost.table_created(table, user)`` lays out its starting content
+    in the same transaction. ``ValidationError`` for an invalid name."""
+    return operations.create_table(game, name, user)
+
+
+def update_table(table, patch):
+    """Apply a ``table.update`` patch (name, cloth, battlemap defaults,
+    start view and the other table settings, protocol v3) and tell
+    everyone. Returns the saved table."""
+    return operations.update_table(table, patch)
+
+
+def get_object(table, object_id):
+    """The object ``object_id`` (a UUID or its text) of ``table``, hidden
+    ones included. ``ProtocolError`` when the table has none such."""
+    return operations.get_object(table, object_id)
+
+
+def create_object(table, user, kind, values):
+    """Create an object of ``kind`` from ``values`` and tell everyone.
+    Returns it.
+
+    ``values`` are the fields of an ``object.create`` message (protocol v3)
+    without ``type``, ``kind`` and ``request``: ``x``, ``y``, ``name``,
+    ``data``, ``source`` (a token's ``SourceRef.as_dict()``) and the rest
+    there. Tokens, props, GM info and dice are centred on ``x``/``y``, and a new
+    object goes on top unless ``z`` is given. ``user`` is its creator
+    (``None`` for the host's own content). A new die takes their dice skin
+    unless ``values`` name one."""
+    return operations.create_object(table, user, kind, values)
+
+
+def create_file_object(
+    table,
+    user,
+    content,
+    content_type,
+    x,
+    y,
+    *,
+    name="",
+    kind=None,
+    hidden=False,
+    fields=None,
+):
+    """Create an image, map, audio or video object from a file and tell
+    everyone. Returns it.
+
+    ``content`` is a file or bytes, checked like an upload (size, type,
+    images re-encoded). ``kind=KIND_MAP`` makes an image a battlemap with
+    the table's default grid. ``fields`` may set ``width``, ``height``,
+    ``rotation``, ``layer``, ``locked`` and ``data`` like an
+    ``object.update``. Centred on ``x``/``y``, on top. ``UploadError`` for
+    an unusable file."""
+    return operations.create_file_object(
+        table,
+        user,
+        content,
+        content_type,
+        x,
+        y,
+        name=name,
+        kind=kind,
+        hidden=hidden,
+        fields=fields,
+    )
+
+
+def update_object(table, object_id, patch, *, by=None):
+    """Apply an ``object.update`` patch (protocol v3) to the object
+    ``object_id`` and tell everyone. Return ``(obj, carried)``: the object
+    and the tokens a moved battlemap carried along.
+
+    A linked token's mirrored keys go through its provider
+    (``TokenSourceProvider.apply_token_patch``). ``by`` is the id of the
+    user the clients show as the one who made the change."""
+    return operations.update_object(table, object_id, patch, by=by)
+
+
+def change_die(table, object_id, value=None, *, roll=False, by=None):
+    """Set the die ``object_id`` to ``value``, or roll it (``roll=True``:
+    1 to its sides), and tell everyone. Returns the die. No ``Roll`` is
+    recorded and nothing explodes: it is a value the group tracks."""
+    return operations.change_die(table, object_id, value, roll=roll, by=by)
+
+
+def delete_object(table, obj):
+    """Delete ``obj`` of ``table`` with its file and its place in combat,
+    and tell everyone."""
+    operations.delete_object(table, obj)
+
+
+def reset_fog(table, obj):
+    """Clear the explored fog of the battlemap ``obj`` and tell everyone.
+    Returns the map. The players' tokens on it reveal around them again."""
+    return operations.reset_fog(table, obj)
+
+
+def remove_battlemap(table, obj):
+    """Make the battlemap ``obj`` a plain image again (objects layer, no
+    grid, no fog) and tell everyone. Returns it."""
+    return operations.remove_battlemap(table, obj)
+
+
+def keep_from_table(table, user, provider, obj, kind, name):
+    """Keep ``obj`` as ``provider``'s library content of ``kind``
+    (``LibraryProvider.keep_as``) and send the object again. Returns what
+    the provider kept. ``ProtocolError`` when it keeps nothing."""
+    return operations.keep_from_table(table, user, provider, obj, kind, name)
+
+
+def max_upload_bytes():
+    """The largest file ``create_file_object`` takes, in bytes (the setting
+    ``TABLE_MAX_UPLOAD_MB``): for a host's upload form or view."""
+    return operations.max_upload_bytes()
+
+
+# -- the host's links to games, tables and objects --------------------------------
+
+
+def create_game(key, name, *, system=""):
+    """A new game (SPEC §5.1): ``key`` a unique slug, ``name`` for people,
+    ``system`` the plugin id of its game system (blank for none). The host
+    links its own record to it (a foreign key to ``"table.Game"``).
+    ``ValidationError`` for an invalid or taken key or system."""
+    game = Game(key=key, name=name, system=system)
+    game.full_clean()
+    game.save()
+    return game
+
+
+def tables(games):
+    """The tables of ``games``, by name: a game, or several (games, their
+    pks, or a queryset of either). A queryset of ``Table``."""
+    if isinstance(games, Game):
+        return Table.objects.filter(game=games)
+    return Table.objects.filter(game__in=games)
+
+
+def source_of(obj):
+    """The source the token ``obj`` links (a ``SourceRef``), or ``None``."""
+    return obj.source_ref
+
+
+def objects_with_source(ref, table=None):
+    """The objects that link the source ``ref`` (a ``SourceRef``), of
+    ``table`` only if given. A queryset of ``TableObject``."""
+    objects = TableObject.objects.with_source(ref)
+    return objects if table is None else objects.filter(table=table)
 
 
 def _forget_source(ref):

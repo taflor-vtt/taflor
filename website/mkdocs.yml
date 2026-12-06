@@ -28,6 +28,7 @@ nav:
       - Writing a plugin: how-to/plugins.md
       - Testing a plugin: how-to/testing.md
   - Systems and dice: how-to/systems.md
+  - A host's own plugins: how-to/host-plugins.md
   - Server extensions: how-to/extensions.md
   - Operations: how-to/operations.md
   - Releases and versioning: explanation/releases.md
@@ -38,6 +39,7 @@ nav:
       - Hooks: reference/hooks.md
       - Plugin API (ctx): reference/plugin-api.md
       - Bundled plugins: reference/bundled-plugins.md
+      - Server API: reference/api.md
 
 theme:
   name: material
@@ -80,7 +82,9 @@ plugins:
         dice and tools are plugins, and game systems are to follow. It is in development. Its
         packages are on PyPI (taflor-server, taflor-protocol) and npm (@taflor/protocol). The
         server installs with `pip install taflor-server` on Python 3.14 and runs as a Django app
-        in a host project. The standalone host comes with M1, and the source isn't public yet.
+        in a host project. The standalone host comes with M1. The source is at
+        https://lorebase.eu/taflor/taflor (issues and changes go there), with a read-only mirror at
+        https://github.com/taflor-vtt/taflor.
       sections:
         Start:
           - index.md: What the documentation covers and how far it is
@@ -93,6 +97,7 @@ plugins:
           - how-to/plugins.md: Writing a client or skin plugin - manifest, ctx, registries, menus, tools, hooks
           - how-to/testing.md: Testing a plugin with @taflor/testkit, and the protocol conformance suite
           - how-to/systems.md: Dice systems - the server's DiceSystem and RollResult.ext, the browser's dice providers
+          - how-to/host-plugins.md: Shipping a host's own plugins with TABLE_HOST_PLUGIN_DIRS
           - how-to/extensions.md: Extending the server with Django apps (placeholder until M4)
           - how-to/operations.md: Running an instance (placeholder until M1)
         Reference:
@@ -101,6 +106,7 @@ plugins:
           - reference/hooks.md: The client hook catalogue (generated from hooks.json)
           - reference/plugin-api.md: The ctx object and the @taflor/api module of plugin API 1.0
           - reference/bundled-plugins.md: The plugins bundled with Taflor (generated from their manifests)
+          - reference/api.md: The server's public API, taflor_server.api - operations, links to games, tables and objects
 
 # Tables generated from the repository (bundled plugins, hooks) and checked against it
 # (registries), so they cannot drift.
