@@ -1,0 +1,1 @@
+A library entry may name its `icon` (from a fixed list: image, text, foe, map, handout, location, folder, note, token, generic) and a `label`, the text the GM reads for its kind. A host that translates its kinds keeps `kind` as a machine word and sends the translation as `label`, so German tables get the right icons and words in the library picker.

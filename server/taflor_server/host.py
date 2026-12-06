@@ -347,8 +347,23 @@ class TokenSourceProvider(Protocol):
     def policies(self) -> list[DataKeyPolicy]: ...
 
 
-#: An entry of a library: ``{"id", "name", "kind", "image_url"?, ...}``.
+#: An entry of a library: ``{"id", "name", "kind", "image_url"?, "path"?,
+#: "count"?, "icon"?, "label"?, ...}``.
 LibraryEntry = dict
+#: The icons a library entry may name (``LibraryEntry["icon"]``); the
+#: picker draws the generic one for any other.
+LIBRARY_ICONS = (
+    "image",
+    "text",
+    "foe",
+    "map",
+    "handout",
+    "location",
+    "folder",
+    "note",
+    "token",
+    "generic",
+)
 #: What a library adds: the fields of one object to create (kind, name,
 #: size, data, source, hidden, a file); the core places and creates it and
 #: never fetches a URL.
@@ -376,7 +391,10 @@ class LibraryProvider(Protocol):
     ) -> list[LibraryEntry]:
         """The entries under ``path`` that match ``query``. An entry's
         ``count`` (1 to 99) lets the GM place its token that many times,
-        numbered (``add`` then gives tokens of one source)."""
+        numbered (``add`` then gives tokens of one source). ``kind`` is the
+        provider's machine word; ``label`` (optional) is the text the GM
+        reads for it, in the GM's language, and ``icon`` (optional) one of
+        ``LIBRARY_ICONS`` for an entry without a picture."""
         ...
 
     def add(self, table: "Table", user, entry_id: str, at) -> list[ObjectSpec]: ...

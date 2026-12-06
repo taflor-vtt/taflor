@@ -167,11 +167,47 @@ class AdventureLibraryTests(LibraryTestMixin, TableSocketTestMixin, TestCase):
                 "id": f"foe:{self.scene_foe.pk}",
                 "name": "Wolf",
                 "kind": "foe",
+                "label": "Scene foe",
+                "icon": "foe",
                 "count": 3,
                 "image_url": None,
                 "path": str(self.plot.pk),
             },
         )
+
+    def test_an_entry_names_its_icon_and_label_beside_its_kind(self):
+        self.assertEqual(
+            {
+                (entry["kind"], entry["label"], entry["icon"])
+                for entry in self.browse("adventure")
+            },
+            {
+                ("handout", "Handout", "handout"),
+                ("location", "Location", "location"),
+                ("foe", "Scene foe", "foe"),
+            },
+        )
+
+    def test_a_bad_icon_or_label_is_left_out(self):
+        entries = [
+            {"id": "a", "name": "A", "kind": "Bild", "icon": "image", "label": "Bild"},
+            {"id": "b", "name": "B", "kind": "x", "icon": "dragon", "label": 3},
+            {"id": "c", "name": "C", "kind": "x", "icon": ["image"], "label": "  "},
+            {"id": "d", "name": "D", "kind": "x", "label": "L" * 150},
+        ]
+        with mock.patch.object(
+            standin_host.AdventureLibrary, "browse", return_value=entries
+        ):
+            listed = self.browse("adventure")
+        self.assertEqual(
+            listed[0],
+            {"id": "a", "name": "A", "kind": "Bild", "icon": "image", "label": "Bild"},
+        )
+        self.assertEqual(listed[1], {"id": "b", "name": "B", "kind": "x"})
+        self.assertEqual(listed[2], {"id": "c", "name": "C", "kind": "x"})
+        self.assertEqual(listed[3]["label"], "L" * 100)
+        # The provider's own dicts stay as they were.
+        self.assertEqual(entries[1]["icon"], "dragon")
 
     def test_campaign_without_plot_lists_none(self):
         Plot.objects.all().delete()
