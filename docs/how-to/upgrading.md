@@ -144,6 +144,11 @@ class PlatformHost(DefaultHost):
 - Skins: the table page now applies the skin the page config names in `host.theme.skin`. A
   host that set it in 0.5 sees the skin's colours, sizes, heading font and stylesheet from 0.6.0
   on, where 0.5 ignored it.
+- Library entries: `LibraryProvider.browse` entries may carry an `icon` (one of
+  `host.LIBRARY_ICONS`) and a `label`, the kind's text in the GM's language. `kind` stays a
+  machine word. Without an icon the picker guesses it from English words in `kind`, so a host
+  that put translated words in `kind` gets generic icons. Keep `kind` in English and send the
+  translation as `label`, or name the `icon`.
 - Duplicated objects: a client's `object.duplicate` copies the table object but not the
   host's own links to it. Connect a receiver to `api.objects_duplicated` to copy them
   ([Signals](../reference/api.md#signals)). It runs inside the transaction, and an exception rolls
