@@ -115,6 +115,7 @@ __all__ = [
     "object_changed",
     "objects_duplicated",
     "objects_with_source",
+    "objects_with_sources",
     "offline_config",
     "people",
     "place_free",
@@ -868,6 +869,49 @@ def objects_with_source(ref, table=None):
     ``table`` only if given. A queryset of ``TableObject``."""
     objects = TableObject.objects.with_source(ref)
     return objects if table is None else objects.filter(table=table)
+
+
+def objects_with_sources(provider, kind=None, ids=None, *, games=None, tables=None):
+    """The objects that link a source of ``provider`` (a provider id), of
+    ``kind`` only if given, and with an id in ``ids`` (an iterable of
+    strings, not one string) only if given. ``games`` (as ``tables`` takes
+    them) and ``tables`` (a table, several, their pks or a queryset) narrow
+    it down. A queryset of ``TableObject``, empty for empty ``ids``.
+
+    With ``kind`` and ``ids`` the database finds the objects through its
+    index of sources. Without ``ids``, give ``games`` or ``tables``: then it
+    reads only their objects. ``ids`` without ``kind`` reads every linked
+    object of the tables in question, so pass ``kind`` where you know it."""
+    if isinstance(ids, str):
+        raise TypeError("ids is an iterable of source ids, not one id")
+    objects = TableObject.objects.filter(source__isnull=False)
+    if ids is not None:
+        ids = sorted({str(id) for id in ids})
+        if not ids:
+            return objects.none()
+    if kind is not None and ids is not None:
+        # Exactly what ``with_source`` compares (``SOURCE_REF_CHECK`` allows
+        # no other keys), so the source index answers it.
+        objects = objects.filter(
+            source__in=[SourceRef(provider, kind, id).as_dict() for id in ids]
+        )
+    else:
+        objects = objects.filter(source__provider=provider)
+        if kind is not None:
+            objects = objects.filter(source__kind=kind)
+        if ids is not None:
+            objects = objects.filter(source__id__in=ids)
+    if games is not None:
+        if isinstance(games, Game):
+            objects = objects.filter(table__game=games)
+        else:
+            objects = objects.filter(table__game__in=games)
+    if tables is not None:
+        if isinstance(tables, Table):
+            objects = objects.filter(table=tables)
+        else:
+            objects = objects.filter(table__in=tables)
+    return objects
 
 
 # -- pages without a socket (SPEC §9.4): previews and sandboxes ----------------------

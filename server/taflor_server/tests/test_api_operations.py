@@ -258,6 +258,51 @@ class LinkTests(TestCase):
             ):
                 api.create_game(key, "x", system=system)
 
+    def test_objects_with_sources(self):
+        first, second = make_game(), make_game()
+        a = make_table(game=first).table
+        b = make_table(game=first).table
+        c = make_table(game=second).table
+
+        def linked(table, provider, kind, id):
+            return make_object(
+                table, kind="token", source=SourceRef(provider, kind, id).as_dict()
+            )
+
+        wolf_a = linked(a, "lore", "foe", "1")
+        wolf_b = linked(b, "lore", "foe", "1")
+        bear_c = linked(c, "lore", "foe", "2")
+        pet_a = linked(a, "lore", "pet", "1")
+        hero_a = linked(a, "chars", "foe", "1")
+        make_object(a, kind="token")
+
+        def found(*args, **kwargs):
+            return set(api.objects_with_sources(*args, **kwargs))
+
+        self.assertEqual(found("lore"), {wolf_a, wolf_b, bear_c, pet_a})
+        self.assertEqual(found("lore", "foe"), {wolf_a, wolf_b, bear_c})
+        self.assertEqual(found("lore", "foe", ["1", "2"]), {wolf_a, wolf_b, bear_c})
+        self.assertEqual(found("lore", "foe", iter(["2", "9"])), {bear_c})
+        self.assertEqual(found("lore", None, {"1"}), {wolf_a, wolf_b, pet_a})
+        self.assertEqual(found("chars"), {hero_a})
+        self.assertEqual(found("lore", "foe", []), set())
+        self.assertEqual(found("lore", None, ()), set())
+        for games in (first, [first], [first.pk], api.tables(first).values("game")):
+            with self.subTest(games=games):
+                self.assertEqual(found("lore", "foe", games=games), {wolf_a, wolf_b})
+        for tables in (b, [b], [b.pk], api.tables(first).filter(pk=b.pk)):
+            with self.subTest(tables=tables):
+                self.assertEqual(found("lore", "foe", ["1"], tables=tables), {wolf_b})
+        self.assertEqual(
+            found("lore", "foe", ["1", "2"], tables=[b, c]), {wolf_b, bear_c}
+        )
+        self.assertEqual(found("lore", "foe", tables=api.tables(second)), {bear_c})
+        self.assertEqual(
+            found("lore", "foe", ["1", "2"], games=second, tables=[a, c]), {bear_c}
+        )
+        with self.assertRaises(TypeError):
+            api.objects_with_sources("lore", "foe", "12")
+
     def test_update_game(self):
         game = api.create_game("harbour", "Harbour")
         before = game.modified_at

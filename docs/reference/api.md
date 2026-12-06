@@ -110,13 +110,22 @@ class HandoutLink(models.Model):
 | `tables(games)` | the tables of a game or of several (games, their pks or a queryset of either), a `Table` queryset ordered by name |
 | `source_of(obj)` | the `SourceRef` a token links, or `None` |
 | `objects_with_source(ref, table=None)` | the objects that link the source `ref`, of `table` only if given, a `TableObject` queryset |
+| `objects_with_sources(provider, kind=None, ids=None, *, games=None, tables=None)` | the objects that link a source of `provider`, of `kind` and with an id in `ids` only if given, of `games` or `tables` only if given, a `TableObject` queryset. Empty `ids` find nothing |
 | `KIND_IMAGE`, `KIND_MAP`, `KIND_TOKEN`, `KIND_NOTE`, `KIND_PROP` | the core's kinds, bare |
 | `KIND_AUDIO`, `KIND_VIDEO`, `KIND_MEASURE`, `KIND_PATH`, `KIND_MARKER`, `KIND_GMINFO`, `KIND_DIE` | the bundled plugins' kinds, `<plugin>:<name>` (`media:audio`, `dice:die`, ...) |
 
 ```python
 tables = api.tables(CampaignGame.objects.filter(campaign=campaign).values("game"))
 tokens = api.objects_with_source(SourceRef("campaigns", "character", str(character.pk)))
+foes = api.objects_with_sources("lore", "foe", games=game)
+picked = api.objects_with_sources("lore", "foe", [str(pk) for pk in foe_pks])
 ```
+
+How a source is stored stays the core's, so query tokens by source only through these two
+functions. `objects_with_sources` with `kind` and `ids` finds the tokens through the database's
+index of sources. Without `ids`, give `games` or `tables`, so it reads only their objects. `ids`
+without `kind` reads every linked object of the tables in question, so pass `kind` where you know
+it.
 
 ### What a host may read { #stable-fields }
 
