@@ -28,7 +28,7 @@ optional argument, a new optional page config field) are not breaks.
 | the page config, version 1 | `protocol/schemas/page-config/v1.json` | stable |
 | the public API as of 0.5 | `taflor_server.api` | stable |
 | the settings in [Settings](#settings) | the host's Django settings | stable |
-| `Game`, `Table` and `TableObject` as foreign key targets | `taflor_server.models` | stable (name, primary key, app label `table`) |
+| `Game`, `Table`, `TableObject` and `TableProp` as foreign key targets | `taflor_server.models` | stable (name, primary key, app label `table`, database table) |
 | `SheetProvider` | `taflor_server.host` | not stable: a draft the core doesn't call. Sheets go through the page config's `host.sheets` |
 | table and object operations (`create_table`, `create_object`, …) | `taflor_server.api` | coming in 0.6.x |
 | the rest of the models (fields, querysets, constants) | `taflor_server.models` | coming in 0.6.x |
@@ -159,9 +159,24 @@ are coming in 0.6.x.
 
 A host links its own records to Taflor's in tables of its own, with its own foreign keys and
 cascades: a campaign or master plot to its `Game` (one to one), an object to the character or
-plot item it stands for. The foreign key targets `Game`, `Table` and `TableObject` in
-`taflor_server.models` (app label `table`, so `"table.Game"`) keep their names and primary keys.
+plot item it stands for, a prop to the host's own content. These foreign key targets in
+`taflor_server.models` keep their model names, primary keys and database tables:
+
+| model | reference | database table |
+|---|---|---|
+| `Game` | `"table.Game"` | `table_game` |
+| `Table` | `"table.Table"` | `table_table` |
+| `TableObject` | `"table.TableObject"` | `table_tableobject` |
+| `TableProp` | `"table.TableProp"` | `table_tableprop` |
+
 Their other fields, querysets and constants are coming in 0.6.x.
+
+A token's link to its source is not a foreign key but the reference in `TableObject.source`:
+`{"provider": <the provider's id>, "kind": <the provider's kind>, "id": <the record's id>}`, all
+three non-empty strings (`SourceRef`). A host whose records have integer keys stores
+`str(pk)` as `id`, and keeps `kind` to the kinds its provider resolves, for example
+`character`, `foe`, `pet` and `vehicle`. `api.sync_source`, `api.source_removed` and
+`api.clone_table`'s `remap` take the same `SourceRef`.
 
 ## Settings { #settings }
 
