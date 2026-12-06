@@ -46,6 +46,7 @@ from .creators import (
     creators,
     get_table_object,
     register_creator,
+    table_props,
     unregister_creator,
 )
 from .files import (
@@ -59,7 +60,7 @@ from .files import (
 from .host import DefaultDocHost, DocHost, get_doc_host, set_host
 from .kinds import Action, KindDoc, kind_doc, kind_docs, register_kind, unregister_kind
 from .layout import Layout, object_title, token_source
-from .placement import AUTO, POSITION_HINT, parse_position, place
+from .placement import AUTO, POSITION_HINT, grid_under, parse_position, place, spot
 from .tables import (
     TABLE_LIST_FIELDS,
     TABLE_LIST_INTRO,
@@ -125,6 +126,7 @@ __all__ = [
     "get_doc_host",
     "get_table_object",
     "gm_table",
+    "grid_under",
     "index",
     "kind_doc",
     "kind_docs",
@@ -140,8 +142,10 @@ __all__ = [
     "register_document",
     "register_kind",
     "set_host",
+    "spot",
     "table_entry",
     "table_path",
+    "table_props",
     "tables_index",
     "tables_line",
     "token_source",
