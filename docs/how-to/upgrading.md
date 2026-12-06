@@ -46,6 +46,15 @@ them keeps its badges on 0.8. An entry with `badges` shows only those. A label o
 than 60 characters, an empty label, or a meter outside 1 to 10 bars raises ValueError when the
 badge is made.
 
+### Leave initiative to the combat if it is costly { #lazy-initiative }
+
+Optional. A provider whose `SourceRecord.initiative` costs queries can leave it None in `resolve`
+and answer it through the new `initiative(table, ref)`, which the core asks only when a token
+joins the combat or rolls initiative. A table's state then resolves each source without it.
+Keep the method quick: it runs on the thread every table's socket messages wait for. A provider
+that keeps filling `initiative` in `resolve` changes nothing
+([Host interface](../reference/host.md)).
+
 ## From 0.6 to 0.7 { #from-0-6 }
 
 0.7.0 breaks nothing a host relies on. It has no new migration, the protocol stays at 3 and

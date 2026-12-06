@@ -269,7 +269,11 @@ class SourceRecord:
 
     An owned source's tokens are never fogged, and they reveal fog while
     ``reveals_fog`` is true. A host sets it false for sources that belong to
-    players without exploring for them, such as pets or vehicles."""
+    players without exploring for them, such as pets or vehicles.
+
+    ``initiative`` may stay None when the provider answers it through its
+    optional ``initiative(table, ref)`` (since 0.8.0), which the core asks
+    only when the combat needs it."""
 
     ref: SourceRef
     name: str
@@ -405,7 +409,20 @@ class TokenSourceProvider(Protocol):
     creates a token or copies one, never for a table's state or a shape,
     so a provider whose data is costly builds it there and leaves
     ``SourceRecord.data`` empty. Without it the core takes the record's
-    ``data`` as before. LookupError as for ``resolve``."""
+    ``data`` as before. LookupError as for ``resolve``.
+
+    Optional since 0.8.0: ``initiative(table, ref) -> InitiativeSpec | None``,
+    how a token of ``ref`` rolls initiative when its record leaves
+    ``SourceRecord.initiative`` None. The core asks it only when a token
+    joins the combat (for its tiebreak) and when its initiative is rolled,
+    never for a table's state or a shape, so a provider whose initiative is
+    costly to build leaves it out of ``resolve``. The answer isn't cached:
+    each join and roll asks again. It runs on the server's shared thread for
+    synchronous code, like the socket's handlers, so it has to be quick.
+    A record that has an initiative wins, None or LookupError means none,
+    and without the method the record's ``initiative`` counts, as before.
+    The dice system's ``initiative(record, token)`` gets the completed
+    record."""
 
     id: str
 
