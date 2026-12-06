@@ -24,7 +24,7 @@ __all__ = [
 ]
 
 #: The product version (scripts/version.py keeps it equal to VERSION in the repository root).
-__version__ = "0.7.1"
+__version__ = "0.8.0.dev0"
 
 #: The wire protocol version (SPEC §6.2). Version 2 was Taflor's first. Version 3 names every
 #: plugin's registry entries and object kinds ``<plugin>:<name>`` (SPEC §3.6, §7.7).
