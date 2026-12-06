@@ -2,7 +2,7 @@
 import { frozenCopy, hooks } from "../plugins/hooks.js";
 import { cssId } from "../plugins/ids.js";
 import { CORE_OWNER, registries, RegistryError } from "../plugins/registry.js";
-import { t } from "../i18n.js";
+import { t, tOr } from "../i18n.js";
 
 /**
  * Token overlays (SPEC §7.6, since 0.8.0): what a system draws on a token besides its picture,
@@ -30,6 +30,10 @@ import { t } from "../i18n.js";
  *   with `textContent` and DOM methods, never `innerHTML` from token data: players may write the
  *   keys of the tokens they control.
  *
+ * Each `hiddenBy` gives the GM one switch, "Players see <label>", in the inspector and the context
+ * menu (`hideSwitches`), on the tokens that have one of its overlays' keys. A def with `hiddenBy`
+ * names its `key`.
+ *
  * `token` is a read-only copy of the object (`{id, name, data, ...}`). An overlay that throws is
  * hidden on that token and reported once. The `token.overlays` filter gets the list of
  * `{id, label, slot, key, hiddenBy}` a token would show and the token as context, and may drop or
@@ -44,7 +48,7 @@ const DATA_KEY_RE = /^[a-z][a-z0-9_]{0,63}$/;
 
 /**
  * @typedef {Object} TokenOverlayDef
- * @property {string} label  a label key, or the text
+ * @property {string} label  a label key, the overlay's name inside a sentence ("Players see <label>")
  * @property {(token: any, element: HTMLElement) => void} render
  * @property {"above" | "right" | "left"} [slot]
  * @property {string} [key]
@@ -80,19 +84,23 @@ export function checkOverlayDef(def, id) {
     (def.when === undefined || typeof def.when === "function") &&
     (def.slot === undefined || OVERLAY_SLOTS.includes(def.slot)) &&
     optionalKey(def.key) &&
-    optionalKey(def.hiddenBy);
+    optionalKey(def.hiddenBy) &&
+    (def.hiddenBy === undefined || def.key !== undefined);
   if (!fine) {
     throw new RegistryError(
       `tokenOverlays: ${id} needs a label and render(token, element), and at most a slot (${OVERLAY_SLOTS.join(", ")}), ` +
-        "a when(token) and a key and hiddenBy of lower-case letters, digits and _",
+        "a when(token) and a key and hiddenBy of lower-case letters, digits and _ (hiddenBy with a key)",
     );
   }
 }
 
 /** @type {ActiveOverlay[] | null} */
 let active = null;
+/** @type {HideSwitch[] | null} */
+let switches = null;
 TOKEN_OVERLAYS.on("change", () => {
   active = null;
+  switches = null;
 });
 
 /**
@@ -114,6 +122,59 @@ export function activeOverlays() {
       }));
   }
   return active;
+}
+
+/**
+ * @typedef {Object} HideSwitch
+ * @property {string} key  the GM switch, a `data` key (the overlays' `hiddenBy`)
+ * @property {string[]} keys  the `data` keys of its overlays
+ * @property {string} label  the label key of its first overlay
+ */
+
+/**
+ * The GM's switches for what players see of tokens: one per `hiddenBy` of the overlays a token may
+ * show, in their order.
+ * @returns {HideSwitch[]}
+ */
+export function hideSwitches() {
+  if (!switches) {
+    /** @type {Map<string, HideSwitch>} */
+    const byKey = new Map();
+    for (const { def } of activeOverlays()) {
+      if (!def.key || !def.hiddenBy) continue;
+      const known = byKey.get(def.hiddenBy);
+      if (!known) byKey.set(def.hiddenBy, { key: def.hiddenBy, keys: [def.key], label: def.label });
+      else if (!known.keys.includes(def.key)) known.keys.push(def.key);
+    }
+    switches = [...byKey.values()];
+  }
+  return switches;
+}
+
+/**
+ * The switch's text, "Players see <label>". Players are kept from the data only where the host's
+ * data policy uses the switch (`hideSwitchHint`).
+ * @param {HideSwitch} hideSwitch
+ */
+export function hideSwitchLabel(hideSwitch) {
+  return t("menu.playersSee", { label: tOr(hideSwitch.label, hideSwitch.label) });
+}
+
+/** What every switch says on hover: it keeps the data from players only by the host's policy. */
+export function hideSwitchHint() {
+  return t("menu.playersSeeHint");
+}
+
+/**
+ * The tokens among `objects` the switch is for: those with one of its keys in their data, set or
+ * not shown yet.
+ * @template {{kind: string, data: {data?: Record<string, any>}}} O
+ * @param {HideSwitch} hideSwitch
+ * @param {O[]} objects
+ * @returns {O[]}
+ */
+export function hideSwitchTokens(hideSwitch, objects) {
+  return objects.filter((object) => object.kind === "token" && hideSwitch.keys.some((key) => object.data.data?.[key] != null));
 }
 
 /**

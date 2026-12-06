@@ -7,6 +7,7 @@
  * @property {boolean} [danger]  destructive action, shown in the danger colour
  * @property {boolean} [separator]  draw a line above the item
  * @property {boolean} [checked]  an option that is on or off (a checkable item showing its state)
+ * @property {string} [title]  a hint shown on hover
  */
 
 /**
@@ -70,6 +71,7 @@ export class ContextMenu {
       if (item.checked !== undefined) button.setAttribute("aria-checked", String(item.checked));
       button.classList.toggle("is-danger", !!item.danger);
       button.textContent = item.label;
+      if (item.title) button.title = item.title;
       button.addEventListener("click", () => {
         if (this._heldPointer !== null) return;
         this.close();
