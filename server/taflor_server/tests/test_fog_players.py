@@ -773,3 +773,59 @@ class FogLockRaceTests(TransactionTestCase):
         # The move saw the cleared mask: the foe stands in unexplored fog.
         self.wolf_token.refresh_from_db()
         self.assertEqual((self.wolf_token.x, self.wolf_token.fogged), (75, True))
+
+
+@mock.patch("taflor_server.protocol.group_send")
+class SourceOwnersAndFogTests(TestCase):
+    """A token's owners come from its source: when the host repoints, unlinks
+    or changes the owners, the token goes into or out of the fog."""
+
+    @classmethod
+    def setUpTestData(cls):
+        fog_world(cls)
+
+    def setUp(self):
+        self.enterContext(translation.override("en"))
+        self.players = self.table.players_group
+        # The player's pet out in the fog: owned, so not fogged.
+        self.pet_token = token(self, 800, 700, source=self.pet)
+        self.wolf_token.refresh_from_db()
+        self.assertTrue(self.wolf_token.fogged)
+
+    def run_api(self, call):
+        with self.captureOnCommitCallbacks(execute=True):
+            return call()
+
+    def test_an_unlinked_token_goes_into_the_fog(self, group_send):
+        with CaptureQueriesContext(connection) as queries:
+            self.run_api(lambda: api.source_removed(self.pet))
+        assert_fog_lock_first(self, queries)
+        self.pet_token.refresh_from_db()
+        self.assertTrue(self.pet_token.fogged)
+        self.assertIn(str(self.pet_token.pk), deleted_ids(group_send, self.players))
+
+    def test_a_repointed_token_follows_its_new_owners(self, group_send):
+        with CaptureQueriesContext(connection) as queries:
+            self.run_api(lambda: api.repoint_sources({self.wolf: self.pet}))
+        assert_fog_lock_first(self, queries)
+        self.wolf_token.refresh_from_db()
+        self.assertFalse(self.wolf_token.fogged)
+        self.assertIn(str(self.wolf_token.pk), upserted_ids(group_send, self.players))
+        group_send.reset_mock()
+        self.run_api(lambda: api.repoint_sources({self.pet: self.npc}))
+        self.pet_token.refresh_from_db()
+        self.assertTrue(self.pet_token.fogged)
+        self.assertIn(str(self.pet_token.pk), deleted_ids(group_send, self.players))
+
+    def test_an_owner_change_reaches_the_fog_through_object_changed(self, group_send):
+        self.host.provider.change(self.wolf, owner_user_ids=(self.player.pk,))
+        self.run_api(lambda: api.object_changed(self.wolf_token))
+        self.wolf_token.refresh_from_db()
+        self.assertFalse(self.wolf_token.fogged)
+        self.assertIn(str(self.wolf_token.pk), upserted_ids(group_send, self.players))
+        group_send.reset_mock()
+        self.host.provider.change(self.wolf, owner_user_ids=())
+        self.run_api(lambda: api.object_changed(self.wolf_token))
+        self.wolf_token.refresh_from_db()
+        self.assertTrue(self.wolf_token.fogged)
+        self.assertIn(str(self.wolf_token.pk), deleted_ids(group_send, self.players))

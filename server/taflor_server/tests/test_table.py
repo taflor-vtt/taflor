@@ -17,7 +17,7 @@ from django.test import (
 from django.urls import reverse
 from PIL import Image, ImageFile
 
-from taflor_server import operations
+from taflor_server import api, operations
 from taflor_server.consumers import VIEWER_MESSAGES, TableConsumer
 from taflor_server.models import Table, TableObject
 from taflor_server.permissions import DEFAULTS as PERMISSION_DEFAULTS
@@ -729,6 +729,26 @@ class TableConsumerTests(TableSocketTestMixin, TestCase):
                 viewer.receive_output(), {"type": "websocket.close", "code": 4403}
             )
         self.assert_denied(self.stranger)
+
+    def test_a_host_that_reads_the_table_it_gets_sees_update_game(self):
+        # A host's recheck_role reads ``table.game.public_view`` as it gets it:
+        # the core reads that field afresh for each check.
+        make_public(self)
+        viewer, _ = self.join(self.stranger)
+        api.update_game(self.game, public_view=False)
+        with (
+            mock.patch("taflor_server.consumers.MEMBERSHIP_CHECK_SECONDS", 0),
+            mock.patch.object(
+                type(self.host),
+                "recheck_role",
+                lambda host, table, user, role: host.role_for(table, user),
+            ),
+        ):
+            viewer.send_json_to({"type": "ping", "x": 0, "y": 0})
+            self.assertEqual(viewer.receive_json_from()["code"], "role.denied")
+            self.assertEqual(
+                viewer.receive_output(), {"type": "websocket.close", "code": 4403}
+            )
 
     def test_player_moves_controlled_object(self):
         gm, _ = self.join(self.gm)

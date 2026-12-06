@@ -355,6 +355,36 @@ class SyncSourceTests(TestCase):
         changed, _sent = self.sync(self.ref, {"health": 5}, dry_run=True)
         self.assertEqual(changed, [])
 
+    def test_the_cache_is_forgotten_again_after_the_commit(self):
+        # A socket that reads the old record before the host's transaction
+        # commits caches it again: the core forgets it once more at the commit.
+        from django.core.cache import cache
+
+        from taflor_server import shaping
+
+        token = self.tokens[0]
+        record = shaping.record_key(token.table_id, self.ref)
+        meta = shaping.meta_key(token.pk)
+        moved = SourceRef("fake", "character", "elsewhere")
+        for name, call, keys in (
+            ("sync_source", lambda: api.sync_source(self.ref, {"health": 1}), [record]),
+            ("object_changed", lambda: api.object_changed(token), [record, meta]),
+            (
+                "repoint_sources",
+                lambda: api.repoint_sources({self.ref: moved}),
+                [record, meta],
+            ),
+        ):
+            with (
+                mock.patch.object(api, "_broadcast_upserted"),
+                self.captureOnCommitCallbacks(execute=True),
+            ):
+                call()
+                cache.set_many(dict.fromkeys(keys, "stale"))
+            for key in keys:
+                with self.subTest(call=name, key=key):
+                    self.assertIsNone(cache.get(key))
+
     def test_source_removed(self):
         with mock.patch.object(api, "_broadcast_upserted") as broadcast:
             with self.captureOnCommitCallbacks(execute=True):

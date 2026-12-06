@@ -11,7 +11,12 @@ from django.test import TestCase, override_settings
 from taflor_server import api
 from taflor_server.host import ROLE_GM, ROLE_PLAYER, DefaultHost, SourceRef
 from taflor_server.models import Table, TableObject
-from taflor_server.testing.fixtures import make_game, make_object, make_table
+from taflor_server.testing.fixtures import (
+    make_game,
+    make_object,
+    make_table,
+    make_user,
+)
 from taflor_server.tests.utils import image_bytes
 
 FAKE_HOST = "taflor_server.testing.fakehost.FakeHost"
@@ -90,6 +95,37 @@ class OperationTests(OperationTestCase):
         self.assertEqual(messages[0]["type"], "object.deleted")
         with self.assertRaises(api.ProtocolError):
             api.get_object(self.table, note.pk)
+
+    def test_a_host_hands_a_token_over(self):
+        ann = self.fixture["ann"]
+        token = api.create_object(self.table, None, api.KIND_TOKEN, {"x": 0, "y": 0})
+        (token, _carried), messages = self.sent(
+            lambda: api.update_object(self.table, token.pk, {"controlled_by": [ann.pk]})
+        )
+        self.assertEqual(list(token.controlled_by.all()), [ann])
+        self.assertEqual(messages[0]["object"]["controlled_by"], [ann.pk])
+        api.update_object(self.table, token.pk, {"controlled_by": []})
+        self.assertFalse(token.controlled_by.exists())
+        stranger = make_user("stranger")
+        with self.assertRaises(api.ProtocolError):
+            api.update_object(self.table, token.pk, {"controlled_by": [stranger.pk]})
+
+    def test_deleting_tables_by_queryset_removes_their_files_after_the_commit(self):
+        import os
+
+        from django.conf import settings
+
+        image = api.create_file_object(
+            self.table, self.gm, image_bytes(), "image/png", 0, 0
+        )
+        path = os.path.join(settings.MEDIA_ROOT, image.file.name)
+        self.assertTrue(os.path.exists(path))
+        with self.captureOnCommitCallbacks() as callbacks:
+            api.tables(self.game).delete()
+            self.assertTrue(os.path.exists(path), "kept until the commit")
+        for callback in callbacks:
+            callback()
+        self.assertFalse(os.path.exists(path))
 
     def test_the_protocol_checks_what_a_host_writes(self):
         cases = (
@@ -201,6 +237,10 @@ class LinkTests(TestCase):
             (game.key, game.name, game.system),
             ("harbour-campaign", "Harbour", "phasesix"),
         )
+        self.assertEqual(api.GAME_NAME_MAX_LENGTH, 128)
+        api.create_game("long-name", "x" * api.GAME_NAME_MAX_LENGTH)
+        with self.assertRaises(ValidationError):
+            api.create_game("too-long", "x" * (api.GAME_NAME_MAX_LENGTH + 1))
         # A key taken between the check and the save (a concurrent request).
         with (
             mock.patch.object(type(game), "full_clean"),
@@ -217,6 +257,23 @@ class LinkTests(TestCase):
                 self.assertRaises(ValidationError),
             ):
                 api.create_game(key, "x", system=system)
+
+    def test_update_game(self):
+        game = api.create_game("harbour", "Harbour")
+        before = game.modified_at
+        self.assertIs(api.update_game(game, name="Harbour nights"), game)
+        api.update_game(game, public_view=True)
+        game.refresh_from_db()
+        self.assertEqual((game.name, game.public_view), ("Harbour nights", True))
+        self.assertGreater(game.modified_at, before)
+        api.update_game(game)
+        with self.assertRaises(ValidationError):
+            api.update_game(game, name="x" * (api.GAME_NAME_MAX_LENGTH + 1))
+        with self.assertRaises(ValidationError):
+            api.update_game(game, name="")
+        self.assertEqual(game.name, "Harbour nights")
+        game.refresh_from_db()
+        self.assertEqual(game.name, "Harbour nights")
 
     def test_tables(self):
         game, other = make_game(), make_game()
@@ -370,6 +427,11 @@ class PageConfigTests(OperationTestCase):
         self.assertIn("frames", config["looks"])
         self.assertIn("dice", config["capabilities"])
         self.assertIsInstance(config["props"], list)
+        staff = make_user("staff")
+        get_host().seat(self.table, staff, ROLE_GM)
+        looks = api.preview_config(self.request(), self.table, skin="")["looks"]
+        self.assertIn(str(self.fixture["ann"].pk), {str(k) for k in looks["frames"]})
+        self.assertNotIn(str(staff.pk), {str(k) for k in looks["frames"]})
         # The host's own skin wins over the table page's.
         config = api.preview_config(self.request(self.gm), self.table, skin="")
         self.assertEqual(config["theme"], {"skin": ""})

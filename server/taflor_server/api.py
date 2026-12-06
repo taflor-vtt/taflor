@@ -49,6 +49,7 @@ import copy
 import posixpath
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, connection, transaction
 from django.db.models import Q
@@ -68,7 +69,7 @@ from taflor_server import (
     saved_views,
     shaping,
 )
-from taflor_server.host import ROLE_GM, SourceRef, get_host
+from taflor_server.host import ROLE_GM, ROLE_PLAYER, SourceRef, get_host
 from taflor_server.labels import table_labels
 from taflor_server.models import Game, Table, TableObject, TableProp
 from taflor_server.protocol import ProtocolError
@@ -77,6 +78,7 @@ from taflor_server.uploads import UploadError, remove_files_on_error, save_file
 
 __all__ = [
     "AlreadyKept",
+    "GAME_NAME_MAX_LENGTH",
     "KIND_AUDIO",
     "KIND_DIE",
     "KIND_GMINFO",
@@ -131,6 +133,7 @@ __all__ = [
     "table_lock",
     "tables",
     "tables_with_people",
+    "update_game",
     "update_object",
     "update_table",
     "user_at_any_table",
@@ -242,10 +245,12 @@ def sync_source(ref, values, *, keys=None, for_table=None, dry_run=False):
 
 def source_removed(ref):
     """The source ``ref`` is gone: its tokens lose the link and keep their
-    last data. Returns the changed tokens."""
+    last data. Tokens no player owns any more go into the fog where it is
+    unexplored. Returns the changed tokens."""
     changed = []
     with transaction.atomic():
         _forget_source(ref)
+        _lock_tables(TableObject.objects.with_source(ref))
         tokens = (
             TableObject.objects.with_source(ref)
             .select_for_update(of=("self",))
@@ -256,6 +261,7 @@ def source_removed(ref):
             token.source = None
             token.save(update_fields=["source", "modified_at"])
             changed.append(token)
+        _refresh_fogged(changed)
         _publish(changed)
     return changed
 
@@ -267,8 +273,9 @@ def repoint_sources(mapping, tables=None):
     only their tokens change.
 
     The tokens keep their data. Call ``sync_source`` afterwards when the
-    new source mirrors other values. The tokens are locked in pk order and
-    reach the clients after the commit. Returns the changed tokens."""
+    new source mirrors other values. A token whose owners change goes into
+    or out of the fog. The tokens are locked in pk order and reach the
+    clients after the commit. Returns the changed tokens."""
     mapping = {old: new for old, new in mapping.items() if old != new}
     if not mapping:
         return []
@@ -282,6 +289,7 @@ def repoint_sources(mapping, tables=None):
         tokens = TableObject.objects.filter(linked)
         if tables is not None:
             tokens = tokens.filter(table__in=tables)
+        _lock_tables(tokens)
         tokens = (
             tokens.select_for_update(of=("self",))
             .select_related("table")
@@ -290,17 +298,22 @@ def repoint_sources(mapping, tables=None):
         for token in tokens:
             token.source_ref = mapping[token.source_ref]
             token.save(update_fields=["source", "modified_at"])
-            shaping.forget_object(token)
+            _forget_object(token)
             changed.append(token)
+        _refresh_fogged(changed)
         _publish(changed)
     return changed
 
 
 def object_changed(obj):
     """Send ``obj`` to its table again after something the host shows of it
-    changed (``TableHost.extend_object``, a source's name or picture)."""
-    shaping.forget_object(obj)
-    _publish([obj])
+    changed (``TableHost.extend_object``, a source's name, picture or
+    owners). A token whose owners changed goes into or out of the fog."""
+    _forget_object(obj)
+    with transaction.atomic():
+        _lock_tables([obj.table_id])
+        _refresh_fogged([obj])
+        _publish([obj])
 
 
 def members_changed(table):
@@ -680,10 +693,15 @@ DEFAULT_SIZES = operations.DEFAULT_SIZES
 # -- the host's links to games, tables and objects --------------------------------
 
 
+#: The longest name a game takes (``create_game``).
+GAME_NAME_MAX_LENGTH = Game._meta.get_field("name").max_length
+
+
 def create_game(key, name, *, system=""):
     """A new game (SPEC §5.1): ``key`` a unique slug, ``name`` for people,
     ``system`` the plugin id of its game system (blank for none). The host
-    links its own record to it (a foreign key to ``"table.Game"``).
+    links its own record to it (a foreign key to ``"table.Game"``). A
+    ``name`` longer than ``GAME_NAME_MAX_LENGTH`` is refused.
     ``ValidationError`` for an invalid or taken key or system."""
     game = Game(key=key, name=name, system=system)
     game.full_clean()
@@ -695,6 +713,38 @@ def create_game(key, name, *, system=""):
         # The model's own message for the key that is taken now.
         game.validate_unique()
         raise
+    return game
+
+
+def update_game(game, *, name=None, public_view=None):
+    """Rename ``game`` (at most ``GAME_NAME_MAX_LENGTH`` characters) or let
+    everyone watch its tables as viewers (``public_view``). ``None`` leaves
+    a field as it is. Returns the game. ``ValidationError`` for an invalid
+    name, and then the game keeps its old values.
+
+    Open table pages show the game's name only in their title, which
+    follows on the next load. Viewers already at a table that is no longer
+    public lose it at their next heartbeat (``TableHost.recheck_role``,
+    within about a minute). New viewers may join at once."""
+    changes = {}
+    if name is not None:
+        changes["name"] = name
+    if public_view is not None:
+        changes["public_view"] = bool(public_view)
+    if not changes:
+        return game
+    before = {field: getattr(game, field) for field in changes}
+    for field, value in changes.items():
+        setattr(game, field, value)
+    try:
+        game.clean_fields(
+            exclude=[f.name for f in Game._meta.fields if f.name not in changes]
+        )
+    except ValidationError:
+        for field, value in before.items():
+            setattr(game, field, value)
+        raise
+    game.save(update_fields=[*changes, "modified_at"])
     return game
 
 
@@ -754,12 +804,24 @@ def preview_config(request, table, *, portrait_url=None, skin=None, labels=None)
     them, hidden and fogged ones and GM info too), the table's ``props``,
     ``looks`` and ``gm_user_ids``, the visitor's own ``saved_views`` and
     ``portrait_url`` (a host endpoint with ``{id}`` for a token's whole
-    picture, or None). The skin is the table page's
-    (``TableHost.page_config``'s ``host.theme.skin``) unless ``skin`` is
-    given. A host checks first that ``request.user`` may see the table."""
+    picture, or None). ``looks`` leaves out the table's other game masters
+    (the staff): nobody acts here.
+
+    The config holds everything the game master sees: hidden objects,
+    what lies in fog, GM info and the host's GM-only ``meta``. Call it only
+    for visitors who may see all of that (a plot's staff, or someone who
+    accepted its spoilers). The page's spoiler switch hides it only on
+    screen.
+
+    The skin is the table page's (``TableHost.page_config``'s
+    ``host.theme.skin``, checked as for the table page) unless ``skin`` is
+    given. Pass ``skin`` when the host knows it: its ``page_config`` then
+    doesn't run for a visitor who isn't at the table."""
+    from taflor_server.views import host_page_config
+
     host = get_host()
     if skin is None:
-        fragment = host.page_config(request, table) or {}
+        fragment = host_page_config(host, request, table, participant=False)
         skin = fragment.get("host", {}).get("theme", {}).get("skin", "")
     shown = snapshot(table, ROLE_GM)
     return {
@@ -769,7 +831,10 @@ def preview_config(request, table, *, portrait_url=None, skin=None, labels=None)
         "objects": shown["objects"],
         "me": {"user_id": None, "is_gm": False, "role": "preview"},
         "props": list(props.state_props(table).values()),
-        "looks": preferences.table_looks(table),
+        "looks": preferences.table_looks(
+            table,
+            [member for member in host.members(table) if member.role == ROLE_PLAYER],
+        ),
         "saved_views": saved_views.saved_views(table, request.user),
         "gm_user_ids": host.gm_user_ids(table),
         "portrait_url": portrait_url,
@@ -777,9 +842,21 @@ def preview_config(request, table, *, portrait_url=None, skin=None, labels=None)
 
 
 def _forget_source(ref):
-    """Forget the cached record of ``ref`` at every table that links it."""
-    table_ids = TableObject.objects.with_source(ref).values_list("table_id", flat=True)
+    """Forget the cached record of ``ref`` at every table that links it, now
+    and once the transaction commits: a socket that reads the record in
+    between still gets the old one and would cache it again."""
+    table_ids = list(
+        TableObject.objects.with_source(ref).values_list("table_id", flat=True)
+    )
     shaping.forget_source(table_ids, ref)
+    transaction.on_commit(lambda: shaping.forget_source(table_ids, ref))
+
+
+def _forget_object(obj):
+    """``shaping.forget_object``, now and once the transaction commits (see
+    ``_forget_source``)."""
+    shaping.forget_object(obj)
+    transaction.on_commit(lambda: shaping.forget_object(obj))
 
 
 def _copy_file(source, target):
@@ -818,3 +895,31 @@ def _refresh_fog(table):
     from taflor_server.fog import refresh_fogged
 
     refresh_fogged(table)
+
+
+def _lock_tables(objects):
+    """Take the fog lock of the tables of ``objects`` (a queryset of
+    objects, or table pks), in pk order, before any row lock (``fog.lock``)."""
+    from taflor_server import fog
+
+    if hasattr(objects, "values_list"):
+        objects = objects.values_list("table_id", flat=True)
+    for table in Table.objects.filter(pk__in=set(objects)).order_by("pk"):
+        fog.lock(table)
+
+
+def _refresh_fogged(objects):
+    """Bring ``fogged`` of ``objects`` up to date (after their source or its
+    owners changed) and tell the players what went into or out of the fog.
+    Their tables' fog locks are held (``_lock_tables``)."""
+    from taflor_server import fog
+
+    by_table = {}
+    for obj in objects:
+        by_table.setdefault(obj.table_id, []).append(obj)
+    for group in by_table.values():
+        table = group[0].table
+        changes = fog.refresh_fogged(table, fog.area_of(*group))
+        for obj in group:
+            obj.fogged = changes.get(obj.pk, obj.fogged)
+        operations.broadcast_fog_changes(table, changes)

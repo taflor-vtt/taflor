@@ -353,6 +353,9 @@ class TableConsumer(WebsocketConsumer):
         if now - self.membership_checked_at < MEMBERSHIP_CHECK_SECONDS:
             return True
         self.membership_checked_at = now
+        # The core's part of the answer: a game that stopped being public
+        # (``api.update_game``) ends its viewers' access.
+        self.table.game.refresh_from_db(fields=["public_view"])
         role = self.shaper.host.recheck_role(self.table, self.user, self.role)
         if role == self.role or (self.is_viewer and role != ROLE_DENIED):
             return True
