@@ -1,0 +1,1 @@
+`api.create_objects(table, specs, *, user=None)` creates many objects at once, all or nothing, with the checks of `api.create_object` for each and a number of queries that doesn't grow with the number of objects. `api.sync_source` writes the tokens it changes with one `UPDATE`. A file object created outside the host's own `api` call now keeps to the data-key policies.

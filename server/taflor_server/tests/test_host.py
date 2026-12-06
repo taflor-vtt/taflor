@@ -259,6 +259,31 @@ class SyncSourceTests(TestCase):
             self.fixture.table, kind="token", data={"health": 5}
         )
 
+    def test_one_update_for_all_changed_tokens(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        def sync(health):
+            with (
+                mock.patch("taflor_server.protocol.group_send"),
+                self.captureOnCommitCallbacks(execute=True),
+                CaptureQueriesContext(connection) as queries,
+            ):
+                changed = api.sync_source(self.ref, {"health": health})
+            updates = [q for q in queries if q["sql"].startswith("UPDATE")]
+            return changed, len(queries), len(updates)
+
+        before = self.tokens[0].modified_at
+        changed, few, updates = sync(4)
+        self.assertEqual((len(changed), updates), (2, 1))
+        for _ in range(8):
+            make_object(self.fixture.table, kind="token", source=self.ref, data={})
+        changed, many, updates = sync(3)
+        self.assertEqual((len(changed), updates, many), (10, 1, few))
+        self.tokens[0].refresh_from_db()
+        self.assertEqual(self.tokens[0].data, {"health": 3, "mood": "ok"})
+        self.assertGreater(self.tokens[0].modified_at, before)
+
     def test_mirrored_keys_reach_every_token(self):
         with mock.patch.object(api, "_broadcast_upserted") as broadcast:
             with self.captureOnCommitCallbacks(execute=True):

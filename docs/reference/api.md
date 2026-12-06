@@ -31,6 +31,25 @@ foe's spent protection. A client never writes those keys, its game master includ
 socket's patches go through the same functions without that authority. Keys without a policy are
 still refused, and a token's mirrored keys still come from its source when it is created.
 
+`create_objects` seeds a table in one go, for example a campaign table with the players' tokens
+and the hidden NPCs and foes:
+
+```python
+api.create_objects(table, [
+    {"kind": api.KIND_TOKEN, "source": pc.as_dict(), "x": 100, "y": 100},
+    {"kind": api.KIND_TOKEN, "source": wolf.as_dict(), "x": 400, "y": 100, "hidden": True},
+])
+```
+
+- Each spec is checked as `create_object` checks it: the table's capabilities, the kind, the
+  source, the fields and the data-key policies, acting as the server. A `ProtocolError` for one
+  spec leaves nothing behind, and its `index` is that spec's place in `specs`.
+- The number of queries doesn't grow with the number of specs: one insert for the objects, one
+  for their controllers, and the host's members, the battlemaps and each source read once. A
+  player's token that reveals fog still does that on its own after the commit.
+- Clients get one `object.upserted` per object, sent together once the transaction commits.
+- Maps among the specs don't size or snap the tokens among them. Create the maps first.
+
 | function | what it does | returns |
 |---|---|---|
 | `require_gm(table, user)` | `PermissionDenied` unless `user` is the table's game master | `None` |
@@ -38,6 +57,7 @@ still refused, and a token's mirrored keys still come from its source when it is
 | `update_table(table, patch)` | a `table.update` patch: name, cloth, battlemap defaults, start view and the other table settings | the table |
 | `get_object(table, object_id)` | the object with that UUID (or its text), hidden ones included | the object |
 | `create_object(table, user, kind, values)` | an object from the fields of an `object.create` message without `type`, `kind` and `request`. Tokens, props, GM info and dice are centred on `x`/`y`. A new object goes on top unless `z` is given. A kind the table's capabilities leave out (dice, paths, GM info) is refused, as at the socket. A marker gets no colour of its own, so the clients take its creator's | the object |
+| `create_objects(table, specs, *, user=None)` | many objects at once, all or nothing: each spec is `create_object`'s values with its `kind` and is checked the same way. See below | the objects, in the order of `specs` |
 | `create_file_object(table, user, content, content_type, x, y, *, name="", kind=None, hidden=False, fields=None)` | an image, map, audio or video object from a file or bytes, checked like an upload. `kind=KIND_MAP` makes an image a battlemap with the table's default grid. `fields` may set `width`, `height`, `rotation`, `layer`, `locked` and `data` | the object |
 | `update_object(table, object_id, patch, *, by=None)` | an `object.update` patch. Tokens on a moved battlemap move with it. A linked token's mirrored keys go to its provider (`apply_token_patch`). `by` is the user id the clients show as the author | `(obj, carried)`, carried being the tokens the map took along |
 | `change_die(table, object_id, value=None, *, roll=False, by=None)` | sets a placed die, or rolls it (1 to its sides). No `Roll` is recorded | the die |
@@ -222,6 +242,8 @@ not, since all of them read the same history:
   none).
 - `dry_run=True` returns the tokens that would change and changes nothing: no lock, no write, no
   broadcast.
+
+A sync writes all the tokens it changes with one `UPDATE`, however many tables link the source.
 
 ```python
 def for_table(table, values):
