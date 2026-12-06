@@ -18,8 +18,10 @@
  * `data-skin` is on the dice cards and the dice panel too, for the dice skins, so a skin's CSS
  * selects `.table-root[data-skin="<plugin>--<name>"]`.
  *
- * `defaults` (a token frame, a cloth pattern) are not applied yet: the client can't tell a value
- * nobody chose from one chosen on purpose, since the server fills its defaults in.
+ * `defaults` (a token frame, a cloth pattern) go where nobody chose: the frame on the tokens of
+ * the members in `looks.frames_unset`, the pattern on a cloth whose `settings.unset` names its key
+ * (`Table._applySkinDefaults`, `TokenLooks.setSkinFrame`, `tablePattern`). A choice made on
+ * purpose wins, and a server without these marks (before 0.7.0) counts every value as chosen.
  */
 import { cssId } from "./plugins/ids.js";
 

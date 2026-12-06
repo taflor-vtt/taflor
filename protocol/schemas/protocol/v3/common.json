@@ -219,7 +219,13 @@
         "start_view": {"$ref": "#/$defs/startView"},
         "effect": {"$ref": "#/$defs/tableEffect", "required": ["kind", "layer", "intensity"]},
         "player_permissions": {"type": "object", "description": "The players' permission switches (SPEC §4.4). A key that names an object kind uses its kind id: bare for a core kind, '<plugin>:<name>' for a plugin's ('paths:path')."},
-        "cursors": {"type": "boolean", "description": "Whether the table shares ghost cursors."}
+        "cursors": {"type": "boolean", "description": "Whether the table shares ghost cursors."},
+        "unset": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"enum": ["pattern.enabled", "pattern.key", "pattern.color", "pattern.opacity", "pattern.scale"]},
+          "description": "Optional (since 0.7.0): the settings the table never set, which a client may take from the page's skin (defaults.pattern, SPEC §7.6). Without it every value counts as chosen."
+        }
       }
     },
     "tableSettingsPatch": {
@@ -293,7 +299,13 @@
         "gm_id": {"anyOf": [{"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/userId"}, {"type": "null"}]},
         "frames": {"$ref": "#/$defs/perUser", "description": "Each user's token frame: a tokenFrames entry, '<plugin>:<name>', or the core's 'classic'."},
         "colors": {"$ref": "#/$defs/perUser"},
-        "trails": {"$ref": "#/$defs/perUser", "description": "Each user's token trail: a trails entry, '<plugin>:<name>', or the core's 'none'."}
+        "trails": {"$ref": "#/$defs/perUser", "description": "Each user's token trail: a trails entry, '<plugin>:<name>', or the core's 'none'."},
+        "frames_unset": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/userId"},
+          "description": "Optional (since 0.7.0): the users in frames who chose no token frame; a client may give them the page's skin's frame (defaults.frame, SPEC §7.6). Without it every frame counts as chosen."
+        }
       }
     },
     "perUser": {

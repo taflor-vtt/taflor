@@ -60,6 +60,8 @@ class TableDictTests(TestCase):
                     "effect": {"kind": "none", "layer": "below", "intensity": 0.6},
                     "player_permissions": PERMISSION_DEFAULTS,
                     "cursors": True,
+                    # A new table set none of its pattern.
+                    "unset": [f"pattern.{key}" for key in PATTERN],
                 },
                 "ext": {},
             },
@@ -200,6 +202,8 @@ class TableUpdateTests(TableSocketTests):
                 "effect": {"kind": "none", "layer": "below", "intensity": 0.6},
                 "player_permissions": PERMISSION_DEFAULTS,
                 "cursors": True,
+                # Only the keys the GM sent are set.
+                "unset": ["pattern.color", "pattern.scale"],
             },
             "ext": {},
         }

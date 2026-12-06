@@ -243,6 +243,11 @@ def table_looks(table, members=None):
     automatic colour. ``trails`` maps the id of every member who chose
     another trail than the default to it: what the tokens that member moves
     leave behind, for everyone.
+
+    ``frames_unset`` lists, in order, the members in ``frames`` who chose no
+    frame (or one no plugin offers any more): their frame is the default,
+    which the page's skin may replace with its own (its ``defaults.frame``,
+    SPEC §7.6). A frame chosen on purpose, "classic" too, is not in it.
     """
     host = get_host()
     if members is None:
@@ -254,11 +259,14 @@ def table_looks(table, members=None):
     gm_id = gm_ids[0] if gm_ids else None
     if gm_id is not None:
         user_ids.add(gm_id)
-    values = {
-        user_id: _values(prefs)
-        for user_id, prefs in user_prefs_of(user_ids, table.game_id).items()
-    }
+    stored = user_prefs_of(user_ids, table.game_id)
+    values = {user_id: _values(prefs) for user_id, prefs in stored.items()}
     frames = {user_id: value["token_frame"] for user_id, value in values.items()}
+    chosen = {
+        user_id
+        for user_id, prefs in stored.items()
+        if prefs.get(CORE_KEYS["token_frame"]) in TOKEN_FRAMES
+    }
     return {
         "colors": {
             str(user_id): value["color"]
@@ -276,6 +284,7 @@ def table_looks(table, members=None):
             str(user_id): frames.get(user_id, DEFAULT_TOKEN_FRAME)
             for user_id in sorted(user_ids)
         },
+        "frames_unset": sorted(user_ids - chosen),
     }
 
 

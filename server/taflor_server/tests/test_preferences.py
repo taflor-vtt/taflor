@@ -128,6 +128,22 @@ class PreferencesTests(TestCase):
         )
         self.assertEqual(preferences.preferences(self.player)["color"], "")
 
+    def test_looks_name_the_members_who_chose_no_frame(self):
+        # Nobody chose: everyone's frame is the default, which a skin may replace.
+        looks = preferences.table_looks(self.table)
+        members = sorted((self.gm.pk, self.player.pk, self.other_player.pk))
+        self.assertEqual(looks["frames_unset"], members)
+        # "classic" chosen on purpose counts as chosen; a retired frame doesn't.
+        set_prefs(self.gm, token_frame="classic")
+        set_prefs(self.player, token_frame="token-frames:vine")
+        UserPrefs.objects.filter(user=self.other_player).delete()
+        UserPrefs.objects.create(
+            user=self.other_player, values={"token-frames.frame": "retired:frame"}
+        )
+        looks = preferences.table_looks(self.table)
+        self.assertEqual(looks["frames_unset"], [self.other_player.pk])
+        self.assertEqual(looks["frames"][str(self.other_player.pk)], "classic")
+
     def test_looks_carry_the_trail_each_member_chose(self):
         # Nobody chose: everyone has the default, which is not sent.
         self.assertEqual(preferences.table_looks(self.table)["trails"], {})

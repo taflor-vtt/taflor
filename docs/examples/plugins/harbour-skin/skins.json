@@ -8,6 +8,6 @@
       "--table-panel-rgb": "16, 32, 40",
       "--table-heading-font": "\"IM Fell English\", Georgia, serif"
     },
-    "defaults": {"frame": "classic", "pattern": "linen"}
+    "defaults": {"frame": "token-frames:rivets", "pattern": "cloth-patterns:planks"}
   }
 }

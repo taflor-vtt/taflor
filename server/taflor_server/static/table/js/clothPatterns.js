@@ -79,6 +79,37 @@ export function readPattern(pattern) {
   return { ...PATTERN_DEFAULTS, ...(pattern || {}) };
 }
 
+/** The page's skin's default pattern (`defaults.pattern`, SPEC §7.6), or null. @type {string | null} */
+let skinPattern = null;
+
+/**
+ * Set the skin's default pattern (`TableSkin`'s `defaults.pattern`; null: none).
+ * @param {string | null | undefined} key
+ */
+export function setSkinPattern(key) {
+  skinPattern = typeof key === "string" && key ? key : null;
+}
+
+/**
+ * The pattern a table shows: its own (`readPattern`), with the skin's default pattern where the
+ * table never set one (`settings.unset`, which the server sends since 0.7.0): its key, and
+ * switched on unless the table switched the pattern itself. A pattern chosen on purpose wins,
+ * and so does a table without `unset` (an older server: every value counts as chosen). A skin
+ * pattern no plugin registers is no default.
+ * @param {{pattern?: Partial<PatternSettings> | null, unset?: unknown}} settings  `table.settings`
+ * @param {string | null} [skin]  the skin's default pattern; the page's skin's without it
+ * @returns {PatternSettings}
+ */
+export function tablePattern(settings, skin = skinPattern) {
+  const pattern = readPattern(settings.pattern);
+  const unset = Array.isArray(settings.unset) ? settings.unset : [];
+  if (skin && unset.includes("pattern.key") && patternDef(skin)) {
+    pattern.key = skin;
+    if (unset.includes("pattern.enabled")) pattern.enabled = true;
+  }
+  return pattern;
+}
+
 /**
  * The tile's URL, or null for a key that isn't registered.
  * @param {string} key

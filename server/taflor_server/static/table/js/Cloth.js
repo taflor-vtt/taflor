@@ -1,5 +1,5 @@
 // @ts-check
-import { IMAGE_PATTERN, readPattern } from "./clothPatterns.js";
+import { IMAGE_PATTERN, tablePattern } from "./clothPatterns.js";
 import { mod } from "./math.js";
 
 /** @typedef {import("./Camera.js").Camera} Camera */
@@ -63,7 +63,7 @@ export class Cloth {
     if (settings.background_color) this.viewport.style.setProperty("--table-bg", settings.background_color);
     else this.viewport.style.removeProperty("--table-bg");
     const url = settings.cloth_image_url || null;
-    const pattern = readPattern(settings.pattern);
+    const pattern = tablePattern(settings);
     const mode = pattern.enabled && pattern.key === IMAGE_PATTERN ? "tile" : "cover";
     this.element.style.opacity = mode === "tile" ? String(pattern.opacity) : "";
     if (url === this.url && mode === this.mode) {

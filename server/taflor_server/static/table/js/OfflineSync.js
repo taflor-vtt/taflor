@@ -143,6 +143,8 @@ export class OfflineSync extends Emitter {
         start_view: null,
         ...settings,
         pattern: readPattern(settings.pattern),
+        // Like `table_settings.pattern_unset`: what the page says, else the keys it left out.
+        unset: readUnset(settings),
         grid_defaults: readGridDefaults(settings.grid_defaults),
         effect: readEffect(settings.effect),
         player_permissions: readPermissions(settings.player_permissions),
@@ -762,7 +764,11 @@ export class OfflineSync extends Emitter {
     if (typeof change.background_color === "string" && /^#[0-9a-f]{6}$/i.test(change.background_color)) {
       settings.background_color = change.background_color;
     }
-    if (change.pattern) settings.pattern = mergePattern(settings.pattern, change.pattern);
+    if (change.pattern) {
+      settings.pattern = mergePattern(settings.pattern, change.pattern);
+      // A key the change names is set now (the server stores it), valid or not.
+      settings.unset = (settings.unset ?? []).filter((path) => !Object.hasOwn(change.pattern, path.slice("pattern.".length)));
+    }
     if (change.grid_defaults) settings.grid_defaults = readGridDefaults({ ...settings.grid_defaults, ...change.grid_defaults });
     // Like `table_settings.clean_effect`: an id nothing registered becomes none, a legacy one its new id.
     if (change.effect) settings.effect = knownEffect({ ...settings.effect, ...change.effect });
@@ -1263,6 +1269,23 @@ const OWNED_KINDS = /** @type {ReadonlySet<string>} */ (new Set([SOURCE_KINDS.ch
  */
 function refOf(source) {
   return sourceRef(source.provider, source.kind, source.id);
+}
+
+/** The pattern's keys, as `table_settings.PATTERN_DEFAULTS` orders them. */
+const PATTERN_KEYS = ["enabled", "key", "color", "opacity", "scale"];
+
+/**
+ * What a table never set (`settings.unset`): the page's list when it has one, else the pattern's
+ * keys its settings leave out. A server's complete settings without the list (before 0.7.0)
+ * leave out none, so every value counts as chosen.
+ * @param {Record<string, any>} settings
+ * @returns {string[]}
+ */
+function readUnset(settings) {
+  const paths = PATTERN_KEYS.map((key) => `pattern.${key}`);
+  if (Array.isArray(settings.unset)) return paths.filter((path) => settings.unset.includes(path));
+  const stored = settings.pattern && typeof settings.pattern === "object" ? settings.pattern : {};
+  return PATTERN_KEYS.filter((key) => !Object.hasOwn(stored, key)).map((key) => `pattern.${key}`);
 }
 
 /**

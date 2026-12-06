@@ -225,7 +225,9 @@ example's `harbour.css` does: the dice cards and the dice panel carry a `data-sk
 for the dice skins, and the attribute selector outweighs a plugin's rule of the same shape, whose
 stylesheet may be linked after the skin's. A skin that registers late applies then, and one whose plugin stops is
 taken off again. An id that no plugin registers keeps the core's look, with one warning in the
-console. The skin's `defaults` (a token frame and a cloth pattern) are not applied yet. A skin's CSS may also colour the dice effects with
+console. The skin's `defaults` (a token frame and a cloth pattern, each by its full id such as
+`cloth-patterns:planks`) fill in what nobody chose: the frame of members who chose none, the
+pattern of a table whose pattern was never set. A choice made on purpose wins. A skin's CSS may also colour the dice effects with
 `--dice-<event>` (`one`, `six`, `explode`, `crit`, `megacrit`): write them as `#rrggbb`, since a
 translucent colour or any other value falls back to the event's own colour.
 

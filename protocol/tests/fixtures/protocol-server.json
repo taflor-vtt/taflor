@@ -725,6 +725,52 @@
      },
      "ext": {}
     }
+   },
+   {
+    "type": "table.updated",
+    "table": {
+     "id": 7,
+     "name": "Ruins",
+     "settings": {
+      "background_color": "#1d2b33",
+      "cloth_image_url": null,
+      "pattern": {
+       "enabled": false,
+       "key": "cloth-patterns:linen",
+       "color": null,
+       "opacity": 0.3,
+       "scale": 1.0
+      },
+      "grid_defaults": {
+       "size": 64,
+       "color": "#000000",
+       "opacity": 0.4,
+       "unit": "m",
+       "amount": 1
+      },
+      "start_view": null,
+      "effect": {
+       "kind": "none",
+       "layer": "below",
+       "intensity": 0.6
+      },
+      "player_permissions": {
+       "token": {
+        "move": true
+       }
+      },
+      "cursors": true,
+      "unset": [
+       "pattern.enabled",
+       "pattern.key"
+      ]
+     },
+     "ext": {
+      "effects-weather": {
+       "rain": 0.4
+      }
+     }
+    }
    }
   ],
   "invalid": [
@@ -737,6 +783,54 @@
       "name": "Ruins",
       "background_color": "#000000",
       "cursors": true
+     }
+    }
+   },
+   {
+    "why": "unset names a setting that can't be unset",
+    "data": {
+     "type": "table.updated",
+     "table": {
+      "id": 7,
+      "name": "Ruins",
+      "settings": {
+       "background_color": "#1d2b33",
+       "cloth_image_url": null,
+       "pattern": {
+        "enabled": false,
+        "key": "cloth-patterns:linen",
+        "color": null,
+        "opacity": 0.3,
+        "scale": 1.0
+       },
+       "grid_defaults": {
+        "size": 64,
+        "color": "#000000",
+        "opacity": 0.4,
+        "unit": "m",
+        "amount": 1
+       },
+       "start_view": null,
+       "effect": {
+        "kind": "none",
+        "layer": "below",
+        "intensity": 0.6
+       },
+       "player_permissions": {
+        "token": {
+         "move": true
+        }
+       },
+       "cursors": true,
+       "unset": [
+        "background_color"
+       ]
+      },
+      "ext": {
+       "effects-weather": {
+        "rain": 0.4
+       }
+      }
      }
     }
    }
@@ -787,6 +881,22 @@
      "colors": {},
      "trails": {}
     }
+   },
+   {
+    "type": "looks",
+    "looks": {
+     "gm": "classic",
+     "gm_id": 1,
+     "frames": {
+      "1": "classic",
+      "5": "sea-pack:porthole"
+     },
+     "colors": {},
+     "trails": {},
+     "frames_unset": [
+      1
+     ]
+    }
    }
   ],
   "invalid": [
@@ -832,6 +942,39 @@
       "characters": {
        "12": "helm"
       }
+     }
+    }
+   },
+   {
+    "why": "frames_unset not a list of user ids",
+    "data": {
+     "type": "looks",
+     "looks": {
+      "gm": "classic",
+      "gm_id": 1,
+      "frames": {},
+      "colors": {},
+      "trails": {},
+      "frames_unset": [
+       "1"
+      ]
+     }
+    }
+   },
+   {
+    "why": "frames_unset with a user twice",
+    "data": {
+     "type": "looks",
+     "looks": {
+      "gm": "classic",
+      "gm_id": 1,
+      "frames": {},
+      "colors": {},
+      "trails": {},
+      "frames_unset": [
+       1,
+       1
+      ]
      }
     }
    }
