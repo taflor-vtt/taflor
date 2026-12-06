@@ -494,10 +494,14 @@ Server (`protocol.py`) and client (`grid.js`, `Table.js`) share one rule:
   `description`, `roll_string`, `modifier`, `total`, `classes`, `dice` (`[{value, sides,
   exploded}]`), `by_user_id`, `color_user_id` and the roller's dice preferences (`skin`,
   `effects`, `effect_tint`, `player_color`); for a token also `token_id`, and `batch` and
-  `initiative` where they apply (`dice.roll_message`, `dice.broadcast_roll`). For a token hidden
-  from players, players get `token_id`, `roller` and `actor` as null.
+  `initiative` where they apply (`dice.roll_message`, `dice.broadcast_roll`). `color_user_id`
+  is the colour of the rolled-for source's player (`dice.owner_color`: `frame_user_id`, else
+  its one owner), null for an NPC or foe, and the roller's own without a source. For a token
+  hidden from players, players get `token_id`, `roller`, `actor`, `color_user_id` and `ext` as
+  null.
 - `error` `{message, id?, code?}` for a rejected message. `code` is `combat.manual` when
-  initiative has to be entered by hand, `die.throttled` for a die set or rolled too often and
+  initiative has to be entered by hand, `roll.manual` for a `roll` in a game that rolls every
+  die by hand (`manual_rolls` "all"), `die.throttled` for a die set or rolled too often and
   `fling.throttled` for too many tosses. `id` is echoed when the message had a string
   id of at most 64 chars. The client then reverts that object to the last state the server
   confirmed.
@@ -1807,22 +1811,30 @@ unique per combat), so two tokens of one foe are two participants; it stores `in
   they are in `controlled_by` of or whose source they own (`shaping.controls`).
 - **Rolling.** `combat.roll` rolls as the token's source says (`combat.initiative_spec`): the
   host's dice system decides (`DiceSystem.initiative`), else the source's record
-  (`SourceRecord.initiative`, an `InitiativeSpec` such as `"2d6"`). The expression is rolled by
+  (`SourceRecord.initiative`, an `InitiativeSpec` such as `"2d6"`, with an optional `label`
+  for the roll's description). The expression is rolled by
   the dice system, or without one as a standard `NdS±M` roll (`dice.roll_expression`). Each roll
   is kept in the host's roll log (`dice.record_roll`, with the source as `actor`) and goes to
-  everyone as `dice.rolled` with the token's name as `roller`, the header "Initiative",
-  `"initiative": true` and `token_id` (not for players when the token is hidden: everyone sees
+  everyone as `dice.rolled` with the token's name as `roller`, the header "Initiative", the
+  spec's `label` as description, the colour of the token's player, `"initiative": true` (in the
+  log entry too, so the host's `RollLog` can tell) and `token_id` (not for players when the
+  token is hidden: everyone sees
   the roll, but the dice don't fly to the token's secret position). The rolls of one request
   share a `batch` id, and the tray sums them up in one card ("Initiative" with a line per roller,
   best first) instead of a card per roll. Already rolled combatants are skipped.
-  `{"who": "npcs"}` (GM) rolls every unrolled combatant that no player owns through its source
-  and that has a way to roll. A token without one (no source, no spec, an expression that
-  can't be rolled) answers with `error` and `"code": "combat.manual"`; the client then asks for
-  the number.
+  `{"who": "npcs"}` (GM) rolls every unrolled combatant that no player owns through its source.
+  A token without a way to roll (no source, no spec, a spec with `manual`, an expression that
+  can't be rolled) gets an `error` with `"code": "combat.manual"` and its `id`, while the others
+  roll, and the client opens the entry for that token. A game that rolls initiative with real
+  dice (`dice.manual_rolls`: `Game.settings["manual_rolls"]` "initiative" or "all" through
+  `DefaultHost.manual_rolls`, which a host may override, at least what the dice system's
+  `manual_rolls` asks for) rolls nothing: one `combat.manual` without `id` switches the
+  client's tracker to number fields for the rest of the session.
 - **Initiative prompt** (`InitiativePrompt.js`, client only). A player gets a toast at the bottom
   left for the tokens they control that are in the combat without an initiative. It shows on load
   too, but each token only once per combat. Each token gets a dice button, which sends the same
-  `combat.roll` as the tracker. After `combat.manual` the buttons become number fields instead.
+  `combat.roll` as the tracker. After a `combat.manual` without `id` the buttons become number
+  fields instead. One with an `id` opens the tracker's entry for that token only.
   A row leaves once the initiative is in (from anyone) or the token leaves the combat, and the
   close button puts the toast away. The GM never gets it. The tracker emits `render` and
   `manual` for it.

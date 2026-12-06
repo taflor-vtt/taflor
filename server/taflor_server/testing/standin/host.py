@@ -112,6 +112,14 @@ def roll(dice, bonus):
     return f"{dice}{bonus:+d}" if bonus else dice
 
 
+def number(text):
+    """``text`` as a whole number of at most nine ASCII digits, else None.
+    ``str.isdigit`` takes "²" and other digits ``int`` refuses, and a longer
+    number overflows the database's integer columns."""
+    text = str(text if text is not None else "")
+    return int(text) if re.fullmatch(r"[0-9]{1,9}", text) else None
+
+
 def health(value, maximum):
     return {"value": value, "max": maximum}
 
@@ -239,8 +247,9 @@ class StandInTokens:
             if picker_kind.endswith("_foe"):
                 if filters.get("role"):
                     records = records.filter(role=filters["role"])
-                if str(filters.get("tier", "")).isdigit():
-                    records = records.filter(tier=int(filters["tier"]))
+                tier = number(filters.get("tier"))
+                if tier is not None:
+                    records = records.filter(tier=tier)
             for record in records.order_by("name", "pk")[:200]:
                 entries.append(
                     SourceEntry(
@@ -270,7 +279,7 @@ class StandInTokens:
 
     def _get(self, table, ref, scope=None):
         """The record of ``ref`` in ``table``'s scope; LookupError without."""
-        if ref.provider != self.id or ref.kind not in MODELS or not ref.id.isdigit():
+        if ref.provider != self.id or ref.kind not in MODELS or number(ref.id) is None:
             raise LookupError(ref)
         scope = scope or Scope.of(table)
         characters = scope.characters()
@@ -367,7 +376,7 @@ class StandInTokens:
         kept = {k: v for k, v in data.items() if k not in mirrored.get(ref.kind, ())}
         value = data.get("health")
         if ref.kind == "pet" and isinstance(value, dict):
-            pet = Pet.objects.select_for_update().filter(pk=int(ref.id)).first()
+            pet = Pet.objects.select_for_update().filter(pk=number(ref.id)).first()
             current = value.get("value")
             if (
                 pet is not None
@@ -442,7 +451,8 @@ class AdventureLibrary:
     def _plots(self, table, path):
         plots = Scope.of(table).plots()
         if path:
-            plots = plots.filter(pk=int(path)) if str(path).isdigit() else plots.none()
+            pk = number(path)
+            plots = plots.filter(pk=pk) if pk is not None else plots.none()
         return plots
 
     def browse(self, table, user, query, path):
@@ -482,7 +492,7 @@ class AdventureLibrary:
 
     def add(self, table, user, entry_id, at):
         kind, _sep, pk = str(entry_id).partition(":")
-        if not pk.isdigit():
+        if number(pk) is None:
             raise LookupError(entry_id)
         plots = self._plots(table, None)
         if kind in ("handout", "location"):
@@ -596,7 +606,8 @@ class WorldLibrary:
 
     def add(self, table, user, entry_id, at):
         what, _sep, pk = str(entry_id).partition(":")
-        page = self._pages(table).filter(pk=int(pk)).first() if pk.isdigit() else None
+        pk = number(pk)
+        page = self._pages(table).filter(pk=pk).first() if pk is not None else None
         if page is None:
             raise LookupError(entry_id)
         if what == "image" and page.image:
@@ -665,7 +676,7 @@ class CampaignRollLog:
             rolls = rolls.filter(
                 Q(visibility="all") | Q(user_id=getattr(user, "pk", None))
             )
-        start = int(cursor) if str(cursor or "").isdigit() else 0
+        start = number(cursor) or 0
         page = list(rolls[start : start + limit + 1])
         return {
             "records": [roll.entry or _entry_of(roll) for roll in page[:limit]],
@@ -751,7 +762,9 @@ class StandInHost(DefaultHost):
         ref = api.source_of(obj) if obj.kind == api.KIND_TOKEN else None
         if ref is not None and ref.provider == PROVIDER_ID and ref.kind == "foe":
             foe = (
-                Foe.objects.filter(pk=int(ref.id)).first() if ref.id.isdigit() else None
+                Foe.objects.filter(pk=number(ref.id)).first()
+                if number(ref.id) is not None
+                else None
             )
             if foe is not None:
                 meta["foe"] = {"role": foe.role, "tier": foe.tier}

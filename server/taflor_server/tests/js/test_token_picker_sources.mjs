@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 const { Element } = await import("./dom.mjs");
+globalThis.HTMLElement ??= Element;
 const { TokenPicker } = await import("../../static/table/js/TokenPicker.js");
 
 const ROLE = { id: "role", label: "Role", choices: [["bruiser", "Bruiser"], ["skulk", "Skulk"]] };
@@ -125,4 +126,44 @@ test("an answer that arrives after a newer request is dropped", async () => {
   pending[0]({ kinds: [], sources: [{ provider: "p", kind: "character", id: "1", name: "Old" }] });
   await first;
   assert.deepEqual(tokens.sources.map((source) => source.name), ["New"]);
+});
+
+test("the kind or filter the GM changed keeps the focus once the list reloads", async (context) => {
+  const { picker: tokens } = picker();
+  await tokens.load();
+  /** @type {any} */
+  let focused = null;
+  context.mock.method(Element.prototype, "focus", function () {
+    focused = this;
+  });
+  context.after(() => (document.activeElement = null));
+  /** Change `control` the way the GM does: it has the focus. */
+  async function change(control, value) {
+    document.activeElement = control;
+    focused = null;
+    choose(control, value);
+    await tokens.load();
+  }
+
+  const kind = tokens.narrow.querySelector("select");
+  await change(kind, "world_foe");
+  // The kind select was rebuilt, and the new one has the focus.
+  assert.notEqual(focused, kind);
+  assert.equal(focused, tokens.narrow.querySelectorAll("select")[0]);
+  await change(tokens.narrow.querySelectorAll("select")[1], "skulk");
+  assert.equal(focused.dataset.control, "filter.role");
+  assert.equal(focused.value, "skulk");
+  const tier = tokens.narrow.querySelector("input");
+  document.activeElement = tier;
+  focused = null;
+  tier.value = "2";
+  for (const listener of tier.listeners.change) listener({});
+  await tokens.load();
+  assert.equal(focused.dataset.control, "filter.tier");
+
+  // Focus elsewhere on the page stays where it is.
+  document.activeElement = new Element("button");
+  focused = null;
+  await tokens.load();
+  assert.equal(focused, null);
 });

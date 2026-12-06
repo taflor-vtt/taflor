@@ -14,6 +14,7 @@ A die placed on the table (``TableObject.KIND_DIE``) is table state only:
 """
 
 import json
+import logging
 import random
 import re
 import uuid
@@ -22,8 +23,10 @@ from django.db import transaction
 from django.utils.translation import gettext as _
 
 from taflor_server import bundled, preferences, protocol
-from taflor_server.host import ROLE_GM, DieFace, RollResult, get_host
+from taflor_server.host import MANUAL_ROLLS, ROLE_GM, DieFace, RollResult, get_host
 from taflor_server.preferences import CORE_KEYS
+
+logger = logging.getLogger(__name__)
 
 # The client keeps the matching registries (skins and effects); a name that
 # is not listed here is never stored or sent.
@@ -69,7 +72,10 @@ LOG_ENTRY_FIELDS = (
     "classes",
     "dice",
     "ext",
+    "initiative",
 )
+#: ``roll_message``'s default colour: the user who rolled.
+ROLLER = object()
 
 #: A ``RollResult.ext`` encoded as JSON is at most this many bytes.
 EXT_MAX_BYTES = 4096
@@ -239,17 +245,57 @@ def roll_expression(table, expression):
     )
 
 
+def manual_rolls(table):
+    """Which rolls ``table``'s players make with real dice: "none",
+    "initiative" or "all" (``MANUAL_ROLLS``, SPEC §8.5). The host's answer
+    (``manual_rolls``, by default the game's setting), or more where the
+    dice system's ``manual_rolls`` asks for more."""
+    host = get_host()
+    rank = MANUAL_ROLLS.index
+    value = host.manual_rolls(table)
+    if value not in MANUAL_ROLLS:
+        logger.warning("The host's manual_rolls answered %r, read as none", value)
+        value = "none"
+    forced = getattr(host.dice_system(table), "manual_rolls", None)
+    if forced in MANUAL_ROLLS and rank(forced) > rank(value):
+        value = forced
+    return value
+
+
+def owner_color(record):
+    """Whose colour a roll for a source shows in the dice log: the player
+    it belongs to (``SourceRecord.frame_user_id``, else its one owner), None
+    for a source of nobody or of several players (an NPC, a foe)."""
+    if record is None:
+        return None
+    if record.frame_user_id is not None:
+        return record.frame_user_id
+    owners = record.owner_user_ids
+    return owners[0] if len(owners) == 1 else None
+
+
 def roll_message(
-    result, user=None, *, name=None, header="", description="", actor=None
+    result,
+    user=None,
+    *,
+    name=None,
+    header="",
+    description="",
+    actor=None,
+    color_user_id=ROLLER,
 ):
     """The ``dice.rolled`` message of ``result`` (a ``RollResult``) as the GM
     gets it, with the roller's dice preferences for the dice tray.
 
     ``name`` is who rolled as the log shows it (a token's name), None for
     the user themselves; ``actor`` the ``SourceRef`` of the token's source
-    (whose sheet the roll belongs to), or None."""
+    (whose sheet the roll belongs to), or None. ``color_user_id`` is whose
+    colour the log row shows: the roller's unless given, e.g. the owner of
+    the source rolled for (``owner_color``)."""
     prefs = dice_preferences(user)
     user_id = user.pk if user is not None and user.is_authenticated else None
+    if color_user_id is ROLLER:
+        color_user_id = user_id
     return {
         "type": "dice.rolled",
         # The roll's one id: the log entry the host keeps has it too.
@@ -257,7 +303,7 @@ def roll_message(
         "at": protocol.server_time(),
         "roller": name,
         "actor": actor.as_dict() if actor is not None else None,
-        "color_user_id": user_id,
+        "color_user_id": color_user_id,
         "header": header,
         "description": description,
         "roll_string": result.expression,
@@ -304,7 +350,9 @@ def broadcast_roll(
             "token_id": None,
             "roller": None,
             "actor": None,
-            # The system's data may tell whose roll it was (a skill, a minimum).
+            # The owner's colour and the system's data (a skill, a minimum)
+            # may tell whose roll it was.
+            "color_user_id": None,
             "ext": None,
         }
 
@@ -343,8 +391,9 @@ def roll_history(table, user, cursor=None):
     None}`` from the host's ``RollLog.history``, None without a log.
 
     Each entry keeps the ``LOG_ENTRY_FIELDS``. Readers other than the GM get
-    a roll for a hidden token like its ``dice.rolled``: ``roller``, ``actor``
-    and ``ext`` null; only the GM sees ``hidden``."""
+    a roll for a hidden token like its ``dice.rolled``: ``roller``,
+    ``actor``, ``color_user_id`` and ``ext`` null; only the GM sees
+    ``hidden``."""
     host = get_host()
     log = host.roll_log(table)
     if log is None:
@@ -366,6 +415,7 @@ def _shape_entry(entry, for_gm):
         else:
             shaped["roller"] = None
             shaped["actor"] = None
+            shaped["color_user_id"] = None
             shaped["ext"] = None
     return shaped
 

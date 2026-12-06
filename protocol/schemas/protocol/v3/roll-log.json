@@ -87,9 +87,13 @@
         "ext": {
           "$ref": "https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/ext"
         },
+        "initiative": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/initiative",
+          "description": "An initiative roll; its description is the InitiativeSpec label."
+        },
         "hidden": {
           "const": true,
-          "description": "GM only: the roll was for a token hidden from the players, who get roller and actor null instead."
+          "description": "GM only: the roll was for a token hidden from the players, who get roller, actor, color_user_id and ext null instead."
         }
       },
       "additionalProperties": false

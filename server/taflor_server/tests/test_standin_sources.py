@@ -106,6 +106,20 @@ class PickerTests(SourcesTestMixin, TestCase):
             names(kind="world_foe", **{"filter.tier": "3"}), ["Sea serpent"]
         )
         self.assertEqual(names(kind="world_foe", **{"filter.role": "skirmisher"}), [])
+        # A tier that is no plain number filters nothing: "²" passes
+        # str.isdigit but not int(), a long one overflows the column.
+        for tier in ("²", "x", "9" * 30):
+            with self.subTest(tier=tier):
+                self.assertEqual(
+                    names(kind="world_foe", **{"filter.tier": tier}), ["Sea serpent"]
+                )
+        tokens = standin_host.StandInTokens()
+        for pk in ("²", "1" * 30):
+            with self.subTest(pk=pk), self.assertRaises(LookupError):
+                tokens.resolve(
+                    self.table,
+                    standin_host.SourceRef(standin_host.PROVIDER_ID, "foe", pk),
+                )
 
     def test_master_plots_offer_no_player_kinds(self):
         build_master_world(self)

@@ -171,6 +171,9 @@ export class TokenPicker {
    * without choices). A change asks the provider again.
    */
   renderNarrow() {
+    // The control the GM just changed is rebuilt: give it the focus back.
+    const active = document.activeElement;
+    const focused = active instanceof HTMLElement && this.narrow.contains(active) ? active.dataset.control : undefined;
     this.narrow.replaceChildren();
     if (!this.kinds.length) return;
     if (this.kind && !this.kinds.some((kind) => kind.kind === this.kind)) {
@@ -179,7 +182,7 @@ export class TokenPicker {
     }
     const kinds = /** @type {[string, string][]} */ ([["", t("tokens.allKinds")], ...this.kinds.map((kind) => /** @type {[string, string]} */ ([kind.kind, kind.label]))]);
     this.narrow.append(
-      this._select(t("tokens.allKinds"), kinds, this.kind, (value) => {
+      this._select("kind", t("tokens.allKinds"), kinds, this.kind, (value) => {
         this.kind = value;
         this.filters = {};
         this.load();
@@ -194,7 +197,7 @@ export class TokenPicker {
         this.load();
       };
       if (filter.choices.length) {
-        this.narrow.append(this._select(filter.label, [["", `${filter.label}: ${t("tokens.anyChoice")}`], ...filter.choices], value, change));
+        this.narrow.append(this._select(`filter.${filter.id}`, filter.label, [["", `${filter.label}: ${t("tokens.anyChoice")}`], ...filter.choices], value, change));
       } else {
         const input = document.createElement("input");
         input.type = "search";
@@ -203,22 +206,26 @@ export class TokenPicker {
         input.setAttribute("aria-label", filter.label);
         input.value = value;
         input.dataset.filter = filter.id;
+        input.dataset.control = `filter.${filter.id}`;
         input.addEventListener("change", () => change(input.value.trim()));
         this.narrow.append(input);
       }
     }
+    if (focused) /** @type {HTMLElement[]} */ ([...this.narrow.children]).find((control) => control.dataset.control === focused)?.focus();
   }
 
   /**
    * A select of `[value, label]` options.
+   * @param {string} control  which control it is (`kind`, `filter.<id>`), to find it again
    * @param {string} label  its accessible name
    * @param {[string, string][]} options
    * @param {string} value
    * @param {(value: string) => void} onChange
    */
-  _select(label, options, value, onChange) {
+  _select(control, label, options, value, onChange) {
     const select = document.createElement("select");
     select.className = "table-token-picker__filter";
+    select.dataset.control = control;
     select.setAttribute("aria-label", label);
     for (const [optionValue, optionLabel] of options) {
       const option = document.createElement("option");

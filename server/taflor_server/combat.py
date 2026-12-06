@@ -303,8 +303,9 @@ def is_combatant(token):
 def combatants_to_roll(table, content, user, is_gm):
     """The combatants a ``combat.roll`` names, with their tokens loaded.
 
-    ``who: "npcs"`` (GM only) is every unrolled combatant whose token has a
-    source and is no PC token. Combatants that already rolled are skipped.
+    ``who: "npcs"`` (GM only) is every unrolled combatant whose token is no
+    PC token, those without a way to roll too: they get ``combat.manual``.
+    Combatants that already rolled are skipped.
     """
     combat = get_combat(table)
     if combat is None:
@@ -317,7 +318,6 @@ def combatants_to_roll(table, content, user, is_gm):
             c
             for c in combatants.filter(initiative=None)
             if not is_pc_token(c.token, shaper)
-            and initiative_spec(c.token, shaper) is not None
         ]
     if "who" in content:
         raise ProtocolError(_("who must be npcs"))

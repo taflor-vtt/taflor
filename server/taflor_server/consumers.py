@@ -1001,7 +1001,14 @@ class TableConsumer(WebsocketConsumer):
             )
         if not ROLL_SCHEMA.is_valid(content):
             raise ProtocolError(_("invalid roll"))
-        actor, name = None, None
+        if dice.manual_rolls(self.table) == "all":
+            raise ProtocolError(
+                pgettext(
+                    "table", "This game rolls real dice: roll and enter the result"
+                ),
+                code=protocol.ROLL_MANUAL,
+            )
+        actor, name, color = None, None, dice.ROLLER
         if "actor" in content:
             actor = SourceRef.from_dict(content["actor"])
             record = self.shaper.record(actor)
@@ -1016,6 +1023,8 @@ class TableConsumer(WebsocketConsumer):
             if record is None:
                 raise ProtocolError(_("unknown token source"))
             name = record.name
+            # The row shows the colour of the source's player, as the sheet's.
+            color = dice.owner_color(record)
         try:
             result = dice.roll_expression(self.table, content["expression"])
         except ValueError:
@@ -1027,6 +1036,7 @@ class TableConsumer(WebsocketConsumer):
             name=name,
             header=content.get("label", ""),
             actor=actor,
+            color_user_id=color,
         )
         dice.record_roll(self.table, self.user, actor, result, message)
         dice.broadcast_roll(
@@ -1268,39 +1278,48 @@ class TableConsumer(WebsocketConsumer):
     def roll_initiative(self, content):
         """Roll initiative as the token's source says (``combat.initiative_spec``).
 
-        The rolls show in the dice tray and the host's roll log. A token
-        without a way to roll asks the client for a manual entry (error code
-        ``combat.manual``).
+        The rolls show in the dice tray and the host's roll log, in the
+        colour of the token's player. When the game rolls initiative with real
+        dice (``dice.manual_rolls``) nothing is rolled and one ``combat.manual``
+        without a token asks the client to enter them all by hand. A token
+        without a way to roll (no spec, ``InitiativeSpec.manual``, an
+        expression the dice can't roll) gets a ``combat.manual`` of its own,
+        and the others still roll.
         """
         combatants = combat.combatants_to_roll(
             self.table, content, self.user, self.is_gm
         )
+        if not combatants:
+            return
+        manual_text = pgettext("table", "Roll your dice and enter the result")
+        if dice.manual_rolls(self.table) != "none":
+            self.send_error(manual_text, combat.MANUAL, None, request_of(content))
+            return
         # The rolls of one request share a card in the dice tray.
         batch = str(uuid.uuid4()) if len(combatants) > 1 else None
+        by_hand = []
         for combatant in combatants:
             token = combatant.token
             spec = combat.initiative_spec(token, self.shaper)
             result = None
-            if spec is not None:
+            if spec is not None and not spec.manual:
                 try:
                     result = dice.roll_expression(self.table, spec.expression)
                 except ValueError:
                     result = None
             if result is None or result.total is None:
-                self.send_error(
-                    pgettext("table", "Roll your dice and enter the result"),
-                    combat.MANUAL,
-                    str(token.pk),
-                    request_of(content),
-                )
+                by_hand.append(token)
                 continue
             message = dice.roll_message(
                 result,
                 self.user,
                 name=token.name,
                 header=_("Initiative"),
+                description=spec.label,
                 actor=token.source_ref,
+                color_user_id=dice.owner_color(self.shaper.record(token)),
             )
+            message["initiative"] = True
             dice.record_roll(
                 self.table, self.user, token.source_ref, result, message, token=token
             )
@@ -1308,6 +1327,10 @@ class TableConsumer(WebsocketConsumer):
                 self.table, message, token=token, batch=batch, initiative=True
             )
             combat.store_initiative(self.table, token.pk, result.total)
+        for token in by_hand:
+            self.send_error(
+                manual_text, combat.MANUAL, str(token.pk), request_of(content)
+            )
 
     def set_initiative(self, content):
         combat.set_initiative(self.table, content, self.user, self.is_gm)

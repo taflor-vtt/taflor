@@ -11,7 +11,7 @@
       "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/errorCode",
       "examples": [
         "json.invalid", "type.unknown", "role.viewer", "role.denied", "csrf.failed", "kind.unavailable",
-        "object.unknown", "object.locked", "die.throttled", "fling.throttled", "combat.manual", "combat.inactive",
+        "object.unknown", "object.locked", "die.throttled", "fling.throttled", "combat.manual", "roll.manual", "combat.inactive",
         "doc.invalid", "doc.conflict", "doc.forbidden", "capability.missing",
         "message.unregistered", "plugin.disabled", "payload.invalid", "payload.too_large", "rate.limited", "internal.error",
         "keep.already"

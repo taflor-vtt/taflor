@@ -181,8 +181,18 @@ export class CombatTracker extends Emitter {
     this.send({ type: "combat.roll", token_ids: unrolled });
   }
 
-  /** The server answered a roll with `combat.manual`: enter the pending rolls by hand. */
-  manualNeeded() {
+  /**
+   * The server answered a roll with `combat.manual`. Without a token the game rolls initiative
+   * with real dice: from now on the dice buttons open the manual entry, starting with the pending
+   * rolls. With one, only that token has no way to roll: its entry opens, unless another one is
+   * open already (submitting it moves on to the next pending token).
+   * @param {string | null} [tokenId]
+   */
+  manualNeeded(tokenId = null) {
+    if (tokenId !== null) {
+      if (this.entry.hidden && this.combatant(tokenId)?.rolled === false) this.openEntry(tokenId, true);
+      return;
+    }
     this.manualMode = true;
     this.emit("manual", undefined);
     const next = this.pending.find((id) => this.combatant(id)?.rolled === false);

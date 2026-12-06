@@ -1,0 +1,1 @@
+An initiative roll's log entry has `initiative: true`, and its description is the new `InitiativeSpec.label`. A roll for a source shows in the colour of the source's player, not of whoever rolled, and players get no colour for a token hidden from them.

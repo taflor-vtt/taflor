@@ -109,13 +109,25 @@ class SourceRef:
         return {"provider": self.provider, "kind": self.kind, "id": self.id}
 
 
+#: Which rolls a game's players make with real dice and enter by hand
+#: (``Game.settings["manual_rolls"]``, ``DefaultHost.manual_rolls``, SPEC
+#: §8.5), from none to every roll.
+MANUAL_ROLLS = ("none", "initiative", "all")
+
+
 @dataclass(frozen=True)
 class InitiativeSpec:
     """How a combatant rolls initiative: a dice ``expression``, then
-    ``tiebreak`` values compared in order on equal totals, then chance."""
+    ``tiebreak`` values compared in order on equal totals, then chance.
 
-    expression: str
+    ``manual`` asks for the result by hand instead (``combat.manual``), as
+    for a combatant without a spec. ``label`` is the roll's description in
+    the dice tray and the roll log, e.g. "Initiative (*Quickness*d6)"."""
+
+    expression: str = ""
     tiebreak: tuple[int, ...] = ()
+    manual: bool = False
+    label: str = ""
 
 
 @dataclass(frozen=True)
@@ -413,7 +425,11 @@ RollPlan = Any
 
 @runtime_checkable
 class DiceSystem(Protocol):
-    """A game's dice rules on the server (§8.5). Stable since 0.5."""
+    """A game's dice rules on the server (§8.5). Stable since 0.5.
+
+    It may also have a ``manual_rolls`` attribute (one of ``MANUAL_ROLLS``):
+    the least its games roll by hand, whatever the game's own setting says
+    (``dice.manual_rolls``)."""
 
     id: str
     spec: dict
@@ -447,7 +463,9 @@ class RollLog(Protocol):
 
         ``entry`` is the roll's log entry (SPEC §8.5), JSON: the fields of
         its ``dice.rolled`` the dice log shows, ``roll_id`` and ``at``
-        included. ``history`` returns it as given."""
+        included. ``history`` returns it as given. An initiative roll has
+        ``entry["initiative"]`` true, its ``description`` the
+        ``InitiativeSpec.label``."""
         ...
 
     def history(self, game, user, cursor: str | None, limit: int) -> Any:
@@ -500,6 +518,8 @@ class TableHost(Protocol):
     def dice_system(self, table: "Table") -> DiceSystem | None: ...
 
     def roll_log(self, table: "Table") -> RollLog | None: ...
+
+    def manual_rolls(self, table: "Table") -> str: ...
 
     # pages (§3.5)
     def page_config(self, request, table: "Table") -> dict:
@@ -587,6 +607,25 @@ class DefaultHost:
 
     def roll_log(self, table):
         return None
+
+    def manual_rolls(self, table):
+        """Which rolls the players of ``table``'s game make with real dice
+        (one of ``MANUAL_ROLLS``): the game's setting
+        ``Game.settings["manual_rolls"]``, "none" without one. A host that
+        keeps this setting itself (PhaseSix: a campaign's "roll on site")
+        answers from there.
+
+        Read afresh: a socket's ``table.game`` is the copy it loaded when it
+        connected, and the GM may switch to real dice during the session."""
+        from taflor_server.models import Game
+
+        settings = (
+            Game.objects.filter(pk=table.game_id)
+            .values_list("settings", flat=True)
+            .first()
+        )
+        value = settings.get("manual_rolls") if isinstance(settings, dict) else None
+        return value if value in MANUAL_ROLLS else "none"
 
     def page_config(self, request, table):
         """Nothing of its own: no way back, no actors, no sheets."""
