@@ -785,12 +785,13 @@ class TableConsumer(WebsocketConsumer):
                 source = originals[object_id]
                 data = copy.deepcopy(source.data)
                 record = self.shaper.record(source)
-                if record is not None:
+                if record is not None and record.mirrored_keys:
                     # The source's mirrored keys as they are now.
+                    initial = operations.source_data(self.table, record)
                     for key in record.mirrored_keys:
                         data.pop(key, None)
-                        if key in (record.data or {}):
-                            data[key] = copy.deepcopy(record.data[key])
+                        if key in initial:
+                            data[key] = initial[key]
                 if source.kind == TableObject.KIND_MARKER:
                     # A copy is the copier's marker, in their colour.
                     data = protocol.marker_data(

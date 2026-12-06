@@ -117,7 +117,7 @@ renders it afresh (short texts come from a small per-process cache).
 its source's record (`SourceRecord.image_url`, which everyone at the table gets; a private
 portrait goes through `TokenSourceProvider.image`, see "HTTP endpoints"). The records, `meta`
 and the policies come from the cache (`shaping.Shaper`, one host call per source and table
-until it changes or `CACHE_SECONDS` pass), never from the host per message.
+until it changes or `TABLE_SOURCE_CACHE_SECONDS` pass, default 300), never from the host per message.
 
 Conventions for `data`. The client reads and validates all of these. Each entry says which
 keys the server checks as well, among them the grid's `unit`, `amount` and `snap`, `fog`,

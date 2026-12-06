@@ -12,12 +12,13 @@ table's providers. Moves, previews and cursors must not call the host
 
 They are forgotten when the host says something changed: ``api.sync_source``,
 ``api.source_removed`` and ``api.object_changed`` (which hosts call), and when
-an object is deleted. Otherwise they expire after ``CACHE_SECONDS``.
+an object is deleted. Otherwise they expire after the setting
+``TABLE_SOURCE_CACHE_SECONDS`` (``cache_seconds``, default 300).
 
 Two host calls remain possible on a hot path, both rare and bounded:
 
 - the first shape or control check after a record's cache entry expired
-  asks ``resolve`` once (then it is cached again for ``CACHE_SECONDS``);
+  asks ``resolve`` once (then it is cached again);
 - a player previewing a token they neither control nor own makes
   ``controls`` ask the host (a normal client never does; the consumer
   keeps the answer for ``PREVIEW_CACHE_SECONDS``).
@@ -31,11 +32,16 @@ import json
 
 from django.core.cache import cache
 
-from taflor_server import data_policies
+from taflor_server import conf, data_policies
 from taflor_server.host import SourceRef, get_host
 
-#: How long a cached record, meta or policy list lives without a change.
-CACHE_SECONDS = 300
+
+def cache_seconds():
+    """How long a cached record, meta or policy list lives without a change
+    (``TABLE_SOURCE_CACHE_SECONDS``)."""
+    return conf.setting("TABLE_SOURCE_CACHE_SECONDS")
+
+
 #: A cached "the provider doesn't know this source".
 _MISSING = "missing"
 
@@ -96,7 +102,7 @@ class Shaper:
             policies = cache.get(key)
             if policies is None:
                 policies = list(self.host.policies(self.table))
-                cache.set(key, policies, CACHE_SECONDS)
+                cache.set(key, policies, cache_seconds())
             self._policies = policies
         return self._policies
 
@@ -125,7 +131,7 @@ class Shaper:
                 record = self.host.resolve(self.table, ref)
             except LookupError:
                 record = _MISSING
-            cache.set(key, record, CACHE_SECONDS)
+            cache.set(key, record, cache_seconds())
         record = None if record == _MISSING else record
         self._records[ref] = record
         return record
@@ -138,7 +144,7 @@ class Shaper:
             everyone = self.host.extend_object(obj, False) or {}
             gm = self.host.extend_object(obj, True) or {}
             cached = (obj.source, everyone, gm)
-            cache.set(key, cached, CACHE_SECONDS)
+            cache.set(key, cached, cache_seconds())
         extra = cached[2] if for_gm else cached[1]
         if not extra:
             return None
