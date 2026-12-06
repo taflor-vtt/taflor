@@ -6,6 +6,7 @@ import io
 from unittest import mock
 
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -49,6 +50,24 @@ class DefaultsTests(WithoutSettings, TestCase):
             self.assertEqual(conf.setting("TABLE_MAX_UPLOAD_MB"), 0)
             self.assertEqual(operations.max_upload_bytes(), 0)
             self.assertEqual(conf.setting("TABLE_MAX_IMAGE_PX"), 10)
+
+    def test_the_extra_import_hosts_are_a_list_of_texts(self):
+        for value in (["a.example"], ("a.example", ".b.example"), []):
+            with (
+                self.subTest(value=value),
+                override_settings(TABLE_PROP_IMPORT_EXTRA_HOSTS=value),
+            ):
+                self.assertEqual(
+                    sources.Sketchfab.all_hosts(), (*sources.Sketchfab.hosts, *value)
+                )
+        # A single text would become one host per character.
+        for value in ("a.example", ["a.example", 5], {"a.example"}, None):
+            with (
+                self.subTest(value=value),
+                override_settings(TABLE_PROP_IMPORT_EXTRA_HOSTS=value),
+            ):
+                with self.assertRaises(ImproperlyConfigured):
+                    sources.Sketchfab.all_hosts()
 
     def test_the_readers_take_the_defaults(self):
         self.assertEqual(api.max_upload_bytes(), 50 * 1024 * 1024)
