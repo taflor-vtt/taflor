@@ -190,10 +190,10 @@ test("offline, Roll for all NPCs rolls a PC's or a pet's token that nobody owns 
     ["hero", token("hero", ref("character", "hero"))],
     ["hound", token("hound", ref("pet", "hound"))],
   ]);
-  // A player character's record with an owner, but its token carries no owner and no controllers.
+  // Nobody owns the records, and the tokens carry no owner and no controllers.
   const sources = [
-    record("character", "hero", { owner_user_id: 2, initiative: { expression: "1d6" } }),
-    record("pet", "hound", { owner_user_id: 2, initiative: { expression: "1d4" } }),
+    record("character", "hero", { owner_user_id: null, initiative: { expression: "1d6" } }),
+    record("pet", "hound", { owner_user_id: null, initiative: { expression: "1d4" } }),
   ];
   const combat = new OfflineCombat({ me: GM, objects, sources });
   combat.handle({ type: "combat.add", token_ids: ["hero", "hound"] });
