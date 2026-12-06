@@ -55,8 +55,15 @@ def record_key(table_id, ref):
     return f"taflor:record:{table_id}:{_ref_digest(ref)}"
 
 
-def meta_key(object_id):
-    return f"taflor:meta:{object_id}"
+def meta_key(object_id, for_gm):
+    """The cache key of an object's meta for the GM or for players: one each,
+    so a shape asks the host only for its own role."""
+    return f"taflor:meta:{object_id}:{'gm' if for_gm else 'players'}"
+
+
+def meta_keys(object_id):
+    """Both cache keys of an object's meta."""
+    return [meta_key(object_id, True), meta_key(object_id, False)]
 
 
 def policies_key(table_id):
@@ -70,7 +77,7 @@ def forget_source(table_ids, ref):
 
 def forget_object(obj):
     """Forget ``obj``'s meta and the record of its source."""
-    keys = [meta_key(obj.pk)]
+    keys = meta_keys(obj.pk)
     if obj.source:
         keys.append(record_key(obj.table_id, obj.source_ref))
     cache.delete_many(keys)
@@ -137,15 +144,15 @@ class Shaper:
         return record
 
     def meta(self, obj, for_gm):
-        """``{host id: …}`` for ``obj``'s shape, or None."""
-        key = meta_key(obj.pk)
+        """``{host id: …}`` for ``obj``'s shape, or None. The host is asked
+        for the role being shaped only, and each role's answer is cached on
+        its own (``meta_key``)."""
+        key = meta_key(obj.pk, for_gm)
         cached = cache.get(key)
         if cached is None or cached[0] != obj.source:
-            everyone = self.host.extend_object(obj, False) or {}
-            gm = self.host.extend_object(obj, True) or {}
-            cached = (obj.source, everyone, gm)
+            cached = (obj.source, self.host.extend_object(obj, for_gm) or {})
             cache.set(key, cached, cache_seconds())
-        extra = cached[2] if for_gm else cached[1]
+        extra = cached[1]
         if not extra:
             return None
         return {getattr(self.host, "id", "host"): extra}

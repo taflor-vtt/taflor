@@ -57,7 +57,7 @@ changed.
 | `members(table) -> list[Member]` | the people at `table` for presence, pings and `controlled_by`: `user_id`, `name`, `role` and `color` (blank for the automatic colour) | `[]` |
 | `controls(obj, user) -> bool \| None` | asked only when the core rule (a user in `controlled_by`, or an owner of the object's source) says no. True grants control. A host can grant control this way, never take it | `None` (the core rule) |
 | `table_capabilities(table) -> set[str]` | the capabilities `table` offers, names from `protocol/data/capabilities.json` (§6.4) | every capability but `docs` and `rolls`, plus `rolls` when `roll_log` gives a log |
-| `extend_object(obj, for_gm) -> dict` | what the host adds to an object's shape as `meta.<id>`, once for the GM and once for players. JSON only. Cached until `api.object_changed(obj)` | `{}` |
+| `extend_object(obj, for_gm) -> dict` | what the host adds to an object's shape as `meta.<id>`, for the GM or for players: asked for the role being shaped, and cached per role. JSON only. Cached until `api.object_changed(obj)` | `{}` |
 | `token_providers(table) -> list[TokenSourceProvider]` | where tokens of `table` come from. Ids unique per table | `[]` |
 | `library_providers(table) -> list[LibraryProvider]` | what the GM can add from libraries | `[]` |
 | `sheet_provider(table)` | not stable, the core doesn't call it | `None` |

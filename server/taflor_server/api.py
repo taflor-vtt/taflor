@@ -446,7 +446,15 @@ def shape_objects(table, objects, for_gm, host=None):
     from ``host.extend_object``.
     """
     shaper = shaping.Shaper(table, host)
-    return [shaper.shape(obj, for_gm) for obj in objects]
+    objects = list(objects)
+    # Their controllers in one query, unless the caller prefetched them
+    # (``for_state``).
+    prefetched = all(
+        "controlled_by" in getattr(obj, "_prefetched_objects_cache", {})
+        for obj in objects
+    )
+    controllers = {} if prefetched else TableObject.controller_ids_of(objects)
+    return [shaper.shape(obj, for_gm, controllers.get(obj.pk)) for obj in objects]
 
 
 def snapshot(table, as_role=ROLE_GM):
