@@ -52,7 +52,7 @@ changed.
 |---|---|---|
 | `id: str` | the key of the host's additions in object shapes (`meta.<id>`), and the page config's `host_id` | `"host"` |
 | `role_for(table, user) -> Role` | `"gm"`, `"player"`, `"viewer"` or `"denied"` for `user` at `table`. `user` may be anonymous. Asked when a page or socket opens | superusers are GM, everyone else denied |
-| `recheck_role(table, user, role) -> Role` | the role of a connected player or viewer, asked again at most every 10 seconds while they act at the table. Never asked for a GM: a GM's role is read again only when they reconnect. A changed role ends the connection, except that a viewer who becomes a player keeps viewing until they reconnect, and a player who may still view is closed with an ordinary code and comes back as a viewer | `role_for` |
+| `recheck_role(table, user, role) -> Role` | the role of a connected user, a GM's too (since 0.8.0), asked again at most every 10 seconds while they act at the table. A changed role ends the connection, except that a viewer who becomes a player keeps viewing until they reconnect. A user who lost access is closed with 4403, any other new role with an ordinary code, so the client comes back with it (a player who may still view as a viewer, a GM who is a player now as a player) | `role_for` |
 | `gm_user_ids(table) -> list[int]` | the users whose role at `table` is GM: whose markers count as the GM's | `[]` |
 | `members(table) -> list[Member]` | the people at `table` for presence, pings and `controlled_by`: `user_id`, `name`, `role` and `color` (blank for the automatic colour) | `[]` |
 | `controls(obj, user) -> bool \| None` | asked only when the core rule (a user in `controlled_by`, or an owner of the object's source) says no. True grants control. A host can grant control this way, never take it | `None` (the core rule) |
@@ -120,6 +120,42 @@ A `LibraryProvider` offers content the GM can add to a table: plot elements, wik
 
 Rolls made outside the table reach it through `api.broadcast_roll`, and a host that logs them
 itself stores `api.roll_log_entry` of the returned message ([Server API](api.md#sync)).
+
+#### When `record` runs { #roll-log-record }
+
+The core calls `RollLog.record` once per roll, before the roll goes out to the table:
+
+- a roll from the dice tray (`roll`);
+- each token's initiative roll of a `combat.roll`, one call per token that rolled;
+- `api.broadcast_roll(..., record=True)`;
+- `api.broadcast_game_roll(..., record=True)`, once for all the tables, with the first table by
+  name as `table`.
+
+Nothing else reaches it. The dice placed on the table (`die.roll`, a toss) aren't logged, and
+neither is an initiative entered by hand (`combat.set_initiative`, or a game that rolls real dice,
+where the core rolls nothing). A roll a host shows with `record=False` is the host's to log, with
+`api.roll_log_entry`. When two initiative rolls for one token race, both are recorded and shown,
+but the combat keeps the first as the token's initiative.
+
+`visibility` is always `"all"`, since the core has no rolls for the GM alone. A roll on a token
+hidden from the players has `entry["hidden"]` true. A tray roll has no token, so it never has it,
+and a game roll has it when its token is hidden at any of the tables.
+
+Whether `record` runs inside a transaction depends on the path:
+
+- A tray roll and an initiative roll come from the table's websocket. Its sync consumer handles
+  them without an atomic block, so `record` runs in autocommit, and `transaction.on_commit`
+  runs its callback at once.
+- `api.broadcast_roll` and `api.broadcast_game_roll` run in the caller's transaction: inside one
+  when the host calls them in `transaction.atomic` or from a view with `ATOMIC_REQUESTS`, in
+  autocommit otherwise. There `on_commit` waits for the commit, so a roll that rolls back posts
+  nothing.
+
+Either way `record` runs before the roll is broadcast, and on the websocket it runs on the thread
+that Channels gives all sync consumers of a process. Until it returns, the roll reaches nobody and
+every table socket of that worker waits. So `record` must return fast: store the entry and hand
+slow work, such as posting the roll to a chat webhook, to a queue (a Celery task, for example).
+`on_commit` alone doesn't move that work off the thread.
 
 ## Page config, version 1 { #page-config }
 

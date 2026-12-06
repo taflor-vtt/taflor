@@ -1,0 +1,1 @@
+The docs explain how to run a standalone instance: the how-to "Self-hosting" (Docker Compose, the `.env`, a reverse proxy with `TABLE_BEHIND_PROXY`, health, backup and restore, upgrading) and the reference "Standalone image" (every environment variable, the entrypoint, `/healthz` and the instance settings with their `TAFLOR_` variables).
