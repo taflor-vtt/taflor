@@ -8070,6 +8070,9 @@ body:has(.table-root.is-denied) .table-back-link {
   border: 0;
 }
 
+/* The picker's badges (pickerBadges.js), and the foe badges they replace (foeBadges.js,
+   deprecated since 0.8.0). */
+.table-picker-badges,
 .table-foe-badges {
   display: flex;
   flex-wrap: wrap;
@@ -8077,6 +8080,7 @@ body:has(.table-root.is-denied) .table-back-link {
   min-width: 0;
 }
 
+.table-picker-badge,
 .table-foe-badge {
   display: inline-flex;
   align-items: center;
@@ -8121,6 +8125,25 @@ body:has(.table-root.is-denied) .table-back-link {
 .table-foe-tier__meter > span:nth-child(4) { height: 11px; }
 
 .table-foe-tier__meter > span.is-on {
+  background: var(--table-accent-text);
+}
+
+/* A badge's meter: rising bars from 5px to 11px, whatever their count (--step runs 0 to 1). */
+.table-picker-badge__meter {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 11px;
+}
+
+.table-picker-badge__meter > span {
+  width: 3px;
+  height: calc(5px + 6px * var(--step, 1));
+  background: rgba(var(--table-white-rgb), 0.22);
+  border-radius: 1px;
+}
+
+.table-picker-badge__meter > span.is-on {
   background: var(--table-accent-text);
 }
 

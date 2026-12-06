@@ -1,6 +1,6 @@
 ---
 id: upgrading
-summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6 and from 0.6 to 0.7.
+summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7 and from 0.7 to 0.8.
 kind: how-to
 since: 0.6.0
 applies_to: pre-release
@@ -13,6 +13,38 @@ Moving the pin always takes the same steps: read the changelog sections between 
 bump the pin, run `manage.py migrate` and `manage.py collectstatic`. This page adds what a host
 checks for each minor release. In the changelog, the entries a host has to look at start with
 "Hosts upgrading from X.Y:".
+
+## From 0.7 to 0.8 { #from-0-7 }
+
+### Send picker badges instead of role and tier { #picker-badges }
+
+The token picker draws badges a host sends, `SourceEntry.badges`, a list of
+`SourceBadge(label, title="", meter=None)`. The core knows no roles or tiers any more: the host
+names the badge and translates it, and a meter `(value, max)` becomes `max` rising bars with
+`value` filled. A foe's role and tier become two badges:
+
+```python
+from taflor_server.host import SourceBadge, SourceEntry
+
+SourceEntry(
+    ref=ref,
+    name=foe.name,
+    badges=(
+        SourceBadge(foe.get_role_display()),
+        SourceBadge(
+            _("Tier {tier}").format(tier=foe.tier),
+            title=_("Tier {tier} of {max}").format(tier=foe.tier, max=4),
+            meter=(foe.tier, 4),
+        ),
+    ),
+)
+```
+
+`role`, `role_display` and `tier` are deprecated since 0.8.0. Until a later release removes
+them, the picker draws them as before for an entry without `badges`, so a provider that sends
+them keeps its badges on 0.8. An entry with `badges` shows only those. A label or title longer
+than 60 characters, an empty label, or a meter outside 1 to 10 bars raises ValueError when the
+badge is made.
 
 ## From 0.6 to 0.7 { #from-0-6 }
 

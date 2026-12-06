@@ -1,0 +1,60 @@
+# syntax=docker/dockerfile:1
+# The standalone Taflor image (SPEC §2.6): one hypercorn process, whitenoise for the static files,
+# the uploads and the setup token in the /data volume, PostgreSQL in its own container
+# (compose.yaml). Build from the repository root:
+#   docker build -f server/Dockerfile -t lorebase.eu/sven/taflor:<version> .
+# The release job (.forgejo/workflows/release.yml) builds it from the release tag.
+
+# --- the bundled plugins' bundles (scripts/bundle), as the release packages carry them
+FROM node:26-slim AS bundles
+WORKDIR /src
+COPY scripts/bundle/ scripts/bundle/
+COPY server/taflor_server/plugins/ server/taflor_server/plugins/
+RUN cd scripts/bundle && npm ci --ignore-scripts --no-audit --no-fund --silent
+RUN node scripts/bundle/bundle-plugins.mjs && node scripts/bundle/bundle-plugins.mjs --check
+
+# --- the wheels of taflor-protocol and taflor-server, and a virtual environment with them and
+# the locked dependencies (server/uv.lock) without the dev group
+FROM python:3.14-slim AS build
+COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
+ENV UV_NO_CACHE=1 UV_PYTHON_DOWNLOADS=never
+WORKDIR /src
+COPY LICENSES/ LICENSES/
+COPY protocol/ protocol/
+COPY server/ server/
+COPY --from=bundles /src/server/taflor_server/plugins/ server/taflor_server/plugins/
+RUN cd protocol && uv build --wheel --out-dir /wheels
+RUN cd server && uv build --wheel --out-dir /wheels
+# The redis extra too: REDIS_URL switches to the multi-process model without another image.
+RUN cd server && uv export --frozen --no-dev --extra redis --no-emit-project \
+        --no-emit-package taflor-protocol --output-file /requirements.txt \
+    && uv venv /venv \
+    && uv pip install --python /venv/bin/python --require-hashes -r /requirements.txt \
+    && uv pip install --python /venv/bin/python --no-deps /wheels/*.whl
+
+# --- the image
+FROM python:3.14-slim
+# A fixed uid, so a host directory mounted at /data can be given to it (chown 10001).
+RUN groupadd --system --gid 10001 taflor \
+    && useradd --system --uid 10001 --gid taflor --home-dir /data --no-create-home taflor \
+    && mkdir /data && chown taflor:taflor /data
+COPY --from=build /venv /venv
+COPY server/docker/entrypoint.sh server/docker/healthcheck.py /usr/local/lib/taflor/
+ENV PATH=/venv/bin:$PATH \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    DJANGO_SETTINGS_MODULE=taflor_server.standalone.settings \
+    TABLE_DATA_DIR=/data \
+    STATIC_ROOT=/var/lib/taflor/static
+# The static files belong to the image's version, so they live in the image, not in /data.
+# collectstatic reads no secret and no database; the key only satisfies the settings.
+RUN SECRET_KEY=collectstatic-only django-admin collectstatic --noinput --verbosity 0 \
+    && python -m compileall -q /venv/lib
+USER taflor
+WORKDIR /data
+VOLUME /data
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD ["python", "/usr/local/lib/taflor/healthcheck.py"]
+ENTRYPOINT ["/usr/local/lib/taflor/entrypoint.sh"]
+CMD ["serve"]

@@ -1623,10 +1623,17 @@ class SourceEntry:                                 # a line of the token picker
     group: str = ""                                # the SourceKind id it is listed under
     detail: str = ""
     type: str = ""                                 # e.g. a foe's creature type
-    role: str | None = None                        # badges: role id and its label, tier
-    role_display: str | None = None
-    tier: int | None = None
+    role: str | None = None                        # deprecated since 0.8.0, see badges
+    role_display: str | None = None                # deprecated since 0.8.0
+    tier: int | None = None                        # deprecated since 0.8.0
     health: tuple[int, int] | None = None          # (value, max)
+    badges: tuple["SourceBadge", ...] = ()         # since 0.8.0, in their order
+
+@dataclass(frozen=True)
+class SourceBadge:                                 # since 0.8.0: a badge on a picker line
+    label: str                                     # text, at most 60 characters
+    title: str = ""                                # tooltip
+    meter: tuple[int, int] | None = None           # (value, max): max bars (1 to 10), value filled
 
 class TokenSourceProvider(Protocol):
     id: str
@@ -1641,7 +1648,7 @@ class TokenSourceProvider(Protocol):
 - The core ships the `docs` provider: actors in the document store are token sources. Hosts add their own (§12).
 - `resolve` MUST refuse references outside the table's game. (SAS2 §1.5: today's `resolve_source` never leaves the campaign)
 - Tokens of an owned source (`owner_user_ids`) are never fogged. They reveal fog while `reveals_fog` is true, the default. A host sets it false for sources that belong to a player but explore nothing for them, such as pets or vehicles.
-- The token picker shows the provider's kinds under their labels, a new `SourceKind.group` starting a section, and the chosen kind's filters. The search, the kind and the filters go to `list` (`?q=`, `?kind=`, `?filter.<id>=`), and the client narrows nothing itself. With a kind, the core asks only the providers whose `kinds` list it, so a kind that no provider lists gives no sources. A line shows the entry's `type` and `detail`, its `role` and `tier` as badges and its `health`.
+- The token picker shows the provider's kinds under their labels, a new `SourceKind.group` starting a section, and the chosen kind's filters. The search, the kind and the filters go to `list` (`?q=`, `?kind=`, `?filter.<id>=`), and the client narrows nothing itself. With a kind, the core asks only the providers whose `kinds` list it, so a kind that no provider lists gives no sources. A line shows the entry's `type` and `detail`, its `badges` and its `health`. The core draws a badge's `label` and `title` as text and its `meter` as `max` rising bars with `value` filled, read out as "value of max"; the host chooses and translates the texts, and the core knows no roles or tiers. An entry without `badges` shows its deprecated `role` and `tier` as the foe badges of 0.7, until a later release removes the three fields.
 - `SourceRef.kind` is the provider's own kind of record, and only the provider interprets it. The ids of `kinds()` are the picker's groups and may differ from it: an entry names both (`kind` for the reference, `group` for the picker), so a provider can list NPCs as a group of their own and still reference them as `character`. The core and the client never derive one from the other.
 - What a host adds to an object lives under `meta.<host id>` (§6.5). The host id is the host's `id` (default `host`), and the table page passes it to the client as `host_id` in the page configuration. The core names no host: neither the server nor the client hard-codes `phasesix` or any other host id.
 

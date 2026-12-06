@@ -708,6 +708,7 @@ def table_labels() -> dict[str, str]:
         ),
         "foe.tierN": pgettext("table", "Tier {tier}"),
         "foe.tierOf": pgettext("table", "Tier {tier} of {max}"),
+        "picker.meterOf": pgettext("table", "{value} of {max}"),
         "menu.pull": pgettext("table", "Bring players' view here"),
         "settings.open": pgettext("table", "Settings"),
         "settings.title": pgettext("table", "Settings"),
