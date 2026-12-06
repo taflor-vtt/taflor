@@ -19,15 +19,18 @@ checks for each minor release. In the changelog, the entries a host has to look 
 0.6.0 breaks nothing a host relies on. It has no new migration, the protocol stays at 3 and the
 page config at version 1, and everything new in `taflor_server.host` is optional with a default
 in `DefaultHost`. A host that only uses `taflor_server.api` and the host interface bumps the pin
-and runs `collectstatic`. Behaviour did change in a few places, though, and two of them need a
-look at the host's code: the token picker's search and filters, and private imports.
+and runs `collectstatic`. Behaviour did change in a few places, though, and three of them need a
+look at the host's code: the token picker's search and filters, private imports, and files the
+host removes itself.
 
 ### Check your token source provider { #provider-filters }
 
 The GM's token picker no longer filters the list in the browser. It sends the search text, the
 chosen kind and that kind's filters to `/sources/`, and `TokenSourceProvider.list(table, user,
 query, kind, filters)` has to apply them. A provider that ignored `query`, `kind` or `filters`
-because the picker narrowed its list anyway now shows every source whatever the GM types.
+because the picker narrowed its list anyway now shows every source whatever the GM types. With
+a kind, the core asks only the providers whose `kinds(table)` list it, so `list` never gets a kind
+of another provider: it gets one of its own kinds or None, and still has to apply it.
 
 The picker also shows more of each source, from new optional `SourceEntry` fields:
 
@@ -54,23 +57,33 @@ exports what hosts used to import from elsewhere ([Server API](../reference/api.
 | `obj.source_ref` | `api.source_of(obj)` |
 | `TableObject.objects.filter(source=...)` | `api.objects_with_source(ref, table=None)` |
 | `Table.objects.filter(game=...)` | `api.tables(games)` |
-| `Game.objects.create(...)` | `api.create_game(key, name, system="")` |
+| `Game.objects.create(...)` | `api.create_game(key, name, *, system="")`, e.g. `api.create_game(key, name, system="phasesix")` |
 | `TableObject.objects.select_for_update()` on a row to serialise a change | `api.table_lock(table)` |
 
 Foreign keys to the table's models stay as they are, named by label (`"table.Game"`,
 `"table.TableObject"`). [What a host may read](../reference/api.md#stable-fields) lists the model
 fields that are stable.
 
+A host that built the config of a preview or a sandbox page from private modules switches to
+`api.offline_config` and `api.preview_config` ([Pages without a socket](#offline-pages-hosts)).
+
 Two operations refuse more than the private functions of 0.5 did. `api.create_object` refuses a
 kind the table doesn't offer, as the socket does: a die on a table without the `dice` capability
 raises `ProtocolError` with the code `capability.missing`. `api.keep_from_table` refuses an object
 of another table.
 
-### Decide what the new settings say { #new-settings }
+### Drop your own file cleanup { #file-cleanup }
+
+From 0.6.0 on, the core removes a table's cloth image with the table and an object's file with
+the object on every delete: when the table or object goes with its game, in a cascade, or in the
+admin. In 0.5 only an object deleted on its own lost its file. A host that removed these files
+itself, in a `post_delete` receiver say, can drop that code.
+
+### Decide on fog and real dice { #new-settings }
 
 - Fog: `SourceRecord.reveals_fog` is true by default, so every owned source reveals fog as in
   0.5. Set it false for sources that belong to a player but explore nothing for them, such as
-  pets or vehicles. Their tokens are still never fogged for their player.
+  pets or vehicles. Their tokens are still never fogged.
 - Real dice: `Game.settings["manual_rolls"]` says which rolls the players make with real dice:
   `"none"` (the default), `"initiative"` or `"all"`. A host that keeps this setting itself
   overrides `DefaultHost.manual_rolls(table)`. The core asks it for every roll, so a change
@@ -110,10 +123,42 @@ class PlatformHost(DefaultHost):
   ([Keeping tables in step](../reference/api.md#sync)).
 - The roll log: an initiative roll's log entry has `initiative: true`, so a `RollLog` can keep
   a character's latest initiative from it. `color_user_id` is now the colour of the rolled-for
-  source's player (`frame_user_id`, else its only owner), null for NPCs and foes, and the
-  roller's own for a roll without a source.
+  source's player (`frame_user_id`, else its only owner), null for a source without exactly
+  one player (NPCs, foes), and the roller's own for a roll without a source.
 - Table documents: `api.docs` serves tables and their objects as Markdown documents, for
   example to an MCP server, with registries for a host's own kinds and documents.
+- Moving tokens to another source: `api.repoint_sources(mapping, tables=None)` points the tokens
+  of each old `SourceRef` to a new one, or unlinks them with `None`. The tokens keep their data,
+  so call `sync_source` when the new source mirrors other values.
+- Who is at a table: `api.user_at_any_table(user, tables)` says whether a user has one of the
+  tables open. `broadcast_roll` takes `batch` and `initiative`, so a host's rolls of one request
+  share a card in the dice tray and an initiative roll carries its flag.
+- Upload forms: `api.MAX_IMAGE_SIDE` and `api.DEFAULT_SIZES` give the boxes new images and media
+  players get.
+
+### The table page in the host's site { #table-page }
+
+- The page's head: `TableHost.page_head(request, table)` returns links for the page's `<head>`
+  (`stylesheet`, `icon` or `apple-touch-icon`), an icon font or a favicon say. The page's
+  Content Security Policy takes stylesheets and fonts from the site and `STATIC_URL` only.
+- Sending a table elsewhere: `TableHost.table_page_redirect(request, table, role)` returns a URL
+  the core's address of the table (`table:detail`) sends that role to, or None to show the page
+  there. A master table's game master can go to the host's own page this way.
+- The page at a host address: `TableDetailView.as_view(table_kwarg=..., host_redirect=False)` in
+  the host's URLconf serves the core's table page at an address of the host's own, without asking
+  `table_page_redirect` there. A host that checks more of its URL overrides `get_table()`
+  ([The table page at a host address](../reference/host.md#host-address)).
+- More links: the page config's `identity.links`, `[{"url", "label"}]`, puts links such as
+  "Preview" beside the way back.
+
+### Pages without a socket { #offline-pages-hosts }
+
+`api.offline_config(user=None, *, skin="", labels=None)` builds the core's part of a sandbox
+page's config: labels, plugins, props, preferences and the skin. `api.preview_config(request,
+table, ...)` builds a whole preview: the table as its game master receives it, with every object,
+hidden ones and GM info included. A preview therefore shows spoilers, and the host checks first
+that the visitor may see the table at that level
+([Pages without a socket](../reference/api.md#offline-pages)).
 
 ### What players and game masters notice { #visible-changes }
 
@@ -135,6 +180,8 @@ These need nothing from the host, but its users will see them:
    `taflor_server.api`.
 4. Set `reveals_fog` for sources that shouldn't explore, and override `manual_rolls` if your
    platform keeps its own real-dice setting.
-5. If you link your records to table objects, connect `api.objects_duplicated`.
-6. If you set `host.theme.skin`, check that the skin's plugin is there, shipped through
+5. Remove your own cleanup of table and object files after a delete, and build preview and
+   sandbox configs with `api.preview_config` and `api.offline_config`.
+6. If you link your records to table objects, connect `api.objects_duplicated`.
+7. If you set `host.theme.skin`, check that the skin's plugin is there, shipped through
    `TABLE_HOST_PLUGIN_DIRS` if it is your own.
