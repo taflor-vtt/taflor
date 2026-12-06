@@ -75,7 +75,9 @@ A host that built the config of a preview or a sandbox page from private modules
 Two operations refuse more than the private functions of 0.5 did. `api.create_object` refuses a
 kind the table doesn't offer, as the socket does: a die on a table without the `dice` capability
 raises `ProtocolError` with the code `capability.missing`. `api.keep_from_table` refuses an object
-of another table.
+of another table. `api.create_object` and `api.update_object` act as the server for the
+data-key policies, so they write keys with `writable_by="server"` (a foe's spent protection),
+which no client patch may write, the game master's included.
 
 ### Drop your own file cleanup { #file-cleanup }
 
@@ -167,7 +169,7 @@ class PlatformHost(DefaultHost):
   `grid_under`, `spot` and `table_props` help its creators place objects and offer props
   ([Table documents](../reference/api.md#docs)).
 - Rolls from outside the tables: `api.broadcast_game_roll(game, result, ...)` shows one roll, a
-  character sheet's say, at every table of a game with one `roll_id`, so it is logged once. Use
+  character sheet's, say, at every table of a game with one `roll_id`, so it is logged once. Use
   it instead of one `broadcast_roll` per table. `tokens={table id: object id}` names the token
   the dice land on at each table.
 - Moving tokens to another source: `api.repoint_sources(mapping, tables=None)` points the tokens
@@ -191,6 +193,11 @@ class PlatformHost(DefaultHost):
   the host's URLconf serves the core's table page at an address of the host's own, without asking
   `table_page_redirect` there. A host that checks more of its URL overrides `get_table()`
   ([The table page at a host address](../reference/host.md#host-address)).
+- Denied visitors: `TableHost.denied_links(request, table)` gives a visitor who may not open the
+  table a way back, `{"backUrl", "backLabel"}`, which reads "Back" without a label. Anyone who
+  opens the address sees it, so it mustn't name the table or its game. The core asks a denied
+  visitor's page for nothing else, neither `page_config` nor `page_head`
+  ([A denied visitor's page](../reference/host.md#denied-page)).
 - More links: the page config's `identity.links`, `[{"url", "label"}]`, puts links such as
   "Preview" beside the way back.
 - Link schemes: `identity.backUrl`, every `identity.links` URL and every `page_head` `href` must
