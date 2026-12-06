@@ -67,8 +67,11 @@ export class Inspector {
   /**
    * @param {{root: HTMLElement, store: ObjectStore, selection: Selection, actions: GmActions,
    *   players: Player[], camera?: Camera, onError?: (message: string) => void,
-   *   keepActions?: (object: TableObject) => {label: string, run: () => void}[], mounts?: Mounts}} options
+   *   keepActions?: (object: TableObject) => {label: string, run: () => void}[],
+   *   keptOf?: (object: TableObject) => {name: string, url: string | null} | null, mounts?: Mounts}} options
    *   `keepActions`: what the host's libraries can keep an object as ("Keep as …"), none for most
+   *   objects; `keptOf`: what a library kept of the object, if the table knows it, shown
+   *   instead of the keep buttons.
    *   What shows follows the store's `access`: the whole panel for who manages the table; for a
    *   player the look controls the GM allows for the notes they control, or, while players edit
    *   everything, the whole panel for objects they may move, but for the GM's fields
@@ -82,6 +85,7 @@ export class Inspector {
     camera,
     onError = () => {},
     keepActions = () => [],
+    keptOf = () => null,
     mounts = new Mounts(),
   }) {
     this.mounts = mounts;
@@ -97,6 +101,7 @@ export class Inspector {
     this._kindsMounted = new Set();
     this.onError = onError;
     this.keepActions = keepActions;
+    this.keptOf = keptOf;
     this.camera = camera || null;
     this.store = store;
     this.selection = selection;
@@ -449,15 +454,33 @@ export class Inspector {
   }
 
   /**
-   * The selected object's "Keep as …" buttons; hidden for several objects, players and what no
-   * library keeps.
+   * The selected object's "Keep as …" buttons, or what a library kept of it with a link to it;
+   * hidden for several objects, players and what no library keeps.
    * @param {TableObject[]} objects
    * @param {boolean} gm
    */
   _showKeep(objects, gm) {
-    const actions = objects.length === 1 && gm ? this.keepActions(objects[0]) : [];
-    this.keepGroup.hidden = !actions.length;
-    this.keepRow.replaceChildren(...actions.map((action) => button(action.label, () => action.run(), "table-panel__button")));
+    const object = objects.length === 1 && gm ? objects[0] : null;
+    const kept = object ? this.keptOf(object) : null;
+    const actions = object && !kept ? this.keepActions(object) : [];
+    this.keepGroup.hidden = !kept && !actions.length;
+    if (!kept) {
+      this.keepRow.replaceChildren(...actions.map((action) => button(action.label, () => action.run(), "table-panel__button")));
+      return;
+    }
+    const line = document.createElement("p");
+    line.className = "table-panel__muted table-inspector__kept";
+    line.textContent = kept.name ? t("library.keptAs", { name: kept.name }) : t("library.keptAlready");
+    if (kept.url) {
+      const link = document.createElement("a");
+      link.className = "table-inspector__kept-link";
+      link.href = kept.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = t("library.openKept");
+      line.append(" ", link);
+    }
+    this.keepRow.replaceChildren(line);
   }
 
   /**
@@ -595,7 +618,7 @@ export class Inspector {
       ["keep", {
         kind: "*",
         element: this.keepGroup,
-        when: (objects, access) => objects.length === 1 && gm(access) && this.keepActions(objects[0]).length > 0,
+        when: (objects, access) => objects.length === 1 && gm(access) && (!!this.keptOf(objects[0]) || this.keepActions(objects[0]).length > 0),
         show: (objects) => this._showKeep(objects, true),
       }],
     ];

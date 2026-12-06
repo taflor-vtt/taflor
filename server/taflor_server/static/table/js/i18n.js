@@ -583,6 +583,8 @@ const ENGLISH = {
   "library.keepAsIn": "Keep in {library} as {label}…",
   "library.keepTitle": "Keep as {label}",
   "library.kept": "Kept {name} as {label}.",
+  "library.keptAs": "Kept as \"{name}\".",
+  "library.keptAlready": "Kept in the library.",
   "library.denied": "Only the game master can use the library.",
   "library.unknown": "This library is not available at this table.",
   "library.entryGone": "This entry is no longer in the library. The list shows what is there now.",

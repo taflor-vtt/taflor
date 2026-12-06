@@ -1,0 +1,1 @@
+The inspector shows an object a library has kept as "Kept as …" with a link to it, instead of offering to keep it again. The table learns this when the GM keeps the object, when an upload keeps it, or when the library refuses to keep it a second time.

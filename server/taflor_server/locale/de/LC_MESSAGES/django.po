@@ -3069,6 +3069,17 @@ msgctxt "table"
 msgid "Kept {name} as {label}."
 msgstr "{name} als {label} abgelegt."
 
+#: labels.py:687
+#, python-brace-format
+msgctxt "table"
+msgid "Kept as \"{name}\"."
+msgstr "Als \"{name}\" abgelegt."
+
+#: labels.py:688
+msgctxt "table"
+msgid "Kept in the library."
+msgstr "In der Bibliothek abgelegt."
+
 #: labels.py:679
 msgctxt "table"
 msgid "Only the game master can use the library."
@@ -3087,7 +3098,7 @@ msgstr ""
 "Diesen Eintrag gibt es nicht mehr in der Bibliothek. Die Liste zeigt jetzt, "
 "was noch da ist."
 
-#: labels.py:689
+#: labels.py:688
 msgctxt "table"
 msgid "This object is no longer on the table."
 msgstr "Dieses Objekt liegt nicht mehr auf dem Spieltisch."

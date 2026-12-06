@@ -249,3 +249,60 @@ test("an unknown kind, a bare plugin kind among them, and images are refused lik
   const [created] = await answers(gm, () => gm.create("note", { x: 0, y: 0, data: { text: "" } }));
   assert.equal(created.type, "object.upserted");
 });
+
+/** The state the sync sends on connecting, however long it takes to send it. */
+function stateOf(sync) {
+  return new Promise((resolve) => {
+    sync.on("message", (message) => message.type === "state" && resolve(message));
+    sync.connect();
+  });
+}
+
+test("a scene's explored fog (the maps' `fog`) is read before the state: objects on explored ground aren't fogged", async () => {
+  const { deflateSync } = await import("node:zlib");
+  const { decodeMask, isExplored } = await import("../../static/table/js/objects/fog.js");
+  // The left half of a 400 × 400 map explored (256 × 256 samples), compressed like the server's.
+  const bits = new Uint8Array((256 * 256) / 8);
+  for (let row = 0; row < 256; row++) bits.fill(0xff, row * 32, row * 32 + 16);
+  const wire = { cols: 256, rows: 256, explored: deflateSync(bits).toString("base64") };
+  const scene = () => [
+    { id: "m1", kind: "image", layer: "map", x: 0, y: 0, width: 400, height: 400, fog: wire, data: { grid: { enabled: true, size: 10 }, fog: { enabled: true } } },
+    { id: "west", kind: "image", layer: "objects", x: 50, y: 50, width: 40, height: 40, data: {} },
+    { id: "east", kind: "image", layer: "objects", x: 300, y: 50, width: 40, height: 40, data: {} },
+    // A player character in the unexplored south-east: it explores around it too.
+    { id: "pc", kind: "token", layer: "tokens", x: 340, y: 340, width: 20, height: 20, source: ref("7"), data: {} },
+  ];
+  const gm = new OfflineSync({ table: { id: 1 }, objects: scene(), sources });
+  const state = await stateOf(gm);
+  const fogged = Object.fromEntries(state.objects.map((object) => [object.id, object.fogged]));
+  assert.deepEqual([fogged.west, fogged.east], [false, true]);
+  // The map's `fog` now holds both: what the scene explored and the character's surroundings.
+  const mask = await decodeMask(state.objects.find((object) => object.id === "m1").fog);
+  assert.deepEqual([isExplored(mask, 10, 10), isExplored(mask, 200, 10), isExplored(mask, 224, 224)], [true, false, true]);
+
+  const player = new OfflineSync({ table: { id: 1 }, me: { user_id: 2, is_gm: false }, objects: scene(), sources });
+  const seen = await stateOf(player);
+  assert.deepEqual(seen.objects.map((object) => object.id).sort(), ["m1", "pc", "west"]);
+});
+
+test("explored fog that doesn't decode starts unexplored, with a warning", async () => {
+  const warned = [];
+  const warn = console.warn;
+  console.warn = (...args) => warned.push(args[0]);
+  try {
+    const sync = new OfflineSync({
+      table: { id: 1 },
+      objects: [
+        { id: "m1", kind: "image", layer: "map", x: 0, y: 0, width: 400, height: 400, fog: { cols: 256, rows: 256, explored: "bm90IHpsaWI=" }, data: { grid: { enabled: true, size: 10 }, fog: { enabled: true } } },
+        { id: "crate", kind: "image", layer: "objects", x: 50, y: 50, width: 40, height: 40, data: {} },
+      ],
+    });
+    const state = await stateOf(sync);
+    const byId = Object.fromEntries(state.objects.map((object) => [object.id, object]));
+    assert.equal(byId.m1.fog, null);
+    assert.equal(byId.crate.fogged, true);
+    assert.deepEqual(warned, [`[table] the explored fog of m1 is not readable: it starts unexplored`]);
+  } finally {
+    console.warn = warn;
+  }
+});

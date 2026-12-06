@@ -7,7 +7,7 @@ import { rollExpression, rollFields } from "./diceSystems.js";
 import { ERROR, refusal } from "./errorCodes.js";
 import { t } from "./i18n.js";
 import { OfflineCombat } from "./OfflineCombat.js";
-import { activeFog, emptyMask, encodeMask, isFogged, maskSize, revealCapsule, revealRangePx, revealsFog } from "./objects/fog.js";
+import { activeFog, decodeMask, emptyMask, encodeMask, isFogged, maskSize, revealCapsule, revealRangePx, revealsFog } from "./objects/fog.js";
 import { battlemapAt, carriedPatch, carryChange, keptOnGridChange, readGridDefaults, toLocal, tokensOn } from "./objects/grid.js";
 // The core kinds, for carrying objects along with a battlemap (`grid.js` asks their defs).
 import { kindDef } from "./objects/registry.js";
@@ -98,7 +98,8 @@ function readSavedViews(list) {
  * `character`; NPCs don't count) explore the battlemaps they are placed, moved or shown on,
  * switching fog on or growing its range (in cells) explores around them, `fogReset` starts over,
  * and a player never receives objects in unexplored fog (`fogged`). Copies explore nothing. Maps
- * that start with fog on are explored as if it had just been switched on. `removeBattlemap` makes
+ * keep the explored fog they come with (`fog`, as the server sends it), and those that start
+ * with fog on are explored as if it had just been switched on. `removeBattlemap` makes
  * a battlemap a plain image again, and what its fog hid comes out.
  *
  * @extends {Emitter<SyncEvents>}
@@ -175,10 +176,15 @@ export class OfflineSync extends Emitter {
      * @type {Map<string, FogMask>}
      */
     this.fogMasks = new Map();
-    for (const map of this.objects.values()) {
-      if (activeFog(map) && this._revealAround(map)) this._storeFog(map);
-    }
-    this._refreshFogged();
+    /**
+     * While the explored fog the maps came with (their `fog`) is read: `connect` sends the state
+     * after it. Null once it is read, and when no map came with explored fog.
+     * @type {Promise<void> | null}
+     */
+    this._fogLoading = null;
+    const explored = [...this.objects.values()].filter((map) => map.layer === "map" && map.fog);
+    if (explored.length) this._fogLoading = this._loadFog(explored);
+    else this._exploreAtStart();
     /** @type {import("./types.js").ShowcaseData | null} */
     this.currentShowcase = null;
     this.combatRules = new OfflineCombat({ me, objects: this.objects, sources, rollOnSite, seed: combat });
@@ -201,6 +207,13 @@ export class OfflineSync extends Emitter {
 
   connect() {
     this.emit("status", "offline");
+    // The state waits for the explored fog the maps came with.
+    if (this._fogLoading) this._fogLoading.then(() => this._sendState());
+    else this._sendState();
+  }
+
+  /** The state of the table, as the server sends it on connecting. */
+  _sendState() {
     this._reply({
       type: "state",
       // Same shape as the server; the in-memory "server" shares the client's clock.
@@ -1049,6 +1062,38 @@ export class OfflineSync extends Emitter {
       if (this._visible(object)) this._reply({ type: "object.upserted", object: wireObject(object), ...extras[id] });
       else if (visibility.get(id)) this._reply({ type: "object.deleted", id });
     }
+  }
+
+  /**
+   * Read the explored fog the maps came with (`fog`, the server's wire, as a scene from a real
+   * table has it) into `fogMasks`, then explore as at the start. A wire that doesn't decode
+   * counts as nothing explored.
+   * @param {ObjectData[]} maps
+   */
+  async _loadFog(maps) {
+    await Promise.all(maps.map(async (map) => {
+      try {
+        const mask = await decodeMask(/** @type {import("./types.js").FogWire} */ (map.fog));
+        // Like the server's mask, it keeps its own size when the map's box changed since.
+        if (this.objects.get(map.id) === map && !this.fogMasks.has(map.id)) this.fogMasks.set(map.id, mask);
+      } catch (error) {
+        console.warn(`[table] the explored fog of ${map.id} is not readable: it starts unexplored`, error);
+        map.fog = null;
+      }
+    }));
+    this._exploreAtStart();
+    this._fogLoading = null;
+  }
+
+  /**
+   * Maps that start with fog on are explored around the player characters on them, as if it
+   * had just been switched on, and every object's `fogged` is worked out.
+   */
+  _exploreAtStart() {
+    for (const map of this.objects.values()) {
+      if (activeFog(map) && this._revealAround(map)) this._storeFog(map);
+    }
+    this._refreshFogged();
   }
 
   /**

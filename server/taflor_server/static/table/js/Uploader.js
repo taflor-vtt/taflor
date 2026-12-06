@@ -36,13 +36,14 @@ function formatMb(megabytes) {
 export class Uploader {
   /**
    * @param {{viewport: HTMLElement, camera: Camera, files: FilesProvider | null, enabled: () => boolean,
-   *   onUploaded: (object: ObjectData) => void, onError: (message: string) => void,
+   *   onUploaded: (object: ObjectData, kept?: unknown) => void, onError: (message: string) => void,
    *   onBusy: (busy: boolean) => void,
    *   onPasteText?: (text: string, at: {x: number, y: number}) => boolean,
    *   onNotice?: (message: string) => void,
    *   ask?: (files: File[], pasted: boolean, upload: (entry: UploadEntry, index: number) => Promise<{kept?: unknown}>) => Promise<unknown>}} options
    *   `files`: the host's uploads (none: nothing goes up); `enabled`: whether files may be
-   *   uploaded; `onPasteText`: a paste without files outside
+   *   uploaded; `onUploaded`: the new object, with what a library kept of it (`kept`, SPEC §6.9)
+   *   when the upload kept it; `onPasteText`: a paste without files outside
    *   text fields, with the cursor's world position (the camera centre when it is off the
    *   viewport); true when it was handled; `onNotice`: what the server says about an upload
    *   that went through (an audio file is not kept); `ask`: names the files and uploads each
@@ -118,7 +119,7 @@ export class Uploader {
           name: entry.name,
           keep: entry.keep || null,
         });
-        this.onUploaded(object);
+        this.onUploaded(object, kept);
         if (notice) this.onNotice(notice);
         return { kept };
       } finally {

@@ -1,7 +1,7 @@
 // @ts-check
 import { initiativeSpec, rollExpression, rollFields } from "./diceSystems.js";
 import { ERROR, refusal } from "./errorCodes.js";
-import { FOE_KINDS, isPcSource, rollActor, SOURCE_KINDS, sameSource, sourceIdOf, sourceOf, sourceRef } from "./objectSource.js";
+import { FOE_KINDS, isOwner, isPcSource, ownerOf, rollActor, SOURCE_KINDS, sameSource, sourceIdOf, sourceOf, sourceRef } from "./objectSource.js";
 
 /** @typedef {import("./types.js").Combat} Combat */
 /** @typedef {import("./types.js").CombatRequest} CombatRequest */
@@ -116,7 +116,7 @@ export class OfflineCombat {
         let ids;
         if ("who" in request && request.who === "npcs") {
           if (!gm) return denied();
-          ids = state.combatants.filter((entry) => entry.initiative === null && !this._isPc(entry.token_id)).map((entry) => entry.token_id);
+          ids = state.combatants.filter((entry) => entry.initiative === null && !this._playersToken(entry.token_id)).map((entry) => entry.token_id);
         } else {
           if ("who" in request) return { error: refusal("who must be npcs") };
           const named = this._tokens(request.token_ids);
@@ -268,12 +268,29 @@ export class OfflineCombat {
     return [...new Set(ids)];
   }
 
-  /** @param {string} id */
+  /**
+   * Whether the user acts for the token: the GM, its controllers and the owners of its source
+   * (SPEC §5.4, the server's `shaping.controls`), a hidden one the GM only.
+   * @param {string} id
+   */
   _mayControl(id) {
     const object = this.objects.get(id);
     if (!object) return false;
     if (this.me.is_gm) return true;
-    return !object.hidden && this.me.user_id !== null && object.controlled_by.includes(this.me.user_id);
+    const userId = this.me.user_id;
+    return !object.hidden && userId !== null && (object.controlled_by.includes(userId) || isOwner(object, userId));
+  }
+
+  /**
+   * A token its player rolls for, which "Roll for all NPCs" leaves out: one with controllers or
+   * an owned source, as the server's `combat.is_pc_token`, or a player character's or a pet's
+   * token by its source (`_isPc`), for objects that carry no owner.
+   * @param {string} id
+   */
+  _playersToken(id) {
+    const token = this.objects.get(id);
+    if (!token) return false;
+    return token.controlled_by.length > 0 || ownerOf(token).userIds.length > 0 || this._isPc(id);
   }
 
   /** @param {string} id */

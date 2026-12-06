@@ -684,6 +684,8 @@ def table_labels() -> dict[str, str]:
         "library.keepAsIn": pgettext("table", "Keep in {library} as {label}…"),
         "library.keepTitle": pgettext("table", "Keep as {label}"),
         "library.kept": pgettext("table", "Kept {name} as {label}."),
+        "library.keptAs": pgettext("table", 'Kept as "{name}".'),
+        "library.keptAlready": pgettext("table", "Kept in the library."),
         "library.denied": pgettext(
             "table", "Only the game master can use the library."
         ),
