@@ -1,0 +1,1 @@
+Since 0.7.1 `api.set_initiative(..., keep_existing=True)` sets a combatant's initiative only when it has none yet and says whether it did, as the table's own rolls keep the first value, so a sheet's re-roll can't replace it. `api.initiative_of(table, object_id)` reads a token's initiative in the combat.

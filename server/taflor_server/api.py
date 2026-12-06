@@ -14,7 +14,8 @@ is private. docs/reference/api.md lists every name with its contract.
   an unusable file ``UploadError``. A library's ``keep_as`` refuses with
   ``KeepRefused``, and with ``AlreadyKept`` for an object it kept before.
 - The combat tracker, as the game master changes it: ``add_combatant``,
-  ``set_initiative`` and ``remove_combatant`` (since 0.7.0).
+  ``set_initiative`` and ``remove_combatant`` (since 0.7.0), and what it
+  holds: ``initiative_of`` (since 0.7.1).
 - Links to the host's records: the core's kinds (``KIND_*``), a game's
   tables (``tables``, ``create_game``), an object's source
   (``source_of``), the objects of a source (``objects_with_source``),
@@ -116,6 +117,7 @@ __all__ = [
     "delete_object",
     "docs",
     "get_object",
+    "initiative_of",
     "keep_from_table",
     "max_upload_bytes",
     "members_changed",
@@ -848,10 +850,15 @@ def add_combatant(table, object_id, initiative=None):
         return bool(combat.join(table, [token], initiative))
 
 
-def set_initiative(table, object_id, value):
+def set_initiative(table, object_id, value, *, keep_existing=False):
     """Set the initiative of the combatant ``object_id`` of ``table`` to
     ``value`` (a whole number from -99 to 999), as an entered roll, and tell
     everyone. The combat begins once every combatant has one.
+
+    With ``keep_existing`` (since 0.7.1) an initiative the combatant has
+    already stays, as for the table's own rolls, so a re-roll can't replace
+    the first one; nothing is sent then. Returns whether ``value`` was set.
+
     ``ProtocolError``: ``object.unknown`` for no token of ``table``,
     ``combat.inactive`` without a combat, ``payload.invalid`` for a token
     outside the combat or a value out of range. Since 0.7.0."""
@@ -860,7 +867,19 @@ def set_initiative(table, object_id, value):
     with transaction.atomic():
         _lock_tables([table.pk])
         (token,) = combat.tokens_for(table, [token_id], None, True)
-        combat.store_initiative(table, token.pk, value)
+        return combat.store_initiative(
+            table, token.pk, value, keep_rolled=keep_existing
+        )
+
+
+def initiative_of(table, object_id):
+    """The initiative of the token ``object_id`` of ``table`` in the table's
+    combat: a whole number, or None when it has none yet, isn't a combatant
+    or no combat runs. ``ProtocolError`` with ``object.unknown`` for no
+    token of ``table``. Since 0.7.1."""
+    token_id = combat.clean_token_id(object_id)
+    (token,) = combat.tokens_for(table, [token_id], None, True)
+    return combat.initiative_of(table, token)
 
 
 def remove_combatant(table, object_id):
