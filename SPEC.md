@@ -1152,7 +1152,7 @@ Each registry has `register(id, def) → unregister`, `get(id)`, `list()` and
 | `diceSystems` | the client interpreter of the declarative dice spec (§8.5) for previews and the tray; results always come from the server | once |
 | `sheetKinds` | `{kind, url(ref), origins}` (§8.3, §7.14) | once |
 | `groups` | `{label, order}`: the groups that defs name in `group` (R-3) | once |
-| `tokenOverlays` | `{label, render(token, element), slot?, key?, hiddenBy?, when?(token)}`; e.g. civic stars, status icons [PhaseSix] (SAS6 #8). A plugin's def for the `key` of a core def replaces it (since 0.8.0) | once per change |
+| `tokenOverlays` | `{label, render(token, element), slot?, key?, hiddenBy?, when?(token)}`; e.g. civic stars, status icons [PhaseSix] (SAS6 #8). A plugin's def for the `key` of a core def replaces it, and each `hiddenBy` gives the GM a "Players see <label>" switch on the tokens with the key (since 0.8.0) | once per change |
 
 Content plugins fill the same registries from JSON files named in `contributes` (dice skins
 without `paint`, patterns, props, papers by CSS tokens, icons, translations).
