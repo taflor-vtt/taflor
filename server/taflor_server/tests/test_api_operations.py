@@ -322,6 +322,15 @@ class CreateObjectsTests(OperationTestCase):
         self.assertEqual(raised.exception.index, 1)
         self.assertEqual(TableObject.objects.count(), before)
         self.assertEqual(api.create_objects(self.table, []), [])
+        # A spec that isn't a mapping is a bad spec like the others.
+        for bad in (None, ["kind", "token"], "token"):
+            with (
+                self.subTest(bad=bad),
+                self.assertRaises(api.ProtocolError) as raised,
+            ):
+                api.create_objects(self.table, [*self.foes(1), bad])
+            self.assertEqual(raised.exception.index, 1)
+        self.assertEqual(TableObject.objects.count(), before)
 
     def test_what_clients_get(self):
         specs = [

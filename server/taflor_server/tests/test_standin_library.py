@@ -190,12 +190,20 @@ class AdventureLibraryTests(LibraryTestMixin, TableSocketTestMixin, TestCase):
             },
         )
 
+    def test_the_labels_are_in_the_gms_language(self):
+        self.client.defaults["HTTP_ACCEPT_LANGUAGE"] = "de"
+        self.assertEqual(
+            {entry["label"] for entry in self.browse("adventure")},
+            {"Handout", "Ort", "Gegner der Szene"},
+        )
+
     def test_a_bad_icon_or_label_is_left_out(self):
         entries = [
             {"id": "a", "name": "A", "kind": "Bild", "icon": "image", "label": "Bild"},
             {"id": "b", "name": "B", "kind": "x", "icon": "dragon", "label": 3},
             {"id": "c", "name": "C", "kind": "x", "icon": ["image"], "label": "  "},
             {"id": "d", "name": "D", "kind": "x", "label": "L" * 150},
+            {"id": "e", "name": "E", "kind": "x", "label": "  Scene foe\n"},
         ]
         with mock.patch.object(
             standin_host.AdventureLibrary, "browse", return_value=entries
@@ -208,6 +216,7 @@ class AdventureLibraryTests(LibraryTestMixin, TableSocketTestMixin, TestCase):
         self.assertEqual(listed[1], {"id": "b", "name": "B", "kind": "x"})
         self.assertEqual(listed[2], {"id": "c", "name": "C", "kind": "x"})
         self.assertEqual(listed[3]["label"], "L" * 100)
+        self.assertEqual(listed[4]["label"], "Scene foe")
         # The provider's own dicts stay as they were.
         self.assertEqual(entries[1]["icon"], "dragon")
 

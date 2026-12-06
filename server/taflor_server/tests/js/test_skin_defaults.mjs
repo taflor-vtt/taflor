@@ -99,3 +99,27 @@ test("OfflineSync keeps settings.unset like the server: the page's list, else wh
   fresh.updateTable({ settings: { pattern: { opacity: 0.5 } } });
   assert.deepEqual(fresh.table.settings.unset, ["pattern.enabled", "pattern.key", "pattern.color", "pattern.scale"]);
 });
+
+test("a bare default id that names nothing gets a console warning, once per pattern", (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  t.after(() => {
+    setSkinPattern(null);
+    tokenLooks.setSkinFrame(null);
+  });
+  // Bare ids are the core's alone: "planks" is cloth-patterns' and needs its prefix.
+  setSkinPattern("planks");
+  setSkinPattern("planks");
+  assert.equal(warn.mock.callCount(), 1);
+  assert.match(warn.mock.calls[0].arguments[0], /"planks" is no pattern.*"cloth-patterns:planks"/);
+  // A full id is fine, registered or not yet (its plugin may come later).
+  setSkinPattern("cloth-patterns:planks");
+  setSkinPattern("later-plugin:stripes");
+  tokenLooks.setSkinFrame("token-frames:vine");
+  tokenLooks.setSkinFrame("later-plugin:gold");
+  // The core's own bare frame is fine.
+  tokenLooks.setSkinFrame("classic");
+  assert.equal(warn.mock.callCount(), 1);
+  tokenLooks.setSkinFrame("vine");
+  assert.equal(warn.mock.callCount(), 2);
+  assert.match(warn.mock.calls[1].arguments[0], /"vine" is no frame/);
+});

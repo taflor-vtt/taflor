@@ -47,6 +47,7 @@ lists are stable for reading. Hosts write through the functions here.
 
 import copy
 import posixpath
+from collections.abc import Mapping
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -734,11 +735,15 @@ def create_objects(table, specs, *, user=None):
     and each source read once. Clients get one ``object.upserted`` per
     object, sent together after the commit. Maps among ``specs`` don't
     size or snap the tokens among them: create those first."""
-    if isinstance(specs, dict):
+    if isinstance(specs, Mapping):
         raise TypeError("specs is a list of object specs, not one spec")
     offered = get_host().table_capabilities(table)
     items = []
     for index, spec in enumerate(specs):
+        if not isinstance(spec, Mapping):
+            error = ProtocolError(_("patch must be an object"))
+            error.index = index
+            raise error
         values = dict(spec)
         kind = values.pop("kind", None)
         if capabilities.missing_for_kind(kind, offered):
