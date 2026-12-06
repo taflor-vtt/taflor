@@ -179,9 +179,11 @@ each table its own `roll_id`, so a dice log can show the same roll twice until t
 again. The game form sends one message to every table of the game, whether anyone is there or
 not, since all of them read the same history:
 
-- On each table the dice land on a token that links `actor`, a visible one if there is one. Where
-  that token is hidden from the players, they get the roll without token, roller, actor, colour
-  and `ext`, as `broadcast_roll` does for a hidden token. The game masters get all of it.
+- On each table the dice land on a token that links `actor`, a visible one if there is one. Once
+  that token is hidden from the players at any of the tables, the players of every table without
+  a visible token of `actor` get the roll without token, roller, actor, colour and `ext`, as
+  `broadcast_roll` does for a hidden token. That includes tables where `actor` has no token at
+  all. The game masters get all of it.
 - It returns the roll's log entry. The entry is `hidden` when the token is hidden on any of the
   tables, so the history keeps the roller from every table's players.
 - With `record=True` the core calls `RollLog.record` once, with the first table by name as

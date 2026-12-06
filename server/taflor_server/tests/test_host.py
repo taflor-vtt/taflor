@@ -731,6 +731,49 @@ class HostFacingApiTests(TestCase):
         # Hidden at one table: the log keeps the roller from all players.
         self.assertTrue(entry["hidden"])
 
+    def test_broadcast_game_roll_hidden_at_one_table_and_absent_at_another(self):
+        from taflor_server.host import DieFace, RollResult
+
+        foe = SourceRef("fake", "foe", "9")
+        make_object(self.table, kind="token", hidden=True, source=foe)
+        result = RollResult("1d20", [DieFace(20, 3)], 3)
+        entry = {}
+        sent = dict(
+            self.sent(
+                lambda: entry.update(
+                    api.broadcast_game_roll(
+                        self.game, result, self.fixture["gm"], name="Wolf", actor=foe
+                    )
+                )
+            )
+        )
+        # The second table has no token of the wolf: its players learn no
+        # more than the history tells them.
+        players = sent[self.other.players_group]
+        self.assertEqual(
+            tuple(
+                players.get(key)
+                for key in ("token_id", "roller", "actor", "color_user_id", "ext")
+            ),
+            (None, None, None, None, None),
+        )
+        self.assertEqual(sent[self.other.gm_group]["roller"], "Wolf")
+        self.assertTrue(entry["hidden"])
+        # Nothing hidden anywhere: the second table's players see the roller.
+        self.assertEqual(
+            dict(
+                self.sent(
+                    lambda: api.broadcast_game_roll(
+                        self.game,
+                        result,
+                        name="Mira",
+                        actor=SourceRef("fake", "pc", "1"),
+                    )
+                )
+            )[self.other.players_group]["roller"],
+            "Mira",
+        )
+
     def test_broadcast_game_roll_to_some_tables(self):
         from taflor_server.host import DieFace, RollResult
 

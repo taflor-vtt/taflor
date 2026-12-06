@@ -525,9 +525,10 @@ def broadcast_game_roll(
     shows it once. The arguments are ``broadcast_roll``'s.
 
     On each table the dice land on a token that links ``actor`` (a visible
-    one if there is one). Where that token is hidden from the players, the
-    players of that table get the roll without token, roller, actor, colour
-    and ``ext``, as ``broadcast_roll`` sends it for a hidden token.
+    one if there is one). Once that token is hidden from the players at any
+    of the tables, the players of every table without a visible token of
+    ``actor`` get the roll without token, roller, actor, colour and
+    ``ext``, as ``broadcast_roll`` sends it for a hidden token.
 
     Returns the roll's log entry (``roll_log_entry``): ``hidden`` when the
     token is hidden on any of the tables, so the history keeps the roller
@@ -572,12 +573,16 @@ def broadcast_game_roll(
         if log is not None:
             log.record(game, first, user, actor, result, "all", entry)
     for table in chosen:
+        token = landing.get(table.pk)
         dice.broadcast_roll(
             table,
             message,
-            token=landing.get(table.pk),
+            token=token,
             batch=batch,
             initiative=initiative,
+            # Hidden somewhere: only a table where the players see a token
+            # of the actor shows them who rolled.
+            anonymous=hidden and (token is None or token.hidden_from_players),
         )
     return entry
 
