@@ -610,7 +610,7 @@ class DocumentAccess(Model):
 ### 5.6 Files
 
 - Files MUST go through Django's storage API (`STORAGES`), so S3-like backends work. Paths: `table/<table_id>/…`, `docs/<game>/…`. Installed plugins use the storage alias `STORAGES["plugins"]` with paths `plugins/<id>/<version>/…`; its default backend is the filesystem under the data directory (§2.3, §10.2).
-- Uploads MUST be checked by content (image decoding, magic bytes for audio/video), size-limited (`TABLE_MAX_UPLOAD_MB`, `TABLE_MAX_IMAGE_PX`, `TABLE_MAX_IMAGE_PIXELS` keep their meaning) and stored under a random, unguessable, server-chosen name (at least 122 random bits, e.g. `uuid4().hex` as today). Media is served without authentication, so the files of hidden objects stay hidden only through their names.
+- Uploads MUST be checked by content (image decoding, magic bytes for audio/video), size-limited (`TABLE_MAX_UPLOAD_MB`, `TABLE_MAX_IMAGE_PX`, `TABLE_MAX_IMAGE_PIXELS` keep their meaning, and their defaults are in docs/reference/host.md, Settings) and stored under a random, unguessable, server-chosen name (at least 122 random bits, e.g. `uuid4().hex` as today). Media is served without authentication, so the files of hidden objects stay hidden only through their names.
 
 ### 5.7 Databases and process model
 

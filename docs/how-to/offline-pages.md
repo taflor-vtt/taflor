@@ -88,9 +88,28 @@ table-preview-page`. The host's skin needs no link: the page applies the config'
 </html>
 ```
 
+`back_url` must be a URL the host builds itself. Escaping doesn't stop a `javascript:` URL, so a
+`?back=` parameter taken as it comes opens the page to script injection and an open redirect.
+A view that takes one checks it first:
+
+```python
+from django.utils.http import url_has_allowed_host_and_scheme
+
+back = request.GET.get("back", "")
+if not url_has_allowed_host_and_scheme(
+    back, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+):
+    back = reverse("plots:detail", kwargs={"pk": plot.pk})
+context = {"config": config, "table": table, "back_url": back, "back_label": plot.name}
+```
+
 The preview's config is `api.preview_config(request, table, portrait_url=..., labels=...)`, the
-whole of it. The host checks first that the visitor may see the table. `labels` may name the
-status line's text, such as `{"status.offline": pgettext("table", "Preview")}`.
+whole of it. It holds everything the game master sees: hidden objects, what lies in fog, GM info
+and the host's GM-only `meta`. So the host renders the page only for visitors who may see all of
+that, such as a
+plot's staff or someone who accepted its spoilers. The spoiler switch hides that content only on
+screen. `labels` may name the status line's text, such as
+`{"status.offline": pgettext("table", "Preview")}`.
 
 The bar's two elements are optional, and a page without them shows the table sealed:
 
@@ -130,7 +149,7 @@ is optional:
 | `players` | `{user_id, name}` of each player at the table |
 | `looks` | the players' looks, as `state` has them |
 | `roll` | the bar's roll: `{header, expression}`, an expression of the browser's dice system such as `"2d6"` |
-| `credits` | optional, who made the scene's music or pictures: `{name, credit: {author, source, license}}` |
+| `credits` | optional, who made the scene's music or pictures: a list of `{name, credit: {author, source, license}}` |
 
 The props, the plugins, the labels, the visitor's preferences and the skin come from
 `offline_config`. Nothing a visitor does in a sandbox leaves the browser.

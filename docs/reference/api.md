@@ -39,7 +39,7 @@ They act as the game master and check no role. When a person asks for the change
 | `reset_fog(table, obj)` | clears a battlemap's explored fog. The players' tokens on it reveal around them again | the map |
 | `remove_battlemap(table, obj)` | makes a battlemap a plain image on the objects layer, without grid or fog | the image |
 | `keep_from_table(table, user, provider, obj, kind, name)` | keeps the object as library content (`LibraryProvider.keep_as`) and sends it again. An object of another table is refused | what the provider kept |
-| `max_upload_bytes()` | the largest file `create_file_object` takes (`TABLE_MAX_UPLOAD_MB`), for a host's upload form | bytes |
+| `max_upload_bytes()` | the largest file `create_file_object` takes (`TABLE_MAX_UPLOAD_MB`, see [Settings](host.md#settings)), for a host's upload form | bytes |
 
 `MAX_IMAGE_SIDE` is the longest side, in px, that a new image object's box gets, and
 `DEFAULT_SIZES` maps `KIND_AUDIO` and `KIND_VIDEO` to the `(width, height)` their players start
