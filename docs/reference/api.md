@@ -123,7 +123,8 @@ as one `combat` message per group, players never learning of hidden tokens.
 | function | what it does | returns |
 |---|---|---|
 | `add_combatant(table, object_id, initiative=None)` | puts the token into the combat, which starts when none runs. A token that is in it already stays one combatant. `initiative`, a whole number from -99 to 999, is stored as if rolled or entered, for a new combatant and an existing one, and the combat begins once every combatant has one. A hidden token is added as a GM adds it: players see neither it nor its turn | `True` when the token joined, `False` when it was in the combat |
-| `set_initiative(table, object_id, value)` | sets a combatant's initiative, as an entered roll. The combat begins once every combatant has one. `combat.inactive` without a combat, `payload.invalid` for a token outside it | `None` |
+| `set_initiative(table, object_id, value, *, keep_existing=False)` | sets a combatant's initiative, as an entered roll. The combat begins once every combatant has one. With `keep_existing` (since 0.7.1) a combatant that has an initiative keeps it and nothing is sent, as the table's own rolls keep the first one, so a player can't re-roll for a better value. `combat.inactive` without a combat, `payload.invalid` for a token outside it | `True` when `value` was set, `False` when the stored one stayed |
+| `initiative_of(table, object_id)` | reads a token's initiative in the table's combat. Since 0.7.1 | the whole number, or `None` when it has none yet, isn't a combatant or no combat runs |
 | `remove_combatant(table, object_id)` | takes the token out of the combat. An active combatant hands the turn to the next | `False`, with nothing sent, when the token wasn't in a combat |
 
 - Add every token first and set the initiatives after. The combat begins as soon as every

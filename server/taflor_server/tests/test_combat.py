@@ -999,3 +999,42 @@ class ApiCombatTests(TestCase):
         self.call(api.add_combatant, self.pc.pk, initiative=4)
         self.call(api.set_initiative, self.pc.pk, 5)
         self.assertEqual(taken, ["fog", "combat", "fog", "combat"])
+
+    def test_keep_existing_sets_only_a_first_initiative(self):
+        self.call(api.add_combatant, self.pc.pk)
+        self.call(api.add_combatant, self.wolf_token.pk)
+        stored, sent = self.call(api.set_initiative, self.pc.pk, 8, keep_existing=True)
+        self.assertTrue(stored)
+        self.assertEqual(len(sent["gm"]), 1)
+        # A re-roll keeps the first value, and nobody hears of it.
+        stored, sent = self.call(api.set_initiative, self.pc.pk, 19, keep_existing=True)
+        self.assertFalse(stored)
+        self.assertEqual(sent, {"gm": [], "players": []})
+        self.assertEqual(api.initiative_of(self.table, self.pc.pk), 8)
+        # Without it the value is replaced, as the GM's entry does.
+        stored, _sent = self.call(api.set_initiative, self.pc.pk, 19)
+        self.assertTrue(stored)
+        self.assertEqual(api.initiative_of(self.table, str(self.pc.pk)), 19)
+        # The refusals stay those of set_initiative.
+        with self.assertRaises(ProtocolError) as refused:
+            self.call(api.set_initiative, self.npc_token.pk, 3, keep_existing=True)
+        self.assertEqual(refused.exception.code, "payload.invalid")
+
+    def test_initiative_of_reads_the_tracker(self):
+        # No combat, not a combatant, not rolled: None.
+        self.assertIsNone(api.initiative_of(self.table, self.pc.pk))
+        self.call(api.add_combatant, self.wolf_token.pk, initiative=-3)
+        self.assertIsNone(api.initiative_of(self.table, self.pc.pk))
+        self.call(api.add_combatant, self.pc.pk)
+        self.assertIsNone(api.initiative_of(self.table, self.pc.pk))
+        self.assertEqual(api.initiative_of(self.table, self.wolf_token.pk), -3)
+        # Hidden tokens are the host's to read, as the GM's.
+        self.call(api.add_combatant, self.hidden_wolf.pk, initiative=11)
+        self.assertEqual(api.initiative_of(self.table, self.hidden_wolf.pk), 11)
+        other_table = api.create_table(self.game, "Other")
+        elsewhere = make_object(other_table, kind=TableObject.KIND_TOKEN, name="Far")
+        for object_id in (elsewhere.pk, self.note.pk, "not an id"):
+            with self.subTest(object_id=object_id):
+                with self.assertRaises(ProtocolError) as refused:
+                    api.initiative_of(self.table, object_id)
+                self.assertEqual(refused.exception.code, "object.unknown")

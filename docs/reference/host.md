@@ -193,9 +193,9 @@ the helpers that link a host's records to games, tables and objects, the model f
 read, and the functions that keep tables in step with the host (`sync_source`,
 `source_removed`, `object_changed`, `members_changed`, `clone_table`, `snapshot`,
 `broadcast_roll`, `roll_log_entry` and the others), and the combat tracker's
-`add_combatant`, `set_initiative` and `remove_combatant`. Every name in its `__all__` is stable
-since 0.6.0, or since the release api.md names for it (`create_objects` and the combat functions:
-0.7.0).
+`add_combatant`, `set_initiative`, `remove_combatant` and `initiative_of`. Every name in its
+`__all__` is stable since 0.6.0, or since the release api.md names for it (`create_objects` and
+the combat functions: 0.7.0, `initiative_of`: 0.7.1).
 
 ## Link tables { #link-tables }
 
