@@ -6,5 +6,7 @@ from django.dispatch import Signal
 #: transaction once the copies are saved, with ``table``, ``copies``
 #: (``[(original, copy), ...]`` in the order the client asked for) and
 #: ``user`` (who copied). A host copies its own links to the originals here.
-#: A receiver that raises rolls the whole duplicate back.
+#: A receiver that raises rolls the whole duplicate back. To refuse a copy, raise
+#: ``ProtocolError`` with a text for the user: anything else reaches the client
+#: as an invalid message.
 objects_duplicated = Signal()

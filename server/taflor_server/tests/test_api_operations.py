@@ -123,7 +123,7 @@ class OperationTests(OperationTestCase):
     def test_a_kind_the_table_does_not_offer_is_refused(self):
         from taflor_server.host import get_host
 
-        get_host().capabilities[self.table.pk] = {"chat"}
+        get_host().capabilities[self.table.pk] = {"core"}
         with self.assertRaises(api.ProtocolError) as refused:
             api.create_object(self.table, None, api.KIND_DIE, {"x": 0, "y": 0})
         self.assertEqual(refused.exception.code, "capability.missing")
@@ -267,3 +267,109 @@ class DeletionSignalTests(OperationTestCase):
         self.assertEqual(
             deleted[1:], [("table.TableObject", other.pk), ("table.Table", table_pk)]
         )
+
+
+class RepointTests(TestCase):
+    def setUp(self):
+        self.old = SourceRef("fake", "character", "1")
+        self.new = SourceRef("fake", "character", "2")
+        self.table, self.other = make_table().table, make_table().table
+        self.here = make_object(
+            self.table, kind=api.KIND_TOKEN, source=self.old, data={"health": 3}
+        )
+        self.there = make_object(self.other, kind=api.KIND_TOKEN, source=self.old)
+        self.unrelated = make_object(
+            self.table, kind=api.KIND_TOKEN, source=SourceRef("fake", "foe", "1")
+        )
+
+    def repoint(self, *args, **kwargs):
+        with (
+            mock.patch.object(api, "_broadcast_upserted") as broadcast,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            changed = api.repoint_sources(*args, **kwargs)
+        return changed, [call.args[0] for call in broadcast.call_args_list]
+
+    def test_tokens_follow_the_mapping(self):
+        changed, sent = self.repoint({self.old: self.new})
+        self.assertEqual(set(changed), {self.here, self.there})
+        self.assertEqual(set(sent), {self.here, self.there})
+        for token in (self.here, self.there):
+            token.refresh_from_db()
+            self.assertEqual(api.source_of(token), self.new)
+        self.assertEqual(self.here.data, {"health": 3}, "the data stay")
+        self.unrelated.refresh_from_db()
+        self.assertEqual(api.source_of(self.unrelated).kind, "foe")
+
+    def test_only_on_the_tables_given(self):
+        changed, _sent = self.repoint({self.old: self.new}, tables=[self.other.pk])
+        self.assertEqual(changed, [self.there])
+        self.here.refresh_from_db()
+        self.assertEqual(api.source_of(self.here), self.old)
+        changed, _sent = self.repoint(
+            {self.old: self.new}, tables=api.tables(self.table.game)
+        )
+        self.assertEqual(changed, [self.here])
+
+    def test_none_unlinks_and_nothing_to_do_changes_nothing(self):
+        self.assertEqual(self.repoint({}), ([], []))
+        self.assertEqual(self.repoint({self.old: self.old}), ([], []))
+        changed, _sent = self.repoint({self.old: None})
+        self.assertEqual(len(changed), 2)
+        self.here.refresh_from_db()
+        self.assertIsNone(api.source_of(self.here))
+        self.assertEqual(self.here.data, {"health": 3})
+
+
+@override_settings(TABLE_HOST=FAKE_HOST)
+class PageConfigTests(OperationTestCase):
+    def request(self, user=None):
+        from django.contrib.auth.models import AnonymousUser
+        from django.test import RequestFactory
+
+        request = RequestFactory().get("/preview/")
+        request.user = user or AnonymousUser()
+        return request
+
+    def test_offline_config(self):
+        from taflor_server import bundled
+
+        config = api.offline_config(
+            None, skin="skin-x:night", labels={"status.offline": "Sandbox"}
+        )
+        self.assertEqual(config["theme"], {"skin": "skin-x:night"})
+        self.assertEqual(config["labels"]["status.offline"], "Sandbox")
+        self.assertIn("map.title", config["labels"])
+        self.assertEqual(config["plugins"], bundled.page_entries())
+        self.assertEqual(config["host_id"], "fake")
+        self.assertEqual(
+            config["dice_prefs"]["skin"], api.offline_config()["dice_prefs"]["skin"]
+        )
+        self.assertEqual(api.offline_config(self.gm)["theme"], {"skin": ""})
+        for key in ("props", "prefs", "max_upload_mb", "debug"):
+            self.assertIn(key, config)
+
+    def test_preview_config(self):
+        from taflor_server.host import get_host
+
+        hidden = make_object(self.table, kind=api.KIND_NOTE, hidden=True)
+        gminfo = make_object(self.table, kind=api.KIND_GMINFO)
+        get_host().pages[self.table.pk] = {"host": {"theme": {"skin": "skin-x:dawn"}}}
+        config = api.preview_config(self.request(), self.table, portrait_url="/p/{id}/")
+        self.assertEqual(config["table"], self.table.as_dict())
+        self.assertEqual(
+            {obj["id"] for obj in config["objects"]}, {str(hidden.pk), str(gminfo.pk)}
+        )
+        self.assertEqual(
+            config["me"], {"user_id": None, "is_gm": False, "role": "preview"}
+        )
+        self.assertEqual(config["gm_user_ids"], [self.gm.pk])
+        self.assertEqual(config["theme"], {"skin": "skin-x:dawn"})
+        self.assertEqual(config["portrait_url"], "/p/{id}/")
+        self.assertEqual(config["saved_views"], [])
+        self.assertIn("frames", config["looks"])
+        self.assertIn("dice", config["capabilities"])
+        self.assertIsInstance(config["props"], list)
+        # The host's own skin wins over the table page's.
+        config = api.preview_config(self.request(self.gm), self.table, skin="")
+        self.assertEqual(config["theme"], {"skin": ""})

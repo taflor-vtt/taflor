@@ -10,8 +10,8 @@ import { VEIL_KIND } from "./veil.js";
 import { VeilObject } from "./VeilObject.js";
 
 /**
- * The preview page's config (`taflor_server.preview.preview_config`): a master plot's table as it
- * was when the page was rendered. It has no socket and no CSRF token, and its one endpoint
+ * The preview page's config (`taflor_server.api.preview_config`): a table as it was when the
+ * page was rendered. It has no socket and no CSRF token, and its one endpoint
  * only reads: nothing a visitor does is sent anywhere.
  * @typedef {Object} PreviewConfig
  * @property {import("../types.js").TableInfo} table
@@ -27,6 +27,7 @@ import { VeilObject } from "./VeilObject.js";
  *   has no `players`
  * @property {Record<string, string>} labels
  * @property {boolean} debug
+ * @property {{skin?: string}} [theme]  the host's skin (`<plugin>:<name>`), "" for the core's look
  */
 
 /** @type {{config: PreviewConfig, root: HTMLElement}} */
@@ -42,7 +43,7 @@ const sync = new PreviewSync({
   portrait: portraitReader(config.portrait_url || null),
   capabilities: config.capabilities,
 });
-const table = new Table(root, { sync, host: offlineClientHost(sync, { gmIds: config.gm_user_ids, role: "preview" }) });
+const table = new Table(root, { sync, host: offlineClientHost(sync, { gmIds: config.gm_user_ids, role: "preview", skin: config.theme?.skin }) });
 /** @type {HTMLElement | null} */
 const hint = document.querySelector("[data-preview-hint]");
 const spoilers = new SpoilerSwitch({
