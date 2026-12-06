@@ -2362,14 +2362,15 @@ locked" with "Unlock editing"), a preview (a read-only snapshot, role `preview`,
   this way, not take it). They may change transform fields only, past "Player permissions". To
   a player, a hidden object is the same "unknown object" as an id that doesn't exist.
 - **Create and delete** are GM only. Deleting a hidden object is announced to the GM group only.
-- **Membership re-check.** The GM role is fixed at connect. A player's or viewer's role is asked
-  again (`TableHost.recheck_role`) before every message they send and every broadcast
+- **Membership re-check.** Everyone's role, the GM's too, is asked again
+  (`TableHost.recheck_role`) before every message they send and every broadcast
   (`table_message`) their socket would forward, throttled to one call per
   `MEMBERSHIP_CHECK_SECONDS` (10 s). If it changed, the event is dropped, they get "not a member
-  of this table" and the socket closes; a `removed` flag drops everything that arrives before
-  the disconnect. So a removed player sees at most 10 s of further changes. A player who may
-  still watch is closed with an ordinary close and reconnects as a viewer; a denied one gets
-  4403. A viewer who may still watch (or now plays) keeps viewing until they reconnect.
+  of this table" and the socket closes. A `removed` flag drops everything that arrives before
+  the disconnect. So a removed player or GM sees at most 10 s of further changes. A denied user
+  gets 4403. Any other new role gets an ordinary close, and the client reconnects with it: a
+  player who may still watch as a viewer, a GM who is a player now as a player. A viewer who may
+  still watch (or now plays) keeps viewing until they reconnect.
 
 The client mirrors these rules only to hide controls the server would refuse. Players never get
 the `data` editors, the inspector or the map panel.

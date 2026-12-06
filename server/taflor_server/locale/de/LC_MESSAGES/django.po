@@ -6538,7 +6538,7 @@ msgstr "Entfernen"
 
 #: standalone/templates/taflor_standalone/new_game.html
 msgid "You lead the game you create: you add its tables and invite its players."
-msgstr "Du leitest das Spiel, das du anlegst, legst seine Spieltische an und lädst die Spieler ein."
+msgstr "Du leitest das Spiel, das du anlegst, fügst Spieltische hinzu und lädst die Spieler ein."
 
 #: standalone/templates/taflor_standalone/new_game.html
 msgid "Create game"
@@ -6547,3 +6547,7 @@ msgstr "Spiel anlegen"
 #: standalone/templates/taflor_standalone/new_table.html
 msgid "Create table"
 msgstr "Spieltisch anlegen"
+
+#: standalone/games/views.py
+msgid "No free key for this game. Try again."
+msgstr "Für dieses Spiel ist kein freier Schlüssel zu finden. Versuch es noch einmal."

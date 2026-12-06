@@ -3,11 +3,14 @@ table and removing members."""
 
 import os
 from unittest import mock
+from urllib.parse import quote
 
+from django.shortcuts import resolve_url
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from taflor_server.models import Game, Table
+from taflor_server.standalone.games import views
 from taflor_server.standalone.models import Membership
 from taflor_server.standalone.tests.test_host import HOST, StandaloneWorld
 from taflor_server.testing.fixtures import make_user
@@ -16,16 +19,34 @@ from taflor_server.testing.fixtures import make_user
 @override_settings(TABLE_HOST=HOST)
 class HomeTests(StandaloneWorld, TestCase):
     def test_anonymous_visitors_log_in_first(self):
+        for url in (reverse("games:home"), reverse("games:new_game")):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 302)
+                self.assertTrue(response["Location"].startswith("/accounts/login/"))
+        # A game's pages send them to that game's login page, which takes
+        # game accounts too (``LOGIN_URL`` until that page exists).
+        login = resolve_url(views.game_login_url("nordlicht"))
         for url in (
-            reverse("games:home"),
             reverse("games:game", args=["nordlicht"]),
-            reverse("games:new_game"),
             reverse("games:new_table", args=["nordlicht"]),
         ):
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 302)
-                self.assertTrue(response["Location"].startswith("/accounts/login/"))
+                self.assertEqual(response["Location"], f"{login}?next={quote(url)}")
+
+    def test_the_games_login_page_where_there_is_one(self):
+        real = reverse
+
+        def with_game_login(name, *args, **kwargs):
+            if name == "accounts:login":
+                return f"/g/{kwargs['kwargs']['game']}/login/"
+            return real(name, *args, **kwargs)
+
+        with mock.patch.object(views, "reverse", with_game_login):
+            response = self.client.get(reverse("games:game", args=["nordlicht"]))
+        self.assertEqual(response["Location"], "/g/nordlicht/login/?next=/g/nordlicht/")
 
     def test_the_users_own_games(self):
         Membership.objects.create(game=self.other_game, user=self.player)
@@ -136,6 +157,23 @@ class NewGameTests(StandaloneWorld, TestCase):
         self.assertTrue(Game.objects.filter(key="die-hexe-von-odland-2").exists())
         self.assertTrue(Game.objects.filter(key="game").exists())
 
+    def test_a_key_taken_meanwhile_is_looked_for_again(self):
+        Game.objects.create(key="harbour", name="Harbour")
+        taken = mock.Mock(side_effect=["harbour", "harbour-2"])
+        self.client.force_login(self.stranger)
+        with mock.patch.object(views, "new_key", taken):
+            response = self.client.post(reverse("games:new_game"), {"name": "Harbour"})
+        self.assertRedirects(response, reverse("games:game", args=["harbour-2"]))
+        # Never a free one: the form says so, and nothing is created.
+        with mock.patch.object(views, "new_key", return_value="harbour"):
+            response = self.client.post(reverse("games:new_game"), {"name": "Harbour"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.context["form"].non_field_errors(),
+            ["No free key for this game. Try again."],
+        )
+        self.assertEqual(Game.objects.filter(name="Harbour").count(), 2)
+
     def test_a_name_is_needed(self):
         self.client.force_login(self.stranger)
         for name in ("", "   ", "x" * 129):
@@ -219,6 +257,15 @@ class RemoveMemberTests(StandaloneWorld, TestCase):
                     self.client.post(self.url(self.viewer)).status_code, 403
                 )
         self.assertEqual(Membership.objects.filter(game=self.game).count(), 4)
+
+    def test_a_gm_removed_meanwhile_removes_nobody(self):
+        # The page saw a GM, but under the lock the requester plays.
+        gm_membership = Membership.objects.get(user=self.gm)
+        self.client.force_login(self.player)
+        with mock.patch.object(views, "gm_membership", return_value=gm_membership):
+            response = self.client.post(self.url(self.viewer))
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(Membership.objects.filter(user=self.viewer).exists())
 
     def test_a_game_keeps_a_gm(self):
         self.client.force_login(self.gm)

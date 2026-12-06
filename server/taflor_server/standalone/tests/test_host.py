@@ -7,7 +7,7 @@ from unittest import mock
 
 from django.apps import apps
 from django.contrib.auth.models import AnonymousUser
-from django.test import TestCase, override_settings
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
 from taflor_server.host import get_host
@@ -108,14 +108,25 @@ class StandaloneHostTests(StandaloneWorld, TestCase):
         )
 
     def test_the_way_back(self):
-        config = self.host.page_config(None, self.table)
+        request = RequestFactory().get("/")
+        request.user = self.player
         self.assertEqual(
-            config,
+            self.host.page_config(request, self.table),
             {"identity": {"backUrl": "/g/nordlicht/", "backLabel": "Nordlicht"}},
         )
-        denied = self.host.denied_links(None, self.table)
+        denied = self.host.denied_links(request, self.table)
         self.assertEqual(denied["backUrl"], "/")
         self.assertNotIn("Nordlicht", json.dumps(denied))
+        # A visitor of a public game may not see its page: back to their own
+        # games, or nowhere when anonymous.
+        self.game.public_view = True
+        self.game.save()
+        request.user = self.stranger
+        self.assertEqual(
+            self.host.page_config(request, self.table), {"identity": denied}
+        )
+        request.user = AnonymousUser()
+        self.assertEqual(self.host.page_config(request, self.table), {})
 
     def test_the_table_page(self):
         url = reverse("table:detail", args=[self.table.pk])
@@ -174,6 +185,55 @@ class StandaloneSocketTests(StandaloneWorld, TableSocketTestMixin, TestCase):
                     {"type": "websocket.close", "code": 4403},
                 )
                 socket.disconnect()
+
+    def gm_removes(self, user):
+        self.client.force_login(self.gm)
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                reverse("games:remove_member", args=["nordlicht", user.pk])
+            )
+        self.assertEqual(response.status_code, 302)
+
+    def ping_after_check(self, socket):
+        with mock.patch("taflor_server.consumers.MEMBERSHIP_CHECK_SECONDS", 0):
+            socket.send_json_to({"type": "ping", "x": 0, "y": 0})
+            return socket.receive_json_from()
+
+    def test_a_removed_gm_loses_the_table_at_the_next_check(self):
+        # SPEC §4.3: the role is checked again while connected, a GM's too.
+        second = make_user("second-gm")
+        Membership.objects.create(game=self.game, user=second, role="gm")
+        socket = self.join(second)
+        # Still a GM: served after the check.
+        with mock.patch("taflor_server.consumers.MEMBERSHIP_CHECK_SECONDS", 0):
+            socket.send_json_to({"type": "table.update", "patch": {"name": "Pier"}})
+            self.assertEqual(socket.receive_json_from()["type"], "table.updated")
+        self.gm_removes(second)
+        socket.receive_all()
+        self.assertEqual(
+            self.ping_after_check(socket),
+            {
+                "type": "error",
+                "code": "role.denied",
+                "message": "not a member of this table",
+            },
+        )
+        self.assertEqual(
+            socket.receive_output(), {"type": "websocket.close", "code": 4403}
+        )
+        self.assertEqual(Table.objects.get(pk=self.table.pk).name, "Pier")
+
+    def test_a_gm_who_plays_now_reconnects_as_a_player(self):
+        second = make_user("second-gm")
+        Membership.objects.create(game=self.game, user=second, role="gm")
+        socket = self.join(second)
+        Membership.objects.filter(user=second).update(role="player")
+        self.assertEqual(self.ping_after_check(socket)["code"], "role.denied")
+        # An ordinary close: the client reconnects, now as a player.
+        self.assertEqual(socket.receive_output(), {"type": "websocket.close"})
+        again = self.sockets.open(self.table, second)
+        self.assertTrue(again.connect()[0])
+        self.assertEqual(again.receive_json_from()["me"]["role"], "player")
 
     def test_a_removed_member_is_closed_at_the_next_check(self):
         player = self.join(self.player)

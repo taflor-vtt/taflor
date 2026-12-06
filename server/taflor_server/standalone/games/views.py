@@ -8,12 +8,17 @@
 - ``new_table``: for the game's GMs.
 """
 
+import functools
+
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
+from django.contrib.auth.views import redirect_to_login
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
+from django.urls import NoReverseMatch, reverse
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
@@ -75,6 +80,41 @@ def new_key(name):
     return key
 
 
+def create_game(name):
+    """A new game named ``name`` with a key of its own. A key someone took
+    since ``new_key`` looked is looked for again."""
+    for _attempt in range(5):
+        try:
+            return api.create_game(new_key(name), name)
+        except ValidationError as error:
+            if "key" not in getattr(error, "error_dict", {}):
+                raise
+    raise ValidationError(_("No free key for this game. Try again."))
+
+
+def game_login_url(key):
+    """Where an anonymous visitor of the game ``key``'s pages logs in: the
+    game's own login page (``accounts:login``), which takes game accounts
+    and full accounts alike, else ``LOGIN_URL``."""
+    try:
+        return reverse("accounts:login", kwargs={"game": key})
+    except NoReverseMatch:
+        return settings.LOGIN_URL
+
+
+def game_login_required(view):
+    """``login_required`` for the pages of one game: anonymous visitors log
+    in on that game's login page and come back."""
+
+    @functools.wraps(view)
+    def wrapped(request, game, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path(), game_login_url(game))
+        return view(request, game, *args, **kwargs)
+
+    return wrapped
+
+
 @login_required
 def home(request):
     account = game_account_of(request.user)
@@ -96,7 +136,7 @@ def home(request):
     )
 
 
-@login_required
+@game_login_required
 def game(request, game):
     membership = membership_or_404(request.user, game)
     game = membership.game
@@ -137,14 +177,18 @@ def new_game(request):
     form = GameForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         name = form.cleaned_data["name"]
-        with transaction.atomic():
-            game = api.create_game(new_key(name), name)
-            Membership.objects.create(game=game, user=request.user, role=ROLE_GM)
-        return redirect("games:game", game.key)
+        try:
+            with transaction.atomic():
+                game = create_game(name)
+                Membership.objects.create(game=game, user=request.user, role=ROLE_GM)
+        except ValidationError as error:
+            form.add_error(None, error.messages)
+        else:
+            return redirect("games:game", game.key)
     return render(request, "taflor_standalone/new_game.html", {"form": form})
 
 
-@login_required
+@game_login_required
 def new_table(request, game):
     game = gm_membership(request.user, game).game
     form = TableForm(request.POST or None)
@@ -156,17 +200,22 @@ def new_table(request, game):
     )
 
 
-@login_required
+@game_login_required
 @require_POST
 def remove_member(request, game, user_id):
     game = gm_membership(request.user, game).game
     with transaction.atomic():
-        # Locked, so two GMs removing each other can't leave the game without one.
+        # Locked, so two GMs removing each other can't leave the game without
+        # one. The requester's own role is read again under the lock: a GM
+        # removed meanwhile removes nobody.
         members = list(
             Membership.objects.select_for_update(of=("self",))
             .filter(game=game)
             .select_related("user__game_account")
         )
+        mine = next((m for m in members if m.user_id == request.user.pk), None)
+        if mine is None or mine.role != ROLE_GM:
+            raise PermissionDenied
         removed = next((m for m in members if m.user_id == user_id), None)
         if removed is None:
             raise Http404

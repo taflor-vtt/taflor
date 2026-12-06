@@ -62,8 +62,15 @@ class StandaloneHost(DefaultHost):
         return sorted(members, key=lambda m: (order[m.role], m.name.lower(), m.user_id))
 
     def page_config(self, request, table):
-        """The way back to the table's game page."""
+        """The way back: a member to the table's game page, a visitor who
+        watches a public game to their own games (the game page is for
+        members only), an anonymous one nowhere."""
+        user = getattr(request, "user", None)
+        if user is None or not user.is_authenticated:
+            return {}
         game = table.game
+        if not Membership.objects.filter(game=game, user=user).exists():
+            return {"identity": self.denied_links(request, table)}
         return {
             "identity": {
                 "backUrl": reverse("games:game", args=[game.key]),
