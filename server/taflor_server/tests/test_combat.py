@@ -584,6 +584,8 @@ class CombatSocketTests(TableSocketTestMixin, TestCase):
             messages = self.drain(player, self.count("dice.rolled", 1))
         self.assertEqual(self.of_type(messages, "combat"), [])
         self.assertEqual(Combatant.objects.get(token=self.pc).initiative, 8)
+        # Both rolls are in the roll log, once each, though only the first counts.
+        self.assertEqual([r["result"].total for r in self.host.rolls.records], [8, 12])
         gm.send_json_to(
             {"type": "combat.set_initiative", "token_id": str(self.pc.pk), "value": 15}
         )

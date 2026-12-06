@@ -585,7 +585,27 @@ class RollLog(Protocol):
         its ``dice.rolled`` the dice log shows, ``roll_id`` and ``at``
         included. ``history`` returns it as given. An initiative roll has
         ``entry["initiative"]`` true, its ``description`` the
-        ``InitiativeSpec.label``."""
+        ``InitiativeSpec.label``. A roll on a token hidden from the players
+        has ``entry["hidden"]`` true.
+
+        The core calls it once per roll, before the roll is broadcast: a
+        dice tray roll, each token's initiative roll of a ``combat.roll``,
+        ``api.broadcast_roll(record=True)`` and
+        ``api.broadcast_game_roll(record=True)`` (once, with the first table
+        by name). Placed dice, initiative entered by hand and host rolls
+        without ``record`` don't come here. Of two racing initiative rolls
+        for one token both come here, and the combat keeps the first.
+        ``visibility`` is always ``"all"``: the core has no rolls for the GM
+        alone.
+
+        Tray and initiative rolls come from the websocket's sync consumer
+        without an atomic block, so it runs in autocommit there and
+        ``transaction.on_commit`` fires at once. ``api.broadcast_roll`` and
+        ``api.broadcast_game_roll`` run in the caller's transaction, if any.
+        It runs before the broadcast, on the websocket on the thread all
+        sync consumers of the process share, so it must return fast: slow
+        side effects (a chat webhook) go to a queue such as a Celery task
+        (docs: Host interface, "When record runs")."""
         ...
 
     def history(self, game, user, cursor: str | None, limit: int) -> Any:
