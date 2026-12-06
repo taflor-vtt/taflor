@@ -197,9 +197,12 @@ def tiebreak(token, shaper=None):
 
 
 def is_pc_token(token, shaper=None):
-    """Owned by players through its source (``SourceRecord.owner_user_ids``:
-    a player character, their pet). Players roll for those, so the GM's
-    "all NPCs" leaves them out."""
+    """A player controls ``token``: it has controllers, or players own its
+    source (``SourceRecord.owner_user_ids``: a player character, their pet).
+    Players roll for those, so the GM's "all NPCs" leaves them out. The
+    client's ``playersToken`` has the same rule."""
+    if token.controller_ids():
+        return True
     return (shaper or shaping.Shaper(token.table)).is_owned(token)
 
 
@@ -304,7 +307,8 @@ def combatants_to_roll(table, content, user, is_gm):
     """The combatants a ``combat.roll`` names, with their tokens loaded.
 
     ``who: "npcs"`` (GM only) is every unrolled combatant whose token is no
-    PC token, those without a way to roll too: they get ``combat.manual``.
+    PC token (``is_pc_token``), those without a way to roll too: they get
+    ``combat.manual``.
     Combatants that already rolled are skipped.
     """
     combat = get_combat(table)
@@ -316,7 +320,9 @@ def combatants_to_roll(table, content, user, is_gm):
         shaper = shaping.Shaper(table)
         return [
             c
-            for c in combatants.filter(initiative=None)
+            for c in combatants.filter(initiative=None).prefetch_related(
+                "token__controlled_by"
+            )
             if not is_pc_token(c.token, shaper)
         ]
     if "who" in content:

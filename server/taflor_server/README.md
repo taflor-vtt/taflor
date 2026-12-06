@@ -1840,7 +1840,8 @@ unique per combat), so two tokens of one foe are two participants; it stores `in
   the roll, but the dice don't fly to the token's secret position). The rolls of one request
   share a `batch` id, and the tray sums them up in one card ("Initiative" with a line per roller,
   best first) instead of a card per roll. Already rolled combatants are skipped.
-  `{"who": "npcs"}` (GM) rolls every unrolled combatant that no player owns through its source.
+  `{"who": "npcs"}` (GM) rolls every unrolled combatant that no player controls: none in its
+  `controlled_by`, and no owner of its source.
   A token without a way to roll (no source, no spec, a spec with `manual`, an expression that
   can't be rolled) gets an `error` with `"code": "combat.manual"` and its `id`, while the others
   roll, and the client opens the entry for that token. A game that rolls initiative with real

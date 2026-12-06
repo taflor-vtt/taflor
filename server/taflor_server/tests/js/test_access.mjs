@@ -125,6 +125,27 @@ test("each role sees and may do what its row says", async (t) => {
   }
 });
 
+test("a player controls the tokens of the sources they own, without being a controller (SPEC §5.4)", () => {
+  // A token placed from the picker: no controllers, the player's character as its source.
+  const placed = row("token", link("character", 12, 2));
+  const pet = row("token", link("pet", 9, 2));
+  const theirs = row("token", link("character", 13, 3));
+  const player = new Access({ me: PLAYER });
+  for (const object of [placed, pet]) {
+    assert.equal(player.controls(object.data), true);
+    assert.equal(player.mayEdit(object), true);
+    assert.equal(player.mayControl(object.data), true);
+  }
+  assert.deepEqual([player.controls(theirs.data), player.mayEdit(theirs), player.mayControl(theirs.data)], [false, false, false]);
+  // Owning doesn't lift the rest: hidden, locked, read-only.
+  assert.equal(player.mayControl(row("token", { ...link("character", 12, 2), hidden: true }).data), false);
+  assert.equal(player.mayEdit(row("token", { ...link("character", 12, 2), locked: true })), false);
+  assert.equal(new Access({ role: "viewer", me: PLAYER }).mayControl(placed.data), false);
+  // A die a player owns through a source rolls like one they control.
+  const die = row(DIE_KIND, link("character", 12, 2));
+  assert.equal(new Access({ me: PLAYER, permissions: { [DIE_KIND]: { value: true } } }).mayRollDie(die), true);
+});
+
 test("sheets open for the GM, and a player's own characters and the pets they see", () => {
   const pet = (data = {}) => row("token", { ...link("pet", 9, 2), ...data });
   const player = new Access({ me: PLAYER });

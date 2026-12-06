@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 await import("./dom.mjs");
-const { CombatTracker } = await import("../../static/table/js/CombatTracker.js");
+const { CombatTracker, playersToken } = await import("../../static/table/js/CombatTracker.js");
+const { InitiativePrompt } = await import("../../static/table/js/InitiativePrompt.js");
 
 /** A tracker without its DOM: `opened` lists the entries it opened, with their hint flag. */
 function tracker(rolled) {
@@ -48,8 +49,8 @@ test("a combat.manual for one token opens its entry and leaves the dice on", () 
 });
 
 test("who: npcs: a token the client didn't count as pending is queued behind the open entry", () => {
-  // d is an NPC the server rolls for (no PC's token), but it has controllers, so the client's
-  // `_npcsToRoll()` left it out of `pending`.
+  // d is an NPC the server rolls for, but the client hadn't counted it in `pending` (it joined
+  // after the GM pressed the button, say).
   const { instance, opened } = tracker({ c: false, d: false });
   instance.pending = ["c"];
   instance.entryToken = "c";
@@ -60,4 +61,67 @@ test("who: npcs: a token the client didn't count as pending is queued behind the
   assert.deepEqual(instance.pending, ["c", "d"], "once, and not the open one again");
   // Submitting c moves on to the next pending token that hasn't rolled, which is d now.
   assert.deepEqual(opened, []);
+});
+
+test("Roll for all NPCs leaves the tokens players control or own to them, as the server does", () => {
+  const tokens = {
+    pc: { controlled_by: [], owner: { user_ids: [2], frame_user_id: 2 } },
+    led: { controlled_by: [3], owner: null },
+    npc: { controlled_by: [], owner: null },
+    foe: { controlled_by: [], owner: { user_ids: [], frame_user_id: null } },
+    rolled: { controlled_by: [], owner: null },
+  };
+  const instance = Object.assign(Object.create(CombatTracker.prototype), {
+    combat: { combatants: [...Object.keys(tokens), "gone"].map((id) => ({ token_id: id, rolled: id === "rolled" })) },
+    store: { get: (/** @type {string} */ id) => (id in tokens ? { kind: "token", data: tokens[id] } : undefined) },
+  });
+  assert.deepEqual(instance._npcsToRoll(), ["npc", "foe"]);
+  assert.deepEqual(Object.keys(tokens).filter((id) => playersToken(tokens[id])), ["pc", "led"]);
+});
+
+test("a player's manual entry opens once: in the prompt when it shows the token, else under the card", () => {
+  const opened = [];
+  const card = { element: {} };
+  const instance = Object.assign(Object.create(CombatTracker.prototype), {
+    manualMode: true,
+    cards: new Map([["a", card], ["b", card]]),
+    combatant: () => ({ rolled: false, initiative: null }),
+    entry: { hidden: true },
+    entryToken: null,
+    entryElsewhere: (/** @type {string} */ id) => id === "a",
+    entryHint: {},
+    entryName: {},
+    entryInput: { focus() {}, select() {} },
+    store: { get: () => ({ data: { name: "" } }) },
+    _placeEntry() {
+      opened.push(this.entryToken);
+    },
+  });
+  instance.openEntry("a");
+  assert.deepEqual([opened, instance.entry.hidden], [[], true], "the prompt's field took it");
+  instance.openEntry("b");
+  assert.deepEqual([opened, instance.entry.hidden], [["b"], false]);
+  // The tracker's entry for b closes when a goes to the prompt.
+  instance.openEntry("a");
+  assert.deepEqual([instance.entry.hidden, instance.entryToken], [true, null]);
+});
+
+test("the prompt takes the entry only for a token whose field it shows", () => {
+  const focused = [];
+  const row = (/** @type {string} */ id, entryHidden = false) => ({
+    entry: { hidden: entryHidden },
+    input: { focus: () => focused.push(id), select() {} },
+  });
+  const leaving = new Set();
+  const prompt = Object.assign(Object.create(InitiativePrompt.prototype), {
+    rows: new Map([["a", row("a")], ["b", row("b", true)]]),
+    element: { hidden: false, classList: { contains: (/** @type {string} */ name) => leaving.has(name) } },
+  });
+  assert.deepEqual(["a", "b", "c"].map((id) => prompt._takeEntry(id)), [true, false, false]);
+  assert.deepEqual(focused, ["a"]);
+  leaving.add("is-leaving");
+  assert.equal(prompt._takeEntry("a"), false, "not while the prompt leaves");
+  leaving.clear();
+  prompt.element.hidden = true;
+  assert.equal(prompt._takeEntry("a"), false, "nor once it is put away");
 });
