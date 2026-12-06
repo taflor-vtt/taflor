@@ -1,0 +1,21 @@
+{
+  "manifestVersion": 2,
+  "id": "host-cloth",
+  "version": "0.1.0",
+  "kind": "content",
+  "title": {
+    "en": "Host cloth"
+  },
+  "description": {
+    "en": "A host's content plugin outside taflor-server (TABLE_HOST_PLUGIN_DIRS): one cloth pattern."
+  },
+  "license": "MPL-2.0",
+  "contributes": {
+    "clothPatterns": {
+      "names": [
+        "felt"
+      ],
+      "data": "patterns.json"
+    }
+  }
+}

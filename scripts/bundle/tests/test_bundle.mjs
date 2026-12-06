@@ -252,3 +252,30 @@ test("the command line: unknown ids and options, --out and --check", async (t) =
   assert.deepEqual(logs, [`bundled 1 plugin into ${out}`, "checked 1 plugin", "checked 0 plugins; failed: dice"]);
   assert.equal(JSON.parse(readFileSync(join(out, "dice", "_bundle", "bundle.json"), "utf8")).plugin, "dice");
 });
+
+test("--plugins: a host's plugins are bundled in their folder and may import taflor-server's entries", async (t) => {
+  const diceEntry = codePlugins().get("dice");
+  const dir = pluginsDir(t, {
+    "host-dice": { entry: "main.js", files: { "main.js": `import dice from "@plugin/dice/${diceEntry}";\nexport default { activate() { return dice; } };\n` } },
+    "host-art": { files: { "art.css": "body {}\n" } },
+  });
+  const clash = pluginsDir(t, { dice: { entry: "main.js", files: { "main.js": "export default {};\n" } } });
+  const errors = [];
+  const logs = [];
+  const { error, log } = console;
+  console.error = (/** @type {string} */ line) => errors.push(line);
+  console.log = (/** @type {string} */ line) => logs.push(line);
+  try {
+    assert.equal(await main(["--plugins", dir]), 0);
+    assert.equal(await main(["--plugins", dir, "--check"]), 0);
+    assert.equal(await main(["--plugins", dir, "dice"]), 2);
+    assert.equal(await main(["--plugins", clash]), 2);
+  } finally {
+    Object.assign(console, { error, log });
+  }
+  assert.deepEqual(logs, ["bundled 1 plugin", "checked 1 plugin"]);
+  assert.deepEqual(errors, ["no bundled code plugin: dice", "taflor-server has plugins of these ids already: dice"]);
+  const bundle = readBundle(join(dir, "host-dice"), "host-dice");
+  assert.equal(bundle.plugin, "host-dice");
+  assert.match(readFileSync(join(dir, "host-dice", "_bundle", bundle.entry), "utf8"), new RegExp(`from "@plugin/dice/${diceEntry.replace(".", "\\.")}"`));
+});

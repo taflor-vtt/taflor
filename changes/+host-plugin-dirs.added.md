@@ -1,0 +1,1 @@
+A host can ship its own table plugins (a system plugin, skins, panels): the setting `TABLE_HOST_PLUGIN_DIRS` lists their directories, and the server runs them as bundled plugins next to Taflor's, served, bundled (`bundle-plugins.mjs --plugins <directory>`) and on for every table. A host plugin with the id of one of Taflor's, or of another host plugin, stops the server at start.
