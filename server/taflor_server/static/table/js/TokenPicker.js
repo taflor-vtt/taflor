@@ -1,8 +1,8 @@
 // @ts-check
-import { foeBadges } from "./foeBadges.js";
 import { t } from "./i18n.js";
 import { icon } from "./objects/icons.js";
 import { sourceGroup, sourceRef } from "./objectSource.js";
+import { pickerBadges } from "./pickerBadges.js";
 import { button, message } from "./ui.js";
 
 /** @typedef {import("./Camera.js").Camera} Camera */
@@ -31,8 +31,8 @@ const GROUP_HINTS = /** @type {Record<string, import("./i18n.js").LabelKey>} */ 
  * (`SourceKind`: label, the group that gathers kinds, filters). The search, the chosen kind and
  * its filters go to the provider, which does the narrowing. A source dragged onto the table (or
  * clicked: view centre) becomes a token via `object.create`; the server fills in name, image,
- * size, border and owner. A row shows the source's type and detail, its role and tier as badges
- * and its health.
+ * size, border and owner. A row shows the source's type and detail, the host's badges
+ * (`pickerBadges`) and its health.
  */
 export class TokenPicker {
   /**
@@ -377,7 +377,7 @@ export class TokenPicker {
     name.className = "table-token-picker__name";
     name.textContent = source.name;
     const about = [source.type, source.detail].filter(Boolean).join(" · ");
-    const badges = foeBadges(source);
+    const badges = pickerBadges(source);
     if (about || badges) {
       const text = document.createElement("span");
       text.className = "table-token-picker__text";

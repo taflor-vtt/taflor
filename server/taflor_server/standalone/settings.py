@@ -38,6 +38,7 @@ Everything an operator sets comes from the environment:
 """
 
 import os
+import warnings
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -126,6 +127,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # The static files (STATIC_ROOT after collectstatic), served by the process itself.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -215,6 +218,10 @@ TABLE_DATA_DIR = Path(os.environ.get("TABLE_DATA_DIR") or BASE_DIR / ".data")
 
 STATIC_URL = os.environ.get("STATIC_URL", "static/")
 STATIC_ROOT = Path(os.environ.get("STATIC_ROOT") or TABLE_DATA_DIR / "static")
+# whitenoise serves STATIC_ROOT, which the image fills at build time. A checkout without
+# collectstatic (development, tests) has none: there runserver and the ASGI handler of DEBUG serve
+# the static files, and whitenoise's warning about the missing folder is noise.
+warnings.filterwarnings("ignore", r"No directory at: ", UserWarning)
 # Django's finders, plus the bundled table plugins (taflor_server/plugins/, served as
 # table/plugins/<id>/...). A host lists the third one too.
 STATICFILES_FINDERS = [

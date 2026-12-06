@@ -272,11 +272,19 @@
     {
       "name": "token.overlays",
       "role": "filter",
-      "description": "The overlay list of a token.",
+      "description": "The overlays a token shows (tokenOverlays), in order, each time it renders. A filter may drop or reorder entries; entries it adds that no def has are ignored. Called since Taflor 0.8.0.",
       "payload": {
         "type": "array",
         "items": {
-          "type": "object"
+          "type": "object",
+          "required": ["id", "label", "slot", "key", "hiddenBy"],
+          "properties": {
+            "id": {"type": "string"},
+            "label": {"type": "string"},
+            "slot": {"enum": ["above", "right", "left"]},
+            "key": {"type": ["string", "null"]},
+            "hiddenBy": {"type": ["string", "null"]}
+          }
         }
       },
       "context": {
@@ -284,8 +292,7 @@
       },
       "async": false,
       "perFrame": false,
-      "since": "1.0.0",
-      "called": false
+      "since": "1.0.0"
     },
     {
       "name": "message.*",

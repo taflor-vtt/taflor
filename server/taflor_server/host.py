@@ -22,7 +22,7 @@ The stable surface (frozen with 0.5, SPEC §12.2): ``TableHost`` and
 ``DefaultHost``'s defaults, ``TokenSourceProvider``, ``LibraryProvider``,
 ``DiceSystem``, ``RollLog``, the types they speak in (``Role`` and the
 ``ROLE_*`` names, ``Member``, ``SourceRef``, ``SourceKind``, ``SourceFilter``,
-``SourceEntry``, ``SourceRecord``, ``InitiativeSpec``, ``DataKeyPolicy``,
+``SourceEntry``, ``SourceBadge`` (since 0.8.0), ``SourceRecord``, ``InitiativeSpec``, ``DataKeyPolicy``,
 ``DieFace``, ``RollResult``) and ``get_host``. After 0.5 they change only as
 an announced, versioned break: a MINOR release whose changelog marks it and
 says what a host has to change. ``SheetProvider`` is not part of it: the
@@ -154,6 +154,67 @@ class SourceKind:
     filters: tuple[SourceFilter, ...] = ()
 
 
+#: The most bars a badge's meter draws (``SourceBadge.meter``).
+BADGE_METER_MAX = 10
+#: The longest badge label and title, in characters.
+BADGE_TEXT_MAX = 60
+
+
+@dataclass(frozen=True)
+class SourceBadge:
+    """A small badge on a line of the token picker (since 0.8.0): ``label`` as
+    text, ``title`` as its tooltip, and an optional ``meter`` ``(value, max)``
+    drawn as ``max`` bars of which ``value`` are filled, e.g. a foe's tier as
+    ``SourceBadge("Tier 2", meter=(2, 4))``. Screen readers hear the meter as
+    "value of max". The host chooses and translates the texts; the core knows
+    no roles or tiers. ValueError for a badge it can't draw."""
+
+    label: str
+    title: str = ""
+    meter: tuple[int, int] | None = None
+
+    def __post_init__(self):
+        if not isinstance(self.label, str) or not self.label.strip():
+            raise ValueError("SourceBadge.label must be a non-empty string")
+        if not isinstance(self.title, str):
+            raise ValueError("SourceBadge.title must be a string")
+        for name in ("label", "title"):
+            if len(getattr(self, name)) > BADGE_TEXT_MAX:
+                raise ValueError(
+                    f"SourceBadge.{name} is longer than {BADGE_TEXT_MAX} characters"
+                )
+        if self.meter is not None:
+            try:
+                value, maximum = self.meter
+            except (TypeError, ValueError):
+                raise ValueError("SourceBadge.meter is (value, max)") from None
+            numbers = all(
+                isinstance(n, int) and not isinstance(n, bool) for n in (value, maximum)
+            )
+            if (
+                not numbers
+                or not 1 <= maximum <= BADGE_METER_MAX
+                or not 0 <= value <= maximum
+            ):
+                raise ValueError(
+                    f"SourceBadge.meter is (value, max) with 0 <= value <= max and "
+                    f"1 <= max <= {BADGE_METER_MAX}, not {self.meter!r}"
+                )
+            object.__setattr__(self, "meter", (value, maximum))
+
+    def as_dict(self):
+        """The badge on the wire (the ``/sources/`` answer)."""
+        return {
+            "label": self.label,
+            "title": self.title,
+            "meter": (
+                {"value": self.meter[0], "max": self.meter[1]}
+                if self.meter is not None
+                else None
+            ),
+        }
+
+
 @dataclass(frozen=True)
 class SourceEntry:
     """One line of the token picker. ``group`` is the ``SourceKind.id`` it is
@@ -161,9 +222,13 @@ class SourceEntry:
     §8.4); empty means ``ref.kind``.
 
     The rest is what the line shows: ``detail`` and ``type`` as text (e.g. a
-    foe's creature type), ``role`` and ``tier`` as badges (``role_display``
-    is the role's name, else the client labels ``role``), and ``health`` as
-    ``(value, max)``."""
+    foe's creature type), ``badges`` (``SourceBadge``, since 0.8.0) in their
+    order, and ``health`` as ``(value, max)``. ValueError for ``badges`` that
+    aren't ``SourceBadge``.
+
+    ``role``, ``role_display`` and ``tier`` are deprecated since 0.8.0 and go
+    in a later release: the picker draws them as a role and a tier badge only
+    for an entry without ``badges``."""
 
     ref: SourceRef
     name: str
@@ -175,6 +240,20 @@ class SourceEntry:
     role_display: str | None = None
     tier: int | None = None
     health: tuple[int, int] | None = None
+    badges: tuple[SourceBadge, ...] = ()
+
+    def __post_init__(self):
+        try:
+            badges = () if isinstance(self.badges, str) else tuple(self.badges)
+        except TypeError:
+            badges = None
+        if (
+            badges is None
+            or isinstance(self.badges, str)
+            or not all(isinstance(badge, SourceBadge) for badge in badges)
+        ):
+            raise ValueError("SourceEntry.badges is a sequence of SourceBadge")
+        object.__setattr__(self, "badges", badges)
 
 
 @dataclass
