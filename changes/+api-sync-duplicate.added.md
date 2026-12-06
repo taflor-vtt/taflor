@@ -1,1 +1,0 @@
-`api.sync_source` takes `keys` (it writes only those, but always fills in a key a token lacks), `for_table(table, values)` (each table's own values) and `dry_run`. The new signal `api.objects_duplicated` hands a host each duplicated object with its original, so the host can copy its links to the copy.

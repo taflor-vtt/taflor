@@ -1,1 +1,0 @@
-The packages name the public repository in their metadata: `[project.urls]` of `taflor-server` and `taflor-protocol`, and `homepage`, `repository` and `bugs` of `@taflor/protocol`. Issues and changes go to https://lorebase.eu/taflor/taflor, and https://github.com/taflor-vtt/taflor is a read-only mirror.

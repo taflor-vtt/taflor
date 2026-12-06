@@ -1,1 +1,0 @@
-Hosts upgrading from 0.5: a deleted table takes its cloth image along and a deleted object its file, also when they go with their game, in a cascade or in the admin. Until now only an object deleted on its own removed its file. A host that removed these files itself can drop that code.

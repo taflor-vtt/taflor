@@ -1,1 +1,0 @@
-`api.objects_with_sources(provider, kind=None, ids=None, *, games=None, tables=None)` finds the tokens of many sources at once, such as a game's foe tokens or the tokens of a set of ids, without a host reading how sources are stored. With `kind` and `ids` the database answers it from its index of sources.

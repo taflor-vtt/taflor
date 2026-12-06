@@ -1,1 +1,0 @@
-The new how-to "Preview and sandbox pages" describes the host's templates for both: `#table-root` and `#table-config`, the stylesheets and scripts, the spoiler switch and hint and the roll button. The `harbour-skin` example's stylesheet selects `.table-root[data-skin="harbour-skin--harbour"]`, as the plugin guide asks.
