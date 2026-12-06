@@ -1,0 +1,1 @@
+`api.broadcast_game_roll(game, result, ...)` shows one roll from outside the tables at every table of a game: one message with one `roll_id`, logged once, with a hidden token's roller kept from the players of the table where it is hidden. A recorded initiative roll from `api.broadcast_roll` now keeps `initiative` in its log entry.
