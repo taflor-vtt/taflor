@@ -24,19 +24,7 @@ export const MAX_STATUS_BADGES = 4;
 
 const STAR = "M10 1.6l2.5 5.4 5.9.7-4.4 4 1.2 5.8L10 14.6 4.8 17.5 6 11.7 1.6 7.7l5.9-.7z";
 
-TOKEN_OVERLAYS.register(
-  "civic",
-  {
-    label: "tokens.civicStars",
-    slot: "above",
-    key: "civic",
-    hiddenBy: "hide_civic",
-    when: (token) => readCivic(token.data) !== null,
-    render: (token, element) => renderCivic(/** @type {{score: number, stars: number}} */ (readCivic(token.data)), element),
-  },
-  CORE_OWNER,
-);
-
+// Status first: the GM's switches list status effects before civic stars, as before.
 TOKEN_OVERLAYS.register(
   "status",
   {
@@ -46,6 +34,19 @@ TOKEN_OVERLAYS.register(
     hiddenBy: "hide_status",
     when: (token) => readStatusEffects(token.data).length > 0,
     render: (token, element) => renderStatus(readStatusEffects(token.data), element),
+  },
+  CORE_OWNER,
+);
+
+TOKEN_OVERLAYS.register(
+  "civic",
+  {
+    label: "tokens.civicStars",
+    slot: "above",
+    key: "civic",
+    hiddenBy: "hide_civic",
+    when: (token) => readCivic(token.data) !== null,
+    render: (token, element) => renderCivic(/** @type {{score: number, stars: number}} */ (readCivic(token.data)), element),
   },
   CORE_OWNER,
 );

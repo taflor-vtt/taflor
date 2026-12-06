@@ -42,8 +42,8 @@ test("the core draws civic stars above and status discs on the right", () => {
   assert.deepEqual(
     activeOverlays().map((overlay) => [overlay.id, overlay.owner, overlay.info.slot, overlay.info.key, overlay.info.hiddenBy]),
     [
-      ["civic", "core", "above", "civic", "hide_civic"],
       ["status", "core", "right", "status_effects", "hide_status"],
+      ["civic", "core", "above", "civic", "hide_civic"],
     ],
   );
   const { overlays } = rendered(token({ ...CIVIC, ...EFFECTS(6) }));
@@ -167,7 +167,7 @@ test("the token.overlays filter may drop and reorder a token's overlays", (t) =>
   assert.deepEqual(inSlot(overlays, "above").map((element) => element.dataset.overlay), ["demo--badge"]);
   const [list, context] = calls[0];
   assert.ok(Object.isFrozen(list) && Object.isFrozen(context));
-  assert.deepEqual(list[0], { id: "civic", label: "tokens.civicStars", slot: "above", key: "civic", hiddenBy: "hide_civic" });
+  assert.deepEqual(list[1], { id: "civic", label: "tokens.civicStars", slot: "above", key: "civic", hiddenBy: "hide_civic" });
 
   overlays.render(token(CIVIC));
   assert.deepEqual(inSlot(overlays, "above").map((element) => element.dataset.overlay), ["demo--badge", "civic"]);
@@ -190,6 +190,7 @@ test("a def the core can't place is refused", (t) => {
     ["key", { label: "x", render, key: "Civic Stars" }],
     ["hidden", { label: "x", render, hiddenBy: "" }],
     ["when", { label: "x", render, when: true }],
+    ["switch without a key", { label: "x", render, hiddenBy: "hide_x" }],
   ]) {
     assert.throws(() => TOKEN_OVERLAYS.register(`demo:${name}`, def, "demo"), RegistryError, name);
   }
@@ -199,5 +200,5 @@ test("a def the core can't place is refused", (t) => {
 test("a token object draws its overlays in its content", () => {
   const object = createObject(token({ ...CIVIC, ...EFFECTS(2) }));
   const slots = object.content.children.filter((child) => child.classList.contains("table-token__slot"));
-  assert.deepEqual(slots.map((slot) => slot.className), ["table-token__slot table-token__slot--above", "table-token__slot table-token__slot--right"]);
+  assert.deepEqual(slots.map((slot) => slot.className), ["table-token__slot table-token__slot--right", "table-token__slot table-token__slot--above"]);
 });

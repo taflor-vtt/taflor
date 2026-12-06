@@ -6,7 +6,8 @@ import { showCredits } from "./props/credits.js";
 import { hasCredit, propLibrary } from "./props/library.js";
 import { ARRANGE_GROUPS, minCount, rotatedBounds } from "./selectionGeometry.js";
 import { LAYERS } from "./types.js";
-import { CHARACTER_KINDS, SOURCE_KINDS, sourceIdOf, sourceKind, sourceOf } from "./objectSource.js";
+import { SOURCE_KINDS, sourceKind, sourceOf } from "./objectSource.js";
+import { hideSwitches, hideSwitchHint, hideSwitchLabel, hideSwitchTokens } from "./objects/tokenOverlays.js";
 import { CORE_OWNER } from "./plugins/registry.js";
 
 /** The "open" entry of a token's sheet, by its source's kind (foes otherwise). */
@@ -171,7 +172,7 @@ export class TableMenu {
 
   /**
    * The GM's visibility entries: show or hide, lock or unlock, and what players see of
-   * character tokens.
+   * tokens.
    * @param {TableObject[]} objects
    * @returns {MenuItem[]}
    */
@@ -282,27 +283,24 @@ export class TableMenu {
 
 
   /**
-   * The GM's switches for what players see of character tokens: their status effect icons and
-   * civic stars, each shown only where one of the tokens has it. Checked while players see it on
-   * all of them; a click hides it on all, or shows it again on all.
+   * The GM's switches for what players see of tokens, one per token overlay switch
+   * (`hideSwitches`), each shown only where one of the tokens has its data. Checked while players
+   * see it on all of them. A click hides it on all, or shows it again on all.
    * @param {TableObject[]} objects
    * @returns {MenuItem[]}
    */
   playerViewItems(objects) {
-    const tokens = objects.filter((o) => o.kind === "token" && sourceIdOf(o.data, CHARACTER_KINDS) !== null);
     /** @type {MenuItem[]} */
     const items = [];
-    for (const [key, shown, label] of /** @type {const} */ ([
-      ["hide_status", "status_effects", "menu.playersSeeStatus"],
-      ["hide_civic", "civic", "menu.playersSeeCivic"],
-    ])) {
-      const having = tokens.filter((o) => o.data.data?.[shown] != null);
+    for (const hideSwitch of hideSwitches()) {
+      const having = hideSwitchTokens(hideSwitch, objects);
       if (!having.length) continue;
-      const visible = having.every((o) => o.data.data?.[key] !== true);
+      const visible = having.every((o) => o.data.data?.[hideSwitch.key] !== true);
       items.push({
-        label: t(label),
+        label: hideSwitchLabel(hideSwitch),
+        title: hideSwitchHint(),
         checked: visible,
-        action: () => this.table.actions.setTokenHide(having.map((o) => o.id), key, visible),
+        action: () => this.table.actions.setTokenHide(having.map((o) => o.id), hideSwitch.key, visible),
       });
     }
     return items;

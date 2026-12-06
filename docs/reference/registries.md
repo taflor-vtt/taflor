@@ -65,7 +65,8 @@ Since 0.8.0 the core draws the `tokenOverlays` defs on every token: what a syste
 token's data besides its picture, name and health bar, such as stars above the head or status
 discs down an edge.
 
-- `label`: a label key, the overlay's name.
+- `label`: a label key, the overlay's name as it reads inside a sentence ("wounds"). The GM's
+  switch for it says "Players see <label>".
 - `render(token, element)`: draws the overlay into `element`, a `div.table-token__overlay` with
   `data-overlay="<plugin>--<name>"`. It runs each time the token renders while the token shows
   the overlay, and gets the same element each time. The core clears the element's title before
@@ -75,11 +76,14 @@ discs down an edge.
   the zoom up to the cap the name has.
 - `key`: the `data` key the overlay draws. A plugin's overlay with the key of one of the core's
   own (`civic`, `status_effects`) takes its place on every token.
-- `hiddenBy`: the GM switch in `data` that the GM uses to hide `key` from players. While it is on,
-  the GM sees the overlay dimmed (`is-hidden-from-players`), with "hidden from players" after its
-  title. That is all `hiddenBy` does. What players get is the host's choice: without a
-  `DataKeyPolicy` with `hidden_by` (or `visible_to: "gm"`) for the key, players get it and the
-  overlay draws it for them.
+- `hiddenBy`: the GM switch in `data` that the GM uses to hide `key` from players. It needs a
+  `key`. Since 0.8.0 the GM gets one checkbox per `hiddenBy`, "Players see <label>" after the first
+  overlay that names it, in the inspector and the context menu of the tokens that have one of its
+  overlays' keys in their data. The checkbox writes the switch. While the switch is on, the GM sees
+  the overlay dimmed (`is-hidden-from-players`), with "hidden from players" after its title. That
+  is all the core does with it. What players get is the host's choice: without a `DataKeyPolicy`
+  with `hidden_by` (or `visible_to: "gm"`) for the key, players get it and the overlay draws it
+  for them. The checkbox's hint says so.
 - `when(token)`: whether the token shows the overlay. Without it, whether `data[key]` is set, and
   always for a def without a `key`.
 
