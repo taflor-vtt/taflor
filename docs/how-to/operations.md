@@ -94,7 +94,8 @@ included. Taflor needs to know three things about it:
   inside its container. Then Taflor counts per-client limits per browser, not per proxy. With
   the published port of `compose.yaml` that is usually the gateway of the Compose network
   (`docker network inspect taflor_default`), not `127.0.0.1`. Name only the proxy, never a network
-  that clients share. Left empty, everything still works, but every browser counts as the proxy.
+  that clients share. Left empty, Taflor can't tell the browsers apart, so its limits per address
+  can't protect the logins. Set it.
 
 With Caddy, which gets its certificate by itself:
 
@@ -157,14 +158,19 @@ To restore, into the same release or a newer one:
 
 ```sh
 docker compose stop taflor
-docker compose exec -T db pg_restore --username taflor --dbname taflor --clean --if-exists --no-owner < taflor-db.dump
+docker compose up -d --wait db
+docker compose exec -T db dropdb --username taflor taflor
+docker compose exec -T db createdb --username taflor taflor
+docker compose exec -T db pg_restore --username taflor --dbname taflor --no-owner < taflor-db.dump
 docker compose run --rm --no-deps -T taflor tar -xzf - -C /data < taflor-data.tar.gz
 docker compose up -d
 ```
 
-`pg_restore --clean` replaces what is in the database. Restore into a release older than the
-backup only from a backup taken with that release: a newer release's migrations may have changed
-the database.
+The dump goes into an empty database, so nothing of the old one is left behind.
+`up -d --wait db` starts PostgreSQL first, which also covers a new machine where nothing runs
+yet. When Taflor starts, it migrates forward from the backup's state. Restore into a release older
+than the backup only from a backup taken with that release: a newer release's migrations may have
+changed the database.
 
 ## Upgrade { #upgrade }
 
