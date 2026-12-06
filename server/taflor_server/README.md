@@ -650,7 +650,7 @@ them: at `/` in the standalone project, at `/table/` in PhaseSix. Who may use th
 | URL | name | who | what |
 |---|---|---|---|
 | `GET <id>/` | `table:detail` | GM, players, viewers | full-viewport client page of the table; a denied user gets the page with status 403 and a config without any table details |
-| `POST <id>/upload/` | `table:upload` | GM | multipart `file`, optional `x`, `y`, `name`: see "Upload rules" |
+| `POST <id>/upload/` | `table:upload` | GM | multipart `file`, optional `x`, `y`, `name`, `keep_library` and `keep_as`: see "Upload rules" |
 | `POST <id>/cloth/` | `table:cloth` | GM | multipart image `file` (upload checks) or `clear=1`: sets or removes the table cloth image; 200 with the table dict |
 | `GET <id>/sources/` | `table:sources` | GM | `{"kinds": [...], "sources": [...]}` for the token picker (see below) |
 | `GET <id>/props/` | `table:props` | GM | `{"props": [PropDef, ...]}` in library order for the prop picker (see "3D props") |
@@ -710,8 +710,17 @@ Upload rules:
 The client sends one upload per file. The response is 201 with the GM's object JSON, and the
 object is broadcast as `object.upserted`. Errors are `{"error": "..."}`.
 
-Keeping an image as library content (PhaseSix's handouts and locations) goes through the
-library's `keep/` endpoint (see "Libraries"); the link the host keeps shows in the object's
+An upload can be kept as library content in the same step (PhaseSix: a picture as a handout or
+a map): `keep_library` names a library of the table and `keep_as` one of its `keep_kinds`
+(`views.upload_keep`). `create_file_object(..., keep=(provider, kind))` calls the provider's
+`keep_as` inside the transaction that creates the object, under the object's name, and the 201
+answer carries `kept`, what the library kept. An empty `keep_as`, or `none`, keeps nothing. A
+`keep_as` without `keep_library` or a kind the library doesn't keep is `payload.invalid` (400), an
+unknown library `object.unknown` (404), and both come before anything is stored. A file the kind
+doesn't take (its `objects` don't list `image`, `media:audio` or `media:video`) goes on the table
+without being kept, with `notice` in the answer. When `keep_as` refuses (`KeepRefused`, or
+None), neither the object nor its file stays. An image already on the table is kept through the
+library's `keep/` endpoint (see "Libraries"), and the link the host keeps shows in the object's
 `meta`.
 
 **The token picker** (`TableSourcesView`) asks every token source provider of the host for
@@ -943,8 +952,12 @@ action):
   table as it was. 201 `{"objects": [GM shapes]}`; everyone gets them as `object.upserted`.
 - **Keep** `POST …/keep/` `{object, kind, name?}`: `LibraryProvider.keep_as(table, user, obj,
   kind, name)` turns a table object into library content (PhaseSix: an image into a handout or
-  location). None from the provider (it doesn't keep that) is `payload.invalid`. The object is sent
-  again, so what the host now adds to its `meta` reaches the clients.
+  location). None from the provider (it doesn't keep that) is `payload.invalid`. The provider
+  refuses with a reason by raising `api.KeepRefused(message, code, status)`, and the
+  answer carries its text, code and status. An object it kept before is
+  `api.AlreadyKept(kept)`: 409 `keep.already` with `kept`, what it kept then (`name` and
+  `url` let the client name it and link to it). The object is sent again, so what the host now
+  adds to its `meta` reaches the clients.
 
 What a library keeps objects as comes with the page config: `library` is `[{id, label, keep}]`
 for the GM (empty for everyone else), `keep` the provider's optional `keep_kinds`
@@ -957,8 +970,13 @@ only with a library): one tab per library, a search, the entries as cards (a fol
 a trail back), "Add hidden" (on by default, remembered per device). Its refusals are said in
 words by code (`library.js`, `libraryErrorText`), and an entry that is gone reloads the list.
 "Keep as <label> …" sits in the inspector and the context menu for one object whose kind a
-library keeps, asks the name (`KeepAsPrompt`) and shows the object as it comes back. On a table
-whose libraries keep something, files are named before they go up (`UploadDialog.js`). Offline
+library keeps, asks the name (`KeepAsPrompt`) and shows the object as it comes back. An object
+kept before is said with the library's text and an "Open" link to what it kept (`alreadyKept`).
+On a table whose libraries keep something, files are named before they go up
+(`UploadDialog.js`). Where a library keeps pictures, the dialog offers "Keep in <library>"
+above the rows: each kind it keeps pictures as, then "Don't keep". The first kind is the
+default, the device remembers the last confirmed choice, and with several pictures each row has
+its own choice too. Audio and video stay on the table only. Offline
 tables and the sandbox have no library.
 
 **Free placement.** `placement.place_free` (`api.place_free`) keeps the requested spot when it

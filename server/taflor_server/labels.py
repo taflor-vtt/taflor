@@ -80,6 +80,12 @@ def table_labels() -> dict[str, str]:
         "upload.audioStays": pgettext("table", "Audio stays on the table only."),
         "upload.videoStays": pgettext("table", "Video stays on the table only."),
         "upload.retry": pgettext("table", "Try again"),
+        "upload.keep": pgettext("table", "Keep in a library"),
+        "upload.keepIn": pgettext("table", "Keep in {library}"),
+        "upload.keepAsIn": pgettext("table", "{label} in {library}"),
+        "upload.keepNone": pgettext("table", "Don't keep"),
+        "upload.keepThis": pgettext("table", "Keep {name}"),
+        "upload.doneKept": pgettext("table", "Added and kept as {label}"),
         "upload.wait": pgettext(
             "table", "Finish the open upload first, then add more files."
         ),
@@ -671,6 +677,7 @@ def table_labels() -> dict[str, str]:
         "library.addCount": pgettext("table", "Add {name} ({count} objects)"),
         "library.kindCount": pgettext("table", "{kind} × {count}"),
         "library.keep": pgettext("table", "Keep"),
+        "library.openKept": pgettext("table", "Open"),
         "library.keepLegend": pgettext("table", "Library"),
         "library.keepAs": pgettext("table", "Keep as {label}…"),
         "library.keepAsIn": pgettext("table", "Keep in {library} as {label}…"),

@@ -50,6 +50,13 @@ Errors:
   `capability.missing`) or an object the table doesn't have. Its message is translated and meant
   for the user.
 - `UploadError`: an unusable file (too large, the wrong type, an image that doesn't decode).
+- `KeepRefused(message, code="payload.invalid", status=400)`: raised by a library's
+  `LibraryProvider.keep_as` to refuse with a reason (not a picture, no place for it, a file it
+  can't read). The GM gets its message, and the answer its code and status. It is a
+  `ProtocolError`, so `keep_from_table` raises it to its caller too.
+- `AlreadyKept(kept)`: raised by `keep_as` for an object it kept before, with `kept`, what it
+  kept then. It MAY carry `name` and `url`, and the table names it and links to it. The answer
+  is 409 with the code `keep.already`. A `KeepRefused` too.
 - Django's `ValidationError`: an invalid table name in `create_table`, an invalid game in
   `create_game`.
 

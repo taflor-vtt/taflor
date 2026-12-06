@@ -34,6 +34,7 @@ for an invalid table name.
 - ``create_file_object(table, user, content, content_type, x, y, ...)``: an
   image, map, audio or video object from an uploaded file or bytes, centred on
   ``x``/``y`` (``TableUploadView``); the MCP adds size, layer, lock and grid.
+  With ``keep`` a library keeps it in the same transaction.
 - ``update_object(table, object_id, patch)``: an ``object.update`` patch
   (a linked token's mirrored keys go through its provider,
   ``TokenSourceProvider.apply_token_patch``); tokens on a changed battlemap
@@ -109,6 +110,33 @@ DEFAULT_SIZES = {
     TableObject.KIND_VIDEO: (480, 270),
     TableObject.KIND_AUDIO: (320, 112),
 }
+
+
+class KeepRefused(ProtocolError):
+    """A library's ``keep_as`` refuses to keep an object (§6.9, §8.6): the
+    text for the GM, a code of §6.3 (``payload.invalid`` unless given) and
+    the HTTP status of the answer (400 unless given)."""
+
+    def __init__(self, message="", code=protocol.PAYLOAD_INVALID, status=400):
+        super().__init__(message, code=code)
+        self.status = status
+
+
+class AlreadyKept(KeepRefused):
+    """``keep_as`` finds the object kept already: ``kept`` is what it kept
+    before, shaped like ``keep_as``'s answer (``name`` and ``url`` let the
+    client name and link it). Answered with 409 ``keep.already``."""
+
+    def __init__(self, kept, message=""):
+        name = kept.get("name") if isinstance(kept, dict) else None
+        if not message:
+            message = (
+                _('This is kept already as "%(name)s".') % {"name": name}
+                if isinstance(name, str) and name
+                else _("This is kept already.")
+            )
+        super().__init__(message, code=protocol.KEEP_ALREADY, status=409)
+        self.kept = kept if isinstance(kept, dict) else {}
 
 
 def after_commit(func, *args, **kwargs):
@@ -400,6 +428,7 @@ def create_file_object(
     kind=None,
     hidden=False,
     fields=None,
+    keep=None,
 ):
     """Create an image, map, audio or video object from a file and broadcast it.
 
@@ -414,6 +443,13 @@ def create_file_object(
     kind's data (a map's grid, media playback). The object is centred on
     ``x``/``y`` and put on top. The stored name never comes from the caller,
     so the file is always served with the type that was checked here.
+
+    ``keep`` is ``(provider, kind)``: the library ``provider`` keeps the new
+    object as its ``kind`` (``LibraryProvider.keep_as``, under the object's
+    name) in the same transaction, and ``obj.kept`` is what it kept. A
+    refusal (``KeepRefused``, or ``keep_as`` returning None) leaves neither
+    the object nor its file. The caller checks that the kind takes the
+    object's kind (``keep_kinds``).
     """
     if isinstance(content, bytes):
         content = ContentFile(content)
@@ -474,6 +510,10 @@ def create_file_object(
         # Saved through apply_patch, which also bounds the size of data.
         protocol.apply_patch(obj, {"data": data})
         settle_new_objects(table, [obj])
+        if keep is not None:
+            provider, keep_kind = keep
+            obj.kept = keep_in_library(table, user, provider, obj, keep_kind, obj.name)
+            shaping.forget_object(obj)
     after_commit(protocol.broadcast_upserted, obj, was_hidden=True)
     return obj
 
@@ -1052,15 +1092,22 @@ def _create_from_spec(table, user, spec, x, y, hidden):
     return create_object(table, user, kind, values)
 
 
-def keep_from_table(table, user, provider, obj, kind, name):
-    """Turn ``obj`` into ``provider``'s library content as ``kind``
-    (``LibraryProvider.keep_as``) and send the object again, with what the
-    host now adds to it. Returns what the provider kept; ``ProtocolError``
-    when it doesn't keep that."""
+def keep_in_library(table, user, provider, obj, kind, name):
+    """What ``provider`` keeps of ``obj`` as ``kind`` (``LibraryProvider.keep_as``);
+    ``KeepRefused`` when it keeps nothing (it returns None, or has no
+    ``keep_as``) or refuses, ``AlreadyKept`` when it kept the object before."""
     keep_as = getattr(provider, "keep_as", None)
     result = keep_as(table, user, obj, kind, name) if keep_as is not None else None
     if result is None:
-        raise ProtocolError(_("This cannot be kept in the library."))
+        raise KeepRefused(_("This cannot be kept in the library."))
+    return result
+
+
+def keep_from_table(table, user, provider, obj, kind, name):
+    """Turn ``obj`` into ``provider``'s library content as ``kind``
+    (``keep_in_library``) and send the object again, with what the host now
+    adds to it. Returns what the provider kept."""
+    result = keep_in_library(table, user, provider, obj, kind, name)
     shaping.forget_object(obj)
     after_commit(protocol.broadcast_upserted, obj, was_hidden=obj.hidden_from_players)
     return result

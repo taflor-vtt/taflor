@@ -496,11 +496,15 @@ class KeepAsTests(LibraryTestMixin, TableSocketTestMixin, TestCase):
         (message,) = [m for m in player.receive_all() if m["type"] == "object.upserted"]
         self.assertEqual(message["object"]["meta"], {})
 
-    def test_a_second_keep_finds_the_first_one(self):
+    def test_a_second_keep_is_refused_with_the_first_one(self):
         first = self.keep(self.image).json()["kept"]
-        second = self.keep(self.image, "location", "Other").json()["kept"]
-        self.assertEqual(first, second)
-        self.assertEqual(Handout.objects.filter(name="Kept").count(), 1)
+        response = self.keep(self.image, "location", "Other")
+        self.assertEqual(response.status_code, 409)
+        answer = response.json()
+        self.assertEqual(answer["code"], "keep.already")
+        self.assertIn('"Kept"', answer["error"])
+        handout = Handout.objects.get(name="Kept")
+        self.assertEqual(answer["kept"], {**first, "url": handout.image.url})
         self.assertFalse(Location.objects.exists())
 
     def test_a_duplicated_plot_item_stays_one(self):

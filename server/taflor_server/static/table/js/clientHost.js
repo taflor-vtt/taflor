@@ -235,15 +235,23 @@ export function readClientHost(config, { readOnly = () => false } = {}) {
     const maxUploadMb = host.files.maxUploadMb;
     clientHost.files = {
       maxUploadMb: typeof maxUploadMb === "number" && maxUploadMb > 0 ? maxUploadMb : 50,
-      async upload(file, x, y, { name = "" } = {}) {
+      async upload(file, x, y, { name = "", keep = null } = {}) {
         const body = new FormData();
         body.append("file", file);
         body.append("x", String(Math.round(x)));
         body.append("y", String(Math.round(y)));
         if (name.trim()) body.append("name", name.trim());
-        const answer = /** @type {ObjectData & {notice?: unknown}} */ (await http.postForm(uploadUrl, body));
-        const { notice, ...object } = answer;
-        return typeof notice === "string" && notice ? { object, notice } : { object };
+        if (keep) {
+          body.append("keep_library", keep.library);
+          body.append("keep_as", keep.kind);
+        }
+        const answer = /** @type {ObjectData & {notice?: unknown, kept?: unknown}} */ (await http.postForm(uploadUrl, body));
+        const { notice, kept, ...object } = answer;
+        return {
+          object,
+          ...(typeof notice === "string" && notice ? { notice } : {}),
+          ...(kept && typeof kept === "object" ? { kept } : {}),
+        };
       },
       ...(clothUrl
         ? {

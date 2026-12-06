@@ -11,7 +11,8 @@ is private. docs/reference/api.md lists every name with its contract.
   ``keep_from_table``). They act as the game master and check no role:
   check it first with ``require_gm``. Invalid input raises
   ``ProtocolError`` (its message is translated and meant for the user),
-  an unusable file ``UploadError``.
+  an unusable file ``UploadError``. A library's ``keep_as`` refuses with
+  ``KeepRefused``, and with ``AlreadyKept`` for an object it kept before.
 - Links to the host's records: the core's kinds (``KIND_*``), a game's
   tables (``tables``, ``create_game``), an object's source
   (``source_of``), the objects of a source (``objects_with_source``) and
@@ -62,6 +63,7 @@ from taflor_server.signals import objects_duplicated
 from taflor_server.uploads import UploadError, remove_files_on_error, save_file
 
 __all__ = [
+    "AlreadyKept",
     "KIND_AUDIO",
     "KIND_DIE",
     "KIND_GMINFO",
@@ -74,6 +76,7 @@ __all__ = [
     "KIND_PROP",
     "KIND_TOKEN",
     "KIND_VIDEO",
+    "KeepRefused",
     "ProtocolError",
     "SourceRef",
     "UploadError",
@@ -113,6 +116,10 @@ __all__ = [
     "update_object",
     "update_table",
 ]
+
+#: A library's refusals in ``LibraryProvider.keep_as`` (SPEC §6.9, §8.6).
+KeepRefused = operations.KeepRefused
+AlreadyKept = operations.AlreadyKept
 
 #: The core's object kinds (bare, SPEC §5.2) and the bundled base plugins'
 #: (``<plugin>:<name>``, §7.7): what ``TableObject.kind`` holds for them.

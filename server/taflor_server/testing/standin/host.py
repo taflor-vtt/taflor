@@ -514,25 +514,37 @@ class AdventureLibrary:
 
     def keep_as(self, table, user, obj, kind, name):
         """Keep an image of the table as a handout or location of the plot
-        of the table's scope (the master plot, or the campaign's newest)."""
-        if kind not in self.KEEP_KINDS or obj.kind != api.KIND_IMAGE:
+        of the table's scope (the master plot, or the campaign's newest).
+
+        An unknown ``kind`` keeps nothing (None). Refuses (``api.KeepRefused``)
+        what isn't an image with a file, a table without a plot and a file it
+        can't read; ``api.AlreadyKept`` with the item (and its picture's
+        ``url``) for an image kept before."""
+        if kind not in self.KEEP_KINDS:
             return None
-        if not obj.file:
-            return None
+        if obj.kind != api.KIND_IMAGE or not obj.file:
+            raise api.KeepRefused("Only pictures can be kept as a handout or location.")
         plot = self._plots(table, None).order_by("-pk").first()
         if plot is None:
-            return None
+            raise api.KeepRefused("This table belongs to no plot.")
         with api.remove_files_on_error(), transaction.atomic():
             # The table's lock, so a second keep (a double click) waits and
             # then finds the first one's link.
             api.table_lock(table)
             link = TokenLink.objects.filter(table_object=obj).first()
             if link is not None:
-                return describe(link.item)
+                item = link.item
+                kept = describe(item)
+                if item.image:
+                    kept["url"] = item.image.url
+                raise api.AlreadyKept(kept)
             model = Handout if kind == "handout" else Location
             item = model(plot=plot, name=(name or obj.name or kind)[:120])
-            with obj.file.open("rb") as handle:
-                content = ContentFile(handle.read())
+            try:
+                with obj.file.open("rb") as handle:
+                    content = ContentFile(handle.read())
+            except OSError:
+                raise api.KeepRefused("The picture could not be read.") from None
             api.save_file(
                 item.image, obj.file.name.rsplit("/", 1)[-1], content, save=False
             )

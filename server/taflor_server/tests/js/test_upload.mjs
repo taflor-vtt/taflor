@@ -66,7 +66,7 @@ const revoked = [];
 URL.createObjectURL = (blob) => `blob:${blob.name}`;
 URL.revokeObjectURL = (url) => revoked.push(url);
 
-const { defaultName, fileKind, KeepAsPrompt, MAX_NAME, nameProblem, UploadDialog } = await import(
+const { defaultName, fileKind, KEEP_NONE, KeepAsPrompt, keepValue, MAX_NAME, nameProblem, UploadDialog } = await import(
   "../../static/table/js/UploadDialog.js"
 );
 // The size formats made (one decimal, as the Uploader's), counted: the Uploader makes its own
@@ -158,9 +158,9 @@ test("each confirmed file goes up with its name; the server's notice stays apart
   });
   await instance.uploadFiles(files, { x: 100, y: 50 });
   assert.deepEqual(calls, [
-    { file: "map.png", x: 100, y: 50, name: "Cellar" },
-    { file: "letter.jpg", x: 132, y: 82, name: "Old letter" },
-    { file: "drone.ogg", x: 164, y: 114, name: "Drone" },
+    { file: "map.png", x: 100, y: 50, name: "Cellar", keep: null },
+    { file: "letter.jpg", x: 132, y: 82, name: "Old letter", keep: null },
+    { file: "drone.ogg", x: 164, y: 114, name: "Drone", keep: null },
   ]);
   assert.deepEqual(results, ["ok", "ok", "ok"]);
   assert.deepEqual(uploaded.map((object) => object.name), ["Cellar", "Old letter", "Drone"]);
@@ -201,7 +201,7 @@ test("the size format is made on first use, not at import, and once", async () =
 test("without the dialog (sandbox, offline) files go up as before, without a name", async () => {
   const { instance, calls } = uploader();
   await instance.uploadFiles([file("a.png", "image/png")], { x: 0, y: 0 });
-  assert.deepEqual(calls, [{ file: "a.png", x: 0, y: 0, name: "" }]);
+  assert.deepEqual(calls, [{ file: "a.png", x: 0, y: 0, name: "", keep: null }]);
 });
 
 test("a host without files takes no uploads", () => {
@@ -245,6 +245,26 @@ test("the host's upload sends the name only when given and drops the notice from
     { file: "<file>", x: "1", y: "3", name: "Drone" },
     { file: "<file>", x: "0", y: "0" },
   ]);
+});
+
+test("the host's upload sends what to keep and returns what the library kept apart from the object", async () => {
+  const requests = [];
+  globalThis.fetch = async (url, init) => {
+    requests.push(Object.fromEntries([...init.body.entries()].map(([key, value]) => [key, typeof value === "string" ? value : "<file>"])));
+    return {
+      ok: true,
+      status: 201,
+      type: "basic",
+      redirected: false,
+      headers: { get: () => "application/json" },
+      json: async () => ({ id: "o1", name: "Poster", kept: { kind: "handout", id: 4, name: "Poster" } }),
+    };
+  };
+  const { files } = readClientHost({ csrf_token: "x", host: { files: { uploadUrl: "/up/" } } }, { readOnly: () => false });
+  const blob = new Blob(["x"], { type: "image/png" });
+  const answer = await files.upload(/** @type {any} */ (blob), 0, 0, { name: "Poster", keep: { library: "adventure", kind: "handout" } });
+  assert.deepEqual(answer, { object: { id: "o1", name: "Poster" }, kept: { kind: "handout", id: 4, name: "Poster" } });
+  assert.deepEqual(requests, [{ file: "<file>", x: "0", y: "0", name: "Poster", keep_library: "adventure", keep_as: "handout" }]);
 });
 
 /** A promise and the functions that settle it. */
@@ -334,6 +354,147 @@ test("failed files are tried again alone; Close says not everything arrived; oth
   dialog.cancel();
   assert.equal(await failing, "failed");
   await flush();
+});
+
+/** Where pictures can be kept: two kinds of one library, as `library.keepTargets` gives them. */
+const adventure = { id: "adventure", label: "Adventure", keep: [] };
+const targets = [
+  { library: adventure, kind: { kind: "handout", label: "Handout", objects: ["image"] } },
+  { library: adventure, kind: { kind: "location", label: "Map", objects: ["image"] } },
+];
+/** The keep choice above the rows: its legend and its options' words, values and checked one. */
+const choiceOf = (dialog) => {
+  const [legend, segments] = dialog.choices.element.children;
+  return {
+    legend: legend.textContent,
+    options: segments.children.map((label) => label.children[1].textContent),
+    checked: dialog.choices.inputs.find((input) => input.checked)?.value,
+  };
+};
+const pick = (dialog, value) => {
+  const input = dialog.choices.inputs.find((item) => item.value === value);
+  input.checked = true;
+  input.listeners.change[0]();
+};
+
+test("the dialog offers to keep the pictures, as the first kind unless the device remembers another", async () => {
+  stored.clear();
+  const dialog = new UploadDialog({ root: new Element("div") });
+  const sent = [];
+  const upload = async (entry) => {
+    sent.push([entry.name, entry.keep]);
+    return { kept: entry.keep ? { name: entry.name } : undefined };
+  };
+  const done = dialog.open([file("Poster.png", "image/png"), file("drone.ogg", "audio/ogg")], { keep: targets }, upload);
+  assert.deepEqual(choiceOf(dialog), {
+    legend: "Keep in Adventure",
+    options: ["Handout", "Map", "Don't keep"],
+    checked: keepValue(targets[0]),
+  });
+  assert.equal(dialog.body.children[0], dialog.choices.element);
+  // One picture: no choice of its own.
+  assert.equal(dialog.rows[0].select, null);
+  await dialog._confirm();
+  // The picture is kept as a handout, the audio file never.
+  assert.deepEqual(sent, [["Poster", { library: "adventure", kind: "handout" }], ["drone", null]]);
+  assert.equal(await done, "done");
+  assert.deepEqual(dialog.rows.map((row) => row.status.textContent), ["Added and kept as Handout", "Added"]);
+
+  // "As map": sent so, and remembered for the next upload once confirmed.
+  const map = dialog.open([file("Harbour.png", "image/png")], { keep: targets }, upload);
+  pick(dialog, keepValue(targets[1]));
+  await dialog._confirm();
+  await map;
+  assert.deepEqual(sent.at(-1), ["Harbour", { library: "adventure", kind: "location" }]);
+  const next = dialog.open([file("Crypt.png", "image/png")], { keep: targets }, upload);
+  assert.equal(choiceOf(dialog).checked, keepValue(targets[1]));
+  // "Don't keep": the picture goes on the table only.
+  pick(dialog, KEEP_NONE);
+  await dialog._confirm();
+  await next;
+  assert.deepEqual(sent.at(-1), ["Crypt", null]);
+  assert.deepEqual(dialog.rows.map((row) => row.status.textContent), ["Added"]);
+  const after = dialog.open([file("Hall.png", "image/png")], { keep: targets }, upload);
+  assert.equal(choiceOf(dialog).checked, KEEP_NONE);
+  // Cancelled: the choice is not remembered.
+  pick(dialog, keepValue(targets[0]));
+  dialog.cancel();
+  await after;
+  dialog.open([file("Hall.png", "image/png")], { keep: targets }, upload);
+  assert.equal(choiceOf(dialog).checked, KEEP_NONE);
+  dialog.cancel();
+  stored.clear();
+});
+
+test("with several pictures each has its own keep choice, set by the one above until changed", async () => {
+  stored.clear();
+  const dialog = new UploadDialog({ root: new Element("div") });
+  const sent = [];
+  const done = dialog.open([file("Poster.png", "image/png")], { keep: targets }, async (entry) => {
+    sent.push([entry.name, entry.keep?.kind ?? null]);
+  });
+  // A second picture joins: now both have a choice of their own.
+  dialog.open([file("Harbour.png", "image/png")], {}, async (entry) => {
+    sent.push([entry.name, entry.keep?.kind ?? null]);
+  });
+  const [poster, harbour] = dialog.rows;
+  assert.ok(poster.select && harbour.select);
+  assert.deepEqual(poster.select.children.map((option) => option.textContent), ["Handout", "Map", "Don't keep"]);
+  assert.equal(poster.select.getAttribute("aria-label"), "Keep Poster");
+  pick(dialog, keepValue(targets[1]));
+  assert.deepEqual([poster.select.value, harbour.select.value], [keepValue(targets[1]), keepValue(targets[1])]);
+  harbour.select.value = KEEP_NONE;
+  await dialog._confirm();
+  assert.equal(await done, "done");
+  assert.deepEqual(sent, [["Poster", "location"], ["Harbour", null]]);
+  assert.ok(poster.select.disabled && dialog.choices.inputs.every((input) => input.disabled));
+  stored.clear();
+});
+
+test("a keep the library refused can be changed before Try again; a row's choice follows its name", async () => {
+  stored.clear();
+  const dialog = new UploadDialog({ root: new Element("div") });
+  const sent = [];
+  const done = dialog.open([file("Poster.png", "image/png")], { keep: targets }, async (entry) => {
+    sent.push(entry.keep);
+    if (entry.keep) throw new Error("This table belongs to no plot.");
+  });
+  pick(dialog, keepValue(targets[0]));
+  await dialog._confirm();
+  assert.equal(dialog.phase, "failed");
+  assert.ok(dialog.choices.inputs.every((input) => !input.disabled));
+  pick(dialog, KEEP_NONE);
+  await dialog._confirm();
+  assert.equal(await done, "done");
+  assert.deepEqual(sent, [{ library: "adventure", kind: "handout" }, null]);
+
+  dialog.open([file("Poster.png", "image/png"), file("Harbour.png", "image/png")], { keep: targets }, async () => {});
+  const [poster] = dialog.rows;
+  poster.input.value = "Wanted";
+  poster.input.listeners.input[0]();
+  assert.equal(poster.select.getAttribute("aria-label"), "Keep Wanted");
+  dialog.cancel();
+  stored.clear();
+});
+
+test("several libraries are named in the choice; without a library that keeps pictures there is none", () => {
+  const world = { id: "world", label: "World", keep: [] };
+  const dialog = new UploadDialog({ root: new Element("div") });
+  dialog.open([file("Poster.png", "image/png")], { keep: [targets[0], { library: world, kind: { kind: "page", label: "Page" } }] }, async () => {});
+  assert.deepEqual(choiceOf(dialog), {
+    legend: "Keep in a library",
+    options: ["Handout in Adventure", "Page in World", "Don't keep"],
+    checked: keepValue(targets[0]),
+  });
+  dialog.cancel();
+  dialog.open([file("Poster.png", "image/png")], {}, async () => {});
+  assert.equal(dialog.choices, null);
+  assert.equal(dialog.rows[0].select, null);
+  dialog.cancel();
+  // Audio and video alone: nothing to keep, no choice.
+  dialog.open([file("drone.ogg", "audio/ogg")], { keep: targets }, async () => {});
+  assert.equal(dialog.choices, null);
+  dialog.cancel();
 });
 
 test("Keep as asks the name under the library's words, the object's to start with", async () => {

@@ -30,6 +30,8 @@ export const ERROR = Object.freeze({
   payloadTooLarge: "payload.too_large",
   rateLimited: "rate.limited",
   internalError: "internal.error",
+  /** A library keeps the object already (HTTP 409, with what it kept, §6.9). */
+  keepAlready: "keep.already",
 });
 
 /**

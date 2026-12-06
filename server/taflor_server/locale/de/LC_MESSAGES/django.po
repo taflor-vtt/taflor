@@ -545,6 +545,36 @@ msgctxt "table"
 msgid "Try again"
 msgstr "Noch einmal versuchen"
 
+#: labels.py:83
+msgctxt "table"
+msgid "Keep in a library"
+msgstr "In einer Bibliothek ablegen"
+
+#: labels.py:84
+msgctxt "table"
+msgid "Keep in {library}"
+msgstr "In {library} ablegen"
+
+#: labels.py:85
+msgctxt "table"
+msgid "{label} in {library}"
+msgstr "{label} in {library}"
+
+#: labels.py:86
+msgctxt "table"
+msgid "Don't keep"
+msgstr "Nicht ablegen"
+
+#: labels.py:87
+msgctxt "table"
+msgid "Keep {name}"
+msgstr "{name} ablegen"
+
+#: labels.py:88
+msgctxt "table"
+msgid "Added and kept as {label}"
+msgstr "Hinzugefügt und als {label} abgelegt"
+
 #: labels.py:84
 msgctxt "table"
 msgid "Finish the open upload first, then add more files."
@@ -5267,6 +5297,15 @@ msgstr "Ungültige Größe."
 msgid "This cannot be kept in the library."
 msgstr "Das lässt sich nicht in der Bibliothek ablegen."
 
+#: operations.py:115
+#, python-format
+msgid "This is kept already as \"%(name)s\"."
+msgstr "Das ist schon als \"%(name)s\" abgelegt."
+
+#: operations.py:117
+msgid "This is kept already."
+msgstr "Das ist schon abgelegt."
+
 #: permissions.py:109
 msgctxt "table permissions"
 msgid "Players may not change the shape of a measure."
@@ -6210,6 +6249,23 @@ msgstr "Nur Bilder können ein Tischtuch sein."
 #: views.py:652
 msgid "No such library."
 msgstr "Diese Bibliothek gibt es nicht."
+
+#: views.py:660
+msgid "Choose the library to keep it in."
+msgstr "Wähle die Bibliothek, in der es abgelegt wird."
+
+#: views.py:666
+msgid "The library doesn't keep this."
+msgstr "Diese Bibliothek legt das nicht ab."
+
+#: views.py:671
+#, python-format
+msgid ""
+"Files of this kind can't be kept as %(label)s. This one is on the table "
+"without being kept."
+msgstr ""
+"Dateien dieser Art lassen sich nicht als %(label)s ablegen. Diese liegt nur "
+"auf dem Spieltisch."
 
 #: views.py:705 views.py:730
 msgid "No such library entry."

@@ -8,8 +8,13 @@ import { icon } from "./objects/icons.js";
  * `UploadDialog` opens before an upload from the Add menu, a drop or a paste: one row per file
  * with a small preview and its name (the object's name, mandatory, at most 120 characters:
  * prefilled from the file name, empty for a pasted picture or a file whose name says nothing,
- * like "image.png"). Audio and video are listed with their name too; other files are listed as
- * refused and never sent. "Add" uploads every file (one request each), shows each
+ * like "image.png"). When a library of the host keeps pictures (SPEC §6.9, §8.6), one choice
+ * above the rows keeps them in the same step as the upload: as one of the kinds the libraries
+ * keep pictures as, or not at all ("Don't keep"). The first kind is the default, and the device
+ * remembers the choice for the next upload once the dialog is confirmed. With several pictures
+ * each row has its own choice too, set by the one above until changed. Audio and video are
+ * listed with their name too and stay on the table only; other files are listed as refused and
+ * never sent. "Add" uploads every file (one request each), shows each
  * row's progress and closes when all arrived; rows that failed say why, and "Try again" sends
  * those alone (a file that arrived is never sent twice) while "Close" ends with what arrived.
  * Escape and "Cancel" upload nothing.
@@ -23,9 +28,91 @@ import { icon } from "./objects/icons.js";
  */
 
 /**
- * A file the GM confirmed, with its name.
- * @typedef {{file: File, name: string}} UploadEntry
+ * A file the GM confirmed, with its name and where a library keeps it (null: nowhere).
+ * @typedef {{file: File, name: string, keep?: KeepRequest | null}} UploadEntry
  */
+/** What an upload asks a library to keep it as. @typedef {{library: string, kind: string}} KeepRequest */
+/**
+ * A kind a library keeps pictures as (`library.keepTargets`).
+ * @typedef {{library: import("./types.js").LibraryInfo, kind: import("./types.js").LibraryKeepKind}} KeepTarget
+ */
+/** What an upload brought back: what the library kept, if it kept. @typedef {{kept?: unknown} | void} UploadResult */
+
+/** The keep choice "Don't keep". */
+export const KEEP_NONE = "none";
+/** Where the device remembers the keep choice of the last confirmed upload. */
+const KEEP_KEY = "table:keep-as";
+/** The choice made on this page, for when storage refuses it. @type {string | null} */
+let keepSetting = null;
+
+/**
+ * The value of a keep target in the choice: its library and kind.
+ * @param {KeepTarget} target
+ */
+export function keepValue(target) {
+  return JSON.stringify([target.library.id, target.kind.kind]);
+}
+
+/**
+ * The keep choice to start with: the remembered one when it is still offered, else the first
+ * target (or "Don't keep" without targets).
+ * @param {KeepTarget[]} targets
+ * @returns {string}
+ */
+export function rememberedKeep(targets) {
+  let stored = keepSetting;
+  if (stored === null) {
+    try {
+      stored = window.localStorage.getItem(KEEP_KEY);
+    } catch {
+      stored = null;
+    }
+  }
+  if (stored === KEEP_NONE || targets.some((target) => keepValue(target) === stored)) return /** @type {string} */ (stored);
+  return targets.length ? keepValue(targets[0]) : KEEP_NONE;
+}
+
+/** @param {string} choice */
+export function rememberKeep(choice) {
+  keepSetting = choice;
+  try {
+    window.localStorage.setItem(KEEP_KEY, choice);
+  } catch {
+    // Private mode or full storage: this page remembers it.
+  }
+}
+
+/**
+ * What a keep choice asks: the library and kind, or null for "Don't keep".
+ * @param {string} choice
+ * @returns {KeepRequest | null}
+ */
+export function keepRequest(choice) {
+  if (choice === KEEP_NONE) return null;
+  try {
+    const [library, kind] = JSON.parse(choice);
+    return typeof library === "string" && typeof kind === "string" ? { library, kind } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The words of the keep choices: "Don't keep", then each target's label, with its library when
+ * more than one library keeps pictures.
+ * @param {KeepTarget[]} targets
+ * @returns {{value: string, text: string}[]}
+ */
+export function keepOptions(targets) {
+  const named = new Set(targets.map((target) => target.library.id)).size > 1;
+  return [
+    ...targets.map((target) => ({
+      value: keepValue(target),
+      text: named ? t("upload.keepAsIn", { label: target.kind.label, library: target.library.label }) : target.kind.label,
+    })),
+    { value: KEEP_NONE, text: t("upload.keepNone") },
+  ];
+}
 
 /** The server's limit of an object's name. */
 export const MAX_NAME = 120;
@@ -251,8 +338,9 @@ function preview(file, thumb) {
  * @property {HTMLInputElement} input
  * @property {HTMLElement} error
  * @property {HTMLElement} status
+ * @property {HTMLSelectElement | null} select  a picture's own keep choice, with several pictures
  * @property {string | null} preview  an object URL to revoke
- * @property {(entry: UploadEntry, index: number) => Promise<void>} upload  its batch's upload
+ * @property {(entry: UploadEntry, index: number) => Promise<UploadResult>} upload  its batch's upload
  * @property {number} index  its place in its batch (the cascade on the table)
  * @property {"new" | "busy" | "done" | "failed" | "refused"} state
  */
@@ -271,6 +359,12 @@ export class UploadDialog extends TableDialog {
     this.onDrop = onDrop;
     /** @type {UploadRow[]} */
     this.rows = [];
+    /** Where pictures can be kept, as the table gave them to `open`. @type {KeepTarget[]} */
+    this.targets = [];
+    /** The keep choice above the rows (`keepValue` or `KEEP_NONE`). */
+    this.choice = KEEP_NONE;
+    /** @type {{element: HTMLFieldSetElement, inputs: HTMLInputElement[]} | null} */
+    this.choices = null;
     /** "editing" until "Add", "running" while files are on their way, "failed" after failures. */
     /** @type {"editing" | "running" | "failed"} */
     this.phase = "editing";
@@ -300,16 +394,18 @@ export class UploadDialog extends TableDialog {
   }
 
   /**
-   * Ask for the files' names, then upload them with `upload` (one call per
+   * Ask for the files' names and the keep choice, then upload them with `upload` (one call per
    * file; it throws to report that file's failure). While the dialog is open the files join it
    * (before "Add"), or are refused ("busy") while it uploads or waits after failures.
    * @param {File[]} files
-   * @param {{pasted?: boolean}} options  `pasted`: from the clipboard (no useful file name)
-   * @param {(entry: UploadEntry, index: number) => Promise<void>} upload
+   * @param {{pasted?: boolean, keep?: KeepTarget[]}} options  `pasted`: from the clipboard (no
+   *   useful file name); `keep`: where pictures can be kept (`library.keepTargets`), none
+   *   without it
+   * @param {(entry: UploadEntry, index: number) => Promise<UploadResult>} upload
    * @returns {Promise<UploadOutcome>} "done" when all arrived, "partial" or "failed" when the GM
    *   closed it after failures, "cancelled", or "busy" when the files were refused
    */
-  open(files, { pasted = false } = {}, upload) {
+  open(files, { pasted = false, keep = [] } = {}, upload) {
     if (this.isOpen && this._promise) {
       if (this.phase !== "editing") return Promise.resolve("busy");
       this._addRows(files, pasted, upload);
@@ -317,6 +413,9 @@ export class UploadDialog extends TableDialog {
     }
     this.session += 1;
     this.phase = "editing";
+    this.targets = keep;
+    this.choice = rememberedKeep(keep);
+    this.choices = null;
     this.rows = [];
     this.list.replaceChildren();
     this.body.replaceChildren(this.list);
@@ -337,7 +436,7 @@ export class UploadDialog extends TableDialog {
    * New rows for files of a batch, at the end; the first one without a name takes the focus.
    * @param {File[]} files
    * @param {boolean} pasted
-   * @param {(entry: UploadEntry, index: number) => Promise<void>} upload
+   * @param {(entry: UploadEntry, index: number) => Promise<UploadResult>} upload
    */
   _addRows(files, pasted, upload) {
     const rows = files.map((file, index) => this._row(file, index, pasted, upload));
@@ -352,16 +451,80 @@ export class UploadDialog extends TableDialog {
     rows[0]?.element.scrollIntoView?.({ block: "nearest" });
   }
 
-  /** After rows came or went: only refused files leave nothing to add. */
+  /**
+   * After rows came or went: the keep choice above the rows (with a picture to keep), each
+   * picture's own choice (with several), and "Add" (only refused files leave nothing to add).
+   */
   _layout() {
+    const images = this.rows.filter((row) => row.kind === "image");
+    if (this.targets.length && images.length && !this.choices) {
+      this.choices = this._keepChoices();
+      this.body.prepend(this.choices.element);
+    }
+    if (this.targets.length && images.length > 1) {
+      for (const row of images) if (!row.select) this._addSelect(row);
+    }
     this.okButton.disabled = this.phase === "editing" && !this.rows.some((row) => row.state !== "refused");
+  }
+
+  /**
+   * The keep choice above the rows as a row of buttons (radio inputs); a change sets every
+   * picture's own choice too.
+   */
+  _keepChoices() {
+    const element = document.createElement("fieldset");
+    element.className = "table-file-dialog__keep";
+    const legend = document.createElement("legend");
+    const libraries = [...new Set(this.targets.map((target) => target.library.label))];
+    legend.textContent = libraries.length === 1 ? t("upload.keepIn", { library: libraries[0] }) : t("upload.keep");
+    const segments = document.createElement("div");
+    segments.className = "table-file-dialog__segments";
+    /** @type {HTMLInputElement[]} */
+    const inputs = [];
+    for (const { value, text } of keepOptions(this.targets)) {
+      const label = document.createElement("label");
+      label.className = "table-file-dialog__segment";
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = `${this.id}-keep-${this.session}`;
+      input.value = value;
+      input.checked = value === this.choice;
+      input.addEventListener("change", () => {
+        if (!input.checked) return;
+        this.choice = value;
+        for (const row of this.rows) if (row.select) row.select.value = value;
+      });
+      const words = document.createElement("span");
+      words.textContent = text;
+      label.append(input, words);
+      segments.append(label);
+      inputs.push(input);
+    }
+    element.append(legend, segments);
+    return { element, inputs };
+  }
+
+  /** @param {UploadRow} row */
+  _addSelect(row) {
+    const select = document.createElement("select");
+    select.className = "table-upload-dialog__choice";
+    select.setAttribute("aria-label", t("upload.keepThis", { name: row.input.value || row.file.name }));
+    for (const { value, text } of keepOptions(this.targets)) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = text;
+      select.append(option);
+    }
+    select.value = this.choice;
+    row.input.after(select);
+    row.select = select;
   }
 
   /**
    * @param {File} file
    * @param {number} index
    * @param {boolean} pasted
-   * @param {(entry: UploadEntry, index: number) => Promise<void>} upload
+   * @param {(entry: UploadEntry, index: number) => Promise<UploadResult>} upload
    * @returns {UploadRow}
    */
   _row(file, index, pasted, upload) {
@@ -416,7 +579,7 @@ export class UploadDialog extends TableDialog {
     fields.append(status);
     element.append(thumb, fields);
     /** @type {UploadRow} */
-    const row = { file, kind, element, input, error, status, preview: url, upload, index, state: kind === "other" ? "refused" : "new" };
+    const row = { file, kind, element, input, error, status, select: null, preview: url, upload, index, state: kind === "other" ? "refused" : "new" };
     if (row.state === "refused") {
       element.classList.add("is-refused");
       input.disabled = true;
@@ -425,6 +588,7 @@ export class UploadDialog extends TableDialog {
     }
     input.addEventListener("input", () => {
       if (input.getAttribute("aria-invalid") && !nameProblem(input.value)) this._showProblem(row, null);
+      row.select?.setAttribute("aria-label", t("upload.keepThis", { name: input.value || file.name }));
     });
     return row;
   }
@@ -460,8 +624,17 @@ export class UploadDialog extends TableDialog {
     }
     return rows.map((row) => ({
       row,
-      entry: /** @type {UploadEntry} */ ({ file: row.file, name: row.input.value.trim() }),
+      entry: /** @type {UploadEntry} */ ({ file: row.file, name: row.input.value.trim(), keep: this._keepOf(row) }),
     }));
+  }
+
+  /**
+   * What a row asks to keep: a picture its own choice or the one above, other files nothing.
+   * @param {UploadRow} row
+   */
+  _keepOf(row) {
+    if (row.kind !== "image" || !this.targets.length) return null;
+    return keepRequest(row.select ? row.select.value : this.choice);
   }
 
   async _confirm() {
@@ -472,18 +645,23 @@ export class UploadDialog extends TableDialog {
       return;
     }
     const session = this.session;
+    if (this.phase === "editing" && this.choices) rememberKeep(this.choice);
     this.phase = "running";
     this.form.classList.add("is-running");
     this.cancelButton.hidden = true;
     this.okButton.disabled = true;
     this.okButton.textContent = t("upload.adding");
-    for (const row of this.rows) row.input.readOnly = true;
+    for (const row of this.rows) {
+      row.input.readOnly = true;
+      if (row.select) row.select.disabled = true;
+    }
+    for (const input of this.choices?.inputs || []) input.disabled = true;
     await Promise.all(
       pending.map(async ({ row, entry }) => {
         this._status(row, "busy", t("upload.busy"));
         try {
-          await row.upload(entry, row.index);
-          if (session === this.session) this._status(row, "done", t("upload.done"));
+          const result = await row.upload(entry, row.index);
+          if (session === this.session) this._status(row, "done", this._doneText(entry, result));
         } catch (error) {
           if (session === this.session) this._status(row, "failed", error instanceof Error ? error.message : String(error));
         }
@@ -498,12 +676,31 @@ export class UploadDialog extends TableDialog {
     // Failures wait: "Try again" sends them alone (their names can be corrected), "Close" ends.
     this.phase = "failed";
     this.form.classList.remove("is-running");
-    for (const row of this.rows) if (row.state === "failed") row.input.readOnly = false;
+    for (const row of this.rows) {
+      if (row.state !== "failed") continue;
+      row.input.readOnly = false;
+      if (row.select) row.select.disabled = false;
+    }
+    // A keep the library refused can be changed (or dropped) before "Try again": the choice above
+    // sends only the failed rows again.
+    for (const input of this.choices?.inputs || []) input.disabled = false;
     this.cancelButton.hidden = false;
     this.cancelButton.textContent = t("upload.close");
     this.okButton.disabled = false;
     this.okButton.textContent = t("upload.retry");
     this.rows.find((row) => row.state === "failed")?.input.focus();
+  }
+
+  /**
+   * "Added", or "Added and kept as …" when the library kept it.
+   * @param {UploadEntry} entry
+   * @param {UploadResult} result
+   */
+  _doneText(entry, result) {
+    const keep = entry.keep;
+    if (!keep || !result || !result.kept) return t("upload.done");
+    const target = this.targets.find((item) => item.library.id === keep.library && item.kind.kind === keep.kind);
+    return target ? t("upload.doneKept", { label: target.kind.label }) : t("upload.done");
   }
 
   /**

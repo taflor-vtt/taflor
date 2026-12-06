@@ -587,8 +587,14 @@ class TableUploadView(JsonRefusalsMixin, View):
 
     def upload(self, request, table):
         """One file: ``file``, ``x``/``y`` and optionally ``name`` (the
-        object's name, else the file name without its extension). Answers
-        201 with the GM's shape of the object."""
+        object's name, else the file name without its extension), and
+        ``keep_library`` with ``keep_as``: a library of the table
+        (``LibraryProvider.id``) and one of its ``keep_kinds`` that keeps the
+        new object in the same transaction (``keep_as`` empty or ``none``:
+        keep nothing). Answers 201 with the GM's shape of the object, plus
+        ``kept`` (what the library kept) or ``notice`` when the kind doesn't
+        take the file's kind (audio, video): it is on the table without
+        being kept. The keep's refusals (``keep_refusal``) leave no object."""
         upload = request.FILES.get("file")
         if upload is None:
             return self.error(_("No file uploaded."))
@@ -604,6 +610,10 @@ class TableUploadView(JsonRefusalsMixin, View):
         if not name:
             name = posixpath.splitext(upload.name)[0]
         try:
+            keep, notice = upload_keep(request, table, upload.content_type)
+        except LibraryError as error:
+            return self.error(error.message, status=error.status, code=error.code)
+        try:
             obj = operations.create_file_object(
                 table,
                 request.user,
@@ -612,14 +622,63 @@ class TableUploadView(JsonRefusalsMixin, View):
                 x,
                 y,
                 name=name,
+                keep=keep,
             )
+        except operations.KeepRefused as error:
+            return keep_refusal(error)
         except UploadError as error:
             return self.error(str(error), code=error.code)
-        return JsonResponse(shaping.shape(obj, True), status=201)
+        shape = shaping.shape(obj, True)
+        if keep is not None:
+            shape["kept"] = obj.kept
+        if notice:
+            shape["notice"] = notice
+        return JsonResponse(shape, status=201)
 
     @staticmethod
     def error(message, status=400, code=protocol.PAYLOAD_INVALID):
         return refusal_response(code, message, status)
+
+
+def upload_keep(request, table, content_type):
+    """What an upload asks to keep (``keep_library``, ``keep_as``), as
+    ``(keep, notice)``: ``keep`` is ``(provider, kind)`` for
+    ``create_file_object`` or None, ``notice`` the text for a file the kind
+    doesn't take. ``LibraryError``: ``keep_as`` without ``keep_library``, or a
+    kind the library doesn't keep (``payload.invalid``), a library the table
+    doesn't have (``object.unknown``)."""
+    kind = (request.POST.get("keep_as") or "").strip()
+    if not kind or kind == KEEP_NOTHING:
+        return None, None
+    library_id = (request.POST.get("keep_library") or "").strip()
+    if not library_id:
+        raise LibraryError(INVALID_CODE, _("Choose the library to keep it in."), 400)
+    provider = next(
+        (p for p in get_host().library_providers(table) if p.id == library_id), None
+    )
+    if provider is None:
+        raise LibraryError(UNKNOWN_CODE, _("No such library."), 404)
+    entry = next((k for k in library_keep_kinds(provider) if k["kind"] == kind), None)
+    if entry is None:
+        raise LibraryError(INVALID_CODE, _("The library doesn't keep this."), 400)
+    content_type = (content_type or "").split(";")[0].strip().lower()
+    prefix = content_type.split("/")[0]
+    object_kind = TableObject.KIND_IMAGE if prefix == "image" else f"media:{prefix}"
+    if "objects" in entry and object_kind not in entry["objects"]:
+        return None, _(
+            "Files of this kind can't be kept as %(label)s. This one is on the "
+            "table without being kept."
+        ) % {"label": entry["label"]}
+    return (provider, kind), None
+
+
+def keep_refusal(error):
+    """The answer to a ``KeepRefused``: ``{"error", "code"}`` with its status,
+    and for ``AlreadyKept`` (409) ``kept``, what the library kept before."""
+    answer = {"error": str(error), "code": error.code}
+    if isinstance(error, operations.AlreadyKept):
+        answer["kept"] = error.kept
+    return JsonResponse(answer, status=error.status)
 
 
 class TableClothView(TableUploadView):
@@ -720,6 +779,9 @@ def _keep_kind(entry):
     return kind
 
 
+#: ``keep_as`` of an upload that keeps nothing, as an empty one.
+KEEP_NOTHING = "none"
+
 #: The refusal codes of the library endpoints, from the protocol's set
 #: (``protocol/v3/error.json``, SPEC §6.3).
 ROLE_DENIED_CODE = "role.denied"
@@ -748,7 +810,8 @@ class TableLibraryView(View):
       objects, so no URL or file comes from the client.
     - ``POST …/library/<provider>/keep/`` ``{object, kind, name?}``: keeps a
       table object as library content (``LibraryProvider.keep_as``);
-      ``{"kept": ..., "object": GM shape}``.
+      ``{"kept": ..., "object": GM shape}``. Its refusals as ``keep_refusal``:
+      409 ``keep.already`` with ``kept`` for an object the library kept before.
 
     Only the table's GM, as for uploads and the token picker. Refusals are
     ``{"error", "code"}`` with the protocol's codes (§6.3): ``role.denied``
@@ -883,6 +946,8 @@ class TableLibraryView(View):
                 kind,
                 self.text(body.get("name"), 120).strip(),
             )
+        except operations.KeepRefused as error:
+            return keep_refusal(error)
         except (protocol.ProtocolError, UploadError) as error:
             raise LibraryError(
                 getattr(error, "code", None) or INVALID_CODE, str(error), 400

@@ -69,7 +69,9 @@ globalThis.document = {
   createElementNS: (_ns, tag) => new Element(tag),
 };
 
-const { FOLDER, isLibraryEntry, keepLabel, keepTargets, libraryErrorText, readLibraries } = await import("../../static/table/js/library.js");
+const { alreadyKept, FOLDER, isLibraryEntry, keepLabel, keepTargets, libraryErrorText, readLibraries } = await import(
+  "../../static/table/js/library.js"
+);
 const { HttpError } = await import("../../static/table/js/http.js");
 const { addHidden, entryIcon, LibraryPicker } = await import("../../static/table/js/LibraryPicker.js");
 const { offlineClientHost, readClientHost } = await import("../../static/table/js/clientHost.js");
@@ -121,6 +123,24 @@ test("the codes of §6.9 are said in words; other refusals keep the server's tex
   assert.equal(libraryErrorText(refusal("payload.too_large"), "add"), "A file of this entry is larger than this table takes.");
   assert.equal(libraryErrorText(refusal("payload.invalid"), "keep"), "server text");
   assert.equal(libraryErrorText(new Error("Could not reach the server"), "browse"), "Could not reach the server");
+});
+
+test("an object kept before is refused with the library's text and a link to what it kept", () => {
+  window.location = { href: "https://table.example/tables/3/" };
+  const kept = (url) => new HttpError('This is kept already as "Poster".', 409, { error: "x", code: "keep.already", kept: { name: "Poster", url } });
+  assert.deepEqual(alreadyKept(kept("/media/handouts/poster.png")), {
+    message: 'This is kept already as "Poster".',
+    url: "https://table.example/media/handouts/poster.png",
+  });
+  assert.equal(alreadyKept(kept("https://host.example/plots/4/")).url, "https://host.example/plots/4/");
+  // No link for what isn't a web address, nor without one.
+  for (const url of ["javascript:alert(1)", "data:text/html,x", undefined, 5]) {
+    assert.equal(alreadyKept(kept(url)).url, null, String(url));
+  }
+  assert.equal(alreadyKept(new HttpError("x", 409, { code: "keep.already" })).url, null);
+  // Any other refusal is not this one.
+  assert.equal(alreadyKept(refusal("payload.invalid")), null);
+  assert.equal(alreadyKept(new Error("offline")), null);
 });
 
 test("the host's library browses, adds and keeps on the library URLs, as JSON with the CSRF token", async () => {
@@ -343,7 +363,7 @@ test("Keep as … is offered to the GM for what a library keeps, asks the name a
     store,
     host: Object.assign(fakeHost(), { library }),
     keepAsPrompt: { open: async (name, title) => (prompts.push([name, title]), "The old map") },
-    hud: { notify: (text, kind) => notes.push([text, kind]) },
+    hud: { notify: (text, kind, _sticky, link) => notes.push(link ? [text, kind, link] : [text, kind]) },
   });
   table.libraries = [ADVENTURE, WORLD];
   assert.deepEqual(table.keepActions(image).map((action) => action.label), ["Keep as Handout…", "Keep as Location…"]);
@@ -360,6 +380,13 @@ test("Keep as … is offered to the GM for what a library keeps, asks the name a
   library.keep = async () => { throw refusal("payload.invalid"); };
   await table.keepInLibrary(image, { library: ADVENTURE, kind: ADVENTURE.keep[0] });
   assert.deepEqual(notes.at(-1), ["server text", "error"]);
+  // Kept before: the library's text, with a link to what it kept.
+  window.location = { href: "https://table.example/tables/3/" };
+  library.keep = async () => {
+    throw new HttpError('This is kept already as "Poster".', 409, { code: "keep.already", kept: { name: "Poster", url: "/media/poster.png" } });
+  };
+  await table.keepInLibrary(image, { library: ADVENTURE, kind: ADVENTURE.keep[0] });
+  assert.deepEqual(notes.at(-1), ['This is kept already as "Poster".', "info", { href: "https://table.example/media/poster.png", text: "Open" }]);
   // Players and hosts without a library get nothing.
   table.host = fakeHost();
   assert.deepEqual(table.keepActions(image), []);

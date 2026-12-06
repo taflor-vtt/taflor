@@ -27,7 +27,7 @@ import { CORE_OWNER, registries } from "./plugins/registry.js";
 import { t } from "./i18n.js";
 import { ImageEffects } from "./ImageEffects.js";
 import { InitiativePrompt } from "./InitiativePrompt.js";
-import { keepLabel, keepTargets, libraryErrorText } from "./library.js";
+import { alreadyKept, keepLabel, keepTargets, libraryErrorText } from "./library.js";
 import { LibraryPicker } from "./LibraryPicker.js";
 import { Inspector } from "./Inspector.js";
 import { LooksPanel } from "./LooksPanel.js";
@@ -555,7 +555,8 @@ export class Table {
       // under later; the sandbox and offline tables upload as they always did.
       ask: this.libraries.some((library) => library.keep.length)
         ? async (files, pasted, upload) => {
-          const outcome = await this.uploadDialog.open(files, { pasted }, upload);
+          // Pictures can be kept in the same step, where a library keeps pictures (SPEC §6.9).
+          const outcome = await this.uploadDialog.open(files, { pasted, keep: keepTargets(this.libraries, "image") }, upload);
           // Files while the open dialog's files are on their way (or wait to be tried again).
           if (outcome === "busy") this.hud.notify(t("upload.wait"), "info");
           return outcome;
@@ -1936,6 +1937,12 @@ export class Table {
       if (kept) this.store.upsert(kept);
       this.hud.notify(t("library.kept", { name, label: target.kind.label }), "info");
     } catch (error) {
+      // Kept before: the library's text and a link to what it kept.
+      const already = alreadyKept(error);
+      if (already) {
+        this.hud.notify(already.message, "info", false, already.url ? { href: already.url, text: t("library.openKept") } : null);
+        return;
+      }
       this.hud.notify(libraryErrorText(error, "keep"), "error");
     }
   }

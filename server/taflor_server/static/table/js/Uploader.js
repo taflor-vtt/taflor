@@ -40,7 +40,7 @@ export class Uploader {
    *   onBusy: (busy: boolean) => void,
    *   onPasteText?: (text: string, at: {x: number, y: number}) => boolean,
    *   onNotice?: (message: string) => void,
-   *   ask?: (files: File[], pasted: boolean, upload: (entry: UploadEntry, index: number) => Promise<void>) => Promise<unknown>}} options
+   *   ask?: (files: File[], pasted: boolean, upload: (entry: UploadEntry, index: number) => Promise<{kept?: unknown}>) => Promise<unknown>}} options
    *   `files`: the host's uploads (none: nothing goes up); `enabled`: whether files may be
    *   uploaded; `onPasteText`: a paste without files outside
    *   text fields, with the cursor's world position (the camera centre when it is off the
@@ -114,9 +114,13 @@ export class Uploader {
       if (!this.files) throw new Error(t("readOnly.refused"));
       if (toast) this._setPending(1);
       try {
-        const { object, notice } = await this.files.upload(entry.file, at.x + index * CASCADE, at.y + index * CASCADE, { name: entry.name });
+        const { object, notice, kept } = await this.files.upload(entry.file, at.x + index * CASCADE, at.y + index * CASCADE, {
+          name: entry.name,
+          keep: entry.keep || null,
+        });
         this.onUploaded(object);
         if (notice) this.onNotice(notice);
+        return { kept };
       } finally {
         if (toast) this._setPending(-1);
       }
