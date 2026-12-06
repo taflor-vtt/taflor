@@ -90,6 +90,16 @@ transaction that changes several tables, a host's own clone of a campaign say, t
 first: `api.table_lock` for each of them, lowest pk first. Otherwise two such transactions can
 deadlock each other ([Keeping tables in step](../reference/api.md#sync)).
 
+### Drop settings you only copied { #settings-defaults }
+
+`TABLE_MAX_UPLOAD_MB`, `TABLE_MAX_IMAGE_PX`, `TABLE_MAX_IMAGE_PIXELS`, `TABLE_PROP_MAX_MB`,
+`POLY_PIZZA_API_KEY` and `SKETCHFAB_API_TOKEN` have defaults now (50 MiB, 4096 px, 64 million
+pixels, 30 MiB, and no keys, which switches those prop sites off). In 0.5 an upload or prop
+import without them failed. A host keeps only the ones it changes. The four limits are stable
+since 0.6.0. The two keys, like `TABLE_STATIC_ORIGIN`, `TABLE_MEDIA_ORIGIN`,
+`TABLE_FRAMES_ORIGIN` and `TABLE_PROP_IMPORT_EXTRA_HOSTS`, are not stable and may change in any
+release ([Settings](../reference/host.md#settings)).
+
 ### Decide on fog and real dice { #new-settings }
 
 - Fog: `SourceRecord.reveals_fog` is true by default, so every owned source reveals fog as in
