@@ -6344,3 +6344,91 @@ msgstr "Wiki-Bild"
 msgctxt "stand-in library"
 msgid "Wiki page"
 msgstr "Wiki-Seite"
+
+#: standalone/apps.py
+msgid "Standalone host"
+msgstr "Eigenständiger Host"
+
+#: standalone/models.py
+msgid "game master"
+msgstr "Spielleitung"
+
+#: standalone/models.py
+msgid "player"
+msgstr "Spieler"
+
+#: standalone/models.py
+msgid "viewer"
+msgstr "Zuschauer"
+
+#: standalone/models.py
+msgid "role"
+msgstr "Rolle"
+
+#: standalone/models.py
+msgid "membership"
+msgstr "Mitgliedschaft"
+
+#: standalone/models.py
+msgid "memberships"
+msgstr "Mitgliedschaften"
+
+#: standalone/models.py
+msgid "token digest"
+msgstr "Token-Prüfsumme"
+
+#: standalone/models.py
+msgid "expires at"
+msgstr "Läuft ab am"
+
+#: standalone/models.py
+msgid "maximum uses"
+msgstr "Höchstzahl der Nutzungen"
+
+#: standalone/models.py
+msgid "uses"
+msgstr "Nutzungen"
+
+#: standalone/models.py
+msgid "revoked at"
+msgstr "Widerrufen am"
+
+#: standalone/models.py
+msgid "invite"
+msgstr "Einladung"
+
+#: standalone/models.py
+msgid "invites"
+msgstr "Einladungen"
+
+#: standalone/models.py
+msgid "username"
+msgstr "Benutzername"
+
+#: standalone/models.py
+msgid "Letters, digits and @ . + - _ only, at most 64 characters."
+msgstr "Nur Buchstaben, Ziffern und @ . + - _, höchstens 64 Zeichen."
+
+#: standalone/models.py
+msgid "game account"
+msgstr "Spielkonto"
+
+#: standalone/models.py
+msgid "game accounts"
+msgstr "Spielkonten"
+
+#: standalone/models.py
+msgid "value"
+msgstr "Wert"
+
+#: standalone/models.py
+msgid "instance setting"
+msgstr "Instanz-Einstellung"
+
+#: standalone/models.py
+msgid "instance settings"
+msgstr "Instanz-Einstellungen"
+
+#: standalone/models.py
+msgid "This name is taken in this game."
+msgstr "Dieser Name ist in diesem Spiel schon vergeben."
