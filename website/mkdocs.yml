@@ -80,7 +80,9 @@ plugins:
         dice and tools are plugins, and game systems are to follow. It is in development. Its
         packages are on PyPI (taflor-server, taflor-protocol) and npm (@taflor/protocol). The
         server installs with `pip install taflor-server` on Python 3.14 and runs as a Django app
-        in a host project. The standalone host comes with M1, and the source isn't public yet.
+        in a host project. The standalone host comes with M1. The source is at
+        https://lorebase.eu/taflor/taflor (issues and changes go there), with a read-only mirror at
+        https://github.com/taflor-vtt/taflor.
       sections:
         Start:
           - index.md: What the documentation covers and how far it is

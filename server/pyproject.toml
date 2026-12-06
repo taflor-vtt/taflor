@@ -33,6 +33,14 @@ dependencies = [
     "taflor-protocol[validate]==0.6.0.dev0",
 ]
 
+[project.urls]
+Homepage = "https://taflor.org/"
+Documentation = "https://taflor.org/docs/"
+Repository = "https://lorebase.eu/taflor/taflor"
+Issues = "https://lorebase.eu/taflor/taflor/issues"
+Changelog = "https://taflor.org/docs/changelog/"
+Mirror = "https://github.com/taflor-vtt/taflor"
+
 [project.optional-dependencies]
 # The multi-process model (SPEC §2.2): Redis channel layer and cache, used when REDIS_URL is set.
 redis = ["channels-redis>=4.2", "redis>=5"]

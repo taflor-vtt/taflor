@@ -1,0 +1,1 @@
+The source code is public. The repository is https://lorebase.eu/taflor/taflor, where issues and changes go, with a read-only mirror at https://github.com/taflor-vtt/taflor. The packages name it in their metadata: `[project.urls]` of `taflor-server` and `taflor-protocol`, and `homepage`, `repository` and `bugs` of `@taflor/protocol`.

@@ -3,6 +3,15 @@
   "version": "0.6.0-dev.0",
   "description": "Test helpers for Taflor table plugins: fake host, in-memory sync, fake table, plugin mounting, manifest validator, registry assertions and a perf probe",
   "license": "MPL-2.0",
+  "homepage": "https://taflor.org/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://lorebase.eu/taflor/taflor.git",
+    "directory": "testkit"
+  },
+  "bugs": {
+    "url": "https://lorebase.eu/taflor/taflor/issues"
+  },
   "type": "module",
   "private": true,
   "exports": {
