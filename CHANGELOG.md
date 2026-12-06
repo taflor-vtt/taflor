@@ -6,6 +6,36 @@ at the release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 0.5.0 (2026-12-06)
+
+### Removed
+
+- `css/brand.css` no longer holds PhaseSix's brand looks keyed on `<html data-table-brand>`. It only
+  puts a skin's heading font (`--table-heading-font`) on the headings. A host brings its own looks as
+  skin plugins.
+- `taflor-protocol` and `@taflor/protocol` now carry protocol 3 and `manifestVersion` 2 only. The package no longer has protocol 2's schemas, conformance scenarios and fixtures, the schema of `manifestVersion` 1, the defs `persistedId` and `pluginKindId` in `common/v1.json` or the `namespaced` field of the page configuration. Protocol 2 and `manifestVersion` 1 stay available in 0.4.x.
+
+### Added
+
+- New command `manage.py taflor_adopt_tables` for hosts that switch to Taflor from a previous app with the label `table` whose tables already have the schema of `0001_taflor_initial`. Run it before `migrate`. It records `table.0001_taflor_initial` as applied once every migration in the new setting `TABLE_ADOPTED_MIGRATIONS` is recorded and every table has exactly the columns of `0001_taflor_initial`. Otherwise it names what is missing or different. On Taflor installs it does nothing.
+- The setting `TABLE_CSP` now chooses how the table page sends its Content Security Policy: `"report-only"` (the default, as before) reports violations and blocks nothing, `"enforce"` blocks them and still reports them, `False` sends no policy. `True`, the old value, still means `"report-only"`, and any other value stops the start.
+
+### Changed
+
+- Plugin authors and hosts have to follow a breaking change: every id and object kind a plugin owns is now `<plugin>:<name>`, the bundled plugins' included. A bare id belongs to the core (`classic`, `ripple`, `none`). So the token frame `crystal` is now `token-frames:crystal`, the dice skin `bronze` is `dice-skins:bronze` and the kind `marker` is `markers:marker`. Plugin kinds use `:` too (`pbta:clock`, formerly `pbta.clock`), and so do the mount entries and tools a plugin registers (`lantern:tide`): the menus, the HUD and the tool chain refuse a bare id from a plugin. Migration `0003_plugin_ids` renames what tables, objects, preferences and props store, and readers no longer accept the old ids. Each browser converts the looks it remembers once, and that conversion will be removed in 0.7.0.
+
+  - `PROTOCOL_VERSION` is 3. Open tabs of version 2 reload after the update.
+  - Plugin manifests need `"manifestVersion": 2` (schema `manifest/v2.json`), and `protocol` lists 3 where a manifest declares it. A `dataPolicies` entry names a plugin kind as `<plugin>:<name>`. The server refuses `manifestVersion` 1. `@taflor/protocol` carries protocol 3 and manifest 2 only, and 0.4.x keeps protocol 2 and manifest 1.
+  - The kind constants `TableObject.KIND_MARKER`, `KIND_PATH`, `KIND_DIE`, `KIND_MEASURE`, `KIND_GMINFO`, `KIND_AUDIO` and `KIND_VIDEO` hold the new kinds. A host that stores or compares kinds itself has to follow.
+  - The id lists hosts read (`protocol.note_styles()`, `note_fonts()`, `note_inks()`, `fog_styles()`, `path_styles.path_styles()`, `table_settings.effect_kinds()` and the like) return the prefixed ids. Defaults are now `paths:solid`, `papers:sticky`, `dice-skins:light`, `fog-styles:plain`, `cloth-patterns:linen` and `trails:steps`.
+  - `@taflor/testkit`: `mountPlugin` no longer takes `namespaced`, and `assertOwnNamespace` expects `<plugin>:<name>` from bundled plugins too.
+- Sheet protocol v1 keeps its version and its messages, but a roll result it passes on to a sheet page is now protocol 3's `dice.rolled`, so a dice skin or effect in it is named `<plugin>:<name>`, for example `dice-skins:bone`. An effect that is switched off stays the core's `none`.
+- The sandbox's battlemap (`static/table/sandbox/battlemap.svg` and `battlemap.jpg`) is by Sven
+  Bröckling and licensed CC0 1.0 instead of GPL-3.0-or-later.
+- taflor.org and the documentation say how to install the latest release: `pip install taflor-server`,
+  on Python 3.14 with PostgreSQL, as a Django app in a host project. The roadmap moves on to M1.
+
+
 ## 0.4.1 (2026-12-06)
 
 ### Changed
