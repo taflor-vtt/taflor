@@ -17,7 +17,7 @@ import secrets
 import unicodedata
 
 from django.conf import settings
-from django.contrib.auth import get_user_model
+from django.contrib.auth import get_user_model, password_validation
 from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
@@ -285,7 +285,8 @@ class GameAccount(TimestampedModel):
         with the synthesized name and ``password``) and its row. The username
         is stored in NFKC (``normalize_game_username``). Raises
         ``ValidationError`` for a username that breaks the rules or is taken
-        in the game."""
+        in the game, and for a password the validators refuse
+        (``AUTH_PASSWORD_VALIDATORS``, SPEC §4.2)."""
         account = cls(
             game=game, username=normalize_game_username(username), created_by=created_by
         )
@@ -297,9 +298,10 @@ class GameAccount(TimestampedModel):
         # can make any name).
         if User.objects.filter(username=user_name).exists():
             raise taken
+        user = User(username=user_name, is_staff=False, is_superuser=False)
+        _validate_password(password, user)
         try:
             with transaction.atomic():
-                user = User(username=user_name, is_staff=False, is_superuser=False)
                 user.set_password(password)
                 user.save()
                 account.user = user
@@ -308,6 +310,42 @@ class GameAccount(TimestampedModel):
             # Someone took the name between the checks and the insert.
             raise taken from None
         return account
+
+    def set_password(self, password):
+        """Give the account ``password`` (a GM resetting it, say), after the
+        password validators; ``ValidationError`` if they refuse it."""
+        _validate_password(password, self.user)
+        self.user.set_password(password)
+        self.user.save(update_fields=["password"])
+
+
+def keep_game_account_name(sender, instance, update_fields=None, **kwargs):
+    """``pre_save`` of the user model: a game account's user keeps its
+    synthesized name, whatever an admin types. The backends and the
+    middleware tell game accounts by that ``ga+`` name without a query, so a
+    renamed one would escape them (review-M1-4). Saves that leave the name
+    out (``last_login``, ``password``) cost nothing, the rest one query."""
+    if instance.pk is None:
+        return
+    if update_fields is not None and "username" not in update_fields:
+        return
+    account = (
+        GameAccount.objects.filter(user_id=instance.pk)
+        .values_list("game_id", "username")
+        .first()
+    )
+    if account is not None:
+        instance.username = game_account_user_name(*account)
+
+
+def _validate_password(password, user):
+    """The password validators on ``password``, as ``ValidationError`` on
+    ``password``. The similarity check splits the synthesized name at its
+    ``+``, so it compares the name people see too."""
+    try:
+        password_validation.validate_password(password, user)
+    except ValidationError as error:
+        raise ValidationError({"password": error.messages}) from None
 
 
 # A dotted key: "setup.completed_at", "instance.name".

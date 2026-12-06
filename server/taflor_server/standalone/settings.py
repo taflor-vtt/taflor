@@ -134,6 +134,8 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Game accounts stay inside their game (SPEC §4.1).
+    "taflor_server.standalone.accounts.middleware.GameAccountMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -207,6 +209,12 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "/"
+# Instance accounts by password; game accounts only on their game's login page (SPEC §4.2).
+AUTHENTICATION_BACKENDS = [
+    "taflor_server.standalone.accounts.backends.InstanceAccountBackend",
+    "taflor_server.standalone.accounts.backends.GameAccountBackend",
+]
 
 LANGUAGE_CODE = "en"
 LANGUAGES = [("en", "English"), ("de", "Deutsch")]

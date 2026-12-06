@@ -50,26 +50,26 @@ class HomeTests(StandaloneWorld, TestCase):
 
     def test_the_users_own_games(self):
         Membership.objects.create(game=self.other_game, user=self.player)
-        self.client.force_login(self.player)
+        self.log_in(self.player)
         response = self.client.get(reverse("games:home"))
         self.assertContains(response, 'href="/g/nordlicht/"')
         self.assertContains(response, 'href="/g/suedwind/"')
         self.assertContains(response, reverse("games:new_game"))
 
-        self.client.force_login(self.stranger)
+        self.log_in(self.stranger)
         response = self.client.get(reverse("games:home"))
         self.assertNotContains(response, "/g/")
         self.assertContains(response, "in a game yet.")
 
     def test_a_game_account_goes_to_its_game(self):
-        self.client.force_login(self.account.user)
+        self.log_in(self.account.user)
         self.assertRedirects(
             self.client.get(reverse("games:home")),
             reverse("games:game", args=["nordlicht"]),
         )
 
     def test_in_german(self):
-        self.client.force_login(self.stranger)
+        self.log_in(self.stranger)
         response = self.client.get(reverse("games:home"), HTTP_ACCEPT_LANGUAGE="de")
         self.assertContains(response, "Deine Spiele")
         self.assertContains(response, "Neues Spiel")
@@ -79,7 +79,7 @@ class HomeTests(StandaloneWorld, TestCase):
 class GamePageTests(StandaloneWorld, TestCase):
     def test_members_see_tables_and_members(self):
         url = reverse("games:game", args=["nordlicht"])
-        self.client.force_login(self.player)
+        self.log_in(self.player)
         response = self.client.get(url)
         self.assertContains(
             response, '<h1 class="taflor-page-title">Nordlicht</h1>', html=False
@@ -92,7 +92,7 @@ class GamePageTests(StandaloneWorld, TestCase):
         self.assertNotContains(response, reverse("games:new_table", args=["nordlicht"]))
         self.assertNotContains(response, "/remove/")
 
-        self.client.force_login(self.gm)
+        self.log_in(self.gm)
         response = self.client.get(url)
         self.assertContains(response, reverse("games:new_table", args=["nordlicht"]))
         for user in (self.player, self.viewer, self.account.user):
@@ -107,7 +107,7 @@ class GamePageTests(StandaloneWorld, TestCase):
     def test_strangers_get_404(self):
         for user in (self.stranger, self.other_gm, self.admin):
             with self.subTest(user=user):
-                self.client.force_login(user)
+                self.log_in(user)
                 for url in (
                     reverse("games:game", args=["nordlicht"]),
                     reverse("games:new_table", args=["nordlicht"]),
@@ -118,14 +118,14 @@ class GamePageTests(StandaloneWorld, TestCase):
                 )
                 self.assertEqual(self.client.post(remove).status_code, 404)
         # As for a game that doesn't exist.
-        self.client.force_login(self.gm)
+        self.log_in(self.gm)
         self.assertEqual(
             self.client.get(reverse("games:game", args=["nowhere"])).status_code, 404
         )
         # A public game's page is for its members too.
         self.game.public_view = True
         self.game.save()
-        self.client.force_login(self.stranger)
+        self.log_in(self.stranger)
         self.assertEqual(
             self.client.get(reverse("games:game", args=["nordlicht"])).status_code, 404
         )
@@ -140,7 +140,7 @@ class NewGameTests(StandaloneWorld, TestCase):
         os.environ.pop("TAFLOR_GAMES_CREATORS", None)
 
     def test_the_creator_leads_the_new_game(self):
-        self.client.force_login(self.stranger)
+        self.log_in(self.stranger)
         response = self.client.post(
             reverse("games:new_game"), {"name": "  Die Hexe von Ödland "}
         )
@@ -160,7 +160,7 @@ class NewGameTests(StandaloneWorld, TestCase):
     def test_a_key_taken_meanwhile_is_looked_for_again(self):
         Game.objects.create(key="harbour", name="Harbour")
         taken = mock.Mock(side_effect=["harbour", "harbour-2"])
-        self.client.force_login(self.stranger)
+        self.log_in(self.stranger)
         with mock.patch.object(views, "new_key", taken):
             response = self.client.post(reverse("games:new_game"), {"name": "Harbour"})
         self.assertRedirects(response, reverse("games:game", args=["harbour-2"]))
@@ -175,7 +175,7 @@ class NewGameTests(StandaloneWorld, TestCase):
         self.assertEqual(Game.objects.filter(name="Harbour").count(), 2)
 
     def test_a_name_is_needed(self):
-        self.client.force_login(self.stranger)
+        self.log_in(self.stranger)
         for name in ("", "   ", "x" * 129):
             with self.subTest(name=name):
                 response = self.client.post(reverse("games:new_game"), {"name": name})
@@ -185,21 +185,21 @@ class NewGameTests(StandaloneWorld, TestCase):
 
     def test_who_may_create_games(self):
         # Game accounts never.
-        self.client.force_login(self.account.user)
+        self.log_in(self.account.user)
         self.assertEqual(self.client.get(reverse("games:new_game")).status_code, 403)
         self.assertEqual(
             self.client.post(reverse("games:new_game"), {"name": "Mine"}).status_code,
             403,
         )
         # Instance users by default; only admins once the setting says so.
-        self.client.force_login(self.stranger)
+        self.log_in(self.stranger)
         self.assertEqual(self.client.get(reverse("games:new_game")).status_code, 200)
         os.environ["TAFLOR_GAMES_CREATORS"] = "admins"
         self.assertEqual(self.client.get(reverse("games:new_game")).status_code, 403)
         self.assertNotContains(
             self.client.get(reverse("games:home")), reverse("games:new_game")
         )
-        self.client.force_login(self.admin)
+        self.log_in(self.admin)
         self.assertEqual(self.client.get(reverse("games:new_game")).status_code, 200)
         self.assertFalse(Game.objects.filter(name="Mine").exists())
 
@@ -208,7 +208,7 @@ class NewGameTests(StandaloneWorld, TestCase):
 class NewTableTests(StandaloneWorld, TestCase):
     def test_the_gm_adds_a_table(self):
         url = reverse("games:new_table", args=["nordlicht"])
-        self.client.force_login(self.gm)
+        self.log_in(self.gm)
         self.assertEqual(self.client.get(url).status_code, 200)
         response = self.client.post(url, {"name": "Lighthouse"})
         table = Table.objects.get(name="Lighthouse")
@@ -224,7 +224,7 @@ class NewTableTests(StandaloneWorld, TestCase):
         url = reverse("games:new_table", args=["nordlicht"])
         for user in (self.player, self.viewer, self.account.user):
             with self.subTest(user=user):
-                self.client.force_login(user)
+                self.log_in(user)
                 self.assertEqual(self.client.get(url).status_code, 403)
                 self.assertEqual(
                     self.client.post(url, {"name": "Mine"}).status_code, 403
@@ -238,7 +238,7 @@ class RemoveMemberTests(StandaloneWorld, TestCase):
         return reverse("games:remove_member", args=["nordlicht", user.pk])
 
     def test_the_gm_removes_a_member(self):
-        self.client.force_login(self.gm)
+        self.log_in(self.gm)
         self.assertEqual(self.client.get(self.url(self.player)).status_code, 405)
         response = self.client.post(self.url(self.player), follow=True)
         self.assertContains(response, "player is no longer a member.")
@@ -252,7 +252,7 @@ class RemoveMemberTests(StandaloneWorld, TestCase):
     def test_only_gms_remove(self):
         for user in (self.player, self.viewer, self.account.user):
             with self.subTest(user=user):
-                self.client.force_login(user)
+                self.log_in(user)
                 self.assertEqual(
                     self.client.post(self.url(self.viewer)).status_code, 403
                 )
@@ -261,14 +261,14 @@ class RemoveMemberTests(StandaloneWorld, TestCase):
     def test_a_gm_removed_meanwhile_removes_nobody(self):
         # The page saw a GM, but under the lock the requester plays.
         gm_membership = Membership.objects.get(user=self.gm)
-        self.client.force_login(self.player)
+        self.log_in(self.player)
         with mock.patch.object(views, "gm_membership", return_value=gm_membership):
             response = self.client.post(self.url(self.viewer))
         self.assertEqual(response.status_code, 403)
         self.assertTrue(Membership.objects.filter(user=self.viewer).exists())
 
     def test_a_game_keeps_a_gm(self):
-        self.client.force_login(self.gm)
+        self.log_in(self.gm)
         response = self.client.post(self.url(self.gm), follow=True)
         self.assertContains(response, "A game needs a game master.")
         self.assertTrue(

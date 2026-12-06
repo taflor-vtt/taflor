@@ -1,0 +1,13 @@
+{% extends "table/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Log in" %} · Taflor{% endblock %}
+{% block in_page_title %}{% translate "Log in" %}{% endblock %}
+{% block in_page_subtitle %}{% translate "With your account of this site. A game account logs in on its game's login page." %}{% endblock %}
+{% block content %}
+  <form method="post" action="{% url 'login' %}" class="taflor-form">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit">{% translate "Log in" %}</button>
+  </form>
+{% endblock %}

@@ -20,6 +20,9 @@ from taflor_server.testing.sockets import TableSocketTestMixin
 HOST = "taflor_server.standalone.host.StandaloneHost"
 
 
+GAME_BACKEND = "taflor_server.standalone.accounts.backends.GameAccountBackend"
+
+
 class StandaloneWorld:
     """A game with a GM, a player, a viewer and a game account, another game
     with its own GM, and a stranger."""
@@ -44,6 +47,14 @@ class StandaloneWorld:
         cls.other_game = make_game(key="suedwind", name="Südwind")
         cls.other_gm = make_user("other-gm")
         Membership.objects.create(game=cls.other_game, user=cls.other_gm, role="gm")
+
+    def log_in(self, user):
+        """Log ``user`` in as a real login would: a game account through
+        ``GameAccountBackend``. A plain ``force_login`` takes the first
+        backend, which refuses game accounts (SPEC §4.1), so the session
+        would be anonymous."""
+        backend = GAME_BACKEND if user.pk == self.account.user_id else None
+        self.client.force_login(user, backend=backend)
 
 
 @override_settings(TABLE_HOST=HOST)

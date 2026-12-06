@@ -6466,6 +6466,48 @@ msgstr "Instanz-Einstellungen"
 msgid "This name is taken in this game."
 msgstr "Dieser Name ist in diesem Spiel schon vergeben."
 
+#: standalone/accounts/forms.py
+msgid "Password"
+msgstr "Passwort"
+
+#: standalone/accounts/forms.py
+msgid "Too many wrong passwords. Try again in 15 minutes."
+msgstr "Zu viele falsche Passwörter. Versuch es in 15 Minuten noch einmal."
+
+#: standalone/accounts/forms.py
+msgid "This name and password don't match an account of this game."
+msgstr "Name und Passwort passen zu keinem Konto dieses Spiels."
+
+#: standalone/accounts/views.py
+msgid "Your password is changed."
+msgstr "Dein Passwort ist geändert."
+
+#: standalone/templates/standalone/accounts/login.html
+#, python-format
+msgid "Log in to %(name)s"
+msgstr "Bei %(name)s anmelden"
+
+#: standalone/templates/standalone/accounts/login.html
+msgid "With the name and password you got for this game."
+msgstr "Mit dem Namen und dem Passwort, die du für dieses Spiel bekommen hast."
+
+#: standalone/templates/standalone/accounts/login.html
+#: standalone/templates/registration/login.html
+msgid "Log in"
+msgstr "Anmelden"
+
+#: standalone/templates/standalone/accounts/login.html
+msgid "Log in with an account of this site instead"
+msgstr "Stattdessen mit einem Konto dieser Seite anmelden"
+
+#: standalone/templates/standalone/accounts/password_change.html
+msgid "Change password"
+msgstr "Passwort ändern"
+
+#: standalone/templates/registration/login.html
+msgid "With your account of this site. A game account logs in on its game's login page."
+msgstr "Mit deinem Konto auf dieser Seite. Ein Spielkonto meldet sich auf der Anmeldeseite seines Spiels an."
+
 #: standalone/games/views.py
 #, python-format
 msgid "%(name)s is no longer a member."

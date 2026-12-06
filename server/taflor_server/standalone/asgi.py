@@ -20,6 +20,7 @@ from channels.routing import ProtocolTypeRouter, URLRouter
 from django.conf import settings
 
 from taflor_server.routing import websocket_urlpatterns
+from taflor_server.standalone.accounts.middleware import GameAccountSocketMiddleware
 
 if settings.DEBUG:
     # Development without a web server in front: hypercorn serves the static files too.
@@ -30,6 +31,9 @@ if settings.DEBUG:
 application = ProtocolTypeRouter(
     {
         "http": http_application,
-        "websocket": AuthMiddlewareStack(URLRouter(websocket_urlpatterns)),
+        # Game accounts reach only their game's tables (SPEC §4.1).
+        "websocket": AuthMiddlewareStack(
+            GameAccountSocketMiddleware(URLRouter(websocket_urlpatterns))
+        ),
     }
 )

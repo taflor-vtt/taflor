@@ -6,6 +6,9 @@
 #   ALLOWED_HOSTS=table.example.org          # the names the instance is reached by
 #   CSRF_TRUSTED_ORIGINS=https://table.example.org
 #   TABLE_BEHIND_PROXY=true                  # behind a proxy that terminates TLS
+#   TABLE_TRUSTED_PROXIES=<gateway address>  # where the proxy reaches Taflor from: the "Gateway"
+#                                            # of `docker network inspect taflor_default`. Unset or
+#                                            # wrong, logins are limited per name only, not per address
 #
 # Every setting of taflor_server/standalone/settings.py may go into .env. Leave MEDIA_ROOT unset:
 # everything in it is served, so it must never be /data itself. Taflor listens on 127.0.0.1:8000
