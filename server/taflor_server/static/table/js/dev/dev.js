@@ -86,6 +86,8 @@ const table = new Table(root, {
     locked: params.has("master"),
     loginUrl: params.has("anon") ? "#login" : null,
     backUrl: "#campaign",
+    // `?skin=<plugin>:<name>`: a registered skin, as a host's `host.theme.skin`.
+    skin: params.get("skin") || "",
   }),
 });
 if (locked) table.access.setLocked(true);

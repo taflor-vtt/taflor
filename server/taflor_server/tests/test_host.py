@@ -704,6 +704,39 @@ class HostFacingApiTests(TestCase):
         (person,) = api.people(self.other)
         self.assertEqual((person["user_id"], person["role"]), (gm.pk, ROLE_GM))
 
+    def test_user_at_any_table(self):
+        from taflor_server import presence
+
+        gm, ann = self.fixture["gm"], make_user("ann")
+        self.assertFalse(api.user_at_any_table(gm, api.tables(self.game)))
+        presence.join(self.other, "channel-1", presence.entry_for(gm, ROLE_GM))
+        self.assertTrue(api.user_at_any_table(gm, api.tables(self.game)))
+        self.assertTrue(api.user_at_any_table(gm.pk, [self.table, self.other]))
+        self.assertTrue(api.user_at_any_table(gm, [self.other.pk]))
+        self.assertFalse(api.user_at_any_table(gm, [self.table, self.elsewhere]))
+        self.assertFalse(api.user_at_any_table(ann, api.tables(self.game)))
+        self.assertFalse(api.user_at_any_table(None, [self.other]))
+        self.assertFalse(api.user_at_any_table(gm, []))
+
+    def test_broadcast_roll_in_a_batch_for_initiative(self):
+        from taflor_server.host import DieFace, RollResult
+
+        gm = self.fixture["gm"]
+        result = RollResult("1d20", [DieFace(20, 12)], 12)
+        returned = []
+        sent = self.sent(
+            lambda: returned.append(
+                api.broadcast_roll(self.table, result, gm, batch="b2", initiative=True)
+            )
+        )
+        for message in (returned[0], *(message for _group, message in sent)):
+            self.assertEqual((message["batch"], message["initiative"]), ("b2", True))
+        (_gm, plain), _players = self.sent(
+            lambda: api.broadcast_roll(self.table, result, gm)
+        )
+        self.assertNotIn("batch", plain)
+        self.assertNotIn("initiative", plain)
+
     def test_place_free(self):
         make_object(self.table, x=0, y=0, width=200, height=200)
         with transaction.atomic():

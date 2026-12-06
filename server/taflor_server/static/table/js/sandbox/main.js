@@ -7,8 +7,8 @@ import { Table } from "../Table.js";
 import { SandboxSync } from "./SandboxSync.js";
 
 /**
- * The sandbox page's config (`taflor_server.sandbox.sandbox_config`): the demo scene and the
- * visitor's preferences. It has no endpoint, socket or CSRF token: nothing is sent anywhere.
+ * The sandbox page's config: the host's demo scene over `taflor_server.api.offline_config` (the
+ * visitor's preferences, labels, plugins, props and skin). It has no endpoint, socket or CSRF token: nothing is sent anywhere.
  * @typedef {Object} SandboxConfig
  * @property {import("../types.js").TableInfo} table
  * @property {import("../types.js").Me} me  the GM, or a player with `?as=player`
@@ -29,6 +29,7 @@ import { SandboxSync } from "./SandboxSync.js";
  * @property {import("../types.js").DicePreferences} dice_prefs
  * @property {import("../types.js").TablePreferences} prefs
  * @property {number} max_upload_mb
+ * @property {{skin?: string}} [theme]  the host's skin (`<plugin>:<name>`), "" for the core's look
  * @property {boolean} debug
  */
 
@@ -75,6 +76,7 @@ const table = new Table(root, {
     // No endpoint: the Dice and Appearance settings apply to this page and are stored nowhere.
     prefs: config.prefs,
     dicePrefs: config.dice_prefs,
+    skin: config.theme?.skin,
   }),
 });
 sync.rollLook = () => {

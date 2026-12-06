@@ -139,14 +139,15 @@ by `clone_table` or by a client's duplicate own their files.
 |---|---|
 | `sync_source(ref, values, *, keys=None, for_table=None, dry_run=False)` | writes `values` into the data of every token that links `ref`. A `None` value removes the key. See below |
 | `source_removed(ref)` | the source is gone: its tokens lose the link and keep their last data |
+| `repoint_sources(mapping, tables=None)` | points the tokens of each old `SourceRef` in `mapping` to its new one (`None` unlinks), on `tables` only if given. The tokens keep their data, so call `sync_source` when the new source mirrors other values |
 | `object_changed(obj)` | sends the object again after something the host shows of it changed |
 | `members_changed(table)` | tells the table's clients that its members changed |
 | `clone_table(table, to_game, remap=None, keep=None, *, name=None, created_by=None, object_map=None)` | copies a table with its objects into another game |
 | `table_lock(table)` | holds the table's lock until the transaction ends (SPEC §5.7) |
 | `snapshot(table, as_role)` and `shape_objects(table, objects, for_gm)` | the table as a role would receive it, for pages that only show it |
-| `broadcast_roll(...)`, `roll_log_entry(message, token=None)` | a roll made outside the table, and its log entry |
+| `broadcast_roll(table, result, user=None, *, name=None, header="", description="", token=None, actor=None, record=False, batch=None, initiative=False)`, `roll_log_entry(message, token=None)` | a roll made outside the table, and its log entry. `batch` (a short text) groups the rolls of one request in the dice tray, `initiative=True` marks an initiative roll |
 | `show(game, showcase)` | a showcase on every table of a game |
-| `people(table)`, `tables_with_people(game)` | who sits at which table now |
+| `people(table)`, `tables_with_people(game)`, `user_at_any_table(user, tables)` | who sits at which table now, and whether a user (or user id) has one of the tables (tables, pks or a queryset) open |
 | `place_free(table, x, y, width, height, layers=None)` | room for a new object |
 | `save_file(...)`, `remove_files_on_error()` | storing files with the core's rollback rules |
 
@@ -177,7 +178,9 @@ api.sync_source(ref, {"health": 3, "status_effects": ["prone"]}, for_table=for_t
 `objects_duplicated` is sent when a client duplicates objects (`object.duplicate`). It arrives
 inside the transaction, once the copies are saved, with `table`, `copies` (a list of
 `(original, copy)` pairs in the order the client asked for) and `user`. A host copies its own
-links to the originals there. A receiver that raises rolls the whole duplicate back.
+links to the originals there. A receiver that raises rolls the whole duplicate back. To refuse a
+copy, raise `ProtocolError` with a text for the user: any other exception reaches the client as
+an invalid message.
 
 ```python
 @receiver(api.objects_duplicated)
@@ -272,3 +275,41 @@ documents and prompts share with the table documents.
 Players name the objects they control. The documents write every name on one line: control
 characters and line breaks become spaces, so a name can't add a heading or an entry to the game
 master's documents.
+
+## Pages without a socket { #offline-pages }
+
+A preview (a table shown to someone who only looks) and a sandbox (a table that lives in the
+browser) are host pages whose config the core can't build from a connection. Two functions build
+it, so the host imports nothing private. Each config is what `readPage()` reads from the page's
+`#table-config` element.
+
+`offline_config(user=None, *, skin="", labels=None)` gives the core's part:
+
+| key | what |
+|---|---|
+| `labels` | the table's texts, with `labels` over them (the offline status text, for example) |
+| `plugins` | the plugin lock, as the table page has it |
+| `props` | every active prop |
+| `prefs`, `dice_prefs` | `user`'s preferences, the defaults for an anonymous visitor |
+| `max_upload_mb`, `host_id`, `debug` | as on the table page |
+| `theme` | `{"skin": skin}`: a `skins` entry (`<plugin>:<name>`), `""` for the core's look |
+
+A sandbox adds its scene (`table`, `me`, `objects`, `views`, `sources`, `players`, `looks`, `roll`
+and the rest that `static/table/js/sandbox/main.js` reads) and passes its skin.
+
+`preview_config(request, table, *, portrait_url=None, skin=None, labels=None)` gives the whole
+config of `static/table/js/preview/main.js`: `offline_config` with the table as its game master
+would receive it (`table`, `capabilities`, every object, hidden ones and GM info included), the
+table's `props`, `looks` and `gm_user_ids`, the visitor's own `saved_views`, `portrait_url` (a host
+endpoint with `{id}`) and `me` as nobody at the table (role `preview`). The skin is the table
+page's (`TableHost.page_config`'s `host.theme.skin`) unless `skin` is given. The host checks
+first that the visitor may see the table.
+
+```python
+config = api.preview_config(
+    request,
+    table,
+    portrait_url=reverse("plots:preview_portrait", kwargs={"pk": table.pk, "object_id": "0"}).replace("/0/", "/{id}/"),
+    labels={"status.offline": pgettext("table", "Preview")},
+)
+```
