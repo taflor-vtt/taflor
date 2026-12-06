@@ -16,15 +16,19 @@ import { t } from "../i18n.js";
  *   edge. Overlays in one slot stack in registration order, the first nearest the token. The
  *   slots grow with the token and the zoom up to the same cap as the name (`--token-ui-max`).
  * - `key`: the token `data` key the overlay draws.
- * - `hiddenBy`: the GM switch (a `data` key) that hides `key` from players (`DataKeyPolicy.hidden_by`
- *   on the server). Players never get the key while it is on; the GM sees the overlay dimmed
- *   (`is-hidden-from-players`) with "hidden from players" after its title.
+ * - `hiddenBy`: the GM switch (a `data` key) the GM uses to hide `key` from players. While it is
+ *   on, the GM sees the overlay dimmed (`is-hidden-from-players`) with "hidden from players" after
+ *   its title. That is all it does here: whether players get the key at all is the host's
+ *   `DataKeyPolicy` (`hidden_by`, `visible_to`), which the server applies. Without one they get it,
+ *   and the overlay draws it for them.
  * - `when(token)`: whether the token shows it. Without one, whether `data[key]` is set (and always
  *   without a key).
  * - `render(token, element)`: draws the overlay into its element, `div.table-token__overlay` with
  *   `data-overlay="<cssId(id)>"`. It runs whenever the token renders (its data changed, the
  *   overlays changed) and the token shows the overlay, and keeps the element between runs. The
- *   core clears the element's title before each run, so `render` sets it every time.
+ *   core clears the element's title before each run, so `render` sets it every time. It builds
+ *   with `textContent` and DOM methods, never `innerHTML` from token data: players may write the
+ *   keys of the tokens they control.
  *
  * `token` is a read-only copy of the object (`{id, name, data, ...}`). An overlay that throws is
  * hidden on that token and reported once. The `token.overlays` filter gets the list of

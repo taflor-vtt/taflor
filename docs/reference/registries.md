@@ -75,16 +75,19 @@ discs down an edge.
   the zoom up to the cap the name has.
 - `key`: the `data` key the overlay draws. A plugin's overlay with the key of one of the core's
   own (`civic`, `status_effects`) takes its place on every token.
-- `hiddenBy`: the GM switch in `data` that hides `key` from players, as the host's
-  `DataKeyPolicy.hidden_by` names it. Players never get the key while the switch is on. The GM
-  sees the overlay dimmed (`is-hidden-from-players`), with "hidden from players" after its title.
+- `hiddenBy`: the GM switch in `data` that the GM uses to hide `key` from players. While it is on,
+  the GM sees the overlay dimmed (`is-hidden-from-players`), with "hidden from players" after its
+  title. That is all `hiddenBy` does. What players get is the host's choice: without a
+  `DataKeyPolicy` with `hidden_by` (or `visible_to: "gm"`) for the key, players get it and the
+  overlay draws it for them.
 - `when(token)`: whether the token shows the overlay. Without it, whether `data[key]` is set, and
   always for a def without a `key`.
 
 `token` is a frozen copy of the object, its `id`, `name`, `data` and the rest of its state. An
 overlay whose `when` or `render` throws is hidden on that token and reported once in the console.
 Its look comes from the plugin's stylesheet (`styles` in the manifest), on
-`[data-overlay="<plugin>--<name>"]`.
+`[data-overlay="<plugin>--<name>"]`. Build the overlay with `textContent` and DOM methods, never
+`innerHTML` from token data: players may write the keys of the tokens they control.
 
 ```js
 // table-plugin.json: "contributes": {"tokenOverlays": ["wounds"]}
