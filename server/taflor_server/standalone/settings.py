@@ -232,17 +232,12 @@ TABLE_TRUSTED_PROXIES = [
     if proxy.strip()
 ]
 
-# Size limit of files uploaded to a table.
-TABLE_MAX_UPLOAD_MB = 50
-# Uploaded table images are downscaled to this size on their longest side.
-TABLE_MAX_IMAGE_PX = 4096
-# Larger images are refused before decoding (decompression bombs).
-TABLE_MAX_IMAGE_PIXELS = 64_000_000
+# The upload limits (TABLE_MAX_UPLOAD_MB, TABLE_MAX_IMAGE_PX, TABLE_MAX_IMAGE_PIXELS) and the
+# prop import's TABLE_PROP_MAX_MB keep the defaults of taflor_server.conf unless set here.
 # Importing 3D props from free sites in the admin (taflor_server.prop_import).
 # Poly Haven needs no key; without a key the other sites are not offered.
 POLY_PIZZA_API_KEY = os.environ.get("POLY_PIZZA_API_KEY", "")
 SKETCHFAB_API_TOKEN = os.environ.get("SKETCHFAB_API_TOKEN", "")
-TABLE_PROP_MAX_MB = 30
 
 TEST_RUNNER = "taflor_server.testing.runner.TaflorTestRunner"
 

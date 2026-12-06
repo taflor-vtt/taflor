@@ -68,7 +68,6 @@ import functools
 import re
 import uuid
 
-from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.core.files.base import ContentFile
 from django.db import transaction
@@ -78,6 +77,7 @@ from django.utils.translation import gettext as _
 from taflor_server import (
     capabilities,
     combat,
+    conf,
     dice,
     fog,
     placement,
@@ -500,7 +500,7 @@ def resolve_source(table, ref, records=None):
 
 
 def max_upload_bytes():
-    return settings.TABLE_MAX_UPLOAD_MB * 1024 * 1024
+    return conf.setting("TABLE_MAX_UPLOAD_MB") * 1024 * 1024
 
 
 def create_file_object(
@@ -542,7 +542,7 @@ def create_file_object(
     if content.size > max_upload_bytes():
         raise UploadError(
             _("The file is larger than %(size)s MB.")
-            % {"size": settings.TABLE_MAX_UPLOAD_MB},
+            % {"size": conf.setting("TABLE_MAX_UPLOAD_MB")},
             code=UPLOAD_TOO_LARGE,
         )
     position = protocol.clean_patch(table, {"x": x, "y": y}, ("x", "y"))
@@ -1287,7 +1287,7 @@ def _create_file_from_spec(table, user, spec, x, y, hidden):
     if content.size > max_upload_bytes():
         raise UploadError(
             _("The file is larger than %(size)s MB.")
-            % {"size": settings.TABLE_MAX_UPLOAD_MB},
+            % {"size": conf.setting("TABLE_MAX_UPLOAD_MB")},
             code=UPLOAD_TOO_LARGE,
         )
     content_type = str(spec.get("content_type") or "")

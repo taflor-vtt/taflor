@@ -31,6 +31,7 @@ from django.views.generic import TemplateView, View
 
 from taflor_server import (
     bundled,
+    conf,
     csp,
     dice,
     operations,
@@ -404,7 +405,7 @@ class TableDetailView(TemplateView):
                 "files": {
                     "uploadUrl": reverse("table:upload", kwargs={"pk": table.pk}),
                     "clothUrl": reverse("table:cloth", kwargs={"pk": table.pk}),
-                    "maxUploadMb": settings.TABLE_MAX_UPLOAD_MB,
+                    "maxUploadMb": conf.setting("TABLE_MAX_UPLOAD_MB"),
                 },
                 "theme": {"skin": ""},
                 "i18n": {"lang": get_language() or settings.LANGUAGE_CODE},
@@ -677,7 +678,7 @@ class TableUploadView(JsonRefusalsMixin, View):
     def too_large(self):
         return self.error(
             _("The file is larger than %(size)s MB.")
-            % {"size": settings.TABLE_MAX_UPLOAD_MB},
+            % {"size": conf.setting("TABLE_MAX_UPLOAD_MB")},
             status=413,
             code=protocol.PAYLOAD_TOO_LARGE,
         )

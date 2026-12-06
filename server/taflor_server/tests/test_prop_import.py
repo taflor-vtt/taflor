@@ -7,11 +7,13 @@ web (``FakeWeb``) that serves fixture responses per URL.
 import base64
 import io
 import json
+import logging
 import socket
 import struct
 import zipfile
 from unittest.mock import patch
 
+from django.conf import settings
 from django.contrib.auth.models import Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase, override_settings
@@ -650,6 +652,62 @@ class ImportTests(TestCase):
             "https://media.sketchfab.com/t/small.png",
             [url for url, _h in self.web.calls],
         )
+
+    def test_a_host_without_the_keys_has_those_sites_switched_off(self):
+        link = self.sketchfab(
+            {"slug": "by", "label": "CC Attribution"},
+            {"glb": {"url": "https://sketchfab-prod-media.s3.amazonaws.com/l.glb"}},
+        )
+        with override_settings(), translation.override("en"):
+            del settings.POLY_PIZZA_API_KEY
+            del settings.SKETCHFAB_API_TOKEN
+            self.assertFalse(sources.PolyPizza.available())
+            self.assertFalse(sources.Sketchfab.available())
+            poly = importer.import_link("https://poly.pizza/m/Ab12")
+            sketchfab = importer.import_link(link)
+        self.assertIn("setting POLY_PIZZA_API_KEY", poly.error)
+        self.assertIn("setting SKETCHFAB_API_TOKEN", sketchfab.error)
+        called = [url for url, _h in self.web.calls]
+        self.assertFalse([url for url in called if "poly.pizza" in url])
+        self.assertFalse([url for url in called if url.endswith("/download")])
+
+    def test_the_keys_stay_out_of_messages_and_logs(self):
+        records = []
+        handler = logging.Handler(logging.DEBUG)
+        handler.emit = records.append
+        root = logging.getLogger()
+        root.addHandler(handler)
+        self.addCleanup(root.removeHandler, handler)
+        self.enterContext(patch.object(root, "level", logging.DEBUG))
+        link = self.sketchfab(
+            {"slug": "by", "label": "CC Attribution"},
+            {"glb": {"url": "https://sketchfab-prod-media.s3.amazonaws.com/gone.glb"}},
+        )
+        self.web.pages["https://api.poly.pizza/v1.1/model/Ab12"] = FakeResponse(
+            b"no", status=500
+        )
+        with override_settings(
+            POLY_PIZZA_API_KEY="pp-secret-1", SKETCHFAB_API_TOKEN="sf-secret-2"
+        ):
+            results = [
+                importer.import_link("https://poly.pizza/m/Ab12"),
+                importer.import_link(link),
+            ]
+        for result in results:
+            self.assertFalse(result.ok)
+            self.assertNotIn("secret", result.error)
+        # The keys went to their API hosts only.
+        sent = [(url, h) for url, h in self.web.calls if "secret" in str(h)]
+        self.assertTrue(sent)
+        for url, _headers in sent:
+            self.assertTrue(
+                url.startswith(
+                    ("https://api.poly.pizza/", "https://api.sketchfab.com/")
+                ),
+                url,
+            )
+        logged = [record.getMessage() for record in records]
+        self.assertFalse([line for line in logged if "secret" in line], logged)
 
     def test_sketchfab_gltf_archives_are_unpacked(self):
         gltf, positions = triangle_gltf()

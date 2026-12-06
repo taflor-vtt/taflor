@@ -6,11 +6,12 @@ import logging
 import warnings
 from contextlib import contextmanager
 
-from django.conf import settings
 from django.core.files.base import ContentFile
 from django.utils.translation import gettext as _
 from PIL import Image, ImageOps
 from PIL.ExifTags import Base
+
+from taflor_server import conf
 
 logger = logging.getLogger(__name__)
 
@@ -134,10 +135,10 @@ def prepare_image(upload):
         if image_format not in IMAGE_FORMATS:
             raise UploadError(unsupported)
         width, height = image.size
-        if width * height > settings.TABLE_MAX_IMAGE_PIXELS:
+        if width * height > conf.setting("TABLE_MAX_IMAGE_PIXELS"):
             raise UploadError(
                 _("The image has more than %(megapixels)s megapixels.")
-                % {"megapixels": settings.TABLE_MAX_IMAGE_PIXELS // 1_000_000},
+                % {"megapixels": conf.setting("TABLE_MAX_IMAGE_PIXELS") // 1_000_000},
                 code=UPLOAD_TOO_LARGE,
             )
         if getattr(image, "is_animated", False):
@@ -145,7 +146,7 @@ def prepare_image(upload):
             return IMAGE_FORMATS[image_format], *image.size, upload
         orientation = image.getexif().get(Base.Orientation, 1)
         upright = orientation in (None, 1)
-        limit = settings.TABLE_MAX_IMAGE_PX
+        limit = conf.setting("TABLE_MAX_IMAGE_PX")
         if upright and max(image.size) <= limit:
             upload.seek(0)
             return IMAGE_FORMATS[image_format], *image.size, upload
