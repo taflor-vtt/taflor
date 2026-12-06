@@ -28,7 +28,7 @@ page config field) are not breaks.
 | the types they use (`Role`, `ROLE_*`, `Member`, `SourceRef`, `SourceKind`, `SourceFilter`, `SourceEntry`, `SourceRecord`, `InitiativeSpec`, `DataKeyPolicy`, `DieFace`, `RollResult`), `get_host` | `taflor_server.host` | stable since 0.5 |
 | the page config, version 1 | `protocol/schemas/page-config/v1.json` | stable since 0.5 |
 | the settings in [Settings](#settings) | the host's Django settings | stable since 0.5, `TABLE_HOST_PLUGIN_DIRS` and the upload and prop limits since 0.6.0. The settings under [Not stable](#settings-not-stable) are not |
-| the public API, every name in `api.__all__` | `taflor_server.api`, see [Server API](api.md) | stable since 0.6.0, the [combat functions](api.md#combat) since 0.7.0 |
+| the public API, every name in `api.__all__` | `taflor_server.api`, see [Server API](api.md) | stable since 0.6.0, `create_objects` and the [combat functions](api.md#combat) since 0.7.0 |
 | `Game`, `Table`, `TableObject` and `TableProp` as foreign key targets | `taflor_server.models` | stable since 0.5 (name, primary key, app label `table`, database table) |
 | the model fields a host may read | listed on [Server API](api.md#stable-fields) | stable since 0.6.0 |
 | the table page's view at a host address (`TableDetailView` with `table_kwarg`, `host_redirect` and `get_table()`) | `taflor_server.views`, see [The table page at a host address](#host-address) | stable since 0.6.0 |
@@ -100,7 +100,7 @@ A `LibraryProvider` offers content the GM can add to a table: plot elements, wik
 | `add(table, user, entry_id, at) -> list[dict]` | the objects an entry becomes, at `at` (`{"x", "y"}`): each `{"kind", "name"?, "width"?, "height"?, "data"?, "source"?, "hidden"?, "file"?, "content_type"?}`, with `file` as bytes or a file object. The core checks, places and creates them, all or none, and never fetches a URL. Tokens snap to the drop cell and the free cells around it. For a countable entry, `add` gives tokens of one source (one is enough), and the core creates the first as many times as the GM asks, numbered after that source's tokens on the table ("Ghoul 1", "Ghoul 2"). `LookupError` for an unknown entry |
 | `keep_kinds` (optional) | what `keep_as` turns objects into: `[{"kind", "label", "objects"?}]`, `objects` being the table object kinds it takes (any kind without it). Without it the client offers no keeping. A malformed entry is left out and logged |
 | `keep_as(table, user, obj, kind, name) -> dict \| None` (optional) | turn `obj` into library content of a `keep_kinds` kind and return what it kept. `name` and `url` in it let the table name it and link to it. None: not kept (`payload.invalid`). The core sends the object again afterwards, with what `extend_object` now adds. It runs inside the core's transaction when the GM keeps an upload in the same step (the upload's `keep_library` and `keep_as`), so what it stores rolls back with the object: store files with `api.save_file` inside `api.remove_files_on_error` |
-| `kept(table, object_ids) -> dict` (optional) | what the library kept of the table's objects, so the GM's table shows them as kept after a reload: `{object_id: kept}`, each value what `keep_as` returned for it (`name`, `url`). `object_ids` are the ids (text) of all the table's objects, hidden ones included. Asked once per load of the GM's table page, never for players or viewers. The core keeps only those ids and of each value its text `name` and a `url` that is a path or an http(s) URL. It leaves out and logs anything malformed, and an error `kept` raises is logged and shows nothing as kept, so the page still loads. Without it the table learns what is kept from keeps and 409 refusals only. Since 0.7.0 |
+| `kept(table, object_ids) -> dict` (optional, since 0.7.0) | what the library kept of the table's objects, so the GM's table shows them as kept after a reload: `{object_id: kept}`, each value what `keep_as` returned for it (`name`, `url`). `object_ids` are the ids (text) of all the table's objects, hidden ones included. Asked once per load of the GM's table page, never for players or viewers. The core keeps only those ids and of each value its text `name` and a `url` that is a path or an http(s) URL. It leaves out and logs anything malformed, and an error `kept` raises is logged and shows nothing as kept, so the page still loads. Without it the table learns what is kept from keeps and 409 refusals only. Since 0.7.0 |
 | `api.KeepRefused(message, code="payload.invalid", status=400)` | what `keep_as` raises to refuse with a reason (not a picture, no place for it, a file it can't read). The GM gets the message, the answer its code and status, and nothing is kept |
 | `api.AlreadyKept(kept)` | what `keep_as` raises for an object it kept before, with `kept`, what it kept then. The answer is 409 `keep.already` with `kept`, and the table names it with a link to its `url`. A provider MUST NOT keep an object a second time |
 
@@ -192,7 +192,8 @@ read, and the functions that keep tables in step with the host (`sync_source`,
 `source_removed`, `object_changed`, `members_changed`, `clone_table`, `snapshot`,
 `broadcast_roll`, `roll_log_entry` and the others), and the combat tracker's
 `add_combatant`, `set_initiative` and `remove_combatant`. Every name in its `__all__` is stable
-since 0.6.0, or since the release api.md names for it (the combat functions: 0.7.0).
+since 0.6.0, or since the release api.md names for it (`create_objects` and the combat functions:
+0.7.0).
 
 ## Link tables { #link-tables }
 

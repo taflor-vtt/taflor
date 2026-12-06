@@ -31,7 +31,7 @@ foe's spent protection. A client never writes those keys, its game master includ
 socket's patches go through the same functions without that authority. Keys without a policy are
 still refused, and a token's mirrored keys still come from its source when it is created.
 
-`create_objects` seeds a table in one go, for example a campaign table with the players' tokens
+`create_objects` (since 0.7.0) seeds a table in one go, for example a campaign table with the players' tokens
 and the hidden NPCs and foes:
 
 ```python
@@ -126,6 +126,9 @@ as one `combat` message per group, players never learning of hidden tokens.
 | `set_initiative(table, object_id, value)` | sets a combatant's initiative, as an entered roll. The combat begins once every combatant has one. `combat.inactive` without a combat, `payload.invalid` for a token outside it | `None` |
 | `remove_combatant(table, object_id)` | takes the token out of the combat. An active combatant hands the turn to the next | `False`, with nothing sent, when the token wasn't in a combat |
 
+- Add every token first and set the initiatives after. The combat begins as soon as every
+  combatant has an initiative, so the first token added with one would begin it on its own, and
+  the others would join a combat that has begun.
 - `object_id` is the token's UUID or its text. Anything that is no token of `table` (an object of
   another table, a note, an unknown id) is a `ProtocolError` with `object.unknown`, and a value
   out of range one with `payload.invalid`. Nothing changes then.
