@@ -121,6 +121,42 @@ A `LibraryProvider` offers content the GM can add to a table: plot elements, wik
 Rolls made outside the table reach it through `api.broadcast_roll`, and a host that logs them
 itself stores `api.roll_log_entry` of the returned message ([Server API](api.md#sync)).
 
+#### When `record` runs { #roll-log-record }
+
+The core calls `RollLog.record` once per roll, before the roll goes out to the table:
+
+- a roll from the dice tray (`roll`);
+- each token's initiative roll of a `combat.roll`, one call per token that rolled;
+- `api.broadcast_roll(..., record=True)`;
+- `api.broadcast_game_roll(..., record=True)`, once for all the tables, with the first table by
+  name as `table`.
+
+Nothing else reaches it. The dice placed on the table (`die.roll`, a toss) aren't logged, and
+neither is an initiative entered by hand (`combat.set_initiative`, or a game that rolls real dice,
+where the core rolls nothing). A roll a host shows with `record=False` is the host's to log, with
+`api.roll_log_entry`. When two initiative rolls for one token race, both are recorded and shown,
+but the combat keeps the first as the token's initiative.
+
+`visibility` is always `"all"`, since the core has no rolls for the GM alone. A roll on a token
+hidden from the players has `entry["hidden"]` true. A tray roll has no token, so it never has it,
+and a game roll has it when its token is hidden at any of the tables.
+
+Whether `record` runs inside a transaction depends on the path:
+
+- A tray roll and an initiative roll come from the table's websocket. Its sync consumer handles
+  them without an atomic block, so `record` runs in autocommit, and `transaction.on_commit`
+  runs its callback at once.
+- `api.broadcast_roll` and `api.broadcast_game_roll` run in the caller's transaction: inside one
+  when the host calls them in `transaction.atomic` or from a view with `ATOMIC_REQUESTS`, in
+  autocommit otherwise. There `on_commit` waits for the commit, so a roll that rolls back posts
+  nothing.
+
+Either way `record` runs before the roll is broadcast, and on the websocket it runs on the thread
+that Channels gives all sync consumers of a process. Until it returns, the roll reaches nobody and
+every table socket of that worker waits. So `record` must return fast: store the entry and hand
+slow work, such as posting the roll to a chat webhook, to a queue (a Celery task, for example).
+`on_commit` alone doesn't move that work off the thread.
+
 ## Page config, version 1 { #page-config }
 
 The table page renders its config as JSON into `<script id="table-config">`. Its schema is
