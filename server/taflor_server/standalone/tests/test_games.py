@@ -5,7 +5,6 @@ import os
 from unittest import mock
 from urllib.parse import quote
 
-from django.shortcuts import resolve_url
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -25,8 +24,8 @@ class HomeTests(StandaloneWorld, TestCase):
                 self.assertEqual(response.status_code, 302)
                 self.assertTrue(response["Location"].startswith("/accounts/login/"))
         # A game's pages send them to that game's login page, which takes
-        # game accounts too (``LOGIN_URL`` until that page exists).
-        login = resolve_url(views.game_login_url("nordlicht"))
+        # game accounts too.
+        login = reverse("accounts:login", args=["nordlicht"])
         for url in (
             reverse("games:game", args=["nordlicht"]),
             reverse("games:new_table", args=["nordlicht"]),
@@ -35,18 +34,6 @@ class HomeTests(StandaloneWorld, TestCase):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 302)
                 self.assertEqual(response["Location"], f"{login}?next={quote(url)}")
-
-    def test_the_games_login_page_where_there_is_one(self):
-        real = reverse
-
-        def with_game_login(name, *args, **kwargs):
-            if name == "accounts:login":
-                return f"/g/{kwargs['kwargs']['game']}/login/"
-            return real(name, *args, **kwargs)
-
-        with mock.patch.object(views, "reverse", with_game_login):
-            response = self.client.get(reverse("games:game", args=["nordlicht"]))
-        self.assertEqual(response["Location"], "/g/nordlicht/login/?next=/g/nordlicht/")
 
     def test_the_users_own_games(self):
         Membership.objects.create(game=self.other_game, user=self.player)

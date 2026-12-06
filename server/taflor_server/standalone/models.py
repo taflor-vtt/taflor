@@ -290,10 +290,14 @@ class GameAccount(TimestampedModel):
         account = cls(
             game=game, username=normalize_game_username(username), created_by=created_by
         )
+        taken = ValidationError({"username": _("This name is taken in this game.")})
+        # Before full_clean: its check of the unique constraint (an
+        # expression, so on no field) would say only "constraint violated".
+        if isinstance(account.username, str) and cls.objects.of(game, account.username):
+            raise taken
         account.full_clean(exclude=["user"])
         user_name = game_account_user_name(game.pk, account.username)
         User = get_user_model()
-        taken = ValidationError({"username": _("This name is taken in this game.")})
         # An instance account may hold the synthesized name already (an admin
         # can make any name).
         if User.objects.filter(username=user_name).exists():

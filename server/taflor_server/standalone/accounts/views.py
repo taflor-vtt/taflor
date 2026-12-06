@@ -26,7 +26,8 @@ def game_page(game):
     return f"/g/{game.key}/"
 
 
-def _game_accounts_on():
+def game_accounts_on():
+    """Whether the instance offers game accounts (``auth.methods``)."""
     return "game-account" in (instance_setting("auth.methods", DEFAULT_METHODS) or [])
 
 
@@ -36,7 +37,7 @@ def _game_accounts_on():
 def login_view(request, game):
     """``g/<game>/login/``: a game account of this game logs in here and
     nowhere else (SPEC §4.1)."""
-    if not _game_accounts_on():
+    if not game_accounts_on():
         raise Http404
     game = get_object_or_404(Game, key=game)
     target = request.POST.get("next") or request.GET.get("next") or ""

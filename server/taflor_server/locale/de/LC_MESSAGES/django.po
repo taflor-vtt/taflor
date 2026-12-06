@@ -6597,4 +6597,164 @@ msgstr "Spieltisch anlegen"
 
 #: standalone/games/views.py
 msgid "No free key for this game. Try again."
-msgstr "Für dieses Spiel ist kein freier Schlüssel zu finden. Versuch es noch einmal."
+msgstr "Für die Adresse dieses Spiels ist kein freier Name zu finden. Versuch es noch einmal."
+
+#: standalone/invites/forms.py
+msgid "1 day"
+msgstr "1 Tag"
+
+#: standalone/invites/forms.py
+msgid "7 days"
+msgstr "7 Tage"
+
+#: standalone/invites/forms.py
+msgid "30 days"
+msgstr "30 Tage"
+
+#: standalone/invites/forms.py
+msgid "No end"
+msgstr "Unbegrenzt"
+
+#: standalone/invites/forms.py
+msgid "Works for"
+msgstr "Gültig für"
+
+#: standalone/invites/forms.py
+msgid "How many people may use it"
+msgstr "Wie viele Leute ihn nutzen dürfen"
+
+#: standalone/invites/forms.py
+msgid "Empty: no limit."
+msgstr "Leer lassen für beliebig viele."
+
+#: standalone/invites/forms.py
+msgid "Password again"
+msgstr "Passwort wiederholen"
+
+#: standalone/invites/forms.py
+msgid "The two passwords differ."
+msgstr "Die beiden Passwörter sind verschieden."
+
+#: standalone/invites/views.py
+#, python-format
+msgid "You joined %(game)s."
+msgstr "Du bist %(game)s beigetreten."
+
+#: standalone/invites/views.py
+msgid "The invite wasn't created: check its fields."
+msgstr "Die Einladung ist nicht angelegt. Prüf bitte die Felder."
+
+#: standalone/invites/views.py
+msgid "The invite no longer works."
+msgstr "Die Einladung gilt nicht mehr."
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "Invites"
+msgstr "Einladungen"
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "Works until"
+msgstr "Gültig bis"
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "Used"
+msgstr "Genutzt"
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "no longer works"
+msgstr "gilt nicht mehr"
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "no end"
+msgstr "unbegrenzt"
+
+#: standalone/templates/taflor_standalone/game.html
+#, python-format
+msgid "%(uses)s of %(most)s"
+msgstr "%(uses)s von %(most)s"
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "Revoke"
+msgstr "Widerrufen"
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "No invites yet."
+msgstr "Noch keine Einladungen."
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "New invite"
+msgstr "Neue Einladung"
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "You get a link to send to the people you invite. It is shown only once."
+msgstr "Du bekommst einen Link, den du den Eingeladenen schickst. Er wird nur einmal angezeigt."
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "Create invite link"
+msgstr "Einladungslink erstellen"
+
+#: standalone/templates/taflor_standalone/invite_created.html
+msgid "Invite link"
+msgstr "Einladungslink"
+
+#: standalone/templates/taflor_standalone/invite_created.html
+msgid "Copy the link now and send it to the people you invite. Taflor keeps only a fingerprint of it, so this page is the only place it is shown."
+msgstr "Kopier den Link jetzt und schick ihn den Leuten, die du einlädst. Taflor speichert nur einen Fingerabdruck davon, deshalb steht er nur auf dieser Seite."
+
+#: standalone/templates/taflor_standalone/invite_created.html
+#, python-format
+msgid "Who follows it joins as %(role)s."
+msgstr "Über den Link tritt man als %(role)s bei."
+
+#: standalone/templates/taflor_standalone/invite_created.html
+msgid "Back to the game"
+msgstr "Zurück zum Spiel"
+
+#: standalone/templates/taflor_standalone/invite.html
+#, python-format
+msgid "Invite to %(name)s"
+msgstr "Einladung zu %(name)s"
+
+#: standalone/templates/taflor_standalone/invite.html
+#, python-format
+msgid "You join as %(role)s."
+msgstr "Du trittst als %(role)s bei."
+
+#: standalone/templates/taflor_standalone/invite.html
+msgid "You are logged in with a game account of another game. Log out to accept this invite."
+msgstr "Du bist mit dem Spielkonto eines anderen Spiels angemeldet. Melde dich ab, um die Einladung anzunehmen."
+
+#: standalone/templates/taflor_standalone/invite.html
+#, python-format
+msgid "Join %(name)s"
+msgstr "%(name)s beitreten"
+
+#: standalone/templates/taflor_standalone/invite.html
+msgid "I have an account"
+msgstr "Ich habe ein Konto"
+
+#: standalone/templates/taflor_standalone/invite.html
+#, python-format
+msgid "Log in with a game account of %(name)s"
+msgstr "Mit einem Spielkonto von %(name)s anmelden"
+
+#: standalone/templates/taflor_standalone/invite.html
+msgid "Create a game account"
+msgstr "Spielkonto anlegen"
+
+#: standalone/templates/taflor_standalone/invite.html
+#, python-format
+msgid "A name and a password that work for %(name)s only."
+msgstr "Ein Name und ein Passwort, die nur für %(name)s gelten."
+
+#: standalone/templates/taflor_standalone/invite.html
+msgid "Create account and join"
+msgstr "Konto anlegen und beitreten"
+
+#: standalone/templates/taflor_standalone/invite_gone.html
+msgid "This invite no longer works"
+msgstr "Diese Einladung gilt nicht mehr"
+
+#: standalone/templates/taflor_standalone/invite_gone.html
+msgid "Ask the game master for a new link."
+msgstr "Bitte die Spielleitung um einen neuen Link."

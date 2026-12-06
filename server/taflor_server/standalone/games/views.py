@@ -10,7 +10,6 @@
 
 import functools
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
@@ -18,7 +17,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
-from django.urls import NoReverseMatch, reverse
+from django.urls import reverse
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
@@ -94,12 +93,8 @@ def create_game(name):
 
 def game_login_url(key):
     """Where an anonymous visitor of the game ``key``'s pages logs in: the
-    game's own login page (``accounts:login``), which takes game accounts
-    and full accounts alike, else ``LOGIN_URL``."""
-    try:
-        return reverse("accounts:login", kwargs={"game": key})
-    except NoReverseMatch:
-        return settings.LOGIN_URL
+    game's own login page (``accounts:login``)."""
+    return reverse("accounts:login", kwargs={"game": key})
 
 
 def game_login_required(view):
@@ -138,6 +133,10 @@ def home(request):
 
 @game_login_required
 def game(request, game):
+    # Here: the invite views use this module's helpers.
+    from taflor_server.standalone.invites.forms import InviteForm
+    from taflor_server.standalone.invites.views import game_invites
+
     membership = membership_or_404(request.user, game)
     game = membership.game
     is_gm = membership.role == ROLE_GM
@@ -166,6 +165,8 @@ def game(request, game):
             "is_gm": is_gm,
             "tables": game.tables.order_by("name", "pk"),
             "members": rows,
+            "invites": game_invites(game) if is_gm else (),
+            "invite_form": InviteForm() if is_gm else None,
         },
     )
 
