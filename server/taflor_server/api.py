@@ -98,6 +98,7 @@ __all__ = [
     "ProtocolError",
     "SourceRef",
     "UploadError",
+    "broadcast_game_roll",
     "broadcast_roll",
     "change_die",
     "clone_table",
@@ -493,14 +494,97 @@ def broadcast_roll(
         description=description,
         actor=actor,
     )
+    if initiative:
+        # Before the record: the log entry keeps it (``RollLog.record``).
+        message["initiative"] = True
     if record:
         dice.record_roll(table, user, actor, result, message, token=token)
     dice.broadcast_roll(table, message, token=token, batch=batch, initiative=initiative)
-    if initiative:
-        message["initiative"] = True
     if batch is not None:
         message["batch"] = batch
     return message
+
+
+def broadcast_game_roll(
+    game,
+    result,
+    user=None,
+    *,
+    name=None,
+    header="",
+    description="",
+    actor=None,
+    record=False,
+    batch=None,
+    initiative=False,
+    tables=None,
+):
+    """Show one roll made outside the tables (a sheet) at every table of
+    ``game``, or at ``tables`` (tables, pks or a queryset) of it: one
+    ``dice.rolled`` message with one ``roll_id``, so each table's dice log
+    shows it once. The arguments are ``broadcast_roll``'s.
+
+    On each table the dice land on a token that links ``actor`` (a visible
+    one if there is one). Once that token is hidden from the players at any
+    of the tables, the players of every table without a visible token of
+    ``actor`` get the roll without token, roller, actor, colour and
+    ``ext``, as ``broadcast_roll`` sends it for a hidden token.
+
+    Returns the roll's log entry (``roll_log_entry``): ``hidden`` when the
+    token is hidden on any of the tables, so the history keeps the roller
+    from every table's players. With ``record`` the core keeps it once
+    through ``RollLog.record``, with the first of the tables (by name) as
+    ``table``. Without, a host that logs rolls itself stores the entry as
+    given. A game without tables shows and records nothing."""
+    chosen = Table.objects.filter(game=game)
+    if tables is not None:
+        chosen = chosen.filter(pk__in=_table_pks(tables))
+    chosen = list(chosen)
+    message = dice.roll_message(
+        result,
+        user,
+        name=name,
+        header=header,
+        description=description,
+        actor=actor,
+    )
+    if initiative:
+        message["initiative"] = True
+    landing = {}
+    if actor is not None:
+        tokens = TableObject.objects.with_source(actor).filter(
+            table__in=[table.pk for table in chosen]
+        )
+        for token in tokens.order_by("pk"):
+            current = landing.get(token.table_id)
+            if current is None or (
+                current.hidden_from_players and not token.hidden_from_players
+            ):
+                landing[token.table_id] = token
+    hidden = any(token.hidden_from_players for token in landing.values())
+    entry = dice.log_entry(message)
+    if hidden:
+        entry["hidden"] = True
+    if not chosen:
+        return entry
+    if record:
+        first = chosen[0]
+        log = get_host().roll_log(first)
+        if log is not None:
+            log.record(game, first, user, actor, result, "all", entry)
+    for table in chosen:
+        token = landing.get(table.pk)
+        dice.broadcast_roll(
+            table,
+            message,
+            token=token,
+            batch=batch,
+            initiative=initiative,
+            # Hidden somewhere: only a table where the players see a token
+            # of the actor shows them who rolled.
+            anonymous=hidden and (token is None or token.hidden_from_players),
+        )
+    return entry
 
 
 def roll_log_entry(message, token=None):
@@ -543,11 +627,7 @@ def user_at_any_table(user, tables):
     ``tables`` (tables, their pks or a queryset) open now. One cache read,
     and no query beyond the one that yields the pks."""
     user_id = getattr(user, "pk", user)
-    if hasattr(tables, "values_list"):
-        table_ids = list(tables.values_list("pk", flat=True))
-    else:
-        table_ids = [getattr(table, "pk", table) for table in tables]
-    return presence.user_at_any_table(user_id, table_ids)
+    return presence.user_at_any_table(user_id, list(_table_pks(tables)))
 
 
 def place_free(table, x, y, width, height, layers=None):
@@ -861,6 +941,14 @@ def preview_config(request, table, *, portrait_url=None, skin=None, labels=None)
         "gm_user_ids": host.gm_user_ids(table),
         "portrait_url": portrait_url,
     }
+
+
+def _table_pks(tables):
+    """The pks of ``tables`` (tables, their pks or a queryset): a list, or
+    for a queryset its ``values_list``."""
+    if hasattr(tables, "values_list"):
+        return tables.values_list("pk", flat=True)
+    return [getattr(table, "pk", table) for table in tables]
 
 
 def _forget_source(ref):

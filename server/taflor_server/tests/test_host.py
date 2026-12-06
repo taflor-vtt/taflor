@@ -10,7 +10,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection, connections, transaction
 from django.test import TestCase, override_settings
 
-from taflor_server import api
+from taflor_server import api, dice
 from taflor_server.host import (
     DEFAULT_CAPABILITIES,
     ROLE_DENIED,
@@ -657,6 +657,154 @@ class HostFacingApiTests(TestCase):
         self.assertEqual(record["entry"]["roll_id"], sent[0][1]["roll_id"])
         self.assertEqual(record["entry"]["at"], sent[0][1]["at"])
 
+    def test_broadcast_game_roll_is_one_roll_at_every_table(self):
+        from taflor_server.host import DieFace, RollResult
+
+        log = get_host().rolls
+        log.records.clear()
+        gm = self.fixture["gm"]
+        result = RollResult("1d20", [DieFace(20, 17)], 17)
+        entry = None
+
+        def roll():
+            nonlocal entry
+            entry = api.broadcast_game_roll(
+                self.game, result, gm, name="Mira", record=True, batch="b1"
+            )
+
+        sent = self.sent(roll)
+        groups = [group for group, _message in sent]
+        self.assertEqual(
+            sorted(groups),
+            sorted(
+                [
+                    self.table.gm_group,
+                    self.table.players_group,
+                    self.other.gm_group,
+                    self.other.players_group,
+                ]
+            ),
+        )
+        self.assertEqual(
+            {message["roll_id"] for _group, message in sent}, {entry["roll_id"]}
+        )
+        self.assertEqual({message["batch"] for _group, message in sent}, {"b1"})
+        self.assertEqual((entry["roller"], entry["total"]), ("Mira", 17))
+        self.assertNotIn("hidden", entry)
+        # Logged once, not once per table, with the first table by name.
+        (record,) = log.records
+        self.assertEqual(record["entry"], entry)
+        self.assertEqual(record["table_id"], self.other.pk)
+        # The history every table's dice log reads shows it once.
+        (shown,) = dice.roll_history(self.table, gm)["records"]
+        self.assertEqual(shown["roll_id"], entry["roll_id"])
+
+    def test_broadcast_game_roll_keeps_a_hidden_token_from_that_tables_players(self):
+        from taflor_server.host import DieFace, RollResult
+
+        foe = SourceRef("fake", "foe", "9")
+        hidden = make_object(self.table, kind="token", hidden=True, source=foe)
+        shown = make_object(self.other, kind="token", source=foe)
+        # On the second table a hidden copy too: the dice land on the visible one.
+        make_object(self.other, kind="token", hidden=True, source=foe)
+        result = RollResult("1d20", [DieFace(20, 3)], 3)
+        entry = None
+
+        def roll():
+            nonlocal entry
+            entry = api.broadcast_game_roll(
+                self.game, result, self.fixture["gm"], name="Wolf", actor=foe
+            )
+
+        sent = dict(self.sent(roll))
+        gm, players = sent[self.table.gm_group], sent[self.table.players_group]
+        self.assertEqual((gm["token_id"], gm["roller"]), (str(hidden.pk), "Wolf"))
+        self.assertEqual(
+            (players["token_id"], players["roller"], players["actor"]),
+            (None, None, None),
+        )
+        for group in (self.other.gm_group, self.other.players_group):
+            self.assertEqual(
+                (sent[group]["token_id"], sent[group]["roller"]),
+                (str(shown.pk), "Wolf"),
+            )
+        # Hidden at one table: the log keeps the roller from all players.
+        self.assertTrue(entry["hidden"])
+
+    def test_broadcast_game_roll_hidden_at_one_table_and_absent_at_another(self):
+        from taflor_server.host import DieFace, RollResult
+
+        foe = SourceRef("fake", "foe", "9")
+        make_object(self.table, kind="token", hidden=True, source=foe)
+        result = RollResult("1d20", [DieFace(20, 3)], 3)
+        entry = {}
+        sent = dict(
+            self.sent(
+                lambda: entry.update(
+                    api.broadcast_game_roll(
+                        self.game, result, self.fixture["gm"], name="Wolf", actor=foe
+                    )
+                )
+            )
+        )
+        # The second table has no token of the wolf: its players learn no
+        # more than the history tells them.
+        players = sent[self.other.players_group]
+        self.assertEqual(
+            tuple(
+                players.get(key)
+                for key in ("token_id", "roller", "actor", "color_user_id", "ext")
+            ),
+            (None, None, None, None, None),
+        )
+        self.assertEqual(sent[self.other.gm_group]["roller"], "Wolf")
+        self.assertTrue(entry["hidden"])
+        # Nothing hidden anywhere: the second table's players see the roller.
+        self.assertEqual(
+            dict(
+                self.sent(
+                    lambda: api.broadcast_game_roll(
+                        self.game,
+                        result,
+                        name="Mira",
+                        actor=SourceRef("fake", "pc", "1"),
+                    )
+                )
+            )[self.other.players_group]["roller"],
+            "Mira",
+        )
+
+    def test_broadcast_game_roll_to_some_tables(self):
+        from taflor_server.host import DieFace, RollResult
+
+        result = RollResult("1d6", [DieFace(6, 2)], 2)
+        for tables in (
+            [self.other],
+            [self.other.pk],
+            Table.objects.filter(name="Second"),
+        ):
+            with self.subTest(tables=tables):
+                sent = self.sent(
+                    lambda tables=tables: api.broadcast_game_roll(
+                        self.game, result, tables=[*tables, self.elsewhere]
+                    )
+                )
+                self.assertEqual(
+                    sorted(group for group, _message in sent),
+                    sorted([self.other.gm_group, self.other.players_group]),
+                )
+        game = make_game()
+        log = get_host().rolls
+        log.records.clear()
+        entry = {}
+        self.assertEqual(
+            self.sent(
+                lambda: entry.update(api.broadcast_game_roll(game, result, record=True))
+            ),
+            [],
+        )
+        self.assertEqual((entry["total"], log.records), (2, []))
+
     def test_a_host_logged_roll_on_a_hidden_token_keeps_it_from_players(self):
         # A host that logs a roll itself stores api.roll_log_entry: the history
         # keeps the hidden token's roller and actor from the players, as live.
@@ -766,6 +914,22 @@ class HostFacingApiTests(TestCase):
         )
         self.assertNotIn("batch", plain)
         self.assertNotIn("initiative", plain)
+        # A recorded initiative roll says so in its log entry (RollLog.record).
+        log = get_host().rolls
+        log.records.clear()
+        self.sent(
+            lambda: api.broadcast_roll(
+                self.table, result, gm, initiative=True, record=True
+            )
+        )
+        self.assertIs(log.records[0]["entry"]["initiative"], True)
+        log.records.clear()
+        self.sent(
+            lambda: api.broadcast_game_roll(
+                self.game, result, gm, initiative=True, record=True
+            )
+        )
+        self.assertIs(log.records[0]["entry"]["initiative"], True)
 
     def test_place_free(self):
         make_object(self.table, x=0, y=0, width=200, height=200)

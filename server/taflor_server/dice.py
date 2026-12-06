@@ -326,7 +326,13 @@ def roll_message(
 
 
 def broadcast_roll(
-    table, message, token=None, batch=None, initiative=False, reply_to=None
+    table,
+    message,
+    token=None,
+    batch=None,
+    initiative=False,
+    reply_to=None,
+    anonymous=False,
 ):
     """Send a ``dice.rolled`` message (``roll_message``) to both groups of
     ``table`` once committed.
@@ -335,7 +341,9 @@ def broadcast_roll(
     players never get the id of a token hidden from them. ``batch`` groups
     the rolls of one request, ``initiative`` marks an initiative roll.
     ``reply_to`` ``(channel name, request)``: the sender's copy echoes the
-    request (``protocol.group_send``)."""
+    request (``protocol.group_send``). ``anonymous`` keeps the roller from
+    the players as for a hidden token, also without a token here (a game
+    roll whose token is hidden at another table)."""
     message = dict(message)
     if initiative:
         message["initiative"] = True
@@ -344,7 +352,7 @@ def broadcast_roll(
     if token is not None:
         message["token_id"] = str(token.pk)
     players_message = message
-    if token is not None and token.hidden_from_players:
+    if anonymous or (token is not None and token.hidden_from_players):
         players_message = {
             **message,
             "token_id": None,

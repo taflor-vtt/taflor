@@ -156,6 +156,7 @@ client's duplicate own their files.
 | `table_lock(table)` | holds the table's lock until the transaction ends (SPEC §5.7) |
 | `snapshot(table, as_role)` and `shape_objects(table, objects, for_gm)` | the table as a role would receive it, for pages that only show it |
 | `broadcast_roll(table, result, user=None, *, name=None, header="", description="", token=None, actor=None, record=False, batch=None, initiative=False)`, `roll_log_entry(message, token=None)` | a roll made outside the table, and its log entry. `batch` (a short text) groups the rolls of one request in the dice tray, `initiative=True` marks an initiative roll |
+| `broadcast_game_roll(game, result, user=None, *, name=None, header="", description="", actor=None, record=False, batch=None, initiative=False, tables=None)` | one roll at every table of a game, or at `tables` of it: one message with one `roll_id`, so each table's dice log shows it once. Returns the roll's log entry. See below |
 | `show(game, showcase)` | a showcase on every table of a game |
 | `people(table)`, `tables_with_people(game)`, `user_at_any_table(user, tables)` | who sits at which table now, and whether a user (or user id) has one of the tables (tables, pks or a queryset) open |
 | `place_free(table, x, y, width, height, layers=None)` | room for a new object |
@@ -171,6 +172,23 @@ transactions can deadlock each other.
 
 `object_changed` reads the token where it stands now, so the host's instance may be older than a
 move. For a linked token it works out the fog around it, which costs one query per call.
+
+A host whose game has several tables (a campaign's tables, say) shows a roll from a character
+sheet with `broadcast_game_roll`, not with one `broadcast_roll` per table. Per-table calls give
+each table its own `roll_id`, so a dice log can show the same roll twice until the page loads
+again. The game form sends one message to every table of the game, whether anyone is there or
+not, since all of them read the same history:
+
+- On each table the dice land on a token that links `actor`, a visible one if there is one. Once
+  that token is hidden from the players at any of the tables, the players of every table without
+  a visible token of `actor` get the roll without token, roller, actor, colour and `ext`, as
+  `broadcast_roll` does for a hidden token. That includes tables where `actor` has no token at
+  all. The game masters get all of it.
+- It returns the roll's log entry. The entry is `hidden` when the token is hidden on any of the
+  tables, so the history keeps the roller from every table's players.
+- With `record=True` the core calls `RollLog.record` once, with the first table by name as
+  `table`. Without, a host that logs rolls itself stores the returned entry as given.
+- A game without tables shows and records nothing.
 
 `sync_source` takes three optional arguments for hosts whose tables show a source differently:
 
