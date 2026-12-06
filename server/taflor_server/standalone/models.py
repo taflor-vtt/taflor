@@ -14,13 +14,15 @@ import hashlib
 import json
 import os
 import secrets
+import unicodedata
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.validators import UnicodeUsernameValidator
+from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
-from django.db import models, transaction
-from django.db.models import F, Q
+from django.db import IntegrityError, models, transaction
+from django.db.models import CharField, F, Q, Value
 from django.db.models.functions import Lower
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -193,11 +195,31 @@ def game_account_user_name(game_id, username):
     return f"ga+{game_id}+{username}"
 
 
+def normalize_game_username(username):
+    """``username`` in NFKC, as Django normalizes ``User.username``
+    (``AbstractBaseUser.normalize_username``): look-alikes such as the long s
+    (``ſ``) or the ligature ``ﬁ`` become ``s`` and ``fi``."""
+    return (
+        unicodedata.normalize("NFKC", username)
+        if isinstance(username, str)
+        else username
+    )
+
+
 class GameAccountQuerySet(models.QuerySet):
     def of(self, game, username):
-        """``game``'s account named ``username`` (case ignored), or None."""
+        """``game``'s account named ``username`` (case ignored), or None.
+
+        Folded as the unique constraint folds (NFKC, then ``LOWER``), so it
+        finds exactly the account the constraint keeps unique, through its
+        index. ``__iexact`` would compare ``UPPER``, which folds other
+        characters than ``LOWER``."""
+        if not isinstance(username, str):
+            return None
+        name = Value(normalize_game_username(username), output_field=CharField())
         return (
-            self.filter(game=game, username__iexact=username)
+            self.alias(folded=Lower("username"))
+            .filter(game=game, folded=Lower(name))
             .select_related("user")
             .first()
         )
@@ -254,24 +276,37 @@ class GameAccount(TimestampedModel):
     def __str__(self):
         return f"{self.username} ({self.game})"
 
+    def clean(self):
+        self.username = normalize_game_username(self.username)
+
     @classmethod
     def create_account(cls, game, username, password, *, created_by=None):
         """A new game account of ``game``: its user (never staff or superuser,
-        with the synthesized name and ``password``) and its row. Raises
+        with the synthesized name and ``password``) and its row. The username
+        is stored in NFKC (``normalize_game_username``). Raises
         ``ValidationError`` for a username that breaks the rules or is taken
         in the game."""
-        account = cls(game=game, username=username, created_by=created_by)
+        account = cls(
+            game=game, username=normalize_game_username(username), created_by=created_by
+        )
         account.full_clean(exclude=["user"])
-        with transaction.atomic():
-            user = get_user_model()(
-                username=game_account_user_name(game.pk, username),
-                is_staff=False,
-                is_superuser=False,
-            )
-            user.set_password(password)
-            user.save()
-            account.user = user
-            account.save()
+        user_name = game_account_user_name(game.pk, account.username)
+        User = get_user_model()
+        taken = ValidationError({"username": _("This name is taken in this game.")})
+        # An instance account may hold the synthesized name already (an admin
+        # can make any name).
+        if User.objects.filter(username=user_name).exists():
+            raise taken
+        try:
+            with transaction.atomic():
+                user = User(username=user_name, is_staff=False, is_superuser=False)
+                user.set_password(password)
+                user.save()
+                account.user = user
+                account.save()
+        except IntegrityError:
+            # Someone took the name between the checks and the insert.
+            raise taken from None
         return account
 
 

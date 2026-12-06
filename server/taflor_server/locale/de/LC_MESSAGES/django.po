@@ -6428,3 +6428,7 @@ msgstr "Instanz-Einstellung"
 #: standalone/models.py
 msgid "instance settings"
 msgstr "Instanz-Einstellungen"
+
+#: standalone/models.py
+msgid "This name is taken in this game."
+msgstr "Dieser Name ist in diesem Spiel schon vergeben."

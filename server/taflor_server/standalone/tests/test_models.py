@@ -190,6 +190,48 @@ class GameAccountTests(StandaloneTestCase):
                 user=User.objects.create_user("x"), game=self.game, username="ANNA"
             )
 
+    def test_names_are_normalized_like_django_usernames(self):
+        # NFKC: the long s is an s, the ligature two letters. So "ſam" is
+        # "sam", which the game has, whatever case or order.
+        sam = GameAccount.create_account(self.game, "sam", "a-long-password-1")
+        for look_alike in ("ſam", "SAM", "ſAM"):
+            with self.subTest(look_alike=look_alike):
+                with self.assertRaises(ValidationError):
+                    GameAccount.create_account(
+                        self.game, look_alike, "a-long-password-1"
+                    )
+                # The lookup finds exactly the account the constraint keeps.
+                self.assertEqual(GameAccount.objects.of(self.game, look_alike), sam)
+        first = GameAccount.create_account(self.other_game, "ſam", "a-long-password-1")
+        self.assertEqual(first.username, "sam")
+        self.assertEqual(first.user.username, f"ga+{self.other_game.pk}+sam")
+        self.assertEqual(GameAccount.objects.of(self.other_game, "sam"), first)
+        fia = GameAccount.create_account(self.game, "ﬁa", "a-long-password-1")
+        self.assertEqual(fia.username, "fia")
+        self.assertEqual(GameAccount.objects.of(self.game, "FIA"), fia)
+        self.assertIsNone(GameAccount.objects.of(self.game, None))
+        self.assertEqual(GameAccount.objects.count(), 3)
+
+    def test_a_taken_synthesized_name_is_a_validation_error(self):
+        # An instance account an admin named like a game account.
+        User.objects.create_user(f"ga+{self.game.pk}+bob")
+        with self.assertRaises(ValidationError) as caught:
+            GameAccount.create_account(self.game, "bob", "a-long-password-1")
+        self.assertIn("username", caught.exception.message_dict)
+        self.assertFalse(GameAccount.objects.exists())
+
+        # Taken between the checks and the insert: the database refuses, and
+        # that is a ValidationError too, with nothing left behind.
+        GameAccount.create_account(self.game, "anna", "a-long-password-1")
+        users = User.objects.count()
+        with (
+            mock.patch.object(GameAccount, "full_clean"),
+            self.assertRaises(ValidationError),
+        ):
+            GameAccount.create_account(self.game, "ANNA", "a-long-password-1")
+        self.assertEqual(User.objects.count(), users)
+        self.assertEqual(GameAccount.objects.count(), 1)
+
     def test_found_by_game_and_name(self):
         account = GameAccount.create_account(self.game, "Anna", "a-long-password-1")
         self.assertEqual(GameAccount.objects.of(self.game, "anna"), account)
