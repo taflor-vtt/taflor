@@ -1,0 +1,1 @@
+Since 0.7.1 a token source provider can build a token's starting data only when the token is created or copied, with the optional `TokenSourceProvider.initial_data(table, ref)`, so a table's state no longer pays for costly `SourceRecord.data` on every cold resolve. The record cache's lifetime is the new setting `TABLE_SOURCE_CACHE_SECONDS` (default 300).

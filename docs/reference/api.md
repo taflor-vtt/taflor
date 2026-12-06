@@ -261,6 +261,12 @@ not, since all of them read the same history:
   `table`. Without, a host that logs rolls itself stores the returned entry as given.
 - A game without tables shows and records nothing.
 
+The core keeps what it resolved of a source for `TABLE_SOURCE_CACHE_SECONDS` (see
+[Settings](host.md#settings)), and these functions are how it learns of a change sooner. A token's
+starting `data` is read only when the token is created or copied: from the provider's optional
+`initial_data(table, ref)` (since 0.7.1, see [Token sources](host.md#token-sources)), else from
+`SourceRecord.data`. A later change of the source reaches existing tokens through `sync_source`.
+
 `sync_source` takes three optional arguments for hosts whose tables show a source differently:
 
 - `keys` limits the write to those keys. A key of `values` that a token's data lacks is filled in

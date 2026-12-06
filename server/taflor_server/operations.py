@@ -267,6 +267,17 @@ def next_z(table):
     return 0 if top is None else top + 1
 
 
+def source_data(table, record):
+    """The ``data`` a new token of ``record``'s source starts with: the
+    provider's ``initial_data(table, ref)`` when it has one (built only
+    here, at creation), else ``record.data``. A copy, the caller's to
+    change."""
+    provider = get_host().token_provider(table, record.ref.provider)
+    initial_data = getattr(provider, "initial_data", None)
+    data = initial_data(table, record.ref) if initial_data else record.data
+    return copy.deepcopy(dict(data or {}))
+
+
 def create_object(
     table,
     user,
@@ -572,7 +583,7 @@ def token_patch(table, patch, records=None, maps=None):
     if source is not None:
         record = resolve_source(table, SourceRef.from_dict(source), records)
         defaults["name"] = record.name[: TableObject._meta.get_field("name").max_length]
-        record_data = dict(record.data or {})
+        record_data = source_data(table, record)
         mirrored = tuple(record.mirrored_keys)
         across, down = (max(1, int(side)) for side in record.footprint)
     x, y = patch.get("x", 0.0), patch.get("y", 0.0)

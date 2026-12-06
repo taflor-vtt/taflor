@@ -21,6 +21,9 @@ DEFAULTS = {
     "TABLE_PROP_MAX_MB": 30,
     # More hosts Sketchfab's signed downloads may come from.
     "TABLE_PROP_IMPORT_EXTRA_HOSTS": (),
+    # How long the core keeps a source's record, a token's meta and a table's
+    # data-key policies without a change from the host, in seconds.
+    "TABLE_SOURCE_CACHE_SECONDS": 300,
     # The prop import's keys. Empty: that site is switched off.
     "POLY_PIZZA_API_KEY": "",
     "SKETCHFAB_API_TOKEN": "",
