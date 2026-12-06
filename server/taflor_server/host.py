@@ -398,7 +398,14 @@ def visible_data(obj, policies, for_gm):
 @runtime_checkable
 class TokenSourceProvider(Protocol):
     """Where tokens come from: characters, foes, actors in the document
-    store, a host's records. Stable since 0.5."""
+    store, a host's records. Stable since 0.5.
+
+    Optional since 0.7.1: ``initial_data(table, ref) -> dict``, the ``data``
+    a new token of ``ref`` starts with. The core asks it only when it
+    creates a token or copies one, never for a table's state or a shape,
+    so a provider whose data is costly builds it there and leaves
+    ``SourceRecord.data`` empty. Without it the core takes the record's
+    ``data`` as before. LookupError as for ``resolve``."""
 
     id: str
 

@@ -1698,7 +1698,7 @@ def group_send(group, message, exclude=None, reply_to=None):
 
 
 def broadcast_upserted(
-    obj, was_hidden=False, by=None, die=None, fling=None, shaper=None
+    obj, was_hidden=False, by=None, die=None, fling=None, shaper=None, controllers=None
 ):
     """Send ``obj`` to the GM, and to the players only while they may see it.
 
@@ -1713,9 +1713,13 @@ def broadcast_upserted(
     The GM's message carries the GM's shape, the players' (viewers included)
     the players' (``shaping``: from the cache, without asking the host).
     ``shaper``: one ``shaping.Shaper`` of the table for a batch of objects.
+    ``controllers``: its ``controller_ids()`` where a batch read them
+    together; else read once here for both shapes.
     """
     table = obj.table
     shaper = shaper or shaping.Shaper(table)
+    if controllers is None:
+        controllers = obj.controller_ids()
     extra = {}
     if by is not None:
         extra["by"] = by
@@ -1723,23 +1727,29 @@ def broadcast_upserted(
         extra["die"] = die
     if fling is not None:
         extra["fling"] = fling
-    broadcast_gm_upserted(obj, shaper=shaper, **extra)
+    broadcast_gm_upserted(obj, shaper=shaper, controllers=controllers, **extra)
     if not obj.hidden_from_players:
+        shape = shaper.shape(obj, False, controllers)
         group_send(
             table.players_group,
-            {"type": "object.upserted", "object": shaper.shape(obj, False), **extra},
+            {"type": "object.upserted", "object": shape, **extra},
         )
     elif not was_hidden:
         group_send(table.players_group, {"type": "object.deleted", "id": str(obj.pk)})
 
 
-def broadcast_gm_upserted(obj, shaper=None, **extra):
+def broadcast_gm_upserted(obj, shaper=None, controllers=None, **extra):
     """Send ``obj`` in the GM's shape to the GM group alone, e.g. after
-    something only the GM sees of it changed."""
+    something only the GM sees of it changed. ``controllers``: its
+    ``controller_ids()``, if the caller read them."""
     shaper = shaper or shaping.Shaper(obj.table)
     group_send(
         obj.table.gm_group,
-        {"type": "object.upserted", "object": shaper.shape(obj, True), **extra},
+        {
+            "type": "object.upserted",
+            "object": shaper.shape(obj, True, controllers),
+            **extra,
+        },
     )
 
 

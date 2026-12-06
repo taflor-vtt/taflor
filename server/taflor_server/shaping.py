@@ -12,12 +12,13 @@ table's providers. Moves, previews and cursors must not call the host
 
 They are forgotten when the host says something changed: ``api.sync_source``,
 ``api.source_removed`` and ``api.object_changed`` (which hosts call), and when
-an object is deleted. Otherwise they expire after ``CACHE_SECONDS``.
+an object is deleted. Otherwise they expire after the setting
+``TABLE_SOURCE_CACHE_SECONDS`` (``cache_seconds``, default 300).
 
 Two host calls remain possible on a hot path, both rare and bounded:
 
 - the first shape or control check after a record's cache entry expired
-  asks ``resolve`` once (then it is cached again for ``CACHE_SECONDS``);
+  asks ``resolve`` once (then it is cached again);
 - a player previewing a token they neither control nor own makes
   ``controls`` ask the host (a normal client never does; the consumer
   keeps the answer for ``PREVIEW_CACHE_SECONDS``).
@@ -31,11 +32,16 @@ import json
 
 from django.core.cache import cache
 
-from taflor_server import data_policies
+from taflor_server import conf, data_policies
 from taflor_server.host import SourceRef, get_host
 
-#: How long a cached record, meta or policy list lives without a change.
-CACHE_SECONDS = 300
+
+def cache_seconds():
+    """How long a cached record, meta or policy list lives without a change
+    (``TABLE_SOURCE_CACHE_SECONDS``)."""
+    return conf.setting("TABLE_SOURCE_CACHE_SECONDS")
+
+
 #: A cached "the provider doesn't know this source".
 _MISSING = "missing"
 
@@ -49,8 +55,15 @@ def record_key(table_id, ref):
     return f"taflor:record:{table_id}:{_ref_digest(ref)}"
 
 
-def meta_key(object_id):
-    return f"taflor:meta:{object_id}"
+def meta_key(object_id, for_gm):
+    """The cache key of an object's meta for the GM or for players: one each,
+    so a shape asks the host only for its own role."""
+    return f"taflor:meta:{object_id}:{'gm' if for_gm else 'players'}"
+
+
+def meta_keys(object_id):
+    """Both cache keys of an object's meta."""
+    return [meta_key(object_id, True), meta_key(object_id, False)]
 
 
 def policies_key(table_id):
@@ -64,7 +77,7 @@ def forget_source(table_ids, ref):
 
 def forget_object(obj):
     """Forget ``obj``'s meta and the record of its source."""
-    keys = [meta_key(obj.pk)]
+    keys = meta_keys(obj.pk)
     if obj.source:
         keys.append(record_key(obj.table_id, obj.source_ref))
     cache.delete_many(keys)
@@ -96,7 +109,7 @@ class Shaper:
             policies = cache.get(key)
             if policies is None:
                 policies = list(self.host.policies(self.table))
-                cache.set(key, policies, CACHE_SECONDS)
+                cache.set(key, policies, cache_seconds())
             self._policies = policies
         return self._policies
 
@@ -125,21 +138,21 @@ class Shaper:
                 record = self.host.resolve(self.table, ref)
             except LookupError:
                 record = _MISSING
-            cache.set(key, record, CACHE_SECONDS)
+            cache.set(key, record, cache_seconds())
         record = None if record == _MISSING else record
         self._records[ref] = record
         return record
 
     def meta(self, obj, for_gm):
-        """``{host id: …}`` for ``obj``'s shape, or None."""
-        key = meta_key(obj.pk)
+        """``{host id: …}`` for ``obj``'s shape, or None. The host is asked
+        for the role being shaped only, and each role's answer is cached on
+        its own (``meta_key``)."""
+        key = meta_key(obj.pk, for_gm)
         cached = cache.get(key)
         if cached is None or cached[0] != obj.source:
-            everyone = self.host.extend_object(obj, False) or {}
-            gm = self.host.extend_object(obj, True) or {}
-            cached = (obj.source, everyone, gm)
-            cache.set(key, cached, CACHE_SECONDS)
-        extra = cached[2] if for_gm else cached[1]
+            cached = (obj.source, self.host.extend_object(obj, for_gm) or {})
+            cache.set(key, cached, cache_seconds())
+        extra = cached[1]
         if not extra:
             return None
         return {getattr(self.host, "id", "host"): extra}
@@ -162,8 +175,9 @@ class Shaper:
         record = self.record(item)
         return record is not None and bool(record.owner_user_ids) and record.reveals_fog
 
-    def shape(self, obj, for_gm):
-        """``obj``'s wire shape for the GM (``for_gm``) or a player."""
+    def shape(self, obj, for_gm, controllers=None):
+        """``obj``'s wire shape for the GM (``for_gm``) or a player.
+        ``controllers``: its ``controller_ids()``, if the caller has them."""
         record = self.record(obj)
         return obj.as_dict(
             for_gm,
@@ -171,6 +185,7 @@ class Shaper:
             owner=record.owner() if record is not None else None,
             meta=self.meta(obj, for_gm),
             url=record.image_url if record is not None else None,
+            controllers=controllers,
         )
 
 

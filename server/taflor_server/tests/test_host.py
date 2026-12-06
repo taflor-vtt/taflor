@@ -390,15 +390,15 @@ class SyncSourceTests(TestCase):
 
         token = self.tokens[0]
         record = shaping.record_key(token.table_id, self.ref)
-        meta = shaping.meta_key(token.pk)
+        meta = shaping.meta_keys(token.pk)
         moved = SourceRef("fake", "character", "elsewhere")
         for name, call, keys in (
             ("sync_source", lambda: api.sync_source(self.ref, {"health": 1}), [record]),
-            ("object_changed", lambda: api.object_changed(token), [record, meta]),
+            ("object_changed", lambda: api.object_changed(token), [record, *meta]),
             (
                 "repoint_sources",
                 lambda: api.repoint_sources({self.ref: moved}),
-                [record, meta],
+                [record, *meta],
             ),
         ):
             with (
@@ -426,7 +426,8 @@ class SyncSourceTests(TestCase):
         with mock.patch.object(api, "_broadcast_upserted") as broadcast:
             with self.captureOnCommitCallbacks(execute=True):
                 api.object_changed(self.unrelated)
-        broadcast.assert_called_once_with(self.unrelated)
+        # With its controllers, read once for the batch (none here).
+        broadcast.assert_called_once_with(self.unrelated, [])
 
 
 class TableLockTests(TestCase):

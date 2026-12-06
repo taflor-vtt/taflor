@@ -15,7 +15,7 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from taflor_server.standalone import checks, media
 
 Usage = namedtuple("Usage", "total used free")
-SERVER = Path(__file__).resolve().parents[2]
+SERVER = Path(__file__).resolve().parents[3]
 ENTRYPOINT = SERVER / "docker" / "entrypoint.sh"
 
 

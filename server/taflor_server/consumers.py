@@ -785,12 +785,13 @@ class TableConsumer(WebsocketConsumer):
                 source = originals[object_id]
                 data = copy.deepcopy(source.data)
                 record = self.shaper.record(source)
-                if record is not None:
+                if record is not None and record.mirrored_keys:
                     # The source's mirrored keys as they are now.
+                    initial = operations.source_data(self.table, record)
                     for key in record.mirrored_keys:
                         data.pop(key, None)
-                        if key in (record.data or {}):
-                            data[key] = copy.deepcopy(record.data[key])
+                        if key in initial:
+                            data[key] = initial[key]
                 if source.kind == TableObject.KIND_MARKER:
                     # A copy is the copier's marker, in their colour.
                     data = protocol.marker_data(
@@ -1329,7 +1330,11 @@ class TableConsumer(WebsocketConsumer):
             dice.broadcast_roll(
                 self.table, message, token=token, batch=batch, initiative=True
             )
-            combat.store_initiative(self.table, token.pk, result.total)
+            # Checked again under the combat's lock: of two quick rolls for
+            # one token, only the first is stored.
+            combat.store_initiative(
+                self.table, token.pk, result.total, keep_rolled=True
+            )
         for token in by_hand:
             self.send_error(
                 manual_text, combat.MANUAL, str(token.pk), request_of(content)

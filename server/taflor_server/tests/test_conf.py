@@ -11,7 +11,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from taflor_server import api, conf, operations, uploads
+from taflor_server import api, conf, operations, shaping, uploads
 from taflor_server.prop_import import sources
 from taflor_server.tests.utils import create_table_world, image_bytes
 
@@ -21,6 +21,7 @@ DEFAULTS = {
     "TABLE_MAX_IMAGE_PIXELS": 64_000_000,
     "TABLE_PROP_MAX_MB": 30,
     "TABLE_PROP_IMPORT_EXTRA_HOSTS": (),
+    "TABLE_SOURCE_CACHE_SECONDS": 300,
     "POLY_PIZZA_API_KEY": "",
     "SKETCHFAB_API_TOKEN": "",
 }
@@ -50,6 +51,22 @@ class DefaultsTests(WithoutSettings, TestCase):
             self.assertEqual(conf.setting("TABLE_MAX_UPLOAD_MB"), 0)
             self.assertEqual(operations.max_upload_bytes(), 0)
             self.assertEqual(conf.setting("TABLE_MAX_IMAGE_PX"), 10)
+
+    def test_the_source_cache_seconds_are_a_whole_number_of_0_or_more(self):
+        for value in (0, 45, 86_400):
+            with (
+                self.subTest(value=value),
+                override_settings(TABLE_SOURCE_CACHE_SECONDS=value),
+            ):
+                self.assertEqual(shaping.cache_seconds(), value)
+        # "300" breaks every cache.set, None caches forever, True means 1 s.
+        for value in ("300", None, True, False, -1, 2.5):
+            with (
+                self.subTest(value=value),
+                override_settings(TABLE_SOURCE_CACHE_SECONDS=value),
+            ):
+                with self.assertRaises(ImproperlyConfigured):
+                    shaping.cache_seconds()
 
     def test_the_extra_import_hosts_are_a_list_of_texts(self):
         for value in (["a.example"], ("a.example", ".b.example"), []):

@@ -557,6 +557,39 @@ class CombatSocketTests(TableSocketTestMixin, TestCase):
             ],
         )
 
+    def test_a_second_roll_for_a_rolled_combatant_stores_nothing(self):
+        """Two quick rolls both pass the "already rolled" check before either
+        stores: the second is shown but the first stays. The GM's entry still
+        replaces it."""
+        gm, _state = self.join(self.gm)
+        player, _state = self.join(self.player)
+        gm.send_json_to(
+            {"type": "combat.add", "token_ids": ids(self.pc, self.wolf_token)}
+        )
+        self.drain(gm, self.count("combat", 1))
+        self.drain(player, self.count("combat", 1))
+        # The second roll's check saw the combatant unrolled.
+        stale = combat.combatants_to_roll(
+            self.table, {"token_ids": ids(self.pc)}, self.player, False
+        )
+        with fixed_dice(5, 3):
+            player.send_json_to({"type": "combat.roll", "token_ids": ids(self.pc)})
+            self.drain(player, self.count("combat", 1))
+        self.drain(gm, self.count("combat", 1))
+        with (
+            patch.object(combat, "combatants_to_roll", return_value=stale),
+            fixed_dice(6, 6),
+        ):
+            player.send_json_to({"type": "combat.roll", "token_ids": ids(self.pc)})
+            messages = self.drain(player, self.count("dice.rolled", 1))
+        self.assertEqual(self.of_type(messages, "combat"), [])
+        self.assertEqual(Combatant.objects.get(token=self.pc).initiative, 8)
+        gm.send_json_to(
+            {"type": "combat.set_initiative", "token_id": str(self.pc.pk), "value": 15}
+        )
+        self.drain(gm, self.count("combat", 1))
+        self.assertEqual(Combatant.objects.get(token=self.pc).initiative, 15)
+
     def test_the_rolls_of_one_request_share_a_batch(self):
         gm, _state = self.join(self.gm)
         player, _state = self.join(self.player)
@@ -999,3 +1032,42 @@ class ApiCombatTests(TestCase):
         self.call(api.add_combatant, self.pc.pk, initiative=4)
         self.call(api.set_initiative, self.pc.pk, 5)
         self.assertEqual(taken, ["fog", "combat", "fog", "combat"])
+
+    def test_keep_existing_sets_only_a_first_initiative(self):
+        self.call(api.add_combatant, self.pc.pk)
+        self.call(api.add_combatant, self.wolf_token.pk)
+        stored, sent = self.call(api.set_initiative, self.pc.pk, 8, keep_existing=True)
+        self.assertTrue(stored)
+        self.assertEqual(len(sent["gm"]), 1)
+        # A re-roll keeps the first value, and nobody hears of it.
+        stored, sent = self.call(api.set_initiative, self.pc.pk, 19, keep_existing=True)
+        self.assertFalse(stored)
+        self.assertEqual(sent, {"gm": [], "players": []})
+        self.assertEqual(api.initiative_of(self.table, self.pc.pk), 8)
+        # Without it the value is replaced, as the GM's entry does.
+        stored, _sent = self.call(api.set_initiative, self.pc.pk, 19)
+        self.assertTrue(stored)
+        self.assertEqual(api.initiative_of(self.table, str(self.pc.pk)), 19)
+        # The refusals stay those of set_initiative.
+        with self.assertRaises(ProtocolError) as refused:
+            self.call(api.set_initiative, self.npc_token.pk, 3, keep_existing=True)
+        self.assertEqual(refused.exception.code, "payload.invalid")
+
+    def test_initiative_of_reads_the_tracker(self):
+        # No combat, not a combatant, not rolled: None.
+        self.assertIsNone(api.initiative_of(self.table, self.pc.pk))
+        self.call(api.add_combatant, self.wolf_token.pk, initiative=-3)
+        self.assertIsNone(api.initiative_of(self.table, self.pc.pk))
+        self.call(api.add_combatant, self.pc.pk)
+        self.assertIsNone(api.initiative_of(self.table, self.pc.pk))
+        self.assertEqual(api.initiative_of(self.table, self.wolf_token.pk), -3)
+        # Hidden tokens are the host's to read, as the GM's.
+        self.call(api.add_combatant, self.hidden_wolf.pk, initiative=11)
+        self.assertEqual(api.initiative_of(self.table, self.hidden_wolf.pk), 11)
+        other_table = api.create_table(self.game, "Other")
+        elsewhere = make_object(other_table, kind=TableObject.KIND_TOKEN, name="Far")
+        for object_id in (elsewhere.pk, self.note.pk, "not an id"):
+            with self.subTest(object_id=object_id):
+                with self.assertRaises(ProtocolError) as refused:
+                    api.initiative_of(self.table, object_id)
+                self.assertEqual(refused.exception.code, "object.unknown")
