@@ -2,6 +2,7 @@
 import { motionReduced } from "./effectSettings.js";
 import { Emitter } from "./Emitter.js";
 import { t } from "./i18n.js";
+import { ownerOf } from "./objectSource.js";
 import { icon } from "./objects/icons.js";
 import { readBorder, readShape } from "./objects/token.js";
 import { button, div, initials } from "./ui.js";
@@ -29,6 +30,16 @@ export function parseInitiative(text) {
   const value = Number(text);
   if (text.trim() === "" || !Number.isInteger(value) || value < MIN_INITIATIVE || value > MAX_INITIATIVE) return null;
   return value;
+}
+
+/**
+ * Whether a player controls the token: it has controllers, or players own its source (SPEC §5.4).
+ * The server's `combat.is_pc_token` has the same rule, and the GM's "Roll for all NPCs" leaves
+ * these tokens to their players.
+ * @param {{controlled_by: number[], owner?: unknown}} token
+ */
+export function playersToken(token) {
+  return token.controlled_by.length > 0 || ownerOf(token).userIds.length > 0;
 }
 
 /**
@@ -72,6 +83,12 @@ export class CombatTracker extends Emitter {
     this.pending = [];
     /** The campaign rolls with real dice: dice buttons open the manual entry at once. */
     this.manualMode = false;
+    /**
+     * Asked before the manual entry opens: true when another view shows a field for the token
+     * already and takes the focus (the player's `InitiativePrompt`), so there is only one.
+     * @type {((tokenId: string) => boolean) | null}
+     */
+    this.entryElsewhere = null;
     /** @type {string | null} */
     this._lastActive = null;
     this._frame = 0;
@@ -211,6 +228,10 @@ export class CombatTracker extends Emitter {
     const card = this.cards.get(tokenId);
     const combatant = this.combatant(tokenId);
     if (!card || !combatant) return;
+    if (this.entryElsewhere?.(tokenId)) {
+      this.closeEntry();
+      return;
+    }
     this.entryToken = tokenId;
     this.entryHint.hidden = !hint;
     this.entryName.textContent = this.store.get(tokenId)?.data.name || "";
@@ -332,10 +353,16 @@ export class CombatTracker extends Emitter {
     this.element.classList.toggle("is-empty", this.cards.size === 0);
   }
 
-  /** Unrolled combatants of tokens no player controls: the GM's NPCs and foes. */
+  /**
+   * Unrolled combatants of tokens no player controls (`playersToken`): the GM's NPCs and foes,
+   * as the server's `who: "npcs"` has them.
+   */
   _npcsToRoll() {
     return (this.combat?.combatants || [])
-      .filter((entry) => !entry.rolled && (this.store.get(entry.token_id)?.data.controlled_by.length ?? 1) === 0)
+      .filter((entry) => {
+        const token = this.store.get(entry.token_id);
+        return !entry.rolled && !!token && !playersToken(token.data);
+      })
       .map((entry) => entry.token_id);
   }
 

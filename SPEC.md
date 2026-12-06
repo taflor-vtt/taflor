@@ -1672,7 +1672,7 @@ class RollLog(Protocol):
 - Rolls made outside the table (a sheet, another page of the host) reach the table through `api.broadcast_roll(table, result, user, …, token=None, record=False)` (§9.4). (SAS6 §1 #12)
 - `dice.rolled` carries the result shaped per reader (§6.7).
 - Placed dice (`dice:die` objects) are table state: drawn with the server RNG, no roll record, no system rules.
-- Initiative: `InitiativeSpec = {expression, tiebreak: list[int], manual: bool, label: str}`; the combat tracker sorts by total, then the tiebreak list, then chance. A combatant whose spec says `manual`, who has no spec, or whose expression can't be rolled gets an `error` `combat.manual` with its token's `id`, and the others of the request still roll. `label` is the roll's `description` ("Initiative (*Quickness*d6)"), the header stays "Initiative". `{"who": "npcs"}` takes every unrolled combatant that no player owns, those without a spec too.
+- Initiative: `InitiativeSpec = {expression, tiebreak: list[int], manual: bool, label: str}`; the combat tracker sorts by total, then the tiebreak list, then chance. A combatant whose spec says `manual`, who has no spec, or whose expression can't be rolled gets an `error` `combat.manual` with its token's `id`, and the others of the request still roll. `label` is the roll's `description` ("Initiative (*Quickness*d6)"), the header stays "Initiative". `{"who": "npcs"}` takes every unrolled combatant that no player controls (no `controlled_by`, no owner of its source), those without a spec too.
 
 ### 8.6 Library providers and content packs
 

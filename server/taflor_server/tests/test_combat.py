@@ -404,6 +404,26 @@ class CombatTests(TestCase):
         with self.assertRaises(ProtocolError):
             combat.combatants_to_roll(self.table, {"who": "pcs"}, self.gm, True)
 
+    def test_rolling_for_npcs_leaves_every_players_token_to_its_player(self, *_):
+        # The same rule as Access.controls and playersToken on the client: a
+        # token a player controls, as one of controlled_by or as an owner of
+        # its source, is no NPC.
+        led = self.token_with(None)
+        led.controlled_by.set([self.other_player])
+        self.add(self.pc, self.other_pc, led, self.plain)
+        self.assertEqual(self.pc.controller_ids(), [])
+
+        combatants = combat.combatants_to_roll(
+            self.table, {"who": "npcs"}, self.gm, True
+        )
+
+        self.assertEqual([c.token for c in combatants], [self.plain])
+        for token, user in ((self.pc, self.player), (led, self.other_player)):
+            with self.subTest(token=token.name):
+                self.assertTrue(combat.is_pc_token(token))
+                self.assertTrue(combat.may_act_for(token, user, False))
+                self.assertFalse(combat.may_act_for(token, self.stranger, False))
+
 
 class CombatSocketTests(TableSocketTestMixin, TestCase):
     @classmethod

@@ -81,6 +81,9 @@ export class InitiativePrompt {
     root.append(this.element);
 
     tracker.on("render", () => this.update());
+    // One field per token: while a row here has its entry, the tracker's dice and entry buttons
+    // move the focus to it instead of opening a second field under the card.
+    tracker.entryElsewhere = (tokenId) => this._takeEntry(tokenId);
     tracker.on("manual", () => {
       this.rolling.clear();
       this.update();
@@ -152,6 +155,19 @@ export class InitiativePrompt {
       if (!ids.some((id) => this.rolling.delete(id))) return;
       this.update();
     }, ROLL_TIMEOUT_MS);
+  }
+
+  /**
+   * The tracker is about to open its manual entry for the token: focus this prompt's field
+   * instead, if it shows one. Returns whether it did.
+   * @param {string} tokenId
+   */
+  _takeEntry(tokenId) {
+    const row = this.rows.get(tokenId);
+    if (!row || this.element.hidden || this.element.classList.contains("is-leaving") || row.entry.hidden) return false;
+    row.input.focus({ preventScroll: true });
+    row.input.select();
+    return true;
   }
 
   /** @param {string} [tokenId]  the first row's field when not given */
