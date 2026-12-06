@@ -762,10 +762,12 @@ its kinds and, with the request's `?q=` (search, at most 100 characters), `?kind
 kind's filters as `?filter.<id>=`, for its sources (`TokenSourceProvider.list`), at most 200:
 
 - `kinds`: `[{provider, kind, label, group, filters: [{id, label, choices: [[value, label]]}]}]`;
-- `sources`: `[{provider, kind, id, name, image_url, group, detail, type, role, role_display,
-  tier, health}]`, each entry the reference's fields flat with what the picker shows
-  (`SourceEntry`): `type` and `detail` as text, `role` (with its label `role_display`) and
-  `tier` as badges, `health` as `{value, max}` or null. The client sends `provider`, `kind` and
+- `sources`: `[{provider, kind, id, name, image_url, group, detail, type, badges, role,
+  role_display, tier, health}]`, each entry the reference's fields flat with what the picker
+  shows (`SourceEntry`): `type` and `detail` as text, `badges` as `[{label, title, meter}]` with
+  `meter` `{value, max}` or null, `health` as `{value, max}` or null. `role` (with its label
+  `role_display`) and `tier` are deprecated since 0.8.0: the picker draws them only for an entry
+  without badges (`pickerBadges.js`). The client sends `provider`, `kind` and
   `id` back unchanged as the new token's `source`. A picker kind (`SourceKind.id`) need not be
   the kind of the references it lists (PhaseSix's world foes are kind `foe`), so the client
   infers nothing from it.
@@ -815,10 +817,12 @@ wins; keys without a policy are visible.
   only the GM sees) keeps `status_effects` from players: neither the key nor the switch reaches
   them in `state` or any upsert. The GM gets everything.
 
-The client draws status effects (`data.status_effects`, `TokenObject.renderStatus`: up to four
-small discs down the token's right edge, a fifth place counting the rest) and PhaseSix's civic
-stars (`data.civic`, `renderCivic`), and shows what the GM hides (`hide_status`, `hide_civic`)
-dimmed in a dashed outline for the GM. What a host mirrors into those keys is its own.
+The client draws status effects (`data.status_effects`, the token overlay `status` in
+`objects/builtinOverlays.js`: up to four small discs down the token's right edge, a fifth place
+counting the rest) and PhaseSix's civic stars (`data.civic`, the overlay `civic`), and shows what
+the GM hides (`hide_status`, `hide_civic`) dimmed in a dashed outline for the GM. A plugin's
+token overlay for the same key takes their place (`tokenOverlays`, since 0.8.0). What a host
+mirrors into those keys is its own.
 
 ## Token protection
 

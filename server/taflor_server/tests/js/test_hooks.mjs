@@ -28,7 +28,7 @@ test("the client catalogue is hooks.json of @taflor/protocol", () => {
 
 test("hooks marked called: false have no call site in the core, and the others are not marked", () => {
   const marked = catalogue.hooks.filter((entry) => entry.called === false).map((entry) => entry.name);
-  assert.deepEqual(marked, ["object.create", "menu.object", "menu.table", "token.overlays", "sheet.message"]);
+  assert.deepEqual(marked, ["object.create", "menu.object", "menu.table", "sheet.message"]);
   const root = new URL("../../static/table/js/", import.meta.url);
   const sources = readdirSync(root, { recursive: true })
     .filter((path) => String(path).endsWith(".js") && !String(path).startsWith("vendor"))

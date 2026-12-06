@@ -46,7 +46,7 @@ const CAM_SCALE_SELECTOR = [
   ".table-object.is-label .table-note__text",
 ].join(", ");
 /**
- * Token overlays (name, health bar, civic stars, status discs) stop growing on screen when zoomed
+ * Token overlays (name, health bar, the overlay slots of tokenOverlays.js) stop growing on screen when zoomed
  * in: they scale themselves down by `--token-cam` (table.css), the settled camera scale in a second
  * rule of their own. It is a registered, non-inherited property (`@property` in table.css), so a
  * settle restyles only these overlay roots, not their icons and stars, and no layout follows (they
@@ -61,8 +61,7 @@ const TOKEN_CAM_MIN = 0.75;
 const TOKEN_CAM_SELECTOR = [
   ".table-token__name",
   ".table-token__health",
-  ".table-token__civic",
-  ".table-token__status",
+  ".table-token__slot",
 ].join(", ");
 /**
  * Elements whose animations pause while the camera moves (`.is-camera-moving` in table.css): image

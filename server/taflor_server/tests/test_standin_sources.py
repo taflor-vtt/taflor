@@ -9,6 +9,7 @@ Taflor interfaces (§5.3, §5.4, §8.4): ``TokenSourceProvider``, ``api.sync_sou
 
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import translation
 
 from taflor_server import api, shaping
 from taflor_server.models import TableObject
@@ -81,19 +82,34 @@ class PickerTests(SourcesTestMixin, TestCase):
             },
         )
         wolf = next(e for e in listing["sources"] if e["name"] == "Wolf")
-        line = ("provider", "kind", "id", "role", "role_display", "tier", "health")
+        line = ("provider", "kind", "id", "role", "tier", "badges", "health")
+        # The role and the tier as badges (since 0.8.0), not the deprecated fields.
         self.assertEqual(
             {k: wolf[k] for k in line},
             {
                 **ref(self.foe),
-                "role": "skirmisher",
-                "role_display": "Skirmisher",
-                "tier": 2,
+                "role": None,
+                "tier": None,
+                "badges": [
+                    {"label": "Skirmisher", "title": "", "meter": None},
+                    {
+                        "label": "Tier 2",
+                        "title": "Tier 2 of 4",
+                        "meter": {"value": 2, "max": 4},
+                    },
+                ],
                 "health": {"value": self.foe.health, "max": self.foe.health},
             },
         )
         pip = next(e for e in listing["sources"] if e["name"] == "Pip")
         self.assertEqual(pip["detail"], self.pet.owner.name)
+
+    def test_foe_badges_in_german(self):
+        # The host translates its badges; the core only draws them.
+        with translation.override("de"):
+            line = standin_host.StandInTokens._line(self.foe)
+        tier = line["badges"][1]
+        self.assertEqual((tier.label, tier.title), ("Stufe 2", "Stufe 2 von 4"))
 
     def test_kinds_queries_and_filters_narrow_the_list(self):
         def names(**params):

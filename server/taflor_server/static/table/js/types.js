@@ -643,11 +643,21 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * @property {{value: number, max: number} | null} health
  * @property {string} [detail]  a line of text the provider adds
  * @property {string} [type]  e.g. a foe's creature type
- * @property {string | null} [role]  plot foes: as in `FoeInfo`
- * @property {string | null} [role_display]
- * @property {number | null} [tier]
+ * @property {SourceBadge[]} [badges]  the line's badges in their order (`SourceEntry.badges`, since 0.8.0)
+ * @property {string | null} [role]  deprecated since 0.8.0, drawn only without `badges`: a foe's role
+ * @property {string | null} [role_display]  deprecated since 0.8.0: the role's name
+ * @property {number | null} [tier]  deprecated since 0.8.0: a foe's tier, 1 to 4
  * @property {{expression: string, tiebreak?: number[]} | null} [initiative]  how the source rolls
  *   initiative on the pages that roll in the browser (`SourceRecord.initiative`); missing: by hand
+ */
+
+/**
+ * A badge on a token picker line (`host.SourceBadge`): its text, tooltip and an optional meter of
+ * `max` bars (1 to 10) with `value` filled.
+ * @typedef {Object} SourceBadge
+ * @property {string} label
+ * @property {string} [title]
+ * @property {{value: number, max: number} | null} [meter]
  */
 
 /**

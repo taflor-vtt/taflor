@@ -109,8 +109,9 @@ saying how. Hosts take MINOR releases deliberately, not automatically.
    `VERSION`, then the bundled plugins' bundles and the sdist and wheel
    (`scripts/build-packages.sh`, which fails unless every code plugin in them has a fresh bundle),
    the npm tarballs, the release notes and `SHA256SUMS`. Then it publishes the packages to PyPI,
-   stages the npm package and makes the Forgejo release ([Publishing](#publishing)). The
-   container image comes with milestone M1.
+   stages the npm package and makes the Forgejo release ([Publishing](#publishing)). Next to
+   them it builds the standalone image from `server/Dockerfile` and pushes it to
+   `lorebase.eu/sven/taflor` as `X.Y.Z` and `latest`.
 5. The maintainer approves `@taflor/protocol` `X.Y.Z` under Staged Packages on npmjs.com, with
    2FA ([npm tokens](#npm-tokens)). Until then the version isn't public on npm. The job's log
    says so as well.
@@ -128,6 +129,7 @@ needs these Forgejo secrets on the repository:
 | `PYPI_TOKEN_SERVER` | a PyPI API token | the project `taflor-server` only |
 | `NPM_TOKEN` | an npm granular access token without 2FA bypass, expires on 6 March 2027 ([npm tokens](#npm-tokens)) | read and write (publish and stage) for the `@taflor` packages |
 | `RELEASE_TOKEN` | a Forgejo access token (Forgejo refuses secret names that start with `FORGEJO_`) | `write:repository`, limited to this repository |
+| `IMAGE_REGISTRY_TOKEN` | a lorebase.eu access token of the user `sven`, for the `image` job. Without it the job builds the image and doesn't push it | `write:package` |
 
 Each secret reaches only the step that uses it, and the runner masks secrets in the log. The
 PyPI and npm tokens come through the step's environment, so they are in no script file and on no

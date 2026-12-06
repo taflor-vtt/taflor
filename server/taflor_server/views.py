@@ -627,6 +627,7 @@ class TableSourcesView(JsonRefusalsMixin, View):
                         "role": entry.role,
                         "role_display": entry.role_display,
                         "tier": entry.tier,
+                        "badges": [badge.as_dict() for badge in entry.badges],
                         "health": (
                             {"value": entry.health[0], "max": entry.health[1]}
                             if entry.health is not None

@@ -91,7 +91,7 @@ export function demoSources() {
     { provider: DEMO_PROVIDER, kind: "pet", id: 32, name: "Pip", image_url: null, owner_user_id: 3, health: { value: 3, max: 3 } },
     { provider: DEMO_PROVIDER, kind: "character", group: "npc", id: 21, name: "Brother Edrin", image_url: portrait("#5b4a7a", "E"), owner_user_id: null, health: null },
     { provider: DEMO_PROVIDER, kind: "character", group: "npc", id: 22, name: "The Ferryman", image_url: null, owner_user_id: null, health: null },
-    { provider: DEMO_PROVIDER, kind: "foe", group: "plot_foe", id: 5, name: "Crypt Ghoul", image_url: portrait("#3a4a2a", "G"), owner_user_id: null, health: { value: 14, max: 14 }, role: "bruiser", role_display: "Bruiser", tier: 2 },
+    { provider: DEMO_PROVIDER, kind: "foe", group: "plot_foe", id: 5, name: "Crypt Ghoul", image_url: portrait("#3a4a2a", "G"), owner_user_id: null, health: { value: 14, max: 14 }, badges: [{ label: "Bruiser" }, { label: "Tier 2", title: "Tier 2 of 4", meter: { value: 2, max: 4 } }] },
     { provider: DEMO_PROVIDER, kind: "foe", group: "plot_foe", id: 6, name: "Bone Rat", image_url: null, owner_user_id: null, health: { value: 2, max: 6 }, role: "horde", role_display: "Horde", tier: 1 },
   ]);
 }
