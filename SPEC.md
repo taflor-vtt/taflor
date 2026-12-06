@@ -2,10 +2,10 @@
 
 Status: draft, started 2026-12-05. The client half (§1-3, 7, 10, 11) and the server half (§4-6, 8,
 9, 12-14) were merged on 2026-12-05 and reworked after review SAS10 the same day. Decisions are in
-§15, applied on 2026-12-05, when the migration order also changed
-to "cut early" (OD-1, §14). The spec was built from the November 2026 evaluation, the requirements
-below and read-only investigations of the PhaseSix code. Those investigations, the reviews and the
-evaluation are not part of this repository (Appendix A). No code changes in this phase.
+§15, applied on 2026-12-05, when the migration order also changed to "cut early" (OD-1, §14). The
+spec was built from the November 2026 evaluation, the requirements below and read-only
+investigations of the PhaseSix code. Those investigations, the reviews and the evaluation are not
+part of this repository (Appendix A). No code changes in this phase.
 
 ## 0. Requirements (user, 2026-12-05)
 
@@ -215,6 +215,11 @@ Rationale: in-memory channels and local-memory presence only hold within one pro
 Bundled plugins MUST resolve from the package (`taflor_server/plugins/<id>/`, or the host
 adapter's package) and MUST NOT be copied into `/data`. They ship with the
 image and are not installs, so `allow_tiers` (§10.10) does not apply to them.
+A host's own plugins are bundled plugins from the directories its setting
+`TABLE_HOST_PLUGIN_DIRS` lists. The server reads them with Taflor's as one set, under the same
+rules: the same manifest checks and load order (§7.4), ids as `<plugin>:<name>` (§7.11), served,
+bundled and on for every game alike (§10.8). A host plugin MUST NOT have the id of one of Taflor's
+bundled plugins or of another host plugin, and the server refuses to start if one does.
 
 ### 2.4 First-run wizard (standalone)
 
@@ -1267,15 +1272,15 @@ ctx.tools.register({
 - A plugin MUST NOT insert DOM outside the element it was given. CSS from plugins MUST be scoped
   (§7.11). The client SHOULD warn in dev mode when a stylesheet targets core class names.
 - Every mounted component MUST take part in access gating (`gate`), Escape and modal handling
-  through the mount API. Each call returns what removes its entry, and everything a plugin
-  mounted goes when it stops. Ids are short names, and `ctx` stores them as `<plugin>:<name>`
-  like registry ids (§7.6), the bundled plugins' included. A bare id is the core's own, and the
-  mount points refuse any other. A label is one of the plugin's label keys (§7.13) or text. The core registers its own entries through
-  the same mount points (owner `core`). A teardown or `show` that `mount` returned is contained
-  like the plugin's other callbacks: a teardown that throws is reported and its tab still goes.
-  A `mount` MUST be synchronous: what a promise brings is not used (no teardown, no `show`), and
-  the client warns about it. The core MUST NOT call plugin components by name (today
-  `_applyAccess` calls about 20 panels by name, SAS1 §1c).
+  through the mount API. Each call returns what removes its entry, and everything a plugin mounted
+  goes when it stops. Ids are short names, and `ctx` stores them as `<plugin>:<name>` like registry
+  ids (§7.6), the bundled plugins' included. A bare id is the core's own, and the mount points
+  refuse a bare id from a plugin. A label is one of the plugin's label keys (§7.13) or text. The
+  core registers its own entries through the same mount points (owner `core`). A teardown or `show`
+  that `mount` returned is contained like the plugin's other callbacks: a teardown that throws is
+  reported and its tab still goes. A `mount` MUST be synchronous: what a promise brings is not used
+  (no teardown, no `show`), and the client warns about it. The core MUST NOT call plugin components
+  by name (today `_applyAccess` calls about 20 panels by name, SAS1 §1c).
 
 ### 7.10 Hooks and events
 
@@ -1860,7 +1865,7 @@ it outside `frames`.
 | install T1 into one game | the game's GM only if `gm_may_install` includes `skin`; game-scoped | as configured |
 | install T0, T1 instance-wide | admin | admin, from allowed sources |
 | install T2 | admin | admin, from a catalogue; frames on the separate frames origin |
-| install T3 | admin, after confirming "I trust this code" on the review screen | off: the `hosted` preset and PhaseSix's preset MUST NOT allow installing T3 plugins, and code ships only bundled in the image |
+| install T3 | admin, after confirming "I trust this code" on the review screen | off: the `hosted` preset and PhaseSix's preset MUST NOT allow installing T3 plugins, and code ships only bundled in the image (Taflor's bundled plugins and the host's own, §2.3) |
 | install T4 | admin via UI or CLI; restart | the operator only, at image build time; the UI is read-only |
 | enable per game | the game's GM, from the installed and allowed set | the same; `required` plugins cannot be disabled |
 | settings | per §7.12 | `locked` keys are read-only |
@@ -1925,7 +1930,7 @@ confirmed again (SAS3 L-C12).
 | bundled base plugins (§7.16) | `/static/table/plugins/<id>/<path>?v=<asset version>` | site or static origin (with CORS) | as the core client modules |
 | T2 frame pages | a separate frames origin or `/plugin-frames/<id>/<version>/` | SHOULD be separate; a different **site** (registrable domain) wherever the host shares session cookies across subdomains (§12.5) | every response MUST carry `Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups; frame-ancestors <table origin>`, the same flags as the iframe attribute (§7.14) |
 
-Bundled base plugins ship with the server in `taflor_server/plugins/<id>/` and are served like the core client: a staticfiles finder (`taflor_server.bundled.BundledPluginsFinder`, which the host lists in `STATICFILES_FINDERS`) and `collectstatic` put them under `table/plugins/<id>/`; the `/plugins/` route is for installed plugins.
+Bundled base plugins ship with the server in `taflor_server/plugins/<id>/` and are served like the core client: a staticfiles finder (`taflor_server.bundled.BundledPluginsFinder`, which the host lists in `STATICFILES_FINDERS`) and `collectstatic` put them under `table/plugins/<id>/`; the `/plugins/` route is for installed plugins. A host's own plugins (`TABLE_HOST_PLUGIN_DIRS`, §2.3) are served the same way, from the host's directories, and `bundle-plugins.mjs --plugins <directory>` builds their bundles.
 
 **Plugin bundles.**
 - The release job bundles each bundled code plugin with a pinned esbuild
@@ -2474,15 +2479,14 @@ M2 that can move to 1.1 first if M2 runs late, without changing any interface.
 
 ## 15. Decisions
 
-One list for both halves: the server half's OD-1 to OD-13, the client half's C1-C10 and SAS7's
-six decisions (which are the same as C1-C6), plus what merging turned up. All were decided on
+One list for both halves: the server half's OD-1 to OD-13, the client half's C1-C10 and SAS7's six
+decisions (which are the same as C1-C6), plus what merging turned up. All were decided on
 2026-12-05: the user decided the items only the user can make, four of them differently from the
-recommendation (OD-2, OD-10, OD-11, OD-13); the team took the recommendation for all others.
-Later the user overrode OD-24 (Python 3.14 floor) and simplified
-OD-11 to one migration release. In the handoff from the PhaseSix team (2026-12-05) the user
-changed the migration order of OD-1 to "cut early"; OD-9, OD-12 and OD-20 follow from it.
-§0-§14 follow the decisions; "affects" names the sections each one shaped. The "recommendation"
-column is kept as the record of what was proposed.
+recommendation (OD-2, OD-10, OD-11, OD-13); the team took the recommendation for all others. Later
+the user overrode OD-24 (Python 3.14 floor) and simplified OD-11 to one migration release. In the
+handoff from the PhaseSix team (2026-12-05) the user changed the migration order of OD-1 to "cut
+early"; OD-9, OD-12 and OD-20 follow from it. §0-§14 follow the decisions; "affects" names the
+sections each one shaped. The "recommendation" column is kept as the record of what was proposed.
 
 | id | question | options | recommendation | affects | decides |
 |---|---|---|---|---|---|

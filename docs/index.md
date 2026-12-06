@@ -16,8 +16,9 @@ and is now a project of its own.
     Taflor is in its `0.x` releases, before the first standalone release 1.0. The plugin system
     is built and the core's own features run on it; installing plugins of your own, the
     management screens and full game systems follow with the milestones M1 to M4. Pages for parts
-    that aren't built yet say so. The design specification, which describes the whole system,
-    will be published here later; the section numbers (§) on these pages refer to it.
+    that aren't built yet say so. The design specification describes the whole system. It is
+    [SPEC.md](https://lorebase.eu/taflor/taflor/src/branch/main/SPEC.md) in the repository,
+    and the section numbers (§) on these pages refer to it.
 
     The latest release is <!-- generated: latest-release -->, and the [changelog](changelog.md)
     lists what each release changed. The server installs with `pip install taflor-server`, on

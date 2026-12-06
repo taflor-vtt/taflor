@@ -147,11 +147,12 @@ What the job publishes:
   `taflor`. Its 0.1.0 holds the name and requires `taflor-server>=0.1.0`, so `pip install taflor`
   installs the newest `taflor-server` next to it.
 - npm: `@taflor/protocol`, public, with its licence text. `@taflor/testkit` stays private (the
-  `private` flag in `testkit/package.json`) until the table client is a package of its own: the
-  kit imports the client's modules from this repository, and its tarball doesn't carry them. The
-  build job packs it outside `dist/`, so it is neither published nor on the Forgejo release.
-  `@taflor/client` doesn't exist yet. The packages have
-  no `repository` field while the repository on lorebase isn't publicly readable (§13.4).
+  `private` flag in `testkit/package.json`) until the table client is a package of its own: the kit
+  imports the client's modules from this repository, and its tarball doesn't carry them. The build
+  job packs it outside `dist/`, so it is neither published nor on the Forgejo release.
+  `@taflor/client` doesn't exist yet. The packages point to the repository on lorebase
+  (https://lorebase.eu/taflor/taflor): `repository`, `homepage` and `bugs` in `package.json`,
+  `[project.urls]` in the `pyproject.toml` files.
 
 The job publishes in a fixed order, and every step can run again:
 
