@@ -1,1 +1,0 @@
-A host's own file creators are a public contract: `api.docs` exports `FileCreator`, `ImageCreator`, `MapCreator`, `MediaCreator`, `AudioCreator` and `VideoCreator`, and the API reference says what a subclass registered with `register_creator(..., replace=True)` may set and override (`fields`, `clean`, `prepare`, `box_size`, `data`).

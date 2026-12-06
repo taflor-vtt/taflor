@@ -57,9 +57,11 @@ exports what hosts used to import from elsewhere ([Server API](../reference/api.
 | `TableObject.KIND_TOKEN`, `KIND_IMAGE`, ... | `api.KIND_TOKEN`, `api.KIND_IMAGE`, ... |
 | `obj.source_ref` | `api.source_of(obj)` |
 | `TableObject.objects.filter(source=...)` | `api.objects_with_source(ref, table=None)` |
+| a query over `source` for many sources (a game's foe tokens, a set of ids) | `api.objects_with_sources(provider, kind=None, ids=None, *, games=None, tables=None)` |
 | `Table.objects.filter(game=...)` | `api.tables(games)` |
 | `Game.objects.create(...)` | `api.create_game(key, name, *, system="")`, e.g. `api.create_game(key, name, system="phasesix")` |
 | `Game.objects.filter(...).update(name=...)`, `public_view=...` | `api.update_game(game, *, name=None, public_view=None)`, names at most `api.GAME_NAME_MAX_LENGTH` (128) characters |
+| `obj.controlled_by.all()` to read who controls it | `obj.controller_ids()`, the user ids, sorted |
 | `obj.controlled_by.set(users)` | `api.update_object(table, obj.pk, {"controlled_by": [user ids]})`, which checks the ids against the table's members and moves the fog |
 | `TableObject.objects.select_for_update()` on a row to serialise a change | `api.table_lock(table)` |
 
@@ -98,7 +100,8 @@ pixels, 30 MiB, and no keys, which switches those prop sites off). In 0.5 an upl
 import without them failed. A host keeps only the ones it changes. The four limits are stable
 since 0.6.0. The two keys, like `TABLE_STATIC_ORIGIN`, `TABLE_MEDIA_ORIGIN`,
 `TABLE_FRAMES_ORIGIN` and `TABLE_PROP_IMPORT_EXTRA_HOSTS`, are not stable and may change in any
-release ([Settings](../reference/host.md#settings)).
+release ([Settings](../reference/host.md#settings)). `TABLE_PROP_IMPORT_EXTRA_HOSTS` has to be a
+list or tuple of host names: a single text raises `ImproperlyConfigured` at the import.
 
 ### Decide on fog and real dice { #new-settings }
 
@@ -159,7 +162,14 @@ class PlatformHost(DefaultHost):
   URL it returns for the GM goes to everyone at the table, so it mustn't depend on the GM's own
   session. A source without a picture is shown as a card with its initial.
 - Table documents: `api.docs` serves tables and their objects as Markdown documents, for
-  example to an MCP server, with registries for a host's own kinds and documents.
+  example to an MCP server, with registries for a host's own kinds and documents. A host's own
+  file creators subclass the exported `ImageCreator`, `MapCreator` and the others, and
+  `grid_under`, `spot` and `table_props` help its creators place objects and offer props
+  ([Table documents](../reference/api.md#docs)).
+- Rolls from outside the tables: `api.broadcast_game_roll(game, result, ...)` shows one roll, a
+  character sheet's say, at every table of a game with one `roll_id`, so it is logged once. Use
+  it instead of one `broadcast_roll` per table. `tokens={table id: object id}` names the token
+  the dice land on at each table.
 - Moving tokens to another source: `api.repoint_sources(mapping, tables=None)` points the tokens
   of each old `SourceRef` to a new one, or unlinks them with `None`. The tokens keep their data,
   so call `sync_source` when the new source mirrors other values.

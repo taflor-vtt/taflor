@@ -137,7 +137,12 @@ through the operations above.
 |---|---|
 | `Game` (`table.Game`) | `pk`, `key`, `name`, `system`, `created_at`, `modified_at` |
 | `Table` (`table.Table`) | `pk`, `game` (`game_id`), `name`, `created_at`, `modified_at` |
-| `TableObject` (`table.TableObject`) | `pk` (a UUID), `table` (`table_id`), `kind`, `name`, `x`, `y`, `width`, `height`, `hidden`, `data`, `file`, `created_by` (`created_by_id`, None for the host's own content), `created_at`, `modified_at` |
+| `TableObject` (`table.TableObject`) | `pk` (a UUID), `table` (`table_id`), `kind`, `name`, `x`, `y`, `width`, `height`, `hidden`, `data`, `file`, `created_by` (`created_by_id`, None for the host's own content), `created_at`, `modified_at`, `controller_ids()` |
+
+`TableObject.controller_ids()` returns the ids of the users who control the object, sorted. It is
+for reading only and costs a query per object. A host changes it with
+`update_object(table, obj.pk, {"controlled_by": [user ids]})`, see [Operations](#operations).
+The many-to-many field `controlled_by` behind it stays private.
 
 `modified_at` changes when the core saves the row with `save()`. Some writes go through
 `QuerySet.update()` (the `fogged` flag, for example) and leave it as it was, so it is no change log.
