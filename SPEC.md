@@ -1403,7 +1403,8 @@ whether it may be called per frame.
 
 When entries move or are renamed, a migration renames what is stored, by kind and JSON path.
 Readers keep no aliases. Browser-local data gets a one-time conversion that is removed in a named
-release: the conversion of N1's renames (migration `0003_plugin_ids`) goes in 0.7.0.
+release: the conversion of N1's renames (migration `0003_plugin_ids`) goes in 0.8.0, a release
+after PhaseSix's switch, whose players' browsers still hold the old ids.
 
 ### 7.12 Settings scopes
 

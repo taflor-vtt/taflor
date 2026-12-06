@@ -144,7 +144,7 @@
                         }
                       },
                       "kept": {
-                        "description": "What the library kept of the table's objects (LibraryProvider.kept, SPEC §6.9), by object id: the name and link of what keep_as made. Only when the host's library says it.",
+                        "description": "Optional (since 0.7.0): what the library kept of the table's objects (LibraryProvider.kept, SPEC §6.9), by object id: the name and link of what keep_as made. Only when the host's library says it.",
                         "type": "object",
                         "additionalProperties": {
                           "type": "object",

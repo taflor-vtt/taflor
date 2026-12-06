@@ -6,6 +6,25 @@ at the release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 0.7.0 (2026-12-06)
+
+### Added
+
+- A host can put tokens into a table's combat tracker, for example a sheet that sends a pet into combat. `api.add_combatant(table, object_id, initiative=None)`, `api.set_initiative(table, object_id, value)` and `api.remove_combatant(table, object_id)` change the same combat as the game master's tracker, with one broadcast per change and hidden tokens kept from the players.
+- A library may say what it kept of a table's objects with the optional `LibraryProvider.kept(table, object_ids)`. The core asks it once when it builds the game master's table page and passes the answer on in the page config as the library's `kept`, so the inspector shows "Kept as" after a reload too. Players and viewers get none of it, and a library without the method works as before. A successful keep now links to what the library kept at once.
+- Hosts upgrading from 0.6: a table skin's `defaults` now apply. Its token frame goes on the tokens of members who chose no frame, and its cloth pattern shows on a table whose pattern was never set. A choice made on purpose wins, `classic` or the default pattern too, and switching skins changes only what nobody chose. `defaults` name a frame or pattern by its full id (`token-frames:rivets`), and a bare id that matches nothing gets a console warning. To tell chosen from unset, the server sends `looks.frames_unset` and `settings.unset`, both optional additions to protocol v3. A pattern change now stores only the keys it names. A table whose pattern was changed before 0.7.0 stored every key, so it keeps its pattern under any skin.
+- `api.create_objects(table, specs, *, user=None)` creates many objects at once, all or nothing, for example a campaign table's tokens. Each spec gets the checks of `api.create_object`, a spec that is refused raises a `ProtocolError` with the spec's `index` (also for a spec that isn't a mapping), and the number of queries doesn't grow with the number of objects. `api.sync_source` writes the tokens it changes with one `UPDATE`, however many tables link the source.
+
+### Changed
+
+- Each browser's one-time conversion of the looks it remembers to the plugin ids of 0.5.0 (`crystal` to `token-frames:crystal`) stays until 0.8.0, not 0.7.0 as the 0.5.0 changelog announced. Tables that switched from PhaseSix's own table app only now still find the old ids in their players' browsers.
+
+### Fixed
+
+- A library entry's `label` loses its surrounding spaces, and a label that is blank after that is left out, so the picker shows the entry's kind instead.
+- An upload's `data` keeps to the data-key policies as a game master's patch does: a key without a policy is refused and a key only the server writes is dropped. The kind's own data, such as a map's grid, is not checked, and `api.create_file_object` still writes a host's data as it comes.
+
+
 ## 0.6.0 (2026-12-06)
 
 ### Added
