@@ -531,7 +531,7 @@ const ENGLISH = {
   "tokens.statusMore": "{count} more status effects",
   "tokens.statusEffects": "status effects",
   "menu.playersSee": "Players see {label}",
-  "menu.playersSeeHint": "Hidden from players only where the host's data policy uses this switch. Otherwise it only looks dimmed to you.",
+  "menu.playersSeeHint": "Players don't get this data where the host's data policy uses this switch. Otherwise they still see it, and it only looks dimmed to you.",
   "step.title": "Move token",
   "step.up": "Move up one square",
   "step.down": "Move down one square",

@@ -47,6 +47,7 @@ from taflor_server.host import (
     ROLE_GM,
     ROLE_PLAYER,
     ROLE_VIEWER,
+    SourceBadge,
     get_host,
 )
 from taflor_server.labels import table_labels
@@ -181,6 +182,28 @@ def host_url_ok(url):
         return urlsplit(url).scheme.lower() in HOST_URL_SCHEMES
     except ValueError:
         return False
+
+
+def source_badges(provider, entry):
+    """The badges of a picker ``entry`` on the wire. A badge the picker can't
+    draw, or anything in ``badges`` that is no ``SourceBadge``, is left out
+    and logged as a warning, so the line and the rest of the list still
+    show."""
+    badges = entry.badges
+    where = f"{type(provider).__name__} entry {entry.ref.kind} {entry.ref.id}"
+    if not isinstance(badges, tuple):
+        logger.warning("%s: badges is no sequence of SourceBadge, left out", where)
+        return []
+    shown = []
+    for badge in badges:
+        problem = (
+            badge.problem() if isinstance(badge, SourceBadge) else "no SourceBadge"
+        )
+        if problem:
+            logger.warning("%s: badge %r left out: %s", where, badge, problem)
+            continue
+        shown.append(badge.as_dict())
+    return shown
 
 
 def host_page_config(host, request, table, participant):
@@ -627,7 +650,7 @@ class TableSourcesView(JsonRefusalsMixin, View):
                         "role": entry.role,
                         "role_display": entry.role_display,
                         "tier": entry.tier,
-                        "badges": [badge.as_dict() for badge in entry.badges],
+                        "badges": source_badges(provider, entry),
                         "health": (
                             {"value": entry.health[0], "max": entry.health[1]}
                             if entry.health is not None
