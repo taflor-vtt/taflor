@@ -426,7 +426,11 @@ class TablePortraitView(JsonRefusalsMixin, View):
 class TableSourcesView(JsonRefusalsMixin, View):
     """The GM's token picker: the kinds of the host's token source providers
     (``kinds``) and their sources (``sources``; ``?q=``, ``?kind=`` and the
-    kind's filters as ``?filter.<id>=``)."""
+    kind's filters as ``?filter.<id>=``).
+
+    With ``?kind=``, only the providers that list that kind are asked for
+    sources. A kind no provider lists gives no sources, whatever a provider
+    would do with a kind it doesn't know."""
 
     http_method_names = ["get"]
 
@@ -445,7 +449,8 @@ class TableSourcesView(JsonRefusalsMixin, View):
         }
         kinds, entries = [], []
         for provider in host.token_providers(table):
-            for source_kind in provider.kinds(table):
+            provider_kinds = provider.kinds(table)
+            for source_kind in provider_kinds:
                 kinds.append(
                     {
                         "provider": provider.id,
@@ -462,6 +467,8 @@ class TableSourcesView(JsonRefusalsMixin, View):
                         ],
                     }
                 )
+            if kind is not None and all(k.id != kind for k in provider_kinds):
+                continue
             for entry in provider.list(table, request.user, query, kind, filters):
                 # The reference's fields, flat: the client sends them back
                 # as the token's ``source``.

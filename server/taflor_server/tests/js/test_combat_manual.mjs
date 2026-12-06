@@ -46,3 +46,18 @@ test("a combat.manual for one token opens its entry and leaves the dice on", () 
   instance.manualNeeded("x");
   assert.deepEqual(opened, [["c", true]]);
 });
+
+test("who: npcs: a token the client didn't count as pending is queued behind the open entry", () => {
+  // d is an NPC the server rolls for (no PC's token), but it has controllers, so the client's
+  // `_npcsToRoll()` left it out of `pending`.
+  const { instance, opened } = tracker({ c: false, d: false });
+  instance.pending = ["c"];
+  instance.entryToken = "c";
+  instance.entry.hidden = false;
+  instance.manualNeeded("d");
+  instance.manualNeeded("d");
+  instance.manualNeeded("c");
+  assert.deepEqual(instance.pending, ["c", "d"], "once, and not the open one again");
+  // Submitting c moves on to the next pending token that hasn't rolled, which is d now.
+  assert.deepEqual(opened, []);
+});

@@ -11,8 +11,12 @@
  * - The root carries `data-skin` with its id in the CSS form (`cssId`), for the skin's own CSS.
  *
  * The skin follows the registry: one that registers after the table was made applies then, one
- * whose plugin stops is taken off again, and the table has the core's look. An id no plugin
+ * whose plugin stops is taken off again, and the table has the core's look. Either way `changed`
+ * runs, for what reads the tokens when it draws a canvas (the fog's colours). An id no plugin
  * registers keeps the core's look, with one warning once the plugins have started (`settle`).
+ *
+ * `data-skin` is on the dice cards and the dice panel too, for the dice skins, so a skin's CSS
+ * selects `.table-root[data-skin="<plugin>--<name>"]`.
  *
  * `defaults` (a token frame, a cloth pattern) are not applied yet: the client can't tell a value
  * nobody chose from one chosen on purpose, since the server fills its defaults in.
@@ -29,9 +33,10 @@ export class TableSkin {
    * @param {HTMLElement} root  the table's root
    * @param {import("./plugins/registry.js").Registry<SkinDef>} skins  the `skins` registry
    * @param {string} id  the page's skin; empty: the core's look
-   * @param {{console?: Pick<Console, "warn">}} [options]
+   * @param {{console?: Pick<Console, "warn">, changed?: () => void}} [options]  `changed`: after the
+   *   skin came or went once the table was made
    */
-  constructor(root, skins, id, { console: out = console } = {}) {
+  constructor(root, skins, id, { console: out = console, changed = () => {} } = {}) {
     this.root = root;
     this.skins = skins;
     this.id = id;
@@ -47,6 +52,7 @@ export class TableSkin {
       if (change?.id === id) this.apply();
     }) : () => {};
     this.apply();
+    this._changed = changed;
   }
 
   /** Apply the skin as the registry has it now, or take it off. */
@@ -54,7 +60,12 @@ export class TableSkin {
     const def = this.id ? this.skins.get(this.id) ?? null : null;
     if (def === this.applied) return;
     this._takeOff();
-    if (!def) return;
+    if (def) this._put(def);
+    this._changed?.();
+  }
+
+  /** @param {SkinDef} def */
+  _put(def) {
     for (const [name, value] of Object.entries(def.tokens ?? {})) {
       this.root.style.setProperty(name, value);
       this._tokens.push(name);

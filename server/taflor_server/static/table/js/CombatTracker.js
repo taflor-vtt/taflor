@@ -184,13 +184,16 @@ export class CombatTracker extends Emitter {
   /**
    * The server answered a roll with `combat.manual`. Without a token the game rolls initiative
    * with real dice: from now on the dice buttons open the manual entry, starting with the pending
-   * rolls. With one, only that token has no way to roll: its entry opens, unless another one is
-   * open already (submitting it moves on to the next pending token).
+   * rolls. With one, only that token has no way to roll: its entry opens, or, while another one is
+   * open, it joins the pending tokens, so submitting that one moves on to it. The server's list
+   * for `who: npcs` (every token that isn't a PC's) may hold one the client didn't count.
    * @param {string | null} [tokenId]
    */
   manualNeeded(tokenId = null) {
     if (tokenId !== null) {
-      if (this.entry.hidden && this.combatant(tokenId)?.rolled === false) this.openEntry(tokenId, true);
+      if (this.combatant(tokenId)?.rolled !== false) return;
+      if (this.entry.hidden) this.openEntry(tokenId, true);
+      else if (tokenId !== this.entryToken && !this.pending.includes(tokenId)) this.pending.push(tokenId);
       return;
     }
     this.manualMode = true;
