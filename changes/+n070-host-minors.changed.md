@@ -1,0 +1,1 @@
+`api.create_objects` refuses a spec that isn't a mapping with a `ProtocolError` that carries the spec's `index`, as for other bad specs. A library entry's `label` loses its surrounding spaces, and a label that is blank after that is left out.

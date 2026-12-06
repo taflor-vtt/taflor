@@ -27,6 +27,7 @@ import re
 from django.core.files.base import ContentFile
 from django.db import transaction
 from django.db.models import Q
+from django.utils.translation import pgettext
 
 from taflor_server import api
 from taflor_server.host import (
@@ -461,8 +462,8 @@ class AdventureLibrary:
         plots = self._plots(table, path)
         entries = []
         for model, kind, label in (
-            (Handout, "handout", "Handout"),
-            (Location, "location", "Location"),
+            (Handout, "handout", pgettext("stand-in library", "Handout")),
+            (Location, "location", pgettext("stand-in library", "Location")),
         ):
             items = model.objects.filter(plot__in=plots).order_by("pk")
             if query:
@@ -490,7 +491,7 @@ class AdventureLibrary:
                     "id": f"foe:{scene_foe.pk}",
                     "name": scene_foe.foe.name,
                     "kind": "foe",
-                    "label": "Scene foe",
+                    "label": pgettext("stand-in library", "Scene foe"),
                     "icon": "foe",
                     "count": scene_foe.count,
                     "image_url": scene_foe.foe.token_image or None,
@@ -615,7 +616,7 @@ class WorldLibrary:
                         "id": f"image:{page.pk}",
                         "name": page.title,
                         "kind": "image",
-                        "label": "Wiki picture",
+                        "label": pgettext("stand-in library", "Wiki picture"),
                         "icon": "image",
                         "image_url": page.image.url,
                     }
@@ -626,7 +627,7 @@ class WorldLibrary:
                         "id": f"text:{page.pk}",
                         "name": page.title,
                         "kind": "text",
-                        "label": "Wiki page",
+                        "label": pgettext("stand-in library", "Wiki page"),
                         "icon": "text",
                     }
                 )

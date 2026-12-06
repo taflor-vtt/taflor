@@ -128,6 +128,11 @@ class TokenLooks extends Emitter {
   setSkinFrame(frame) {
     const next = typeof frame === "string" && frame ? frame : null;
     if (next === this.skinFrame) return;
+    // Every plugin's frame goes by "<plugin>:<name>": a bare id the core doesn't have never turns
+    // up later, so a skin author hears about it.
+    if (next && !next.includes(":") && !TOKEN_FRAMES.get(next)) {
+      console.warn(`skin: the default frame ${JSON.stringify(next)} is no frame; a plugin's goes by "<plugin>:<name>", such as "token-frames:vine"`);
+    }
     this.skinFrame = next;
     this.emit("change", undefined);
   }

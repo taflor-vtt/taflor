@@ -881,15 +881,16 @@ LIBRARY_FOLDER = "folder"
 
 def library_entry(entry):
     """A listed entry as the client gets it: an ``icon`` outside
-    ``LIBRARY_ICONS`` and a ``label`` that is not text are left out, a long
-    label is cut to 100 characters."""
+    ``LIBRARY_ICONS`` and a ``label`` that is not text or blank are left
+    out, a label loses its surrounding spaces and is cut to 100 characters."""
     if not isinstance(entry, dict):
         return entry
     entry = dict(entry)
     if entry.get("icon") not in LIBRARY_ICONS:
         entry.pop("icon", None)
     label = entry.get("label")
-    if isinstance(label, str) and label.strip():
+    label = label.strip() if isinstance(label, str) else ""
+    if label:
         entry["label"] = label[:100]
     else:
         entry.pop("label", None)

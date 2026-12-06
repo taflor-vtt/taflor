@@ -88,7 +88,16 @@ let skinPattern = null;
  */
 export function setSkinPattern(key) {
   skinPattern = typeof key === "string" && key ? key : null;
+  // Every plugin's pattern goes by "<plugin>:<name>": a bare id the core doesn't have never
+  // turns up later, so a skin author hears about it once.
+  if (skinPattern && !skinPattern.includes(":") && !patternDef(skinPattern) && !warnedPatterns.has(skinPattern)) {
+    warnedPatterns.add(skinPattern);
+    console.warn(`skin: the default pattern ${JSON.stringify(skinPattern)} is no pattern; a plugin's goes by "<plugin>:<name>", such as "cloth-patterns:planks"`);
+  }
 }
+
+/** The bare default patterns warned about already. @type {Set<string>} */
+const warnedPatterns = new Set();
 
 /**
  * The pattern a table shows: its own (`readPattern`), with the skin's default pattern where the

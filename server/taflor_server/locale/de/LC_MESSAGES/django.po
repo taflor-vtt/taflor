@@ -6319,3 +6319,28 @@ msgstr "Einen Ordner kann man öffnen, aber nicht hinzufügen."
 #: views.py:749
 msgid "No such object."
 msgstr "Dieses Objekt gibt es nicht."
+
+#: testing/standin/host.py
+msgctxt "stand-in library"
+msgid "Handout"
+msgstr "Handout"
+
+#: testing/standin/host.py
+msgctxt "stand-in library"
+msgid "Location"
+msgstr "Ort"
+
+#: testing/standin/host.py
+msgctxt "stand-in library"
+msgid "Scene foe"
+msgstr "Gegner der Szene"
+
+#: testing/standin/host.py
+msgctxt "stand-in library"
+msgid "Wiki picture"
+msgstr "Wiki-Bild"
+
+#: testing/standin/host.py
+msgctxt "stand-in library"
+msgid "Wiki page"
+msgstr "Wiki-Seite"
