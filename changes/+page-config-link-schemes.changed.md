@@ -1,0 +1,1 @@
+Hosts upgrading from 0.5: the page config's `identity.backUrl`, the URLs of `identity.links` and the `href` of `page_head` must be paths or http(s) URLs. Another scheme, such as `javascript:` or `data:`, raises `ImproperlyConfigured`.
