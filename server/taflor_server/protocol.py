@@ -127,6 +127,9 @@ RATE_LIMITED = "rate.limited"
 PLUGIN_DISABLED = "plugin.disabled"
 #: The server failed: a bug, never a refusal by rule.
 INTERNAL_ERROR = "internal.error"
+#: A library keeps the object already (``operations.AlreadyKept``, §6.9): HTTP 409,
+#: with what it kept.
+KEEP_ALREADY = "keep.already"
 #: Every core code; the list of ``protocol/v3/error.json`` (codes nothing
 #: sends yet included: documents and namespaced messages).
 ERROR_CODES = frozenset(
@@ -149,6 +152,7 @@ ERROR_CODES = frozenset(
         RATE_LIMITED,
         PLUGIN_DISABLED,
         INTERNAL_ERROR,
+        KEEP_ALREADY,
         "doc.invalid",
         "doc.conflict",
         "doc.forbidden",

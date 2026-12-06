@@ -390,12 +390,23 @@ export class Hud {
    * @param {string} message
    * @param {"info" | "error"} [level]
    * @param {boolean} [sticky]  stays until the returned function is called
+   * @param {{href: string, text: string} | null} [link]  a link after the message, opened in a
+   *   new tab
    * @returns {() => void} removes the toast
    */
-  notify(message, level = "info", sticky = false) {
+  notify(message, level = "info", sticky = false, link = null) {
     const toast = document.createElement("div");
     toast.className = `table-toast table-toast--${level}`;
     toast.textContent = message;
+    if (link) {
+      const anchor = document.createElement("a");
+      anchor.className = "table-toast__link";
+      anchor.href = link.href;
+      anchor.target = "_blank";
+      anchor.rel = "noopener noreferrer";
+      anchor.textContent = link.text;
+      toast.append(" ", anchor);
+    }
     this.toasts.append(toast);
     const remove = () => toast.remove();
     if (!sticky) window.setTimeout(remove, TOAST_MS);

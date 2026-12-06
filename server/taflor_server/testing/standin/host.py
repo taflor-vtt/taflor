@@ -46,6 +46,7 @@ from taflor_server.host import (
     SourceRef,
 )
 from taflor_server.models import TableObject
+from taflor_server.operations import AlreadyKept, KeepRefused
 from taflor_server.testing.standin.models import (
     Character,
     Foe,
@@ -502,25 +503,37 @@ class AdventureLibrary:
 
     def keep_as(self, table, user, obj, kind, name):
         """Keep an image of the table as a handout or location of the plot
-        of the table's scope (the master plot, or the campaign's newest)."""
-        if kind not in self.KEEP_KINDS or obj.kind != TableObject.KIND_IMAGE:
+        of the table's scope (the master plot, or the campaign's newest).
+
+        An unknown ``kind`` keeps nothing (None). Refuses (``KeepRefused``)
+        what isn't an image with a file, a table without a plot and a file it
+        can't read; ``AlreadyKept`` with the item (and its picture's ``url``)
+        for an image kept before."""
+        if kind not in self.KEEP_KINDS:
             return None
-        if not obj.file:
-            return None
+        if obj.kind != TableObject.KIND_IMAGE or not obj.file:
+            raise KeepRefused("Only pictures can be kept as a handout or location.")
         plot = self._plots(table, None).order_by("-pk").first()
         if plot is None:
-            return None
+            raise KeepRefused("This table belongs to no plot.")
         with api.remove_files_on_error(), transaction.atomic():
             # The object's row is locked, so a second keep (a double click)
             # waits and then finds the first one's link.
             TableObject.objects.select_for_update().filter(pk=obj.pk).first()
             link = TokenLink.objects.filter(table_object=obj).first()
             if link is not None:
-                return describe(link.item)
+                item = link.item
+                kept = describe(item)
+                if item.image:
+                    kept["url"] = item.image.url
+                raise AlreadyKept(kept)
             model = Handout if kind == "handout" else Location
             item = model(plot=plot, name=(name or obj.name or kind)[:120])
-            with obj.file.open("rb") as handle:
-                content = ContentFile(handle.read())
+            try:
+                with obj.file.open("rb") as handle:
+                    content = ContentFile(handle.read())
+            except OSError:
+                raise KeepRefused("The picture could not be read.") from None
             api.save_file(
                 item.image, obj.file.name.rsplit("/", 1)[-1], content, save=False
             )

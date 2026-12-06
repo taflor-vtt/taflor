@@ -136,6 +136,8 @@ class GermanTextTests(SimpleTestCase):
                 "gminfo.icon.person",
                 # "Name" and "Text" are German words too.
                 "upload.name",
+                # "{label} in {library}": only names.
+                "upload.keepAsIn",
                 "note.labelTitle",
                 "add.label",
                 # German says "Token" too (das Token, die Tokens).

@@ -3460,7 +3460,65 @@ body.is-transforming .table-step-arrows {
   min-height: 0;
 }
 
-/* The rows scroll. */
+/* The keep choice above the rows: one segment per choice, the chosen one filled with the accent. */
+.table-file-dialog__keep {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.table-file-dialog__keep legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.table-file-dialog__segments {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: 3px;
+  background: rgba(var(--table-black-rgb), 0.3);
+  border: 1px solid rgba(var(--table-white-rgb), 0.12);
+  border-radius: 10px;
+}
+
+.table-file-dialog__segment {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  padding: 4px 8px;
+  font-size: 14px;
+  text-align: center;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.table-file-dialog__segment input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.table-file-dialog__segment:has(input:checked) {
+  color: rgb(var(--table-panel-rgb));
+  font-weight: 600;
+  background: var(--table-accent);
+}
+
+.table-file-dialog__segment:has(input:focus-visible) {
+  outline: 2px solid var(--table-accent);
+  outline-offset: 2px;
+}
+
+.table-file-dialog__segment:has(input:disabled) {
+  cursor: default;
+  opacity: 0.7;
+}
+
+/* The rows scroll under the keep choice, which stays in view. */
 .table-upload-dialog__rows {
   display: flex;
   flex: 1 1 auto;
@@ -3540,7 +3598,8 @@ body.is-transforming .table-step-arrows {
   text-overflow: ellipsis;
 }
 
-.table-file-dialog input[type="text"] {
+.table-file-dialog input[type="text"],
+.table-upload-dialog__choice {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -3553,7 +3612,8 @@ body.is-transforming .table-step-arrows {
   border-radius: 7px;
 }
 
-.table-file-dialog input[type="text"]:focus-visible {
+.table-file-dialog input[type="text"]:focus-visible,
+.table-upload-dialog__choice:focus-visible {
   border-color: var(--table-accent);
   outline: 2px solid rgba(var(--table-accent-rgb), 0.45);
   outline-offset: 0;
@@ -3672,6 +3732,8 @@ body.is-transforming .table-step-arrows {
 
   /* Touch targets of at least 44 px. */
   .table-file-dialog input[type="text"],
+  .table-upload-dialog__choice,
+  .table-file-dialog__segment,
   .table-file-dialog__button {
     min-height: 44px;
   }
@@ -7186,6 +7248,12 @@ body:has(.table-root.is-denied) .table-back-link {
 .table-toast {
   padding: 8px 14px;
   animation: table-toast-in 0.18s ease-out;
+}
+
+/* The toasts let clicks through to the table, their links not. */
+.table-toast__link {
+  color: var(--table-accent);
+  pointer-events: auto;
 }
 
 .table-toast--error {

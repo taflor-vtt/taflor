@@ -65,8 +65,9 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  */
 
 /**
- * What an upload brings besides the file: the object's name.
- * @typedef {{name?: string}} UploadOptions
+ * What an upload brings besides the file: the object's name, and the library and kind that keep
+ * it in the same step (SPEC §6.9).
+ * @typedef {{name?: string, keep?: {library: string, kind: string} | null}} UploadOptions
  */
 
 /**
@@ -540,8 +541,9 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * Uploads and the cloth's image (GM, and players where they may add files).
  * @typedef {Object} FilesProvider
  * @property {number} maxUploadMb
- * @property {(file: File, x: number, y: number, options?: UploadOptions) => Promise<{object: ObjectData, notice?: string}>} upload
- *   a file as a new object; the server's `notice` (an audio file not kept) apart from it
+ * @property {(file: File, x: number, y: number, options?: UploadOptions) => Promise<{object: ObjectData, notice?: string, kept?: unknown}>} upload
+ *   a file as a new object; apart from it the server's `notice` (an audio file not kept) and
+ *   `kept`, what the library kept
  * @property {(file: File | null) => Promise<TableInfo>} [setCloth]  set or (null) remove the table
  *   cloth's image (GM only)
  */

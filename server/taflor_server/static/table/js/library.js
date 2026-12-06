@@ -84,6 +84,29 @@ export function keepLabel(target, named) {
 }
 
 /**
+ * A keep the library refused because it kept the object before (`keep.already`, HTTP 409): the
+ * server's text, and the link to what it kept (`kept.url`, an http(s) URL or a path of the
+ * page's site), or null for any other error.
+ * @param {unknown} error
+ * @returns {{message: string, url: string | null} | null}
+ */
+export function alreadyKept(error) {
+  if (!(error instanceof HttpError) || error.code !== ERROR.keepAlready) return null;
+  const kept = error.body?.kept;
+  const href = kept && typeof kept === "object" && typeof kept.url === "string" ? kept.url : "";
+  let url = null;
+  if (href) {
+    try {
+      const parsed = new URL(href, window.location.href);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") url = parsed.href;
+    } catch {
+      url = null;
+    }
+  }
+  return { message: error.message, url };
+}
+
+/**
  * A library refusal in words for the GM: the codes of §6.9 that need no server text, else the
  * server's own text (an upload check, a provider's reason), else the error's message.
  * @param {unknown} error
