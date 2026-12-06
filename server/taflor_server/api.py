@@ -115,6 +115,7 @@ __all__ = [
     "object_changed",
     "objects_duplicated",
     "objects_with_source",
+    "objects_with_sources",
     "offline_config",
     "people",
     "place_free",
@@ -518,14 +519,17 @@ def broadcast_game_roll(
     batch=None,
     initiative=False,
     tables=None,
+    tokens=None,
 ):
     """Show one roll made outside the tables (a sheet) at every table of
     ``game``, or at ``tables`` (tables, pks or a queryset) of it: one
     ``dice.rolled`` message with one ``roll_id``, so each table's dice log
     shows it once. The arguments are ``broadcast_roll``'s.
 
-    On each table the dice land on a token that links ``actor`` (a visible
-    one if there is one). Once that token is hidden from the players at any
+    On each table the dice land on a token that links ``actor``: the one
+    ``tokens`` (``{table id: object id}``) names for that table, if it is a
+    token of ``actor`` there, else a visible one if there is one. Once that
+    token is hidden from the players at any
     of the tables, the players of every table without a visible token of
     ``actor`` get the roll without token, roller, actor, colour and
     ``ext``, as ``broadcast_roll`` sends it for a hidden token.
@@ -552,13 +556,22 @@ def broadcast_game_roll(
         message["initiative"] = True
     landing = {}
     if actor is not None:
-        tokens = TableObject.objects.with_source(actor).filter(
+        named = {
+            str(table_id): str(object_id)
+            for table_id, object_id in (tokens or {}).items()
+        }
+        linked = TableObject.objects.with_source(actor).filter(
             table__in=[table.pk for table in chosen]
         )
-        for token in tokens.order_by("pk"):
+        for token in linked.order_by("pk"):
             current = landing.get(token.table_id)
-            if current is None or (
-                current.hidden_from_players and not token.hidden_from_players
+            wanted = named.get(str(token.table_id))
+            if wanted is not None and current is not None and str(current.pk) == wanted:
+                continue
+            if (
+                current is None
+                or str(token.pk) == wanted
+                or (current.hidden_from_players and not token.hidden_from_players)
             ):
                 landing[token.table_id] = token
     hidden = any(token.hidden_from_players for token in landing.values())
@@ -868,6 +881,49 @@ def objects_with_source(ref, table=None):
     ``table`` only if given. A queryset of ``TableObject``."""
     objects = TableObject.objects.with_source(ref)
     return objects if table is None else objects.filter(table=table)
+
+
+def objects_with_sources(provider, kind=None, ids=None, *, games=None, tables=None):
+    """The objects that link a source of ``provider`` (a provider id), of
+    ``kind`` only if given, and with an id in ``ids`` (an iterable of
+    strings, not one string) only if given. ``games`` (as ``tables`` takes
+    them) and ``tables`` (a table, several, their pks or a queryset) narrow
+    it down. A queryset of ``TableObject``, empty for empty ``ids``.
+
+    With ``kind`` and ``ids`` the database finds the objects through its
+    index of sources. Without ``ids``, give ``games`` or ``tables``: then it
+    reads only their objects. ``ids`` without ``kind`` reads every linked
+    object of the tables in question, so pass ``kind`` where you know it."""
+    if isinstance(ids, str):
+        raise TypeError("ids is an iterable of source ids, not one id")
+    objects = TableObject.objects.filter(source__isnull=False)
+    if ids is not None:
+        ids = sorted({str(id) for id in ids})
+        if not ids:
+            return objects.none()
+    if kind is not None and ids is not None:
+        # Exactly what ``with_source`` compares (``SOURCE_REF_CHECK`` allows
+        # no other keys), so the source index answers it.
+        objects = objects.filter(
+            source__in=[SourceRef(provider, kind, id).as_dict() for id in ids]
+        )
+    else:
+        objects = objects.filter(source__provider=provider)
+        if kind is not None:
+            objects = objects.filter(source__kind=kind)
+        if ids is not None:
+            objects = objects.filter(source__id__in=ids)
+    if games is not None:
+        if isinstance(games, Game):
+            objects = objects.filter(table__game=games)
+        else:
+            objects = objects.filter(table__game__in=games)
+    if tables is not None:
+        if isinstance(tables, Table):
+            objects = objects.filter(table=tables)
+        else:
+            objects = objects.filter(table__in=tables)
+    return objects
 
 
 # -- pages without a socket (SPEC §9.4): previews and sandboxes ----------------------
