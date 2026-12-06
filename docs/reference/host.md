@@ -65,7 +65,7 @@ host call from [the API](api.md#sync) tells the core that something changed.
 | `manual_rolls(table) -> str` | which rolls the game's players make with real dice: `"none"`, `"initiative"` or `"all"` (§8.5). Asked for every roll, so a change takes effect at once. Any other answer counts as `"none"` and is logged | the game's `Game.settings["manual_rolls"]`, `"none"` without one |
 | `page_config(request, table) -> dict` | the host's part of the table page's config, see [Page config](#page-config) | `{}` |
 | `denied_links(request, table) -> dict` | the way back for a visitor `role_for` denies, anonymous ones included: `{"backUrl"?, "backLabel"?}`, `backUrl` a path or an http(s) URL. The access dialog offers it, and the page renders it for browsers without JavaScript. Anyone who opens the table's address sees the label, so it MUST NOT name the table, its game or anything else of the host's ("Back to the campaigns", not the campaign). Any other key or value raises `ImproperlyConfigured`. See [A denied visitor's page](#denied-page) | `{}` |
-| `page_head(request, table) -> list[dict]` | links in the table page's `<head>` for every role, after the core's stylesheets: `[{"rel", "href", "type"?, "sizes"?}]`, `rel` being `stylesheet`, `icon` or `apple-touch-icon` (an icon font, a favicon), and `href` a path or an http(s) URL. Anything else raises `ImproperlyConfigured`. The page's Content Security Policy allows stylesheets and fonts only from the site and `STATIC_URL`. With `TABLE_CSP = "enforce"` it blocks others, under the default Report-Only policy it only reports them | `[]` |
+| `page_head(request, table) -> list[dict]` | links in the table page's `<head>` for every role but `denied`, after the core's stylesheets: `[{"rel", "href", "type"?, "sizes"?}]`, `rel` being `stylesheet`, `icon` or `apple-touch-icon` (an icon font, a favicon), and `href` a path or an http(s) URL. Anything else raises `ImproperlyConfigured`. The page's Content Security Policy allows stylesheets and fonts only from the site and `STATIC_URL`. With `TABLE_CSP = "enforce"` it blocks others, under the default Report-Only policy it only reports them | `[]` |
 | `table_page_redirect(request, table, role) -> str \| None` | where the core's address of the table page (`table:detail`) sends `role` instead: a URL, or None to show the page there. Asked on every request of that address, never at the host's own address of the page, see [The table page at a host address](#host-address) | `None` |
 | `table_props(table, props)` | the 3D props `table` offers: a subset of `props`, a queryset of the active props | `props` |
 | `table_created(table, user) -> None` | called by the core when it creates a table, inside that transaction: the place for a starting layout | nothing |
@@ -151,9 +151,10 @@ A visitor `role_for` denies gets the table page with status 403 and a config wit
 That fragment is written for the table's people, and its `backLabel` often names the campaign,
 so a filtered `page_config` would hand a stranger the host's member view. `denied_links` is
 asked only for a denied visitor, so the host decides there, on purpose, what an outsider may
-read. The core takes only those two keys and checks them. Besides them the page gets only the
-host's `page_head` links, which carry no text, and its `<title>` is "Table", never the table's
-name.
+read. The core takes only those two keys and checks them. A `backUrl` without a `backLabel`
+reads "Back". The page asks nothing else of the host: not `page_head` either, since an `href`
+can name what the visitor may not know (a campaign's slug) and the access dialog needs only the
+core's styles. Its `<title>` is "Table", never the table's name.
 
 ### The table page at a host address { #host-address }
 

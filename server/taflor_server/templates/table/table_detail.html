@@ -20,13 +20,14 @@
 </head>
 <body>
   {# The host's way back (page_config: identity.backUrl, backLabel) and its links beside it (identity.links); without JavaScript too #}
+  {% translate "Back" context "table" as back_text %}{# the way back without a label of its own #}
   {% if back_links %}
-    <nav class="table-back-links" aria-label="{% translate "Back" context "table" %}">
-      {% if back_url %}<a class="table-back-link" href="{{ back_url }}">&larr; {{ back_label }}</a>{% endif %}
+    <nav class="table-back-links" aria-label="{{ back_text }}">
+      {% if back_url %}<a class="table-back-link" href="{{ back_url }}">&larr; {{ back_label|default:back_text }}</a>{% endif %}
       {% for link in back_links %}<a class="table-back-link table-back-link--more" href="{{ link.url }}">{{ link.label }}</a>{% endfor %}
     </nav>
   {% elif back_url %}
-    <a class="table-back-link" href="{{ back_url }}">&larr; {{ back_label }}</a>
+    <a class="table-back-link" href="{{ back_url }}">&larr; {{ back_label|default:back_text }}</a>
   {% endif %}
   <div id="table-root"></div>
   {{ config|json_script:"table-config" }}

@@ -349,7 +349,14 @@ class TableDetailView(TemplateView):
         context["back_url"] = identity.get("backUrl")
         context["back_label"] = identity.get("backLabel")
         context["back_links"] = identity.get("links", [])
-        context["head_links"] = host_page_head(self.host, self.request, self.table)
+        # A denied visitor gets no head links: an href can name what the
+        # visitor may not know (a campaign's slug), and the access dialog
+        # needs none of the host's styles.
+        context["head_links"] = (
+            []
+            if self.role == ROLE_DENIED
+            else host_page_head(self.host, self.request, self.table)
+        )
         return context
 
     def denied_config(self):

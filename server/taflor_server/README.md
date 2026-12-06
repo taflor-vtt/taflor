@@ -705,8 +705,9 @@ for a denied page, so nothing meant for the table's people (a campaign's name, a
 reaches it.
 
 More of the page is the host's:
-- `page_head(request, table)` adds links to the page's `<head>`, for every role and after the
-  core's stylesheets: `[{rel, href, type?, sizes?}]`, `rel` being `stylesheet`, `icon` or
+- `page_head(request, table)` adds links to the page's `<head>`, for every role but `denied`
+  (not asked there: an `href` can name what a stranger may not know), after the core's
+  stylesheets: `[{rel, href, type?, sizes?}]`, `rel` being `stylesheet`, `icon` or
   `apple-touch-icon` (an icon font, a favicon). Anything else is `ImproperlyConfigured`. The
   page's CSP allows stylesheets and fonts only from the site and `STATIC_URL`. Enforced it blocks
   others, under the default Report-Only it only reports them.
