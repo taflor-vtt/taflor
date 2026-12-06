@@ -3130,6 +3130,12 @@ msgctxt "table"
 msgid "Tier {tier} of {max}"
 msgstr "Stufe {tier} von {max}"
 
+#: labels.py
+#, python-brace-format
+msgctxt "table"
+msgid "{value} of {max}"
+msgstr "{value} von {max}"
+
 #: labels.py:699
 msgctxt "table"
 msgid "Bring players' view here"
@@ -6344,3 +6350,15 @@ msgstr "Wiki-Bild"
 msgctxt "stand-in library"
 msgid "Wiki page"
 msgstr "Wiki-Seite"
+
+#: testing/standin/host.py
+#, python-brace-format
+msgctxt "stand-in foe"
+msgid "Tier {tier}"
+msgstr "Stufe {tier}"
+
+#: testing/standin/host.py
+#, python-brace-format
+msgctxt "stand-in foe"
+msgid "Tier {tier} of {max}"
+msgstr "Stufe {tier} von {max}"

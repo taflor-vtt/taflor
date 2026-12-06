@@ -1,0 +1,1 @@
+Since 0.8.0 the token picker draws the badges a host sends with each entry, `SourceEntry.badges` (`SourceBadge(label, title="", meter=None)`): text badges, and a meter drawn as rising bars that screen readers hear as "2 of 4". Hosts upgrading from 0.7: send a foe's role and tier as badges (docs/how-to/upgrading.md).

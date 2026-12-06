@@ -97,7 +97,8 @@ class FakeSource:
     #: ``SourceRecord.reveals_fog``.
     reveals_fog: bool = True
     #: What the picker's line shows besides the name: ``SourceEntry``'s
-    #: ``detail``, ``type``, ``role``, ``role_display``, ``tier``, ``health``.
+    #: ``detail``, ``type``, ``badges``, ``health`` and the deprecated ``role``,
+    #: ``role_display`` and ``tier``.
     entry: dict = field(default_factory=dict)
 
 

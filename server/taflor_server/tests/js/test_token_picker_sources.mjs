@@ -22,6 +22,16 @@ const SOURCES = [
   { provider: "p", kind: "character", id: "1", name: "Mira", detail: "Ann's" },
   { provider: "p", kind: "character", group: "npc", id: "2", name: "Innkeeper" },
   { provider: "q", kind: "beast", id: "9", name: "Owl" },
+  // Badges of the host (SourceEntry.badges) win over the deprecated role and tier.
+  {
+    provider: "p", kind: "foe", group: "world_foe", id: "8", name: "Wight", role: "skulk", tier: 4,
+    badges: [
+      { label: "<b>Lurker</b>", title: "Hides in shadows", meter: null },
+      { label: "Tier 2", title: "", meter: { value: 2, max: 4 } },
+      { label: "", meter: { value: 1, max: 2 } },
+      { label: "Odd meter", meter: { value: 5, max: 4 } },
+    ],
+  },
 ];
 
 /** A picker whose provider answers `KINDS` and `SOURCES`; `asked` collects what it was asked. */
@@ -66,7 +76,7 @@ test("the provider's kinds head the list in its order; a new group of kinds is m
     headings.map((node) => node.classList.contains("is-group-start")),
     [false, false, true, true],
   );
-  assert.deepEqual(texts(tokens.list, "table-token-picker__name"), ["Mira", "Innkeeper", "Ghoul", "Owl"]);
+  assert.deepEqual(texts(tokens.list, "table-token-picker__name"), ["Mira", "Innkeeper", "Ghoul", "Wight", "Owl"]);
 });
 
 test("the search, the kind and its filters go to the provider", async () => {
@@ -103,7 +113,7 @@ test("the search, the kind and its filters go to the provider", async () => {
   assert.deepEqual(asked.at(-1), { q: "ghoul", kind: "npc", filters: {} });
 });
 
-test("a row shows the source's type and detail, its role and tier as badges, and its health", async () => {
+test("a row shows the source's type and detail, its deprecated role and tier as badges, and its health", async () => {
   const { picker: tokens } = picker();
   await tokens.load();
   assert.deepEqual(texts(tokens.list, "table-token-picker__about"), ["Ann's", "Undead"]);
@@ -115,6 +125,39 @@ test("a row shows the source's type and detail, its role and tier as badges, and
   // A character without role or tier has no badges.
   const mira = tokens.list.querySelectorAll(".table-token-picker__item").find((item) => item.dataset.sourceId === "1");
   assert.equal(mira.querySelector(".table-foe-badges"), null);
+});
+
+test("an entry with badges shows exactly those, labels as text, a meter as 'N of M'", async () => {
+  const { picker: tokens } = picker();
+  await tokens.load();
+  const wight = tokens.list.querySelectorAll(".table-token-picker__item").find((item) => item.dataset.sourceId === "8");
+  // Not the role and tier it also sent.
+  assert.equal(wight.querySelector(".table-foe-badges"), null);
+  const badges = wight.querySelectorAll(".table-picker-badge");
+  // The badge without a label is left out; the one whose meter doesn't fit keeps its label.
+  assert.equal(badges.length, 3);
+  const [lurker, tier, odd] = badges;
+  assert.equal(lurker.title, "Hides in shadows");
+  assert.equal(lurker.children.length, 1);
+  assert.equal(lurker.children[0].textContent, "<b>Lurker</b>", "set as text, never as markup");
+  assert.ok(!lurker.classList.contains("has-meter"));
+  assert.equal(tier.title, "");
+  assert.ok(tier.classList.contains("has-meter"));
+  const meter = tier.querySelector(".table-picker-badge__meter");
+  assert.equal(meter.getAttribute("aria-hidden"), "true");
+  assert.deepEqual(meter.children.map((bar) => bar.classList.contains("is-on")), [true, true, false, false]);
+  assert.equal(tier.children[1].textContent, "Tier 2");
+  assert.equal(tier.querySelector(".table-visually-hidden").textContent, "2 of 4");
+  assert.equal(odd.querySelector(".table-picker-badge__meter"), null);
+  assert.equal(odd.children[0].textContent, "Odd meter");
+});
+
+test("badges that draw nothing leave no empty row of badges", async () => {
+  const { pickerBadges } = await import("../../static/table/js/pickerBadges.js");
+  assert.equal(pickerBadges({ provider: "p", kind: "foe", id: "1", name: "X", image_url: null, owner_user_id: null, health: null, badges: [{ label: " " }] }), null);
+  // An empty list falls back to the deprecated fields, as an entry of a host before 0.8.0.
+  const fallback = pickerBadges({ provider: "p", kind: "foe", id: "1", name: "X", image_url: null, owner_user_id: null, health: null, badges: [], role: "solo" });
+  assert.ok(fallback?.classList.contains("table-foe-badges"));
 });
 
 test("an answer that arrives after a newer request is dropped", async () => {

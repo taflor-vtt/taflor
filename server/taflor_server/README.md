@@ -762,10 +762,12 @@ its kinds and, with the request's `?q=` (search, at most 100 characters), `?kind
 kind's filters as `?filter.<id>=`, for its sources (`TokenSourceProvider.list`), at most 200:
 
 - `kinds`: `[{provider, kind, label, group, filters: [{id, label, choices: [[value, label]]}]}]`;
-- `sources`: `[{provider, kind, id, name, image_url, group, detail, type, role, role_display,
-  tier, health}]`, each entry the reference's fields flat with what the picker shows
-  (`SourceEntry`): `type` and `detail` as text, `role` (with its label `role_display`) and
-  `tier` as badges, `health` as `{value, max}` or null. The client sends `provider`, `kind` and
+- `sources`: `[{provider, kind, id, name, image_url, group, detail, type, badges, role,
+  role_display, tier, health}]`, each entry the reference's fields flat with what the picker
+  shows (`SourceEntry`): `type` and `detail` as text, `badges` as `[{label, title, meter}]` with
+  `meter` `{value, max}` or null, `health` as `{value, max}` or null. `role` (with its label
+  `role_display`) and `tier` are deprecated since 0.8.0: the picker draws them only for an entry
+  without badges (`pickerBadges.js`). The client sends `provider`, `kind` and
   `id` back unchanged as the new token's `source`. A picker kind (`SourceKind.id`) need not be
   the kind of the references it lists (PhaseSix's world foes are kind `foe`), so the client
   infers nothing from it.

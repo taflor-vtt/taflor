@@ -594,6 +594,7 @@ const ENGLISH = {
   "library.tooLarge": "A file of this entry is larger than this table takes.",
   "foe.tierN": "Tier {tier}",
   "foe.tierOf": "Tier {tier} of {max}",
+  "picker.meterOf": "{value} of {max}",
   "settings.open": "Settings",
   "settings.title": "Settings",
   "settings.dice": "Dice",

@@ -40,6 +40,7 @@ from taflor_server.host import (
     DefaultHost,
     InitiativeSpec,
     Member,
+    SourceBadge,
     SourceEntry,
     SourceFilter,
     SourceKind,
@@ -87,6 +88,8 @@ POLICIES = (
 ROLE_FILTER = SourceFilter(
     "role", "Role", tuple((key, label) for key, label in Foe.ROLES)
 )
+#: The tiers a foe's badge draws as a meter (the stand-in's foes go up to 3, PhaseSix's to 4).
+FOE_TIERS = 4
 TIER_FILTER = SourceFilter("tier", "Tier", (("1", "1"), ("2", "2"), ("3", "3")))
 
 #: The picker's kinds: ``(id, label, group, filters, the references' kind)``.
@@ -265,13 +268,22 @@ class StandInTokens:
 
     @staticmethod
     def _line(record):
-        """What the picker's line shows besides the name: a foe's role, tier
-        and health, a pet's or vehicle's owner."""
+        """What the picker's line shows besides the name: a foe's role and
+        tier as badges (the tier as a meter of ``FOE_TIERS`` bars) and its
+        health, a pet's or vehicle's owner."""
         if isinstance(record, Foe):
+            tier = min(max(record.tier, 0), FOE_TIERS)
             return {
-                "role": record.role,
-                "role_display": record.get_role_display(),
-                "tier": record.tier,
+                "badges": (
+                    SourceBadge(record.get_role_display()),
+                    SourceBadge(
+                        pgettext("stand-in foe", "Tier {tier}").format(tier=tier),
+                        title=pgettext("stand-in foe", "Tier {tier} of {max}").format(
+                            tier=tier, max=FOE_TIERS
+                        ),
+                        meter=(tier, FOE_TIERS),
+                    ),
+                ),
                 "health": (record.health, record.health),
             }
         if isinstance(record, (Pet, Vehicle)):
