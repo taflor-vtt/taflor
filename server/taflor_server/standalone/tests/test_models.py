@@ -212,6 +212,16 @@ class GameAccountTests(StandaloneTestCase):
         self.assertIsNone(GameAccount.objects.of(self.game, None))
         self.assertEqual(GameAccount.objects.count(), 3)
 
+    def test_the_lookup_folds_with_lower_like_the_constraint(self):
+        # The two lower-case sigmas: UPPER makes both "ΣAM", LOWER keeps them
+        # apart. The constraint allows both, so the lookup must not mix them
+        # up (``__iexact`` compares UPPER and would).
+        sigma = GameAccount.create_account(self.game, "σam", "a-long-password-1")
+        final = GameAccount.create_account(self.game, "ςam", "a-long-password-1")
+        self.assertEqual(GameAccount.objects.of(self.game, "σam"), sigma)
+        self.assertEqual(GameAccount.objects.of(self.game, "ςam"), final)
+        self.assertEqual(GameAccount.objects.of(self.game, "ΣAM"), sigma)
+
     def test_a_taken_synthesized_name_is_a_validation_error(self):
         # An instance account an admin named like a game account.
         User.objects.create_user(f"ga+{self.game.pk}+bob")
