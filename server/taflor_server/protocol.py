@@ -1152,7 +1152,7 @@ def clean_token_frame(value):
     return value if isinstance(value, str) and value in TOKEN_FRAMES else None
 
 
-def _clean_value(table, field, value):
+def _clean_value(table, field, value, participants=None):
     if field in TRANSFORM_FIELDS:
         return _number(field, value)
     if field == "z":
@@ -1197,7 +1197,7 @@ def _clean_value(table, field, value):
             for user_id in value
         ):
             raise ProtocolError(_("controlled_by must be a list of user ids"))
-        if not set(value) <= participant_ids(table):
+        if not set(value) <= (participants or participant_ids)(table):
             raise ProtocolError(_("controlled_by may only name table members"))
         return sorted(set(value))
     if field == SOURCE_FIELD:
@@ -1210,7 +1210,7 @@ def _clean_value(table, field, value):
     raise ProtocolError(_("unknown field %(field)s") % {"field": field})
 
 
-def clean_patch(table, patch, allowed_fields, gm_fields=None):
+def clean_patch(table, patch, allowed_fields, gm_fields=None, participants=None):
     """Validate a patch and return its cleaned values.
 
     Raises ``ProtocolError`` if the patch is not an object, names a field
@@ -1218,7 +1218,9 @@ def clean_patch(table, patch, allowed_fields, gm_fields=None):
     partially. ``gm_fields`` are the fields the GM may send in this message
     (``GM_FIELDS`` for an update, ``CREATE_FIELDS`` for a new object): a
     refused field among them is a matter of rights (``role.denied``), any
-    other one an invalid message.
+    other one an invalid message. ``participants(table)`` gives the members
+    ``controlled_by`` may name (``participant_ids`` by default), for a batch
+    that asks the host once.
     """
     if not isinstance(patch, dict):
         raise ProtocolError(_("patch must be an object"))
@@ -1229,7 +1231,10 @@ def clean_patch(table, patch, allowed_fields, gm_fields=None):
             _("not allowed to change %(fields)s") % {"fields": ", ".join(forbidden)},
             code=ROLE_DENIED if rights else PAYLOAD_INVALID,
         )
-    return {field: _clean_value(table, field, value) for field, value in patch.items()}
+    return {
+        field: _clean_value(table, field, value, participants)
+        for field, value in patch.items()
+    }
 
 
 def _grid_size(obj):
@@ -1331,11 +1336,12 @@ def scaled_path_nodes(nodes, sx, sy):
     ]
 
 
-def snap_drop(table, x, y, width, height=None):
+def snap_drop(table, x, y, width, height=None, maps=None):
     """Top left of a new ``width`` × ``height`` token (square without a
     height) dropped at x/y, snapped to the grid of the battlemap there if it
-    snaps; None otherwise."""
-    battlemap = battlemap_at(_battlemaps(table), x, y)
+    snaps; None otherwise. ``maps``: the table's ``_battlemaps``, read
+    already."""
+    battlemap = battlemap_at(_battlemaps(table) if maps is None else maps, x, y)
     if battlemap is None or not _grid_snaps(battlemap):
         return None
     return snap_position(battlemap, _grid_size(battlemap), x, y, width, height or width)
@@ -1358,9 +1364,10 @@ def drop_grid(table, x, y):
     return size, snap
 
 
-def grid_cell_at(table, x, y):
-    """Cell size of the topmost gridded map-layer object under x/y, or None."""
-    obj = battlemap_at(_battlemaps(table), x, y)
+def grid_cell_at(table, x, y, maps=None):
+    """Cell size of the topmost gridded map-layer object under x/y, or None.
+    ``maps``: the table's ``_battlemaps``, read already."""
+    obj = battlemap_at(_battlemaps(table) if maps is None else maps, x, y)
     return None if obj is None else _grid_size(obj)
 
 
@@ -1690,7 +1697,9 @@ def group_send(group, message, exclude=None, reply_to=None):
     async_to_sync(get_channel_layer().group_send)(group, event)
 
 
-def broadcast_upserted(obj, was_hidden=False, by=None, die=None, fling=None):
+def broadcast_upserted(
+    obj, was_hidden=False, by=None, die=None, fling=None, shaper=None
+):
     """Send ``obj`` to the GM, and to the players only while they may see it.
 
     ``was_hidden``: whether it was hidden from players before the change
@@ -1703,9 +1712,10 @@ def broadcast_upserted(obj, was_hidden=False, by=None, die=None, fling=None):
     die. ``fling``: ``{ms}`` after a toss, so clients let it fly to its box.
     The GM's message carries the GM's shape, the players' (viewers included)
     the players' (``shaping``: from the cache, without asking the host).
+    ``shaper``: one ``shaping.Shaper`` of the table for a batch of objects.
     """
     table = obj.table
-    shaper = shaping.Shaper(table)
+    shaper = shaper or shaping.Shaper(table)
     extra = {}
     if by is not None:
         extra["by"] = by

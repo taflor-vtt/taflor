@@ -321,28 +321,106 @@ def create_objects(
     SourceRecord}``) holds those resolved already and gets the new ones.
     For many copies of one token, such as a library entry placed 99 times.
     """
-    patches = [
-        _clean_new(table, kind, values, protocol.CREATE_FIELDS, as_gm, as_server)
-        for values in values_list
-    ]
-    records = {} if records is None else records
+    return create_many(
+        table,
+        user,
+        [(kind, values) for values in values_list],
+        as_gm=as_gm,
+        records=records,
+        as_server=as_server,
+    )
+
+
+class NewObjects:
+    """What a batch of new objects of one table reads once: the host's
+    members (``controlled_by``), the table's battlemaps (a token's size and
+    snap), the sources (``records``) and the creator's dice skin. The
+    batch's own maps don't size its tokens: they are saved last."""
+
+    def __init__(self, table, user, records=None):
+        self.table = table
+        self.user = user
+        self.records = {} if records is None else records
+        self._participants = None
+        self._maps = None
+        self._die_skin = None
+
+    def participants(self, table):
+        if self._participants is None:
+            self._participants = protocol.participant_ids(table)
+        return self._participants
+
+    @property
+    def maps(self):
+        if self._maps is None:
+            self._maps = protocol._battlemaps(self.table)
+        return self._maps
+
+    def die_skin(self):
+        if self._die_skin is None:
+            self._die_skin = dice.die_skin(self.user)
+        return self._die_skin
+
+
+def create_many(table, user, items, *, as_gm=True, records=None, as_server=False):
+    """Create the objects ``items`` (``[(kind, values), ...]``, values as for
+    ``create_object``) in one transaction and broadcast them; the saved
+    objects, in that order. All or nothing: a ``ProtocolError`` names the
+    failing item's place in ``items`` as ``error.index``.
+
+    Each item is checked as ``create_object`` checks it. What every item
+    reads (members, battlemaps, sources, the dice skin) is read once
+    (``NewObjects``), the objects go in with one insert and their
+    controllers with one more, the fog is settled once, and they are
+    broadcast once committed with one ``Shaper`` (``_announce_new``)."""
+    batch = NewObjects(table, user, records)
+    patches = []
+    for index, (kind, values) in enumerate(items):
+        with _item(index):
+            patches.append(
+                _clean_new(
+                    table,
+                    kind,
+                    values,
+                    protocol.CREATE_FIELDS,
+                    as_gm,
+                    as_server,
+                    participants=batch.participants,
+                )
+            )
     objects = []
+    if not patches:
+        return objects
     with transaction.atomic():
         fog.lock(table)
         top = next_z(table)
-        pending = []
-        for patch in patches:
-            patch = _complete_new(table, user, kind, patch, None, records)
-            patch.setdefault("z", top)
-            # As create_object one by one: the next goes above this one.
-            top = max(top, patch["z"] + 1)
-            obj, related = _new_object(table, user, kind, patch)
-            pending.append((obj, protocol.set_fields(obj, related)))
+        controllers = []
+        for index, ((kind, _values), patch) in enumerate(
+            zip(items, patches, strict=True)
+        ):
+            with _item(index):
+                patch = _complete_new(
+                    table,
+                    user,
+                    kind,
+                    patch,
+                    batch.die_skin() if kind == TableObject.KIND_DIE else None,
+                    batch.records,
+                    maps=batch.maps,
+                )
+                patch.setdefault("z", top)
+                # As create_object one by one: the next goes above this one.
+                top = max(top, patch["z"] + 1)
+                obj, related = _new_object(table, user, kind, patch)
+                controlled_by = protocol.set_fields(obj, related)
+            controllers.extend((obj, user_id) for user_id in controlled_by or ())
             objects.append(obj)
         TableObject.objects.bulk_create(objects)
-        for obj, controlled_by in pending:
-            if controlled_by is not None:
-                obj.controlled_by.set(controlled_by)
+        Controller = TableObject.controlled_by.through
+        Controller.objects.bulk_create(
+            Controller(tableobject_id=obj.pk, user_id=user_id)
+            for obj, user_id in controllers
+        )
         # One query for their controllers, which every shape reads.
         prefetch_related_objects(objects, "controlled_by")
         settle_new_objects(table, objects)
@@ -350,13 +428,32 @@ def create_objects(
     return objects
 
 
-def _clean_new(table, kind, values, fields, as_gm, as_server=False):
+class _item:
+    """Mark a ``ProtocolError`` with the place of the item it is about."""
+
+    def __init__(self, index):
+        self.index = index
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, kind, error, traceback):
+        if isinstance(error, ProtocolError) and not hasattr(error, "index"):
+            error.index = self.index
+        return False
+
+
+def _clean_new(table, kind, values, fields, as_gm, as_server=False, participants=None):
     """The cleaned fields of a new object of ``kind``, its data checked
     against the data-key policies."""
     if not protocol.kind_creatable(kind):
         raise ProtocolError(_("unknown kind"), code=protocol.KIND_UNAVAILABLE)
     patch = protocol.clean_patch(
-        table, values, fields, gm_fields=protocol.CREATE_FIELDS
+        table,
+        values,
+        fields,
+        gm_fields=protocol.CREATE_FIELDS,
+        participants=participants,
     )
     source = patch.get(protocol.SOURCE_FIELD)
     if source is not None and kind != TableObject.KIND_TOKEN:
@@ -365,11 +462,12 @@ def _clean_new(table, kind, values, fields, as_gm, as_server=False):
     return patch
 
 
-def _complete_new(table, user, kind, patch, die_skin, records=None):
+def _complete_new(table, user, kind, patch, die_skin, records=None, maps=None):
     """``patch`` completed for its kind (a token from its source, a die
-    with its skin, …); inside the transaction, under the fog lock."""
+    with its skin, …); inside the transaction, under the fog lock.
+    ``maps``: the table's battlemaps, read already (``NewObjects``)."""
     if kind == TableObject.KIND_TOKEN:
-        patch = token_patch(table, patch, records)
+        patch = token_patch(table, patch, records, maps)
     if kind == TableObject.KIND_MEASURE:
         patch = measure_patch(patch)
     if kind == TableObject.KIND_PROP:
@@ -405,13 +503,23 @@ def _new_object(table, user, kind, patch):
 
 
 def _announce_new(objects):
-    """Once committed: broadcast new objects, and let a player's token among
-    them reveal the fog it stands in."""
-    shaper = shaping.Shaper(objects[0].table) if objects else None
-    for obj in objects:
-        after_commit(protocol.broadcast_upserted, obj, was_hidden=True)
-        if fog.reveals(obj, shaper):
-            after_commit(reveal_for_token, obj)
+    """Once committed: broadcast new objects (one ``object.upserted`` each,
+    shaped by one ``Shaper`` of their table), then let a player's token
+    among them reveal the fog it stands in."""
+    if not objects:
+        return
+    table = objects[0].table
+    shaper = shaping.Shaper(table)
+    revealing = [obj for obj in objects if fog.reveals(obj, shaper)]
+
+    def send():
+        sending = shaping.Shaper(table)
+        for obj in objects:
+            protocol.broadcast_upserted(obj, was_hidden=True, shaper=sending)
+
+    after_commit(send)
+    for obj in revealing:
+        after_commit(reveal_for_token, obj)
 
 
 def measure_patch(patch):
@@ -443,7 +551,7 @@ def prop_patch(table, patch):
     return patch
 
 
-def token_patch(table, patch, records=None):
+def token_patch(table, patch, records=None, maps=None):
     """Fill a token from its source and centre it on x/y.
 
     The client sends the drop point. The token takes the cell size of the
@@ -453,7 +561,8 @@ def token_patch(table, patch, records=None):
     the keys the source mirrors (``SourceRecord.mirrored_keys``) are always
     the source's: a pasted copy or an undone delete of an older state shows
     the source as it is now. ``records`` (``{SourceRef: SourceRecord}``)
-    holds the sources resolved already and gets this one.
+    holds the sources resolved already and gets this one, ``maps`` the
+    table's battlemaps if read already.
     """
     defaults = {}
     record_data = {}
@@ -469,13 +578,15 @@ def token_patch(table, patch, records=None):
     x, y = patch.get("x", 0.0), patch.get("y", 0.0)
     snapped = None
     if "width" not in patch and "height" not in patch:
-        cell = protocol.grid_cell_at(table, x, y)
+        cell = protocol.grid_cell_at(table, x, y, maps)
         patch["width"] = (cell or TOKEN_SIZE) * across
         patch["height"] = (cell or TOKEN_SIZE) * down
         if cell and max(across, down) > 1:
             # The client snaps a drop into one cell; a bigger token lines up
             # with the grid lines instead, as a moved one does.
-            snapped = protocol.snap_drop(table, x, y, patch["width"], patch["height"])
+            snapped = protocol.snap_drop(
+                table, x, y, patch["width"], patch["height"], maps=maps
+            )
     width = patch.get("width", TOKEN_SIZE * across)
     height = patch.get("height", TOKEN_SIZE * down)
     data = {**record_data, **patch.pop("data", {})}
@@ -520,6 +631,7 @@ def create_file_object(
     hidden=False,
     fields=None,
     keep=None,
+    as_server=False,
 ):
     """Create an image, map, audio or video object from a file and broadcast it.
 
@@ -531,7 +643,11 @@ def create_file_object(
     cleaned like an ``object.update``: ``width``/``height`` replace the size
     (``rotation`` turns the object),
     ``layer`` and ``locked`` the kind's, and ``data`` is merged over the
-    kind's data (a map's grid, media playback). The object is centred on
+    kind's data (a map's grid, media playback). Without ``as_server`` its
+    keys are checked against the data-key policies like a GM's patch;
+    ``as_server`` is the host's own call through ``api``, whose data is
+    the host's (a ``FileCreator``'s keys) and stays unchecked as in 0.6.0.
+    The object is centred on
     ``x``/``y`` and put on top. The stored name never comes from the caller,
     so the file is always served with the type that was checked here.
 
@@ -579,6 +695,9 @@ def create_file_object(
     else:
         raise UploadError(_("Only images, videos and audio files are allowed."))
 
+    if not as_server:
+        # The caller's data as a GM's patch; the kind's own above stays.
+        protocol.apply_data_policies(table, kind, None, extra, True)
     data = {**fields.pop("data", {}), **extra.pop("data", {})}
     width = extra.pop("width", width)
     height = extra.pop("height", height)

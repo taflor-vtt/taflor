@@ -29,7 +29,7 @@ import { CORE_OWNER, registries } from "./plugins/registry.js";
 import { t } from "./i18n.js";
 import { ImageEffects } from "./ImageEffects.js";
 import { InitiativePrompt } from "./InitiativePrompt.js";
-import { alreadyKept, keepLabel, keepTargets, keptInfo, libraryErrorText } from "./library.js";
+import { alreadyKept, keepLabel, keepTargets, keptByLibraries, keptInfo, libraryErrorText } from "./library.js";
 import { LibraryPicker } from "./LibraryPicker.js";
 import { Inspector } from "./Inspector.js";
 import { LooksPanel } from "./LooksPanel.js";
@@ -584,13 +584,12 @@ export class Table {
     });
     this.keepAsPrompt = new KeepAsPrompt({ root });
     /**
-     * What a library kept of the table's objects, as far as this page has learnt it: a keep, an
-     * upload kept with it, a `keep.already` refusal. By object id, its name and link. The state
-     * doesn't say what is kept (SPEC §6.9), so after a reload an object kept before is learnt
-     * from the library's refusal.
+     * What a library kept of the table's objects: what the libraries said when the page was built
+     * (`LibraryInfo.kept`, the GM's page config, SPEC §6.9), then what this page learns: a keep, an
+     * upload kept with it, a `keep.already` refusal. By object id, its name and link.
      * @type {Map<string, {name: string, url: string | null}>}
      */
-    this.keptObjects = new Map();
+    this.keptObjects = keptByLibraries(this.libraries);
     /** The last paste of copied objects, to cascade the next one at the same spot. */
     /** @type {{text: string, at: {x: number, y: number}, count: number} | null} */
     this._lastPaste = null;
@@ -1957,9 +1956,10 @@ export class Table {
     const name = await this.keepAsPrompt.open(object.data.name || "", t("library.keepTitle", { label: target.kind.label }));
     if (name === null || !this.access.mayManage || !this.store.get(object.id)) return;
     try {
-      const kept = await library.keep(target.library.id, { object: object.id, kind: target.kind.kind, name });
-      this._rememberKept(object.id, { name, url: null });
-      if (kept) this.store.upsert(kept);
+      const answer = await library.keep(target.library.id, { object: object.id, kind: target.kind.kind, name });
+      // The library's name for it, else the one entered, and its link.
+      this._rememberKept(object.id, { name: answer.kept.name || name, url: answer.kept.url });
+      if (answer.object) this.store.upsert(answer.object);
       this.hud.notify(t("library.kept", { name, label: target.kind.label }), "info");
     } catch (error) {
       // Kept before: the library's text and a link to what it kept.

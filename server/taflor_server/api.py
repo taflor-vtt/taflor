@@ -53,6 +53,7 @@ from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, connection, transaction
 from django.db.models import Q
+from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from taflor_server import (
@@ -105,6 +106,7 @@ __all__ = [
     "create_file_object",
     "create_game",
     "create_object",
+    "create_objects",
     "create_table",
     "delete_object",
     "docs",
@@ -207,6 +209,7 @@ def sync_source(ref, values, *, keys=None, for_table=None, dry_run=False):
     keys = None if keys is None else frozenset(keys)
     by_table = {}
     changed = []
+    now = timezone.now()
     with transaction.atomic():
         tokens = (
             TableObject.objects.with_source(ref).select_related("table").order_by("pk")
@@ -244,8 +247,10 @@ def sync_source(ref, values, *, keys=None, for_table=None, dry_run=False):
             changed.append(token)
             if not dry_run:
                 token.data = merged
-                token.save(update_fields=["data", "modified_at"])
-        if not dry_run:
+                token.modified_at = now
+        if not dry_run and changed:
+            # One UPDATE for all of them; bulk_update sets no auto_now field.
+            TableObject.objects.bulk_update(changed, ["data", "modified_at"])
             _publish(changed)
     return changed
 
@@ -711,6 +716,41 @@ def create_object(table, user, kind, values):
     return operations.create_object(table, user, kind, values, as_server=True)
 
 
+def create_objects(table, specs, *, user=None):
+    """Create many objects at once, all or nothing, and tell everyone:
+    seeding a table with the players' tokens and hidden NPCs and foes.
+    Returns the saved objects in the order of ``specs``.
+
+    Each spec is ``create_object``'s ``values`` with its ``kind`` added
+    (``{"kind": api.KIND_TOKEN, "source": ..., "x": ..., "y": ...}``), and
+    each is checked as ``create_object`` checks it, acting as the server for
+    the data-key policies. ``user`` is their creator (``None`` for the
+    host's own content). A ``ProtocolError`` for a spec leaves nothing
+    behind, its ``index`` the spec's place in ``specs``.
+
+    The queries don't grow with the number of objects, but for the fog a
+    player's token reveals after the commit: one insert for the objects
+    and one for their controllers, and the host's members, the battlemaps
+    and each source read once. Clients get one ``object.upserted`` per
+    object, sent together after the commit. Maps among ``specs`` don't
+    size or snap the tokens among them: create those first."""
+    if isinstance(specs, dict):
+        raise TypeError("specs is a list of object specs, not one spec")
+    offered = get_host().table_capabilities(table)
+    items = []
+    for index, spec in enumerate(specs):
+        values = dict(spec)
+        kind = values.pop("kind", None)
+        if capabilities.missing_for_kind(kind, offered):
+            error = ProtocolError(
+                _("this table does not offer this"), code=capabilities.MISSING
+            )
+            error.index = index
+            raise error
+        items.append((kind, values))
+    return operations.create_many(table, user, items, as_server=True)
+
+
 def create_file_object(
     table,
     user,
@@ -742,6 +782,7 @@ def create_file_object(
         y,
         name=name,
         kind=kind,
+        as_server=True,
         hidden=hidden,
         fields=fields,
     )

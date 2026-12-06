@@ -6,10 +6,12 @@ import uuid
 from unittest import mock
 
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 
-from taflor_server import api
-from taflor_server.host import ROLE_GM, ROLE_PLAYER, DefaultHost, SourceRef
+from taflor_server import api, protocol
+from taflor_server.host import ROLE_GM, ROLE_PLAYER, DefaultHost, SourceRef, get_host
 from taflor_server.models import Table, TableObject
 from taflor_server.testing.fixtures import (
     make_game,
@@ -226,6 +228,173 @@ class OperationTests(OperationTestCase):
         self.assertEqual(messages[0]["type"], "object.upserted")
         with self.assertRaises(api.ProtocolError):
             api.keep_from_table(self.table, self.gm, Library(), image, "pin", "")
+
+
+@override_settings(TABLE_HOST=FAKE_HOST)
+class CreateObjectsTests(OperationTestCase):
+    """``api.create_objects``: many objects in one go, as ``create_object``
+    checks each of them."""
+
+    def setUp(self):
+        super().setUp()
+        self.host = get_host()
+        self.ann = self.fixture["ann"]
+
+    def foes(self, count, **fields):
+        return [
+            {
+                "kind": api.KIND_TOKEN,
+                "source": self.host.provider.add(
+                    self.game, "foe", f"Wolf {i}"
+                ).as_dict(),
+                "x": i * 60,
+                "y": 0,
+                "controlled_by": [self.ann.pk],
+                "data": {"protection_used": 1},
+                **fields,
+            }
+            for i in range(count)
+        ]
+
+    def test_the_queries_do_not_grow_with_the_number_of_objects(self):
+        one = self.foes(1, hidden=True)
+        twenty = self.foes(20, hidden=True)
+        with (
+            mock.patch("taflor_server.protocol.group_send"),
+            self.captureOnCommitCallbacks(execute=True),
+            CaptureQueriesContext(connection) as queries,
+        ):
+            api.create_objects(self.table, one)
+        with (
+            mock.patch("taflor_server.protocol.group_send"),
+            self.captureOnCommitCallbacks(execute=True),
+            self.assertNumQueries(len(queries)),
+        ):
+            created = api.create_objects(self.table, twenty)
+        self.assertEqual(len(created), 20)
+        self.assertEqual(
+            TableObject.objects.filter(
+                table=self.table, controlled_by=self.ann
+            ).count(),
+            21,
+        )
+
+    def test_each_spec_is_checked_and_a_failure_leaves_nothing(self):
+        before = TableObject.objects.count()
+        cases = (
+            # Cleaning: a data key without a policy.
+            ({"kind": api.KIND_NOTE, "x": 0, "y": 0, "data": {"nonsense": 1}}, None),
+            # Cleaning: a controller who isn't at the table.
+            ({"kind": api.KIND_NOTE, "x": 0, "y": 0, "controlled_by": [10**9]}, None),
+            # Completing, under the fog lock: a source the host doesn't know.
+            (
+                {
+                    "kind": api.KIND_TOKEN,
+                    "x": 0,
+                    "y": 0,
+                    "source": {"provider": "fake", "kind": "foe", "id": "nobody"},
+                },
+                None,
+            ),
+            ({"x": 0, "y": 0}, protocol.KIND_UNAVAILABLE),
+        )
+        for bad, code in cases:
+            with self.subTest(bad=bad):
+                specs = [*self.foes(2), bad, *self.foes(1)]
+                with (
+                    mock.patch("taflor_server.protocol.group_send") as group_send,
+                    self.captureOnCommitCallbacks(execute=True),
+                    self.assertRaises(api.ProtocolError) as raised,
+                ):
+                    api.create_objects(self.table, specs)
+                self.assertEqual(raised.exception.index, 2)
+                if code is not None:
+                    self.assertEqual(raised.exception.code, code)
+                self.assertEqual(TableObject.objects.count(), before)
+                group_send.assert_not_called()
+        # A kind the table doesn't offer, as create_object refuses it.
+        self.host.capabilities[self.table.pk] = {"core"}
+        self.addCleanup(self.host.capabilities.pop, self.table.pk, None)
+        with self.assertRaises(api.ProtocolError) as raised:
+            api.create_objects(
+                self.table, [*self.foes(1), {"kind": api.KIND_DIE, "x": 0, "y": 0}]
+            )
+        self.assertEqual(raised.exception.index, 1)
+        self.assertEqual(TableObject.objects.count(), before)
+        self.assertEqual(api.create_objects(self.table, []), [])
+
+    def test_what_clients_get(self):
+        specs = [
+            *self.foes(1),
+            *self.foes(1, hidden=True),
+            {"kind": api.KIND_NOTE, "x": 0, "y": 0, "name": "Clue", "hidden": True},
+        ]
+        with mock.patch("taflor_server.protocol.group_send") as group_send:
+            with self.captureOnCommitCallbacks() as callbacks:
+                created = api.create_objects(self.table, specs, user=self.gm)
+            self.assertEqual(len(callbacks), 1, "one broadcast for the batch")
+            group_send.assert_not_called()
+            for callback in callbacks:
+                callback()
+        sent = [(call.args[0], call.args[1]) for call in group_send.call_args_list]
+        gm = [message for group, message in sent if group == self.table.gm_group]
+        players = [
+            message for group, message in sent if group == self.table.players_group
+        ]
+        # Every object to the GM in the order of the specs, the visible one to
+        # the players, and nothing about the hidden ones.
+        self.assertEqual(
+            [(m["type"], m["object"]["id"]) for m in gm],
+            [("object.upserted", str(obj.pk)) for obj in created],
+        )
+        self.assertEqual(
+            [(m["type"], m["object"]["id"]) for m in players],
+            [("object.upserted", str(created[0].pk))],
+        )
+        first, second, note = (m["object"] for m in gm)
+        self.assertLess(first["z"], second["z"])
+        self.assertLess(second["z"], note["z"])
+        self.assertEqual(first["controlled_by"], [self.ann.pk])
+        self.assertEqual(first["data"]["protection_used"], 1)
+        self.assertEqual(note["name"], "Clue")
+        self.assertEqual(created[2].created_by, self.gm)
+
+    def test_a_client_shaped_file_object_keeps_to_the_data_policies(self):
+        from taflor_server import operations
+
+        content = image_bytes()
+        with self.assertRaises(api.ProtocolError):
+            operations.create_file_object(
+                self.table,
+                self.gm,
+                content,
+                "image/png",
+                0,
+                0,
+                fields={"data": {"nonsense": 1}},
+            )
+        self.assertFalse(TableObject.objects.filter(kind=api.KIND_IMAGE).exists())
+        image = operations.create_file_object(
+            self.table,
+            self.gm,
+            content,
+            "image/png",
+            0,
+            0,
+            fields={"data": {"imageFrame": None}},
+        )
+        self.assertIn("imageFrame", image.data)
+        # The host's own call through api writes its own keys, as in 0.6.0.
+        image = api.create_file_object(
+            self.table,
+            self.gm,
+            content,
+            "image/png",
+            0,
+            0,
+            fields={"data": {"handout": True}},
+        )
+        self.assertTrue(image.data["handout"])
 
 
 class LinkTests(TestCase):
