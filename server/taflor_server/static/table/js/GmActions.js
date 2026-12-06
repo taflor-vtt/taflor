@@ -112,10 +112,10 @@ export class GmActions {
   }
 
   /**
-   * Whether players see the tokens' status effect icons (`hide_status`) or civic stars
-   * (`hide_civic`); only the GM writes these switches.
+   * Set a token overlay's GM switch (`hiddenBy`, such as `hide_status`): on hides the data from
+   * players where the host's data policy uses the switch. Only the GM writes these switches.
    * @param {Iterable<string>} ids
-   * @param {"hide_status" | "hide_civic"} key
+   * @param {string} key
    * @param {boolean} hide
    */
   setTokenHide(ids, key, hide) {

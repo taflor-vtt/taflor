@@ -619,10 +619,16 @@ def table_labels() -> dict[str, str]:
         "tokens.health": pgettext("table", "Health {value} / {max}"),
         "tokens.civic": pgettext("table", "Civic score {score} ({stars} of 5 stars)"),
         "tokens.civicUnrated": pgettext("table", "Civic score: unrated"),
+        "tokens.civicStars": pgettext("table", "civic stars"),
         "tokens.hiddenFromPlayers": pgettext("table", "hidden from players"),
         "tokens.statusMore": pgettext("table", "{count} more status effects"),
-        "menu.playersSeeStatus": pgettext("table", "Players see status effects"),
-        "menu.playersSeeCivic": pgettext("table", "Players see civic stars"),
+        "tokens.statusEffects": pgettext("table", "status effects"),
+        "menu.playersSee": pgettext("table", "Players see {label}"),
+        "menu.playersSeeHint": pgettext(
+            "table",
+            "Hidden from players only where the host's data policy uses this switch. "
+            "Otherwise it only looks dimmed to you.",
+        ),
         "step.title": pgettext("table", "Move token"),
         "step.up": pgettext("table", "Move up one square"),
         "step.down": pgettext("table", "Move down one square"),

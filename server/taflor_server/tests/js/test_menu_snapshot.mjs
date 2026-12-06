@@ -116,7 +116,8 @@ function inspectorOf(table, ids) {
   const walk = (node, depth) => {
     for (const child of node.children) {
       if (child.hidden) continue;
-      if ((child.tagName === "FIELDSET" || child.tagName === "LABEL" || (child.tagName === "DIV" && child.classes.size))) {
+      const listed = child.tagName === "FIELDSET" || child.tagName === "LABEL" || (child.tagName === "DIV" && child.classes.size > 0);
+      if (listed) {
         const name = child.tagName === "FIELDSET"
           ? child.children.find((one) => one.tagName === "LEGEND")?.textContent
           : child.children.find((one) => one.tagName === "SPAN")?.textContent || child.className;
@@ -124,7 +125,9 @@ function inspectorOf(table, ids) {
         const disabled = child.children.some((one) => one.disabled) ? " (disabled)" : "";
         shown.push(`${"  ".repeat(depth)}${name}${gm}${disabled}`);
       }
-      if (child.tagName !== "SELECT" && child.tagName !== "BUTTON") walk(child, depth + 1);
+      // A box the snapshot doesn't list (no class, such as the "Players see" switches' box with
+      // `display: contents`) is no level of its own.
+      if (child.tagName !== "SELECT" && child.tagName !== "BUTTON") walk(child, listed ? depth + 1 : depth);
     }
   };
   walk(inspector.element, 0);
