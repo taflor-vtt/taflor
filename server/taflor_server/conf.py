@@ -7,6 +7,7 @@ no log or message names their values.
 """
 
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 
 #: The settings with a default, by name.
 DEFAULTS = {
@@ -26,6 +27,19 @@ DEFAULTS = {
 }
 
 
+#: The settings that are a list or tuple of texts. A single text would be
+#: read as its characters, so it is refused.
+TEXT_LISTS = {"TABLE_PROP_IMPORT_EXTRA_HOSTS"}
+
+
 def setting(name):
-    """The setting ``name``, or its default when the host doesn't set it."""
-    return getattr(settings, name, DEFAULTS[name])
+    """The setting ``name``, or its default when the host doesn't set it.
+    ``ImproperlyConfigured`` for a ``TEXT_LISTS`` setting that is no list
+    or tuple of texts."""
+    value = getattr(settings, name, DEFAULTS[name])
+    if name in TEXT_LISTS and not (
+        isinstance(value, (list, tuple))
+        and all(isinstance(item, str) for item in value)
+    ):
+        raise ImproperlyConfigured(f"{name} must be a list or tuple of texts.")
+    return value

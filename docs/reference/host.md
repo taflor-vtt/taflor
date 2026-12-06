@@ -232,7 +232,7 @@ These settings work today but may change in any release.
 | `TABLE_STATIC_ORIGIN` | a separate origin the static files come from, added to the table page's CSP (scripts, styles, images, fonts, fetches). Default: the origin of `STATIC_URL` when that is absolute, else none |
 | `TABLE_MEDIA_ORIGIN` | the same for uploaded files (images, audio, video, fetches of 3D props). Default: the origin of `MEDIA_URL` when that is absolute, else none |
 | `TABLE_FRAMES_ORIGIN` | where plugin frames come from (§10.10), in the CSP's `frame-src`. Default: `/plugin-frames/` on the table page's own scheme and host |
-| `TABLE_PROP_IMPORT_EXTRA_HOSTS` | more hosts the prop import may download Sketchfab's models from, next to Sketchfab's own (its signed downloads point to its storage). Default `()` |
+| `TABLE_PROP_IMPORT_EXTRA_HOSTS` | more hosts the prop import may download Sketchfab's models from, next to Sketchfab's own (its signed downloads point to its storage): a list or tuple of host names. Anything else, a single text included, raises `ImproperlyConfigured` at the import. Default `()` |
 | `POLY_PIZZA_API_KEY` | the prop import's key for Poly Pizza. Default `""`: Poly Pizza is switched off, and an import from it says which setting it needs |
 | `SKETCHFAB_API_TOKEN` | the admin's token for Sketchfab's downloads. Default `""`: Sketchfab's downloads are switched off, and an import says which setting it needs |
 
