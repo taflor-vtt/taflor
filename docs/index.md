@@ -23,7 +23,7 @@ and is now a project of its own.
     The latest release is <!-- generated: latest-release -->, and the [changelog](changelog.md)
     lists what each release changed. The server installs with `pip install taflor-server`, on
     Python 3.14 or later with PostgreSQL 15 or later, and runs as a Django app in a host project.
-    Running it on a server of its own comes with M1 ([Operations](how-to/operations.md)). The
+    Running it on a server of its own comes with M1 ([Self-hosting](how-to/operations.md)). The
     protocol package is `taflor-protocol` on PyPI and `@taflor/protocol` on npm. The source isn't
     public yet. These pages follow the
     development version, so they may describe a change that comes with the next release.
@@ -37,7 +37,7 @@ and is now a project of its own.
 | [Writing a plugin](how-to/plugins.md) and [testing it](how-to/testing.md) | people who write effects, skins, menus, tools or dice add-ons | current (0.3.0); installing comes with M2 |
 | [Systems and dice](how-to/systems.md) | people who bring a game's dice to Taflor | dice: current; full systems with M3 |
 | [Server extensions](how-to/extensions.md) | Python developers extending the server | placeholder, M4 |
-| [Operations](how-to/operations.md) | admins running an instance | placeholder, M1 |
+| [Self-hosting](how-to/operations.md) and the [standalone image](reference/standalone.md) | admins running an instance | in progress, M1 |
 | [Releases and versioning](explanation/releases.md) | hosts and admins who pin or upgrade a release | current |
 | [Changelog](changelog.md) | everyone who wants to know what a release changed | current |
 | [Reference](reference/index.md) | registries, hooks, plugin API, bundled plugins | current; generated API pages with M4 |

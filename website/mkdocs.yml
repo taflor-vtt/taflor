@@ -20,7 +20,9 @@ exclude_docs: |
 
 nav:
   - Home: index.md
-  - Getting started: tutorials/index.md
+  - Getting started:
+      - Overview: tutorials/index.md
+      - Your first table: tutorials/first-table.md
   - Concepts:
       - Terms: explanation/index.md
       - How plugins fit in: explanation/plugins.md
@@ -32,7 +34,7 @@ nav:
   - Preview and sandbox pages: how-to/offline-pages.md
   - Upgrading a host: how-to/upgrading.md
   - Server extensions: how-to/extensions.md
-  - Operations: how-to/operations.md
+  - Self-hosting: how-to/operations.md
   - Releases and versioning: explanation/releases.md
   - Changelog: changelog.md
   - Reference:
@@ -43,6 +45,7 @@ nav:
       - Bundled plugins: reference/bundled-plugins.md
       - Host interface: reference/host.md
       - Server API: reference/api.md
+      - Standalone image: reference/standalone.md
 
 theme:
   name: material

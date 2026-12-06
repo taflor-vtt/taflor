@@ -1,25 +1,216 @@
 ---
-id: operations
-summary: Running a Taflor instance. Placeholder until milestone M1.
+id: self-hosting
+summary: Running a standalone Taflor instance with Docker Compose. The .env, a reverse proxy with TABLE_BEHIND_PROXY, health, backup and restore, and upgrading to a new release.
 kind: how-to
 since: 0.1.0
 applies_to: pre-release
 ---
 
-# Operations { #operations }
+# Self-hosting { #self-hosting }
 
-!!! note "Not available yet"
-    The container image, the compose file and the setup wizard arrive with milestone M1.
+The standalone Taflor runs as two containers: Taflor itself, from the image
+`lorebase.eu/sven/taflor`, and PostgreSQL 18. The `compose.yaml` in the repository's root starts
+both, with a volume each. The image is built for amd64 only. All settings come from an `.env`
+file next to `compose.yaml`, and [Standalone image](../reference/standalone.md) lists them.
 
-What is already decided (§2 of the
-[design specification](https://lorebase.eu/taflor/taflor/src/branch/main/SPEC.md)):
+You need a Linux machine with Docker Engine and Docker Compose 2.24 or later, a domain name that
+points to it, and a reverse proxy that terminates TLS. For a first try on your own computer the
+proxy can wait ([Without TLS](#without-tls)).
 
-- Two modes: standalone (one image or `pip install` plus the `taflor` CLI) and preconfigured
-  (inside a host project, or the standalone image started with a preset).
-- PostgreSQL only, in every mode. The default install is a `compose.yaml` that brings PostgreSQL
-  along.
-- One process by default. More workers need Redis for the channel layer and the cache.
-- Settings come from the environment, an operator-owned `taflor.toml`, the database (written by
-  the setup wizard and the management interface) and defaults, in that order of precedence.
+## Start the instance { #start }
 
-Planned how-tos (§13.1): self-host, log in with OIDC, migrate from PhaseSix's table.
+1. Put `compose.yaml` into an empty directory, `/srv/taflor` say. You can take it from the
+   repository or from the release you want to run.
+2. Write an `.env` next to it. `SECRET_KEY` and `POSTGRES_PASSWORD` are required, and both
+   should be long random strings:
+
+    ```sh
+    SECRET_KEY=<the output of: openssl rand -base64 48>
+    POSTGRES_PASSWORD=<another one>
+    ALLOWED_HOSTS=table.example.org
+    CSRF_TRUSTED_ORIGINS=https://table.example.org
+    TABLE_BEHIND_PROXY=true
+    TAFLOR_VERSION=0.8.0
+    ```
+
+    `ALLOWED_HOSTS` lists the names the instance is reached by, and `CSRF_TRUSTED_ORIGINS` the
+    same names with their scheme. `TAFLOR_VERSION` pins the release. Without it Compose pulls
+    `latest`, which moves with every release. Keep the file readable for root only
+    (`chmod 600 .env`): it holds the instance's secrets.
+
+3. Start it:
+
+    ```sh
+    docker compose up -d
+    docker compose logs -f taflor
+    ```
+
+    On every start Taflor applies the database migrations, then serves on port 8000 of the
+    container. Compose publishes that port on `127.0.0.1:8000`, for a reverse proxy on the same
+    machine. `TAFLOR_BIND` and `TAFLOR_PORT` in `.env` change the address and the port.
+
+4. Check its health:
+
+    ```sh
+    curl -H "Host: table.example.org" -H "X-Forwarded-Proto: https" http://127.0.0.1:8000/healthz
+    ```
+
+    The answer is `{"status": "ok", "checks": {...}}` with the state of the database, the data
+    directory, the disk and Redis (when used). A failing check answers 503 and writes the reason
+    to the log. Docker asks the same address every 30 seconds, so `docker compose ps` shows the
+    container as healthy or unhealthy.
+
+### The first account { #first-account }
+
+<!-- TODO(M1-7): the setup wizard -->
+!!! note "Not written yet: the setup wizard"
+    The setup wizard (admin account, instance name and address, sign-in methods, the first game
+    and its invite link) comes with milestone M1. This section describes it once it is merged.
+
+Until the wizard is there, create the first administrator by hand. The admin pages are at
+`/admin/`.
+
+```sh
+docker compose exec taflor django-admin createsuperuser
+```
+
+### Without TLS { #without-tls }
+
+On a LAN, or for a first try on `localhost`, the instance can run over plain HTTP. Set
+`TABLE_SECURE_COOKIES=false`, leave `TABLE_BEHIND_PROXY` out and open `http://localhost:8000/`.
+Without it the browser keeps no login cookie, since Taflor marks it as HTTPS only. Use this only
+where nobody else can listen in: passwords and the session go over the network unencrypted.
+
+## Put a reverse proxy in front { #reverse-proxy }
+
+The proxy terminates TLS and passes every request to `127.0.0.1:8000`, the table's WebSocket
+included. Taflor needs to know three things about it:
+
+- `TABLE_BEHIND_PROXY=true` makes Taflor trust the proxy's `X-Forwarded-Proto` and
+  `X-Forwarded-Host`. Without it, logins fail the CSRF check and the table's socket uses `ws://`.
+  Set it only behind such a proxy, because a client could send those headers itself.
+- `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` name the public address, as in the `.env` above.
+- `TABLE_TRUSTED_PROXIES` names the address the proxy's requests come from, as Taflor sees it
+  inside its container. Then Taflor counts per-client limits per browser, not per proxy. With
+  the published port of `compose.yaml` that is usually the gateway of the Compose network
+  (`docker network inspect taflor_default`), not `127.0.0.1`. Name only the proxy, never a network
+  that clients share. Left empty, Taflor can't tell the browsers apart, so its limits per address
+  can't protect the logins. Set it.
+
+With Caddy, which gets its certificate by itself:
+
+```text
+table.example.org {
+    reverse_proxy 127.0.0.1:8000
+}
+```
+
+With nginx, the WebSocket needs its upgrade headers:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name table.example.org;
+    # ssl_certificate and ssl_certificate_key as usual
+    client_max_body_size 60m;
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 1h;
+    }
+}
+```
+
+`client_max_body_size` has to allow the largest upload, 50 MiB by default. Caddy sets no limit.
+Once HTTPS works, `SECURE_HSTS_SECONDS` can tell browsers to use nothing else
+([Standalone image](../reference/standalone.md#https)).
+
+## Back up and restore { #backup }
+
+An instance's data is in two places: the database, and the uploads in the `data` volume
+(`/data/media` in the container). Back up both together, and keep a copy of `.env` somewhere safe:
+without its `SECRET_KEY`, every session ends, and without `POSTGRES_PASSWORD` the database volume
+can't be reached.
+
+<!-- TODO(M1-5): taflor backup -->
+!!! note "Not written yet: `taflor backup`"
+    The command line tool brings `taflor backup`, which writes both into `/data/backups/`. This
+    section describes it once it is merged. Until then, back up by hand as below.
+
+From the directory with `compose.yaml`:
+
+```sh
+docker compose exec -T db pg_dump --username taflor --format custom taflor > taflor-db.dump
+docker compose exec -T taflor tar -czf - -C /data . > taflor-data.tar.gz
+```
+
+The dump is consistent while the instance runs. Uploads that arrive during the second command may
+be missing from the archive, so take backups at a quiet time. Move both files off the machine.
+
+To restore, into the same release or a newer one:
+
+```sh
+docker compose stop taflor
+docker compose up -d --wait db
+docker compose exec -T db dropdb --username taflor taflor
+docker compose exec -T db createdb --username taflor taflor
+docker compose exec -T db pg_restore --username taflor --dbname taflor --no-owner < taflor-db.dump
+docker compose run --rm --no-deps -T taflor tar -xzf - -C /data < taflor-data.tar.gz
+docker compose up -d
+```
+
+The dump goes into an empty database, so nothing of the old one is left behind.
+`up -d --wait db` starts PostgreSQL first, which also covers a new machine where nothing runs
+yet. When Taflor starts, it migrates forward from the backup's state. Restore into a release older
+than the backup only from a backup taken with that release: a newer release's migrations may have
+changed the database.
+
+## Upgrade { #upgrade }
+
+1. Read the [changelog](../changelog.md) between your release and the new one. An entry that an
+   operator has to act on says so.
+2. Back up ([Back up and restore](#backup)).
+3. Set the new release in `.env` (`TAFLOR_VERSION=0.8.1`), then:
+
+    ```sh
+    docker compose pull
+    docker compose up -d
+    ```
+
+    Taflor applies the new migrations when it starts, and `/healthz` turns healthy once it
+    serves. Open tables reload by themselves when the protocol changed.
+
+To go back to the older release, restore the backup you took before the upgrade, with the older
+`TAFLOR_VERSION`. Its database knows nothing of the new migrations.
+
+`docker compose build` builds the image from a checkout of the repository instead, for a version
+that has no image yet.
+
+## More than one process { #workers }
+
+One process serves a table group comfortably, and it is the default. `TAFLOR_WORKERS` starts more,
+but only with `REDIS_URL`: without Redis, the table's messages and the presence cache stay inside
+one process, and players on different processes wouldn't see each other. Taflor refuses to start
+like that. `compose.yaml` brings no Redis, so add a service for it yourself.
+
+## Commands { #commands }
+
+<!-- TODO(M1-5): the taflor CLI -->
+!!! note "Not written yet: the `taflor` command"
+    The command line tool `taflor` (`serve`, `migrate`, `createadmin`, `setup reset`, `doctor`,
+    `backup`) comes with milestone M1. This section lists its commands once it is merged.
+
+Until then the image's entrypoint knows `serve` (the default: migrate, then serve) and `migrate`,
+and runs anything else as given, such as `django-admin` commands:
+
+```sh
+docker compose run --rm taflor migrate
+docker compose exec taflor django-admin changepassword <user>
+```
