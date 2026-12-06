@@ -319,6 +319,25 @@ class GameAccount(TimestampedModel):
         self.user.save(update_fields=["password"])
 
 
+def keep_game_account_name(sender, instance, update_fields=None, **kwargs):
+    """``pre_save`` of the user model: a game account's user keeps its
+    synthesized name, whatever an admin types. The backends and the
+    middleware tell game accounts by that ``ga+`` name without a query, so a
+    renamed one would escape them (review-M1-4). Saves that leave the name
+    out (``last_login``, ``password``) cost nothing, the rest one query."""
+    if instance.pk is None:
+        return
+    if update_fields is not None and "username" not in update_fields:
+        return
+    account = (
+        GameAccount.objects.filter(user_id=instance.pk)
+        .values_list("game_id", "username")
+        .first()
+    )
+    if account is not None:
+        instance.username = game_account_user_name(*account)
+
+
 def _validate_password(password, user):
     """The password validators on ``password``, as ``ValidationError`` on
     ``password``. The similarity check splits the synthesized name at its

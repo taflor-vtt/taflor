@@ -395,3 +395,59 @@ class RateLimitTests(AccountTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotIn("_auth_user_id", self.client.session)
         self.assertIsNone(authenticate(None, username="bert", password="x"))
+
+
+class ProxyRateLimitTests(AccountTestCase):
+    """review-M1-4: behind a proxy without ``TABLE_TRUSTED_PROXIES`` every
+    browser has the proxy's address."""
+
+    @override_settings(
+        SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https"),
+        TABLE_TRUSTED_PROXIES=[],
+    )
+    def test_no_per_address_limit_when_addresses_are_the_proxys(self):
+        self.assertFalse(limits.addresses_tell_clients_apart())
+        # Nine wrong tries for made-up names from the proxy's address ...
+        for number in range(limits.FAILURES):
+            self.log_in(f"nobody{number}", "wrong")
+        # ... don't stop anyone else.
+        self.assertEqual(self.log_in().status_code, 302)
+        self.client.logout()
+        response = self.client.post(
+            "/accounts/login/", {"username": "bert", "password": PASSWORD}
+        )
+        self.assertEqual(response.status_code, 302)
+        # The tenth try for one name is still refused.
+        self.client.logout()
+        for _ in range(limits.FAILURES):
+            self.log_in(password="wrong")
+        self.assertContains(self.log_in(), "Too many wrong passwords")
+
+    def test_the_address_counts_where_it_tells_clients_apart(self):
+        self.assertTrue(limits.addresses_tell_clients_apart())
+        with override_settings(
+            SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https"),
+            TABLE_TRUSTED_PROXIES=["127.0.0.1"],
+        ):
+            self.assertTrue(limits.addresses_tell_clients_apart())
+
+
+class RenameTests(AccountTestCase):
+    """review-M1-4: a game account's user keeps its synthesized name, so the
+    ``ga+`` checks can't be escaped by a rename in the admin."""
+
+    def test_a_game_accounts_user_keeps_its_name(self):
+        user = self.account.user
+        synthesized = user.username
+        user.username = "free-anna"
+        user.save()
+        user.refresh_from_db()
+        self.assertEqual(user.username, synthesized)
+        self.assertIsNone(authenticate(None, username="free-anna", password=PASSWORD))
+        # Other users rename as before; a login costs no lookup.
+        self.member.username = "berta"
+        self.member.save()
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.username, "berta")
+        with self.assertNumQueries(1):
+            user.save(update_fields=["last_login"])

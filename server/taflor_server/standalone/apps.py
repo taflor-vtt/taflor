@@ -15,3 +15,15 @@ class StandaloneConfig(AppConfig):
     label = "taflor_standalone"
     verbose_name = _("Standalone host")
     default_auto_field = "django.db.models.AutoField"
+
+    def ready(self):
+        from django.contrib.auth import get_user_model
+        from django.db.models.signals import pre_save
+
+        from taflor_server.standalone.models import keep_game_account_name
+
+        pre_save.connect(
+            keep_game_account_name,
+            sender=get_user_model(),
+            dispatch_uid="taflor_keep_game_account_name",
+        )
