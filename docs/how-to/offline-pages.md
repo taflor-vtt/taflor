@@ -1,0 +1,136 @@
+---
+id: offline-pages
+summary: The host's preview and sandbox pages - their template, the #table-config element, the stylesheets and scripts, the bar's switch, hint and roll button, and what api.offline_config and api.preview_config fill in.
+kind: how-to
+since: 0.6.0
+applies_to: pre-release
+---
+
+# Preview and sandbox pages { #offline-pages }
+
+A preview shows a table to someone who only looks, such as a reader of a published plot. A sandbox
+is a table that lives in the browser, a demo where nothing is saved. Neither has a socket, and
+Taflor serves neither page itself: the host renders the template, and the core's entry module
+does the rest. The configs come from `api.preview_config` and `api.offline_config` (see
+[Pages without a socket](../reference/api.md#offline-pages)). This page describes the markup
+around them.
+
+## What every page needs { #offline-pages-basics }
+
+The entry modules start from `readPage()`, which needs two elements:
+
+- `<div id="table-root"></div>`: the table draws itself into it.
+- `{{ config|json_script:"table-config" }}`: the config as JSON. Name the context variable
+  `config`, since `{% table_plugin_preloads %}` reads the plugins from it.
+
+After them come the import map and the entry module. `{% load table_assets %}` gives the tags the
+table page uses:
+
+| tag | what it writes |
+|---|---|
+| `{% table_asset_url 'table/css/table.css' %}` | the versioned URL of a static file |
+| `{% table_import_map %}` | the import map of the table's modules and the plugins' `@taflor/api` |
+| `{% table_plugin_preloads %}` | `modulepreload` links for the config's plugins. It's optional but saves a round of requests |
+| `{% table_module_url 'table/js/preview/main.js' %}` | the versioned URL of an entry module |
+
+The import map, the preloads and the entry module carry the nonce in the context's `csp_nonce`
+when there is one. Taflor's own policy (`TABLE_CSP`) covers only its table page. A host that sends
+a policy on these pages puts its nonce in `csp_nonce`.
+
+The stylesheets are the table page's, plus `sandbox.css` for the bar and the page's layout and
+`preview.css` on a preview: `table.css`, `markers.css`, `marker-effects.css`, `token-trails.css`,
+`masterlock.css`, `brand.css`, `sandbox.css` and `preview.css`, all under `table/css/`. The body's
+class gives the table its size: `table-sandbox-page`, and on a preview `table-sandbox-page
+table-preview-page`. The host's skin needs no link: the page applies the config's `theme.skin`
+(its tokens, its stylesheet and `data-skin`) as the table page does.
+
+## The preview { #offline-pages-preview }
+
+```django
+{% load i18n table_assets %}<!doctype html>
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{{ table }} ({% translate "Preview" %})</title>
+  <link rel="stylesheet" href="{% table_asset_url 'table/css/table.css' %}">
+  <link rel="stylesheet" href="{% table_asset_url 'table/css/markers.css' %}">
+  <link rel="stylesheet" href="{% table_asset_url 'table/css/marker-effects.css' %}">
+  <link rel="stylesheet" href="{% table_asset_url 'table/css/token-trails.css' %}">
+  <link rel="stylesheet" href="{% table_asset_url 'table/css/masterlock.css' %}">
+  <link rel="stylesheet" href="{% table_asset_url 'table/css/brand.css' %}">
+  <link rel="stylesheet" href="{% table_asset_url 'table/css/sandbox.css' %}">
+  <link rel="stylesheet" href="{% table_asset_url 'table/css/preview.css' %}">
+</head>
+<body class="table-sandbox-page table-preview-page">
+  <header class="sandbox-bar">
+    <a class="sandbox-bar__back" href="{{ back_url }}">&larr; {{ back_label }}</a>
+    <div class="sandbox-bar__tools">
+      <span class="preview-bar__hint" id="preview-spoilers-hint" data-preview-hint hidden>
+        <span data-preview-count></span>
+        {% translate "Dashed outlines and sealed pins are game master material." %}
+      </span>
+      <button type="button" class="sandbox-bar__button" data-preview-spoilers aria-pressed="false" hidden
+              data-label-show="{% translate 'Show spoilers' %}"
+              data-label-hide="{% translate 'Hide spoilers' %}">
+        <span data-preview-spoilers-label>{% translate "Show spoilers" %}</span>
+      </button>
+    </div>
+  </header>
+  <div id="table-root"></div>
+  {{ config|json_script:"table-config" }}
+  {% table_import_map %}
+  {% table_plugin_preloads %}
+  <script type="module"{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %} src="{% table_module_url 'table/js/preview/main.js' %}"></script>
+</body>
+</html>
+```
+
+The preview's config is `api.preview_config(request, table, portrait_url=..., labels=...)`, the
+whole of it. The host checks first that the visitor may see the table. `labels` may name the
+status line's text, such as `{"status.offline": pgettext("table", "Preview")}`.
+
+The bar's two elements are optional, and a page without them shows the table sealed:
+
+- `[data-preview-spoilers]` is the spoiler switch. The client shows it only while the table holds
+  something hidden (`hidden` comes off), sets `aria-pressed` and writes `data-label-show` or
+  `data-label-hide` into its `[data-preview-spoilers-label]`. Off, which is how every page load
+  starts, hidden objects show as dashed silhouettes, GM info as sealed pins and the fog of war
+  opaque. On, the table looks as its game master sees it. Nothing is stored.
+- `[data-preview-hint]` explains the silhouettes while the switch is off. Its
+  `[data-preview-count]` gets "Hidden elements: N." (the label `preview.hiddenCount`). Give it an
+  `id`: the switch is described by it (`aria-describedby`) while it shows. Where `preview.css`
+  hides the hint on a narrow bar, the table says it once as a toast.
+
+The bar's other texts and links are the host's.
+
+## The sandbox { #offline-pages-sandbox }
+
+The sandbox's template is the preview's with `body class="table-sandbox-page"`, without
+`preview.css`, and with `table/js/sandbox/main.js` as the entry module. Its bar may hold a button
+with `data-sandbox-roll`: it rolls the scene's dice (`roll`) on the selected token, or in the
+middle of the table without one. A link to the same page is enough for a reset, and one with
+`?as=player` lets the visitor play a player when the host's view builds `me` from it. The
+`sandbox-bar__views` class styles such a pair of links.
+
+The config is `api.offline_config(request.user, skin=..., labels=...)` with the scene over it. The
+page needs `table`, `me`, `objects`, `views`, `sources`, `players`, `looks` and `roll`, the rest
+is optional:
+
+| key | what |
+|---|---|
+| `table` | the table as `state` has it: `id`, `name`, `settings` |
+| `me` | the visitor: the game master, or a player |
+| `objects` | the scene's objects, in the shape `state` sends them |
+| `views` | where the camera starts: `landscape`, `portrait` and `small_landscape` boxes (`x`, `y` the centre, `width`, `height`), `portrait_objects` and `small_landscape_objects` (ids moved to `{x, y}` on those screens) and `small_without` (ids a phone leaves out) |
+| `saved_views` | optional, the views the scene comes with |
+| `sources` | the token sources the picker offers |
+| `players` | `{user_id, name}` of each player at the table |
+| `looks` | the players' looks, as `state` has them |
+| `roll` | the bar's roll: `{header, expression}`, an expression of the browser's dice system such as `"2d6"` |
+| `credits` | optional, who made the scene's music or pictures: `{name, credit: {author, source, license}}` |
+
+The props, the plugins, the labels, the visitor's preferences and the skin come from
+`offline_config`. Nothing a visitor does in a sandbox leaves the browser.
