@@ -193,7 +193,8 @@ def sync_source(ref, values, *, keys=None, for_table=None, dry_run=False):
     may drop keys, so a table keeps its own, or set one to None to remove
     it there. Tokens whose data already match are left alone.
 
-    The tokens are locked in pk order, so concurrent syncs of one token
+    The tables' fog locks are taken first and then the tokens in pk order,
+    as every change of a table locks, so concurrent syncs of one token
     keep each other's writes. Returns the changed tokens, and clients get
     them after the commit. ``dry_run=True`` only finds the tokens that
     would change: no lock, no write, no broadcast, their data untouched.
@@ -209,6 +210,9 @@ def sync_source(ref, values, *, keys=None, for_table=None, dry_run=False):
         )
         if not dry_run:
             _forget_source(ref)
+            # The fog locks first, as every writer takes them (``fog.lock``):
+            # a host may go on with ``object_changed`` in its transaction.
+            _lock_tables(TableObject.objects.with_source(ref))
             tokens = tokens.select_for_update(of=("self",))
         for token in tokens:
             if for_table is None:
@@ -310,10 +314,19 @@ def object_changed(obj):
     changed (``TableHost.extend_object``, a source's name, picture or
     owners). A token whose owners changed goes into or out of the fog."""
     _forget_object(obj)
+    if not obj.source:
+        # Only a source's owners put a token into or out of the fog here.
+        _publish([obj])
+        return
     with transaction.atomic():
         _lock_tables([obj.table_id])
-        _refresh_fogged([obj])
-        _publish([obj])
+        # Where it stands now: the host's instance may be older than a move.
+        fresh = TableObject.objects.select_related("table").filter(pk=obj.pk).first()
+        if fresh is None:
+            return
+        _refresh_fogged([fresh])
+        obj.fogged = fresh.fogged
+        _publish([fresh])
 
 
 def members_changed(table):
@@ -358,6 +371,7 @@ def clone_table(
             settings=copy.deepcopy(table.settings),
             start_view=copy.deepcopy(table.start_view),
         )
+        _lock_tables([clone.pk])
         if table.cloth_image:
             # The upload path needs the copy's pk.
             _copy_file(table.cloth_image, clone.cloth_image)
@@ -567,7 +581,10 @@ def update_table(table, patch):
     """Apply a ``table.update`` patch (name, cloth, battlemap defaults,
     start view and the other table settings, protocol v3) and tell
     everyone. Returns the saved table."""
-    return operations.update_table(table, patch)
+    with transaction.atomic():
+        # Fog lock, then the table's row: the order a placement takes them.
+        _lock_tables([table.pk])
+        return operations.update_table(table, patch)
 
 
 def get_object(table, object_id):
@@ -647,7 +664,11 @@ def change_die(table, object_id, value=None, *, roll=False, by=None):
     """Set the die ``object_id`` to ``value``, or roll it (``roll=True``:
     1 to its sides), and tell everyone. Returns the die. No ``Roll`` is
     recorded and nothing explodes: it is a value the group tracks."""
-    return operations.change_die(table, object_id, value, roll=roll, by=by)
+    with transaction.atomic():
+        # The socket's change takes only the die's row. A host may go on
+        # with a change that takes the fog lock, so take it first here.
+        _lock_tables([table.pk])
+        return operations.change_die(table, object_id, value, roll=roll, by=by)
 
 
 def delete_object(table, obj):

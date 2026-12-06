@@ -163,6 +163,15 @@ client's duplicate own their files.
 
 Their docstrings in `taflor_server/api.py` give the details.
 
+A host may call several of these functions in one transaction. Each takes the table's lock
+(`table_lock`) before it locks a row, as the socket does, so a player's change that comes in
+between waits for the host's commit. A transaction that touches several tables takes their locks
+in pk order: call `table_lock` for each of them first, lowest pk first. Otherwise two such
+transactions can deadlock each other.
+
+`object_changed` reads the token where it stands now, so the host's instance may be older than a
+move. For a linked token it works out the fog around it, which costs one query per call.
+
 `sync_source` takes three optional arguments for hosts whose tables show a source differently:
 
 - `keys` limits the write to those keys. A key of `values` that a token's data lacks is filled in
