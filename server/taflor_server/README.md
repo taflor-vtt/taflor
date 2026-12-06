@@ -698,7 +698,11 @@ The host fills its own parts with `page_config(request, table)`: a fragment with
 neither `myActors` nor `sheets`. `backUrl` and `backLabel` also become the page's back link, for
 browsers without JavaScript, and `links` (`[{url, label}]`, a preview of the table, say) are
 links beside it. A denied user's page carries only `table_id`, `identity` (`me`, `loginUrl`),
-`labels` and `debug`, and shows no link of the host.
+`labels` and `debug`. Its only link of the host is the way back that `denied_links(request,
+table)` gives (`backUrl`, `backLabel`, both checked like `page_config`'s): the access dialog
+offers it, and the page renders it for browsers without JavaScript. `page_config` is never asked
+for a denied page, so nothing meant for the table's people (a campaign's name, actors, sheets)
+reaches it.
 
 More of the page is the host's:
 - `page_head(request, table)` adds links to the page's `<head>`, for every role and after the

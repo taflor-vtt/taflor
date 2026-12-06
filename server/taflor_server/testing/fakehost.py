@@ -300,6 +300,8 @@ class FakeHost(DefaultHost):
         self.meta: dict = {}
         #: ``{table pk: page config fragment}`` (``page_config``); none: ``{}``.
         self.pages: dict[int, dict] = {}
+        #: ``{table pk: way back for a denied visitor}`` (``denied_links``).
+        self.denied: dict[int, dict] = {}
         #: ``{table pk: head links}`` (``page_head``); none: ``[]``.
         self.heads: dict[int, list] = {}
         #: ``{table pk: {role: URL}}`` (``table_page_redirect``); none: shown here.
@@ -376,6 +378,9 @@ class FakeHost(DefaultHost):
 
     def page_config(self, request, table):
         return copy.deepcopy(self.pages.get(table.pk, {}))
+
+    def denied_links(self, request, table):
+        return copy.deepcopy(self.denied.get(table.pk, {}))
 
     def page_head(self, request, table):
         return copy.deepcopy(self.heads.get(table.pk, []))

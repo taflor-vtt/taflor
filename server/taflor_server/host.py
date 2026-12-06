@@ -545,6 +545,17 @@ class TableHost(Protocol):
         and the players, and refuses any other key (``ImproperlyConfigured``)."""
         ...
 
+    def denied_links(self, request, table: "Table") -> dict:
+        """The way back for a visitor ``role_for`` denies (anonymous ones
+        included): ``{"backUrl", "backLabel"}``, both optional, ``backUrl``
+        a path or an http(s) URL. The core asks for nothing else of the host
+        on a denied page and never calls ``page_config`` for one. The label
+        is shown to anyone who opens the table's address, so it MUST NOT
+        name the table, its game or anything else the visitor may not know
+        ("Back to the campaigns", not the campaign's name). Any other key or
+        value raises ``ImproperlyConfigured``."""
+        ...
+
     def page_head(self, request, table: "Table") -> list[dict]:
         """What the host adds to the table page's ``<head>``, for every role:
         ``[{"rel", "href", "type"?, "sizes"?}]`` with ``rel`` one of
@@ -658,6 +669,10 @@ class DefaultHost:
 
     def page_config(self, request, table):
         """Nothing of its own: no way back, no actors, no sheets."""
+        return {}
+
+    def denied_links(self, request, table):
+        """No way back: a denied visitor gets only the core's login link."""
         return {}
 
     def page_head(self, request, table):

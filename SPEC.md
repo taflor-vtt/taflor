@@ -433,8 +433,9 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
   links beside it (`links`), the
   user's actors, whether the table opens locked, sheets and the theme. Only the GM and the players
   get `myActors` and `sheets`.
-- A denied user's page carries only `table_id`, `identity` (`me` and `loginUrl`), `labels` and
-  `debug`.
+- A denied user's page carries only `table_id`, `identity` (`me`, `loginUrl` and the host's way
+  back, `backUrl` and `backLabel` from `TableHost.denied_links()`, §5.8), `labels` and `debug`.
+  The core never asks `page_config()` for a denied page.
 
 [PhaseSix] implements every provider over its existing endpoints. The standalone host implements
 identity, prefs, files and library over the document store (§5) and leaves sheets to systems.
@@ -646,6 +647,7 @@ class TableHost(Protocol):
     def manual_rolls(self, table) -> str: ...                         # "none", "initiative", "all" (§8.5)
     # pages (§3.5)
     def page_config(self, request, table) -> dict: ...                # the host's part of the page config (§3.5)
+    def denied_links(self, request, table) -> dict: ...               # the way back for a denied visitor (§3.5)
     def page_head(self, request, table) -> list[dict]: ...            # links in the page's head: stylesheets, icons
     def table_page_redirect(self, request, table, role) -> str | None: ...  # the core's page address sends role elsewhere
 ```
@@ -655,6 +657,12 @@ class TableHost(Protocol):
   `identity.me.locked`, `host.sheets` and `host.theme`. The core refuses any other key (a
   configuration error) and fills the rest itself. `links` (`[{"url", "label"}]`) are more links
   beside the way back, a preview of the table for instance.
+- `denied_links` gives a visitor that `role_for` denies, anonymous ones included, the way back:
+  `{"backUrl"?, "backLabel"?}`, `backUrl` a path or an http(s) URL. The core takes nothing else
+  of the host for a denied page and doesn't call `page_config` for it, because what that returns
+  is meant for the table's people (its `backLabel` often names the campaign). The label MUST NOT
+  name the table, its game or anything else the visitor may not know. Any other key or value is
+  a configuration error. The default gives nothing.
 - `page_head` adds `[{"rel", "href", "type"?, "sizes"?}]` to the table page's `<head>` for every
   role, after the core's stylesheets. `rel` MUST be `stylesheet`, `icon` or `apple-touch-icon`,
   anything else is a configuration error. The page's CSP (§10.9) allows stylesheets and fonts
