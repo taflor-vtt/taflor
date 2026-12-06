@@ -194,8 +194,21 @@ export class Access extends Emitter {
   }
 
   /**
+   * Whether the user controls the object as a player: they are one of its `controlled_by`, or they
+   * own its source (`owner.user_ids`: their characters, and those characters' pets and vehicles,
+   * SPEC §5.4). The server's `shaping.controls` has the same rule, and a host's `controls` may add
+   * to it there. Says nothing about the role, the lock or what the user sees.
+   * @param {{controlled_by: number[], owner?: unknown}} data
+   */
+  controls(data) {
+    const userId = this.userId;
+    return userId != null && (data.controlled_by.includes(userId) || isOwner(data, userId));
+  }
+
+  /**
    * Whether the user may move, resize and rotate the object: the GM any unlocked one, a player
-   * the unlocked ones they control, or every unlocked one they see while players edit everything.
+   * the unlocked ones they control (`controls`), or every unlocked one they see while players edit
+   * everything.
    * A marker belongs to whoever placed it (and the GM).
    * @param {AccessObject} object
    */
@@ -205,7 +218,7 @@ export class Access extends Emitter {
     const userId = this.userId;
     if (userId == null) return false;
     if (object.kind === MARKER_KIND) return object.data.created_by_id === userId;
-    return this.sees(object) && (this.permissions.edit_all || object.data.controlled_by.includes(userId));
+    return this.sees(object) && (this.permissions.edit_all || this.controls(object.data));
   }
 
   /**
@@ -275,7 +288,7 @@ export class Access extends Emitter {
     const userId = this.userId;
     if (userId == null || die.data.locked || !this.sees(die)) return false;
     if (this.permissions.edit_all) return true;
-    return die.data.controlled_by.includes(userId) && playerMay(this.permissions, DIE_KIND, "value");
+    return this.controls(die.data) && playerMay(this.permissions, DIE_KIND, "value");
   }
 
   /**
@@ -300,13 +313,13 @@ export class Access extends Emitter {
 
   /**
    * Whether the user may roll for, enter the initiative of or remove a token: the rule for moving
-   * it, without the lock (the GM any token, a player the visible ones they control).
+   * it, without the lock (the GM any token, a player the visible ones they control, `controls`).
    * @param {ObjectData} token
    */
   mayControl(token) {
     if (this.readOnly) return false;
     if (this.mayManage) return true;
-    return !token.hidden && this.userId != null && token.controlled_by.includes(this.userId);
+    return !token.hidden && this.controls(token);
   }
 
   /**

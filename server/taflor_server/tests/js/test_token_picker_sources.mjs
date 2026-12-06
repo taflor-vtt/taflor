@@ -10,10 +10,12 @@ const { TokenPicker } = await import("../../static/table/js/TokenPicker.js");
 
 const ROLE = { id: "role", label: "Role", choices: [["bruiser", "Bruiser"], ["skulk", "Skulk"]] };
 const TIER = { id: "tier", label: "Tier", choices: [] };
+const LEVEL = { id: "level", label: "Tier", choices: [["1", "1"], ["3", "3"]] };
 const KINDS = [
   { provider: "p", kind: "character", label: "Heroes", group: "people", filters: [] },
   { provider: "p", kind: "npc", label: "Townsfolk", group: "people", filters: [] },
   { provider: "p", kind: "world_foe", label: "World foes", group: "foes", filters: [ROLE, TIER] },
+  { provider: "p", kind: "plot_foe", label: "Plot foes", group: "foes", filters: [LEVEL] },
 ];
 const SOURCES = [
   { provider: "p", kind: "foe", group: "world_foe", id: "7", name: "Ghoul", type: "Undead", role: "bruiser", role_display: "Bruiser", tier: 3, health: { value: 12, max: 15 } },
@@ -74,14 +76,15 @@ test("the search, the kind and its filters go to the provider", async () => {
   // Without a kind chosen there is only the kind select.
   let selects = tokens.narrow.querySelectorAll("select");
   assert.equal(selects.length, 1);
-  assert.deepEqual(selects[0].options.map((option) => option.textContent), ["All kinds", "Heroes", "Townsfolk", "World foes"]);
+  assert.deepEqual(selects[0].options.map((option) => option.textContent), ["All kinds", "Heroes", "Townsfolk", "World foes", "Plot foes"]);
 
   choose(selects[0], "world_foe");
   await tokens.load();
   assert.deepEqual(asked.at(-1), { q: "", kind: "world_foe", filters: {} });
   // The chosen kind's filters: a select for one with choices, a text field for one without.
   selects = tokens.narrow.querySelectorAll("select");
-  assert.deepEqual(selects[1].options.map((option) => option.textContent), ["Role: Any", "Bruiser", "Skulk"]);
+  // Each choice under the filter's name, so a chosen one says what it narrows.
+  assert.deepEqual(selects[1].options.map((option) => option.textContent), ["Role: Any", "Role: Bruiser", "Role: Skulk"]);
   choose(selects[1], "bruiser");
   const tier = tokens.narrow.querySelector("input");
   assert.equal(tier.dataset.filter, "tier");

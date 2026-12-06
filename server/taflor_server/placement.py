@@ -181,7 +181,9 @@ def place_free(table, x, y, width, height, layers=None, margin=MARGIN):
     return free_position(boxes, x, y, width, height, margin=margin)
 
 
-def place_free_many(table, count, x, y, width, height, layers=None, margin=MARGIN):
+def place_free_many(
+    table, count, x, y, width, height, layers=None, margin=MARGIN, grid=None
+):
     """``count`` free positions near x/y for objects of one size, each clear
     of the others and of the table's objects (on ``layers``); call inside a
     transaction, as ``place_free``.
@@ -191,29 +193,44 @@ def place_free_many(table, count, x, y, width, height, layers=None, margin=MARGI
     plus ``margin`` apart (so tokens of one grid cell take neighbouring
     cells), nearest to x/y first, skipping lattice points something covers.
     Should the lattice around it be full, ``free_position`` finds the rest.
+
+    ``grid`` (``(step, snap)``: a battlemap's cell size and a function that
+    snaps a top-left to its cells) keeps every position on that grid: the
+    first is the nearest free cell around x/y, the lattice is snapped, and
+    so are the rest. Only when no cell within ``GRID_REACH`` is free does a
+    position leave the grid (``free_position``).
     """
     boxes = _lock_and_boxes(table, layers)
-    return free_positions(boxes, count, x, y, width, height, margin=margin)
+    return free_positions(boxes, count, x, y, width, height, margin=margin, grid=grid)
 
 
 def _grown(box, margin):
     return (box[0] - margin, box[1] - margin, box[2] + margin, box[3] + margin)
 
 
-def free_positions(boxes, count, x, y, width, height, margin=MARGIN):
+def free_positions(boxes, count, x, y, width, height, margin=MARGIN, grid=None):
     """``count`` top-left corners as ``place_free_many`` finds them among
     ``boxes``; about O(n + count) once the first is placed."""
     if count < 1:
         return []
-    first = free_position(boxes, x, y, width, height, margin=margin)
+    index = _Index([_grown(box, margin) for box in boxes])
+    placed = []
+
+    def elsewhere():
+        """The nearest free spot: a free cell of ``grid``, else anywhere."""
+        spot = _free_cell(index, x, y, width, height, grid) if grid else None
+        return spot or free_position([*boxes, *placed], x, y, width, height, margin)
+
+    first = elsewhere()
     positions = [first]
-    placed = [(first[0], first[1], first[0] + width, first[1] + height)]
-    index = _Index([_grown(box, margin) for box in [*boxes, *placed]])
+    placed.append((first[0], first[1], first[0] + width, first[1] + height))
+    index.add(_grown(placed[0], margin))
     step_x, step_y = width + margin, height + margin
+    snap = grid[1] if grid else (lambda cx, cy: (cx, cy))
     reach = 2 * math.ceil(math.sqrt(count)) + 2
     lattice = sorted(
         (
-            (first[0] + column * step_x, first[1] + row * step_y)
+            snap(first[0] + column * step_x, first[1] + row * step_y)
             for column in range(-reach, reach + 1)
             for row in range(-reach, reach + 1)
             if column or row
@@ -233,12 +250,37 @@ def free_positions(boxes, count, x, y, width, height, margin=MARGIN):
         )
         if spot is None:
             # The lattice around the first is full: search among everything.
-            spot = free_position([*boxes, *placed], x, y, width, height, margin)
+            spot = elsewhere()
         positions.append(spot)
         box = (spot[0], spot[1], spot[0] + width, spot[1] + height)
         placed.append(box)
         index.add(_grown(box, margin))
     return positions
+
+
+# How many cells ``_free_cell`` looks each way from the point.
+GRID_REACH = 32
+
+
+def _free_cell(index, x, y, width, height, grid):
+    """The free top-left of ``grid``'s cells (``(step, snap)``) nearest to
+    x/y, within ``GRID_REACH`` cells; None when all of them are taken."""
+    step, snap = grid
+    offsets = sorted(
+        (
+            (column, row)
+            for column in range(-GRID_REACH, GRID_REACH + 1)
+            for row in range(-GRID_REACH, GRID_REACH + 1)
+        ),
+        key=lambda offset: (math.hypot(*offset), offset[1], offset[0]),
+    )
+    for column, row in offsets:
+        cx, cy = snap(x + column * step, y + row * step)
+        if _clamp(cx, cy, width, height) == (cx, cy) and index.free(
+            (cx, cy, cx + width, cy + height)
+        ):
+            return cx, cy
+    return None
 
 
 def covers_any(table, box, layers=None):

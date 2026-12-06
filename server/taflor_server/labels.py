@@ -676,6 +676,7 @@ def table_labels() -> dict[str, str]:
         "library.add": pgettext("table", "Add {name}"),
         "library.place": pgettext("table", "Place {count} × {name}"),
         "library.count": pgettext("table", "How many {name} to place"),
+        "library.countLabel": pgettext("table", "How many"),
         "library.countInvalid": pgettext("table", "Place 1 to {max} at a time."),
         "library.keep": pgettext("table", "Keep"),
         "library.openKept": pgettext("table", "Open"),

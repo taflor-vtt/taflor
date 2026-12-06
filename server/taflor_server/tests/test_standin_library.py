@@ -567,6 +567,30 @@ class SceneFoeTests(LibraryTestMixin, TableSocketTestMixin, TestCase):
         self.assertEqual((left % 50, top % 50), (0, 0))
         self.assertLessEqual(max(abs(left - 200), abs(top - 100)), 50)
 
+    def test_next_to_a_crowd_off_the_grid_the_tokens_stay_on_the_grid(self):
+        # The S060 map: its grid lines lie at -480 + 64n and -358.4 + 64n.
+        self.grid_map(size=64, x=-480, y=-358.4)
+        # Tokens placed before the map, off its grid, around the drop point.
+        for left in (-96, -32, 32):
+            for top in (-96, -32, 32):
+                TableObject.objects.create(
+                    table=self.table,
+                    kind="token",
+                    layer=TableObject.LAYER_TOKENS,
+                    x=left,
+                    y=top,
+                    width=64,
+                    height=64,
+                )
+        tokens = self.added("adventure", self.foe_entry(), x=0, y=0, count=4)
+        for left, top, width in self.boxes(tokens):
+            self.assertEqual(width, 64)
+            for off in ((left + 480) % 64, (top + 358.4) % 64):
+                self.assertAlmostEqual(min(off, 64 - off), 0, places=6)
+            # Clear of the crowd, but next to it.
+            self.assertTrue(left >= 96 or left <= -160 or top >= 96 or top <= -160)
+            self.assertLessEqual(max(abs(left), abs(top)), 4 * 64)
+
     def test_without_a_grid_the_tokens_stand_side_by_side_around_the_drop(self):
         tokens = self.added("adventure", self.foe_entry(), x=300, y=300, count=3)
         size = tokens[0].width

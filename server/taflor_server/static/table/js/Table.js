@@ -36,7 +36,7 @@ import { MapPanel } from "./MapPanel.js";
 import { Marquee } from "./Marquee.js";
 import { MasterLock } from "./MasterLock.js";
 import { round2 } from "./math.js";
-import { battlemapAt, snapDrop, snapMove } from "./objects/grid.js";
+import { battlemapAt, freeDrop, snapDrop, snapMove } from "./objects/grid.js";
 import { NoteObject } from "./objects/NoteObject.js";
 import { isLabel, LABEL_STYLE, NOTE_SIZES, readNoteLook } from "./objects/noteStyles.js";
 import { nextToken, ownTokens } from "./myTokens.js";
@@ -500,6 +500,7 @@ export class Table {
       onError: (message) => this.hud.notify(message, "error"),
       onShowcase: (source) => this.showcaseSource(source),
       snapDrop: (at) => this._snapDrop(at),
+      freeDrop: (at) => freeDrop(this.store.all().map((object) => object.data), at),
       isMaster: () => this.isMaster,
     });
     this.propPicker = new PropPicker({
