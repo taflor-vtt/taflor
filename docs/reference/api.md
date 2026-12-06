@@ -336,7 +336,8 @@ core's checks:
 | member | what it is |
 |---|---|
 | `kind`, `description`, `layer` | the kind it creates, its text in the object list, the layer of the new object. Keep the core's `kind` to replace its creator |
-| `fields` | the creator's own fields, `{name: hint}`, besides the common ones (`name`, `position`, `hidden`, `locked`, `layer`). The object list shows the hints, and a field that isn't named here is refused. `ImageCreator.fields` is a property, so a subclass extends it as `{**super().fields, ...}` |
+| `fields` | the creator's own fields, `{name: hint}`, besides the common ones (`name`, `position`, `hidden`, `locked`, `layer`). The object list shows the hints, and a field that isn't named here is refused. Each file creator's `fields` is a property, so a subclass extends it as `{**super().fields, ...}` |
+| `required` | the names of the own fields a writer must give, refused as "required" when missing. The core's file creators require none |
 | `clean(own)` | the own fields the writer gave, checked and converted. Returns them, raises a `ValidationError`. It runs in `check_upload` before the host signs and again in `upload` |
 | `prepare(file)` | the uploaded file (a Django `File`) as `(content, content_type, width, height)`: a file or bytes for `api.create_file_object`, its MIME type and the object's natural size in px. `ImageCreator.prepare` checks the image, turns it upright and scales it to at most `api.MAX_IMAGE_SIDE` on its longest side. It raises a `ValidationError` or `UploadError` for a wrong file, and `upload` answers both as a `ValidationError` |
 | `box_size(table, own, width, height)` | the object's size from the natural size and the cleaned fields, such as `width` or `columns` |

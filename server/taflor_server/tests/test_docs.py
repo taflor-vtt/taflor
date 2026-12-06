@@ -849,6 +849,39 @@ class FileCreatorTests(DocsTestCase):
         self.assertEqual(TableObject.objects.filter(kind="image").count(), 0)
 
 
+class MediaCreatorTests(DocsTestCase):
+    def test_an_audio_subclass_extends_the_fields_through_super(self):
+        class AmbienceCreator(docs.AudioCreator):
+            required = ("mood",)
+
+            @property
+            def fields(self):
+                return {**super().fields, "mood": "What the sound is for."}
+
+            def data(self, table, own):
+                return {**super().data(table, own), "mood": own["mood"]}
+
+        docs.register_creator(AmbienceCreator, replace=True)
+        self.addCleanup(docs.register_creator, docs.AudioCreator, replace=True)
+        self.assertEqual(
+            list(docs.creator(TableObject.KIND_AUDIO).fields),
+            ["loop", "volume", "mood"],
+        )
+        self.assertInvalid(
+            "mood: required for a media:audio",
+            docs.check_upload,
+            self.table,
+            {"kind": TableObject.KIND_AUDIO, "loop": True},
+        )
+        fields = {"kind": TableObject.KIND_AUDIO, "loop": True, "mood": "rain"}
+        docs.check_upload(self.table, fields)
+        upload = SimpleUploadedFile("rain.ogg", b"OggS" + bytes(60), "audio/ogg")
+        with self.captureOnCommitCallbacks(execute=True):
+            audio = docs.upload(self.table, self.gm, fields, upload, "rain.ogg")
+        self.assertEqual(audio.data["mood"], "rain")
+        self.assertTrue(audio.data["playback"]["loop"])
+
+
 class RegistryTests(DocsTestCase):
     def test_the_core_kinds_and_creators_are_registered(self):
         self.assertEqual(
