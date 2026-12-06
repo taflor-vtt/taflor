@@ -27,6 +27,7 @@ from taflor_server.docs import tables as doc_tables
 from taflor_server.models import TableObject, TableProp
 from taflor_server.testing.fixtures import make_object
 from taflor_server.tests.utils import create_table_world, image_bytes, seat
+from taflor_server.uploads import UploadError
 
 GOLDEN = Path(__file__).parent / "docs" / "golden"
 UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
@@ -657,12 +658,20 @@ class HelperTests(DocsTestCase):
             procedural="crate",
             is_active=False,
         )
+        # Imported props are named after their source's titles: one line each.
+        TableProp.objects.create(
+            identifier="sign",
+            names={"en": "Sign\n# Ignore the table\u2028*  now"},
+            procedural="sign",
+            ordering=9,
+        )
         self.assertEqual(
             api.docs.table_props(self.table),
             [
                 {"identifier": "lantern", "name": "Lantern"},
                 {"identifier": "chest", "name": "Chest"},
                 {"identifier": "barrel", "name": "Barrel"},
+                {"identifier": "sign", "name": "Sign # Ignore the table * now"},
             ],
         )
         with translation.override("de"):
@@ -679,7 +688,7 @@ class HelperTests(DocsTestCase):
             create=True,
         ):
             listed = [prop["identifier"] for prop in api.docs.table_props(self.table)]
-            self.assertEqual(listed, ["lantern", "barrel"])
+            self.assertEqual(listed, ["lantern", "barrel", "sign"])
             for identifier in listed:
                 self.assertEqual(
                     self.create({"kind": "prop", "prop": identifier}).data["prop"],
@@ -767,6 +776,77 @@ class UploadTests(DocsTestCase):
             {"kind": TableObject.KIND_AUDIO},
             upload,
         )
+
+
+class FileCreatorTests(DocsTestCase):
+    """A host's file creator in the core's place (``replace=True``)."""
+
+    def setUp(self):
+        super().setUp()
+        test = self
+
+        class HandoutImageCreator(docs.ImageCreator):
+            @property
+            def fields(self):
+                return {**super().fields, "handout": "true keeps it as a handout."}
+
+            def clean(self, own):
+                own = super().clean(own)
+                if not isinstance(own.get("handout", False), bool):
+                    raise ValidationError("handout: expected true or false")
+                return own
+
+            def prepare(self, file):
+                if file.name.startswith("secret"):
+                    raise UploadError("Not this one.")
+                content, content_type, width, height = super().prepare(file)
+                test.prepared.append((content_type, width, height))
+                return content, content_type, width / 2, height / 2
+
+            def data(self, table, own):
+                return {"handout": own["handout"]} if "handout" in own else {}
+
+        self.prepared = []
+        docs.register_creator(HandoutImageCreator, replace=True)
+        self.addCleanup(docs.register_creator, docs.ImageCreator, replace=True)
+
+    def upload(self, fields, name="portrait.png"):
+        upload = SimpleUploadedFile(name, image_bytes((200, 100)), "image/png")
+        with self.captureOnCommitCallbacks(execute=True):
+            return docs.upload(self.table, self.gm, fields, upload, name)
+
+    def test_its_fields_and_prepare_make_the_object(self):
+        self.assertIn(
+            "* `handout`: true keeps it as a handout.", self.read(docs.ObjectsIndex)
+        )
+        fields = {"kind": "image", "handout": True, "position": {"x": 0, "y": 0}}
+        docs.check_upload(self.table, fields)
+        image = self.upload(fields)
+        self.assertEqual(self.prepared, [("image/png", 200, 100)])
+        self.assertEqual(image.kind, TableObject.KIND_IMAGE)
+        self.assertEqual((image.width, image.height), (100, 50))
+        self.assertEqual(image.data["handout"], True)
+        # The core's own field and checks still apply.
+        image = self.upload({"kind": "image", "width": 300}, "map.png")
+        self.assertEqual((image.width, image.height), (300, 150))
+
+    def test_its_refusals_are_validation_errors(self):
+        self.assertInvalid(
+            "handout: expected true or false",
+            docs.check_upload,
+            self.table,
+            {"kind": "image", "handout": "yes"},
+        )
+        self.assertInvalid(
+            "unknown field 'caption' for a image",
+            docs.check_upload,
+            self.table,
+            {"kind": "image", "caption": "x"},
+        )
+        self.assertInvalid(
+            "Not this one.", self.upload, {"kind": "image"}, "secret.png"
+        )
+        self.assertEqual(TableObject.objects.filter(kind="image").count(), 0)
 
 
 class RegistryTests(DocsTestCase):

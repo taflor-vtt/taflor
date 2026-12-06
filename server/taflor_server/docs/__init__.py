@@ -51,9 +51,12 @@ from .creators import (
 )
 from .files import (
     FILE_KINDS,
+    AudioCreator,
     FileCreator,
     ImageCreator,
     MapCreator,
+    MediaCreator,
+    VideoCreator,
     check_upload,
     upload,
 )
@@ -98,6 +101,7 @@ __all__ = [
     "TABLE_LIST_FIELDS",
     "TABLE_LIST_INTRO",
     "Action",
+    "AudioCreator",
     "Creator",
     "DefaultDocHost",
     "Doc",
@@ -108,9 +112,11 @@ __all__ = [
     "KindDoc",
     "Layout",
     "MapCreator",
+    "MediaCreator",
     "ObjectDoc",
     "ObjectsIndex",
     "TableDoc",
+    "VideoCreator",
     "absolute_url",
     "bullet",
     "centred",

@@ -84,7 +84,15 @@ def _flag(name, value):
 
 
 class FileCreator(Creator):
-    """A kind made from a file; ``upload`` uses the methods below."""
+    """A kind made from a file; ``upload`` uses the methods below.
+
+    A host's creator subclasses one of the creators here and registers with
+    ``register_creator(..., replace=True)``. It may set ``kind``,
+    ``description``, ``fields`` and ``layer`` and override ``clean``,
+    ``prepare``, ``box_size`` and ``data``, calling ``super()`` for the
+    core's checks. ``intro``, ``size`` and ``create`` answer with the host's
+    upload hint and stay as they are.
+    """
 
     def intro(self):
         return f"{self.description} {get_doc_host().upload_hint(self.kind)}"
@@ -96,19 +104,31 @@ class FileCreator(Creator):
         return self.size(table, fields, None)
 
     def clean(self, own):
-        """The creator's own fields, checked; raises a ``ValidationError``."""
+        """The creator's own fields (those of ``fields`` the writer gave),
+        checked and converted; raises a ``ValidationError``. Runs before the
+        host signs the fields and again when the file arrives."""
         return own
 
     def prepare(self, file):
-        """``(content, content_type, width, height)`` of the uploaded ``file``."""
+        """``(content, content_type, width, height)`` of the uploaded ``file``.
+
+        ``file`` is the upload as the host received it (a Django ``File``).
+        ``content`` is a file or bytes for ``api.create_file_object``, which
+        checks it again; ``width`` and ``height`` are the object's natural
+        size in px. Raises a ``ValidationError`` or an ``UploadError`` for a
+        file of the wrong type, which ``upload`` answers as a
+        ``ValidationError``.
+        """
         raise NotImplementedError
 
     def box_size(self, table, own, width, height):
-        """The object's size for the file's ``width`` × ``height``."""
+        """The object's size for the file's ``width`` × ``height`` and the
+        cleaned own fields."""
         return width, height
 
     def data(self, table, own):
-        """The object's ``data`` besides what the kind always gets."""
+        """The object's ``data`` besides what the kind always gets, from the
+        cleaned own fields."""
         return {}
 
 
