@@ -171,9 +171,9 @@ ctx.hooks.provide("dice.summary", (roll) => `Total ${roll.total}`);
 ```
 
 Listener payloads are frozen copies. A filter that throws, or returns `undefined` or a promise, is
-skipped. In 0.3.0 the core doesn't call the catalogue's filters yet (`object.create`, `menu.object`,
-`menu.table`, `token.overlays`): a plugin may add them, and they take effect once the core calls
-them. Use `ctx.ui.contextMenu` for menu entries meanwhile. Object hooks never fire during drags, and not while a full state is applied (`table.state`
+skipped. The core doesn't call some of the catalogue's filters yet (`object.create`,
+`menu.object`, `menu.table`): a plugin may add them, and they take effect once the core calls
+them. It calls `token.overlays` since 0.8.0. Use `ctx.ui.contextMenu` for menu entries meanwhile. Object hooks never fire during drags, and not while a full state is applied (`table.state`
 follows it). The dice providers are explained in [Systems and dice](systems.md).
 
 ## Drawing every frame { #frames }

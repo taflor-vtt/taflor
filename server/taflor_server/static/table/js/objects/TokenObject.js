@@ -2,21 +2,17 @@
 import { t } from "../i18n.js";
 import { SVG_NS } from "../svg.js";
 import { initials } from "../ui.js";
-import { CIVIC_STARS, readBorder, readCivic, readHealth, readShape, readStatusEffects } from "./token.js";
+import "./builtinOverlays.js";
+import { readBorder, readHealth, readShape } from "./token.js";
 import { applyFrame, tokenLooks } from "./tokenFrames.js";
+import { TokenOverlays } from "./tokenOverlays.js";
 import { TableObject } from "./TableObject.js";
-
-/** Status effect badges shown at most; with more, the last place counts the rest ("+3"). */
-const MAX_STATUS_BADGES = 4;
 
 /**
  * A campaign character, NPC or foe: round or square image (cropped to fill) in its frame (its
  * own, or the one its player or the GM chose, see tokenFrames.js), the name below and an
- * optional health bar. A character whose host sends a civic score wears it above its head: a pill of five
- * stars, as many lit as it has (all unlit when it is unrated), the same for everyone at the table.
- * A character's status effects run down its right edge as small badges. The GM may hide either
- * from players (`hide_status`, `hide_civic`): players then don't get them at all, the GM sees them
- * dimmed in a dashed outline.
+ * optional health bar. Around it the token overlays (`tokenOverlays.js`): what the core and the
+ * plugins draw from its data, such as stars above the head or status discs down an edge.
  */
 export class TokenObject extends TableObject {
   renderContent() {
@@ -71,8 +67,8 @@ export class TokenObject extends TableObject {
     /** @type {HTMLElement} */ (this.label).textContent = name || "";
     /** @type {HTMLElement} */ (this.label).hidden = !name;
 
-    this.renderCivic(readCivic(data), data.hide_civic === true);
-    this.renderStatus(readStatusEffects(data), data.hide_status === true);
+    if (!this.overlays) this.overlays = new TokenOverlays(content);
+    this.overlays.render(this.data);
 
     const health = readHealth(data);
     const bar = /** @type {HTMLElement} */ (this.healthBar);
@@ -83,98 +79,6 @@ export class TokenObject extends TableObject {
       bar.dataset.level = ratio > 0.5 ? "high" : ratio > 0.25 ? "mid" : "low";
       /** @type {HTMLElement} */ (this.healthFill).style.width = `${Math.round(ratio * 100)}%`;
     }
-  }
-
-  /**
-   * The civic stars above the head, built the first time a token has a score and kept (hidden)
-   * after: a change only toggles which stars are lit. Static, nothing animates.
-   * @param {{score: number, stars: number} | null} civic
-   * @param {boolean} hiddenFromPlayers  the GM's view of stars hidden from players
-   */
-  renderCivic(civic, hiddenFromPlayers) {
-    if (!civic) {
-      if (this.civic) this.civic.hidden = true;
-      return;
-    }
-    if (!this.civic) {
-      this.civic = document.createElement("div");
-      this.civic.className = "table-token__civic";
-      const star = "M10 1.6l2.5 5.4 5.9.7-4.4 4 1.2 5.8L10 14.6 4.8 17.5 6 11.7 1.6 7.7l5.9-.7z";
-      this.civic.innerHTML =
-        `<svg viewBox="0 0 ${CIVIC_STARS * 20} 20" aria-hidden="true">` +
-        Array.from({ length: CIVIC_STARS }, (_, i) => `<path transform="translate(${i * 20} 0)" d="${star}"/>`).join("") +
-        "</svg>";
-      this.content.append(this.civic);
-    }
-    this.civic.hidden = false;
-    this.civic.classList.toggle("is-unrated", civic.stars === 0);
-    this.civic.classList.toggle("is-hidden-from-players", hiddenFromPlayers);
-    const title = civic.stars
-      ? t("tokens.civic", { score: civic.score, stars: civic.stars })
-      : t("tokens.civicUnrated");
-    this.civic.title = hiddenFromPlayers ? `${title} (${t("tokens.hiddenFromPlayers")})` : title;
-    this.civic.querySelectorAll("path").forEach((path, index) => {
-      path.classList.toggle("is-lit", index < civic.stars);
-    });
-  }
-
-  /**
-   * The status effect badges down the right edge: the effect's icon in its colour on a dark disc,
-   * how often it stacks in the corner. Rebuilt only when the effects change; static.
-   * @param {import("./token.js").StatusEffect[]} effects
-   * @param {boolean} hiddenFromPlayers  the GM's view of badges hidden from players
-   */
-  renderStatus(effects, hiddenFromPlayers) {
-    if (!effects.length) {
-      if (this.status) this.status.hidden = true;
-      return;
-    }
-    if (!this.status) {
-      this.status = document.createElement("div");
-      this.status.className = "table-token__status";
-      this.content.append(this.status);
-    }
-    const status = this.status;
-    status.hidden = false;
-    status.classList.toggle("is-hidden-from-players", hiddenFromPlayers);
-    const key = JSON.stringify(effects);
-    if (status.dataset.key !== key) {
-      status.dataset.key = key;
-      const shown = effects.length > MAX_STATUS_BADGES ? effects.slice(0, MAX_STATUS_BADGES - 1) : effects;
-      status.replaceChildren(
-        ...shown.map((effect) => {
-          const badge = document.createElement("span");
-          badge.className = "table-token__status-badge";
-          badge.dataset.color = effect.color;
-          const icon = document.createElement("i");
-          icon.className = effect.icon;
-          icon.setAttribute("aria-hidden", "true");
-          badge.append(icon);
-          if (effect.value > 1) {
-            const count = document.createElement("span");
-            count.className = "table-token__status-count";
-            count.textContent = String(effect.value);
-            badge.append(count);
-          }
-          const label = effect.value > 1 ? `${effect.name}: ${effect.value}` : effect.name;
-          badge.title = label;
-          badge.setAttribute("role", "img");
-          badge.setAttribute("aria-label", label);
-          return badge;
-        }),
-      );
-      const rest = effects.length - shown.length;
-      if (rest > 0) {
-        const more = document.createElement("span");
-        more.className = "table-token__status-badge table-token__status-more";
-        more.textContent = `+${rest}`;
-        more.title = effects.slice(shown.length).map((effect) => effect.name).join(", ");
-        more.setAttribute("role", "img");
-        more.setAttribute("aria-label", t("tokens.statusMore", { count: rest }));
-        status.append(more);
-      }
-    }
-    status.title = hiddenFromPlayers ? t("tokens.hiddenFromPlayers") : "";
   }
 
   /**

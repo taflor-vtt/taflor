@@ -2787,6 +2787,11 @@ msgctxt "table"
 msgid "Civic score: unrated"
 msgstr "Bürgerwert: unbewertet"
 
+#: labels.py:622
+msgctxt "table"
+msgid "Civic stars"
+msgstr "Bürgerwert-Sterne"
+
 #: labels.py:615
 msgctxt "table"
 msgid "hidden from players"
@@ -2797,6 +2802,11 @@ msgstr "für Spieler verborgen"
 msgctxt "table"
 msgid "{count} more status effects"
 msgstr "{count} weitere Statuseffekte"
+
+#: labels.py:625
+msgctxt "table"
+msgid "Status effects"
+msgstr "Statuseffekte"
 
 #: labels.py:617
 msgctxt "table"

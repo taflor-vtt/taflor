@@ -1152,7 +1152,7 @@ Each registry has `register(id, def) → unregister`, `get(id)`, `list()` and
 | `diceSystems` | the client interpreter of the declarative dice spec (§8.5) for previews and the tray; results always come from the server | once |
 | `sheetKinds` | `{kind, url(ref), origins}` (§8.3, §7.14) | once |
 | `groups` | `{label, order}`: the groups that defs name in `group` (R-3) | once |
-| `tokenOverlays` | `{label, render(token, layer), when(token)}`; e.g. civic stars, status icons [PhaseSix] (SAS6 #8) | once per change |
+| `tokenOverlays` | `{label, render(token, element), slot?, key?, hiddenBy?, when?(token)}`; e.g. civic stars, status icons [PhaseSix] (SAS6 #8). A plugin's def for the `key` of a core def replaces it (since 0.8.0) | once per change |
 
 Content plugins fill the same registries from JSON files named in `contributes` (dice skins
 without `paint`, patterns, props, papers by CSS tokens, icons, translations).
@@ -1352,7 +1352,7 @@ whether it may be called per frame.
 | `dice.rolled` | listener | roll payload (§8) | the tray plays it; plugins may add effects |
 | `dice.classify` | provider | `(die, roll) → class[]` | the classes of single dice for the tray's chips and the dice log, on frozen copies of the die and the roll (with its `ext`); the classes of the roll as a whole come only with `RollResult.classes` (§8.5) |
 | `dice.summary` | provider | `(roll) → string \| null` | one line about the roll under its total on the tray's card and in the dice log (e.g. "Successes: 2 (on 5+)"), on a frozen copy of the roll with its `ext` (§8.5); plain text, never HTML, cut to 200 characters; asked when the roll is shown, so in the reader's language; a provider that throws shows nothing |
-| `token.overlays` | filter | overlay list per token | |
+| `token.overlays` | filter | overlay list per token: `{id, label, slot, key, hiddenBy}` | context: the token; called when a token renders (since 0.8.0) |
 | `message.<x.id.name>` | listener | payload | via `ctx.messages.on` |
 | `sheet.message` | listener | sheet protocol message (§7.14) | |
 

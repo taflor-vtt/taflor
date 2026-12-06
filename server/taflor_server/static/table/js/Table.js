@@ -69,6 +69,7 @@ import { TokenMotionController } from "./TokenMotionController.js";
 import { IMAGE_FRAMES } from "./objects/imageFrames.js";
 import { ImageObject } from "./objects/ImageObject.js";
 import { tokenLooks } from "./objects/tokenFrames.js";
+import { TOKEN_OVERLAYS } from "./objects/tokenOverlays.js";
 import { TokenPicker } from "./TokenPicker.js";
 import { Tools } from "./tools.js";
 import { isTouch, TouchGestures, touchTarget } from "./TouchGestures.js";
@@ -776,6 +777,9 @@ export class Table {
     // Token frames follow the users' choices; their motion stops with "reduce effects" or the
     // Performance tab's switch (CSS, by the root's classes).
     tokenLooks.on("change", () => this._refreshFrames());
+    // A token overlay's plugin that registers after the state (or stops) redraws the tokens, once
+    // per batch of registrations.
+    TOKEN_OVERLAYS.on("change", perBatch(() => this._refreshFrames()));
     // An image frame's plugin that registers after the state (or stops) redraws its frames, once
     // per batch of registrations.
     IMAGE_FRAMES.on("change", perBatch(() => this._refreshImageFrames()));

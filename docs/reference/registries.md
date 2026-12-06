@@ -56,8 +56,57 @@ built.
 | `diceSystems` | no | - | `{label?, parse(expression), evaluate(plan, context, random) → RollResult, initiative?(record)}` ([Systems and dice](../how-to/systems.md)) |
 | `groups` | no | - | `{label, order}`: picker groups, ids `<catalogue>-<group>` (`effect-magic`) |
 | `sheetKinds` | no | - | `{kind, url(ref), origins}` |
-| `tokenOverlays` | no | - | `{label, render(token, layer), when(token)}` |
+| `tokenOverlays` | no | - | `{label, render(token, element), slot?, key?, hiddenBy?, when?(token)}`, drawn since 0.8.0 ([Token overlays](#token-overlays)) |
 | `objectKinds` | no | fallback object | the browser half of an object kind (`Class`, `label`, ...); the server half is `contributes.objectKinds.<name>` in the manifest ([Object kinds](../how-to/plugins.md#object-kinds)) |
+
+## Token overlays { #token-overlays }
+
+Since 0.8.0 the core draws the `tokenOverlays` defs on every token: what a system shows from a
+token's data besides its picture, name and health bar, such as stars above the head or status
+discs down an edge.
+
+- `label`: a label key, the overlay's name.
+- `render(token, element)`: draws the overlay into `element`, a `div.table-token__overlay` with
+  `data-overlay="<plugin>--<name>"`. It runs each time the token renders while the token shows
+  the overlay, and gets the same element each time. The core clears the element's title before
+  each run, so `render` sets it every time.
+- `slot`: `above` the head (the default), or down the `right` or the `left` edge. Overlays in one
+  slot stack in registration order, the first nearest the token. A slot grows with the token and
+  the zoom up to the cap the name has.
+- `key`: the `data` key the overlay draws. A plugin's overlay with the key of one of the core's
+  own (`civic`, `status_effects`) takes its place on every token.
+- `hiddenBy`: the GM switch in `data` that hides `key` from players, as the host's
+  `DataKeyPolicy.hidden_by` names it. Players never get the key while the switch is on. The GM
+  sees the overlay dimmed (`is-hidden-from-players`), with "hidden from players" after its title.
+- `when(token)`: whether the token shows the overlay. Without it, whether `data[key]` is set, and
+  always for a def without a `key`.
+
+`token` is a frozen copy of the object, its `id`, `name`, `data` and the rest of its state. An
+overlay whose `when` or `render` throws is hidden on that token and reported once in the console.
+Its look comes from the plugin's stylesheet (`styles` in the manifest), on
+`[data-overlay="<plugin>--<name>"]`.
+
+```js
+// table-plugin.json: "contributes": {"tokenOverlays": ["wounds"]}
+ctx.registry.tokenOverlays.register("wounds", {
+  label: "wounds.label",
+  slot: "left",
+  key: "wounds",
+  hiddenBy: "hide_wounds",
+  render(token, element) {
+    element.textContent = String(token.data.wounds);
+    element.title = ctx.plugin.t("wounds.title", { count: token.data.wounds });
+  },
+});
+```
+
+The core's own overlays are PhaseSix's civic stars (`civic`: above, hidden by `hide_civic`) and
+status effects (`status`: right, hidden by `hide_status`). They leave the core in a later release,
+once PhaseSix draws them in its own plugin.
+
+The `token.overlays` filter ([Hooks](hooks.md)) gets the list of `{id, label, slot, key,
+hiddenBy}` a token would show, with the token as context, and may drop or reorder entries. It
+takes effect when the token next renders.
 
 ## Skin tokens { #skin-tokens }
 
