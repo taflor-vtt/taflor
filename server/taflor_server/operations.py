@@ -271,10 +271,15 @@ def source_data(table, record):
     """The ``data`` a new token of ``record``'s source starts with: the
     provider's ``initial_data(table, ref)`` when it has one (built only
     here, at creation), else ``record.data``. A copy, the caller's to
-    change."""
+    change. ``ProtocolError`` when the provider no longer knows the
+    source."""
     provider = get_host().token_provider(table, record.ref.provider)
     initial_data = getattr(provider, "initial_data", None)
-    data = initial_data(table, record.ref) if initial_data else record.data
+    try:
+        data = initial_data(table, record.ref) if initial_data else record.data
+    except LookupError:
+        # A source gone since its record was cached: as ``resolve_source``.
+        raise ProtocolError(_("unknown token source")) from None
     return copy.deepcopy(dict(data or {}))
 
 

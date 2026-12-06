@@ -13,6 +13,7 @@ from django.test import TestCase, override_settings
 
 from taflor_server import api, shaping
 from taflor_server.models import TableObject
+from taflor_server.protocol import ProtocolError
 from taflor_server.testing.fixtures import make_object
 from taflor_server.testing.sockets import TableSocketTestMixin, receive_until
 from taflor_server.tests.utils import add_source, create_table_world, has_message
@@ -107,6 +108,42 @@ class LazySourceDataTests(TableSocketTestMixin, TestCase):
         copy = TableObject.objects.exclude(pk=token.pk).get(kind=TableObject.KIND_TOKEN)
         self.assertEqual(copy.data, {"health": [2, 5], "notes": "costly 0"})
         self.assertEqual(self.built, [self.refs[0], self.refs[0]])
+
+    def test_a_source_gone_since_its_record_was_cached_is_refused_cleanly(self):
+        token = make_object(
+            self.table, kind=TableObject.KIND_TOKEN, source=self.refs[0].as_dict()
+        )
+        gm = self.join(self.gm)
+        # The host deleted the source; the record is still in the cache.
+        del self.host.provider.sources[self.refs[0]]
+        gm.send_json_to(
+            {
+                "type": "object.duplicate",
+                "ids": [str(token.pk)],
+                "x": 100,
+                "y": 0,
+                "request": "d1",
+            }
+        )
+        (error,) = [
+            m for m in receive_until(gm, has_message("error")) if m["type"] == "error"
+        ]
+        self.assertEqual(
+            (error["code"], error["message"], error["request"]),
+            ("payload.invalid", "unknown token source", "d1"),
+        )
+        self.assertEqual(TableObject.objects.count(), 1)
+        # The socket stays open.
+        gm.send_json_to({"type": "presence.ping"})
+        self.assertNotEqual(gm.receive_output()["type"], "websocket.close")
+        with self.assertRaises(ProtocolError) as refused:
+            api.create_object(
+                self.table,
+                None,
+                api.KIND_TOKEN,
+                {"x": 0, "y": 0, "source": self.refs[0].as_dict()},
+            )
+        self.assertEqual(str(refused.exception), "unknown token source")
 
     def test_the_api_creates_with_initial_data_too(self):
         with self.captureOnCommitCallbacks(execute=True):

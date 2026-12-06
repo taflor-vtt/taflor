@@ -35,11 +35,21 @@ DEFAULTS = {
 TEXT_LISTS = {"TABLE_PROP_IMPORT_EXTRA_HOSTS"}
 
 
+#: The settings that are a whole number of seconds, 0 or more. A text, None
+#: (Django's "forever") or a bool would break or bend every cache entry.
+SECONDS = {"TABLE_SOURCE_CACHE_SECONDS"}
+
+
 def setting(name):
     """The setting ``name``, or its default when the host doesn't set it.
     ``ImproperlyConfigured`` for a ``TEXT_LISTS`` setting that is no list
-    or tuple of texts."""
+    or tuple of texts, and for a ``SECONDS`` setting that is no whole number
+    of 0 or more."""
     value = getattr(settings, name, DEFAULTS[name])
+    if name in SECONDS and (
+        isinstance(value, bool) or not isinstance(value, int) or value < 0
+    ):
+        raise ImproperlyConfigured(f"{name} must be a whole number of 0 or more.")
     if name in TEXT_LISTS and not (
         isinstance(value, (list, tuple))
         and all(isinstance(item, str) for item in value)
