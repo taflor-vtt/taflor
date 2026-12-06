@@ -1,18 +1,15 @@
 // @ts-check
 import { LABEL_STYLE, NOTE_ALIGNS, NOTE_SIZES, noteFonts, noteInks, notePapers } from "./objects/noteStyles.js";
 import { PATH_KIND, PATH_LIMITS } from "./objects/pathData.js";
-import { loadIdsUpgrade, upgradeId } from "./idsUpgrade.js";
 import { registries } from "./plugins/registry.js";
 
 /** @typedef {"note" | "label" | "path"} LookKind */
 /** @typedef {(value: unknown) => boolean} LookCheck */
 /**
- * A table's record in storage: the looks, and `v` once its ids are N1's (`LOOKS_VERSION`).
- * @typedef {Partial<Record<LookKind, Record<string, unknown>>> & {v?: number}} StoredLooks
+ * A table's record in storage: the looks by kind. A record from before N1 may hold a `v` and old
+ * bare ids. Readers keep no aliases (SPEC §7.11): `get` drops an id that names nothing now.
+ * @typedef {Partial<Record<LookKind, Record<string, unknown>>>} StoredLooks
  */
-
-/** The record's ids are `<plugin>:<name>` (N1). A record without it is converted once. */
-const LOOKS_VERSION = 3;
 
 /** A path's look is kept as `path`, its kind's short name (the records predate the kind id). */
 const LOOK_OF_KIND = /** @type {Record<string, LookKind>} */ ({ [PATH_KIND]: "path" });
@@ -75,16 +72,6 @@ const LOOK_KEYS = {
 };
 
 /**
- * The registry of each look key that holds an id, for the conversion of an old record.
- * @type {Record<LookKind, Record<string, string>>}
- */
-const LOOK_REGISTRIES = {
-  note: { style: "notePapers", font: "noteFonts" },
-  label: { font: "noteFonts", ink: "noteInks" },
-  path: { style: "pathStyles", start: "pathMarkers", end: "pathMarkers", motion: "pathMotions" },
-};
-
-/**
  * The look the user last gave a note, a text label or a path on this table, for the next one
  * they create: a parchment note makes the next note parchment too. Kept in this browser's localStorage per
  * table; without storage it lasts for the page. Values are checked when read, so a stale
@@ -92,28 +79,18 @@ const LOOK_REGISTRIES = {
  * new object.
  */
 export class RememberedLooks {
-  /**
-   * @param {() => string | number | undefined} tableId  the table's id once the state arrived
-   * @param {{loadUpgrade?: () => Promise<import("./idsUpgrade.js").IdsUpgrade>}} [options]
-   */
-  constructor(tableId, { loadUpgrade = loadIdsUpgrade } = {}) {
+  /** @param {() => string | number | undefined} tableId  the table's id once the state arrived */
+  constructor(tableId) {
     this.tableId = tableId;
-    this._loadUpgrade = loadUpgrade;
     /**
      * Looks by table id, read from storage once per table.
      * @type {Map<string, StoredLooks>}
      */
     this._tables = new Map();
-    /**
-     * The conversion of an old record under way (tests wait for it), or null.
-     * @type {Promise<void> | null}
-     */
-    this.upgrading = null;
   }
 
   /**
-   * The looks of the current table, loaded from storage the first time. A record from before N1
-   * is converted in the background: until then `get` drops the old ids it doesn't know.
+   * The looks of the current table, loaded from storage the first time.
    * @returns {StoredLooks}
    */
   get looks() {
@@ -129,35 +106,7 @@ export class RememberedLooks {
       // unreadable or unavailable: start without remembered looks
     }
     this._tables.set(id, looks);
-    if (looks.v !== LOOKS_VERSION) {
-      if (Object.keys(looks).some(isLookKind)) this._upgrade(id, looks);
-      else looks.v = LOOKS_VERSION;
-    }
     return looks;
-  }
-
-  /**
-   * Convert an old record in place (a look remembered meanwhile already has new ids, which the
-   * table leaves as they are) and store it. If the table doesn't load, the record stays as it is
-   * for the next page.
-   * @param {string} id
-   * @param {StoredLooks} looks
-   */
-  _upgrade(id, looks) {
-    this.upgrading = this._loadUpgrade().then(
-      (table) => {
-        for (const kind of /** @type {LookKind[]} */ (Object.keys(LOOK_REGISTRIES))) {
-          const look = looks[kind];
-          if (!look || typeof look !== "object") continue;
-          for (const [key, registry] of Object.entries(LOOK_REGISTRIES[kind])) {
-            if (Object.hasOwn(look, key)) look[key] = upgradeId(table, registry, look[key]);
-          }
-        }
-        looks.v = LOOKS_VERSION;
-        this._store(id, looks);
-      },
-      () => {},
-    );
   }
 
   /**
@@ -170,11 +119,6 @@ export class RememberedLooks {
     } catch {
       // storage unavailable: the look lasts for this page only
     }
-  }
-
-  /** Read the current table's record now, so an old one is converted before the next new object. */
-  load() {
-    void this.looks;
   }
 
   /** @param {string} id */

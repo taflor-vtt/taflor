@@ -117,7 +117,7 @@ renders it afresh (short texts come from a small per-process cache).
 its source's record (`SourceRecord.image_url`, which everyone at the table gets; a private
 portrait goes through `TokenSourceProvider.image`, see "HTTP endpoints"). The records, `meta`
 and the policies come from the cache (`shaping.Shaper`, one host call per source and table
-until it changes or `CACHE_SECONDS` pass), never from the host per message.
+until it changes or `TABLE_SOURCE_CACHE_SECONDS` pass, default 300), never from the host per message.
 
 Conventions for `data`. The client reads and validates all of these. Each entry says which
 keys the server checks as well, among them the grid's `unit`, `amount` and `snap`, `fog`,
@@ -3037,10 +3037,11 @@ The groundwork of client plugins (SPEC §7.6, §7.10.3); the catalogues move ont
   plugin `sea-pack` (`porthole` became `sea-pack:porthole`, the older dice skin `scrimshaw`
   `sea-pack:whalebone`). `0003_plugin_ids` (N1) gave the base plugins' ids and kinds their prefix
   (`crystal` became `token-frames:crystal`, `marker` `markers:marker`). Both are reversible. The
-  server can't reach a browser's storage, so the client converts the looks it remembers per
-  table (`table.looks.<table id>`) and the old trail key once, through `idsUpgrade.json`, a
-  frozen copy of the two migrations' tables. That conversion goes in 0.8.0, a release after
-  PhaseSix's switch, whose players' browsers still hold the old ids.
+  server can't reach a browser's storage. Until 0.8.0 the client converted the looks it
+  remembers per table (`table.looks.<table id>`) and the old trail key once, through
+  `idsUpgrade.json`, a frozen copy of the two migrations' tables. That conversion went in 0.8.0,
+  a release after PhaseSix's switch. Since then an old id in a browser is an unknown one too:
+  `RememberedLooks.get` drops it, and of the old trail key only `none` still goes to the server.
 - **`plugins/frame.js`.** `FrameScheduler` runs every per-frame callback in one
   `requestAnimationFrame` (P-2): `request(callback, {fps, perfKey, still, owner}) → cancel`. A
   callback gets the frame time and the time since its own last run; `fps` caps it; while its

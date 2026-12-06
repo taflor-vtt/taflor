@@ -165,63 +165,25 @@ function memoryStorage(entries = {}) {
   };
 }
 
-test("a record from before N1 is converted once through idsUpgrade.json, and stored with v 3", async (t) => {
-  const { readFileSync } = await import("node:fs");
-  const table = JSON.parse(readFileSync(new URL("../../static/table/js/idsUpgrade.json", import.meta.url), "utf8"));
+test("a record from before N1 keeps no aliases: its old ids are dropped, a new look replaces them", async (t) => {
   const old = {
     note: { style: "parchment", font: "pirate", size: "l", color: "#ffeeaa" },
     label: { font: "oldprint", ink: "red" },
-    path: { style: "rope", start: "arrow", end: "none", motion: "own", width: 4 },
+    path: { style: "rope", start: "arrow", width: 4 },
   };
-  const storage = memoryStorage({ "table.looks.1": JSON.stringify(old), "table.looks.2": JSON.stringify({ v: 3, note: { font: "serif" } }) });
+  const storage = memoryStorage({ "table.looks.1": JSON.stringify(old) });
   const saved = globalThis.localStorage;
   globalThis.localStorage = /** @type {any} */ (storage);
   t.after(() => (globalThis.localStorage = saved));
-  let loads = 0;
-  const loadUpgrade = async () => (loads++, table);
 
-  const looks = new RememberedLooks(() => 1, { loadUpgrade });
-  looks.load();
-  await looks.upgrading;
-  const stored = JSON.parse(/** @type {string} */ (storage.getItem("table.looks.1")));
-  assert.deepEqual(stored, {
-    v: 3,
-    note: { style: "papers:parchment", font: "sea-pack:pirate", size: "l", color: "#ffeeaa" },
-    label: { font: "papers:oldprint", ink: "papers:red" },
-    path: { style: "paths:rope", start: "paths:arrow", end: "none", motion: "own", width: 4 },
-  });
+  const looks = new RememberedLooks(() => 1);
+  // Only what still names something (sizes, colours, widths) survives the read.
+  assert.deepEqual(looks.get("note"), { size: "l", color: "#ffeeaa" });
+  assert.deepEqual(looks.get("label"), {});
+  assert.deepEqual(looks.get("path"), { width: 4 });
+  assert.deepEqual(JSON.parse(/** @type {string} */ (storage.getItem("table.looks.1"))), old, "reading writes nothing");
+  // The user's next look is stored over the old one.
+  looks.remember("label", { font: "papers:oldprint", ink: "papers:red" });
   assert.deepEqual(looks.get("label"), { font: "papers:oldprint", ink: "papers:red" });
-
-  // A converted record (or a new one) isn't converted again, and needs no table.
-  const again = new RememberedLooks(() => 1, { loadUpgrade });
-  again.load();
-  const converted = new RememberedLooks(() => 2, { loadUpgrade });
-  converted.load();
-  assert.deepEqual([again.upgrading, converted.upgrading, loads], [null, null, 1]);
-  assert.deepEqual(converted.looks, { v: 3, note: { font: "serif" } });
-  const fresh = new RememberedLooks(() => 3, { loadUpgrade });
-  fresh.remember("note", { font: "papers:serif" });
-  assert.deepEqual(JSON.parse(/** @type {string} */ (storage.getItem("table.looks.3"))), { v: 3, note: { font: "papers:serif" } });
-  assert.equal(loads, 1);
-});
-
-test("a look remembered while the conversion runs is kept; a table that doesn't load leaves the record", async (t) => {
-  const storage = memoryStorage({ "table.looks.1": JSON.stringify({ note: { style: "sticky" } }), "table.looks.2": JSON.stringify({ note: { style: "sticky" } }) });
-  const saved = globalThis.localStorage;
-  globalThis.localStorage = /** @type {any} */ (storage);
-  t.after(() => (globalThis.localStorage = saved));
-  /** @type {(table: any) => void} */
-  let resolve = () => {};
-  const looks = new RememberedLooks(() => 1, { loadUpgrade: () => new Promise((done) => (resolve = done)) });
-  looks.load();
-  looks.remember("note", { font: "papers:serif" });
-  resolve({ notePapers: { sticky: "papers:sticky" }, noteFonts: { serif: "papers:serif" } });
-  await looks.upgrading;
-  assert.deepEqual(JSON.parse(/** @type {string} */ (storage.getItem("table.looks.1"))), { note: { style: "papers:sticky", font: "papers:serif" }, v: 3 });
-
-  const failing = new RememberedLooks(() => 2, { loadUpgrade: () => Promise.reject(new Error("offline")) });
-  failing.load();
-  await failing.upgrading;
-  assert.deepEqual(JSON.parse(/** @type {string} */ (storage.getItem("table.looks.2"))), { note: { style: "sticky" } }, "tried again next time");
-  assert.deepEqual(failing.get("note"), {}, "meanwhile the old id is unknown");
+  assert.deepEqual(JSON.parse(/** @type {string} */ (storage.getItem("table.looks.1"))).label, { font: "papers:oldprint", ink: "papers:red" });
 });

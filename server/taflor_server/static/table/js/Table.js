@@ -407,7 +407,6 @@ export class Table {
     });
     /** The last look given to a note or path, for the next one (`addNote`, the plugin paths' pen). */
     this.looks = new RememberedLooks(() => this.store.table?.id);
-    this.store.on("state", () => this.looks.load());
     /** The text and look each text label's box was last fitted to (`_watchLabel`). */
     /** @type {Map<string, string>} */
     this._labelFits = new Map();

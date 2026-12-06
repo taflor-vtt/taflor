@@ -327,6 +327,16 @@ def leave(table, token):
     return True
 
 
+def initiative_of(table, token):
+    """``token``'s initiative in the table's combat, None when it has none,
+    isn't a combatant or no combat runs."""
+    return (
+        Combatant.objects.filter(combat__table=table, token=token)
+        .values_list("initiative", flat=True)
+        .first()
+    )
+
+
 def is_combatant(token):
     return Combatant.objects.filter(token=token).exists()
 
