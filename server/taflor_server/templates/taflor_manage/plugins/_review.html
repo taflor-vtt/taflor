@@ -1,0 +1,33 @@
+{% load i18n %}
+{% if review.update_of %}
+  <section class="manage-card" aria-labelledby="changes-title">
+    <h2 id="changes-title">{% blocktranslate with version=review.update_of %}What changed since {{ version }}{% endblocktranslate %}</h2>
+    {% if review.grew %}
+      <p class="manage-banner">{% translate "This version asks for more than the installed one. Confirm it below." %}</p>
+      {% include "taflor_manage/plugins/_growth.html" with growth=review.growth %}
+    {% else %}
+      <p>{% translate "It asks for no more permissions, origins or a higher tier." %}</p>
+    {% endif %}
+  </section>
+{% endif %}
+<section class="manage-card" aria-labelledby="review-title">
+  <h2 id="review-title">{% translate "What it is" %}</h2>
+  <dl class="manage-facts">
+    <dt>{% translate "Plugin" %}</dt><dd><code>{{ review.id }}</code> {{ review.version }} ({{ review.kind }})</dd>
+    {% if review.game %}<dt>{% translate "Game" %}</dt><dd>{{ job.game.name }}</dd>{% endif %}
+    <dt>{% translate "Tier" %}</dt><dd>{% include "taflor_manage/plugins/_tier.html" with tier=review.tier %}</dd>
+    <dt>{% translate "Plugin API" %}</dt><dd><code>{{ review.api|default:"–" }}</code></dd>
+    {% if review.protocol %}<dt>{% translate "Table protocol" %}</dt><dd>{% for item in review.protocol %}<code>{{ item }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+    <dt>{% translate "Requires" %}</dt><dd>{% for item in review.requires %}<code>{{ item.id }} {{ item.version }}</code>{% if not forloop.last %}, {% endif %}{% empty %}{% translate "nothing" %}{% endfor %}</dd>
+    {% if review.conflicts %}<dt>{% translate "Conflicts with" %}</dt><dd>{% for item in review.conflicts %}<code>{{ item.id }} {{ item.version }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+    <dt>{% translate "Contributes" %}</dt><dd>{% for registry, entries in review.contributes.items %}<span class="manage-detail">{{ registry }}: {% if entries.0 %}{% for entry in entries %}<code>{{ entry }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}{{ entries }}{% endif %}</span>{% empty %}{% translate "nothing" %}{% endfor %}</dd>
+    <dt>{% translate "Permissions" %}</dt><dd>{% for permission in review.permissions %}<span class="manage-detail"><code>{{ permission.name }}</code>{% if permission.reason %}: {{ permission.reason }}{% endif %}</span>{% empty %}{% translate "none" context "plugin list" %}{% endfor %}</dd>
+    <dt>{% translate "Table capabilities" %}</dt><dd>{% for need in review.needs %}<code>{{ need }}</code>{% if not forloop.last %}, {% endif %}{% empty %}{% translate "none" context "plugin list" %}{% endfor %}</dd>
+    <dt>{% translate "Extra CSP origins" %}</dt><dd>{% for directive, origins in review.csp.items %}<span class="manage-detail">{{ directive }}: {% for origin in origins %}<code>{{ origin }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% empty %}{% translate "none" context "plugin list" %}{% endfor %}</dd>
+    {% if review.tier == "module" %}<dt>{% translate "Modules" %}</dt><dd>{% blocktranslate count counter=review.modules %}{{ counter }} module{% plural %}{{ counter }} modules{% endblocktranslate %}{% if review.too_many_modules %} <span class="manage-status manage-status--warn">{% translate "more than 10: the table loads slower" %}</span>{% endif %}</dd>{% endif %}
+    <dt>{% translate "Size" %}</dt><dd>{% if review.size is not None %}{{ review.size|filesizeformat }}{% else %}–{% endif %}</dd>
+    <dt>{% translate "Source" %}</dt><dd>{% include "taflor_manage/plugins/_source.html" with source=review.source %}</dd>
+    <dt>{% translate "Hash" %}</dt><dd><code>sha256 {{ review.sha256 }}</code> {% if review.verified %}<span class="manage-status manage-status--ok">{% translate "verified" %}</span>{% else %}<span class="manage-status manage-status--warn">{% translate "not verified: no catalogue or manifest named it" %}</span>{% endif %}</dd>
+  </dl>
+  {% if review.warnings %}<h3>{% translate "Warnings" %}</h3><ul class="manage-problems">{% for line in review.warnings %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
+</section>

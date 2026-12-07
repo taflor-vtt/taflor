@@ -35,6 +35,16 @@ def _sheet_origins(manifest):
     return origins
 
 
+def _dependencies(items):
+    """``requires`` or ``conflicts`` as ``[{"id", "version"}]``: the version range may be
+    empty."""
+    return [
+        {"id": item["id"], "version": str(item.get("version") or "")}
+        for item in items or ()
+        if isinstance(item, dict) and isinstance(item.get("id"), str)
+    ]
+
+
 def growth(old_manifest, old_tier, new_manifest, new_tier):
     """What ``new`` adds over ``old``: ``{"permissions": [names], "csp": {directive:
     [origins]}, "tier": [old, new] or None}``, each empty when nothing grew."""
@@ -73,8 +83,8 @@ def summary(
         "tier": tier,
         "api": manifest.get("api", ""),
         "protocol": list(manifest.get("protocol") or ()),
-        "requires": dict(manifest.get("requires") or {}),
-        "conflicts": dict(manifest.get("conflicts") or {}),
+        "requires": _dependencies(manifest.get("requires")),
+        "conflicts": _dependencies(manifest.get("conflicts")),
         "contributes": {
             registry: sorted(entries) if isinstance(entries, dict) else entries
             for registry, entries in sorted(contributes.items())

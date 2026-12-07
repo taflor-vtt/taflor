@@ -40,13 +40,20 @@ def encode(content):
     return json.dumps(content).encode()
 
 
+#: The time stamp of every entry ``zipped`` writes: the same files give the same bytes, as
+#: a reinstall of a removed version needs (``RemovedPluginVersion``), in any second.
+ENTRY_TIME = (2026, 1, 1, 0, 0, 0)
+
+
 def zipped(files, top=None, compression=zipfile.ZIP_DEFLATED):
-    """A zip of ``{path: bytes}``, below the folder ``top`` if given."""
+    """A zip of ``{path: bytes}``, below the folder ``top`` if given. The same files give
+    the same bytes."""
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", compression) as archive:
         for path, content in files.items():
-            name = f"{top}/{path}" if top else path
-            archive.writestr(name, encode(content))
+            info = zipfile.ZipInfo(f"{top}/{path}" if top else path, ENTRY_TIME)
+            info.external_attr = 0o600 << 16
+            archive.writestr(info, encode(content), compress_type=compression)
     return buffer.getvalue()
 
 

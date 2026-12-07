@@ -1,0 +1,11 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Not done" %}{% endblock %}
+{% block heading %}{% translate "Not done" %}{% endblock %}
+{% block content %}
+  <section class="manage-card" role="alert">
+    <p>{{ refused.message }}</p>
+    {% if refused.errors %}<ul class="manage-problems">{% for line in refused.errors %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
+  </section>
+  <p><a href="{{ back }}">{% translate "Back" %}</a></p>
+{% endblock %}

@@ -9,9 +9,11 @@ import unicodedata
 import warnings
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 import taflor_protocol
 from django.test import SimpleTestCase
+from django.utils import translation
 
 from taflor_server import bundled, manifests
 from taflor_server.installs import validate
@@ -892,3 +894,52 @@ class ShippedPluginTests(SimpleTestCase):
                     archive_sha256=hashlib.sha256(data).hexdigest(),
                 )
                 self.assertEqual((checked.id, checked.tier), (name, tier))
+
+
+class LimitAndLanguageTests(Refusals):
+    """review-N073: a data file's size is capped before it is parsed, and a refusal keeps
+    the first ``MAX_ERRORS`` lines. M2-10: every line is in the active language."""
+
+    def notes(self, data):
+        return plugin(
+            {"inks.json": data}, contributes={"noteInks": {"data": "inks.json"}}
+        )
+
+    def test_a_large_data_file_is_refused_before_it_is_parsed(self):
+        big = b'{"red": {"label": "' + b"x" * validate.MAX_DATA_FILE_BYTES + b'"}}'
+        with mock.patch.object(validate, "read_json", wraps=validate.read_json) as read:
+            errors = self.refused_check(
+                self.notes(big),
+                "the noteInks data 'inks.json': ",
+                "more than the 1.0 MB a data file may have",
+            )
+        self.assertEqual(len(errors), 1)
+        self.assertNotIn(mock.call(big), read.call_args_list)
+
+    def test_thousands_of_bad_defs_give_fifty_lines_and_a_count(self):
+        errors = self.refused_check(
+            self.notes({f"ink-{n}": {} for n in range(400)}), "and 350 more"
+        )
+        self.assertEqual(len(errors), validate.MAX_ERRORS + 1)
+        self.assertEqual(errors[-1], "and 350 more")
+
+    def test_the_lines_are_in_the_active_language(self):
+        with translation.override("de"):
+            self.refused_zip(
+                b"PK\x03\x04 not really", "das Archiv ist keine Zip-Datei ("
+            )
+            self.refused_check(
+                plugin({"a.py": "print()"}),
+                "a.py: Python-Dateien werden abgelehnt",
+            )
+            self.refused_check(
+                plugin(colour="red"),
+                "unbekanntes Feld 'colour' in table-plugin.json",
+            )
+            errors = self.refused_check(self.notes({f"ink-{n}": {} for n in range(60)}))
+            # JSON Schema's own words stay English inside the German frame.
+            self.assertIn(
+                "ink-0 in noteInks-Daten 'inks.json': 'label' is a required property",
+                errors,
+            )
+            self.assertEqual(errors[-1], "und 10 weitere")

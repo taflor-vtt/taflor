@@ -1,0 +1,755 @@
+"""The plugin screens of the management UI (M2-10, SPEC §10.5, §10.7, §11.1), per role and per
+source: who opens which screen, the install job and its polling, the review with every field,
+the trust checkbox for code, sources the policy leaves out, the catalogue browser, update,
+rollback, "disable everywhere" and uninstall."""
+
+import json
+from unittest import mock
+
+from django.test import override_settings
+from django.urls import reverse
+from django.utils.html import escape
+
+from taflor_server.installs import services
+from taflor_server.installs.tests.archives import plugin, zipped
+from taflor_server.models import AuditEntry, PluginInstallJob, PluginRecord
+from taflor_server.standalone.tests.test_host import HOST, StandaloneWorld
+from taflor_server.standalone.tests.test_manage import StrictPolicyMixin
+from taflor_server.tests.test_installs_services import (
+    CATALOG,
+    ServiceTestCase,
+    module,
+    standalone,
+)
+
+PLUGINS = reverse("manage:plugins")
+INSTALL = reverse("manage:plugin_install")
+CATALOGUE = reverse("manage:plugin_catalogue")
+
+
+def upload(files, name="p.zip"):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    return SimpleUploadedFile(name, zipped(files), content_type="application/zip")
+
+
+@override_settings(TABLE_HOST=HOST, TABLE_INSTALL_JOBS_INLINE=True)
+class ScreenTestCase(StrictPolicyMixin, StandaloneWorld, ServiceTestCase):
+    """The standalone world (an admin, a GM of ``game``, players, a stranger), the services'
+    test setup (a data folder, ``FakeLocks``, canned network answers) and inline jobs."""
+
+    def post_zip(self, files, game=None, expect=302):
+        data = {"source_type": "zip", "zip-archive": upload(files)}
+        if game is not None:
+            data["zip-game"] = game.pk
+        response = self.client.post(INSTALL, data)
+        self.assertEqual(response.status_code, expect, response.content[:2000])
+        return response
+
+    def job(self):
+        return PluginInstallJob.objects.order_by("-created_at").first()
+
+    def commit(self, job, **fields):
+        return self.client.post(
+            reverse("manage:plugin_job_commit", args=[job.pk]),
+            {name: "on" for name, on in fields.items() if on},
+        )
+
+    def install(self, files, **fields):
+        """Install ``files`` as the logged-in user, through the screens."""
+        self.post_zip(files)
+        job = self.job()
+        self.assertEqual(job.status, PluginInstallJob.STAGED, job.message)
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.commit(job, **fields)
+        self.assertEqual(response.status_code, 200, response.content[:2000])
+        return job
+
+
+class AccessTests(ScreenTestCase):
+    def test_anonymous_visitors_log_in_first(self):
+        for url in (PLUGINS, INSTALL, CATALOGUE):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 302)
+                self.assertTrue(response["Location"].startswith("/accounts/login/"))
+
+    def test_players_and_strangers_are_refused(self):
+        for user in (self.player, self.viewer, self.stranger):
+            self.log_in(user)
+            for url in (PLUGINS, INSTALL, CATALOGUE):
+                with self.subTest(user=user.username, url=url):
+                    response = self.client.get(url)
+                    self.assertEqual(response.status_code, 403)
+                    self.assert_strict(response)
+
+    def test_an_admin_opens_every_screen_with_the_strict_policy(self):
+        self.log_in(self.admin)
+        for url in (PLUGINS, INSTALL):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                self.assert_strict(response)
+                self.assertNotIn(b"<script>", response.content)
+                self.assertNotIn(b"style=", response.content)
+
+    def test_a_gm_reads_but_changes_nothing_instance_wide(self):
+        self.log_in(self.admin)
+        self.install(plugin({"a.json": {}}))
+        self.log_in(self.gm)
+        self.assertEqual(self.client.get(PLUGINS).status_code, 200)
+        self.assertEqual(
+            self.client.get(reverse("manage:plugin", args=["moss"])).status_code, 200
+        )
+        for name in (
+            "plugin_move_games",
+            "plugin_disable_everywhere",
+            "plugin_check_update",
+            "plugin_remove",
+        ):
+            with self.subTest(name=name):
+                response = self.client.post(
+                    reverse(f"manage:{name}", args=["moss"]), {"version": "1.0.0"}
+                )
+                self.assertEqual(response.status_code, 403)
+        self.assertTrue(PluginRecord.objects.filter(plugin_id="moss").exists())
+
+    def test_the_navigation_names_the_plugin_screens(self):
+        self.log_in(self.gm)
+        response = self.client.get(reverse("manage:audit"))
+        self.assertContains(response, f'href="{PLUGINS}"')
+        self.assertContains(response, f'href="{INSTALL}"')
+
+    def test_a_job_belongs_to_whoever_started_it(self):
+        self.log_in(self.admin)
+        self.post_zip(plugin({"a.json": {}}))
+        job = self.job()
+        self.log_in(self.gm)
+        for name in ("plugin_job", "plugin_job_status"):
+            response = self.client.get(reverse(f"manage:{name}", args=[job.pk]))
+            self.assertEqual(response.status_code, 404)
+        response = self.client.post(reverse("manage:plugin_job_commit", args=[job.pk]))
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(PluginRecord.objects.exists())
+
+
+class InstallAndReviewTests(ScreenTestCase):
+    def setUp(self):
+        super().setUp()
+        self.log_in(self.admin)
+
+    def test_a_zip_install_runs_as_a_job_and_shows_the_review(self):
+        files = plugin(
+            {"a.json": {}},
+            api="^1.0",
+            requires=[{"id": "dice", "version": "^1.0"}],
+            contributes={"tokenFrames": ["moss-green"]},
+        )
+        response = self.post_zip(files)
+        job = self.job()
+        self.assertRedirects(response, reverse("manage:plugin_job", args=[job.pk]))
+        self.assertEqual(job.status, PluginInstallJob.STAGED, job.message)
+        self.assertNotIn("upload", job.source)
+        page = self.client.get(response["Location"])
+        self.assert_strict(page)
+        for text in (
+            "Review moss 1.0.0",
+            "T0 content",
+            "^1.0",
+            "dice ^1.0",
+            "tokenFrames",
+            "moss-green",
+            "Permissions",
+            "Table capabilities",
+            "Extra CSP origins",
+            "zip upload",
+            job.staged["sha256"],
+            "not verified",
+            "Size",
+        ):
+            self.assertContains(page, text)
+        self.assertNotContains(page, 'name="trust_code"')
+        self.assertFalse(PluginRecord.objects.exists())
+        with self.captureOnCommitCallbacks(execute=True):
+            done = self.commit(job)
+        self.assertContains(done, "moss 1.0.0 is installed.")
+        record = PluginRecord.objects.get()
+        self.assertEqual((record.plugin_id, record.installed_by), ("moss", self.admin))
+        self.assertEqual(
+            AuditEntry.objects.get(action="plugin.install").target, "moss@1.0.0"
+        )
+        job.refresh_from_db()
+        self.assertEqual(job.status, PluginInstallJob.COMMITTED)
+        listing = self.client.get(PLUGINS)
+        self.assertContains(listing, "Moss")
+        self.assertContains(listing, record.sha256[:10])
+
+    def test_a_module_needs_the_trust_checkbox(self):
+        files = module(
+            permissions=[{"name": "sound", "reason": "bells"}],
+            csp={"connect-src": ["https://weather.example"]},
+        )
+        self.post_zip(files)
+        job = self.job()
+        page = self.client.get(reverse("manage:plugin_job", args=[job.pk]))
+        self.assertContains(page, 'name="trust_code"')
+        self.assertContains(page, "T3 code")
+        self.assertContains(page, "1 module")
+        self.assertContains(page, "bells")
+        self.assertContains(page, "connect-src")
+        self.assertContains(page, "https://weather.example")
+        refused = self.commit(job)
+        self.assertEqual(refused.status_code, 400)
+        self.assertFalse(PluginRecord.objects.exists())
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.commit(job, trust_code=True).status_code, 200)
+        self.assertEqual(PluginRecord.objects.get().tier, "module")
+
+    def test_an_update_shows_the_diff_and_asks_again(self):
+        self.install(
+            module("1.0.0", permissions=[{"name": "sound", "reason": "bells"}]),
+            trust_code=True,
+        )
+        self.post_zip(
+            module(
+                "1.1.0",
+                permissions=[
+                    {"name": "sound", "reason": "bells"},
+                    {"name": "network", "reason": "weather"},
+                ],
+            )
+        )
+        job = self.job()
+        page = self.client.get(reverse("manage:plugin_job", args=[job.pk]))
+        self.assertContains(page, "What changed since 1.0.0")
+        self.assertContains(page, "New permissions")
+        self.assertContains(page, "<code>network</code>", html=True)
+        self.assertContains(page, 'name="accept_growth"')
+        self.assertContains(page, 'name="all_games"')
+        self.assertEqual(self.commit(job, trust_code=True).status_code, 400)
+        self.locks.pins[self.game.pk] = {"lantern": "1.0.0"}
+        with self.captureOnCommitCallbacks(execute=True):
+            done = self.commit(job, trust_code=True, accept_growth=True, all_games=True)
+        self.assertContains(done, "Moved to it:")
+        self.assertEqual(self.locks.pins[self.game.pk]["lantern"], "1.1.0")
+
+    def test_a_failed_validation_lists_its_lines(self):
+        self.post_zip({"table-plugin.json": b"{}"})
+        job = self.job()
+        self.assertEqual(job.status, PluginInstallJob.FAILED)
+        page = self.client.get(reverse("manage:plugin_job", args=[job.pk]))
+        self.assertTrue(job.errors)
+        for text in (job.message, *job.errors):
+            self.assertContains(page, escape(text))
+
+    def test_discard_removes_the_staged_files(self):
+        self.post_zip(plugin({"a.json": {}}))
+        job = self.job()
+        staged = jobs_staged_path(job)
+        self.assertTrue(staged.is_dir())
+        response = self.client.post(reverse("manage:plugin_job_discard", args=[job.pk]))
+        self.assertRedirects(response, INSTALL)
+        self.assertFalse(staged.exists())
+        job.refresh_from_db()
+        self.assertEqual(job.status, PluginInstallJob.DISCARDED)
+
+    def test_a_policy_change_before_the_commit_refuses_it(self):
+        self.post_zip(plugin({"a.json": {}}))
+        job = self.job()
+        with override_settings(
+            TABLE_PLUGINS=standalone(sources=["bundled", "catalog"])
+        ):
+            response = self.commit(job)
+        self.assertEqual(response.status_code, 400)
+        self.assertContains(
+            response, "doesn&#x27;t install plugins from zip", status_code=400
+        )
+        self.assertFalse(PluginRecord.objects.exists())
+        job.refresh_from_db()
+        self.assertEqual(job.status, PluginInstallJob.DISCARDED)
+
+
+def jobs_staged_path(job):
+    from pathlib import Path
+
+    return Path(job.staged["path"])
+
+
+class PollingTests(ScreenTestCase):
+    def setUp(self):
+        super().setUp()
+        self.log_in(self.admin)
+
+    def test_a_running_job_polls_and_an_ended_one_reloads(self):
+        job = PluginInstallJob.objects.create(
+            actor=self.admin, source={"type": "zip"}, status=PluginInstallJob.RUNNING
+        )
+        status = reverse("manage:plugin_job_status", args=[job.pk])
+        page = self.client.get(reverse("manage:plugin_job", args=[job.pk]))
+        self.assertContains(page, f'hx-get="{status}"')
+        self.assertContains(page, 'hx-trigger="every 2s"')
+        part = self.client.get(status, headers={"HX-Request": "true"})
+        self.assertNotIn("HX-Refresh", part)
+        self.assertNotContains(part, "<html")
+        job.status = PluginInstallJob.FAILED
+        job.message = "The download failed."
+        job.save()
+        part = self.client.get(status, headers={"HX-Request": "true"})
+        self.assertEqual(part["HX-Refresh"], "true")
+        self.assertNotContains(part, "hx-get")
+
+    def test_a_job_whose_process_is_gone_says_so(self):
+        job = PluginInstallJob.objects.create(
+            actor=self.admin, source={"type": "zip"}, status=PluginInstallJob.RUNNING
+        )
+        PluginInstallJob.objects.filter(pk=job.pk).update(
+            updated_at=job.updated_at - jobs_stale_after()
+        )
+        page = self.client.get(reverse("manage:plugin_job", args=[job.pk]))
+        self.assertContains(page, "the server restarted")
+        self.assertNotContains(page, "hx-get")
+
+    def test_a_job_started_outside_tests_runs_in_a_thread_after_the_commit(self):
+        from taflor_server.installs import jobs
+
+        with (
+            override_settings(TABLE_INSTALL_JOBS_INLINE=False),
+            mock.patch.object(jobs.threading, "Thread") as thread,
+            self.captureOnCommitCallbacks(execute=False) as callbacks,
+        ):
+            job = jobs.start({"type": "zip", "upload": b"x"}, actor=self.admin)
+        thread.assert_not_called()
+        self.assertEqual(len(callbacks), 1)
+        with mock.patch.object(jobs.threading, "Thread") as thread:
+            callbacks[0]()
+        thread.assert_called_once()
+        self.assertEqual(thread.call_args.kwargs["args"][0], job.pk)
+
+
+class JobLanguageTests(ScreenTestCase):
+    def test_the_thread_takes_the_requests_language(self):
+        from django.utils import translation
+
+        from taflor_server.installs import jobs
+
+        seen = []
+        with (
+            override_settings(TABLE_INSTALL_JOBS_INLINE=False),
+            mock.patch.object(jobs.threading, "Thread") as thread,
+            self.captureOnCommitCallbacks(execute=True),
+            translation.override("de"),
+        ):
+            jobs.start({"type": "zip", "upload": b"x"}, actor=self.admin)
+        args = thread.call_args.kwargs["args"]
+        with mock.patch.object(
+            jobs, "run", side_effect=lambda *a: seen.append(translation.get_language())
+        ):
+            jobs._run_in_thread(*args)
+        self.assertEqual(seen, ["de"])
+
+
+def jobs_stale_after():
+    from datetime import timedelta
+
+    from taflor_server.installs import jobs
+
+    return jobs.STALE_AFTER + timedelta(minutes=1)
+
+
+class SourceTests(ScreenTestCase):
+    """Each source the policy allows has its form, and only those."""
+
+    def forms(self, response):
+        return {
+            source
+            for source in ("folder", "zip", "github", "manifest_url")
+            if f'name="source_type" value="{source}"' in response.content.decode()
+        }
+
+    def test_an_admin_sees_every_source_of_the_standalone_policy(self):
+        self.log_in(self.admin)
+        with override_settings(TABLE_PLUGINS=standalone(catalogs=[CATALOG])):
+            response = self.client.get(INSTALL)
+        self.assertEqual(
+            self.forms(response), {"folder", "zip", "github", "manifest_url"}
+        )
+        self.assertContains(response, "Browse the catalogues")
+
+    def test_no_catalogue_browser_without_a_catalogue(self):
+        self.log_in(self.admin)
+        response = self.client.get(INSTALL)
+        self.assertNotContains(response, "Browse the catalogues")
+        self.assertEqual(
+            self.forms(response), {"folder", "zip", "github", "manifest_url"}
+        )
+
+    def test_a_policy_without_a_source_hides_it_and_refuses_it(self):
+        self.log_in(self.admin)
+        with override_settings(TABLE_PLUGINS=standalone(sources=["bundled", "github"])):
+            response = self.client.get(INSTALL)
+            self.assertEqual(self.forms(response), {"github"})
+            self.assertNotContains(response, "Browse the catalogues")
+            refused = self.client.post(
+                INSTALL,
+                {"source_type": "zip", "zip-archive": upload(plugin({"a.json": {}}))},
+            )
+        self.assertEqual(refused.status_code, 403)
+        self.assertFalse(PluginInstallJob.objects.exists())
+
+    def test_a_folder(self):
+        folder = self.data_dir / "src" / "moss"
+        folder.mkdir(parents=True)
+        for path, content in plugin({"a.json": {}}).items():
+            (folder / path).write_bytes(content)
+        self.log_in(self.admin)
+        self.client.post(INSTALL, {"source_type": "folder", "folder-path": str(folder)})
+        job = self.job()
+        self.assertEqual(job.status, PluginInstallJob.STAGED, job.message)
+        self.assertEqual(job.source, {"type": "folder", "path": str(folder)})
+
+    def test_a_relative_folder_is_a_form_error(self):
+        self.log_in(self.admin)
+        response = self.client.post(
+            INSTALL, {"source_type": "folder", "folder-path": "moss"}
+        )
+        self.assertContains(response, "absolute path", status_code=400)
+        self.assertFalse(PluginInstallJob.objects.exists())
+
+    def test_a_manifest_url_is_verified(self):
+        url, sha = self.network.publish(plugin({"a.json": {}}), "1.0.0")
+        self.log_in(self.admin)
+        self.client.post(
+            INSTALL, {"source_type": "manifest_url", "manifest_url-url": url}
+        )
+        job = self.job()
+        self.assertEqual(job.status, PluginInstallJob.STAGED, job.message)
+        page = self.client.get(reverse("manage:plugin_job", args=[job.pk]))
+        self.assertContains(page, "manifest URL")
+        self.assertContains(page, sha)
+        self.assertContains(page, "manage-status--ok")
+
+    def test_github_and_a_failed_fetch(self):
+        self.log_in(self.admin)
+        self.client.post(
+            INSTALL, {"source_type": "github", "github-repo": "owner/moss@v1.0.0"}
+        )
+        job = self.job()
+        self.assertEqual(
+            job.source, {"type": "github", "repo": "owner/moss", "tag": "v1.0.0"}
+        )
+        self.assertEqual(job.status, PluginInstallJob.FAILED)
+        page = self.client.get(reverse("manage:plugin_job", args=[job.pk]))
+        self.assertContains(page, "Try another source")
+
+    def test_a_bad_github_spec_is_a_form_error(self):
+        self.log_in(self.admin)
+        response = self.client.post(
+            INSTALL, {"source_type": "github", "github-repo": "not a repo"}
+        )
+        self.assertContains(response, "owner/repo", status_code=400)
+
+    def test_the_catalogue(self):
+        url, sha = self.network.publish(plugin({"a.json": {}}), "1.0.0")
+        self.network.catalogue(
+            "moss",
+            [
+                {
+                    "version": "1.0.0",
+                    "manifest": url,
+                    "sha256": sha,
+                    "api": "^1.0",
+                    "tier": "content",
+                }
+            ],
+        )
+        self.log_in(self.admin)
+        with override_settings(TABLE_PLUGINS=standalone(catalogs=[CATALOG])):
+            self.client.post(
+                INSTALL,
+                {
+                    "source_type": "catalog",
+                    "catalog-catalog": CATALOG,
+                    "catalog-plugin": "moss",
+                    "catalog-version": "1.0.0",
+                },
+            )
+            job = self.job()
+            self.assertEqual(job.status, PluginInstallJob.STAGED, job.message)
+            with self.captureOnCommitCallbacks(execute=True):
+                self.commit(job)
+        record = PluginRecord.objects.get()
+        self.assertTrue(record.verified)
+        self.assertEqual(record.source["type"], "catalog")
+
+
+class CatalogueBrowserTests(ScreenTestCase):
+    def setUp(self):
+        super().setUp()
+        from django.core.cache import cache
+
+        cache.clear()
+        index = [
+            {
+                "id": "moss",
+                "title": {"en": "Moss", "de": "Moos"},
+                "description": {"en": "Green ground."},
+                "kind": "content",
+                "versions": [
+                    {
+                        "version": "1.0.0",
+                        "manifest": "https://x.example/m1",
+                        "sha256": "a" * 64,
+                        "api": "^1.0",
+                        "tier": "content",
+                    },
+                    {
+                        "version": "1.2.0",
+                        "manifest": "https://x.example/m2",
+                        "sha256": "b" * 64,
+                        "api": "^1.0",
+                        "tier": "content",
+                        "verifiedWith": "1.0.0",
+                    },
+                ],
+            },
+            {
+                "id": "lantern",
+                "title": {"en": "Lantern"},
+                "kind": "client",
+                "versions": [
+                    {
+                        "version": "2.0.0",
+                        "manifest": "https://x.example/l",
+                        "sha256": "c" * 64,
+                        "api": "^9.0",
+                        "tier": "module",
+                    },
+                ],
+            },
+        ]
+        self.network.answers[CATALOG] = json.dumps({"plugins": index}).encode()
+        self.enterContext(
+            override_settings(TABLE_PLUGINS=standalone(catalogs=[CATALOG]))
+        )
+
+    def test_the_newest_versions_with_their_badges(self):
+        self.log_in(self.admin)
+        response = self.client.get(CATALOGUE)
+        self.assertEqual(response.status_code, 200)
+        self.assert_strict(response)
+        self.assertContains(response, "Moss")
+        self.assertContains(response, "1.2.0")
+        self.assertContains(response, "compatible (api ^1.0)")
+        self.assertContains(response, "tested with Taflor 1.0.0")
+        self.assertContains(response, "not compatible (api ^9.0)")
+        # No install button for an incompatible plugin.
+        self.assertContains(response, 'name="catalog-plugin"', count=1)
+
+    def test_filters_and_the_htmx_part(self):
+        self.log_in(self.admin)
+        part = self.client.get(
+            CATALOGUE, {"tier": "module"}, headers={"HX-Request": "true"}
+        )
+        self.assertNotContains(part, "<html")
+        self.assertContains(part, "Lantern")
+        self.assertNotContains(part, "Moss")
+        self.assertNotContains(self.client.get(CATALOGUE, {"q": "lant"}), "Moss")
+        self.assertNotContains(
+            self.client.get(CATALOGUE, {"kind": "content"}), "Lantern"
+        )
+
+    def test_a_gm_sees_what_gm_may_install_allows(self):
+        self.log_in(self.gm)
+        response = self.client.get(CATALOGUE)
+        self.assertContains(response, "Moss")
+        self.assertNotContains(response, "Lantern")
+        self.assertContains(response, f'name="catalog-game" value="{self.game.pk}"')
+
+    def test_a_failing_catalogue_is_named(self):
+        self.network.answers.pop(CATALOG)
+        self.log_in(self.admin)
+        self.assertContains(self.client.get(CATALOGUE), "A catalogue failed")
+
+
+class GmInstallTests(ScreenTestCase):
+    def setUp(self):
+        super().setUp()
+        self.log_in(self.gm)
+
+    def test_a_gm_installs_content_into_their_game(self):
+        response = self.client.get(INSTALL)
+        self.assertNotContains(response, 'value="folder"')
+        self.assertContains(response, 'value="zip"')
+        self.assertNotContains(response, "The whole instance")
+        self.post_zip(plugin({"a.json": {}}), game=self.game)
+        job = self.job()
+        self.assertEqual(job.status, PluginInstallJob.STAGED, job.message)
+        self.assertNotContains(
+            self.client.get(reverse("manage:plugin_job", args=[job.pk])),
+            'name="all_games"',
+        )
+        with self.captureOnCommitCallbacks(execute=True):
+            self.commit(job)
+        record = PluginRecord.objects.get()
+        self.assertEqual(record.game, self.game)
+        listing = self.client.get(PLUGINS)
+        self.assertContains(listing, "Only in Nordlicht")
+
+    def test_not_into_another_game_or_the_instance(self):
+        self.post_zip(plugin({"a.json": {}}), game=self.other_game, expect=400)
+        self.post_zip(plugin({"a.json": {}}), expect=400)
+        self.assertFalse(PluginInstallJob.objects.exists())
+
+    def test_a_skin_needs_gm_may_install(self):
+        skin = plugin({"a.css": "body{}"}, kind="skin", styles=["a.css"])
+        self.post_zip(skin, game=self.game)
+        job = self.job()
+        self.assertEqual(job.status, PluginInstallJob.FAILED)
+        self.assertIn("may not install", job.message)
+
+    def test_no_source_without_gm_may_install(self):
+        with override_settings(TABLE_PLUGINS=standalone(gm_may_install=[])):
+            response = self.client.get(INSTALL)
+            self.assertContains(response, "allows no install source")
+            self.assertNotContains(self.client.get(PLUGINS), f'href="{INSTALL}" class')
+            self.post_zip(plugin({"a.json": {}}), game=self.game, expect=403)
+
+    def test_a_gm_sees_only_their_games_using_a_plugin(self):
+        self.log_in(self.admin)
+        self.install(plugin({"a.json": {}}))
+        self.locks.pins[self.game.pk] = {"moss": "1.0.0"}
+        self.locks.pins[self.other_game.pk] = {"moss": "1.0.0"}
+        self.assertContains(self.client.get(PLUGINS), "Südwind")
+        self.log_in(self.gm)
+        listing = self.client.get(PLUGINS)
+        self.assertContains(listing, "Nordlicht")
+        self.assertNotContains(listing, "Südwind")
+
+
+class ManageInstalledTests(ScreenTestCase):
+    def setUp(self):
+        super().setUp()
+        self.log_in(self.admin)
+        self.install(module("1.0.0"), trust_code=True)
+        self.install(module("1.1.0"), trust_code=True)
+        self.detail = reverse("manage:plugin", args=["lantern"])
+
+    def test_the_detail_lists_versions_and_games(self):
+        self.locks.pins[self.game.pk] = {"lantern": "1.0.0"}
+        response = self.client.get(self.detail)
+        self.assert_strict(response)
+        self.assertContains(response, "1.1.0")
+        self.assertContains(response, "Nordlicht")
+        self.assertContains(response, "Check for an update")
+
+    def test_pin_one_game_up_and_back(self):
+        self.locks.pins[self.game.pk] = {"lantern": "1.0.0"}
+        url = reverse("manage:plugin_pin_game", args=["lantern", self.game.key])
+        self.assertRedirects(self.client.post(url, {"version": "1.1.0"}), self.detail)
+        self.assertEqual(self.locks.pins[self.game.pk]["lantern"], "1.1.0")
+        self.client.post(url, {"version": "1.0.0"})
+        self.assertEqual(self.locks.pins[self.game.pk]["lantern"], "1.0.0")
+        self.assertEqual(
+            list(
+                AuditEntry.objects.filter(game=self.game)
+                .values_list("action", flat=True)
+                .order_by("pk")
+            ),
+            ["plugin.update", "plugin.rollback"],
+        )
+
+    def test_an_update_that_grows_asks_first(self):
+        self.install(
+            module("1.2.0", permissions=[{"name": "network", "reason": "weather"}]),
+            trust_code=True,
+            accept_growth=True,
+        )
+        self.locks.pins[self.game.pk] = {"lantern": "1.1.0"}
+        url = reverse("manage:plugin_move_games", args=["lantern"])
+        response = self.client.post(url, {"version": "1.2.0"})
+        self.assertContains(response, "Confirm the update", status_code=409)
+        self.assertContains(response, "network", status_code=409)
+        self.assertEqual(self.locks.pins[self.game.pk]["lantern"], "1.1.0")
+        response = self.client.post(url, {"version": "1.2.0", "accept_growth": "on"})
+        self.assertContains(response, "Nordlicht")
+        self.assertEqual(self.locks.pins[self.game.pk]["lantern"], "1.2.0")
+
+    def test_disable_everywhere(self):
+        self.locks.pins[self.game.pk] = {"lantern": "1.0.0"}
+        response = self.client.post(
+            reverse("manage:plugin_disable_everywhere", args=["lantern"])
+        )
+        self.assertContains(response, "Nordlicht")
+        self.assertEqual(self.locks.pins[self.game.pk], {})
+
+    def test_uninstall_lists_the_games_first(self):
+        self.locks.pins[self.game.pk] = {"lantern": "1.0.0"}
+        url = reverse("manage:plugin_remove", args=["lantern"])
+        response = self.client.get(url)
+        self.assertContains(response, "still use it")
+        self.assertContains(response, "Nordlicht")
+        refused = self.client.post(url, {"data": "keep"})
+        self.assertEqual(refused.status_code, 400)
+        self.assertEqual(PluginRecord.objects.count(), 2)
+
+    def test_uninstall_one_version_keeps_the_rest(self):
+        url = reverse("manage:plugin_remove", args=["lantern"]) + "?version=1.0.0"
+        self.assertContains(self.client.get(url), "Other versions stay installed")
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(url, {"version": "1.0.0", "data": "keep"})
+        self.assertContains(response, "Removed lantern 1.0.0.")
+        self.assertEqual(
+            list(PluginRecord.objects.values_list("version", flat=True)), ["1.1.0"]
+        )
+
+    def test_uninstall_and_delete_makes_a_backup_first(self):
+        url = reverse("manage:plugin_remove", args=["lantern"])
+        page = self.client.get(url)
+        self.assertContains(page, "Data left behind")
+        self.assertContains(page, "the server makes a backup")
+        with (
+            mock.patch.object(
+                HOST_CLASS(),
+                "backup",
+                return_value="Wrote /data/backups/x.tar (1.0 MB).",
+            ) as backup,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            response = self.client.post(url, {"data": "delete"})
+        backup.assert_called_once()
+        self.assertContains(response, "Its data is deleted.")
+        self.assertContains(response, "Wrote /data/backups/x.tar")
+        self.assertFalse(PluginRecord.objects.exists())
+
+    def test_a_failed_backup_removes_nothing(self):
+        url = reverse("manage:plugin_remove", args=["lantern"])
+        with mock.patch.object(
+            HOST_CLASS(), "backup", side_effect=RuntimeError("disk full")
+        ):
+            response = self.client.post(url, {"data": "delete"})
+        self.assertContains(response, "disk full", status_code=400)
+        self.assertEqual(PluginRecord.objects.count(), 2)
+
+    def test_the_update_check_runs_as_a_job(self):
+        response = self.client.post(
+            reverse("manage:plugin_check_update", args=["lantern"])
+        )
+        job = self.job()
+        self.assertRedirects(response, reverse("manage:plugin_job", args=[job.pk]))
+        # An upload has no update check.
+        self.assertEqual(job.status, PluginInstallJob.FAILED)
+        self.assertIn("no update check", job.message)
+
+    def test_the_update_check_finds_nothing_newer(self):
+        with mock.patch.object(services, "update_source", return_value=(None, None)):
+            self.client.post(reverse("manage:plugin_check_update", args=["lantern"]))
+        job = self.job()
+        self.assertEqual(job.status, PluginInstallJob.CURRENT)
+        page = self.client.get(reverse("manage:plugin_job", args=[job.pk]))
+        self.assertContains(page, "lantern is up to date.")
+
+
+def HOST_CLASS():  # noqa: N802 - reads as the class it returns
+    from django.utils.module_loading import import_string
+
+    return import_string(HOST)

@@ -1,0 +1,23 @@
+{% load i18n %}
+<section id="job-status" class="manage-card"{% if not stale and job.status == "queued" or not stale and job.status == "running" %} hx-get="{% url 'manage:plugin_job_status' job.pk %}" hx-trigger="every {{ poll }}s" hx-swap="outerHTML"{% endif %} aria-live="polite">
+  {% if stale %}
+    <p class="manage-error">{% translate "The install stopped: the server restarted while it ran. Start it again." %}</p>
+    <p><a href="{% url 'manage:plugin_install' %}">{% translate "Install a plugin" %}</a></p>
+  {% elif job.status == "queued" or job.status == "running" %}
+    <p>{% translate "Fetching and checking the plugin. This page updates by itself." %}</p>
+    <p><a href="{% url 'manage:plugin_job' job.pk %}">{% translate "Check again" %}</a></p>
+  {% elif job.status == "failed" %}
+    <p class="manage-error">{{ job.message }}</p>
+    {% if job.errors %}<ul class="manage-problems">{% for line in job.errors %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
+    <p><a href="{% url 'manage:plugin_install' %}">{% translate "Try another source" %}</a></p>
+  {% elif job.status == "current" %}
+    <p>{% blocktranslate with plugin=job.source.plugin %}{{ plugin }} is up to date.{% endblocktranslate %}</p>
+    <p><a href="{% url 'manage:plugin' job.source.plugin %}">{% translate "Back to the plugin" %}</a></p>
+  {% elif job.status == "committed" %}
+    <p>{% translate "Installed." %} <a href="{% url 'manage:plugins' %}">{% translate "All plugins" %}</a></p>
+  {% elif job.status == "discarded" %}
+    <p>{% translate "Discarded. Nothing was installed." %} <a href="{% url 'manage:plugin_install' %}">{% translate "Install a plugin" %}</a></p>
+  {% else %}
+    <p><a href="{% url 'manage:plugin_job' job.pk %}">{% translate "Show the review" %}</a></p>
+  {% endif %}
+</section>

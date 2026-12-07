@@ -1,0 +1,36 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Uninstall" %} {{ plugin.title }}{% endblock %}
+{% block heading %}{% if version %}{% blocktranslate with title=plugin.title %}Uninstall {{ title }} {{ version }}{% endblocktranslate %}{% else %}{% blocktranslate with title=plugin.title %}Uninstall {{ title }}{% endblocktranslate %}{% endif %}{% endblock %}
+{% block content %}
+  {% if enabling %}
+    <section class="manage-card" role="alert">
+      <p>{% translate "These games still use it. Switch it off there first, or in every game at once:" %}</p>
+      <ul>{% for game in enabling %}<li>{{ game.name }}</li>{% endfor %}</ul>
+      <form method="post" action="{% url 'manage:plugin_disable_everywhere' plugin.id %}">{% csrf_token %}<button type="submit" class="manage-button">{% translate "Switch off in every game" %}</button></form>
+    </section>
+  {% else %}
+    <form class="manage-card manage-form" method="post" action="{% url 'manage:plugin_remove' plugin.id %}">{% csrf_token %}
+      {% if version %}<input type="hidden" name="version" value="{{ version }}">{% endif %}
+      {% if last %}
+        <h2>{% translate "Data left behind" %}</h2>
+        <dl class="manage-facts">
+          <dt>{% translate "Objects of its kinds" %}</dt><dd>{{ data.objects }}</dd>
+          <dt>{% translate "Objects with its data" %}</dt><dd>{{ data.object_data }}</dd>
+          <dt>{% translate "Tables with its data" %}</dt><dd>{{ data.table_data }}</dd>
+          <dt>{% translate "User preferences" %}</dt><dd>{{ data.prefs }}</dd>
+        </dl>
+        <fieldset>
+          <legend>{{ form.data.label }}</legend>
+          {% for radio in form.data %}<div class="manage-check">{{ radio.tag }} <label for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label></div>{% endfor %}
+          {% for error in form.data.errors %}<span class="manage-error">{{ error }}</span>{% endfor %}
+        </fieldset>
+        {% if form.backup_done %}{% include "taflor_manage/plugins/_checkbox.html" with field=form.backup_done %}{% else %}<p class="manage-hint">{% translate "Before deleting, the server makes a backup of the instance." %}</p>{% endif %}
+      {% else %}
+        <input type="hidden" name="data" value="keep">
+        <p>{% translate "Other versions stay installed, and so does the plugin's data." %}</p>
+      {% endif %}
+      <div class="manage-actions"><button type="submit" class="manage-button manage-button--danger">{% translate "Uninstall" %}</button><a href="{% url 'manage:plugin' plugin.id %}">{% translate "Cancel" %}</a></div>
+    </form>
+  {% endif %}
+{% endblock %}
