@@ -78,9 +78,9 @@ class AccessTests(StrictPolicyMixin, StandaloneWorld, TestCase):
         self.log_in(self.stranger)
         self.assertEqual(self.client.get(DASHBOARD).status_code, 200)
 
-    def test_a_gm_opens_the_audit_log_only(self):
+    def test_a_gm_opens_the_users_and_the_audit_log_only(self):
         self.log_in(self.gm)
-        self.assertRedirects(self.client.get(INDEX), AUDIT)
+        self.assertRedirects(self.client.get(INDEX), reverse("standalone_users:list"))
         self.assertEqual(self.client.get(AUDIT).status_code, 200)
         for url in (DASHBOARD, HEALTH):
             with self.subTest(url=url):
@@ -115,6 +115,11 @@ class AccessTests(StrictPolicyMixin, StandaloneWorld, TestCase):
 
 @override_settings(TABLE_HOST=HOST)
 class AuditTests(StandaloneWorld, TestCase):
+    def log_in(self, user):
+        # Without the login's own audit row: these tests count the rows they made.
+        super().log_in(user)
+        AuditEntry.objects.filter(action="login").exclude(pk=self.login.pk).delete()
+
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()

@@ -97,6 +97,18 @@ class DockerfileCopyTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertTrue(covers(self.sources, path), f"no COPY for {path}")
 
+    def test_the_docs_snippet_paths_are_copied(self):
+        # pymdownx.snippets reads its base paths from the repository root, and with
+        # check_paths a missing file fails the strict build in the image.
+        config = (WEBSITE / "mkdocs.yml").read_text(encoding="utf-8")
+        match = re.search(r"^\s*base_path:\s*\[([^\]]*)\]", config, re.MULTILINE)
+        self.assertIsNotNone(match)
+        paths = [path.strip() for path in match.group(1).split(",") if path.strip()]
+        self.assertTrue(paths)
+        sources = copied((WEBSITE / "Dockerfile").read_text(encoding="utf-8"))
+        for path in paths:
+            self.assertTrue(covers(sources, path + "/"), path)
+
     def test_the_build_scripts_inputs_are_copied(self):
         paths = script_paths(WEBSITE / "build.sh", "here", "website") | script_paths(
             WEBSITE / "demo" / "build.sh", "repo", "."

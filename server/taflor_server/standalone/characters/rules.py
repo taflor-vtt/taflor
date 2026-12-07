@@ -12,6 +12,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils.translation import gettext as _
 
+from taflor_server import api
 from taflor_server.host import ROLE_GM, ROLE_PLAYER
 from taflor_server.standalone.characters import sync
 from taflor_server.standalone.characters.models import Character
@@ -77,16 +78,20 @@ def check_owner(game, user, owner, role):
         )
 
 
-def create(game, user, *, owner, **values):
+def create(game, user, *, owner, picture=None, **values):
     """A new character of ``game``, created by ``user``: for a player always
     their own (``owner`` must be them), for the GM an NPC (``owner`` None) or
-    a player's. ``PermissionDenied`` or ``ValidationError`` otherwise."""
+    a player's. ``picture`` is an uploaded file its form has checked.
+    ``PermissionDenied`` or ``ValidationError`` otherwise."""
     role = role_in(game, user)
     check_owner(game, user, owner, role)
     character = Character(game=game, owner=owner, **values)
     character.clamp()
     character.full_clean()
-    with transaction.atomic():
+    # The picture is stored first and goes again if the row isn't saved.
+    with api.remove_files_on_error(), transaction.atomic():
+        if picture is not None:
+            api.save_file(character.image, picture.name, picture, save=False)
         character.save()
         if character.is_npc:
             sync.forget_npcs(game.pk)

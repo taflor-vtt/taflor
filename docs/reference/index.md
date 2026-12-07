@@ -23,6 +23,7 @@ https://taflor.org/schemas/manifest/v2.json:
 
 - `schemas/manifest/v2.json`: the plugin manifest, `table-plugin.json`
 - `schemas/protocol/v3/`: every websocket and HTTP message
+- `schemas/content/v1/`: the data files of the registries that take one, by registry
 - `schemas/page-config/`, `schemas/sheet/`, `schemas/extension/v1.json`: the table page's config,
   the sheet protocol, the server extension descriptor
 - `data/hooks.json`, `data/capabilities.json`, `data/permissions.json`: the hook, capability and

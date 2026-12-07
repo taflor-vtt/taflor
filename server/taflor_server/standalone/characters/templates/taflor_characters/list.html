@@ -1,0 +1,34 @@
+{% extends "taflor_standalone/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Characters" %} · {{ game.name }} · Taflor{% endblock %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'taflor_characters/characters.css' %}">{% endblock %}
+{% block back %}<p class="taflor-back"><a href="{% url 'games:game' game.key %}">{{ game.name }}</a></p>{% endblock %}
+{% block in_page_title %}{% translate "Characters" %}{% endblock %}
+{% block content %}
+  {% if rows %}
+    <ul class="taflor-list taflor-characters">
+      {% for row in rows %}
+        {% with character=row.character %}
+          <li>
+            <span class="taflor-character">
+              {% if character.image_url %}<img src="{{ character.image_url }}" alt="" class="taflor-character__picture">{% else %}<span class="taflor-character__picture" aria-hidden="true"></span>{% endif %}
+              <span>
+                <strong>{{ character.name }}</strong>
+                <span class="taflor-muted">{% if row.mine %}{% translate "Your character" %}{% elif character.is_npc %}{% translate "NPC" %}{% else %}{% blocktranslate with name=row.played_by %}Played by {{ name }}{% endblocktranslate %}{% endif %}</span>
+              </span>
+            </span>
+            {% if row.may_change %}
+              <span class="taflor-character__actions">
+                <a href="{% url 'characters:sheet' game.key character.pk %}">{% translate "Sheet" %}</a>
+                <a href="{% url 'characters:edit' game.key character.pk %}">{% translate "Edit" %}</a>
+              </span>
+            {% endif %}
+          </li>
+        {% endwith %}
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="taflor-muted">{% translate "No characters yet." %}</p>
+  {% endif %}
+  <p><a class="taflor-button" href="{% url 'characters:new' game.key %}">{% if is_gm %}{% translate "New character or NPC" %}{% else %}{% translate "New character" %}{% endif %}</a></p>
+{% endblock %}

@@ -11,11 +11,14 @@ It is the example of a host for integrators: it subclasses ``StandaloneHost``
 - ``roll_log``: every roll of a game, kept (``rolls.py``).
 - ``library_providers``: the game's NPCs, and "Keep as character" for a
   picture on the table (``library.py``).
-- ``page_config``: the user's own characters (``myActors``).
+- ``page_config``: the user's own characters (``myActors``), the link to the
+  character list and the sheet in the table's panel (``host.sheets``).
 - ``table_created``: a new table starts with the players' characters.
 """
 
 from django.db.models.functions import Lower
+from django.urls import reverse
+from django.utils.translation import gettext as _
 
 from taflor_server import api
 from taflor_server.host import ROLE_GM, ROLE_PLAYER
@@ -34,6 +37,7 @@ TOKEN_SPACING = 120
 TOKEN_SIZE = 64
 
 
+# --8<-- [start:seams]
 class CharactersHost(StandaloneHost):
     def token_providers(self, table):
         return [PROVIDER]
@@ -47,6 +51,9 @@ class CharactersHost(StandaloneHost):
     def library_providers(self, table):
         return [LIBRARY]
 
+    # --8<-- [end:seams]
+
+    # --8<-- [start:extend_object]
     def extend_object(self, obj, for_gm):
         """``{"npc": True}`` on an NPC's token, for the GM only. Players get
         ``{}`` before any query, the GM one query per table (``npc_ids``)."""
@@ -59,12 +66,18 @@ class CharactersHost(StandaloneHost):
             return {"npc": True}
         return {}
 
+    # --8<-- [end:extend_object]
+
+    # --8<-- [start:page_config]
     def page_config(self, request, table):
-        """The standalone's way back, and the user's own characters."""
+        """The standalone's way back, and for the GM and players: their own
+        characters, the link to the game's character list and the sheet
+        the table opens in its panel (``host.sheets``)."""
         config = super().page_config(request, table)
         user = getattr(request, "user", None)
         if rules.role_in(table.game_id, user) not in (ROLE_GM, ROLE_PLAYER):
             return config
+        characters = reverse("characters:list", args=[table.game.key])
         own = Character.objects.filter(game_id=table.game_id, owner=user).order_by(
             Lower("name"), "pk"
         )
@@ -79,8 +92,23 @@ class CharactersHost(StandaloneHost):
         ]
         identity = config.setdefault("identity", {})
         identity["myActors"] = actors
+        identity["links"] = [
+            *identity.get("links", []),
+            {"url": characters, "label": _("Characters")},
+        ]
+        # The table puts the character's id in for {id}. Same origin, so no
+        # origins: the core allows 'self' in the page's frame-src.
+        # --8<-- [start:sheets]
+        config.setdefault("host", {})["sheets"] = {
+            "character": characters + "{id}/sheet/",
+            "origins": [],
+        }
+        # --8<-- [end:sheets]
         return config
 
+    # --8<-- [end:page_config]
+
+    # --8<-- [start:table_created]
     def table_created(self, table, user):
         """A new table starts with a token of each player character, in a row
         through the middle. NPCs stay with the GM's preparation.
@@ -113,3 +141,5 @@ class CharactersHost(StandaloneHost):
                 for index, character in enumerate(characters)
             ],
         )
+
+    # --8<-- [end:table_created]

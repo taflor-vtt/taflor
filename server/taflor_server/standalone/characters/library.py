@@ -27,7 +27,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.validators import FileExtensionValidator
 from django.db import transaction
 from django.db.models.functions import Lower
-from django.urls import NoReverseMatch, reverse
+from django.urls import reverse
 from django.utils.translation import gettext as _
 
 from taflor_server import api
@@ -41,20 +41,23 @@ NAME_MAX_LENGTH = Character._meta.get_field("name").max_length
 PICTURE_TYPES = ("jpg", "jpeg", "png", "gif", "webp")
 
 
+# --8<-- [start:describe]
 def describe(character, game_key):
     """What ``keep_as`` and ``kept`` answer for a character: its name, and its
-    edit page as the link the client offers (none where the host doesn't
-    mount the app's pages)."""
-    kept = {"name": character.name}
-    try:
-        kept["url"] = reverse(
+    edit page as the link the client offers (a kept character is an NPC,
+    whose pages are the GM's)."""
+    return {
+        "name": character.name,
+        "url": reverse(
             "characters:edit", kwargs={"game": game_key, "pk": character.pk}
-        )
-    except NoReverseMatch:
-        pass
-    return kept
+        ),
+    }
 
 
+# --8<-- [end:describe]
+
+
+# --8<-- [start:library]
 class CharacterLibrary:
     id = PROVIDER_ID
 
@@ -102,6 +105,9 @@ class CharacterLibrary:
             raise LookupError(entry_id)
         return [{"kind": api.KIND_TOKEN, "source": npc.ref.as_dict()}]
 
+    # --8<-- [end:library]
+
+    # --8<-- [start:keep_as]
     def keep_as(self, table, user, obj, kind, name):
         """A new NPC of the table's game from the picture ``obj``, named
         ``name`` (else the picture's name). None for another ``kind``,
@@ -133,6 +139,9 @@ class CharacterLibrary:
             sync.forget_npcs(table.game_id)
         return describe(character, table.game.key)
 
+    # --8<-- [end:keep_as]
+
+    # --8<-- [start:kept]
     def kept(self, table, object_ids):
         ids = [str(object_id) for object_id in object_ids]
         characters = Character.objects.filter(game_id=table.game_id, kept_from__in=ids)
@@ -140,6 +149,8 @@ class CharacterLibrary:
         return {
             character.kept_from: describe(character, key) for character in characters
         }
+
+    # --8<-- [end:kept]
 
 
 def _picture(obj):
