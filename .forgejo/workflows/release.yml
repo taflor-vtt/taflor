@@ -264,8 +264,8 @@ jobs:
     # The standalone image (server/Dockerfile, SPEC §2.6), amd64 only, built from the tag after the
     # checks. It goes to lorebase.eu/sven/taflor as :X.Y.Z, and for a pushed tag as :latest too. A
     # dispatch may name an older release, so it leaves :latest where it is. The push needs the
-    # repository secret IMAGE_REGISTRY_TOKEN: a lorebase.eu access token of the user sven with
-    # write access to packages (the image lives in sven's namespace, like the website's). Without
+    # repository secret REGISTRY_TOKEN, the one website.yml uses: a lorebase.eu access token of the
+    # user sven with write access to packages (the image lives in sven's namespace). Without
     # it the job builds the image and stops there with a warning, so the release still finishes.
     # Pushing an existing tag again replaces it, so a re-run is safe. Like website.yml: no job
     # container, the runner's Docker CLI talks to the host's daemon.
@@ -301,10 +301,10 @@ jobs:
           }
       - name: Push the image
         env:
-          REGISTRY_PASSWORD: ${{ secrets.IMAGE_REGISTRY_TOKEN }}
+          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_TOKEN }}
         run: |
           if [ -z "$REGISTRY_PASSWORD" ]; then
-            echo "::warning::IMAGE_REGISTRY_TOKEN is not set: the image was built, not pushed"
+            echo "::warning::REGISTRY_TOKEN is not set: the image was built, not pushed"
             exit 0
           fi
           # The login lands in a folder of this step's own, removed however the step ends, not

@@ -129,7 +129,7 @@ needs these Forgejo secrets on the repository:
 | `PYPI_TOKEN_SERVER` | a PyPI API token | the project `taflor-server` only |
 | `NPM_TOKEN` | an npm granular access token without 2FA bypass, expires on 6 March 2027 ([npm tokens](#npm-tokens)) | read and write (publish and stage) for the `@taflor` packages |
 | `RELEASE_TOKEN` | a Forgejo access token (Forgejo refuses secret names that start with `FORGEJO_`) | `write:repository`, limited to this repository |
-| `IMAGE_REGISTRY_TOKEN` | a lorebase.eu access token of the user `sven`, for the `image` job. Without it the job builds the image and doesn't push it | `write:package` |
+| `REGISTRY_TOKEN` | a lorebase.eu access token of the user `sven`, shared by the `image` job and `website.yml`. Without it the `image` job builds the image and doesn't push it | `write:package` |
 
 Each secret reaches only the step that uses it, and the runner masks secrets in the log. The
 PyPI and npm tokens come through the step's environment, so they are in no script file and on no
