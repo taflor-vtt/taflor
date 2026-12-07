@@ -10,8 +10,12 @@ FROM node:26-slim AS bundles
 WORKDIR /src
 COPY scripts/bundle/ scripts/bundle/
 COPY server/taflor_server/plugins/ server/taflor_server/plugins/
+# The standalone host's own plugins (its TABLE_HOST_PLUGIN_DIRS), bundled the same way.
+COPY server/taflor_server/standalone/characters/table_plugins/ server/taflor_server/standalone/characters/table_plugins/
 RUN cd scripts/bundle && npm ci --ignore-scripts --no-audit --no-fund --silent
 RUN node scripts/bundle/bundle-plugins.mjs && node scripts/bundle/bundle-plugins.mjs --check
+RUN node scripts/bundle/bundle-plugins.mjs --plugins server/taflor_server/standalone/characters/table_plugins \
+    && node scripts/bundle/bundle-plugins.mjs --plugins server/taflor_server/standalone/characters/table_plugins --check
 
 # --- the wheels of taflor-protocol and taflor-server, and a virtual environment with them and
 # the locked dependencies (server/uv.lock) without the dev group
@@ -23,6 +27,7 @@ COPY LICENSES/ LICENSES/
 COPY protocol/ protocol/
 COPY server/ server/
 COPY --from=bundles /src/server/taflor_server/plugins/ server/taflor_server/plugins/
+COPY --from=bundles /src/server/taflor_server/standalone/characters/table_plugins/ server/taflor_server/standalone/characters/table_plugins/
 RUN cd protocol && uv build --wheel --out-dir /wheels
 RUN cd server && uv build --wheel --out-dir /wheels
 # The redis extra too: REDIS_URL switches to the multi-process model without another image.

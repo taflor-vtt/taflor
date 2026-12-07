@@ -1,0 +1,7 @@
+{
+  "condition.label": "den Zustand",
+  "condition.title": "Zustand: {condition}",
+  "npc.label": "NSC-Markierung",
+  "npc.mark": "NSC",
+  "npc.title": "Gespielt von der Spielleitung"
+}

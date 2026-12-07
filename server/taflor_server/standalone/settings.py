@@ -201,6 +201,12 @@ TABLE_HOST = (
     os.environ.get("TABLE_HOST") or "taflor_server.standalone.host.StandaloneHost"
 )
 
+# The characters app's host plugin, its token overlays (standalone/characters/table_plugins/,
+# docs/how-to/host-plugins.md).
+TABLE_HOST_PLUGIN_DIRS = [
+    Path(__file__).resolve().parent / "characters" / "table_plugins"
+]
+
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"
