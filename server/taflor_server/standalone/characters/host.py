@@ -4,7 +4,9 @@ default ``TABLE_HOST`` (design-ex).
 It is the example of a host for integrators: it subclasses ``StandaloneHost``
 (roles from game membership, the way back) and adds one thing per seam:
 
-- ``token_providers``: the game's characters (``provider.py``).
+- ``token_providers``: the game's characters (``provider.py``), and for a game
+  whose system declares document types its actors next to them (the ``docs``
+  provider, ``StandaloneHost.token_providers``).
 - ``extend_object``: the GM's NPC mark under ``meta.standalone``, players get
   nothing, at no query per token (design-ex §4.1).
 - ``dice_system``: ``D20System`` (``dice.py``) for a game without a system
@@ -40,7 +42,8 @@ TOKEN_SIZE = 64
 # --8<-- [start:seams]
 class CharactersHost(StandaloneHost):
     def token_providers(self, table):
-        return [PROVIDER]
+        # The characters stay next to the actors of a document system (Q5).
+        return [PROVIDER, *super().token_providers(table)]
 
     def dice_system(self, table):
         # The app's d20 rules stand for "no system" and the plain standard;

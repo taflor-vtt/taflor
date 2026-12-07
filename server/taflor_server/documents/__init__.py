@@ -7,6 +7,7 @@ Hosts and the core reach it as ``api.documents``. It is a layer of its own, apar
 - ``create``, ``update``, ``delete``, ``get``, ``query`` and ``set_image`` (``store``);
 - ``set_access``, ``level`` and ``shape`` (``access``);
 - ``on_change``: a listener for every committed change (``store.Change``);
+- ``provider()``: the ``docs`` token provider (``tokens``), for a host's ``token_providers``;
 - ``DocumentError``: every refusal, a ``ProtocolError`` with the protocol's code.
 """
 
@@ -27,8 +28,10 @@ from taflor_server.documents.store import (
     update,
 )
 
-# The socket fan-out listens to every committed change (``store.on_change``).
+# The socket fan-out and the tokens of actors listen to every committed change
+# (``store.on_change``).
 from taflor_server.documents import fanout  # noqa: E402, F401  isort: skip
+from taflor_server.documents.tokens import provider  # noqa: E402  isort: skip
 
 __all__ = [
     "ACCESS",
@@ -41,6 +44,7 @@ __all__ = [
     "get",
     "level",
     "on_change",
+    "provider",
     "query",
     "remove_listener",
     "set_access",

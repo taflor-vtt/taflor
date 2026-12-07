@@ -25,7 +25,9 @@ way back to the game's page. The characters app only adds to it:
 
 Each of these methods returns a module-level instance, a provider or the dice system, which the
 following pages show. A table asks them often, so they build nothing per call. The roll log is
-`StandaloneHost`'s, the core's own.
+`StandaloneHost`'s, the core's own. So is the second token provider: for a game whose system
+declares document types, `StandaloneHost` adds the core's `docs` provider, and the characters stay
+in the picker next to the system's actors ([The `docs` provider](../reference/host.md#docs-provider)).
 
 A platform such as PhaseSix has its own users, campaigns and memberships, and subclasses
 `DefaultHost` instead. It then writes the people part itself:

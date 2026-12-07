@@ -64,13 +64,15 @@ class Change:
     """One committed change, for the listeners: ``action`` is ``UPSERTED`` (created or
     changed), ``DELETED`` (``deleted`` holds the ids of it and its embedded documents) or
     ``ACCESS`` (``access`` is the ``access.AccessChange``). ``limited_keys``: what a limited
-    reader sees of its data, where the write resolved its type (None: not resolved)."""
+    reader sees of its data, where the write resolved its type (None: not resolved).
+    ``picture``: the change set or removed the picture (``set_image``)."""
 
     action: str
     document: Document
     deleted: list = field(default_factory=list)
     access: object = None
     limited_keys: frozenset = None
+    picture: bool = False
 
 
 _listeners = []
@@ -481,7 +483,7 @@ def set_image(game, user, role, document_id, upload, *, base=None):
         document.save(update_fields=["image", "revision", "modified_at"])
         if old:
             transaction.on_commit(lambda: _delete_file(storage, old))
-        notify(Change(UPSERTED, document))
+        notify(Change(UPSERTED, document, picture=True))
     return document
 
 
