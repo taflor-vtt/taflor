@@ -14,8 +14,11 @@ The plugin sources (``installs.sources``) and the admin's 3D prop import
   connection to another address,
 - checks every redirect hop the same way, up to ``MAX_REDIRECTS``,
 - caps the body, by its Content-Length first and then while it streams, and
-  the whole fetch's time, however slowly the bytes arrive,
-- sends a generic User-Agent that names no instance.
+  the whole fetch's time, however slowly the bytes arrive: a timer shuts the
+  socket down at the deadline, in the TLS handshake, the headers or the body,
+- sends a generic User-Agent that names no instance,
+- ignores ``HTTPS_PROXY`` and the other proxy variables, since a proxy would
+  connect to whatever its own DNS answers.
 
 Secret headers (an API key, the GitHub token) go with the first request only,
 and only when its host is one of ``secret_hosts``. A redirect drops them,
@@ -24,10 +27,13 @@ wherever it points. Error messages name the URL, never a header.
 Tests replace ``resolve`` and ``_open``, the two places that reach the network.
 """
 
+import http.client
 import ipaddress
 import json
+import os
 import socket
 import ssl
+import threading
 import time
 from dataclasses import dataclass
 from urllib.parse import urljoin, urlsplit
@@ -45,6 +51,14 @@ DEADLINE_SECONDS = 90
 MAX_JSON_BYTES = 4 * 1024 * 1024
 CHUNK = 64 * 1024
 REDIRECTS = frozenset({301, 302, 303, 307, 308})
+#: NAT64 prefixes (RFC 6052, RFC 8215): the IPv4 address in their last 32 bits is
+#: where the packets go.
+NAT64 = (
+    ipaddress.ip_network("64:ff9b::/96"),
+    ipaddress.ip_network("64:ff9b:1::/48"),
+)
+#: What a broken connection raises, from urllib3, http.client or the socket.
+NETWORK_ERRORS = (urllib3.exceptions.HTTPError, http.client.HTTPException, OSError)
 
 
 class FetchError(Exception):
@@ -101,22 +115,37 @@ def resolve(host, port):
 
 
 def is_public(address):
+    """Whether ``address`` reaches the public internet. An IPv6 address that
+    embeds an IPv4 one (mapped, NAT64) counts as that IPv4 address."""
+    if address.version == 6:
+        if address.ipv4_mapped is not None:
+            return is_public(address.ipv4_mapped)
+        if any(address in network for network in NAT64):
+            embedded = ipaddress.IPv4Address(int(address) & 0xFFFFFFFF)
+            return address in NAT64[0] and is_public(embedded)
+        if address.is_site_local:
+            return False
     return address.is_global and not address.is_multicast
 
 
 def check(url, hosts=None, private_hosts=()):
     """The ``Target`` of ``url`` after every check, resolved once. Raises
     FetchError for a URL that may not be fetched."""
-    parts = urlsplit(url)
-    if parts.scheme != "https":
-        raise FetchError(_("Only https links can be imported: %(url)s") % {"url": url})
-    host = (parts.hostname or "").rstrip(".").lower()
-    if not host or parts.username or parts.password:
-        raise FetchError(_("Not a valid link: %(url)s") % {"url": url})
+    invalid = FetchError(_("Not a valid link: %(url)s") % {"url": url})
     try:
+        parts = urlsplit(url)
+        scheme, hostname = parts.scheme, parts.hostname
         port = parts.port or 443
     except ValueError:
-        raise FetchError(_("Not a valid link: %(url)s") % {"url": url}) from None
+        # A broken bracketed host ("https://[bad/") or port.
+        if url.lower().startswith("https:"):
+            raise invalid from None
+        scheme = None
+    if scheme != "https":
+        raise FetchError(_("Only https links can be imported: %(url)s") % {"url": url})
+    host = (hostname or "").rstrip(".").lower()
+    if not host or parts.username or parts.password:
+        raise invalid
     private = host in private_hosts
     if port != 443 and not private:
         raise FetchError(
@@ -144,12 +173,97 @@ def _context():
     return ssl.create_default_context(cafile=certifi.where())
 
 
-def _open(target, headers):
+class _Watchdog:
+    """Shuts a connection's socket down at the deadline, wherever the fetch
+    waits then: the per-read timeout alone lets a server that sends one
+    byte at a time hold a fetch for as long as it likes.
+
+    It keeps a duplicate of the socket's descriptor, taken before TLS wraps
+    it: shutting that down ends the connection for every descriptor, and
+    the duplicate is never reused while the timer can still fire."""
+
+    def __init__(self, seconds):
+        self.lock = threading.Lock()
+        self.handle = None
+        self.fired = False
+        self.closed = False
+        self.timer = threading.Timer(max(seconds, 0), self.fire)
+        self.timer.daemon = True
+        self.timer.start()
+
+    def attach(self, sock):
+        with self.lock:
+            if self.closed:
+                return
+            self.handle = socket.socket(fileno=os.dup(sock.fileno()))
+            if self.fired:
+                self._shut()
+
+    def fire(self):
+        with self.lock:
+            self.fired = True
+            if self.handle is not None and not self.closed:
+                self._shut()
+
+    def _shut(self):
+        try:
+            self.handle.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+
+    def close(self):
+        with self.lock:
+            self.closed = True
+            self.timer.cancel()
+            if self.handle is not None:
+                self.handle.close()
+
+
+class _Connection(urllib3.connection.HTTPSConnection):
+    def __init__(self, *args, watchdog, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.watchdog = watchdog
+
+    def _new_conn(self):
+        sock = super()._new_conn()
+        self.watchdog.attach(sock)
+        return sock
+
+
+class _Pool(urllib3.HTTPSConnectionPool):
+    ConnectionCls = _Connection
+
+
+class _Response:
+    """urllib3's response with the connection's watchdog: ``status``,
+    ``headers``, ``read1``, ``timed_out`` and ``close``."""
+
+    def __init__(self, response, watchdog):
+        self.response = response
+        self.watchdog = watchdog
+        self.status = response.status
+        self.headers = response.headers
+
+    def read1(self, size):
+        return self.response.read1(size)
+
+    @property
+    def timed_out(self):
+        return self.watchdog.fired
+
+    def close(self):
+        self.watchdog.close()
+        self.response.close()
+
+
+def _open(target, headers, deadline):
     """Send the GET of ``target`` to its checked address and return the
-    response unread (urllib3: ``status``, ``headers``, ``stream``,
-    ``close``). TLS checks the certificate against the host name,
-    and SNI carries it, while the socket goes to ``target.address``."""
-    pool = urllib3.HTTPSConnectionPool(
+    response unread (``status``, ``headers``, ``read1``, ``timed_out``,
+    ``close``). TLS checks the certificate against the host name, and SNI
+    carries it, while the socket goes to ``target.address``. At the
+    ``deadline`` (``time.monotonic``) the socket is shut down."""
+    watchdog = _Watchdog(deadline - time.monotonic())
+    pool = _Pool(
         host=str(target.address),
         port=target.port,
         server_hostname=target.host,
@@ -158,9 +272,10 @@ def _open(target, headers):
         timeout=urllib3.Timeout(connect=CONNECT_TIMEOUT, read=READ_TIMEOUT),
         retries=False,
         maxsize=1,
+        watchdog=watchdog,
     )
     try:
-        return pool.urlopen(
+        response = pool.urlopen(
             "GET",
             target.path,
             headers={**headers, "Host": target.host_header},
@@ -169,12 +284,20 @@ def _open(target, headers):
             assert_same_host=False,
             release_conn=False,
         )
-    except urllib3.exceptions.HTTPError as error:
+    except NETWORK_ERRORS as error:
+        watchdog.close()
         pool.close()
+        if watchdog.fired:
+            raise _too_slow(target.url) from None
         raise FetchError(
             _("Could not load %(url)s (%(error)s).")
             % {"url": target.url, "error": type(error).__name__}
         ) from None
+    return _Response(response, watchdog)
+
+
+def _too_slow(url):
+    return FetchError(_("Loading %(url)s took too long.") % {"url": url})
 
 
 def fetch(
@@ -198,7 +321,7 @@ def fetch(
     secrets = dict(secret_headers or {})
     for _hop in range(MAX_REDIRECTS + 1):
         if time.monotonic() > deadline:
-            raise FetchError(_("Loading %(url)s took too long.") % {"url": url})
+            raise _too_slow(url)
         target = check(url, hosts, private_hosts)
         if secret_hosts is not None and target.host not in secret_hosts:
             secrets = {}
@@ -208,7 +331,7 @@ def fetch(
             **(headers or {}),
             **secrets,
         }
-        response = _open(target, sent)
+        response = _open(target, sent, deadline)
         try:
             if response.status in REDIRECTS:
                 location = response.headers.get("Location", "")
@@ -244,17 +367,24 @@ def _read(response, url, max_bytes, deadline):
         raise too_big
     body = bytearray()
     try:
-        for chunk in response.stream(CHUNK):
+        # read1 returns what has arrived, so the size and the deadline are
+        # checked after every read, not after every full chunk.
+        while chunk := response.read1(CHUNK):
             body += chunk
             if len(body) > max_bytes:
                 raise too_big
             if time.monotonic() > deadline:
-                raise FetchError(_("Loading %(url)s took too long.") % {"url": url})
-    except urllib3.exceptions.HTTPError as error:
+                raise _too_slow(url)
+    except NETWORK_ERRORS as error:
+        if response.timed_out or time.monotonic() > deadline:
+            raise _too_slow(url) from None
         raise FetchError(
             _("Could not load %(url)s (%(error)s).")
             % {"url": url, "error": type(error).__name__}
         ) from None
+    if response.timed_out:
+        # The shutdown can look like the end of a body without a length.
+        raise _too_slow(url)
     return bytes(body)
 
 

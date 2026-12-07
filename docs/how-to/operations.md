@@ -164,6 +164,15 @@ server {
 Once HTTPS works, `SECURE_HSTS_SECONDS` can tell browsers to use nothing else
 ([Standalone image](../reference/standalone.md#https)).
 
+## Outgoing connections { #outgoing }
+
+Plugin installs from GitHub, manifest URLs and catalogues, and the 3D prop import, connect
+straight to the host they fetch from. Taflor resolves the name once, checks that every address
+is public and connects to exactly that address, so a DNS answer can't redirect it to the
+server's own network. `HTTPS_PROXY` and the other proxy variables are ignored, because a
+proxy would resolve the name again. Where outgoing traffic has to pass a proxy, install
+plugins from a zip upload or a folder instead.
+
 ## Back up and restore { #backup }
 
 An instance's data is in two places: the database, and the uploads in the `data` volume

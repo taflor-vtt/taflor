@@ -7269,3 +7269,8 @@ msgstr "Das sha256 von %(id)s im Katalog und im Manifest unterscheidet sich."
 #: taflor_server/standalone/characters/dice.py
 msgid "Initiative (1d20)"
 msgstr "Initiative (1W20)"
+
+#: installs/sources.py
+#, python-format
+msgid "The catalogue has no %(id)s."
+msgstr "Der Katalog hat kein %(id)s."

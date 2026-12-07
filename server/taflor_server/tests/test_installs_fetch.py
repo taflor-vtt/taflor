@@ -7,9 +7,11 @@ name, whose resolver changes its answer after the first lookup."""
 import datetime
 import http.server
 import ipaddress
+import socket
 import ssl
 import tempfile
 import threading
+import time
 from pathlib import Path
 from unittest.mock import patch
 
@@ -39,6 +41,9 @@ class FetchChecksTests(SimpleTestCase):
             ("https://cdn.example:8443/plugin.zip", "standard https port"),
             ("https://user:pw@cdn.example/plugin.zip", "Not a valid link"),
             ("https:///plugin.zip", "Not a valid link"),
+            ("https://[bad/plugin.zip", "Not a valid link"),
+            ("https://[zz]/plugin.zip", "Not a valid link"),
+            ("http://[bad/plugin.zip", "Only https"),
         ):
             with (
                 self.subTest(url=url),
@@ -58,6 +63,10 @@ class FetchChecksTests(SimpleTestCase):
             "::1",
             "fd00::1",
             "224.0.0.1",
+            "::ffff:127.0.0.1",
+            "64:ff9b::a00:1",
+            "64:ff9b:1::a00:1",
+            "fec0::1",
         ):
             self.web.addresses["cdn.example"] = answer
             with (
@@ -66,6 +75,9 @@ class FetchChecksTests(SimpleTestCase):
             ):
                 fetch.fetch(URL, max_bytes=100)
         self.assertEqual(self.web.calls, [])
+        # NAT64 to a public IPv4 address is public.
+        self.web.addresses["cdn.example"] = "64:ff9b::5db8:d70e"
+        self.assertEqual(fetch.fetch(URL, max_bytes=100), b"x" * 10)
 
     def test_one_private_answer_among_public_ones_is_refused(self):
         def mixed(host, port):
@@ -263,11 +275,36 @@ def make_certificates(folder, name):
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):  # noqa: N802 (http.server's name)
         self.server.requests.append((self.path, self.headers.get("Host")))
+        if self.server.trickle:
+            self.trickle()
+            return
         body = b"plugin bytes"
         self.send_response(200)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def trickle(self):
+        """Headers or a body one piece every 0.1 s, each well inside the
+        read timeout, for 10 s at most."""
+        if self.server.trickle == "body":
+            self.send_response(200)
+            self.send_header("Content-Length", "1000")
+            self.end_headers()
+        else:
+            # send_response buffers the status line until end_headers.
+            self.wfile.write(b"HTTP/1.1 200 OK\r\n")
+        self.wfile.flush()
+        try:
+            for number in range(100):
+                if self.server.trickle == "body":
+                    self.wfile.write(b"x")
+                else:
+                    self.wfile.write(f"X-Slow-{number}: 1\r\n".encode())
+                self.wfile.flush()
+                time.sleep(0.1)
+        except OSError:
+            pass
 
     def log_message(self, *args):
         pass
@@ -290,6 +327,7 @@ class PinnedConnectionTests(SimpleTestCase):
         context.sni_callback = lambda sock, name, ctx: self.sni.append(name)
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         server.requests = []
+        server.trickle = None
         # A refused handshake is the point of one test, not an error to print.
         server.handle_error = lambda request, address: None
         server.socket = context.wrap_socket(server.socket, server_side=True)
@@ -334,3 +372,33 @@ class PinnedConnectionTests(SimpleTestCase):
         ):
             fetch.fetch(url, max_bytes=100, private_hosts={"other.test"})
         self.assertEqual(self.server.requests, [])
+
+    def test_the_deadline_bounds_a_server_that_trickles(self):
+        """A server that sends its headers or its body slowly, each piece
+        inside the read timeout, is cut off at the deadline."""
+        url = f"https://{self.NAME}:{self.port}/slow.zip"
+        for trickle in ("headers", "body"):
+            self.server.trickle = trickle
+            started = time.monotonic()
+            with (
+                self.subTest(trickle=trickle),
+                self.resolver("127.0.0.1"),
+                patch("taflor_server.installs.fetch.DEADLINE_SECONDS", 1),
+                self.assertRaisesMessage(fetch.FetchError, "took too long"),
+            ):
+                fetch.fetch(url, max_bytes=10_000, private_hosts={self.NAME})
+            self.assertLess(time.monotonic() - started, 3)
+
+    def test_the_deadline_bounds_a_silent_handshake(self):
+        """A server that accepts and never answers the TLS handshake."""
+        silent = socket.create_server(("127.0.0.1", 0))
+        self.addCleanup(silent.close)
+        url = f"https://{self.NAME}:{silent.getsockname()[1]}/plugin.zip"
+        started = time.monotonic()
+        with (
+            self.resolver("127.0.0.1"),
+            patch("taflor_server.installs.fetch.DEADLINE_SECONDS", 1),
+            self.assertRaisesMessage(fetch.FetchError, "took too long"),
+        ):
+            fetch.fetch(url, max_bytes=100, private_hosts={self.NAME})
+        self.assertLess(time.monotonic() - started, 3)

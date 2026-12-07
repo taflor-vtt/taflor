@@ -29,7 +29,7 @@ dependencies = [
     "Markdown>=3.8",
     # Network fetches (taflor_server.installs.fetch): plugin sources and the admin's 3D prop
     # import, over a connection pinned to the checked address, with certifi's authorities.
-    "urllib3>=2.2",
+    "urllib3>=2.3",
     "certifi>=2024.7.4",
     # The protocol's JSON Schemas and catalogues (SPEC §6.10), with jsonschema for validating.
     # Pinned to the product version, since both come from one release; scripts/version.py keeps

@@ -1014,7 +1014,7 @@ requires-dist = [
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "redis", marker = "extra == 'redis'", specifier = ">=5" },
     { name = "taflor-protocol", extras = ["validate"], editable = "../protocol" },
-    { name = "urllib3", specifier = ">=2.2" },
+    { name = "urllib3", specifier = ">=2.3" },
     { name = "whitenoise", specifier = ">=6.9" },
 ]
 provides-extras = ["redis"]
