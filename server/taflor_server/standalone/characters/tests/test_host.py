@@ -3,7 +3,7 @@
 from unittest import mock
 
 from django.core.cache import cache
-from django.db import connection
+from django.db import connection, transaction
 from django.test import RequestFactory, TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
@@ -151,6 +151,52 @@ class HostTests(CharactersWorld, TestCase):
     def test_a_new_table_of_a_game_without_player_characters_is_empty(self):
         table = api.create_table(self.other_game, "Deck", self.other_gm)
         self.assertFalse(TableObject.objects.filter(table=table).exists())
+
+
+def overlap(a, b):
+    return (
+        a.x < b.x + b.width
+        and b.x < a.x + a.width
+        and a.y < b.y + b.height
+        and b.y < a.y + a.height
+    )
+
+
+@on_characters_host
+class TableCreatedTests(CharactersWorld, TestCase):
+    """A new table starts with the players' characters (design-ex Q7)."""
+
+    def tokens(self, table):
+        return list(TableObject.objects.filter(table=table, kind="token").order_by("x"))
+
+    def test_a_new_table_gets_each_player_character_in_the_middle(self):
+        # A character whose owner left the game isn't one of its players'.
+        Character.objects.create(game=self.game, owner=self.stranger, name="Gone")
+        table = api.create_table(self.game, "Cellar", self.gm)
+        tokens = self.tokens(table)
+        self.assertEqual(
+            [token.source["id"] for token in tokens],
+            [str(self.anna.pk), str(self.bert.pk)],
+        )
+        self.assertTrue(all(token.layer == "tokens" for token in tokens))
+        self.assertFalse(overlap(*tokens))
+        centre = sum(token.x + token.width / 2 for token in tokens) / len(tokens)
+        self.assertAlmostEqual(centre, 0, delta=1)
+        self.assertEqual(self.tokens(api.create_table(self.other_game, "Deck")), [])
+
+    def test_the_tokens_keep_clear_of_what_is_there(self):
+        table = api.create_table(self.other_game, "Empty")
+        blocker = make_object(
+            table, kind="token", x=-100, y=-60, width=200, height=120, name="Wall"
+        )
+        table.game = self.game
+        with transaction.atomic():
+            get_host().table_created(table, self.gm)
+        placed = [t for t in self.tokens(table) if t.pk != blocker.pk]
+        self.assertEqual(len(placed), 2)
+        for token in placed:
+            self.assertFalse(overlap(token, blocker), token.name)
+        self.assertFalse(overlap(*placed))
 
 
 @on_characters_host
