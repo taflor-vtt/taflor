@@ -1,0 +1,82 @@
+/* The character pages and the mini sheet of the characters app, on the standalone's pages.css. */
+.taflor-character {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+.taflor-character strong,
+.taflor-character .taflor-muted {
+  display: block;
+}
+.taflor-character__picture {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  object-fit: cover;
+  background: #d8dde3;
+  border-radius: 50%;
+}
+.taflor-character__picture--large {
+  width: 4rem;
+  height: 4rem;
+}
+.taflor-character__actions {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+/* The sheet: narrow, for the table's panel. */
+.taflor-sheet main {
+  padding: 1rem;
+}
+.taflor-sheet .taflor-page-title,
+.taflor-sheet .taflor-page-subtitle {
+  display: none;
+}
+.taflor-sheet__name {
+  margin: 0;
+  font-size: 1.4rem;
+}
+.taflor-sheet__card .taflor-muted {
+  margin: 0;
+}
+.taflor-sheet__row {
+  margin: 1.25rem 0 0;
+}
+.taflor-sheet__row h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+.taflor-sheet__health,
+.taflor-sheet__field,
+.taflor-sheet__rolls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.taflor-sheet__health .taflor-button {
+  min-width: 2.75rem;
+}
+.taflor-sheet__value {
+  min-width: 5rem;
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.taflor-sheet__field input {
+  flex: 1;
+  min-width: 8rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.6rem;
+  font: inherit;
+  border: 1px solid #8c959f;
+  border-radius: 0.3rem;
+  box-sizing: border-box;
+}
+.taflor-sheet__edit {
+  margin: 1.5rem 0 0;
+}
+.taflor-sheet .taflor-messages {
+  margin: 1rem 0 0;
+}

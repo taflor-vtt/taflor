@@ -7292,7 +7292,7 @@ msgstr "maximale Lebenspunkte"
 
 #: taflor_server/standalone/characters
 msgid "initiative bonus"
-msgstr "Initiativebonus"
+msgstr "Initiativbonus"
 
 #: taflor_server/standalone/characters
 msgid "condition"
@@ -7344,7 +7344,7 @@ msgstr "Ini %(bonus)s"
 #: taflor_server/standalone/characters
 #, python-format
 msgid "Initiative bonus %(bonus)s"
-msgstr "Initiativebonus %(bonus)s"
+msgstr "Initiativbonus %(bonus)s"
 
 #: taflor_server/standalone/characters
 msgid "You can only create your own characters."
@@ -7361,3 +7361,128 @@ msgstr "Einen Charakter kann nur ein Spieler dieses Spiels spielen."
 #: taflor_server/standalone/characters
 msgid "Only a game master can give a character away."
 msgstr "Einen Charakter weitergeben kann nur die Spielleitung."
+
+#: taflor_server/standalone/characters
+msgid "The game master (NPC)"
+msgstr "Die Spielleitung (NSC)"
+
+#: taflor_server/standalone/characters
+msgid "Give the character a name."
+msgstr "Gib dem Charakter einen Namen."
+
+#: taflor_server/standalone/characters
+#, python-format
+msgid "The picture is too large: at most %(megabytes)s MB."
+msgstr "Das Bild ist zu groß, erlaubt sind höchstens %(megabytes)s MB."
+
+#: taflor_server/standalone/characters
+msgid "Condition"
+msgstr "Zustand"
+
+#: taflor_server/standalone/characters
+#, python-format
+msgid "Delete %(name)s?"
+msgstr "%(name)s löschen?"
+
+#: taflor_server/standalone/characters
+msgid "Its tokens stay on the tables as they are, without a character behind them."
+msgstr "Seine Spielfiguren bleiben so auf den Spieltischen, wie sie sind, nur ohne Charakter dahinter."
+
+#: taflor_server/standalone/characters
+msgid "Delete"
+msgstr "Löschen"
+
+#: taflor_server/standalone/characters
+msgid "New character"
+msgstr "Neuer Charakter"
+
+#: taflor_server/standalone/characters
+msgctxt "characters"
+msgid "Save"
+msgstr "Speichern"
+
+#: taflor_server/standalone/characters
+msgid "Create character"
+msgstr "Charakter anlegen"
+
+#: taflor_server/standalone/characters
+msgid "Delete this character"
+msgstr "Diesen Charakter löschen"
+
+#: taflor_server/standalone/characters
+msgid "Your character"
+msgstr "Dein Charakter"
+
+#: taflor_server/standalone/characters
+msgid "Sheet"
+msgstr "Bogen"
+
+#: taflor_server/standalone/characters
+msgid "Edit"
+msgstr "Bearbeiten"
+
+#: taflor_server/standalone/characters
+msgid "No characters yet."
+msgstr "Noch keine Charaktere."
+
+#: taflor_server/standalone/characters
+msgid "New character or NPC"
+msgstr "Neuer Charakter oder NSC"
+
+#: taflor_server/standalone/characters
+msgid "Health"
+msgstr "Lebenspunkte"
+
+#: taflor_server/standalone/characters
+msgid "Health -1"
+msgstr "Lebenspunkte -1"
+
+#: taflor_server/standalone/characters
+#, python-format
+msgid "%(value)s / %(most)s"
+msgstr "%(value)s / %(most)s"
+
+#: taflor_server/standalone/characters
+msgid "Health +1"
+msgstr "Lebenspunkte +1"
+
+#: taflor_server/standalone/characters
+msgid "for example Poisoned"
+msgstr "zum Beispiel Vergiftet"
+
+#: taflor_server/standalone/characters
+msgid "Rolls"
+msgstr "Würfe"
+
+#: taflor_server/standalone/characters
+#, python-format
+msgid "Roll 1d20%(bonus)s"
+msgstr "1W20%(bonus)s würfeln"
+
+#: taflor_server/standalone/characters
+#, python-format
+msgid "1d20%(bonus)s"
+msgstr "1W20%(bonus)s"
+
+#: taflor_server/standalone/characters
+msgid "Edit character"
+msgstr "Charakter bearbeiten"
+
+#: taflor_server/standalone/characters
+#, python-format
+msgid "%(name)s is ready."
+msgstr "%(name)s ist angelegt."
+
+#: taflor_server/standalone/characters
+msgid "Saved."
+msgstr "Gespeichert."
+
+#: taflor_server/standalone/characters
+#, python-format
+msgid "%(name)s is deleted."
+msgstr "%(name)s ist gelöscht."
+
+#: taflor_server/standalone/characters
+#, python-format
+msgid "%(roll)s: %(total)s"
+msgstr "%(roll)s: %(total)s"

@@ -1,7 +1,7 @@
 // @ts-check
 import { t } from "./i18n.js";
 import { icon } from "./objects/icons.js";
-import { CHARACTER_KINDS, SOURCE_KINDS } from "./objectSource.js";
+import { CHARACTER_KINDS, FOE_KINDS, SOURCE_KINDS, sourceOf } from "./objectSource.js";
 
 /** @typedef {import("./types.js").DiceRoll} DiceRoll */
 
@@ -11,7 +11,7 @@ const COVERS_TABLE = 0.6;
 const KEY_MESSAGE = "table-panel-key";
 const NOTICE_MESSAGE = "table-panel-notice";
 const PORTRAIT_MESSAGE = "table-panel-portrait";
-/** Message type the table posts into a foe or pet panel to reload its health card. */
+/** Message type the table posts into a panel page to reload its health card. */
 const REFRESH_MESSAGE = "table-panel-refresh";
 
 /**
@@ -29,6 +29,22 @@ export function webImageUrl(value) {
     return null;
   }
 }
+/**
+ * The panel page that shows the health of the token `object`, named as the panel names its
+ * pages: a foe's or a pet's by the token ("foe:3", "pet:4"), a character's by its source
+ * ("character:5", every token of the character shows the same health). Null for other objects.
+ * @param {{id: string, kind: string, data: any}} object
+ * @returns {string | null}
+ */
+export function vitalsPage(object) {
+  const source = object.kind === "token" ? sourceOf(object.data) : null;
+  if (!source) return null;
+  if (FOE_KINDS.has(source.kind)) return `foe:${object.id}`;
+  if (source.kind === SOURCE_KINDS.pet) return `pet:${object.id}`;
+  if (CHARACTER_KINDS.has(source.kind)) return `character:${source.id}`;
+  return null;
+}
+
 /** A page that loads faster than this shows no loading hint at all. */
 const HINT_DELAY_MS = 300;
 /** Longest wait for the page's fonts after its load event before it is shown anyway. */
@@ -323,16 +339,15 @@ export class CharacterPanel {
   }
 
   /**
-   * Ask a foe or pet token's panel page to reload its health card, after the token's health or
-   * protection changed elsewhere (panel_embed.js). The page stays loaded while the panel is
-   * closed, so it is asked then too; other pages are left alone.
-   * @param {string} tokenId
+   * Ask the panel page `page` (`vitalsPage`) to reload its health card, after the health or
+   * protection of its token changed elsewhere (panel_embed.js). The page stays loaded while the
+   * panel is closed, so it is asked then too; other pages are left alone.
+   * @param {string} page
    */
-  refreshToken(tokenId) {
-    const keys = [`foe:${tokenId}`, `pet:${tokenId}`];
+  refreshPage(page) {
     const frames = [];
-    if (keys.includes(this._loadedKey)) frames.push(this.frame);
-    if (this._pending && keys.includes(this._pendingKey)) frames.push(this._pending);
+    if (page === this._loadedKey) frames.push(this.frame);
+    if (this._pending && page === this._pendingKey) frames.push(this._pending);
     for (const frame of frames) {
       frame.contentWindow?.postMessage({ type: REFRESH_MESSAGE }, window.location.origin);
     }

@@ -4,7 +4,9 @@ The core caches what it resolved of a source (``TABLE_SOURCE_CACHE_SECONDS``),
 and these calls tell it of a change sooner:
 
 - ``values_changed``: health or condition changed, so every token of the
-  character gets them (``api.sync_source``).
+  character gets them (``api.sync_source``). ``values_changed_on_commit``
+  does it after the change's transaction, for a change made under the
+  character's lock.
 - ``shown_changed``: the name, the picture or the owner changed, so every
   token is sent again (``api.object_changed``), and the GM's NPC marks follow.
 - ``removed``: the character is gone, its tokens keep their last data
@@ -36,6 +38,23 @@ def mirrored(character):
 def values_changed(character):
     """Health or condition changed: every token of the character follows."""
     return api.sync_source(character.ref, mirrored(character))
+
+
+def values_changed_on_commit(character_id):
+    """Health or condition of the character ``character_id`` changed in this
+    transaction: its tokens follow once it commits, with the values stored
+    then. Read afresh, so of two changes that commit close together the
+    tokens keep the later one, whichever sync runs last. After the commit,
+    because the sync locks the tables while a change from the table holds
+    them and then locks the character: syncing under the character's lock
+    could deadlock with it."""
+
+    def send():
+        character = Character.objects.filter(pk=character_id).first()
+        if character is not None:
+            values_changed(character)
+
+    transaction.on_commit(send)
 
 
 def shown_changed(character):
