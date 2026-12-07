@@ -390,13 +390,13 @@ function servedBundles(key, side, page) {
   if (!expected && plugins.size) throw new Error(`side ${key}: bundles are not meant (${side.bundles.why}), but the page lists ${plugins.size} plugins' bundles`);
 }
 
-/** The report's words for what a side served. */
 /** A side's mode: how the static files are served and whether its plugins run their bundles. */
 function sideMode(side) {
   const { meant, available } = side.bundles;
   return `${STATIC}, ${meant && available ? "bundles" : "sources"}`;
 }
 
+/** The report's words for what a side served. */
 function bundlesNote(side) {
   const { meant, available, built, plugins, why } = side.bundles;
   if (meant && available) return `bundles (${plugins} plugins' bundles in the import map, no W001${built ? ", built for this run" : ""})`;
