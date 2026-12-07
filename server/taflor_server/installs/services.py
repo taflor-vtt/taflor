@@ -3,51 +3,93 @@ CLI both call, so they share one validation path.
 
 Every source feeds one pipeline, fetch, validate, stage, review, commit (§10.1):
 
-- ``install`` checks the policy and the actor, fetches, validates and stages, and returns a
-  ``Staged`` plugin. Nothing is installed yet.
-- ``review`` gives what the review screen shows (§10.5).
-- ``commit`` moves the staged files into place and writes the ``PluginRecord`` and the audit
-  row. A module (T3) plugin needs ``trust_code=True``, the admin's "I trust this code".
+- ``install`` checks the policy and the actor, fetches (``installs.sources``), validates
+  (``installs.validate``) and stages (``installs.staging``), and returns a ``Staged`` plugin.
+  Nothing is installed yet.
+- ``review`` gives what the review screen shows (§10.5), with what grew since the newest
+  installed version (``installs.review``).
+- ``commit`` checks the policy again, moves the staged files into place and writes the
+  ``PluginRecord`` and the audit row. A module (T3) plugin needs ``trust_code=True``, the
+  admin's "I trust this code". The instance keeps the two newest versions of a plugin and every
+  version a game pins, and removes the others (§10.6).
+- ``discard`` removes a staged plugin the review turned down.
 
-The policy gate is in place now: ``check_install`` and the checks at the start of ``install`` and
-``commit``. The steps behind it come with their tasks. Until then they raise
-``NotImplementedError``:
+The other services work on installed plugins: ``remove`` with ``data_left``, ``verify`` and
+``preinstall`` (§10.10 ``preinstalled``). ``enable``, ``disable``, ``update``, ``rollback``,
+``update_all_games`` and ``disable_everywhere`` change games' locks through
+``taflor_server.locks``.
 
-- ``_fetch``: M2-3's sources (``installs.sources``) and fetcher (``installs.fetch``);
-- ``_validate_and_stage`` and ``_discard``: M2-2's validation and staging
-  (``installs.validate``, ``installs.staging``);
-- ``_is_game_gm``: the game's GM check for game-scoped installs (M2-11);
-- the other services: M2-5 (locks: ``enable``, ``disable``, ``update``, ``rollback``,
-  ``update_all_games``, ``disable_everywhere``) and M2-8 (``review``, ``commit``, ``remove``,
-  ``verify``).
+The actor is a user, or ``OPERATOR`` for the operator at the command line, who counts as the
+instance admin and has no account. A service changes the database in one transaction and
+writes its audit row there (``installs.audit.record``). Refusals raise ``Refused`` with a
+``code`` and a message the screen and the CLI show as they are.
 
-A service changes the database in one transaction and writes its audit row there
-(``installs.audit.record``). Refusals raise ``Refused`` with a ``code`` and a message the screen
-and the CLI show as they are.
+A dev link (``{"type": "folder", "path": …, "dev": True}``, DEBUG only) isn't copied: its
+record points at the folder, which the ``/plugins/`` route serves with ``no-cache``. Linking
+again replaces the record and moves the games that pinned the old one.
 """
 
+import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from django.conf import settings
+from django.db import IntegrityError, connection, transaction
+from django.db.models import Q
 from django.utils.translation import gettext as _
 
+from taflor_server import bundled
+from taflor_server.installs import audit, semver, sources, staging, validate
+from taflor_server.installs import fetch as net
+from taflor_server.installs import review as reviews
+from taflor_server.installs.fetch import FetchError
 from taflor_server.installs.policy import (
     GM_TIERS,
     TIER_MODULE,
     is_instance_admin,
     policy,
 )
+from taflor_server.installs.storage import plugins_root
+from taflor_server.models import PluginRecord, Table, TableObject, UserPrefs
+
+logger = logging.getLogger(__name__)
+
+MB = 1024 * 1024
+#: How many of the newest versions of a plugin the instance keeps, pinned or not (§10.6).
+KEEP_VERSIONS = 2
+
+
+class _Operator:
+    """The operator at the command line (``taflor plugin``): the instance admin, without an
+    account. The audit rows of its actions have no actor."""
+
+    is_authenticated = False
+
+    def __repr__(self):
+        return "OPERATOR"
+
+
+OPERATOR = _Operator()
 
 
 class Refused(Exception):
-    """The policy or the actor's role doesn't allow it. ``code`` says which check refused:
-    ``source``, ``tier``, ``permission`` or ``trust`` (a module plugin without the admin's
-    confirmation)."""
+    """The policy, the actor's role or the plugin doesn't allow it. ``code`` says which check
+    refused:
 
-    def __init__(self, code, message):
+    - ``source``, ``tier``, ``permission`` or ``trust`` (a module plugin without the admin's
+      confirmation): the policy and the actor;
+    - ``fetch`` (the source failed), ``invalid`` (validation, with one line per reason in
+      ``errors``), ``installed`` (that version is there already), ``missing`` (it isn't);
+    - ``bundled``, ``enabled`` (a game still enables it), ``data``, ``backup`` (``remove``);
+    - ``confirm`` (an update grows permissions, CSP origins or the tier, in ``detail``);
+    - the codes of ``taflor_server.locks.LockRefused`` for a lock change."""
+
+    def __init__(self, code, message, *, errors=(), detail=None):
         super().__init__(message)
         self.code = code
         self.message = message
+        self.errors = list(errors)
+        self.detail = detail
 
 
 @dataclass(frozen=True)
@@ -56,7 +98,8 @@ class Staged:
 
     ``tier`` is the computed tier (``installs.policy.TIERS``), ``source`` what
     ``PluginRecord.source`` keeps, ``verified`` whether the hash matched a catalogue or manifest
-    value. ``game`` is set for a game-scoped install. ``path`` is the staged folder."""
+    value. ``game`` is set for a game-scoped install. ``path`` is the staged folder, or the
+    linked folder of a dev link. ``checked`` is validation's ``Checked``, for the review."""
 
     plugin_id: str
     version: str
@@ -68,23 +111,64 @@ class Staged:
     manifest: dict = field(repr=False)
     path: Path
     game: object = None
+    checked: object = field(default=None, repr=False, compare=False)
 
 
-def check_install(pol, *, source_type, tier, admin, game=None, game_gm=False):
+def is_admin(actor):
+    """Whether ``actor`` is the instance admin: ``OPERATOR``, or a user with the role."""
+    return actor is OPERATOR or is_instance_admin(actor)
+
+
+def _user(actor):
+    """The account behind ``actor``, None for the operator."""
+    return (
+        actor
+        if actor is not OPERATOR and getattr(actor, "is_authenticated", False)
+        else None
+    )
+
+
+def _is_dev(source):
+    return (
+        isinstance(source, dict)
+        and source.get("type") == "folder"
+        and bool(source.get("dev"))
+    )
+
+
+def _label(plugin_id, version):
+    return f"{plugin_id}@{version}"
+
+
+def _refuse_source(source_type):
+    raise Refused(
+        "source",
+        _("This instance doesn't install plugins from %(source)s.")
+        % {"source": source_type},
+    )
+
+
+def check_install(
+    pol, *, source_type, tier, admin, game=None, game_gm=False, dev=False
+):
     """Refuse an install the policy ``pol`` or the actor's role doesn't allow (§10.5, §10.10).
 
     - The source must be in ``sources`` and the tier in ``allow_tiers``. Without ``module`` there,
-      no module (T3) plugin is installed, by anyone (RK-4).
+      no module (T3) plugin is installed, by anyone (RK-4). A dev link (``dev``) is no source of
+      the policy: it needs DEBUG instead, and the instance admin.
     - Instance-wide (no ``game``): the instance admin only (``admin``).
     - Into one game: content or a skin only. The admin may, and the game's GM (``game_gm``)
       where ``gm_may_install`` has the tier.
     """
-    if not pol.allows_source(source_type):
-        raise Refused(
-            "source",
-            _("This instance doesn't install plugins from %(source)s.")
-            % {"source": source_type},
-        )
+    if dev:
+        if not settings.DEBUG:
+            raise Refused("source", _("Dev links work only with DEBUG on."))
+        if game is not None:
+            raise Refused(
+                "source", _("A dev link is for the whole instance, not one game.")
+            )
+    elif not pol.allows_source(source_type):
+        _refuse_source(source_type)
     if not pol.allows_tier(tier):
         raise Refused(
             "tier",
@@ -112,19 +196,36 @@ def install(source, *, actor, game=None):
     """Fetch, validate and stage a plugin from ``source`` and return it ``Staged``.
 
     ``source`` is a dict in ``PluginRecord.source``'s shape, its ``type`` one of
-    ``installs.policy.SOURCES`` (``{"type": "folder", "path": "…"}``,
-    ``{"type": "github", "repo": "owner/repo", "tag": "v1.2.0"}``). ``game``: a game-scoped
-    install (§10.5). ``Refused`` before anything is fetched when the source or the actor's role
-    rules it out, and after validation when the tier does, with the staged files removed."""
+    ``installs.policy.SOURCES``:
+
+    - ``{"type": "folder", "path": "/srv/lantern"}``, a dev link with ``"dev": True``;
+    - ``{"type": "zip", "upload": <bytes or an uploaded file>, "filename": "lantern.zip"}``;
+    - ``{"type": "github", "repo": "owner/repo", "tag": "v1.2.0"}`` (the tag is optional);
+    - ``{"type": "manifest_url", "manifest": "https://…/table-plugin.json"}``;
+    - ``{"type": "catalog", "id": "lantern", "version": "1.2.0", "catalog": "https://…"}``:
+      version and catalogue are optional, and the catalogue must be one of ``catalogs``.
+
+    ``{"type": "bundled"}`` is refused: bundled plugins come with Taflor. ``game``: a
+    game-scoped install (§10.5). ``Refused`` before anything is fetched when the source or the
+    actor's role rules it out, and after validation when the tier does, with the staged files
+    removed."""
     pol = policy()
     source_type = source.get("type") if isinstance(source, dict) else None
-    if not pol.allows_source(source_type):
+    dev = _is_dev(source)
+    if source_type == "bundled":
         raise Refused(
             "source",
-            _("This instance doesn't install plugins from %(source)s.")
-            % {"source": source_type},
+            _(
+                "Bundled plugins come with Taflor. They are never installed, only switched on or "
+                "off per game."
+            ),
         )
-    admin = is_instance_admin(actor)
+    if dev:
+        if not settings.DEBUG:
+            raise Refused("source", _("Dev links work only with DEBUG on."))
+    elif not pol.allows_source(source_type):
+        _refuse_source(source_type)
+    admin = is_admin(actor)
     if game is None and not admin:
         raise Refused(
             "permission", _("Only the instance admin installs plugins for everyone.")
@@ -132,7 +233,7 @@ def install(source, *, actor, game=None):
     game_gm = game is not None and not admin and _is_game_gm(game, actor)
     if game is not None and not admin and not game_gm:
         raise Refused("permission", _("You may not install plugins into this game."))
-    staged = _validate_and_stage(_fetch(source, pol), pol, game=game)
+    staged = _validate_and_stage(_fetch(source, pol), pol, game=game, actor=actor)
     try:
         check_install(
             pol,
@@ -141,6 +242,7 @@ def install(source, *, actor, game=None):
             admin=admin,
             game=game,
             game_gm=game_gm,
+            dev=dev,
         )
     except Refused:
         _discard(staged)
@@ -149,97 +251,909 @@ def install(source, *, actor, game=None):
 
 
 def review(staged):
-    """What the review screen shows for ``staged`` (§10.5): tier, ``api`` range and
-    ``requires``, what it contributes, permissions with their reasons, capabilities, CSP origins
-    per directive, a code plugin's module count (a warning above 10), size, source, hash and
-    whether it is verified. For an update, what changed since the installed version, and whether
-    permissions, CSP origins or the tier grew. A dict (M2-8)."""
-    raise NotImplementedError("M2-8")
+    """What the review screen shows for ``staged`` (§10.5), a dict (``installs.review.summary``)
+    with ``game`` (the game's key or None) and, when an older version is installed in the same
+    namespace, ``update_of`` (its version), ``growth`` (``installs.review.growth``) and ``grew``.
+    """
+    checked = staged.checked
+    info = reviews.summary(
+        staged.manifest,
+        tier=staged.tier,
+        source=staged.source,
+        sha256=staged.sha256,
+        verified=staged.verified,
+        size=checked.size if checked is not None else None,
+        modules=checked.modules if checked is not None else (),
+        warnings=checked.warnings if checked is not None else (),
+    )
+    info["version"] = staged.version
+    info["game"] = staged.game.key if staged.game is not None else None
+    previous = newest_record(
+        staged.plugin_id, game=staged.game, other_than=staged.version
+    )
+    info["update_of"] = previous.version if previous else None
+    info["growth"] = None
+    info["grew"] = False
+    if previous is not None:
+        change = reviews.growth(
+            previous.manifest, previous.tier, staged.manifest, staged.tier
+        )
+        info["growth"] = change
+        info["grew"] = reviews.grew(change)
+    return info
 
 
-def commit(staged, *, actor, trust_code=False):
+def commit(staged, *, actor, trust_code=False, note=None):
     """Move ``staged`` into ``plugins/<id>/<version>/`` (game-scoped:
-    ``plugins/g/<game>/<id>/<version>/``), write ``.install.json``, the ``PluginRecord`` and the
-    audit row, and return the record. Installing a version changes no game's lock (§10.6).
-    ``Refused("trust")`` for a module (T3) plugin without ``trust_code``. The same ``id@version``
-    with other bytes in the same namespace is refused (§10.2 immutability)."""
+    ``plugins/g/<game>/<id>/<version>/``) and write the ``PluginRecord`` and the audit row, in
+    one transaction, and return the record. Installing a version changes no game's lock
+    (§10.6).
+
+    The policy and the actor are checked again, as they are now: a staged plugin the policy no
+    longer allows is refused and discarded. ``Refused("trust")`` for a module (T3) plugin
+    without ``trust_code``, which keeps it staged. The same ``id@version`` in the same namespace
+    is refused (§10.2 immutability). ``note`` goes into the audit row's detail
+    (``"preinstalled"``)."""
+    pol = policy()
+    admin = is_admin(actor)
+    game = staged.game
+    dev = _is_dev(staged.source)
+    try:
+        game_gm = game is not None and not admin and _is_game_gm(game, actor)
+        check_install(
+            pol,
+            source_type=staged.source.get("type"),
+            tier=staged.tier,
+            admin=admin,
+            game=game,
+            game_gm=game_gm,
+            dev=dev,
+        )
+    except Refused:
+        _discard(staged)
+        raise
     if staged.tier == TIER_MODULE and not trust_code:
         raise Refused(
             "trust",
             _("Confirm that you trust this plugin's code before installing it."),
         )
-    raise NotImplementedError("M2-8")
+    root = None if dev else plugins_root()
+    game_key = game.key if game is not None else None
+    target = None
+    try:
+        with transaction.atomic():
+            replaced = []
+            if dev:
+                replaced = list(
+                    _records(staged.plugin_id, game=None)
+                    .select_for_update()
+                    .filter(source__dev=True)
+                    .exclude(version=staged.version)
+                )
+            try:
+                with transaction.atomic():
+                    record = PluginRecord.objects.create(
+                        plugin_id=staged.plugin_id,
+                        version=staged.version,
+                        kind=staged.kind,
+                        tier=staged.tier,
+                        source=staged.source,
+                        sha256=staged.sha256,
+                        verified=staged.verified,
+                        manifest=staged.manifest,
+                        game=game,
+                        installed_by=_user(actor),
+                    )
+            except IntegrityError:
+                raise Refused(
+                    "installed",
+                    _("%(plugin)s is installed already.")
+                    % {"plugin": _label(staged.plugin_id, staged.version)},
+                ) from None
+            if not dev:
+                try:
+                    target = staging.commit(root, staged, game=game_key)
+                except staging.StagingError as error:
+                    raise Refused("installed", str(error)) from None
+            detail = {
+                "kind": staged.kind,
+                "tier": staged.tier,
+                "source": staged.source.get("type"),
+                "verified": staged.verified,
+            }
+            if note:
+                detail["note"] = note
+            audit.record(
+                audit.PLUGIN_INSTALL,
+                actor=actor,
+                target=_label(staged.plugin_id, staged.version),
+                game=game,
+                detail=detail,
+                sha256=staged.sha256,
+            )
+            if replaced:
+                _replace_dev_links(replaced, record, actor)
+            else:
+                _prune(staged.plugin_id, game, actor)
+    except BaseException:
+        if target is not None:
+            staging.uninstall(root, staged.plugin_id, staged.version, game_key)
+        raise
+    return record
 
 
-def update(game, plugin_id, version, *, actor):
+def discard(staged):
+    """Remove a staged plugin the review turned down."""
+    _discard(staged)
+
+
+def _replace_dev_links(replaced, record, actor):
+    """Linking a folder again: the games that pinned an older link of it move to the new one,
+    and the older records go."""
+    from taflor_server import locks
+
+    for old in replaced:
+        for game in locks.enabling_games(old.plugin_id, old.version):
+            locks.pin(game, old.plugin_id, record.version)
+        old.delete()
+
+
+def _prune(plugin_id, game, actor):
+    """Keep the ``KEEP_VERSIONS`` newest versions of ``plugin_id`` in the namespace and every
+    version a game pins, and remove the others (§10.6), after the transaction commits."""
+    from taflor_server import locks
+
+    # In Python: a JSON lookup on a missing "dev" key is NULL, which ``exclude`` drops too.
+    records = _by_version(
+        record
+        for record in _records(plugin_id, game=game).select_for_update()
+        if not _is_dev(record.source)
+    )
+    if len(records) <= KEEP_VERSIONS:
+        return
+    pinned = locks.pinned_versions(plugin_id)
+    for record in records[:-KEEP_VERSIONS]:
+        if record.version in pinned:
+            continue
+        audit.record(
+            audit.PLUGIN_REMOVE,
+            actor=actor,
+            target=_label(record.plugin_id, record.version),
+            game=game,
+            detail={"note": "pruned", "data": "kept"},
+            sha256=record.sha256,
+        )
+        _remove_files_on_commit(record)
+        record.delete()
+
+
+def _remove_files_on_commit(record):
+    if _is_dev(record.source):
+        return
+    root = plugins_root()
+    game_key = record.game.key if record.game_id else None
+    plugin_id, version = record.plugin_id, record.version
+    transaction.on_commit(lambda: staging.uninstall(root, plugin_id, version, game_key))
+
+
+# -- installed plugins ---------------------------------------------------------------------
+
+
+def _records(plugin_id=None, *, game=None):
+    """The install records of ``plugin_id`` (or all) in the namespace of ``game``."""
+    records = PluginRecord.objects.filter(bundled=False, game=game)
+    if plugin_id is not None:
+        records = records.filter(plugin_id=plugin_id)
+    return records
+
+
+def _version_key(record):
+    try:
+        return (
+            1,
+            semver.parse_version(record.version.split("+", 1)[0]),
+            record.installed_at,
+        )
+    except ValueError:
+        return (0, None, record.installed_at)
+
+
+def _by_version(records):
+    """``records`` oldest version first: semver order, then the install time."""
+    records = list(records)
+    semvers = sorted(
+        (r for r in records if _version_key(r)[0]), key=lambda r: _version_key(r)[1:]
+    )
+    others = sorted(
+        (r for r in records if not _version_key(r)[0]), key=lambda r: r.installed_at
+    )
+    return others + semvers
+
+
+def newest_record(plugin_id, *, game=None, other_than=None):
+    """The record of the newest installed version of ``plugin_id`` in the namespace of
+    ``game``, leaving out ``other_than``. None without one."""
+    records = _records(plugin_id, game=game)
+    if other_than is not None:
+        records = records.exclude(version=other_than)
+    ordered = _by_version(records)
+    return ordered[-1] if ordered else None
+
+
+def data_left(plugin_id, *, game=None):
+    """What ``plugin_id`` left behind (§7.11, §10.7), counted per namespace: ``objects`` of its
+    kinds (``<id>:<name>``), objects with ``data.ext.<id>``, tables with ``table.ext.<id>``,
+    and user preferences with ``<id>.<key>`` keys. Only ``game``'s tables and preferences for a
+    game-scoped plugin. Documents come with the document store (M3)."""
+    objects = TableObject.objects.all()
+    tables = Table.objects.all()
+    prefs = UserPrefs.objects.all()
+    if game is not None:
+        objects = objects.filter(table__game=game)
+        tables = tables.filter(game=game)
+        prefs = prefs.filter(game=game)
+    return {
+        "objects": objects.filter(kind__startswith=f"{plugin_id}:").count(),
+        "object_data": objects.filter(data__ext__has_key=plugin_id).count(),
+        "table_data": tables.filter(settings__ext__has_key=plugin_id).count(),
+        "prefs": _with_prefs(prefs, plugin_id).count(),
+    }
+
+
+def _with_prefs(prefs, plugin_id):
+    """The rows of ``prefs`` with a key of ``plugin_id`` (``<id>.<key>``)."""
+    column = (
+        f"{connection.ops.quote_name(UserPrefs._meta.db_table)}."
+        f"{connection.ops.quote_name('values')}"
+    )
+    # A plugin id has only a-z, 0-9 and "-", so it needs no LIKE escapes.
+    return prefs.extra(
+        where=[
+            f"EXISTS (SELECT 1 FROM jsonb_object_keys({column}) AS k WHERE k LIKE %s)"
+        ],
+        params=[f"{plugin_id}.%"],
+    )
+
+
+def _delete_data(plugin_id, game):
+    """Delete what ``data_left`` counts, in the caller's transaction."""
+    objects = TableObject.objects.all()
+    tables = Table.objects.all()
+    prefs = UserPrefs.objects.all()
+    if game is not None:
+        objects = objects.filter(table__game=game)
+        tables = tables.filter(game=game)
+        prefs = prefs.filter(game=game)
+    objects.filter(kind__startswith=f"{plugin_id}:").delete()
+    for obj in objects.select_for_update().filter(data__ext__has_key=plugin_id):
+        ext = dict(obj.data["ext"])
+        ext.pop(plugin_id, None)
+        obj.data = {**obj.data, "ext": ext}
+        obj.save(update_fields=["data"])
+    for table in tables.select_for_update().filter(settings__ext__has_key=plugin_id):
+        ext = dict(table.settings["ext"])
+        ext.pop(plugin_id, None)
+        table.settings = {**table.settings, "ext": ext}
+        table.save(update_fields=["settings"])
+    prefix = f"{plugin_id}."
+    for row in _with_prefs(prefs, plugin_id).select_for_update():
+        row.values = {
+            key: value
+            for key, value in row.values.items()
+            if not key.startswith(prefix)
+        }
+        row.save(update_fields=["values"])
+
+
+def remove(
+    plugin_id, version=None, *, actor, game=None, delete_data=False, backup_done=False
+):
+    """Uninstall ``plugin_id@version``, or every version of it without ``version`` (§10.7), from
+    the namespace of ``game``. Returns ``{"removed": [versions], "data": data_left(...),
+    "deleted": delete_data}``.
+
+    Refused for a bundled plugin, which can only be disabled, and while a game enables the
+    plugin (``Refused("enabled")``, its ``detail`` names the games). ``delete_data`` deletes
+    what ``data_left`` counts in the same transaction, only with the last version and only after
+    a backup: ``backup_done`` says the caller made one. The standalone ``taflor plugin remove``
+    runs ``taflor backup`` first. A preconfigured host owns its backups and confirms them
+    (``--backup-done``). Without ``delete_data`` the data stays: fallbacks render, and a
+    re-install brings it back."""
+    from taflor_server import locks
+
+    admin = is_admin(actor)
+    if game is None and not admin:
+        raise Refused("permission", _("Only the instance admin removes plugins."))
+    if game is not None and not admin and not _is_game_gm(game, actor):
+        raise Refused("permission", _("You may not remove plugins from this game."))
+    if game is None and plugin_id in bundled.plugin_ids():
+        raise Refused(
+            "bundled",
+            _("%(plugin)s comes with Taflor. It can only be switched off per game.")
+            % {"plugin": plugin_id},
+        )
+    records = _records(plugin_id, game=game)
+    if version is not None:
+        records = records.filter(version=version)
+    if not records.exists():
+        raise Refused(
+            "missing",
+            _("%(plugin)s is not installed.")
+            % {"plugin": _label(plugin_id, version) if version else plugin_id},
+        )
+    enabling = list(locks.enabling_games(plugin_id, version, game=game))
+    if enabling:
+        raise Refused(
+            "enabled",
+            _("%(plugin)s is still enabled in %(games)s. Disable it there first.")
+            % {"plugin": plugin_id, "games": ", ".join(str(g) for g in enabling)},
+            detail={"games": [g.key for g in enabling]},
+        )
+    data = data_left(plugin_id, game=game)
+    if delete_data:
+        if _records(plugin_id, game=game).exclude(pk__in=records.values("pk")).exists():
+            raise Refused(
+                "data",
+                _("Other versions of %(plugin)s stay installed, so its data stays too.")
+                % {"plugin": plugin_id},
+            )
+        if not backup_done:
+            raise Refused(
+                "backup", _("Back up the instance before deleting a plugin's data.")
+            )
+    removed = []
+    with transaction.atomic():
+        if delete_data:
+            _delete_data(plugin_id, game)
+        for record in _by_version(records.select_for_update()):
+            audit.record(
+                audit.PLUGIN_REMOVE,
+                actor=actor,
+                target=_label(record.plugin_id, record.version),
+                game=game,
+                detail={"data": "deleted" if delete_data else "kept", "left": data},
+                sha256=record.sha256,
+            )
+            _remove_files_on_commit(record)
+            removed.append(record.version)
+            record.delete()
+    return {"removed": removed, "data": data, "deleted": delete_data}
+
+
+def verify(plugin_id=None, version=None, *, game=None):
+    """Check the installed files against the hashes in ``.install.json`` (``taflor plugin
+    verify``, §10.2), for one version, one plugin or everything (every namespace unless
+    ``game`` is given). Returns the problems, one text each, empty when every file matches. A
+    dev link's folder changes by design, so only its presence is checked."""
+    records = PluginRecord.objects.filter(bundled=False).select_related("game")
+    if plugin_id is not None:
+        records = records.filter(plugin_id=plugin_id)
+    if version is not None:
+        records = records.filter(version=version)
+    if game is not None:
+        records = records.filter(game=game)
+    problems = []
+    root = None
+    for record in records.order_by("plugin_id", "game_id", "installed_at", "pk"):
+        label = _label(record.plugin_id, record.version)
+        if record.game_id:
+            label += f" ({record.game.key})"
+        if _is_dev(record.source):
+            if not Path(record.source.get("path", "")).is_dir():
+                problems.append(f"{label}: the linked folder is missing")
+            continue
+        root = root or plugins_root()
+        folder = staging.target_of(
+            root,
+            record.plugin_id,
+            record.version,
+            record.game.key if record.game_id else None,
+        )
+        if not folder.is_dir():
+            problems.append(f"{label}: its folder is missing")
+            continue
+        problems += [f"{label}: {problem}" for problem in staging.verify(folder)]
+    return problems
+
+
+def update_source(plugin_id, version=None, *, game=None):
+    """The on-demand update check (§10.7) of ``plugin_id``'s newest installed version: ``(the
+    version its source offers, the source to ``install`` it from)``, or ``(None, None)`` when it
+    is up to date. ``version`` asks for that version instead of the newest. ``Refused("missing")``
+    when it isn't installed, ``Refused("source")`` when its source has no update check
+    (folders, uploads, branches)."""
+    record = newest_record(plugin_id, game=game)
+    if record is None:
+        raise Refused(
+            "missing", _("%(plugin)s is not installed.") % {"plugin": plugin_id}
+        )
+    stored = dict(record.source)
+    kind = stored.get("type")
+    if kind not in ("github", "manifest_url", "catalog") or stored.get("track_branch"):
+        raise Refused(
+            "source",
+            _(
+                "%(plugin)s came from %(source)s, which has no update check. Install the new "
+                "version from its source."
+            )
+            % {"plugin": plugin_id, "source": kind},
+        )
+    if version is None:
+        try:
+            version = sources.available_version(
+                stored, token=policy().github_token or None
+            )
+        except FetchError as error:
+            raise Refused("fetch", str(error)) from None
+        if version is None or not _by_version_text(record.version) < _by_version_text(
+            version
+        ):
+            return None, None
+    if kind == "github":
+        source = {"type": "github", "repo": stored["repo"]}
+        if version is not None and stored.get("tag", "").startswith("v"):
+            source["tag"] = f"v{version}"
+        elif version is not None:
+            source["tag"] = version
+    elif kind == "manifest_url":
+        # A manifest URL always names its latest version.
+        source = {"type": "manifest_url", "manifest": stored["manifest"]}
+    else:
+        source = {
+            "type": "catalog",
+            "catalog": stored["catalog"],
+            "id": stored.get("id", plugin_id),
+            "version": version,
+        }
+    return version, source
+
+
+def _by_version_text(version):
+    try:
+        return (1, semver.parse_version(version.split("+", 1)[0]))
+    except ValueError:
+        return (0,)
+
+
+# -- preinstalled plugins (§10.10) -----------------------------------------------------------
+
+
+def preinstall(*, actor=OPERATOR):
+    """Install every ``preinstalled`` entry (``id@range``) that no installed version satisfies,
+    the newest matching version from the configured catalogues, at ``taflor serve`` start and
+    through ``taflor_plugins_preinstall``. A bundled id is a no-op. The operator's
+    configuration names them, so a module plugin needs no "I trust this code", but the policy's
+    tiers still hold. A failure is logged and the next entry goes on. Returns ``[(entry,
+    outcome)]``, the outcome ``"bundled"``, ``"present"``, ``"installed <version>"`` or
+    ``"failed: <reason>"``. Running it again installs nothing new."""
+    pol = policy()
+    bundled_ids = set(bundled.plugin_ids())
+    results = []
+    for entry in pol.preinstalled:
+        plugin_id, _at, wanted = entry.partition("@")
+        if plugin_id in bundled_ids:
+            results.append((entry, "bundled"))
+            continue
+        versions = _records(plugin_id, game=None).values_list("version", flat=True)
+        if any(_satisfies(version, wanted) for version in versions):
+            results.append((entry, "present"))
+            continue
+        try:
+            source = _catalogue_source(pol, plugin_id, wanted)
+            staged = install(source, actor=actor)
+            try:
+                record = commit(
+                    staged, actor=actor, trust_code=True, note="preinstalled"
+                )
+            except BaseException:
+                _discard(staged)
+                raise
+        except Exception as error:  # noqa: BLE001 - a failure must not stop the start
+            reason = error.message if isinstance(error, Refused) else str(error)
+            logger.warning("Preinstalling %s failed: %s", entry, reason)
+            results.append((entry, f"failed: {reason}"))
+            continue
+        results.append((entry, f"installed {record.version}"))
+    return results
+
+
+def _satisfies(version, wanted):
+    try:
+        return semver.satisfies(version, wanted)
+    except ValueError:
+        return False
+
+
+def _catalogue_source(pol, plugin_id, wanted):
+    """The catalogue source of the newest version of ``plugin_id`` in ``wanted``."""
+    if not pol.allows_source("catalog") or not pol.catalogs:
+        raise Refused(
+            "source",
+            _("Preinstalling %(plugin)s needs a catalogue in plugins.catalogs.")
+            % {"plugin": plugin_id},
+        )
+    for catalog in pol.catalogs:
+        try:
+            entries = sources.parse_catalogue(net.fetch_json(catalog))
+        except FetchError as error:
+            logger.warning("The catalogue %s failed: %s", catalog, error)
+            continue
+        matching = [
+            entry["version"]
+            for entry in entries.get(plugin_id, ())
+            if _satisfies(entry["version"], wanted)
+        ]
+        if matching:
+            return {
+                "type": "catalog",
+                "catalog": catalog,
+                "id": plugin_id,
+                "version": sources.newest(matching),
+            }
+    raise Refused(
+        "missing",
+        _("No catalogue has %(plugin)s in %(range)s.")
+        % {"plugin": plugin_id, "range": wanted},
+    )
+
+
+# -- games' locks (§10.6, taflor_server.locks) -----------------------------------------------
+
+
+def _may_manage(game, actor):
+    if not is_admin(actor) and not _is_game_gm(game, actor):
+        raise Refused(
+            "permission", _("Only the game's GM or the instance admin may do that.")
+        )
+
+
+def _lock(call, *args):
+    """Run a lock change and turn its refusal into ``Refused``."""
+    from taflor_server import locks
+
+    try:
+        return call(*args)
+    except locks.LockRefused as error:
+        raise Refused(error.code, error.message) from None
+
+
+def _visible_record(game, plugin_id, version):
+    """The record of ``plugin_id@version`` the game can pin: the instance's or its own."""
+    record = (
+        PluginRecord.objects.filter(plugin_id=plugin_id, version=version, bundled=False)
+        .filter(Q(game=None) | Q(game=game))
+        .first()
+    )
+    if record is None:
+        raise Refused(
+            "missing",
+            _("%(plugin)s is not installed.") % {"plugin": _label(plugin_id, version)},
+        )
+    return record
+
+
+def _pinned(game, plugin_id):
+    from taflor_server import locks
+
+    return (locks.stored(game).get("pins") or {}).get(plugin_id)
+
+
+def _check_growth(game, plugin_id, record, confirm_growth):
+    """``growth`` from the version ``game`` pins now to ``record``. ``Refused("confirm")`` when
+    it grew and isn't confirmed (SAS3 L-C12)."""
+    current = _pinned(game, plugin_id)
+    if current is None or current == record.version:
+        return current, None
+    old = (
+        PluginRecord.objects.filter(plugin_id=plugin_id, version=current, bundled=False)
+        .filter(Q(game=None) | Q(game=game))
+        .first()
+    )
+    if old is None:
+        return current, None
+    change = reviews.growth(old.manifest, old.tier, record.manifest, record.tier)
+    if reviews.grew(change) and not confirm_growth:
+        raise Refused(
+            "confirm",
+            _(
+                "%(plugin)s %(version)s asks for more than %(current)s. Confirm the update."
+            )
+            % {"plugin": plugin_id, "version": record.version, "current": current},
+            detail=change,
+        )
+    return current, change
+
+
+def _repin(action, game, plugin_id, version, actor, confirm_growth):
+    _may_manage(game, actor)
+    record = _visible_record(game, plugin_id, version)
+    with transaction.atomic():
+        current, change = _check_growth(game, plugin_id, record, confirm_growth)
+        from taflor_server import locks
+
+        lock = _lock(locks.pin, game, plugin_id, version)
+        audit.record(
+            action,
+            actor=actor,
+            target=_label(plugin_id, version),
+            game=game,
+            detail={"from": current, "growth": change},
+            sha256=record.sha256,
+        )
+    return lock
+
+
+def update(game, plugin_id, version, *, actor, confirm_growth=False):
     """Pin ``game`` to the installed ``plugin_id@version`` (§10.6), after the lock resolves with
-    it. A grown permission set, CSP origins or tier must have been confirmed on the review
-    screen. Returns the game's new lock (M2-5)."""
-    raise NotImplementedError("M2-5")
+    it. Grown permissions, CSP origins or a higher tier need ``confirm_growth``. Returns the
+    game's new lock."""
+    return _repin(audit.PLUGIN_UPDATE, game, plugin_id, version, actor, confirm_growth)
 
 
-def rollback(game, plugin_id, version, *, actor):
-    """Pin ``game`` back to an older installed ``plugin_id@version`` (§10.6). Refused for a
-    system whose schema migrations aren't reversible (§8). Returns the game's new lock (M2-5)."""
-    raise NotImplementedError("M2-5")
+def rollback(game, plugin_id, version=None, *, actor, confirm_growth=False):
+    """Pin ``game`` back to an older installed ``plugin_id@version``, by default the newest
+    version older than the pinned one (§10.6). Returns the game's new lock."""
+    current = _pinned(game, plugin_id)
+    if current is None:
+        raise Refused(
+            "missing",
+            _("%(plugin)s is not enabled in this game.") % {"plugin": plugin_id},
+        )
+    if version is None:
+        visible = PluginRecord.objects.filter(
+            plugin_id=plugin_id, bundled=False
+        ).filter(Q(game=None) | Q(game=game))
+        ordered = [record.version for record in _by_version(visible)]
+        older = ordered[: ordered.index(current)] if current in ordered else []
+        if not older:
+            raise Refused(
+                "missing",
+                _("No version of %(plugin)s older than %(version)s is installed.")
+                % {"plugin": plugin_id, "version": current},
+            )
+        version = older[-1]
+    return _repin(
+        audit.PLUGIN_ROLLBACK, game, plugin_id, version, actor, confirm_growth
+    )
 
 
-def update_all_games(plugin_id, version, *, actor):
+def update_all_games(plugin_id, version, *, actor, confirm_growth=False):
     """The admin's "update all games": pin every game that enables ``plugin_id`` to ``version``
-    where its lock resolves. Returns the games moved and the games left, with why (M2-5)."""
-    raise NotImplementedError("M2-5")
+    where its lock resolves. Returns ``(moved games, [(game, locks.LockRefused) left])``."""
+    from taflor_server import locks
+
+    if not is_admin(actor):
+        raise Refused("permission", _("Only the instance admin updates every game."))
+    record = PluginRecord.objects.filter(
+        plugin_id=plugin_id, version=version, bundled=False, game=None
+    ).first()
+    if record is None:
+        raise Refused(
+            "missing",
+            _("%(plugin)s is not installed.") % {"plugin": _label(plugin_id, version)},
+        )
+    with transaction.atomic():
+        changes = {}
+        for game in locks.enabling_games(plugin_id):
+            changes[game.pk] = _check_growth(game, plugin_id, record, confirm_growth)
+        moved, left = _lock(locks.update_all_games, plugin_id, version)
+        for game in moved:
+            current, change = changes.get(game.pk, (None, None))
+            audit.record(
+                audit.PLUGIN_UPDATE,
+                actor=actor,
+                target=_label(plugin_id, version),
+                game=game,
+                detail={"from": current, "growth": change, "note": "all games"},
+                sha256=record.sha256,
+            )
+    return moved, left
 
 
 def enable(game, plugin_id, *, actor, version=None):
     """Enable ``plugin_id`` in ``game``, from the installed and allowed set, at ``version`` or
     the newest installed one. Refused when the lock doesn't resolve (``requires``,
-    ``conflicts``, ranges). Returns the game's new lock (M2-5)."""
-    raise NotImplementedError("M2-5")
+    ``conflicts``, ranges). Returns the game's new lock."""
+    from taflor_server import locks
+
+    _may_manage(game, actor)
+    with transaction.atomic():
+        lock = _lock(locks.enable, game, plugin_id, version)
+        audit.record(
+            audit.PLUGIN_ENABLE,
+            actor=actor,
+            target=_label(plugin_id, version) if version else plugin_id,
+            game=game,
+            detail={"version": version},
+        )
+    return lock
 
 
 def disable(game, plugin_id, *, actor):
     """Disable ``plugin_id`` in ``game``. Refused for a ``required`` plugin and while an enabled
-    plugin requires it. Returns the game's new lock (M2-5)."""
-    raise NotImplementedError("M2-5")
+    plugin requires it. Returns the game's new lock."""
+    from taflor_server import locks
+
+    _may_manage(game, actor)
+    with transaction.atomic():
+        lock = _lock(locks.disable, game, plugin_id)
+        audit.record(audit.PLUGIN_DISABLE, actor=actor, target=plugin_id, game=game)
+    return lock
 
 
 def disable_everywhere(plugin_id, *, actor):
     """Disable ``plugin_id`` in every game that enables it, the step before an uninstall
-    (§10.7). Returns the games changed (M2-5)."""
-    raise NotImplementedError("M2-5")
+    (§10.7). A game where another enabled plugin needs it stays as it is. Returns ``(changed
+    games, [(game, locks.LockRefused) left])``."""
+    from taflor_server import locks
+
+    if not is_admin(actor):
+        raise Refused(
+            "permission", _("Only the instance admin disables a plugin everywhere.")
+        )
+    with transaction.atomic():
+        games, left = _lock(locks.disable_everywhere, plugin_id)
+        for game in games:
+            audit.record(
+                audit.PLUGIN_DISABLE,
+                actor=actor,
+                target=plugin_id,
+                game=game,
+                detail={"note": "everywhere"},
+            )
+    return games, left
 
 
-def remove(plugin_id, version, *, actor, game=None, delete_data=False):
-    """Uninstall ``plugin_id@version`` (§10.7). Refused while a game enables it, and for a
-    bundled plugin. ``delete_data`` deletes its data per namespace in one transaction after a
-    backup, else the data stays for a re-install (M2-8)."""
-    raise NotImplementedError("M2-8")
-
-
-def verify(plugin_id=None, version=None, *, game=None):
-    """Check the installed files against the hashes in ``.install.json`` (``taflor plugin
-    verify``, §10.2), for one version, one plugin or everything. Returns the problems, one text
-    each, empty when every file matches (M2-8)."""
-    raise NotImplementedError("M2-8")
-
-
-# The pipeline steps of other tasks, see the module docstring.
+# -- the pipeline steps ------------------------------------------------------------------------
 
 
 def _fetch(source, pol):
-    """The plugin's bytes or folder from ``source`` (M2-3)."""
-    raise NotImplementedError("M2-3")
+    """The plugin from ``source`` (``installs.sources``), a ``sources.Fetched``. ``Refused``
+    with the code ``fetch`` when the source fails, ``source`` when it misses a field."""
+    max_bytes = pol.max_archive_mb * MB
+    kind = source["type"]
+    try:
+        if kind == "folder":
+            if source.get("dev"):
+                return sources.from_dev_link(source["path"])
+            return sources.from_folder(source["path"])
+        if kind == "zip":
+            return sources.from_zip_upload(
+                source["upload"],
+                max_bytes=max_bytes,
+                filename=source.get("filename", ""),
+            )
+        if kind == "github":
+            spec = source["repo"]
+            ref = source.get("tag") or source.get("branch")
+            if ref:
+                spec = f"{spec}@{ref}"
+            return sources.from_github(
+                spec,
+                token=pol.github_token or None,
+                max_bytes=max_bytes,
+                track_branch=bool(source.get("track_branch")),
+            )
+        if kind == "manifest_url":
+            return sources.from_manifest_url(source["manifest"], max_bytes=max_bytes)
+        if kind == "catalog":
+            return _from_catalogues(source, pol, max_bytes)
+    except KeyError as error:
+        raise Refused(
+            "source",
+            _("The %(source)s source needs %(field)s.")
+            % {"source": kind, "field": error.args[0]},
+        ) from None
+    except FetchError as error:
+        raise Refused("fetch", str(error)) from None
+    _refuse_source(kind)
 
 
-def _validate_and_stage(fetched, pol, *, game=None):
-    """Validate what ``_fetch`` returned, compute its tier, stage it and return it ``Staged``
-    (M2-2)."""
-    raise NotImplementedError("M2-2")
+def _from_catalogues(source, pol, max_bytes):
+    """``source["id"]`` from its catalogue, which must be one of ``catalogs``, or from the
+    first of them that has it."""
+    catalog = source.get("catalog")
+    if catalog and catalog not in pol.catalogs:
+        raise Refused(
+            "source",
+            _("%(catalog)s is not one of this instance's catalogues.")
+            % {"catalog": catalog},
+        )
+    catalogs = [catalog] if catalog else list(pol.catalogs)
+    if not catalogs:
+        raise Refused("source", _("This instance has no catalogue (plugins.catalogs)."))
+    error = None
+    for url in catalogs:
+        try:
+            return sources.from_catalogue(
+                url, source["id"], source.get("version"), max_bytes=max_bytes
+            )
+        except FetchError as failed:
+            error = failed
+    raise error
+
+
+def _validate_and_stage(fetched, pol, *, game=None, actor=None):
+    """Validate what ``_fetch`` returned (``installs.validate``), compute its tier, stage it
+    (``installs.staging``, a dev link stays where it is) and return it ``Staged``."""
+    dev = _is_dev(fetched.source)
+    limits = validate.Limits.of(pol.max_archive_mb)
+
+    def installed_sha256(plugin_id, version):
+        return (
+            _records(plugin_id, game=game)
+            .filter(version=version)
+            .values_list("sha256", flat=True)
+            .first()
+        )
+
+    try:
+        if fetched.folder is not None:
+            files = validate.read_folder(fetched.folder, limits)
+            folder_name, archive_sha256 = Path(fetched.folder).name, None
+        else:
+            files = validate.read_zip(fetched.data, limits)
+            folder_name, archive_sha256 = None, fetched.sha256
+        checked = validate.check(
+            files,
+            folder_name=folder_name,
+            archive_sha256=archive_sha256,
+            expected_sha256=fetched.expected_sha256,
+            installed_sha256=None if dev else installed_sha256,
+        )
+    except validate.InvalidPlugin as error:
+        raise Refused(
+            "invalid", _("The plugin can't be installed."), errors=error.errors
+        ) from None
+    if dev:
+        version = fetched.version
+    else:
+        version = checked.version
+        named = fetched.version
+        if named and semver.is_version(named) and named != version:
+            raise Refused(
+                "invalid",
+                _(
+                    "The source names version %(named)s, but the plugin says %(version)s."
+                )
+                % {"named": named, "version": version},
+            )
+    if _records(checked.id, game=game).filter(version=version).exists():
+        raise Refused(
+            "installed",
+            _("%(plugin)s is installed already.")
+            % {"plugin": _label(checked.id, version)},
+        )
+    if dev:
+        path = Path(fetched.folder)
+    else:
+        user = _user(actor)
+        path = staging.stage(
+            plugins_root(),
+            checked,
+            source=fetched.source,
+            installed_by=user.get_username() if user else None,
+        ).path
+    return Staged(
+        plugin_id=checked.id,
+        version=version,
+        kind=checked.kind,
+        tier=checked.tier,
+        source=fetched.source,
+        sha256=checked.sha256,
+        verified=checked.verified,
+        manifest=checked.manifest,
+        path=Path(path),
+        game=game,
+        checked=checked,
+    )
 
 
 def _discard(staged):
-    """Remove a staged plugin that won't be committed (M2-2)."""
-    raise NotImplementedError("M2-2")
+    """Remove a staged plugin that won't be committed. A dev link has nothing staged."""
+    if _is_dev(staged.source):
+        return
+    staging.discard(staged)
 
 
 def _is_game_gm(game, user):

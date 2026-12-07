@@ -162,8 +162,11 @@ class ServeTests(TempDataDirMixin, TestCase):
                 self.serve("--migrate", "--workers", "2")
             migrate.assert_not_called()
             self.serve("--migrate")
-        self.assertEqual(migrate.call_args.args, ("migrate",))
-        self.assertIs(migrate.call_args.kwargs["interactive"], False)
+        migrate_call, preinstall_call = migrate.call_args_list
+        self.assertEqual(migrate_call.args, ("migrate",))
+        self.assertIs(migrate_call.kwargs["interactive"], False)
+        # The preinstalled plugins after the migrations (SPEC §10.10).
+        self.assertEqual(preinstall_call.args, ("taflor_plugins_preinstall",))
 
     def test_bad_worker_counts(self):
         for value in ("two", "0", "-1", ""):
@@ -324,13 +327,24 @@ class MainTests(SimpleTestCase):
             self.assertEqual(err.getvalue(), "taflor: Set SECRET_KEY.\n")
 
     def test_help_of_each_command(self):
-        for command in ("serve", "migrate", "createadmin", "setup", "doctor", "backup"):
+        for command in (
+            "serve",
+            "migrate",
+            "createadmin",
+            "setup",
+            "doctor",
+            "backup",
+            "plugin",
+        ):
             with (
                 self.subTest(command=command),
                 mock.patch("sys.stdout", io.StringIO()) as out,
             ):
                 self.assertEqual(cli.main([command, "--help"]), 0)
             self.assertIn(f"usage: taflor {command}", out.getvalue())
+        with mock.patch("sys.stdout", io.StringIO()) as out:
+            self.assertEqual(cli.main(["safe-mode", "--help"]), 0)
+        self.assertIn("usage: taflor safe_mode", out.getvalue())
 
 
 class ImageTests(SimpleTestCase):
@@ -413,6 +427,12 @@ class EntrypointTests(SimpleTestCase):
 
     def test_taflor_commands_and_others(self):
         self.assertEqual(self.run_entrypoint("doctor").stdout, "taflor doctor\n")
+        self.assertEqual(
+            self.run_entrypoint("plugin", "list").stdout, "taflor plugin list\n"
+        )
+        self.assertEqual(
+            self.run_entrypoint("safe-mode", "on").stdout, "taflor safe-mode on\n"
+        )
         self.assertEqual(
             self.run_entrypoint("setup", "reset").stdout, "taflor setup reset\n"
         )
