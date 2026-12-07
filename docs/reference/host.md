@@ -84,6 +84,7 @@ opaque to the core) in `TableObject.source`.
 | `list(table, user, query, kind, filters) -> list[SourceEntry]` | the picker's entries for the GM, filtered by the search text, a kind id (or None) and `{filter id: value}`. An entry's `group` is the `SourceKind.id` it is listed under, empty for its `ref.kind`, so an NPC can be listed apart and still be referenced as a `character`. The rest is what the line shows: `detail` and `type` as text (a foe's creature type, say), `badges` in their order and `health` as `(value, max)`. A `SourceBadge(label, title="", meter=None)` shows `label` as text and `title` as its tooltip, both at most 60 characters, and a `meter` `(value, max)` as `max` bars (1 to 10) with `value` filled. Screen readers hear a badge with a meter by its `title`, or without one by its `label` and "value of max", so give a meter badge a title that says it whole. A foe's tier is `SourceBadge("Tier 2", title="Tier 2 of 4", meter=(2, 4))`, its role `SourceBadge("Bruiser")`. The host translates the texts. A badge the picker can't draw (`SourceBadge.problem()` names why), or anything in `badges` that is no `SourceBadge`, is left out of the answer and logged as a warning, and the rest of the line still shows. `role`, `role_display` and `tier` are deprecated since 0.8.0: the picker draws them as before only for an entry without `badges` ([Upgrading](../how-to/upgrading.md#picker-badges)). Defaults: `type` `""`, `badges` empty, the others None |
 | `resolve(table, ref) -> SourceRecord` | the record of `ref`, `LookupError` if it isn't in the table's game. The record gives the token's `name`, `image_url` (sent to everyone at the table), `footprint` in grid cells, initial `data`, `mirrored_keys` (the keys kept equal to the source), `owner_user_ids` (they control its tokens), `frame_user_id` (whose token frame it wears), `initiative` (`InitiativeSpec`: a dice `expression`, `tiebreak` values, `manual` to have the result entered by hand, and `label`, the roll's description such as "Initiative (*Quickness*d6)") and `reveals_fog`. An owned source's tokens are never fogged, and they reveal fog while `reveals_fog` is true (the default). A host sets it false for sources that belong to players without exploring for them, such as pets or vehicles. Cached per table and reference |
 | `initial_data(table, ref) -> dict` (optional, since 0.7.1) | the `data` a new token of `ref` starts with. The core asks it only when it creates a token (a drop, `api.create_object`, a document) or copies one (for the mirrored keys as they are now), never for a table's state or an object's shape. A provider whose data is costly (a character's skills and gear read from its database) builds it here and leaves `SourceRecord.data` empty, so a cold state resolves each source cheaply. Without it the core takes the record's `data`, as before. `LookupError` as for `resolve`: the creation or copy is refused as an unknown token source |
+| `initiative(table, ref) -> InitiativeSpec \| None` (optional, since 0.8.0) | how a token of `ref` rolls initiative when its record leaves `initiative` None. The core asks it only when a token joins the combat (for its tiebreak) and when its initiative is rolled, never for a table's state or an object's shape. A provider whose initiative costs queries (a character's attributes and gear) leaves it out of `resolve`, so a cold state resolves each source cheaply. The answer isn't cached, each join and roll asks again. It runs on the server's shared thread for synchronous code, which every table's socket messages also wait for, so it has to be quick. A record with an initiative wins, None or `LookupError` means none (the token's initiative is entered by hand unless the dice system rolls it), and without the method the record's `initiative` counts, as before. `DiceSystem.initiative` gets the record with this answer filled in |
 | `image(table, ref, user, size) -> str \| None` | the source's whole portrait for `user`, permission-checked, or None. `size` is the longest side the core asks for, in pixels: 1024 for the portrait a user opens, 1600 when the GM shows it to the table (the showcase, §6.6). This one may be private, unlike `image_url`, but the URL of a showcase, asked for the GM, goes to everyone at the table |
 | `apply_token_patch(token, patch) -> dict` | called inside the core's transaction when a client changes a linked token's `data`, never for moves. Write the mirrored keys that the source takes to the source, and return the patch to store |
 | `policies() -> list[DataKeyPolicy]` | who may write each `data` key and who sees it (§5.3): `kind` (`"*"` for every kind), `key`, `writable_by` (one of `server`, `gm`, `controller` or `player-permission:<switch>`. `server` means that no client writes the key, the game master included, only the core, the providers and the host's own `api.create_object` and `api.update_object`), `visible_to` (`all` or `gm`), `hidden_by` (a GM switch key in the same `data`) and `when` (`{"source.provider" or "source.kind": value}`). The providers' policies come first, then the server extensions' and the core's, and the first policy per key wins. A key in the record's `mirrored_keys` without a policy is writable by the token's controllers and visible to all, so a patch to it goes to `apply_token_patch`. Any other key without a policy is refused on write |
@@ -128,8 +129,8 @@ The core calls `RollLog.record` once per roll, before the roll goes out to the t
 - a roll from the dice tray (`roll`);
 - each token's initiative roll of a `combat.roll`, one call per token that rolled;
 - `api.broadcast_roll(..., record=True)`;
-- `api.broadcast_game_roll(..., record=True)`, once for all the tables, with the first table by
-  name as `table`.
+- `api.broadcast_game_roll(..., record=True)`, once for all the tables, with the first of them
+  by name as `table` (of the chosen ones when the host passes `tables=`).
 
 Nothing else reaches it. The dice placed on the table (`die.roll`, a toss) aren't logged, and
 neither is an initiative entered by hand (`combat.set_initiative`, or a game that rolls real dice,
@@ -144,8 +145,9 @@ and a game roll has it when its token is hidden at any of the tables.
 Whether `record` runs inside a transaction depends on the path:
 
 - A tray roll and an initiative roll come from the table's websocket. Its sync consumer handles
-  them without an atomic block, so `record` runs in autocommit, and `transaction.on_commit`
-  runs its callback at once.
+  them without an atomic block, so `record` runs in autocommit. There `transaction.on_commit`
+  runs its callback at once, unless `record` opens its own `transaction.atomic()` and registers
+  it inside, which runs it when that block ends. Both happen on the same thread.
 - `api.broadcast_roll` and `api.broadcast_game_roll` run in the caller's transaction: inside one
   when the host calls them in `transaction.atomic` or from a view with `ATOMIC_REQUESTS`, in
   autocommit otherwise. There `on_commit` waits for the commit, so a roll that rolls back posts
@@ -156,6 +158,11 @@ that Channels gives all sync consumers of a process. Until it returns, the roll 
 every table socket of that worker waits. So `record` must return fast: store the entry and hand
 slow work, such as posting the roll to a chat webhook, to a queue (a Celery task, for example).
 `on_commit` alone doesn't move that work off the thread.
+
+An exception in `record` stops the roll. On the websocket the core logs it, sends the roller an
+error with the code `internal.error` and broadcasts nothing. In a `combat.roll` for several
+tokens, the tokens before the failing one are rolled and stored, and the rest aren't. A webhook
+call that can fail is one more reason for the queue.
 
 ## Page config, version 1 { #page-config }
 

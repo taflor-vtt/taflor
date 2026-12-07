@@ -10,6 +10,8 @@ The consumer calls the functions here with the acting user and whether they
 are the GM; they validate, lock the combat row, change it and broadcast.
 """
 
+import dataclasses
+import logging
 import random
 import uuid
 
@@ -17,6 +19,7 @@ from django.db import transaction
 from django.utils.translation import gettext as _
 
 from taflor_server import protocol, shaping
+from taflor_server.host import InitiativeSpec
 from taflor_server.models import Combat, Combatant, TableObject
 from taflor_server.protocol import (
     COMBAT_INACTIVE,
@@ -25,6 +28,8 @@ from taflor_server.protocol import (
     ProtocolError,
     unknown_object,
 )
+
+logger = logging.getLogger(__name__)
 
 MIN_INITIATIVE = -99
 MAX_INITIATIVE = 999
@@ -166,12 +171,47 @@ def tokens_for(table, token_ids, user, is_gm):
     return result
 
 
+def with_initiative(table, record, host):
+    """``record`` with its ``initiative`` filled in: a record that leaves it
+    None gets what its provider's optional ``initiative(table, ref)`` answers
+    (since 0.8.0). A copy, so the cached record stays as it was. ``record``
+    itself when it has one, when the provider has no such method or doesn't
+    know the source (LookupError), and for no record."""
+    if record is None or record.initiative is not None:
+        return record
+    find = getattr(host, "token_provider", None)
+    provider = find(table, record.ref.provider) if find is not None else None
+    lazy = getattr(provider, "initiative", None)
+    if not callable(lazy):
+        return record
+    try:
+        spec = lazy(table, record.ref)
+    except LookupError:
+        return record
+    if spec is None:
+        return record
+    if not isinstance(spec, InitiativeSpec):
+        logger.warning(
+            "token source provider %r: initiative() answered %r, not an "
+            "InitiativeSpec; ignored",
+            record.ref.provider,
+            spec,
+        )
+        return record
+    return dataclasses.replace(record, initiative=spec)
+
+
 def initiative_spec(token, shaper=None):
     """How ``token`` rolls initiative (``InitiativeSpec``), None without one:
     the host's dice system decides (``DiceSystem.initiative``), else the
-    record of the token's source (``SourceRecord.initiative``)."""
+    record of the token's source (``SourceRecord.initiative``). A record
+    that leaves ``initiative`` None is completed by its provider's
+    ``initiative(table, ref)`` first (``with_initiative``), so the dice
+    system sees the same record as from a provider that fills it in
+    ``resolve``. Called when a token joins the combat (its ``tiebreak``) and
+    when its initiative is rolled, never for a table's state."""
     shaper = shaper or shaping.Shaper(token.table)
-    record = shaper.record(token)
+    record = with_initiative(token.table, shaper.record(token), shaper.host)
     system = shaper.host.dice_system(token.table)
     if system is not None:
         spec = system.initiative(record, token)
