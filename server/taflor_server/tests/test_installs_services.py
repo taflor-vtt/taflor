@@ -2,6 +2,7 @@
 and the lock changes, over local folders, uploads, a local catalogue and a GitHub stub. No
 network: ``installs.fetch`` is replaced by a router of canned answers."""
 
+import dataclasses
 import hashlib
 import json
 import os
@@ -17,7 +18,7 @@ from django.test import TestCase, override_settings
 
 import taflor_server
 from taflor_server.installs import fetch as net
-from taflor_server.installs import services, staging
+from taflor_server.installs import game_scope, services, staging
 from taflor_server.installs.fetch import FetchError
 from taflor_server.installs.policy import STANDALONE_DEFAULTS
 from taflor_server.installs.services import OPERATOR, Refused
@@ -751,3 +752,173 @@ class LockTests(ServiceTestCase):
         games, left = services.disable_everywhere("lantern", actor=self.admin)
         self.assertEqual(len(games), 2)
         self.assertEqual(AuditEntry.objects.filter(action="plugin.disable").count(), 2)
+
+
+class GameScopeTests(ServiceTestCase):
+    """Game-scoped installs (§10.5, ``installs.game_scope``) through the services."""
+
+    def setUp(self):
+        super().setUp()
+        self.game = make_game()
+        self.other = make_game()
+        self.gm = make_user("gm")
+        gm_of = {self.gm.pk: {self.game.pk}}
+        patcher = mock.patch.object(
+            services,
+            "_is_game_gm",
+            lambda game, user: game.pk in gm_of.get(getattr(user, "pk", None), ()),
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def own(self, game, version="1.0.0", files=None):
+        return self.installed(
+            plugin(files or {"a.json": {}}, version=version), actor=self.gm, game=game
+        )
+
+    def test_the_gm_installs_into_their_game_only(self):
+        record = self.own(self.game)
+        self.assertEqual((record.game, record.installed_by), (self.game, self.gm))
+        for game in (self.other, None):
+            with self.subTest(game=game), self.assertRaises(Refused) as refused:
+                self.upload(plugin({"a.json": {}}), actor=self.gm, game=game)
+            self.assertEqual(refused.exception.code, "permission")
+        with self.assertRaises(Refused) as refused:
+            services.remove("moss", actor=self.gm, game=self.other)
+        self.assertEqual(refused.exception.code, "permission")
+
+    def test_code_and_csp_stay_out_of_a_game(self):
+        with self.assertRaises(Refused) as refused:
+            self.upload(module(), game=self.game)
+        self.assertEqual(refused.exception.code, "tier")
+        staged = self.upload(plugin({"a.json": {}}), actor=self.gm, game=self.game)
+        # Validation refuses them for content already: the game's own check doesn't rely on it.
+        for field, value in (
+            ("csp", {"img-src": ["https://x.org"]}),
+            ("entry", "main.js"),
+            ("frames", [{"name": "x"}]),
+        ):
+            changed = dataclasses.replace(
+                staged, manifest={**staged.manifest, field: value}
+            )
+            with self.subTest(field=field), self.assertRaises(Refused) as refused:
+                game_scope.check_staged(changed)
+            self.assertEqual(refused.exception.code, "tier")
+        self.assertFalse(PluginRecord.objects.exists())
+
+    def test_the_quota_counts_the_games_own_installs_only(self):
+        big = os.urandom(350 * 1024).hex()  # 700 KB that a zip can't squeeze
+        self.installed(plugin({"big.json": {"x": big}}))  # the instance's: not counted
+        with override_settings(TABLE_PLUGINS=standalone(game_quota_mb=1)):
+            self.own(self.game, files={"big.json": {"x": big}})
+            self.installed(plugin({"big.json": {"x": big}}), game=self.other)
+            with self.assertRaises(Refused) as refused:
+                self.upload(
+                    plugin({"big.json": {"x": big}}, version="1.1.0"),
+                    actor=self.gm,
+                    game=self.game,
+                )
+        self.assertEqual(refused.exception.code, "quota")
+        self.assertIn("1 MB", refused.exception.message)
+        self.assertNotIn(self.other.key, refused.exception.message)
+        self.assertEqual(PluginRecord.objects.filter(game=self.game).count(), 1)
+
+    def test_one_namespace_at_a_time(self):
+        self.installed(plugin({"a.json": {}}))
+        self.installed(plugin({"a.json": {}}, version="1.1.0"))
+        services.enable(self.game, "moss", actor=self.gm, version="1.0.0")
+        # The game uses the instance's moss: its own install waits until it is off.
+        with self.assertRaises(Refused) as refused:
+            self.upload(
+                plugin({"a.json": {}}, version="2.0.0"), actor=self.gm, game=self.game
+            )
+        self.assertEqual(refused.exception.code, "conflict")
+        services.disable(self.game, "moss", actor=self.gm)
+        self.own(self.game, version="2.0.0")
+        # "Enable" picks the game's own, and a pin doesn't cross over to the instance's.
+        services.enable(self.game, "moss", actor=self.gm)
+        self.assertEqual(self.locks.pins[self.game.pk]["moss"], "2.0.0")
+        with self.assertRaises(Refused) as refused:
+            services.update(self.game, "moss", "1.1.0", actor=self.gm)
+        self.assertEqual(refused.exception.code, "conflict")
+        self.assertEqual(self.locks.pins[self.game.pk]["moss"], "2.0.0")
+        # Another game's own install is no version this game can pin.
+        self.own(self.game, version="2.1.0")
+        services.enable(self.other, "moss", actor=self.admin, version="1.0.0")
+        with self.assertRaises(Refused) as refused:
+            services.update(self.other, "moss", "2.1.0", actor=self.admin)
+        self.assertEqual(refused.exception.code, "missing")
+
+    def test_a_locked_plugin_keeps_its_version(self):
+        self.installed(plugin({"a.json": {}}))
+        self.installed(plugin({"a.json": {}}, version="1.1.0"))
+        services.enable(self.game, "moss", actor=self.admin, version="1.0.0")
+        with override_settings(TABLE_PLUGINS=standalone(locked=["moss"])):
+            for call in (
+                lambda: services.update(self.game, "moss", "1.1.0", actor=self.admin),
+                lambda: services.update_all_games("moss", "1.1.0", actor=self.admin),
+            ):
+                with self.assertRaises(Refused) as refused:
+                    call()
+                self.assertEqual(refused.exception.code, "locked")
+            # Nor does a game's own copy of it.
+            with self.assertRaises(Refused) as refused:
+                self.upload(plugin({"a.json": {}}), game=self.other)
+            self.assertEqual(refused.exception.code, "locked")
+        self.assertEqual(self.locks.pins[self.game.pk]["moss"], "1.0.0")
+
+    def test_instance_wide_changes_leave_a_games_own_pin_alone(self):
+        self.installed(plugin({"a.json": {}}))
+        self.installed(plugin({"a.json": {}}, version="1.1.0"))
+        self.own(self.game)  # the game's own moss 1.0.0
+        services.enable(self.game, "moss", actor=self.gm)
+        services.enable(self.other, "moss", actor=self.admin, version="1.0.0")
+        moved, left = services.update_all_games("moss", "1.1.0", actor=self.admin)
+        self.assertEqual(([g.pk for g in moved], left), ([self.other.pk], []))
+        self.assertEqual(self.locks.pins[self.game.pk]["moss"], "1.0.0")
+        # The instance's 1.0.0 is unused now, though the game pins its own 1.0.0.
+        self.assertEqual(
+            services.remove("moss", "1.0.0", actor=self.admin)["removed"], ["1.0.0"]
+        )
+        self.assertTrue(PluginRecord.objects.filter(game=self.game).exists())
+        games, left = services.disable_everywhere("moss", actor=self.admin)
+        self.assertEqual(([g.pk for g in games], left), ([self.other.pk], []))
+        self.assertEqual(self.locks.pins[self.game.pk], {"moss": "1.0.0"})
+
+    def test_the_lists_name_each_pin_in_its_namespace(self):
+        self.installed(plugin({"a.json": {}}))
+        self.own(self.game)  # moss 1.0.0 in both namespaces
+        services.enable(self.game, "moss", actor=self.gm)
+        services.enable(self.other, "moss", actor=self.admin, version="1.0.0")
+
+        def users(plugins):
+            return [g.pk for g in plugins[0]["versions"][0]["games"]]
+
+        self.assertEqual(users(services.installed()), [self.other.pk])
+        self.assertEqual(users(services.installed(game=self.game)), [self.game.pk])
+
+    def test_removing_the_games_own_names_no_other_game(self):
+        self.own(self.game)
+        self.installed(plugin({"a.json": {}}), game=self.other)
+        services.enable(self.other, "moss", actor=self.admin)
+        # Before §10.5's namespaces, the other game's install refused this ("data").
+        with self.captureOnCommitCallbacks(execute=True):
+            result = services.remove(
+                "moss",
+                actor=self.gm,
+                game=self.game,
+                delete_data=True,
+                backup_done=True,
+            )
+        self.assertEqual((result["removed"], result["deleted"]), (["1.0.0"], True))
+        self.assertTrue(PluginRecord.objects.filter(game=self.other).exists())
+        self.assertFalse((self.root / "g" / self.game.key / "moss" / "1.0.0").exists())
+        self.assertTrue((self.root / "g" / self.other.key / "moss" / "1.0.0").exists())
+
+    def test_the_games_own_pin_keeps_its_install(self):
+        self.own(self.game)
+        services.enable(self.game, "moss", actor=self.gm)
+        with self.assertRaises(Refused) as refused:
+            services.remove("moss", actor=self.gm, game=self.game)
+        self.assertEqual(refused.exception.code, "enabled")
+        self.assertEqual(refused.exception.detail, {"games": [self.game.key]})

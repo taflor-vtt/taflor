@@ -82,6 +82,7 @@ KEYS = {
     "plugins.allow_tiers": Key("list", choices=TIERS),
     "plugins.gm_may_install": Key("list", choices=GM_TIERS),
     "plugins.max_archive_mb": Key("int"),
+    "plugins.game_quota_mb": Key("int"),
     "plugins.preinstalled": Key("list"),
     "plugins.required": Key("list"),
     "plugins.locked": Key("list"),

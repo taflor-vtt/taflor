@@ -5,8 +5,10 @@
   (``manage_create_game``, a host hook the core's ``DefaultHost`` leaves out). The admin's
   "update all games" moves every game that enables an instance plugin to one version.
 - A game: its plugins, bundled and installed, with their versions, what the lock left out and
-  why (``locks``), the skin of its table pages, archive and restore, and the key conflicts its
-  tables reported (§7.8). The conflicts are listed, not resolved. The game of someone who
+  why (``locks``), its own installs (§10.5) with the quota they use and "Remove", the skin of
+  its table pages, archive and restore, and the key conflicts its tables reported (§7.8).
+  Installing into the game is the plugins screen's (``manage:plugin_install``), which the page
+  links to. The conflicts are listed, not resolved. The game of someone who
   may not see it answers 404, so its key says nothing.
 
 Every change is a POST that calls the install services (``installs.services``), the same as
@@ -16,21 +18,22 @@ user may see. The default system waits for the systems (M3).
 
 import json
 from datetime import datetime
+from urllib.parse import urlencode
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
-from django.urls import reverse
+from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST, require_safe
 
 from taflor_server import api, bundled, locks
 from taflor_server.host import get_host
-from taflor_server.installs import audit, semver, services
-from taflor_server.installs.policy import policy
+from taflor_server.installs import audit, game_scope, semver, services
+from taflor_server.installs.policy import is_instance_admin, policy
 from taflor_server.manage import plugin_errors
 from taflor_server.manage.access import manage_view
 from taflor_server.manage.games import forms
@@ -302,6 +305,27 @@ def key_conflicts(game):
     ]
 
 
+def own_installs(game):
+    """The game's own installs (§10.5), newest version first per plugin."""
+    records = PluginRecord.objects.filter(game=game, bundled=False)
+    newest_first = sorted(
+        records, key=lambda record: _version_key(record.version), reverse=True
+    )
+    return sorted(newest_first, key=lambda record: record.plugin_id)
+
+
+def install_url(request, game, pol):
+    """Where the user installs a plugin into ``game``: the plugins screen, when the host mounts
+    it and the user may install there. None otherwise."""
+    if not (is_instance_admin(request.user) or pol.gm_may_install):
+        return None
+    try:
+        url = reverse("manage:plugin_install")
+    except NoReverseMatch:
+        return None
+    return f"{url}?{urlencode({'game': game.key})}"
+
+
 def render_game(request, game, *, refused=None, retry=None, skin_form=None, status=200):
     pol = policy()
     lock = locks.resolve(game)
@@ -319,6 +343,12 @@ def render_game(request, game, *, refused=None, retry=None, skin_form=None, stat
             "skin": game.skin,
             "skin_known": game.skin in {choice for choice, _label in skins},
             "conflicts": key_conflicts(game),
+            "own": own_installs(game),
+            "quota": {
+                "used": game_scope.used_bytes(game),
+                "total": game_scope.quota_bytes(),
+            },
+            "install_url": install_url(request, game, pol),
             "refused": refused,
             "retry": retry,
             "saved": request.GET.get("saved", ""),
@@ -371,6 +401,32 @@ def plugin(request, key):
             request, game, refused=refusal(error), retry=retry, status=409
         )
     return redirect(f"{reverse('manage:game', args=[game.key])}?saved={action}")
+
+
+@require_POST
+@manage_view(gm=True)
+def remove(request, key):
+    """Remove one version of the game's own install (``services.remove``). Its data stays: a
+    re-install brings it back."""
+    game = game_or_404(request, key)
+    form = forms.RemoveForm(request.POST)
+    if not form.is_valid():
+        return render_game(
+            request,
+            game,
+            refused={"message": _("That change isn't one this screen makes.")},
+            status=400,
+        )
+    try:
+        services.remove(
+            form.cleaned_data["plugin"],
+            form.cleaned_data["version"],
+            actor=request.user,
+            game=game,
+        )
+    except services.Refused as error:
+        return render_game(request, game, refused=refusal(error), status=409)
+    return redirect(f"{reverse('manage:game', args=[game.key])}?saved=remove")
 
 
 @require_POST

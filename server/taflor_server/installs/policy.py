@@ -45,6 +45,8 @@ STANDALONE_DEFAULTS = {
         "allow_tiers": list(TIERS),
         "gm_may_install": [TIER_CONTENT],
         "max_archive_mb": 50,
+        # What each game's own installs may take together (§10.5).
+        "game_quota_mb": 100,
         "preinstalled": [],
         "required": [],
         "locked": [],
@@ -135,6 +137,7 @@ KEYS = {
         "allow_tiers": _texts(choices=TIERS),
         "gm_may_install": _texts(choices=GM_TIERS),
         "max_archive_mb": _whole_number,
+        "game_quota_mb": _whole_number,
         "preinstalled": _texts(pattern=PREINSTALLED_RE, what='"id@range" texts'),
         "required": _texts(pattern=PLUGIN_ID_RE, what="plugin ids"),
         "locked": _texts(pattern=PLUGIN_ID_RE, what="plugin ids"),
@@ -158,6 +161,7 @@ class Policy:
     allow_tiers: tuple
     gm_may_install: tuple
     max_archive_mb: int
+    game_quota_mb: int
     preinstalled: tuple
     required: tuple
     locked: tuple

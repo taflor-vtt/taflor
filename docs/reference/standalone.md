@@ -189,6 +189,7 @@ only the environment and `taflor.toml` set them:
 | `plugins.allow_tiers` | list | the trust tiers allowed: `content`, `skin`, `iframe`, `module` | all of them |
 | `plugins.gm_may_install` | list | what a GM may install into their own game: `content`, `skin` | `content` |
 | `plugins.max_archive_mb` | number | the largest plugin archive in MB | `50` |
+| `plugins.game_quota_mb` | number | how many MB a game's own installs (the content packs and skins its GM installed) may take together on disk. Since 0.9.0 | `100` |
 | `plugins.preinstalled`, `plugins.required`, `plugins.locked` | list | the plugins to install at the start, to enable in every game, and to hold at their version. Taflor doesn't act on these three yet | none |
 | `plugins.plugin_csp` | text | whether plugins may add origins to the table page's policy: `allow` or `deny` | `allow` |
 | `plugins.frames_origin` | text | where plugin frames come from | the table's own host |

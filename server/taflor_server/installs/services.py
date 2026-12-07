@@ -48,7 +48,7 @@ from django.utils.translation import gettext as _
 
 from taflor_server import bundled
 from taflor_server.host import get_host
-from taflor_server.installs import audit, semver, sources, staging, validate
+from taflor_server.installs import audit, game_scope, semver, sources, staging, validate
 from taflor_server.installs import fetch as net
 from taflor_server.installs import review as reviews
 from taflor_server.installs.fetch import FetchError
@@ -99,6 +99,8 @@ class Refused(Exception):
     - ``bundled``, ``enabled`` (a game still enables it), ``data``, ``backup`` (``remove``);
     - ``confirm`` (an update grows permissions, CSP origins or the tier, in ``detail``),
       ``locked`` (``plugins.locked``: only the operator changes the plugin);
+    - ``quota`` (a game's own installs would take more than ``game_quota_mb``) and
+      ``conflict`` (the game uses the id from the other namespace, ``installs.game_scope``);
     - the codes of ``taflor_server.locks.LockRefused`` for a lock change."""
 
     def __init__(self, code, message, *, errors=(), detail=None):
@@ -271,6 +273,7 @@ def install(source, *, actor, game=None):
             game_gm=game_gm,
             dev=dev,
         )
+        game_scope.check_staged(staged)
     except Refused:
         _discard(staged)
         raise
@@ -340,6 +343,7 @@ def commit(staged, *, actor, trust_code=False, note=None):
             game_gm=game_gm,
             dev=dev,
         )
+        game_scope.check_staged(staged)
     except Refused:
         _discard(staged)
         raise
@@ -436,8 +440,10 @@ def _replace_dev_links(replaced, record, actor):
     from taflor_server import locks
 
     for old in replaced:
+        own = game_scope.own_pin_game_ids(old.plugin_id)
         for game in locks.enabling_games(old.plugin_id, old.version):
-            locks.pin(game, old.plugin_id, record.version)
+            if game.pk not in own:
+                locks.pin(game, old.plugin_id, record.version)
         old.delete()
 
 
@@ -644,6 +650,18 @@ def remove(
             % {"plugin": _label(plugin_id, version) if version else plugin_id},
         )
     enabling = list(locks.enabling_games(plugin_id, version, game=game))
+    if game is None:
+        # A game that pins its own install of the id doesn't use the instance's.
+        own = game_scope.own_pin_game_ids(plugin_id)
+        enabling = [g for g in enabling if g.pk not in own]
+    else:
+        # Only a pin of the game's own install keeps it: the instance's may go on.
+        enabling = [
+            g
+            for g in enabling
+            if game_scope.scope_of(g, plugin_id, _pinned(g, plugin_id))
+            == game_scope.SCOPE_GAME
+        ]
     if enabling:
         raise Refused(
             "enabled",
@@ -657,6 +675,9 @@ def remove(
         others = PluginRecord.objects.filter(
             plugin_id=plugin_id, bundled=False
         ).exclude(pk__in=records.values("pk"))
+        if game is not None:
+            # The instance's and this game's own: what other games installed stays unnamed.
+            others = others.filter(Q(game=None) | Q(game=game))
         if others.exists():
             raise Refused(
                 "data",
@@ -946,6 +967,7 @@ def _repin(action, game, plugin_id, version, actor, confirm_growth):
     _may_manage(game, actor)
     _refuse_locked(plugin_id)
     record = _visible_record(game, plugin_id, version)
+    game_scope.check_pin(game, plugin_id, version)
     with transaction.atomic():
         current, change = _check_growth(game, plugin_id, record, confirm_growth)
         from taflor_server import locks
@@ -1012,11 +1034,23 @@ def update_all_games(plugin_id, version, *, actor, confirm_growth=False):
             "missing",
             _("%(plugin)s is not installed.") % {"plugin": _label(plugin_id, version)},
         )
+    # A game that pins its own install of the id stays as it is (§10.5).
+    own = game_scope.own_pin_game_ids(plugin_id)
     with transaction.atomic():
         changes = {}
-        for game in locks.enabling_games(plugin_id):
+        games = [
+            g for g in locks.enabling_games(plugin_id).order_by("pk") if g.pk not in own
+        ]
+        for game in games:
             changes[game.pk] = _check_growth(game, plugin_id, record, confirm_growth)
-        moved, left = _lock(locks.update_all_games, plugin_id, version)
+        moved, left = [], []
+        for game in games:
+            try:
+                locks.pin(game, plugin_id, version)
+            except locks.LockRefused as error:
+                left.append((game, error))
+            else:
+                moved.append(game)
         for game in moved:
             current, change = changes.get(game.pk, (None, None))
             audit.record(
@@ -1038,6 +1072,10 @@ def enable(game, plugin_id, *, actor, version=None):
 
     _may_manage(game, actor)
     _refuse_locked(plugin_id)
+    if plugin_id not in bundled.plugin_ids():
+        # A game's own install before the instance's, and one namespace at a time (§10.5).
+        version = version or game_scope.default_version(game, plugin_id)
+        game_scope.check_pin(game, plugin_id, version)
     with transaction.atomic():
         lock = _lock(locks.enable, game, plugin_id, version)
         audit.record(
@@ -1075,7 +1113,21 @@ def disable_everywhere(plugin_id, *, actor):
         )
     _refuse_locked(plugin_id)
     with transaction.atomic():
-        games, left = _lock(locks.disable_everywhere, plugin_id)
+        if plugin_id in bundled.plugin_ids():
+            games, left = _lock(locks.disable_everywhere, plugin_id)
+        else:
+            # A game that pins its own install of the id keeps it (§10.5).
+            own = game_scope.own_pin_game_ids(plugin_id)
+            games, left = [], []
+            for game in locks.enabling_games(plugin_id).order_by("pk"):
+                if game.pk in own:
+                    continue
+                try:
+                    locks.disable(game, plugin_id)
+                except locks.LockRefused as error:
+                    left.append((game, error))
+                else:
+                    games.append(game)
         for game in games:
             audit.record(
                 audit.PLUGIN_DISABLE,
@@ -1148,6 +1200,10 @@ def installed(*, game=None, game_ids=None):
         using = locks.enabling_games(plugin_id, game=game).order_by("name", "pk")
         if game_ids is not None:
             using = using.filter(pk__in=game_ids)
+        # A game's pin is in one namespace only (§10.5): the instance's list leaves out the
+        # games that pin their own install, and a game's own list a pin of the instance's.
+        own = game_scope.own_pin_game_ids(plugin_id)
+        using = [g for g in using if (g.pk in own) == (game is not None)]
         for using_game in using:
             pinned = (locks.stored(using_game).get("pins") or {}).get(plugin_id)
             games_by_version.setdefault(pinned, []).append(using_game)

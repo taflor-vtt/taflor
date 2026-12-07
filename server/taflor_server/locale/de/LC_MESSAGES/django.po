@@ -9451,3 +9451,52 @@ msgstr "unbekanntes Feld '%(field)s' in %(file)s"
 
 msgid "this game is archived"
 msgstr "dieses Spiel ist archiviert"
+
+msgid ""
+"A game takes content and skins only, without code, frames or CSP origins. "
+"Ask the instance admin."
+msgstr "Ein Spiel nimmt nur Inhalte und Optiken an, ohne Code, Frames oder CSP-Origins. Frag den Instanz-Admin."
+
+#, python-format
+msgid ""
+"This game uses %(id)s from the instance's plugins. Switch it off here before "
+"installing the game's own."
+msgstr "Dieses Spiel nutzt %(id)s aus den Plugins der Instanz. Schalte es hier ab, bevor du eine eigene Installation für das Spiel anlegst."
+
+#, python-format
+msgid ""
+"This game's own plugins may take %(quota)s MB. They take %(used)s MB, and "
+"this one needs %(size)s MB more."
+msgstr "Die eigenen Plugins dieses Spiels dürfen %(quota)s MB belegen. Sie belegen %(used)s MB, und dieses braucht %(size)s MB mehr."
+
+#, python-format
+msgid ""
+"This game uses %(id)s from the instance's plugins. Switch it off before "
+"using the game's own."
+msgstr "Dieses Spiel nutzt %(id)s aus den Plugins der Instanz. Schalte es ab, bevor du die eigene Installation des Spiels nutzt."
+
+#, python-format
+msgid ""
+"This game uses its own %(id)s. Switch it off before using the instance's."
+msgstr "Dieses Spiel nutzt seine eigene Installation von %(id)s. Schalte es ab, bevor du die der Instanz nutzt."
+
+msgid "This game's own plugins"
+msgstr "Eigene Plugins dieses Spiels"
+
+#, python-format
+msgid ""
+"Content packs and skins installed for this game alone. They take %(used)s of "
+"%(total)s."
+msgstr "Inhaltspakete und Optiken, die nur für dieses Spiel installiert sind. Sie belegen %(used)s von %(total)s."
+
+#, python-format
+msgid "Remove %(id)s %(version)s"
+msgstr "%(id)s %(version)s entfernen"
+
+msgid ""
+"Removing a version keeps what the tables made with it. Switch the plugin off "
+"above first."
+msgstr "Was die Spieltische mit einer Version angelegt haben, bleibt beim Entfernen erhalten. Schalte das Plugin vorher oben ab."
+
+msgid "Install a plugin into this game"
+msgstr "Ein Plugin in dieses Spiel installieren"

@@ -70,6 +70,30 @@
     </table>
   </section>
 
+  <section class="manage-card" aria-labelledby="own-title">
+    <h2 id="own-title">{% translate "This game's own plugins" %}</h2>
+    <p>{% blocktranslate trimmed with used=quota.used|filesizeformat total=quota.total|filesizeformat %}
+      Content packs and skins installed for this game alone. They take {{ used }} of {{ total }}.
+    {% endblocktranslate %}</p>
+    {% if own %}
+      <table class="manage-table">
+        <thead><tr><th scope="col">{% translate "Plugin" %}</th><th scope="col">{% translate "Version" %}</th><th scope="col">{% translate "Installed" %}</th><th scope="col">{% translate "Change" %}</th></tr></thead>
+        <tbody>
+          {% for record in own %}
+            <tr>
+              <th scope="row"><code>{{ record.plugin_id }}</code></th>
+              <td>{{ record.version }}</td>
+              <td>{{ record.installed_at|date:"Y-m-d" }}</td>
+              <td><form class="manage-inline" method="post" action="{% url 'manage:game_remove' game.key %}">{% csrf_token %}<input type="hidden" name="plugin" value="{{ record.plugin_id }}"><input type="hidden" name="version" value="{{ record.version }}"><button class="manage-button manage-button--quiet" type="submit" aria-label="{% blocktranslate with id=record.plugin_id version=record.version %}Remove {{ id }} {{ version }}{% endblocktranslate %}">{% translate "Remove" %}</button></form></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="manage-hint">{% translate "Removing a version keeps what the tables made with it. Switch the plugin off above first." %}</p>
+    {% endif %}
+    {% if install_url %}<p><a class="manage-button" href="{{ install_url }}">{% translate "Install a plugin into this game" %}</a></p>{% endif %}
+  </section>
+
   <section class="manage-card" aria-labelledby="skin-title">
     <h2 id="skin-title">{% translate "Skin" %}</h2>
     <p>{% translate "How the game's tables look. The skins come from the plugins switched on above." %}</p>
