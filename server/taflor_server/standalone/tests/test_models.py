@@ -301,13 +301,30 @@ class InstanceSettingTests(TestCase):
         self.assertEqual(instance_setting("instance.name"), "Südwind")
         self.assertEqual(instance_setting("auth.methods"), ["password", "game-account"])
         self.assertTrue(instance_setting_locked("instance.name"))
-        os.environ["TAFLOR_UPLOADS_MAX_MB"] = "25"
-        self.assertEqual(instance_setting("uploads.max_mb", 10), 25)
 
         # An empty variable sets nothing.
         os.environ["TAFLOR_INSTANCE_NAME"] = ""
         self.assertEqual(instance_setting("instance.name"), "Nordlicht")
         self.assertFalse(instance_setting_locked("instance.name"))
+
+    def test_env_by_the_keys_type(self):
+        # Text stays text, a list is JSON or comma-separated.
+        os.environ["TAFLOR_INSTANCE_NAME"] = "2026"
+        self.assertEqual(instance_setting("instance.name"), "2026")
+        os.environ["TAFLOR_AUTH_METHODS"] = "password, game-account"
+        self.assertEqual(instance_setting("auth.methods"), ["password", "game-account"])
+        with self.assertLogs("taflor_server.standalone.models", "WARNING"):
+            os.environ["TAFLOR_AUTH_METHODS"] = '["password", 3]'
+            self.assertIsNone(instance_setting("auth.methods"))
+            self.assertFalse(instance_setting_locked("auth.methods"))
+
+    def test_only_known_keys_read_env(self):
+        # TAFLOR_PLUGIN_BUNDLES is a setting of the process, no instance setting.
+        os.environ["TAFLOR_PLUGIN_BUNDLES"] = "off"
+        os.environ["TAFLOR_SETUP_COMPLETED_AT"] = "2026-12-06"
+        self.assertEqual(instance_setting("plugin.bundles", "auto"), "auto")
+        self.assertIsNone(instance_setting("setup.completed_at"))
+        self.assertFalse(instance_setting_locked("setup.completed_at"))
 
     def test_a_stored_null_is_a_value(self):
         InstanceSetting.objects.create(key="setup.completed_at", value=None)

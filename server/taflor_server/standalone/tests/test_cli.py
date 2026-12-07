@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
+import tomllib
 from pathlib import Path
 from unittest import mock
 
@@ -348,6 +349,36 @@ class ImageTests(SimpleTestCase):
         )
         self.assertIn("COPY server/docker/apt.postgresql.org.asc", dockerfile)
         self.assertNotIn("curl", dockerfile)
+
+    def test_the_wheel_has_every_template_and_static_file(self):
+        # A template the wheel leaves out is a 500 in the image only.
+        config = tomllib.loads((SERVER / "pyproject.toml").read_text())["tool"][
+            "setuptools"
+        ]
+
+        def matched(table):
+            files = set()
+            for package, patterns in table.items():
+                base = SERVER / package.replace(".", "/")
+                for pattern in patterns:
+                    files.update(path for path in base.glob(pattern) if path.is_file())
+            return files
+
+        shipped = matched(config["package-data"]) - matched(
+            config["exclude-package-data"]
+        )
+        package = SERVER / "taflor_server"
+        wanted = {
+            path
+            for folder in ("templates", "static")
+            for directory in package.rglob(folder)
+            if directory.is_dir()
+            and "tests" not in directory.relative_to(package).parts
+            for path in directory.rglob("*")
+            if path.is_file() and "__pycache__" not in path.parts
+        }
+        wanted -= matched(config["exclude-package-data"])
+        self.assertEqual(sorted(map(str, wanted - shipped)), [])
 
 
 class EntrypointTests(SimpleTestCase):

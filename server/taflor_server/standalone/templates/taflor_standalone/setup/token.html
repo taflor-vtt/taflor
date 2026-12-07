@@ -1,0 +1,19 @@
+{% extends "taflor_standalone/setup/base.html" %}
+{% load i18n %}
+{% block content %}
+  {% if insecure_cookies %}
+    <p class="taflor-warning" role="alert">{% translate "This page came over plain HTTP, but the instance sends its cookies over HTTPS only, so no form here works. Serve Taflor over HTTPS, or set TABLE_SECURE_COOKIES=false for a local network and restart it." %}</p>
+  {% endif %}
+  {% if issued %}
+    <p>{% translate "Taflor printed the setup token to its log when it started and wrote it to the file setup-token in its data directory. With Docker Compose you can read it like this:" %}</p>
+    <pre class="taflor-code">docker compose exec taflor cat /data/setup-token</pre>
+    <form method="post" class="taflor-form">
+      {% csrf_token %}
+      {{ form.as_div }}
+      <button type="submit" class="taflor-button">{% translate "Continue" %}</button>
+    </form>
+  {% else %}
+    <p>{% translate "There is no setup token yet. Taflor creates one when it starts with taflor serve, or you create a new one:" %}</p>
+    <pre class="taflor-code">taflor setup reset</pre>
+  {% endif %}
+{% endblock %}

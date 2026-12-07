@@ -56,9 +56,12 @@ The database user needs the right to create databases, for the tests.
 ```sh
 createdb taflor
 DEBUG=true uv run python manage.py migrate
-DEBUG=true uv run python manage.py createsuperuser
+DEBUG=true uv run python manage.py setup reset    # prints a setup token
 DEBUG=true uv run hypercorn taflor_server.standalone.asgi:application
 ```
+
+Until the setup wizard has finished, every page leads to it (`/setup/`). It asks for the token
+that `setup reset` printed, and creates the administrator account.
 
 With `DEBUG`, hypercorn serves the static files too. Without `REDIS_URL`, run one worker only:
 the in-memory channel layer and the local cache only hold within one process (SPEC §2.2).

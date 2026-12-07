@@ -129,6 +129,8 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     # The static files (STATIC_ROOT after collectstatic), served by the process itself.
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    # Until the setup wizard has finished, every page leads to it (SPEC §2.4).
+    "taflor_server.standalone.setup.middleware.SetupMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",

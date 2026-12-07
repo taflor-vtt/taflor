@@ -1,0 +1,26 @@
+{% extends "taflor_standalone/setup/base.html" %}
+{% load i18n %}
+{% block content %}
+  {% if insecure_cookies %}
+    <p class="taflor-warning" role="alert">{% translate "This page came over plain HTTP, but the instance sends its cookies over HTTPS only, so no form here works. Serve Taflor over HTTPS, or set TABLE_SECURE_COOKIES=false for a local network and restart it." %}</p>
+  {% endif %}
+  <ul class="taflor-checks">
+    {% for result in results %}
+      <li class="taflor-check-result taflor-check-result--{{ result.status }}">
+        <span class="taflor-check-status">{% if result.status == "ok" %}{% translate "OK" %}{% elif result.status == "warn" %}{% translate "Warning" %}{% else %}{% translate "Fails" %}{% endif %}</span>
+        <code>{{ result.name }}</code>
+        <span>{{ result.detail }}</span>
+        {% if result.hint %}<span class="taflor-muted">{{ result.hint }}</span>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+  {% if failing %}
+    <p class="taflor-warning">{% translate "A check fails. Fix it as its hint says, then check again." %}</p>
+    <p><a class="taflor-button" href="{% url 'setup:checks' %}">{% translate "Check again" %}</a></p>
+  {% else %}
+    <form method="post" class="taflor-form">
+      {% csrf_token %}
+      <button type="submit" class="taflor-button">{% translate "Continue" %}</button>
+    </form>
+  {% endif %}
+{% endblock %}

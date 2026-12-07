@@ -1,0 +1,14 @@
+{% extends "taflor_standalone/setup/base.html" %}
+{% load i18n %}
+{% block content %}
+  <p>{% translate "These plugins come with Taflor, and every table has them. You can't switch them off in this version." %}</p>
+  <ul class="taflor-plugins">
+    {% for plugin in plugins %}
+      <li><strong>{{ plugin.title }}</strong>{% if plugin.description %}<br><span class="taflor-muted">{{ plugin.description }}</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  <form method="post" class="taflor-form">
+    {% csrf_token %}
+    <button type="submit" class="taflor-button">{% translate "Continue" %}</button>
+  </form>
+{% endblock %}

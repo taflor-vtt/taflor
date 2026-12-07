@@ -62,17 +62,49 @@ proxy can wait ([Without TLS](#without-tls)).
 
 ### The first account { #first-account }
 
-<!-- TODO(M1-7): the setup wizard -->
-!!! note "Not written yet: the setup wizard"
-    The setup wizard (admin account, instance name and address, sign-in methods, the first game
-    and its invite link) comes with milestone M1. This section describes it once it is merged.
+Until its setup is done, every page of a new instance leads to the setup wizard at `/setup/`.
+Only `/healthz`, the static files and the uploads answer as usual, and the API answers 503.
 
-Until the wizard is there, create the first administrator by hand. The admin pages are at
-`/admin/`.
+1. Open the instance's address. The wizard asks for the setup token, which Taflor printed to its
+   log on the first start and wrote to `/data/setup-token`:
+
+    ```sh
+    docker compose exec taflor cat /data/setup-token
+    ```
+
+    After ten wrong tokens from one address the wizard answers every further wrong token with
+    an error for 15 minutes. The right token always works.
+
+2. The wizard runs the checks of `taflor doctor` (database, migrations, data directory, disk,
+   Redis) with a hint for each problem. A failing check holds the wizard until it is fixed.
+3. Create the administrator account. Its password has to pass the same rules as every
+   password of the instance. If an administrator exists already (from `taflor createadmin`, or
+   because the wizard was reopened), you sign in with that account instead.
+4. Name the instance and enter its public address, its default language and its time zone.
+   The address has to be one of `ALLOWED_HOSTS`.
+5. Choose the sign-in methods. The password login is always on, game accounts can be switched
+   off.
+6. The base plugins are listed. Every table has all of them, and you can't switch them off yet.
+7. Create the first game and its first table, or skip that step. You lead the game.
+8. Create an invite link to that game, as on the game's page. The page shows the link once, so
+   copy it then.
+9. Finish. The wizard locks itself, the setup token and `/data/setup-token` are deleted, and
+   `/setup/` answers 404.
+
+The wizard stores its values as instance settings in the database
+([Instance settings](../reference/standalone.md#instance-settings)). A setting that is set in
+`.env` shows as locked in the wizard and keeps the value from `.env`.
+
+To run the wizard again, for example to change the instance's address:
 
 ```sh
-docker compose exec taflor django-admin createsuperuser
+docker compose exec taflor taflor setup reset
 ```
+
+It prints a new token. A running instance shows the wizard again within 30 seconds. Wizard
+sessions that were started with the old token end. The reopened wizard asks you to sign in with
+an existing administrator account. If nobody knows its password any more, create another one
+with `docker compose exec taflor taflor createadmin`.
 
 ### Without TLS { #without-tls }
 
