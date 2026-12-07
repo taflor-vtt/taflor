@@ -9724,8 +9724,8 @@ msgstr "base muss eine Revision sein"
 msgid "the document waits for a migration to version %(version)s of its schema"
 msgstr "das Dokument wartet auf die Migration auf Version %(version)s seines Schemas"
 
-msgid "a patch changes name and data only"
-msgstr "ein Patch ändert nur name und data"
+msgid "a patch changes /name (replace or test) and the values below /data"
+msgstr "ein Patch ändert /name (mit replace oder test) und die Werte unter /data"
 
 msgid "limited"
 msgstr "eingeschränkt"

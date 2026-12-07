@@ -189,6 +189,38 @@ def _check_quota(game, system, found_limits, *, documents=0, size=0, without=Non
         )
 
 
+def _check_paths(operations):
+    """Refuse a patch that reaches past ``/name`` and ``data`` (``common.json#/$defs/
+    jsonPatch``): ``path`` and ``from`` are ``/name`` or below ``/data``, and only ``replace``
+    and ``test`` touch ``/name``. Malformed operations are left to ``patch.apply``."""
+    if not isinstance(operations, list):
+        return
+    for operation in operations:
+        if not isinstance(operation, dict):
+            continue
+        for key in ("path", "from"):
+            pointer = operation.get(key)
+            if not isinstance(pointer, str):
+                continue
+            if pointer == "/name":
+                if key == "path" and operation.get("op") in ("replace", "test"):
+                    continue
+            elif pointer.startswith("/data/"):
+                continue
+            raise errors.invalid(
+                _("a patch changes /name (replace or test) and the values below /data"),
+                path=pointer[: schemas.PATH_MAX_CHARS],
+            )
+
+
+def _operation_path(operations, index):
+    """The ``path`` of operation ``index`` of a refused patch, if it has one."""
+    if index is None:
+        return None
+    pointer = operations[index].get("path")
+    return pointer[: schemas.PATH_MAX_CHARS] if isinstance(pointer, str) else None
+
+
 def _require_writer(role):
     """Refuse a write by a role that never writes, before any document is looked up:
     ``role.viewer`` for a viewer, ``role.denied`` for anyone without a role."""
@@ -336,17 +368,18 @@ def update(game, user, role, document_id, *, base, operations, lock=None):
                 )
                 % {"version": entry.schema_version}
             )
+        _check_paths(operations)
         try:
             result = patch.apply(
                 {"name": document.name, "data": document.data},
                 operations,
-                max_operations=found_limits["max_patch_operations"],
+                max_operations=patch.MAX_OPERATIONS,
             )
         except patch.PatchError as error:
-            path = f"/patch/{error.index}" if error.index is not None else "/patch"
+            path = _operation_path(operations, error.index)
+            if path is None:
+                raise errors.invalid(str(error)) from None
             raise errors.invalid(str(error), path=path) from None
-        if not isinstance(result, dict) or set(result) != {"name", "data"}:
-            raise errors.invalid(_("a patch changes name and data only"), path="/patch")
         size = _check_core(result["name"], result["data"], found_limits)
         schemas.validate(entry, result["data"], found_limits["max_depth"])
         if size > document.size:

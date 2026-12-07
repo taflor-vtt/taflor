@@ -58,7 +58,7 @@ class ImageTest(DocumentTestCase):
             self.game, self.alice, PLAYER, self.document.pk, upload()
         )
         shaped = access.shape(document, access.LIMITED)
-        self.assertEqual(shaped["image"], document.image.url)
+        self.assertEqual(shaped["image_url"], document.image.url)
         self.assertEqual(shaped["data"], {})
 
     def test_only_writers_and_current_revisions(self):

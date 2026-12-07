@@ -3,7 +3,8 @@
 
 ``apply`` works on a copy and returns it, so a patch changes all or nothing. It is the
 core's own code rather than a package's (user decision Q6), and it bounds its work: at most
-``max_operations`` operations, and ``copy`` may duplicate at most ``MAX_COPIED_VALUES``
+``max_operations`` operations (``MAX_OPERATIONS`` for a document, the protocol's
+``jsonPatch.maxItems``), and ``copy`` may duplicate at most ``MAX_COPIED_VALUES``
 values in one patch, so a few operations can't grow a document a thousandfold before the size
 limit is checked. Values compare as JSON does: ``1`` equals ``1.0``, ``true`` doesn't equal
 ``1``. Nothing here recurses, so deeply nested values can't exhaust the stack.
@@ -16,6 +17,8 @@ import re
 from django.utils.translation import gettext as _
 
 OPERATIONS = ("add", "remove", "replace", "move", "copy", "test")
+#: The most operations of one document patch: ``common.json#/$defs/jsonPatch`` (maxItems).
+MAX_OPERATIONS = 100
 #: The most values the ``copy`` operations of one patch may duplicate together.
 MAX_COPIED_VALUES = 100_000
 _INDEX_RE = re.compile(r"^(0|[1-9][0-9]*)$")

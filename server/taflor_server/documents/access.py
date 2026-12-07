@@ -87,8 +87,8 @@ def image_url(document):
 
 def shape(document, level_, limited_keys=frozenset()):
     """``document`` as a reader with ``level_`` (1 to 3) gets it (``common.json#/$defs/doc``):
-    without owner, size and timestamps, and with ``limited`` only the name, the picture and
-    ``limited_keys`` of the data."""
+    without owner, size and timestamps, the picture as ``image_url``, and with ``limited``
+    only the name, the picture and ``limited_keys`` of the data."""
     data = document.data if isinstance(document.data, dict) else {}
     if level_ == LIMITED:
         data = {key: value for key, value in data.items() if key in limited_keys}
@@ -102,7 +102,7 @@ def shape(document, level_, limited_keys=frozenset()):
         "schema_version": document.schema_version,
         "name": document.name,
         "data": data,
-        "image": image_url(document),
+        "image_url": image_url(document),
         "parent": str(document.parent_id) if document.parent_id else None,
     }
 

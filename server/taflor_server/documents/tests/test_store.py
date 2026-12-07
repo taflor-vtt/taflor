@@ -34,11 +34,11 @@ class CreateTest(DocumentTestCase):
         error = self.assertRefused(
             DOC_INVALID, self.create, data=character(stats={"cool": 9})
         )
-        self.assertEqual(error.detail["path"], "/data/stats/cool")
+        self.assertEqual(error.fields["path"], "/data/stats/cool")
         error = self.assertRefused(
             DOC_INVALID, self.create, data=character(tags=["a", 3])
         )
-        self.assertEqual(error.detail["path"], "/data/tags/1")
+        self.assertEqual(error.fields["path"], "/data/tags/1")
 
     def test_name_and_data_shape(self):
         self.assertRefused(DOC_INVALID, self.create, name="")
@@ -215,7 +215,7 @@ class UpdateTest(DocumentTestCase):
             self.update,
             [{"op": "replace", "path": "/data/harm", "value": 2}],
         )
-        self.assertEqual(error.detail["revision"], 2)
+        self.assertEqual(error.fields["revision"], 2)
 
     def test_patch_result_is_validated(self):
         error = self.assertRefused(
@@ -223,7 +223,7 @@ class UpdateTest(DocumentTestCase):
             self.update,
             [{"op": "replace", "path": "/data/harm", "value": 7}],
         )
-        self.assertEqual(error.detail["path"], "/data/harm")
+        self.assertEqual(error.fields["path"], "/data/harm")
         self.assertRefused(
             DOC_INVALID, self.update, [{"op": "remove", "path": "/name"}]
         )
@@ -256,7 +256,37 @@ class UpdateTest(DocumentTestCase):
             self.update,
             [{"op": "test", "path": "/name", "value": "Rook"}] * 10_000,
         )
-        self.assertEqual(error.detail["path"], "/patch")
+        self.assertNotIn("path", error.fields)
+        # The protocol's jsonPatch has maxItems 100.
+        test = {"op": "test", "path": "/name", "value": "Rook"}
+        self.assertRefused(DOC_INVALID, self.update, [test] * 101)
+        self.assertEqual(self.update([test] * 100).revision, 2)
+
+    def test_a_patch_stays_on_name_and_below_data(self):
+        for operation in (
+            {"op": "add", "path": "/name", "value": "x"},
+            {"op": "remove", "path": "/name"},
+            {"op": "copy", "from": "/name", "path": "/data/notes"},
+            {"op": "move", "from": "/data/notes", "path": "/name"},
+            {"op": "replace", "path": "/data", "value": {}},
+            {"op": "test", "path": "", "value": {}},
+            {"op": "add", "path": "/owner", "value": 1},
+        ):
+            with self.subTest(operation=operation):
+                error = self.assertRefused(DOC_INVALID, self.update, [operation])
+                self.assertIn(error.fields["path"], ("/name", "/data", "", "/owner"))
+        self.update([{"op": "test", "path": "/name", "value": "Rook"}])
+
+    def test_a_failing_operation_names_its_path(self):
+        error = self.assertRefused(
+            DOC_INVALID,
+            self.update,
+            [
+                {"op": "replace", "path": "/data/harm", "value": 1},
+                {"op": "test", "path": "/data/stats/cool", "value": 3},
+            ],
+        )
+        self.assertEqual(error.fields["path"], "/data/stats/cool")
 
     def test_move_into_own_child_is_refused(self):
         error = self.assertRefused(
@@ -264,7 +294,7 @@ class UpdateTest(DocumentTestCase):
             self.update,
             [{"op": "move", "from": "/data/stats", "path": "/data/stats/inner"}],
         )
-        self.assertEqual(error.detail["path"], "/patch/0")
+        self.assertEqual(error.fields["path"], "/data/stats/inner")
 
     def test_a_test_from_a_reader_who_may_not_write_is_refused_first(self):
         DocumentAccess.objects.create(
@@ -455,7 +485,7 @@ class AccessTest(DocumentTestCase):
                 "schema_version",
                 "name",
                 "data",
-                "image",
+                "image_url",
                 "parent",
             },
         )

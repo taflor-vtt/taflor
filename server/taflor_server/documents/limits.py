@@ -6,7 +6,8 @@ A host changes them with one dict, for example ``TABLE_DOCUMENTS = {"quota_docum
 - ``max_bytes``: the largest document, ``name`` and ``data`` encoded as JSON.
 - ``max_depth``: how deep ``data`` may nest.
 - ``quota_documents`` and ``quota_bytes``: what one plugin's documents may take in one game.
-- ``max_patch_operations``: the operations of one ``doc.update``.
+
+The operations of one patch are capped by the protocol (``patch.MAX_OPERATIONS``), not here.
 """
 
 from django.conf import settings
@@ -21,7 +22,6 @@ DEFAULTS = {
     "max_depth": 32,
     "quota_documents": 5_000,
     "quota_bytes": 50 * MIB,
-    "max_patch_operations": 1_000,
 }
 
 
