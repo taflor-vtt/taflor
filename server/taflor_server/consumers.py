@@ -1076,13 +1076,16 @@ class TableConsumer(WebsocketConsumer):
         The dice land on ``token`` (``roll_token``), and ``context`` goes to
         the dice system with the server's checked actor and token under
         ``taflor`` (``dice.clean_context``). More than ``DIE_LIMIT`` per
-        ``DIE_WINDOW`` are refused."""
+        ``DIE_WINDOW`` are refused, and refused rolls count as well."""
         now = time.monotonic()
         if len(self.roll_times) == DIE_LIMIT and now - self.roll_times[0] < DIE_WINDOW:
             raise ProtocolError(
                 _("Not so fast: wait a moment before you roll again."),
                 code=ROLL_THROTTLED,
             )
+        # Every roll counts, refused ones too: a bad token or context is
+        # no way around the limit.
+        self.roll_times.append(now)
         if not ROLL_SCHEMA.is_valid(content):
             raise ProtocolError(_("invalid roll"))
         if dice.manual_rolls(self.table) == "all":
@@ -1118,7 +1121,6 @@ class TableConsumer(WebsocketConsumer):
             result = dice.roll_expression(self.table, content["expression"], context)
         except ValueError:
             raise ProtocolError(_("this cannot be rolled")) from None
-        self.roll_times.append(now)
         message = dice.roll_message(
             result,
             self.user,

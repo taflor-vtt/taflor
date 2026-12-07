@@ -182,7 +182,7 @@ function hasFiles(event) {
  * file dragged onto it never leaves the table (the browser would open it in the tab): it goes
  * to `acceptDrop` or nowhere.
  */
-class TableDialog {
+export class TableDialog {
   /**
    * @param {HTMLElement} root
    * @param {string} className  the dialog's own class next to `table-file-dialog`

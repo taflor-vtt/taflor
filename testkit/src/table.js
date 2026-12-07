@@ -87,13 +87,13 @@ export function fakeStore({ me = {}, table = null, capabilities = null, objects 
 
 /** Every field `Table`'s constructor sets, in its order. */
 export const TABLE_FIELDS = Object.freeze([
-  "root", "sync", "host", "plugins", "access", "accessDialog", "_dialogLinks", "playerNames", "myCharacters", "skin", "viewport", "dots",
+  "root", "sync", "host", "plugins", "access", "accessDialog", "docAccessDialog", "_dialogLinks", "playerNames", "myCharacters", "skin", "viewport", "dots",
   "world", "layers", "overlay", "marquee", "pings", "_glideTarget", "camera",
   "cloth", "clothPattern", "effects", "ghostCursors", "cursorsOn", "_online", "_syncStatus", "cursorShare", "store",
   "tokenMotion", "imageEffects", "offscreen", "propLayer", "rulers", "selection",
   "transformer", "stepArrows", "menu", "tableMenu", "containers", "chrome", "accessFollowers", "uploader", "looks", "_labelFits", "_labelsToFit", "actions", "inspector",
   "dice", "dicePanel", "diceLog", "looksPanel", "settings",
-  "combat", "initiativePrompt", "characterPanel", "showcase", "mounts", "tools", "hud", "masterLock", "addMenu", "savedViewsMenu",
+  "combat", "initiativePrompt", "sheets", "characterPanel", "showcase", "mounts", "tools", "hud", "masterLock", "addMenu", "savedViewsMenu",
   "_myTokenId", "tokenPicker", "propPicker", "drawers", "markerViews", "libraries", "libraryPicker", "mapPanel",
   "savedViews", "startView", "pingStyle", "cursorSection", "_busyToast",
   "_queuedNotice", "touch", "_spaceHeld", "_panKeysHeld", "_keyPanFast", "taps", "pressGuard",
@@ -101,7 +101,7 @@ export const TABLE_FIELDS = Object.freeze([
 ]);
 
 /** Fields that stay null until their feature exists (no URL, no preferences, a viewer, ...). */
-const OPTIONAL = new Set(["accessDialog", "pings", "_glideTarget", "dicePanel", "diceLog", "looksPanel",
+const OPTIONAL = new Set(["accessDialog", "docAccessDialog", "pings", "_glideTarget", "dicePanel", "diceLog", "looksPanel",
   "characterPanel", "startView", "cursorSection", "_busyToast", "_lastPaste", "_tossed", "_myTokenId", "markerViews"]);
 
 /**
@@ -130,6 +130,8 @@ export function fakeTable(overrides = {}) {
     // The GM's listings, as most tables have them; a test drops or adds providers on `host`.
     host: fakeHost({ host: { tokens: { sourcesUrl: "/sources/" }, props: { url: "/props/" } } }),
     plugins: [],
+    // The host's sheets: the four keys, so every kind of the host's sources opens its panel.
+    sheets: { has: () => true, page: (kind, id) => `/${kind}/${id}/`, origins: [], v1: false, kinds: [] },
     selection: new Selection(),
     actions: new GmActions(store, sync, () => {}, { canArrange: (object) => table.access.mayEdit(object) }),
     // Real, as they only act through the table.

@@ -42,6 +42,11 @@ export const FOE_KINDS = /** @type {ReadonlySet<string>} */ (new Set([SOURCE_KIN
  */
 let hostId = "host";
 
+/** The page config's `host_id`: the provider of the host's own sources where no other is known. */
+export function getHostId() {
+  return hostId;
+}
+
 /**
  * Name the host whose additions `hostMeta` reads (the page config's `host_id`).
  * @param {unknown} id

@@ -19,6 +19,8 @@ const RECONNECT_MAX_MS = 15000;
 const DUPLICATE_TIMEOUT_MS = 15000;
 /** How long a new object waits for its `object.created`; a refused one only gets an `error`. */
 const CREATE_TIMEOUT_MS = 15000;
+/** How long `request` waits for the answer that echoes its tag. */
+const REQUEST_TIMEOUT_MS = 15000;
 /** The server's close code for a user who may not see the table (any more). */
 const CLOSE_DENIED = 4403;
 /**
@@ -87,6 +89,9 @@ export class SyncClient extends Emitter {
     /** New objects waiting for their `object.created`, by request. */
     /** @type {Map<string, (id: string | null) => void>} */
     this._creates = new Map();
+    /** Requests waiting for the message that echoes their tag (`request`), by tag. */
+    /** @type {Map<string, {resolve: (message: any) => void, reject: (error: Error) => void}>} */
+    this._answers = new Map();
     this._requestCounter = 0;
     /** Smoothed round trip time of the heartbeats in ms (null until measured), and their timer. */
     /** @type {number | null} */
@@ -199,6 +204,10 @@ export class SyncClient extends Emitter {
     if (message && message.type === "object.duplicated") this._duplicates.get(message.request)?.(message.ids);
     if (message && message.type === "object.created") this._creates.get(message.request)?.(message.id);
     if (message && message.type === "object.converted") this._converts.get(message.request)?.(message.ids);
+    const answer = message && typeof message.request === "string" ? this._answers.get(message.request) : undefined;
+    answer?.resolve(message);
+    // A refusal of a request() is its caller's to show (a sheet, the access dialog), not the table's.
+    if (answer && message.type === "error") return;
     this.emit("message", message);
     if (message && message.type === "state") this._flushQueue();
   }
@@ -216,6 +225,7 @@ export class SyncClient extends Emitter {
     for (const resolve of [...this._duplicates.values()]) resolve([]);
     for (const resolve of [...this._converts.values()]) resolve([]);
     for (const resolve of [...this._creates.values()]) resolve(null);
+    for (const { reject } of [...this._answers.values()]) reject(new Error("the connection closed"));
     if (event.code === CLOSE_DENIED) {
       this.denied = true;
       this.emit("status", "denied");
@@ -297,6 +307,51 @@ export class SyncClient extends Emitter {
       };
       this._creates.set(request, done);
     });
+  }
+
+  /**
+   * Send a message live, tagged with a `request`, and resolve with the first message that echoes
+   * the tag: its answer (`dice.rolled`, `doc.got`, `doc.upserted`, `doc.subscribed`) or its
+   * `error`. Rejects when it can't be sent (offline, read-only), the connection closes first, or
+   * nothing answers in time. Not queued: the answer would come to nobody.
+   * @param {Record<string, any>} message
+   * @param {{request?: string, timeout?: number}} [options]  `request`: the tag, for a message
+   *   that continues an earlier one (a cut `doc.subscribed`); a new one otherwise
+   * @returns {Promise<Record<string, any>>}
+   */
+  request(message, { request, timeout = REQUEST_TIMEOUT_MS } = {}) {
+    if (request === undefined) {
+      this._requestCounter += 1;
+      request = `q${this._requestCounter}`;
+    }
+    const tag = request;
+    if (this.readOnly || this._answers.has(tag) || !this._transmit({ ...message, request: tag })) {
+      return Promise.reject(new Error("not sent"));
+    }
+    return new Promise((resolve, reject) => {
+      const timer = window.setTimeout(() => done(null, new Error("no answer")), timeout);
+      /**
+       * @param {Record<string, any> | null} answer
+       * @param {Error} [error]
+       */
+      const done = (answer, error) => {
+        window.clearTimeout(timer);
+        this._answers.delete(tag);
+        if (answer) resolve(answer);
+        else reject(error);
+      };
+      this._answers.set(tag, { resolve: (answer) => done(answer), reject: (error) => done(null, error) });
+    });
+  }
+
+  /**
+   * Send a message live that needs no answer (`doc.unsubscribe`); dropped while offline or
+   * read-only.
+   * @param {Record<string, any>} message
+   * @returns {boolean} whether it went out
+   */
+  send(message) {
+    return !this.readOnly && this._transmit(message);
   }
 
   /**

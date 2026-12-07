@@ -145,10 +145,19 @@ export class TableMenu {
    */
   sheetItems(object) {
     const table = this.table;
+    /** @type {MenuItem[]} */
+    const items = [];
     if (table.canOpenCharacter(object)) {
-      return [{ label: t(OPEN_LABELS[sourceKind(object.data) || ""] || "foe.open"), action: () => table.openCharacter(object) }];
+      // The host's four keys keep their words; any other sheet is a sheet.
+      const label = table.sheetTargetOf(object)?.alias ? OPEN_LABELS[sourceKind(object.data) || ""] || "foe.open" : "sheet.open";
+      items.push({ label: t(label), action: () => table.openCharacter(object) });
     }
-    return [];
+    // The GM's access dialog of a document's token, on tables with docs only (SPEC §5.5).
+    const source = sourceOf(object.data);
+    if (object.kind === "token" && source?.provider === "docs" && table.mayDocAccess()) {
+      items.push({ label: t("docAccess.open"), action: () => void table.openDocAccess(String(source.id), object.data.name || "") });
+    }
+    return items;
   }
 
   /**

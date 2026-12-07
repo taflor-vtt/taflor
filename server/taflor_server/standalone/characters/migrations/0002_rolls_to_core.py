@@ -36,17 +36,32 @@ def to_core(apps, schema_editor):
 
 
 def from_core(apps, schema_editor):
+    """Back to ``CharacterRoll``, each row with its time. ``at`` is
+    ``auto_now_add``, so ``bulk_create`` stamps it with now: the times are
+    written again after each batch."""
     CharacterRoll = apps.get_model("taflor_characters", "CharacterRoll")
     RollRecord = apps.get_model("table", "RollRecord")
-    rows = RollRecord.objects.order_by("pk").values_list("game_id", "user_id", "entry")
-    CharacterRoll.objects.bulk_create(
-        (
-            CharacterRoll(game_id=game_id, user_id=user_id, entry=entry)
-            for game_id, user_id, entry in rows.iterator(chunk_size=BATCH)
-        ),
-        batch_size=BATCH,
+    rows = RollRecord.objects.order_by("pk").values_list(
+        "game_id", "user_id", "entry", "created_at"
     )
+    batch = []
+    for game_id, user_id, entry, created_at in rows.iterator(chunk_size=BATCH):
+        batch.append(
+            (CharacterRoll(game_id=game_id, user_id=user_id, entry=entry), created_at)
+        )
+        if len(batch) >= BATCH:
+            _restore(CharacterRoll, batch)
+            batch = []
+    if batch:
+        _restore(CharacterRoll, batch)
     RollRecord.objects.all().delete()
+
+
+def _restore(CharacterRoll, batch):
+    rolls = CharacterRoll.objects.bulk_create([roll for roll, _ in batch])
+    for roll, (_, created_at) in zip(rolls, batch, strict=True):
+        roll.at = created_at
+    CharacterRoll.objects.bulk_update(rolls, ["at"])
 
 
 class Migration(migrations.Migration):

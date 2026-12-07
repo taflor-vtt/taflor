@@ -229,13 +229,15 @@ gives the host's part, a fragment with only these keys:
 `data:`) raises `ImproperlyConfigured`, as the other keys do.
 | `identity.myActors` | the user's own characters: `[{"id", "name", "image_url"?, "full_image_url"?}]`. Only the GM and players get it |
 | `identity.me.locked` | the table opens locked (a master table) |
-| `host.sheets` | the sheet and panel pages (§7.14): URL templates `character`, `foe`, `pet` and `vehicle` with `{id}` (a character's id, or the token's id for the others), and `origins`, the origins the sheets may come from besides the table's own. Only the GM and players get it. A kind without a URL has no panel. This is the sheet contract, in place of `SheetProvider` |
+| `host.sheets` | the sheet and panel pages (§7.14): URL templates `character`, `foe`, `pet` and `vehicle` with `{id}` (a character's id, or the token's id for the others), and `origins`, the origins the sheets may come from besides the table's own. `v1: true` (since 0.11) greets the host's sheets with the sheet protocol v1, and `kinds` (since 0.11) names more sheets by provider and kind: `[{"provider", "kind", "url", "by"}]`, `url` with `{id}`, the source's id for `"by": "source"` or the token's for `"by": "token"`. The provider `docs` is never the host's. Only the GM and players get it. A kind without a URL has no panel. This is the sheet contract, in place of `SheetProvider` |
 | `host.theme` | `{"skin": "<plugin>:<name>"}`, a skins registry entry, or an empty `skin` for the core's own look. Without it, the page wears the skin the game's GM chose on the Games screen (`Game.skin`, since 0.9.0) |
 
 A key not listed here raises `ImproperlyConfigured`. The rest (members, token sources,
 libraries, roll log, props, preferences, files, plugins) the core fills from the methods above.
 The GM's page also gets `host.manage`, the link to the game's page of the management screens
-(since 0.9.0), where the host mounts them with the namespace `manage`.
+(since 0.9.0), where the host mounts them with the namespace `manage`, and on a table with the
+capability `docs` `host.docs.accessUrl`, the route the access dialog of a document reads (since
+0.11).
 
 ### A denied visitor's page { #denied-page }
 

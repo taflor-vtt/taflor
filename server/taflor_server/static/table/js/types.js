@@ -437,13 +437,16 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * An entry of the plugin lock (`state.plugins`, SPEC §6.4, §10.6). In the page config it may carry
  * the manifest fields the loader needs (`manifest`), so it fetches no `table-plugin.json`. An
  * installed plugin's entry has its `scope` ("instance" or "game", §10.5) and the URL of its
- * folder (`base`, ending in "/"); a bundled plugin's has neither.
+ * folder (`base`, ending in "/"); a bundled plugin's has neither. An installed instance plugin
+ * with frame pages has its folder on the frames route too (`frames_url`), where its manifest's
+ * `sheets` are.
  * @typedef {{id: string, version: string, url: string | null, integrity: string | null,
  *   settings: Record<string, any>, scope?: "instance" | "game", base?: string,
- *   asset_version?: string, manifest?: {kind: "content" | "skin" | "client" | "system",
+ *   asset_version?: string, frames_url?: string, manifest?: {kind: "content" | "skin" | "client" | "system",
  *   requires?: {id: string, version: string}[], contributes?: Record<string, any>,
  *   performance?: Record<string, any>[], styles?: string[],
- *   labels?: Record<string, string>, entry?: string}}} PluginLockEntry
+ *   labels?: Record<string, string>, entry?: string,
+ *   sheets?: {kind: string, url: string, origins?: string[]}[]}}} PluginLockEntry
  */
 
 /**
@@ -457,6 +460,7 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * @property {TokensProvider} [tokens]
  * @property {LibraryProvider} [library]
  * @property {SheetsProvider} [sheets]
+ * @property {DocsProvider} [docs]
  * @property {RollsProvider} [rolls]
  * @property {PropsProvider} [props]
  * @property {PrefsProvider | null} prefs
@@ -517,11 +521,34 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
 /**
  * The host's sheet pages, shown in the character panel's frame: a character's always, a foe's,
  * pet's and vehicle's where the host has them. Their messages come from `origins`.
+ * The host's sheet pages (SPEC §7.14): the four keys (`has`, `page`, the alias of its own
+ * sources, `clientHost.SHEET_ALIAS`) and its sheets by provider and kind (`kinds`).
  * @typedef {Object} SheetsProvider
  * @property {(kind: "character" | "foe" | "pet" | "vehicle") => boolean} has
  * @property {(kind: "character" | "foe" | "pet" | "vehicle", id: string | number) => string | null} page
  *   the sheet page of a character (its id) or of a foe, pet or vehicle token (the token's id)
  * @property {string[]} origins
+ * @property {boolean} [v1]  the host's frames speak the sheet protocol v1 (`host.sheets.v1`)
+ * @property {HostSheetKind[]} [kinds]  the host's sheets by provider and kind, looked up first
+ */
+
+/**
+ * A host's sheet by provider and kind (`host.sheets.kinds`): `url` with `{id}`, the source's id
+ * (`by` "source") or the token's (`by` "token").
+ * @typedef {{provider: string, kind: string, url: string, by: "source" | "token"}} HostSheetKind
+ */
+
+/**
+ * The document routes of the table's own screens (`host.docs`, the GM's on a table with docs).
+ * @typedef {Object} DocsProvider
+ * @property {(id: string) => Promise<DocAccess>} access  who owns a document and who may read
+ *   or write it, and the game's members (`protocol/v3/doc-access.json`)
+ */
+
+/**
+ * @typedef {{id: string, owner: number | null, default_access: number,
+ *   users: {user_id: number, level: number}[],
+ *   members: {user_id: number, name: string, role: string}[]}} DocAccess
  */
 
 /**
@@ -736,6 +763,11 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * @property {(id: string, action: "set" | "roll", value?: number) => boolean} [die]  set a die
  *   (`die.set`) or roll it (`die.roll`); everyone who sees it gets its upsert with the action.
  *   Live only: false when it could not be sent
+ * @property {(message: Record<string, any>, options?: {request?: string, timeout?: number}) => Promise<Record<string, any>>} [request]
+ *   send a message tagged with a `request` and resolve with the first message that echoes it (the
+ *   answer or its `error`); rejects when it can't be sent or nothing answers (SyncClient only)
+ * @property {(message: Record<string, any>) => boolean} [send]  send a message that needs no
+ *   answer, live only (SyncClient only)
  * @property {<K extends keyof SyncEvents>(event: K, handler: (payload: SyncEvents[K]) => void) => () => void} on
  */
 

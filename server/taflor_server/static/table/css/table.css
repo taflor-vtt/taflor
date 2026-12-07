@@ -6701,8 +6701,68 @@ body:has(.table-root) {
   outline: none;
 }
 
-.table-character-panel__portrait-action[hidden] {
+.table-character-panel__portrait-action[hidden],
+.table-character-panel__access[hidden] {
   display: none;
+}
+
+/* The GM's access dialog of a document's sheet (sheets/DocAccessDialog.js). */
+.table-character-panel__access {
+  height: 30px;
+  padding: 0 10px;
+  color: var(--table-text);
+  font: inherit;
+  font-size: 13px;
+  background: transparent;
+  border: 1px solid rgba(var(--table-accent-rgb), 0.48);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.table-character-panel__access:hover,
+.table-character-panel__access:focus-visible {
+  background: rgba(var(--table-accent-rgb), 0.2);
+  outline: none;
+}
+
+.table-access-dialog {
+  width: min(100%, 440px);
+}
+
+.table-access-dialog__field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.table-access-dialog__field select {
+  min-height: 32px;
+  font: inherit;
+}
+
+.table-access-dialog__hint {
+  margin: -4px 0 0;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.table-access-dialog__users {
+  display: grid;
+  gap: 6px;
+  max-height: 40vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 0;
+}
+
+.table-access-dialog__users legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .table-character-panel__portrait-action .table-icon {

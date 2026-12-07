@@ -25,6 +25,7 @@ test("only the page shown or loading is asked to reload", () => {
   const posted = [];
   const frame = (name) => ({ contentWindow: { postMessage: (message) => posted.push([name, message.type]) } });
   const panel = {
+    _frames: new Map(),
     frame: frame("shown"),
     _pending: frame("pending"),
     _loadedKey: "character:5",

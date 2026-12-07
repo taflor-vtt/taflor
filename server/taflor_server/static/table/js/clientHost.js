@@ -50,6 +50,39 @@ function list(value) {
   return Array.isArray(value) ? value : [];
 }
 
+/**
+ * The four keys of `host.sheets` (SPEC §7.14): the alias of the host's own sheets, for its
+ * sources of any provider but `docs`, with the kinds each key opens and what it is opened for: a
+ * character's sheet (player characters and NPCs, also under the picker's name "npc") by its
+ * source, so every token of the character shows the same page, the panels of foes (also "plot_foe"
+ * and "world_foe"), companions and vehicles by the token, each token with its own health. A host
+ * that lists its sheets by provider and kind (`host.sheets.kinds`) needs none of them.
+ */
+export const SHEET_ALIAS = Object.freeze({
+  character: Object.freeze({ kinds: Object.freeze(["character", "npc"]), by: /** @type {const} */ ("source") }),
+  foe: Object.freeze({ kinds: Object.freeze(["foe", "plot_foe", "world_foe"]), by: /** @type {const} */ ("token") }),
+  pet: Object.freeze({ kinds: Object.freeze(["pet"]), by: /** @type {const} */ ("token") }),
+  vehicle: Object.freeze({ kinds: Object.freeze(["vehicle"]), by: /** @type {const} */ ("token") }),
+});
+
+/**
+ * The host's sheets by provider and kind (`host.sheets.kinds`), the well-formed ones, none for
+ * the provider `docs`.
+ * @param {unknown} value
+ * @returns {import("./types.js").HostSheetKind[]}
+ */
+function sheetKinds(value) {
+  return list(value).flatMap((entry) => {
+    if (!isObject(entry)) return [];
+    const provider = text(entry.provider);
+    const kind = text(entry.kind);
+    const url = text(entry.url);
+    // Documents open only in their plugin's sandboxed frame, never in a host's page.
+    if (!provider || provider === "docs" || !kind || !url?.includes("{id}") || (entry.by !== "source" && entry.by !== "token")) return [];
+    return [{ provider, kind, url, by: entry.by }];
+  });
+}
+
 /** The roles a page config may name; anything else reads as a viewer's. */
 const ROLES = new Set(["gm", "player", "viewer", "preview", "denied"]);
 
@@ -200,13 +233,22 @@ export function readClientHost(config, { readOnly = () => false } = {}) {
     const sheets = host.sheets;
     /** @type {Record<string, string | null>} */
     const pages = { character: text(sheets.character), foe: text(sheets.foe), pet: text(sheets.pet), vehicle: text(sheets.vehicle) };
-    if (pages.character) {
+    const kinds = sheetKinds(sheets.kinds);
+    if (pages.character || kinds.length) {
       clientHost.sheets = {
         has: (kind) => !!pages[kind],
         page: (kind, id) => pages[kind]?.replace("{id}", String(id)) || null,
         origins: list(sheets.origins).filter((origin) => typeof origin === "string"),
+        v1: sheets.v1 === true,
+        kinds,
       };
     }
+  }
+  if (isObject(host.docs) && text(host.docs.accessUrl)?.includes("{id}")) {
+    const accessUrl = String(host.docs.accessUrl);
+    clientHost.docs = {
+      access: (id) => http.get(accessUrl.replace("{id}", encodeURIComponent(id))),
+    };
   }
   if (isObject(host.rolls) && text(host.rolls.url)) {
     const url = String(host.rolls.url);

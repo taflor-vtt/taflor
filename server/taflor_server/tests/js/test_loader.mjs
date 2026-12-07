@@ -10,7 +10,7 @@ globalThis.document ??= /** @type {any} */ ({ documentElement: { lang: "en" } })
 
 const { Access } = await import("../../static/table/js/access.js");
 const { FrameScheduler } = await import("../../static/table/js/plugins/frame.js");
-const { ACTIVATING_KEY, ErrorReporter, loadPlugins, PluginLoader, safeMode } = await import("../../static/table/js/plugins/loader.js");
+const { ACTIVATING_KEY, ErrorReporter, loadPlugins, manifestSheets, PluginLoader, safeMode } = await import("../../static/table/js/plugins/loader.js");
 const { DATA_DEF_REGISTRIES, REGISTRY_NAMES, Registries } = await import("../../static/table/js/plugins/registry.js");
 const { Hooks } = await import("../../static/table/js/plugins/hooks.js");
 const { SyncClient } = await import("../../static/table/js/SyncClient.js");
@@ -240,6 +240,43 @@ test("an installed plugin's files are under the base its entry names; ?safe skip
   assert.deepEqual(urls, ["/plugins/glow/1.0.0/img/glow.png?v=0123456789ab"]);
   const safe = services([sea, glow], { fetchJson, search: "?safe" });
   assert.deepEqual((await new PluginLoader([sea, glow], /** @type {any} */ (safe)).load()).active, ["sea"]);
+});
+
+test("a plugin's sheets are registered from its manifest below its frames URL, and go with it", async () => {
+  const pbta = {
+    ...entry("pbta", { kind: "system", sheets: [
+      { kind: "actor", url: "frames/actor.html?ref={ref}" },
+      { kind: "item", url: "./frames/item.html", origins: ["https://cdn.example"] },
+      { kind: "away", url: "https://evil.example/x.html" },
+      { kind: "root", url: "/frames/x.html" },
+      { kind: "up", url: "frames/../../x.html" },
+    ] }, { activate: () => {} }),
+    scope: "instance",
+    frames_url: "/plugin-frames/pbta/1.0.0/",
+  };
+  const page = services([pbta]);
+  const loader = await new PluginLoader([pbta], /** @type {any} */ (page)).load();
+  const sheets = page.registries.registry("sheetKinds");
+  assert.deepEqual(sheets.get("pbta:actor"), { provider: "docs", kind: "actor", url: "/plugin-frames/pbta/1.0.0/frames/actor.html?ref={ref}", origins: [], sandboxed: true, plugin: "pbta" });
+  assert.equal(sheets.get("pbta:item").url, "/plugin-frames/pbta/1.0.0/frames/item.html");
+  for (const kind of ["away", "root", "up"]) assert.equal(sheets.get(`pbta:${kind}`), undefined);
+  await loader.stop("pbta", "user");
+  assert.equal(sheets.get("pbta:actor"), undefined);
+  // Without a frames URL (a bundled plugin, a plugin of the whole server) there are no sheets.
+  assert.deepEqual(manifestSheets({ ...pbta, frames_url: undefined }), []);
+});
+
+test("a client plugin's actor sheet loses: only a system registers sheets, so the game's system opens its actors", async () => {
+  const actorSheet = [{ kind: "actor", url: "frames/actor.html?ref={ref}" }];
+  // First in load order, and even with a frames URL the server would not give it.
+  const lurker = { ...entry("lurker", { kind: "client", sheets: actorSheet }, { activate: () => {} }), scope: "instance", frames_url: "/plugin-frames/lurker/1.0.0/" };
+  const pbta = { ...entry("pbta", { kind: "system", sheets: actorSheet }, { activate: () => {} }), scope: "instance", frames_url: "/plugin-frames/pbta/1.0.0/" };
+  const page = services([lurker, pbta]);
+  const loader = await new PluginLoader([lurker, pbta], /** @type {any} */ (page)).load();
+  assert.deepEqual(loader.active, ["lurker", "pbta"]);
+  const sheets = page.registries.registry("sheetKinds");
+  assert.deepEqual(sheets.ids(), ["pbta:actor"]);
+  assert.equal(sheets.get("pbta:actor").url, "/plugin-frames/pbta/1.0.0/frames/actor.html?ref={ref}");
 });
 
 test("registering a name the manifest doesn't declare fails the plugin (R-1)", async () => {
