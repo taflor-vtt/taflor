@@ -26,8 +26,8 @@ Everything an operator sets comes from the environment:
   standalone host with characters (``taflor_server.standalone.characters.host.CharactersHost``,
   built on ``taflor_server.standalone.host.StandaloneHost``).
 - The table page's Content Security Policy (SPEC §10.9, ``taflor_server.csp``): ``TABLE_CSP`` is
-  ``report-only`` (the default: browsers report violations, nothing is blocked), ``enforce``
-  (violations are blocked and reported) or ``false`` (no policy). ``true`` means ``report-only``.
+  ``enforce`` (the default: violations are blocked and reported), ``report-only`` (browsers
+  report violations, nothing is blocked) or ``false`` (no policy). ``true`` means ``report-only``.
   ``TABLE_STATIC_ORIGIN`` and ``TABLE_MEDIA_ORIGIN`` (default the origins of an absolute
   ``STATIC_URL`` / ``MEDIA_URL``), ``TABLE_FRAMES_ORIGIN`` (the plugin frames' origin,
   ``frames_origin`` of §10.10; default ``/plugin-frames/`` on the table's host).
@@ -65,9 +65,9 @@ def env_flag(name, default=False):
 
 
 def env_csp_mode(name):
-    """``report-only`` (the default), ``enforce``, or False for ``false``. ``true`` means
+    """``enforce`` (the default), ``report-only``, or False for ``false``. ``true`` means
     ``report-only``."""
-    value = (os.environ.get(name) or "report-only").lower()
+    value = (os.environ.get(name) or "enforce").lower()
     if value in {"report-only", "enforce"}:
         return value
     try:

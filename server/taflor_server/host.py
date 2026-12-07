@@ -715,9 +715,9 @@ class TableHost(Protocol):
         ``stylesheet``, ``icon`` and ``apple-touch-icon`` (the host's icon
         font, its favicon), ``href`` a path or an http(s) URL. Rendered after
         the core's stylesheets. The page's Content Security Policy allows
-        stylesheets and fonts only from the site and ``STATIC_URL`` (blocked
-        when ``TABLE_CSP`` enforces it, reported under the default
-        Report-Only). Any other key, ``rel`` or scheme raises
+        stylesheets and fonts only from the site and ``STATIC_URL``'s origin
+        (blocked under the default ``TABLE_CSP = "enforce"``, only reported
+        with ``"report-only"``). Any other key, ``rel`` or scheme raises
         ``ImproperlyConfigured``."""
         ...
 

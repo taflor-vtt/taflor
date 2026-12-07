@@ -143,7 +143,7 @@ class HostTests(CharactersWorld, TestCase):
                 self.assertEqual(config["host"]["sheets"], sheets)
                 # The sheet's URL opens it, and the table may frame it.
                 self.assertRegex(
-                    response["Content-Security-Policy-Report-Only"],
+                    response["Content-Security-Policy"],
                     r"frame-src [^;]*'self'",
                 )
                 url = sheets["character"].replace("{id}", str(own.pk))
