@@ -7002,3 +7002,7 @@ msgstr "an"
 #, python-format
 msgid "%(variable)s isn't one of the choices. Change it and restart Taflor."
 msgstr "%(variable)s hat keinen der möglichen Werte. Ändere die Variable und starte Taflor neu."
+
+#: taflor_server/standalone/characters/dice.py
+msgid "Initiative (1d20)"
+msgstr "Initiative (1W20)"
