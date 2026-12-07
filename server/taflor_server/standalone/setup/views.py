@@ -3,7 +3,8 @@
 The steps, in order:
 
 1. ``token``: the setup token from the log or ``<TABLE_DATA_DIR>/setup-token``. Wrong tokens
-   are counted per client address (``limits``). The session keeps the token's digest, so a new
+   are counted per client address (``limits``), and answered with 429 once the count is full.
+   The right token always passes. The session keeps the token's digest, so a new
    token (``taflor setup reset``) ends every earlier wizard session.
 2. ``checks``: ``standalone.checks``; a failing check holds the wizard here.
 3. ``admin``: the first administrator, or a sign-in with an existing one (``taflor
@@ -183,21 +184,23 @@ def token(request):
     status = 200
     issued = state.token_issued()
     if request.method == "POST" and issued:
-        if limits.blocked(request):
-            form.add_error(
-                None,
-                _("Too many wrong tokens. Wait a quarter of an hour and try again."),
-            )
-            status = 429
-        elif form.is_valid() and state.check_token(form.cleaned_data["token"]):
+        # The right token always passes: behind a proxy that hides the browsers' addresses all
+        # share one count, and a stranger's guesses mustn't lock the operator out.
+        if form.is_valid() and state.check_token(form.cleaned_data["token"]):
             limits.succeeded(request)
             request.session.cycle_key()
             request.session[SESSION_TOKEN] = state.digest(form.cleaned_data["token"])
             request.session[SESSION_DONE] = []
             logger.info("setup: the setup token was entered")
             return redirect(step_url("checks"))
+        limits.failed(request)
+        if limits.blocked(request):
+            form.add_error(
+                None,
+                _("Too many wrong tokens. Wait a quarter of an hour and try again."),
+            )
+            status = 429
         else:
-            limits.failed(request)
             logger.warning("setup: a wrong setup token")
             form.add_error("token", _("This isn't the setup token."))
     return page(

@@ -2,10 +2,10 @@
 passwords.
 
 After ``FAILURES`` wrong tokens within ``WINDOW_SECONDS`` from one client address, the wizard
-refuses further tokens from it until the window ends. Behind a proxy that doesn't pass the
-browser's address on (``accounts.limits.address_tells_client_apart``), all requests share one
-count. A token has 256 random bits, so the limit only keeps the log readable and the guessing
-slow.
+answers further wrong tokens with 429 until the window ends. Behind a proxy that doesn't pass
+the browser's address on (``accounts.limits.address_tells_client_apart``), all requests share
+one count. The right token passes even then: a token has 256 random bits, so the limit only
+keeps the log readable, and a full count mustn't lock the operator out.
 """
 
 from django.core.cache import cache

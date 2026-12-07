@@ -72,7 +72,8 @@ Only `/healthz`, the static files and the uploads answer as usual, and the API a
     docker compose exec taflor cat /data/setup-token
     ```
 
-    After ten wrong tokens from one address the wizard refuses further tries for 15 minutes.
+    After ten wrong tokens from one address the wizard answers every further wrong token with
+    an error for 15 minutes. The right token always works.
 
 2. The wizard runs the checks of `taflor doctor` (database, migrations, data directory, disk,
    Redis) with a hint for each problem. A failing check holds the wizard until it is fixed.

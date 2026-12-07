@@ -6997,3 +6997,8 @@ msgstr "aus"
 #: standalone/templates/taflor_standalone/setup/finish.html
 msgid "on"
 msgstr "an"
+
+#: standalone/setup/forms.py
+#, python-format
+msgid "%(variable)s isn't one of the choices. Change it and restart Taflor."
+msgstr "%(variable)s hat keinen der möglichen Werte. Ändere die Variable und starte Taflor neu."

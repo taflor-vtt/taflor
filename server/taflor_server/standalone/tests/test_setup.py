@@ -98,6 +98,17 @@ class SetupTestCase(TestCase):
 
 
 class MiddlewareTests(SetupTestCase):
+    def test_the_standalone_settings_list_it_after_whitenoise(self):
+        from taflor_server.standalone import settings as standalone
+
+        middleware = standalone.MIDDLEWARE
+        self.assertEqual(
+            middleware[
+                middleware.index("whitenoise.middleware.WhiteNoiseMiddleware") + 1
+            ],
+            SETUP_MIDDLEWARE,
+        )
+
     def test_every_page_leads_to_the_wizard_while_setup_is_open(self):
         for path in ("/", "/admin/", "/accounts/login/", "/g/x/"):
             with self.subTest(path=path):
@@ -180,17 +191,61 @@ class TokenStepTests(SetupTestCase):
             self.client.get(url("checks")), url("token"), fetch_redirect_response=False
         )
 
+    def wrong_tokens(self, count, **extra):
+        return [
+            self.client.post(url("token"), {"token": "wrong"}, **extra).status_code
+            for _attempt in range(count)
+        ]
+
     def test_wrong_tokens_are_rate_limited(self):
         with self.assertLogs("taflor_server.standalone.setup.views", "WARNING"):
-            for _attempt in range(limits.FAILURES):
-                self.client.post(url("token"), {"token": "wrong"})
-        # Now even the right token waits.
-        response = self.enter_token()
-        self.assertEqual(response.status_code, 429)
+            statuses = self.wrong_tokens(limits.FAILURES + 1)
+        self.assertEqual(statuses, [200] * (limits.FAILURES - 1) + [429, 429])
+        response = self.client.post(url("token"), {"token": "wrong"})
         self.assertContains(response, "Too many wrong tokens", status_code=429)
-        # Another address isn't held up.
-        response = self.client.post(
-            url("token"), {"token": self.token}, REMOTE_ADDR="192.0.2.7"
+        # Another address has a count of its own.
+        with self.assertLogs("taflor_server.standalone.setup.views", "WARNING"):
+            response = self.client.post(
+                url("token"), {"token": "wrong"}, REMOTE_ADDR="192.0.2.7"
+            )
+        self.assertContains(response, "This isn&#x27;t the setup token.")
+
+    def test_the_right_token_passes_a_full_count(self):
+        with self.assertLogs("taflor_server.standalone.setup.views", "WARNING"):
+            self.wrong_tokens(limits.FAILURES)
+        self.assertRedirects(
+            self.enter_token(), url("checks"), fetch_redirect_response=False
+        )
+        # It cleared the count.
+        with self.assertLogs("taflor_server.standalone.setup.views", "WARNING"):
+            self.assertEqual(self.wrong_tokens(1), [200])
+
+    @override_settings(
+        SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https"),
+        TABLE_TRUSTED_PROXIES="",
+    )
+    def test_behind_a_proxy_a_strangers_guesses_dont_lock_the_operator_out(self):
+        # Every browser comes from the proxy's address, so all share one count.
+        stranger, operator = self.client_class(), self.client_class()
+        with self.assertLogs("taflor_server.standalone.setup.views", "WARNING"):
+            for _attempt in range(limits.FAILURES):
+                stranger.post(
+                    url("token"), {"token": "wrong"}, REMOTE_ADDR="172.18.0.1"
+                )
+        self.assertEqual(
+            stranger.post(
+                url("token"), {"token": "x"}, REMOTE_ADDR="172.18.0.1"
+            ).status_code,
+            429,
+        )
+        self.assertEqual(
+            operator.post(
+                url("token"), {"token": "y"}, REMOTE_ADDR="172.18.0.1"
+            ).status_code,
+            429,
+        )
+        response = operator.post(
+            url("token"), {"token": self.token}, REMOTE_ADDR="172.18.0.1"
         )
         self.assertRedirects(response, url("checks"), fetch_redirect_response=False)
 
@@ -336,6 +391,15 @@ class InstanceStepTests(SetupTestCase):
             self.post(name="Other"), url("auth"), fetch_redirect_response=False
         )
         self.assertNotIn("instance.name", self.stored())
+
+    def test_env_outside_the_choices_names_the_variable(self):
+        os.environ["TAFLOR_INSTANCE_TIME_ZONE"] = "Mars/Olympus"
+        self.through("instance")
+        response = self.post()
+        self.assertContains(
+            response, "TAFLOR_INSTANCE_TIME_ZONE isn&#x27;t one of the choices."
+        )
+        self.assertEqual(self.stored(), {})
 
 
 class AuthStepTests(SetupTestCase):

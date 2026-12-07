@@ -77,10 +77,13 @@ class LockableForm(forms.Form):
         for name, key in self.keys.items():
             if instance_setting_locked(key):
                 field = self.fields[name]
+                variable = instance_setting_env(key)
                 field.disabled = True
-                field.help_text = _("Set by %(variable)s.") % {
-                    "variable": instance_setting_env(key)
-                }
+                field.help_text = _("Set by %(variable)s.") % {"variable": variable}
+                # The operator can't change a disabled field: name what to fix.
+                field.error_messages["invalid_choice"] = _(
+                    "%(variable)s isn't one of the choices. Change it and restart Taflor."
+                ) % {"variable": variable}
 
     def changed_settings(self):
         """``{key: value}`` of the fields env doesn't set."""
