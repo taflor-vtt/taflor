@@ -9,7 +9,8 @@ WORKDIR /src
 # Only what the site is built from (the legacy builder ignores Dockerfile.dockerignore).
 # The product pages show the newest release of CHANGELOG.md. The docs hooks (website/docs_hooks.py)
 # read the changelog, the bundled plugins' manifests, the hook catalogue, the manifest schema and
-# manifests.py. build_schemas.py copies every JSON Schema to /schemas/, where their $id points. The demo (website/demo/build.sh) copies the table client, the bundled plugins and
+# manifests.py. The docs include the characters app's code (pymdownx.snippets in mkdocs.yml).
+# build_schemas.py copies every JSON Schema to /schemas/, where their $id points. The demo (website/demo/build.sh) copies the table client, the bundled plugins and
 # the client's licence. website/tests/test_dockerfile.py holds this list to those scripts.
 COPY CHANGELOG.md CHANGELOG.md
 COPY docs/ docs/
@@ -18,6 +19,7 @@ COPY protocol/data/hooks.json protocol/data/hooks.json
 COPY protocol/schemas/ protocol/schemas/
 COPY server/taflor_server/manifests.py server/taflor_server/manifests.py
 COPY server/taflor_server/plugins/ server/taflor_server/plugins/
+COPY server/taflor_server/standalone/characters/ server/taflor_server/standalone/characters/
 COPY server/taflor_server/static/table/ server/taflor_server/static/table/
 COPY website/ website/
 RUN if [ -f website/requirements-docs.txt ]; then \

@@ -40,6 +40,7 @@ class Plan:
     modifier: int
 
 
+# --8<-- [start:system]
 class D20System:
     id = "standalone-d20"
     #: No declarative spec for the client: the tray shows the server's results.
@@ -88,3 +89,4 @@ class D20System:
 
 #: The one instance the host and the sheet roll with.
 DICE = D20System()
+# --8<-- [end:system]

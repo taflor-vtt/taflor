@@ -1,0 +1,108 @@
+---
+id: integrating-sheets-and-rolls
+summary: The character sheet of the walkthrough in the table's side panel. host.sheets, framing and frame-src, panel_embed.js and the refresh event, changes through the sheet, rolls on the server with api.broadcast_game_roll, and the roll log.
+kind: tutorial
+since: 0.9.0
+applies_to: pre-release
+---
+
+# Sheets and rolls { #sheets-and-rolls }
+
+The table has a side panel for a token's sheet, and the sheet is a page of the host's. The table
+frames it and talks to it through a few messages, and the host renders whatever its game needs.
+The characters app's sheet is a narrow Django page with the character's health, condition and two
+rolls. Its forms post to the server and come back to the sheet, so it works without the table's
+JavaScript and opened on its own.
+
+## Telling the table where the sheet is { #host-sheets }
+
+The host names the sheet in [`page_config`](host-class.md#page-config):
+
+```python
+--8<-- "host.py:sheets"
+```
+
+For a token of the kind `character`, the table puts the source's id into `{id}` and frames the
+page. The sheet is on the table's own site, so `origins` stays empty: the core allows `'self'` in
+the table page's `frame-src` for a sheet URL without a host part, and the origin of each absolute
+sheet URL. A host that serves sheets from more origins lists them in `origins`.
+
+## The sheet page { #page }
+
+```python
+--8<-- "views.py:sheet"
+```
+
+Django sends `X-Frame-Options: DENY` by default, which keeps the table from framing the page.
+`xframe_options_sameorigin` allows it for the site's own pages. `participant_or_404` and
+`character_or_404` give the sheet to the game master and to the player who plays the character,
+and a 404 to everyone else, a player who asks for an NPC's sheet included.
+
+The template marks the part the table may ask to reload, and loads the core's `panel_embed.js`
+after its own content:
+
+```django
+--8<-- "templates/taflor_characters/sheet.html:panel"
+```
+
+```django
+--8<-- "templates/taflor_characters/sheet.html:scripts"
+```
+
+`panel_embed.js` connects the framed page to the table: it forwards Escape so the panel closes,
+and it shows a refused action's reason as a toast on the table. When the health or the used
+protection (`data.health`, `data.protection_used`) of a token of the character changes on the
+table, the table posts `table-panel-refresh` to the open panel. The characters app has no
+protection, but a host whose sheet shows it gets the same refresh. `panel_embed.js` then sends the
+event named in `data-panel-refresh` on the document. The app's
+`sheet.js` reloads the sheet then, unless the condition field holds text that isn't saved yet:
+
+```js
+--8<-- "static/taflor_characters/sheet.js"
+```
+
+## Changing the character { #changes }
+
+The health buttons post to a view that changes the row and comes back to the sheet:
+
+```python
+--8<-- "views.py:sheet_health"
+```
+
+The row is locked while it changes, and the tokens follow after the commit, as
+[Token data](table-data.md#sync-source) explains. On the table, the game master sees the token's
+health change, and the player's own open sheet reloads.
+
+## Rolling from the sheet { #rolls }
+
+A roll from the sheet is made on the server, with the same dice system the table rolls with, and
+shown at every table of the game:
+
+```python
+--8<-- "views.py:sheet_roll"
+```
+
+`DICE.evaluate` rolls with `random.SystemRandom()`, which the [dice system](dice.md) takes as
+`rng`. `api.broadcast_game_roll` shows the result at each of the game's tables, on the character's
+token where it has one (`actor`), and `record=True` keeps it in the roll log once for all tables.
+An initiative roll is also entered for each of the character's tokens in a running combat, unless
+it has an initiative already (`keep_existing`).
+
+The sheet offers only the rolls the game rolls on the server. A game whose players roll
+initiative with real dice gets no initiative button, and one that rolls everything by hand gets
+none at all. The view refuses those rolls as well. Both ask the host's `manual_rolls`.
+
+## The roll log { #roll-log }
+
+`roll_log(table)` returns where rolls are kept. Without one, the dice log forgets them on reload,
+and the table offers no `rolls` capability. The app keeps every roll of a game in one table:
+
+```python
+--8<-- "rolls.py:roll_log"
+```
+
+`record` stores the entry exactly as the core gives it and returns at once. The core calls it
+before the roll goes out, on the thread every table socket of the worker waits for, so slow work
+such as posting to a chat belongs in a queue. `history` pages backwards with a cursor of the
+host's own, here the id of the oldest entry already sent. [When `record`
+runs](../reference/host.md#roll-log-record) lists every path that reaches it.

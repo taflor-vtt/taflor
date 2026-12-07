@@ -249,6 +249,7 @@ def delete(request, game, pk):
     return redirect("characters:list", game.key)
 
 
+# --8<-- [start:sheet]
 @game_login_required
 @xframe_options_sameorigin
 def sheet(request, game, pk):
@@ -273,6 +274,9 @@ def sheet(request, game, pk):
     )
 
 
+# --8<-- [end:sheet]
+
+
 def d20_expression(character):
     return f"1d20{character.initiative_bonus:+d}"
 
@@ -281,6 +285,7 @@ def back_to_sheet(game, character):
     return redirect("characters:sheet", game.key, character.pk)
 
 
+# --8<-- [start:sheet_health]
 @game_login_required
 @xframe_options_sameorigin
 @require_POST
@@ -296,6 +301,9 @@ def sheet_health(request, game, pk):
         character.save(update_fields=["health"])
         sync.values_changed_on_commit(character.pk)
     return back_to_sheet(membership.game, character)
+
+
+# --8<-- [end:sheet_health]
 
 
 @game_login_required
@@ -315,6 +323,7 @@ def sheet_condition(request, game, pk):
     return back_to_sheet(membership.game, character)
 
 
+# --8<-- [start:sheet_roll]
 @game_login_required
 @xframe_options_sameorigin
 @require_POST
@@ -355,6 +364,9 @@ def sheet_roll(request, game, pk):
         request, _("%(roll)s: %(total)s") % {"roll": label, "total": result.total}
     )
     return back_to_sheet(game, character)
+
+
+# --8<-- [end:sheet_roll]
 
 
 def enter_initiative(game, character, total):

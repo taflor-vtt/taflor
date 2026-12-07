@@ -1,0 +1,1 @@
+The docs have a new section, "Integrating Taflor": a walkthrough of a host, with the standalone server's characters app as the example. It covers each seam of the host interface with the app's code, from the host class and the token source to overlays, sheets, dice and libraries, and ends with a checklist for your own host.

@@ -11,6 +11,8 @@ applies_to: pre-release
 A host is the application a table lives in: the standalone Taflor instance, or a platform such as
 PhaseSix that embeds `taflor_server` as a Django app (§5.8, §12). This page lists what a host
 implements, what it calls and what it configures.
+[Integrating Taflor](../integrating/index.md) walks through the same seams with a working host,
+the standalone server's characters app.
 
 ## What is stable { #stable }
 
