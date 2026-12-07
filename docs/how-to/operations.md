@@ -196,8 +196,15 @@ unhealthy. This keeps the seven newest and deletes the rest:
 docker compose exec taflor sh -c 'ls -1t /data/backups/taflor-*.tar | tail -n +8 | xargs -r rm --'
 ```
 
-To restore, into the same release or a newer one, put the archive next to `compose.yaml` and
-run:
+To restore, into the same release or a newer one, put the archive next to `compose.yaml`.
+First check that it's complete, because the restore drops the database before it reads the
+archive. This lists both parts and fails on a damaged or truncated archive:
+
+```sh
+tar -tf taflor-20261207-004208.tar database.pgdump media >/dev/null && echo OK
+```
+
+Only when it prints `OK`, run:
 
 ```sh
 docker compose stop taflor
