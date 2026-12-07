@@ -195,6 +195,62 @@ class ProviderTest(TokensMixin, TestCase):
         self.assertIn("rook.png", tokens.PROVIDER.image(self.table, ref, self.bob, 64))
 
 
+class ShownTest(TokensMixin, TestCase):
+    def test_a_renamed_actor_sends_its_tokens_again(self):
+        rook = self.actor(owner=self.alice)
+        token = self.token(rook)
+        rook.refresh_from_db()
+        with (
+            mock.patch.object(api, "object_changed") as changed,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            api.documents.update(
+                self.game,
+                self.gm,
+                GM,
+                rook.pk,
+                base=rook.revision,
+                operations=[{"op": "replace", "path": "/name", "value": "Raven"}],
+            )
+        self.assertEqual(
+            [call.args[0].pk for call in changed.call_args_list], [token.pk]
+        )
+        record = shaping.Shaper(self.table).record(token)
+        self.assertEqual(record.name, "Raven")
+        # A change that keeps the name sends health only.
+        rook.refresh_from_db()
+        with (
+            mock.patch.object(api, "object_changed") as changed,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            api.documents.update(
+                self.game,
+                self.gm,
+                GM,
+                rook.pk,
+                base=rook.revision,
+                operations=[{"op": "replace", "path": "/data/harm", "value": 2}],
+            )
+        changed.assert_not_called()
+        token.refresh_from_db()
+        self.assertEqual(token.data["health"], {"value": 2, "max": 6})
+
+    def test_a_write_back_without_a_writer_is_refused(self):
+        rook = self.actor(owner=self.alice, harm=1)
+        token = self.token(rook)
+        rook.refresh_from_db()
+        patch = {"data": {"health": {"value": 4, "max": 6}}}
+        with self.assertRaises(errors.DocumentError) as raised:
+            tokens.PROVIDER.apply_token_patch(token, patch)
+        self.assertEqual(raised.exception.code, errors.DOC_FORBIDDEN)
+        before = rook.revision
+        rook.refresh_from_db()
+        self.assertEqual((rook.data["harm"], rook.revision), (1, before))
+        # Unchanged values need no writer: nothing is written.
+        same = {"data": {"health": {"value": 1, "max": 6}}}
+        self.assertEqual(tokens.PROVIDER.apply_token_patch(token, same), same)
+
+
 class BadMappingTest(TokensMixin, TestCase):
     def mapped(self, token):
         manifest = copy.deepcopy(MAPPED)

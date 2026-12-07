@@ -39,7 +39,7 @@ from django.db.models.functions import Lower
 from django.utils.translation import gettext as _
 
 from taflor_server import bundled, locks
-from taflor_server.documents import access, patch, store
+from taflor_server.documents import access, errors, patch, store
 from taflor_server.host import (
     ROLE_GM,
     ROLE_PLAYER,
@@ -322,7 +322,8 @@ class DocumentProvider:
     def apply_token_patch(self, token, patch):
         """A token's ``health`` goes to the actor through the store, with the writer's
         access level (``operations.token_writer``): a writer below ``owner`` is refused
-        (``doc.forbidden``), and the token stays as it was. What the store saved is what the
+        (``doc.forbidden``), and the token stays as it was. Without a writer (a call that
+        doesn't come through ``operations.write_back``) it is refused too. What the store saved is what the
         token keeps. The actor's other tokens follow after the commit (the listener)."""
         from taflor_server import operations
 
@@ -355,7 +356,10 @@ class DocumentProvider:
                 }
             )
         if operations_:
-            by, as_gm = operations.token_writer() or (None, True)
+            writer = operations.token_writer()
+            if writer is None:
+                raise errors.forbidden()
+            by, as_gm = writer
             user = None
             if by is not None:
                 user = get_user_model().objects.filter(pk=by).first()
@@ -440,7 +444,7 @@ def sync_stored(document_id):
 
 
 def _shown_changed(document_id):
-    """The picture or the owners changed: the tokens are sent again."""
+    """The name, the picture or the owners changed: the tokens are sent again."""
     from taflor_server import api
 
     ref = SourceRef(PROVIDER_ID, ACTOR, str(document_id))
@@ -477,15 +481,15 @@ def _apply(pk, change):
         _shown_changed(pk)
     else:
         sync_stored(pk)
-        if change.picture:
+        if change.picture or change.renamed:
             _shown_changed(pk)
 
 
 @store.on_change
 def document_changed(change):
     """A committed change of an actor that tokens link reaches them (``store.on_change``):
-    health after a write, the picture and the owners sent again, the link gone after a
-    delete. One query for a change no token links."""
+    health after a write, the tokens sent again for a new name, picture or owners, the link
+    gone after a delete. One query for a change no token links."""
     _handle([change])
 
 
