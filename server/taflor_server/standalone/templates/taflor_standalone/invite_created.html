@@ -1,0 +1,12 @@
+{% extends "taflor_standalone/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Invite link" %} · {{ game.name }} · Taflor{% endblock %}
+{% block back %}<p class="taflor-back"><a href="{% url 'games:game' game.key %}">{{ game.name }}</a></p>{% endblock %}
+{% block in_page_title %}{% translate "Invite link" %}{% endblock %}
+{% block in_page_subtitle %}{{ game.name }}{% endblock %}
+{% block content %}
+  <p>{% translate "Copy the link now and send it to the people you invite. Taflor keeps only a fingerprint of it, so this page is the only place it is shown." %}</p>
+  <p><input type="text" class="taflor-invite-link" value="{{ link }}" readonly aria-label="{% translate "Invite link" %}"></p>
+  <p class="taflor-muted">{% blocktranslate with role=invite.get_role_display %}Who follows it joins as {{ role }}.{% endblocktranslate %}</p>
+  <p><a class="taflor-button" href="{% url 'games:game' game.key %}">{% translate "Back to the game" %}</a></p>
+{% endblock %}

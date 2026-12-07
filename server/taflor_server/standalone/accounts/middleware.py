@@ -5,6 +5,8 @@ A game account gets 403 on every path but these:
 
 - static files, uploads (``MEDIA_URL``, served to everyone anyway) and
   ``/plugins/``, a game-scoped plugin (``/plugins/g/<game>/``) of its game only;
+- an invite link (``i/<token>/``): its page refuses a game account of
+  another game, but tells it how to accept the invite (log out first);
 - the logout and the game-account pages (``g/<game>/login/`` of any game, so
   someone else can log in on a shared computer; the password change of its own);
 - ``/g/<game>/…`` of its game;
@@ -80,7 +82,7 @@ def path_allowed(account, path):
         found = resolve(path)
     except Resolver404:
         return False
-    if (found.namespace, found.url_name) == ("", "logout"):
+    if (found.namespace, found.url_name) in {("", "logout"), ("invites", "follow")}:
         return True
     if found.namespace == "table":
         if "pk" in found.kwargs:

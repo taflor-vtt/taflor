@@ -1,0 +1,33 @@
+{% extends "taflor_standalone/base.html" %}
+{% load i18n %}
+{% block title %}{% blocktranslate with name=game.name %}Invite to {{ name }}{% endblocktranslate %} · Taflor{% endblock %}
+{% block in_page_title %}{% blocktranslate with name=game.name %}Invite to {{ name }}{% endblocktranslate %}{% endblock %}
+{% block in_page_subtitle %}{% blocktranslate with role=invite.get_role_display %}You join as {{ role }}.{% endblocktranslate %}{% endblock %}
+{% block content %}
+  {% if game_account %}
+    <p>{% translate "You are logged in with a game account of another game. Log out to accept this invite." %}</p>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="taflor-button">{% translate "Log out" %}</button></form>
+  {% elif user.is_authenticated %}
+    <form method="post" class="taflor-form">
+      {% csrf_token %}
+      <button type="submit" class="taflor-button">{% blocktranslate with name=game.name %}Join {{ name }}{% endblocktranslate %}</button>
+    </form>
+  {% else %}
+    <section class="taflor-section" aria-labelledby="login-heading">
+      <h2 id="login-heading">{% translate "I have an account" %}</h2>
+      <p><a class="taflor-button" href="{{ login_url }}">{% translate "Log in" %}</a></p>
+      {% if game_login_url %}<p><a href="{{ game_login_url }}">{% blocktranslate with name=game.name %}Log in with a game account of {{ name }}{% endblocktranslate %}</a></p>{% endif %}
+    </section>
+    {% if form %}
+      <section class="taflor-section" aria-labelledby="account-heading">
+        <h2 id="account-heading">{% translate "Create a game account" %}</h2>
+        <p class="taflor-muted">{% blocktranslate with name=game.name %}A name and a password that work for {{ name }} only.{% endblocktranslate %}</p>
+        <form method="post" class="taflor-form">
+          {% csrf_token %}
+          {{ form.as_div }}
+          <button type="submit" class="taflor-button">{% translate "Create account and join" %}</button>
+        </form>
+      </section>
+    {% endif %}
+  {% endif %}
+{% endblock %}

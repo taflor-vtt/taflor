@@ -42,4 +42,38 @@
       </tbody>
     </table>
   </section>
+  {% if is_gm %}
+    <section class="taflor-section" aria-labelledby="invites-heading">
+      <h2 id="invites-heading">{% translate "Invites" %}</h2>
+      {% if invites %}
+        <table class="taflor-members">
+          <thead><tr><th scope="col">{% translate "Role" %}</th><th scope="col">{% translate "Works until" %}</th><th scope="col">{% translate "Used" %}</th><th scope="col"><span class="taflor-visually-hidden">{% translate "Actions" %}</span></th></tr></thead>
+          <tbody>
+            {% for invite in invites %}
+              <tr>
+                <td>{{ invite.get_role_display }}</td>
+                <td>{% if not invite.works %}{% translate "no longer works" %}{% elif invite.expires_at %}{{ invite.expires_at|date:"SHORT_DATETIME_FORMAT" }}{% else %}{% translate "no end" %}{% endif %}</td>
+                <td>{% if invite.max_uses %}{% blocktranslate with uses=invite.uses most=invite.max_uses %}{{ uses }} of {{ most }}{% endblocktranslate %}{% else %}{{ invite.uses }}{% endif %}</td>
+                <td>
+                  <form method="post" action="{% url 'games:invite_revoke' game.key invite.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="taflor-button taflor-button--quiet">{% if invite.works %}{% translate "Revoke" %}{% else %}{% translate "Remove" %}{% endif %}</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="taflor-muted">{% translate "No invites yet." %}</p>
+      {% endif %}
+      <h3>{% translate "New invite" %}</h3>
+      <p class="taflor-muted">{% translate "You get a link to send to the people you invite. It is shown only once." %}</p>
+      <form method="post" action="{% url 'games:invite_create' game.key %}" class="taflor-form">
+        {% csrf_token %}
+        {{ invite_form.as_div }}
+        <button type="submit" class="taflor-button">{% translate "Create invite link" %}</button>
+      </form>
+    </section>
+  {% endif %}
 {% endblock %}
