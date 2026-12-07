@@ -14,12 +14,12 @@ everything else is a plugin: effects, frames, papers, dice skins, paths, markers
 object, GM info, audio and video, the standard dice system. The core uses the same registries a
 third-party plugin uses, so a bundled plugin and yours are written the same way.
 
-!!! note "State in 0.3.0"
+!!! note "State in 0.9.0"
     The plugin system is built and the core's own features run on it (see
-    [Bundled plugins](../reference/bundled-plugins.md)). A table loads **only the bundled plugins**
-    so far: installing other plugins (folder, zip, release, catalogue) comes with milestone M2.
-    Until then you can write a plugin and run it against the real loader with
-    [`@taflor/testkit`](../how-to/testing.md).
+    [Bundled plugins](../reference/bundled-plugins.md)). Since 0.9.0 a table also loads the
+    plugins a game enables from those installed on the instance or in the game
+    ([Installing plugins](../how-to/installing-plugins.md)). Before you install one, you can run
+    it against the real loader with [`@taflor/testkit`](../how-to/testing.md).
 
 ## Plugin kinds and tiers { #kinds-and-tiers }
 
@@ -44,9 +44,8 @@ ids and asset URLs, never as markup or code (see [Registries](../reference/regis
 "data file"); the server and the loader refuse a data file for any other registry. Every other
 registry takes defs from code only.
 
-Computing the tier from what a plugin's folder actually holds (an `entry` or any JS outside
-`frames/` is T3, sheets are T2, any CSS is T1), rather than from its manifest, comes with the
-install pipeline of milestone M2 (SPEC §10.4).
+The install pipeline (SPEC §10.4) computes the tier from what a plugin's folder actually holds,
+not from its manifest: an `entry` or any JS outside `frames/` is T3, sheets are T2, any CSS is T1.
 
 ## Names and namespaces { #namespaces }
 

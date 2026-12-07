@@ -13,11 +13,13 @@ and a tool, and `ink-cobalt`, a skin that adds an ink without any code. Both are
 repository under `docs/examples/plugins/`, and a test starts them through the real loader
 (`server/taflor_server/tests/js/test_docs_examples.mjs`), so what you read here runs.
 
-!!! note "Installing comes with M2"
-    Taflor 0.3.0 loads only its [bundled plugins](../reference/bundled-plugins.md). Installing
-    your own (folder, zip, release, catalogue) comes with milestone M2. You can write and test a
-    plugin now: [Testing a plugin](testing.md) runs it against the same loader, `ctx` and
-    registries the table page uses.
+!!! note "Installing your plugin"
+    Since 0.9.0 an instance admin installs plugins from a folder, a zip, a release, a manifest
+    URL or a catalogue, and a game's GM installs content packs and skins into their own game where
+    the instance allows it ([Installing plugins](installing-plugins.md)). That is the standalone
+    server's policy. A host that doesn't set `TABLE_PLUGINS` allows bundled plugins only, so
+    nothing can be installed there. Before you install a plugin, [Testing a plugin](testing.md)
+    runs it against the same loader, `ctx` and registries the table page uses.
 
 [How plugins fit in](../explanation/plugins.md) explains kinds, tiers, namespaces and loading;
 this page is the hands-on part.
@@ -154,8 +156,9 @@ plugins) are in it like yours.
 
 **Key conflicts.** If your binding takes a key that another owner's binding takes, yours stays
 off: the core keeps its keys, and of two plugins neither gets it. The conflict is reported to
-each plugin in it (`plugin.error`) and in the console. A management screen where the GM resolves
-conflicts comes with M2; until then, pick keys the core doesn't use, or `alt+` combinations.
+each plugin in it (`plugin.error`) and in the console. A game's page in the management screens
+lists the conflicts its tables reported but doesn't resolve them, so pick keys the core doesn't use,
+or `alt+` combinations.
 
 ## Hooks { #hooks }
 
@@ -278,12 +281,13 @@ Sizes are clamped to `minSize` and `maxSize`, counted in grid cells with `"unit"
 out, so a schema with `"additionalProperties": false` must also allow the keys a host or a server
 extension declares for the kind. A player creates objects of the kind only with
 `"playerFields": {"create": true}` and changes only the fields and `data` paths that
-`playerFields.update` names. The list counts literally: `x` and `y` aren't implied, so list both if players should move the
-objects. `hidden`, `locked`, `layer` and `controlled_by` stay with the GM even when the list names
-them. All this holds while the GM doesn't let players edit everything. With that switch on, players
-create objects of the kind and change every field but the GM's on any unlocked one, and only the
-`dataSchema`, the sizes and the layer limit them. An object whose plugin is off or gone stays on
-the table and is sent unchanged, and every change to it is refused with `kind.unavailable`.
+`playerFields.update` names. The list counts literally: `x` and `y` aren't implied, so list both if
+players should move the objects. `hidden`, `locked`, `layer` and `controlled_by` stay with the GM
+even when the list names them. All this holds while the GM doesn't let players edit everything.
+With that switch on, players create objects of the kind and change every field but the GM's on any
+unlocked one, and only the `dataSchema`, the sizes and the layer limit them. An object whose plugin
+is off or gone stays on the table and is sent unchanged, and every change to it is refused with
+`kind.unavailable`.
 
 The `dataSchema` runs on every change, so it has limits, and the install refuses a schema outside
 them:
