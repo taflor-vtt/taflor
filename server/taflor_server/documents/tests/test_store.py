@@ -945,3 +945,41 @@ class ListenerTest(DocumentTestCase):
             with self.captureOnCommitCallbacks(execute=True):
                 self.create()
         self.assertEqual(len(heard), 1)
+
+
+class RevokedWhileReadingTest(DocumentTestCase):
+    """Access taken away between reading a page's documents and the reader's rows: the
+    document is left out, never shaped at level 0."""
+
+    def setUp(self):
+        super().setUp()
+        self.sheet = self.create(data=character(notes="secret"))
+        self.set_access(
+            self.gm, GM, self.sheet.pk, users={self.alice.pk: access.OBSERVER}
+        )
+
+    def revoking_first(self):
+        original = store._with_levels
+
+        def revoke_then_level(found, user, role):
+            self.set_access(self.gm, GM, self.sheet.pk, users={self.alice.pk: 0})
+            return original(found, user, role)
+
+        return mock.patch.object(store, "_with_levels", side_effect=revoke_then_level)
+
+    def test_page_leaves_the_document_out(self):
+        with self.revoking_first():
+            found, cursor = store.page(self.game, self.alice, PLAYER)
+        self.assertEqual((found, cursor), ([], None))
+
+    def test_query_leaves_the_document_out(self):
+        with self.revoking_first():
+            found = store.query(self.game, self.alice, PLAYER)
+        self.assertEqual(found, [])
+
+    def test_shape_refuses_any_level_without_access(self):
+        for level in (access.NONE, -1, None, 4):
+            with self.subTest(level=level), self.assertRaises(ValueError):
+                access.shape(self.sheet, level)
+        for level in (access.LIMITED, access.OBSERVER, access.OWNER):
+            self.assertEqual(access.shape(self.sheet, level)["access"], level)

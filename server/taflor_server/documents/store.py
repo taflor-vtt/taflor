@@ -554,6 +554,9 @@ def _matching(
 
 
 def _with_levels(found, user, role):
+    """``[(document, level)]`` of ``found`` the user reads. The levels come from the rows
+    as they are now: a document whose access was taken away since ``found`` was read is
+    left out."""
     rows = {}
     pk = access._user_pk(user)
     if role != ROLE_GM and pk is not None and found:
@@ -563,7 +566,10 @@ def _with_levels(found, user, role):
                 "document_id", "level"
             )
         )
-    return [(document, access.level(document, user, role, rows)) for document in found]
+    levels = (
+        (document, access.level(document, user, role, rows)) for document in found
+    )
+    return [(document, level) for document, level in levels if level >= access.LIMITED]
 
 
 def query(game, user, role, *, limit=QUERY_MAX, **filters):

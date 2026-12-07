@@ -99,7 +99,11 @@ def image_url(document):
 def shape(document, level_, limited_keys=frozenset()):
     """``document`` as a reader with ``level_`` (1 to 3) gets it (``common.json#/$defs/doc``):
     without owner, size and timestamps, the picture as ``image_url``, and with ``limited``
-    only the name, the picture and ``limited_keys`` of the data."""
+    only the name, the picture and ``limited_keys`` of the data. Any other level is a bug
+    of the caller (a reader without access read in a race): it raises ``ValueError``
+    rather than shape the whole document."""
+    if level_ not in (LIMITED, OBSERVER, OWNER):
+        raise ValueError(f"no document shape for access level {level_!r}")
     data = document.data if isinstance(document.data, dict) else {}
     if level_ == LIMITED:
         data = {key: value for key, value in data.items() if key in limited_keys}
