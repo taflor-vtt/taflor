@@ -348,17 +348,19 @@ SEA_MARKER_STYLES = {
 
 
 def marker_styles():
-    """``{group: (style, ...)}``: the bundled plugins' marker styles by the
-    group their data names (sea-pack's by ``SEA_MARKER_STYLES``). The first
-    of a group is its default. A bundled style without a known group stops
-    the server."""
-    from taflor_server import bundled
+    """``{group: (style, ...)}``: the game's marker styles (``locks.ids``,
+    ``locks.data``) by the group their data names (sea-pack's by
+    ``SEA_MARKER_STYLES``). The first of a group is its default. A bundled
+    style without a known group stops the server; an installed one is left
+    out (its install checks don't know the groups)."""
+    from taflor_server import bundled, locks
 
     by_group = {registry: group for group, registry in MARKER_GROUPS.items()}
     sea = {name: group for group, names in SEA_MARKER_STYLES.items() for name in names}
     styles = {group: [] for group in MARKER_GROUPS}
-    data = bundled.data("markerStyles")
-    for name in bundled.ids("markerStyles"):
+    data = locks.data("markerStyles")
+    known = set(bundled.ids("markerStyles"))
+    for name in locks.ids("markerStyles"):
         if name in sea:
             styles[sea[name]].append(name)
             continue
@@ -366,6 +368,8 @@ def marker_styles():
         group = by_group.get(
             definition.get("group") if isinstance(definition, dict) else None
         )
+        if group is None and name not in known:
+            continue
         if group is None:
             raise ImproperlyConfigured(
                 f"markerStyles {name!r}: its group is none of {sorted(by_group)}"
@@ -611,10 +615,10 @@ def image_frames():
     """The frames the GM may put around an image or battlemap (``data.imageFrame``):
     the bundled plugins' (their manifests' ``imageFrames``: image-frames, then
     sea-pack). The client draws them (``objects/imageFrames.js``)."""
-    # bundled imports this module.
-    from taflor_server import bundled
+    # bundled imports this module, and locks bundled.
+    from taflor_server import locks
 
-    return bundled.ids("imageFrames")
+    return locks.ids("imageFrames")
 
 
 def clean_image_frame(value):
@@ -627,38 +631,39 @@ def clean_image_frame(value):
 
 
 # The looks of a battlemap's unexplored fog (``data.fog.style``), in picker
-# order; the client draws them. Those of the bundled plugins (``fog_styles()``,
-# ``FOG_STYLES``): fog-styles', then sea-pack's. fog-styles' ``plain`` is the
+# order; the client draws them. Those of the game's plugins (``fog_styles()``,
+# ``FOG_STYLES``): fog-styles', then sea-pack's, then the installed ones'. fog-styles' ``plain`` is the
 # default.
 DEFAULT_FOG_STYLE = "fog-styles:plain"
 
 
-def _bundled_ids(registry):
-    # ``bundled`` reads the manifests with this module's help, so it comes in late.
-    from taflor_server import bundled
+def _game_ids(registry):
+    """The names of the game's plugins (``locks.ids``); ``bundled`` reads the
+    manifests with this module's help, so it comes in late."""
+    from taflor_server import locks
 
-    return bundled.ids(registry)
+    return locks.ids(registry)
 
 
 def fog_styles():
     """The fog styles a map may name."""
-    return _bundled_ids("fogStyles")
+    return _game_ids("fogStyles")
 
 
 def note_styles():
     """The papers a note may name, in the plugins' load order as the client's
     pickers list them, and the text label."""
-    return (*_bundled_ids("notePapers"), NOTE_LABEL)
+    return (*_game_ids("notePapers"), NOTE_LABEL)
 
 
 def note_fonts():
     """The fonts a note may name, in the plugins' load order."""
-    return _bundled_ids("noteFonts")
+    return _game_ids("noteFonts")
 
 
 def note_inks():
     """The inks a text label may name."""
-    return _bundled_ids("noteInks")
+    return _game_ids("noteInks")
 
 
 _FROM_PLUGINS = {
@@ -1005,8 +1010,12 @@ def die_data(current, patch, default_skin=None):
     A die that gets fewer sides keeps its value when it can still show it,
     else it shows its new highest.
     """
-    from taflor_server.dice import DEFAULT_SKIN, SKINS
+    from taflor_server import locks
+    from taflor_server.dice import DEFAULT_SKIN
 
+    # The game's skins (``locks.ids``): the bundled ``dice.SKINS`` and its
+    # installed plugins'.
+    skins = locks.ids("diceSkins")
     if not isinstance(patch, dict):
         raise ProtocolError(_("data must be an object"))
     unknown = set(patch) - set(DIE_KEYS)
@@ -1034,13 +1043,13 @@ def die_data(current, patch, default_skin=None):
         value = min(value, sides)
     if "skin" in patch:
         skin = patch["skin"]
-        if not isinstance(skin, str) or skin not in SKINS:
+        if not isinstance(skin, str) or skin not in skins:
             raise ProtocolError(_("unknown dice skin"))
     else:
         # A stored skin the server no longer knows falls back like a missing one.
         skin = current.get("skin")
-        if skin not in SKINS:
-            skin = default_skin if default_skin in SKINS else DEFAULT_SKIN
+        if skin not in skins:
+            skin = default_skin if default_skin in skins else DEFAULT_SKIN
     return {"sides": sides, "value": value, "skin": skin}
 
 
@@ -1147,9 +1156,14 @@ def clean_playback(value):
 def clean_token_frame(value):
     """A token's own frame (``data.frame``): a known frame id, else None (the
     token follows its player's or the GM's frame)."""
-    from taflor_server.preferences import TOKEN_FRAMES
+    from taflor_server import locks
+    from taflor_server.preferences import DEFAULT_TOKEN_FRAME
 
-    return value if isinstance(value, str) and value in TOKEN_FRAMES else None
+    # The core's plain ring, or a frame of the game's plugins.
+    known = isinstance(value, str) and (
+        value == DEFAULT_TOKEN_FRAME or value in locks.ids("tokenFrames")
+    )
+    return value if known else None
 
 
 def _clean_value(table, field, value, participants=None):

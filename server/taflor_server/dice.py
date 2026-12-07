@@ -141,15 +141,32 @@ def dice_preferences(user):
         effects.update(
             (event, name)
             for event, name in stored.items()
-            if event in EVENTS and name in EFFECTS
+            if event in EVENTS and known_effect(name)
         )
     return {
-        "skin": skin if skin in SKINS else DEFAULT_SKIN,
+        "skin": skin if known_skin(skin) else DEFAULT_SKIN,
         "effects": effects,
         "effect_tint": effect_tint
         if effect_tint in EFFECT_TINTS
         else DEFAULT_EFFECT_TINT,
     }
+
+
+def known_skin(value):
+    """Whether a user's dice preferences may name the skin ``value``: a
+    bundled plugin's (``SKINS``) or one installed for the instance
+    (``locks.instance_has``)."""
+    from taflor_server import locks
+
+    return value in SKINS or locks.instance_has("diceSkins", value)
+
+
+def known_effect(value):
+    """Whether a user's dice preferences may name the effect ``value``:
+    ``EFFECTS`` or one installed for the instance."""
+    from taflor_server import locks
+
+    return value in EFFECTS or locks.instance_has("diceEffects", value)
 
 
 def die_skin(user):
@@ -176,7 +193,7 @@ def clean_preferences(data):
     cleaned = {}
     if "skin" in data:
         skin = data["skin"]
-        if skin not in SKINS:
+        if not known_skin(skin):
             raise PreferencesError(_("Unknown dice skin."))
         cleaned["skin"] = skin
     if "effect_tint" in data:
@@ -191,7 +208,7 @@ def clean_preferences(data):
         for event, name in effects.items():
             if event not in EVENTS:
                 raise PreferencesError(_("Unknown dice event."))
-            if name not in EFFECTS:
+            if not known_effect(name):
                 raise PreferencesError(_("Unknown dice effect."))
             cleaned["effects"][event] = name
     return cleaned

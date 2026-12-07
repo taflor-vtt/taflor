@@ -19,8 +19,12 @@ from channels.auth import AuthMiddlewareStack
 from channels.routing import ProtocolTypeRouter, URLRouter
 from django.conf import settings
 
+from taflor_server import locks
 from taflor_server.routing import websocket_urlpatterns
 from taflor_server.standalone.accounts.middleware import GameAccountSocketMiddleware
+
+# Each worker reads its installed plugins' files at start, off the first table page.
+locks.warm_in_background()
 
 if settings.DEBUG:
     # Development without a web server in front: hypercorn serves the static files too.

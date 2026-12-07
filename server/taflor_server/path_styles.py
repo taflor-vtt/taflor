@@ -11,7 +11,8 @@ sea-pack's sea entries), and the core's fallbacks
 
 Each list is derived once per bundle of plugins (``bundled.derived``): the
 manifests don't change after discovery, and a test's ``bundled.using`` gets
-its own. ``PATH_STYLES``, ``PATH_MARKERS`` and ``PATH_MOTIONS`` are read when
+its own. A game whose lock has installed plugins (``locks.using``) adds
+theirs, computed per call. ``PATH_STYLES``, ``PATH_MARKERS`` and ``PATH_MOTIONS`` are read when
 used (module ``__getattr__``), so they follow the bundled plugins.
 """
 
@@ -23,13 +24,17 @@ CORE_PATH_MARKERS = ("none",)
 
 
 def _ids(registry, core):
-    from taflor_server import bundled
+    from taflor_server import bundled, locks
 
     def compute():
         names = [*core]
-        names += (name for name in bundled.ids(registry) if name not in names)
+        names += (name for name in locks.ids(registry) if name not in names)
         return tuple(names)
 
+    lock = locks.current()
+    if lock is not None and not lock.is_default:
+        # A game with installed plugins: their names too (``locks.ids``).
+        return compute()
     return bundled.derived(("path_styles", registry), compute)
 
 

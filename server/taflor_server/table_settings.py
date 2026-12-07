@@ -19,7 +19,6 @@ import re
 from django.db import transaction
 from django.utils.translation import gettext as _
 
-from taflor_server import bundled
 from taflor_server.permissions import clean_permissions
 from taflor_server.protocol import (
     PAYLOAD_TOO_LARGE,
@@ -65,8 +64,11 @@ PATTERN_IMAGE = "image"
 
 
 def pattern_keys():
-    """The keys a table's pattern may have."""
-    return (*bundled.ids("clothPatterns"), PATTERN_IMAGE)
+    """The keys a table's pattern may have: the game's plugins'
+    (``locks.ids``) and the uploaded image."""
+    from taflor_server import locks
+
+    return (*locks.ids("clothPatterns"), PATTERN_IMAGE)
 
 
 def __getattr__(name):
@@ -224,12 +226,15 @@ def start_view(table):
 
 
 def effect_kinds():
-    """Every effect id the server accepts: ``none`` and the bundled plugins'."""
-    return ("none", *bundled.ids("tableEffects"))
+    """Every effect id the server accepts: ``none`` and the game's plugins'
+    (``locks.ids``)."""
+    from taflor_server import locks
+
+    return ("none", *locks.ids("tableEffects"))
 
 
-#: The ids at server start (``effect_kinds()`` follows ``bundled.using`` in tests);
-#: PhaseSix's table docs list them.
+#: The bundled plugins' ids at server start (``effect_kinds()`` follows
+#: ``bundled.using`` in tests and the game's lock); PhaseSix's table docs list them.
 EFFECT_KINDS = effect_kinds()
 
 
@@ -414,11 +419,12 @@ def broadcast_table(table):
 
 
 def enabled_plugins(table):
-    """The plugin ids the table's game loads (its plugin lock, SPEC §7.2,
-    ``locks.resolve``)."""
+    """The plugin ids the table's game loads (its plugin lock, SPEC §7.2):
+    the lock its socket sent (``locks.using``), else ``locks.resolve``."""
     from taflor_server import locks
 
-    return frozenset(locks.resolve(table.game).ids())
+    lock = locks.current() or locks.resolve(table.game)
+    return frozenset(lock.ids())
 
 
 def set_ext(table, plugin, value, is_gm):

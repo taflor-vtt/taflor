@@ -7722,3 +7722,7 @@ msgstr "Andere Plugins dieses Spiels brauchen %(id)s: %(needing)s."
 #: taflor_server/locks.py
 msgid "This would leave out %(other)s. %(reason)s"
 msgstr "Dann fiele %(other)s heraus. %(reason)s"
+
+#: taflor_server/locks.py
+msgid "%(plugin)s is a dev link, which works only with DEBUG on."
+msgstr "%(plugin)s ist ein Entwicklungslink, und der funktioniert nur mit DEBUG."

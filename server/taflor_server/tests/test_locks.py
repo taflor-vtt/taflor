@@ -49,17 +49,21 @@ def code_plugin(plugin_id, version="1.0.0", **fields):
     )
 
 
-@override_settings(TABLE_PLUGINS=EVERY_TIER)
-class LockTestCase(TestCase):
+class InstallMixin:
+    """A plugin data directory of the test's own, every tier allowed, and
+    ``install``."""
+
     def setUp(self):
+        super().setUp()
         self.data_dir = Path(tempfile.mkdtemp())
         self.addCleanup(self._remove_data_dir)
-        settings = override_settings(TABLE_DATA_DIR=str(self.data_dir))
+        settings = override_settings(
+            TABLE_DATA_DIR=str(self.data_dir), TABLE_PLUGINS=EVERY_TIER
+        )
         settings.enable()
         self.addCleanup(settings.disable)
         locks.forget_installed_assets()
         self.addCleanup(locks.forget_installed_assets)
-        self.game = make_game()
 
     def _remove_data_dir(self):
         for directory, folders, _files in os.walk(self.data_dir):
@@ -87,6 +91,12 @@ class LockTestCase(TestCase):
             **record,
         }
         return PluginRecord.objects.create(**fields)
+
+
+class LockTestCase(InstallMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.game = make_game()
 
     def refused(self, code, call, *args, **kwargs):
         with self.assertRaises(locks.LockRefused) as caught:

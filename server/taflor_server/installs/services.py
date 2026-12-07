@@ -383,7 +383,19 @@ def commit(staged, *, actor, trust_code=False, note=None):
         if target is not None:
             staging.uninstall(root, staged.plugin_id, staged.version, game_key)
         raise
+    if not dev:
+        # Hash the new files now, not on the first table page (``locks.warm``).
+        transaction.on_commit(lambda: _warm(record))
     return record
+
+
+def _warm(record):
+    from taflor_server import locks
+
+    try:
+        locks.warm(record)
+    except OSError:
+        logger.exception("Could not read the files of %s", record)
 
 
 def discard(staged):

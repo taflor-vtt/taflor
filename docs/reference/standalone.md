@@ -195,6 +195,14 @@ only the environment and `taflor.toml` set them:
 | `plugins.github_token` | text | a token for GitHub's API, against its rate limit | none |
 | `security.safe_mode` | flag | tables load only the bundled plugins. `TABLE_SAFE_MODE` sets it too | false |
 
+Each server process reads an installed plugin version's files once: at install, and when it starts
+(`taflor serve`, in a thread of its own). Installed files never change, so it doesn't read them
+again. After `taflor plugin remove`, the other processes keep what they read until they restart.
+That only matters if the same `id@version` came back with other bytes, and Taflor refuses such a
+reinstall. A table of a game that loads installed plugins costs two database queries more when it
+opens (the install policy and the game's plugin records) than one that loads only the bundled
+plugins. A game with only bundled plugins switched off costs one.
+
 The setup wizard keeps its own state in two more keys, which no environment variable sets:
 `setup.completed_at` (when the wizard finished, empty while setup is open) and
 `setup.token_digest` (the SHA-256 digest of the setup token, deleted when setup finishes).

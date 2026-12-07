@@ -150,6 +150,7 @@ class TableConsumer(WebsocketConsumer):
     def connect(self):
         self.language = self.get_language()
         self.table = None
+        self.plugin_lock = None
         user = self.scope.get("user")
         table = (
             Table.objects.select_related("game")
@@ -256,6 +257,7 @@ class TableConsumer(WebsocketConsumer):
         self.send_json({"type": "protocol", "version": protocol.PROTOCOL_VERSION})
 
     def send_state(self, people):
+        self.plugin_lock = locks.resolve(self.table.game)
         # Players get only what they may see; the shapes come from the cache (shaping).
         objects = self.table.tableobject_set.for_state()
         if not self.is_gm:
@@ -273,7 +275,7 @@ class TableConsumer(WebsocketConsumer):
                 "table": self.table.as_dict(),
                 "capabilities": sorted(self.capabilities),
                 # The game's plugin lock and the server extensions (§6.4, §7.2).
-                "plugins": locks.resolve(self.table.game).entries(),
+                "plugins": self.plugin_lock.entries(),
                 "extensions": {},
                 "objects": [self.shaper.shape(obj, self.is_gm) for obj in objects],
                 "showcase": protocol.get_showcase(self.table),
@@ -371,7 +373,9 @@ class TableConsumer(WebsocketConsumer):
         return False
 
     def receive(self, text_data=None, bytes_data=None):
-        with translation.override(self.language):
+        # The names a message may give are those of the lock this socket sent
+        # with the state (``locks.using``), not resolved again per message.
+        with translation.override(self.language), locks.using(self.plugin_lock):
             self.handle(text_data)
 
     def handle(self, text_data):
