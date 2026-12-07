@@ -2,6 +2,8 @@
 into the core's log (``RollRecord``), in their order, and drops the model.
 Nothing else changes, and a user and a game can still be deleted."""
 
+import datetime
+
 from django.contrib.auth import get_user_model
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
@@ -9,6 +11,7 @@ from django.test import TransactionTestCase
 
 BEFORE = [("taflor_characters", "0001_characters"), ("table", "0006_game_archived_at")]
 AFTER = [("taflor_characters", "0002_rolls_to_core")]
+THEN = datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC)
 
 
 class RollsToCoreTests(TransactionTestCase):
@@ -39,6 +42,13 @@ class RollsToCoreTests(TransactionTestCase):
         CharacterRoll.objects.create(game=self.game, user=None, entry=self.entries[1])
         CharacterRoll.objects.create(
             game=self.other, user=self.user, entry=self.entries[2]
+        )
+        # Times of the past, so a round trip that stamps "now" shows.
+        for days, pk in enumerate(CharacterRoll.objects.values_list("pk", flat=True)):
+            at = THEN - datetime.timedelta(days=days)
+            CharacterRoll.objects.filter(pk=pk).update(at=at)
+        self.times = list(
+            CharacterRoll.objects.order_by("pk").values_list("at", flat=True)
         )
         self.before = self.core_rows(apps)
 
@@ -79,6 +89,12 @@ class RollsToCoreTests(TransactionTestCase):
                 (self.other.pk, self.user.pk, None, "x1", 3000, None, self.entries[2]),
             ],
         )
+        self.assertEqual(
+            list(
+                RollRecord.objects.order_by("pk").values_list("created_at", flat=True)
+            ),
+            self.times,
+        )
         self.assertNotIn(
             "taflor_characters_characterroll", connection.introspection.table_names()
         )
@@ -101,10 +117,14 @@ class RollsToCoreTests(TransactionTestCase):
         apps = executor.loader.project_state(BEFORE).apps
         CharacterRoll = apps.get_model("taflor_characters", "CharacterRoll")
         self.assertEqual(
-            list(CharacterRoll.objects.order_by("pk").values_list("game_id", "entry")),
+            list(
+                CharacterRoll.objects.order_by("pk").values_list(
+                    "game_id", "entry", "at"
+                )
+            ),
             [
-                (self.game.pk, self.entries[0]),
-                (self.game.pk, self.entries[1]),
-                (self.other.pk, self.entries[2]),
+                (self.game.pk, self.entries[0], self.times[0]),
+                (self.game.pk, self.entries[1], self.times[1]),
+                (self.other.pk, self.entries[2], self.times[2]),
             ],
         )

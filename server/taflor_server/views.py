@@ -52,6 +52,7 @@ from taflor_server.host import (
     SourceBadge,
     get_host,
 )
+from taflor_server.installs.validate import frames_prefix
 from taflor_server.labels import table_labels
 from taflor_server.markup import websocket_url
 from taflor_server.models import Table, TableObject
@@ -492,10 +493,14 @@ class TableDetailView(TemplateView):
                 ).replace("/provider/", "/{provider}/"),
                 "providers": entries,
             }
-        if "rolls" in host.table_capabilities(table):
+        capabilities = host.table_capabilities(table)
+        if "rolls" in capabilities:
             providers["rolls"] = {
                 "url": reverse("table:dice_log", kwargs={"pk": table.pk})
             }
+        # The access dialog of documents (§5.5): the GM's, on tables with docs.
+        if "docs" in capabilities and self.role == ROLE_GM:
+            providers["docs"] = {"accessUrl": doc_access_url(table)}
         return {
             "table_id": table.pk,
             "ws_url": websocket_url(self.request, f"/ws/table/{table.pk}/"),
@@ -529,7 +534,7 @@ class TableDetailView(TemplateView):
             },
             # The game's plugin lock (§7.4, §10.6) as ``state.plugins`` has
             # it, with the manifest fields the client's loader needs.
-            "plugins": self.plugin_lock.page_entries(),
+            "plugins": plugin_entries(self.plugin_lock, self.table.game),
         }
 
     def identity_base(self, members):
@@ -557,15 +562,60 @@ class TableDetailView(TemplateView):
 def sheet_frame_sources(sheets):
     """The ``frame-src`` sources of a page config's ``host.sheets``: its
     ``origins``, the origins of absolute sheet URLs, and ``'self'`` for sheet
-    URLs on the table's own host."""
+    URLs on the table's own host. The URLs are those of the four keys and
+    of the sheets by provider and kind (``kinds``)."""
     if not sheets:
         return []
     sources = list(sheets.get("origins", ()))
-    for kind in ("character", "foe", "pet", "vehicle"):
-        url = sheets.get(kind)
+    urls = [sheets.get(kind) for kind in ("character", "foe", "pet", "vehicle")]
+    urls += [entry.get("url") for entry in sheets.get("kinds", ())]
+    for url in urls:
         if url:
             sources.append(csp.url_origin(url) or "'self'")
     return list(dict.fromkeys(sources))
+
+
+def doc_access_url(table):
+    """The access route of a document of ``table`` (§6.9), with ``{id}`` for
+    the document."""
+    return reverse(
+        "table:doc_access", kwargs={"pk": table.pk, "doc": uuid.UUID(int=0)}
+    ).replace("/00000000-0000-0000-0000-000000000000/", "/{id}/")
+
+
+def frames_url(member):
+    """An installed plugin's folder on the frames route (§10.8), ending in
+    ``/``: on ``TABLE_FRAMES_ORIGIN`` where one is set, which this server
+    answers on the same paths, else on the table's own host."""
+    path = reverse(
+        "table:plugin_frame",
+        kwargs={"plugin_id": member.id, "version": member.version, "path": ""},
+    )
+    origin = csp.url_origin(getattr(settings, "TABLE_FRAMES_ORIGIN", None) or "")
+    return f"{origin}{path}" if origin else path
+
+
+def plugin_entries(lock, game):
+    """The page config's ``plugins`` (``Lock.page_entries``), and for the
+    game's system plugin, installed for the whole instance with a ``frames``
+    directory, its ``frames_url``: where the table loads its sheets from
+    (§7.14). Only the system's sheets open the game's documents (§8.3), so
+    no other plugin gets one, and game plugins have no frames route."""
+    entries = lock.page_entries()
+    framed = {
+        member.id: frames_url(member)
+        for member in lock.members or ()
+        if member.id == game.system
+        and member.kind == "system"
+        and member.scope == locks.SCOPE_INSTANCE
+        and frames_prefix(member.manifest)
+    }
+    if not framed:
+        return entries
+    return [
+        {**entry, "frames_url": framed[entry["id"]]} if entry["id"] in framed else entry
+        for entry in entries
+    ]
 
 
 class TableDiceLogView(JsonRefusalsMixin, View):

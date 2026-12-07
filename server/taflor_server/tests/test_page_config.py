@@ -16,7 +16,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from taflor_protocol import validator
 
-from taflor_server import bundled, importmap
+from taflor_server import bundled, importmap, locks, views
 from taflor_server.testing.fixtures import make_user
 from taflor_server.tests.utils import create_table_world, make_public
 
@@ -149,6 +149,106 @@ class FakeHostPageConfigTests(TestCase):
         self.assertEqual(set(config), {"table_id", "identity", "labels", "debug"})
         self.assertEqual(set(config["identity"]), {"me", "loginUrl"})
         self.assertNotContains(response, "/games/1/", status_code=403)
+
+
+class SheetProtocolPageConfigTests(TestCase):
+    """The page config's parts of the sheet protocol (§7.14, M3-4): the
+    host's ``sheets.v1`` and ``kinds``, the GM's ``docs`` access route, and
+    the frames URL of an installed plugin."""
+
+    def setUp(self):
+        create_table_world(self)
+        self.url = reverse("table:detail", kwargs={"pk": self.table.pk})
+
+    def get(self, user):
+        self.client.force_login(user)
+        return self.client.get(self.url)
+
+    def test_the_hosts_sheets_by_kind_are_in_the_page_and_its_frame_src(self):
+        kinds = [
+            {
+                "provider": "fake",
+                "kind": "actor",
+                "url": "https://actors.example.org/sheet/{id}/",
+                "by": "source",
+            },
+            {"provider": "fake", "kind": "mount", "url": "/m/{id}/", "by": "token"},
+        ]
+        sheets = {**SHEETS, "v1": True, "kinds": kinds}
+        self.host.pages[self.table.pk] = {"host": {"sheets": sheets}}
+        response = self.get(self.gm)
+        self.assertEqual(page_config(response)["host"]["sheets"], sheets)
+        policy = response["Content-Security-Policy"]
+        frame_src = next(
+            part for part in policy.split(";") if part.strip().startswith("frame-src")
+        )
+        self.assertIn("https://actors.example.org", frame_src)
+        self.assertIn("'self'", frame_src)
+
+    def test_the_gm_of_a_docs_table_gets_the_access_route(self):
+        self.host.capabilities[self.table.pk] = {"players", "docs"}
+        access = page_config(self.get(self.gm))["host"]["docs"]["accessUrl"]
+        self.assertEqual(
+            access.replace("{id}", "6f1c0e5a-1111-4222-8333-944455556666"),
+            reverse(
+                "table:doc_access",
+                kwargs={
+                    "pk": self.table.pk,
+                    "doc": "6f1c0e5a-1111-4222-8333-944455556666",
+                },
+            ),
+        )
+        self.assertNotIn("docs", page_config(self.get(self.player))["host"])
+        self.host.capabilities[self.table.pk] = {"players"}
+        self.assertNotIn("docs", page_config(self.get(self.gm))["host"])
+
+    def test_only_the_games_system_gets_a_frames_url(self):
+        """A client plugin, or another system, that declares an ``actor``
+        sheet gets no frames URL, so it never opens the game's actors."""
+        sheets = {
+            "frames": "frames/",
+            "sheets": [{"kind": "actor", "url": "frames/a.html"}],
+        }
+
+        def member(plugin_id, kind, scope, manifest):
+            return locks.Member(
+                id=plugin_id, version="1.0.0", kind=kind, manifest=manifest, scope=scope
+            )
+
+        members = (
+            member("lurker", "client", locks.SCOPE_INSTANCE, sheets),
+            member("pbta", "system", locks.SCOPE_INSTANCE, sheets),
+            member("other", "system", locks.SCOPE_INSTANCE, sheets),
+            member("plain", "system", locks.SCOPE_INSTANCE, {}),
+            member("ours", "system", locks.SCOPE_GAME, sheets),
+            member("core-ish", "system", None, sheets),
+        )
+        lock = SimpleNamespace(
+            members=members,
+            page_entries=lambda: [
+                {"id": item.id, "version": "1.0.0"} for item in members
+            ],
+        )
+
+        def framed(system):
+            entries = views.plugin_entries(lock, SimpleNamespace(system=system))
+            return {
+                entry["id"]: entry["frames_url"]
+                for entry in entries
+                if "frames_url" in entry
+            }
+
+        self.assertEqual(framed("pbta"), {"pbta": "/plugin-frames/pbta/1.0.0/"})
+        # The system named must be one of kind system, of the whole instance,
+        # with frames.
+        for system in ("lurker", "plain", "ours", "core-ish", ""):
+            with self.subTest(system=system):
+                self.assertEqual(framed(system), {})
+        with override_settings(TABLE_FRAMES_ORIGIN="https://frames.example.net"):
+            self.assertEqual(
+                framed("pbta"),
+                {"pbta": "https://frames.example.net/plugin-frames/pbta/1.0.0/"},
+            )
 
 
 class PluginsPageConfigTests(TestCase):

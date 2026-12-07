@@ -21,3 +21,4 @@ export { Element, installDom, Text } from "./src/dom.js";
 export { drawOverlays } from "./src/overlays.js";
 export { hideSwitchLabel, hideSwitches, overlayLabel, pageRegistries } from "./src/client.js";
 export { fakeCamera, fakeStore, fakeTable, inert, TABLE_FIELDS } from "./src/table.js";
+export { connectSheet, SheetError } from "./src/taflor-sheet.js";

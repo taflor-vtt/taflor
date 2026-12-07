@@ -327,15 +327,18 @@ const routing = {
   myCharacters: [{ id: 1, name: "Zora" }],
   _characterName: () => "Zora",
   _syncCharacterButton() {},
+  // The host's sheets: characters, foes and pets, no vehicles.
+  sheets: { has: (kind) => kind !== "vehicle", page: (kind, id) => `/${kind}/${id}/`, origins: [], v1: false, kinds: [] },
   canOpenCharacter: Table.prototype.canOpenCharacter,
+  sheetTargetOf: Table.prototype.sheetTargetOf,
 };
 const ownPet = { kind: "token", id: "token-a", data: { ...src("pet", 9, 5), name: "Ash", hidden: false, fogged: false } };
 assert.equal(Table.prototype.canOpenCharacter.call(routing, ownPet), true);
 Table.prototype.openCharacter.call(routing, ownPet);
-assert.deepEqual(opened, [["pet", "token-a", "9", "Ash"]]);
+assert.deepEqual(opened, [["pet", "token-a", "9", "Ash", { provider: "test", kind: "pet", id: "9" }]]);
 const ownCharacter = { kind: "token", id: "character-token", data: { ...src("character", 1, 5), name: "Zora" } };
 Table.prototype.openCharacter.call(routing, ownCharacter);
-assert.deepEqual(opened.at(-1), ["character", "1", "Zora"]);
+assert.deepEqual(opened.at(-1), ["character", "1", "Zora", { provider: "test", kind: "character", id: "1" }]);
 assert.equal(Table.prototype.canOpenCharacter.call(routing, { ...ownPet, data: { ...ownPet.data, ...src("pet", 9, 6) } }), false);
 // A token without a source, or one whose kind has no panel (a vehicle here), opens nothing.
 assert.equal(Table.prototype.canOpenCharacter.call(routing, { ...ownPet, data: { ...ownPet.data, source: null } }), false);

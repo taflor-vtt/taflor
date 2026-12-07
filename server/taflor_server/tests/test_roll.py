@@ -138,7 +138,24 @@ class RollTests(TableSocketTestMixin, TestCase):
         self.assertEqual(error["request"], "r6")
         self.assertEqual(len(self.host.rolls.records), 5)
 
+    def test_refused_rolls_count_toward_the_limit(self):
+        player = self.join(self.player)
+        for request in ("bad-token", "bad-context") * 2 + ("bad-token",):
+            fields = (
+                {"token": str(uuid.uuid4())}
+                if request == "bad-token"
+                else {"context": {"deep": "x" * 5000}}
+            )
+            self.roll(player, request=request, **fields)
+            self.assertEqual(self.answer(player, "error")["request"], request)
+        self.roll(player, request="r6")
+        error = self.answer(player, "error")
+        self.assertEqual((error["code"], error["request"]), ("rate.limited", "r6"))
+        self.assertEqual(self.host.rolls.records, [])
+
     def test_invalid_rolls_are_refused(self):
+        # Refused rolls count toward the limit (above): this test sends more.
+        self.enterContext(patch("taflor_server.consumers.DIE_WINDOW", 0))
         player = self.join(self.player)
         for fields in (
             {"expression": "fireball"},

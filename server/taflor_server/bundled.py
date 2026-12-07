@@ -96,6 +96,7 @@ PAGE_MANIFEST_FIELDS = (
     "performance",
     "styles",
     "labels",
+    "sheets",
 )
 
 FINDER = "taflor_server.bundled.BundledPluginsFinder"
