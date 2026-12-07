@@ -59,7 +59,7 @@ takes `true` or `false` (also `1`, `yes`, `on` and their opposites), a list is c
 
 | variable | what | default |
 |---|---|---|
-| `TABLE_CSP` | the table page's Content Security Policy: `report-only`, `enforce` or `false` | `report-only` |
+| `TABLE_CSP` | the table page's Content Security Policy: `enforce`, `report-only` or `false` | `enforce` |
 | `TABLE_STATIC_ORIGIN`, `TABLE_MEDIA_ORIGIN` | another origin the static files or the uploads come from, for the policy | the origin of an absolute `STATIC_URL` or `MEDIA_URL` |
 | `TABLE_FRAMES_ORIGIN` | where plugin frames come from | `/plugin-frames/` on the table's own host |
 | `TAFLOR_PLUGIN_BUNDLES` | the bundled plugins' pre-built bundles: `auto` (unless `DEBUG`), `on` or `off` | `auto` |
