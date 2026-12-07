@@ -61,6 +61,31 @@ sheet when it arrives, unless the condition field holds text that isn't saved ye
 --8<-- "static/taflor_characters/sheet.js"
 ```
 
+### The sheet protocol v1 { #protocol-v1 }
+
+`panel_embed.js`'s messages are the table's legacy ones. A host that sets `"v1": True` in
+`host.sheets` gets the sheet protocol v1 (SPEC §7.14) instead: the table sends `hello` with the
+sheet's source reference when the frame loads, and after the page's `ready` it sends a v1
+`refresh` in place of `table-panel-refresh`. A page may send v1 `key`, `notice` and `portrait`
+then, and `roll.request` to roll through the table's own socket. The legacy messages still reach
+the table with or without the flag, so a host turns it on once its pages answer `hello`.
+
+The four keys cover the sources the table has always opened. A host with more kinds of sources
+names their sheets in `kinds`:
+
+```python
+"sheets": {
+    "character": "/sheets/character/{id}/",
+    "v1": True,
+    "kinds": [
+        {"provider": "mygame", "kind": "ship", "url": "/sheets/ship/{id}/", "by": "source"},
+    ],
+},
+```
+
+`by` says whether `{id}` is the source's id or the token's. Documents of the store (provider
+`docs`) open only in their system plugin's sandboxed frames, never in a host's page.
+
 ## Changing the character { #changes }
 
 The health buttons post to a view that changes the row and comes back to the sheet:

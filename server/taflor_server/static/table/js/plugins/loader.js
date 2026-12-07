@@ -584,6 +584,9 @@ export class PluginLoader {
     if (manifest.performance?.length) {
       run.handle.track(this.services.registries.registerPerformance(plugin, /** @type {any} */ (manifest.performance)));
     }
+    // The manifest's sheets (§7.14): document sheets in sandboxed frames from the frames route.
+    const sheetKinds = this.services.registries.registry("sheetKinds");
+    for (const def of manifestSheets(entry)) run.handle.track(sheetKinds.register(`${id}:${def.kind}`, def, id));
     for (const [name, data] of Object.entries(assets.data)) {
       const registry = this.services.registries.registry(name);
       // Markup and code come from a plugin's code only (§10.4): a data file can't fill this one.
@@ -772,6 +775,34 @@ export class PluginLoader {
 }
 
 /** @typedef {{labels: Record<string, string> | null, data: Record<string, unknown>}} Assets */
+
+/**
+ * A plugin sheet in the `sheetKinds` registry (SPEC §7.14): for documents of provider `docs` and
+ * `kind` (their type), a page in a sandboxed frame. `url` has `{ref}` for the URL-encoded JSON of
+ * the sheet's reference, `plugin` is whose `plugin-state` documents the frame may read too.
+ * @typedef {{provider: string, kind: string, url: string, origins: string[], sandboxed: boolean,
+ *   plugin: string | null}} SheetKindDef
+ */
+
+/**
+ * The sheets of a lock entry's manifest as `sheetKinds` defs: below the plugin's folder on the
+ * frames route (`frames_url`), none without one. A URL that isn't a plain path inside it is left
+ * out, as the server refuses such a manifest.
+ * @param {PluginLockEntry} entry
+ * @returns {SheetKindDef[]}
+ */
+export function manifestSheets(entry) {
+  const base = entry.frames_url;
+  const sheets = entry.manifest?.sheets;
+  if (typeof base !== "string" || !base.endsWith("/") || !Array.isArray(sheets)) return [];
+  return sheets.flatMap((sheet) => {
+    const url = typeof sheet?.url === "string" ? sheet.url.replace(/^\.\//, "") : "";
+    const kind = typeof sheet?.kind === "string" ? sheet.kind : "";
+    if (!SHORT_NAME_RE.test(kind) || !url || /^[a-z][a-z0-9+.-]*:|^\/|\\/i.test(url) || url.split(/[/?#]/).includes("..")) return [];
+    const origins = Array.isArray(sheet.origins) ? sheet.origins.filter((origin) => typeof origin === "string") : [];
+    return [{ provider: "docs", kind, url: base + url, origins, sandboxed: true, plugin: entry.id }];
+  });
+}
 
 /**
  * The `?v` of a plugin's files: its asset version (a content hash), else its version.

@@ -181,6 +181,33 @@ test("broken parts are dropped, not trusted", () => {
   assert.equal(readClientHost({ identity: /** @type {any} */ ({ me: { role: "admin" } }) }).identity.me.role, "viewer");
 });
 
+test("the sheet protocol's parts: host.sheets.v1 and kinds, the GM's docs access", async (context) => {
+  const kinds = [
+    { provider: "phasesix", kind: "actor", url: "/table/actor/{id}/", by: "source" },
+    { provider: "phasesix", kind: "mount", url: "/table/mount/{id}/", by: "token" },
+    { provider: "docs", kind: "actor", url: "/evil/{id}/", by: "source" },
+    { provider: "phasesix", kind: "x", url: "/no-id/", by: "source" },
+    { provider: "phasesix", kind: "y", url: "/y/{id}/", by: "anything" },
+  ];
+  const host = readClientHost({
+    ...gmPage,
+    host: { ...gmPage.host, sheets: { ...gmPage.host.sheets, v1: true, kinds }, docs: { accessUrl: "/api/v2/tables/7/docs/{id}/access/" } },
+  });
+  assert.equal(host.sheets?.v1, true);
+  assert.deepEqual(host.sheets?.kinds, kinds.slice(0, 2));
+  assert.equal(host.sheets?.has("character"), true);
+  // Without the flag the sheets are PhaseSix's as before; kinds alone are sheets too.
+  assert.equal(readClientHost(gmPage).sheets?.v1, false);
+  const onlyKinds = readClientHost({ ...gmPage, host: { ...gmPage.host, sheets: { kinds: kinds.slice(0, 1) } } });
+  assert.equal(onlyKinds.sheets?.has("character"), false);
+  assert.deepEqual(onlyKinds.sheets?.kinds, kinds.slice(0, 1));
+  // The access is read from the URL with the document's id.
+  const requests = serve(context, [{ id: "d-1", owner: null, default_access: 1, users: [], members: [] }]);
+  assert.equal((await host.docs?.access("d-1"))?.default_access, 1);
+  assert.deepEqual(requests.map((request) => [request.method, request.url]), [["GET", "/api/v2/tables/7/docs/d-1/access/"]]);
+  assert.equal(readClientHost({ ...gmPage, host: { ...gmPage.host, docs: { accessUrl: "/no-id/" } } }).docs, undefined);
+});
+
 test("an offline host: the sync's providers, preferences for the page only", async () => {
   const uploads = [];
   const sync = {

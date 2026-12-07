@@ -175,7 +175,36 @@
                   "description": "Origins the sheet pages may be served from besides the table's own.",
                   "type": "array",
                   "items": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/origin"}
+                },
+                "v1": {
+                  "description": "Optional (since 0.11.0): the host's sheet frames speak the sheet protocol v1 (SPEC §7.14). The table then says hello to them and takes key, notice and portrait in v1 too. Without it they get the legacy table-panel-* messages only.",
+                  "type": "boolean"
+                },
+                "kinds": {
+                  "description": "Optional (since 0.11.0): the host's sheets by source provider and kind (SPEC §7.14), looked up before the four keys above. The four keys are the alias for the host's own sources of any provider but 'docs': character and npc by the source, foe, plot_foe, world_foe, pet and vehicle by the token.",
+                  "type": "array",
+                  "maxItems": 64,
+                  "items": {
+                    "type": "object",
+                    "required": ["provider", "kind", "url", "by"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "provider": {"type": "string", "minLength": 1},
+                      "kind": {"type": "string", "minLength": 1},
+                      "url": {"$ref": "#/$defs/idTemplate", "description": "The sheet page; {id} is the source's id (by 'source') or the token's id (by 'token')."},
+                      "by": {"enum": ["source", "token"], "description": "What the sheet is opened for: the source (one page for all its tokens) or each token on its own."}
+                    }
+                  }
                 }
+              }
+            },
+            "docs": {
+              "description": "Optional (since 0.11.0): the document routes the table's own screens use (SPEC §6.9), for the GM and only on a table with the capability 'docs'.",
+              "type": "object",
+              "required": ["accessUrl"],
+              "additionalProperties": false,
+              "properties": {
+                "accessUrl": {"$ref": "#/$defs/idTemplate", "description": "A document's access (GET, protocol/v3/doc-access.json); {id} is the document's id. The access dialog reads it and changes it with the socket's doc.access."}
               }
             },
             "rolls": {
@@ -308,6 +337,11 @@
           "type": "string",
           "pattern": "^[0-9a-f]{12}$"
         },
+        "frames_url": {
+          "description": "Optional (since 0.11.0): the plugin's folder on the frames route or origin (SPEC §10.8), ending in '/'. The URLs of its manifest's sheets are below it. Only for an installed instance plugin with a 'frames' directory.",
+          "type": "string",
+          "pattern": "/$"
+        },
         "manifest": {
           "description": "The plugin's manifest fields of the same names (manifest/v2.json, SPEC §7.3).",
           "type": "object",
@@ -319,7 +353,8 @@
             "contributes": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/contributes"},
             "performance": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/performance"},
             "styles": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/styles"},
-            "labels": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/labels"}
+            "labels": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/labels"},
+            "sheets": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/sheets"}
           }
         }
       },

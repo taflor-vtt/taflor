@@ -5,7 +5,7 @@ import { AccessDialog } from "./AccessDialog.js";
 import { AddMenu } from "./AddMenu.js";
 import { perBatch } from "./batch.js";
 import { Camera, insideScrollable } from "./Camera.js";
-import { CharacterPanel, vitalsPage } from "./CharacterPanel.js";
+import { CharacterPanel, sheetTarget, vitalsPage } from "./CharacterPanel.js";
 import { takeCapabilities } from "./clientHost.js";
 import { Cloth } from "./Cloth.js";
 import { ClothPattern } from "./ClothPattern.js";
@@ -63,7 +63,7 @@ import { StepArrows } from "./StepArrows.js";
 import { TableEffects } from "./TableEffects.js";
 import { soundGate } from "./SoundGate.js";
 import { readHealth } from "./objects/token.js";
-import { CHARACTER_KINDS, FOE_KINDS, isCharacter, SOURCE_KINDS, sourceIdOf, sourceKind, sourceOf } from "./objectSource.js";
+import { CHARACTER_KINDS, FOE_KINDS, isCharacter, sameSource, SOURCE_KINDS, sourceIdOf, sourceKind, sourceOf } from "./objectSource.js";
 import { TokenObject } from "./objects/TokenObject.js";
 import { TokenMotionController } from "./TokenMotionController.js";
 import { IMAGE_FRAMES } from "./objects/imageFrames.js";
@@ -189,6 +189,8 @@ export class Table {
     const role = identity.me.role;
     /** @type {AccessDialog | null} built when access is denied */
     this.accessDialog = null;
+    /** The GM's access dialog of a document, from its first opening. @type {import("./sheets/DocAccessDialog.js").DocAccessDialog | null} */
+    this.docAccessDialog = null;
     this._dialogLinks = { loginUrl: identity.loginUrl, backUrl: identity.backUrl };
     // A viewer or a preview has nothing to roll, no sheets to open, no preferences to save.
     const watching = role === "viewer" || role === "preview";
@@ -209,6 +211,7 @@ export class Table {
       changed: () => {
         this._refreshFog();
         this._applySkinDefaults();
+        this.characterPanel?.theme(this.sheetTheme());
       },
     });
 
@@ -463,15 +466,30 @@ export class Table {
     });
     /** A player's call to roll for their tokens that joined the combat. */
     this.initiativePrompt = new InitiativePrompt({ root, tracker: this.combat });
+    /** The host's sheets (none for viewers): its four keys and its sheets by provider and kind. */
+    this.sheets = sheets ?? null;
+    // Plugins with sheets of their own (§7.14): their frames open in the panel too.
+    const pluginSheets = !watching && plugins.some((entry) => entry.frames_url && entry.manifest?.sheets?.length);
     /** The character sheet fly-in; missing in the dev harness, which has no sheet pages. */
-    this.characterPanel = sheets
+    this.characterPanel = sheets || pluginSheets
       ? new CharacterPanel({
           root,
           sheets,
           onClose: () => this._syncCharacterButton(),
-          onPortrait: (characterId, portrait) =>
-            portrait ? this.showPanelPortrait(characterId, portrait) : this.showPrivatePortrait(characterId),
+          onPortrait: (characterId, portrait, ref) =>
+            portrait ? this.showPanelPortrait(characterId, portrait, ref) : this.showPrivatePortrait(characterId),
           onNotice: (message) => this.hud.notify(message, "error"),
+          protocol: {
+            sync: typeof sync.request === "function" && typeof sync.send === "function"
+              ? /** @type {import("./sheets/channel.js").SheetSync} */ ({ request: (m, o) => /** @type {any} */ (sync).request(m, o), send: (m) => /** @type {any} */ (sync).send(m), on: (event, handler) => sync.on(event, handler) })
+              : null,
+            capabilities: () => this.host.capabilities,
+            context: () => ({ lang: this.host.i18n?.lang || "en", theme: this.sheetTheme() }),
+            tokenData: (tokenId) => this.store.confirmed.get(tokenId)?.data,
+            onOpen: (ref) => this.openSheetRef(ref),
+            mayAccess: () => this.mayDocAccess(),
+            onAccess: (ref, name) => void this.openDocAccess(ref.id, name),
+          },
         })
       : null;
     this.hud.setCharacter(!!this.characterPanel && myCharacters.length > 0, false);
@@ -718,6 +736,8 @@ export class Table {
         this.hud.presence.set(message.people);
         return;
       }
+      // Documents are the sheets' and the access dialog's (sheets/channel.js, sync.request).
+      if (message.type.startsWith("doc.")) return;
       // The showcase and dice rolls are no table objects: they bypass the store.
       if (message.type === "showcase") {
         this.showcase.set(message.showcase);
@@ -965,25 +985,80 @@ export class Table {
    * @returns {object is TableObject}
    */
   canOpenCharacter(object) {
-    const panel = this.characterPanel;
-    if (!panel || !object || !this.access.mayOpenSheet(object)) return false;
-    const kind = sourceKind(object.data);
-    if (kind === SOURCE_KINDS.vehicle) return panel.hasVehicles;
-    if (kind === SOURCE_KINDS.pet) return panel.hasPets;
-    if (kind !== null && FOE_KINDS.has(kind)) return panel.hasFoes;
-    return kind !== null && CHARACTER_KINDS.has(kind);
+    return !!this.characterPanel && !!object && this.access.mayOpenSheet(object) && this.sheetTargetOf(object) !== null;
   }
 
-  /** @param {TableObject} object  a character, foe, pet or vehicle token */
+  /**
+   * The sheet this token's source opens (`sheetTarget`): by its provider and kind, the host's
+   * first, then the plugins', then the host's four keys.
+   * @param {TableObject} object
+   */
+  sheetTargetOf(object) {
+    return sheetTarget(sourceOf(object.data), object.id, this.sheets);
+  }
+
+  /** @param {TableObject} object  a token with a sheet */
   openCharacter(object) {
-    const source = this.canOpenCharacter(object) ? sourceOf(object.data) : null;
-    if (!source) return;
+    const panel = this.characterPanel;
+    const target = panel && this.canOpenCharacter(object) ? this.sheetTargetOf(object) : null;
+    if (!panel || !target) return;
     const name = object.data.name;
-    if (source.kind === SOURCE_KINDS.vehicle) this.characterPanel?.openVehicle(object.id, name);
-    else if (source.kind === SOURCE_KINDS.pet) this.characterPanel?.openPet(object.id, source.id, name);
-    else if (CHARACTER_KINDS.has(source.kind)) this.characterPanel?.open(source.id, this._characterName(source.id) || name);
-    else if (FOE_KINDS.has(source.kind)) this.characterPanel?.openFoe(object.id, name);
+    const ref = target.ref;
+    if (target.alias === "vehicle") panel.openVehicle(object.id, name, ref);
+    else if (target.alias === "pet") panel.openPet(object.id, ref.id, name, ref);
+    else if (target.alias === "character") panel.open(ref.id, this._characterName(ref.id) || name, ref);
+    else if (target.alias === "foe") panel.openFoe(object.id, name, ref);
+    else panel.openSheet(target, name);
     this._syncCharacterButton();
+  }
+
+  /**
+   * A sheet asked to open another (`open`, §7.14): a document embedded in its own, by its source.
+   * @param {import("./types.js").SourceRef} ref
+   */
+  openSheetRef(ref) {
+    const target = sheetTarget(ref, null, this.sheets);
+    if (!target || target.alias || !this.characterPanel) return;
+    const token = this.store.all().find((object) => object.kind === "token" && sameSource(sourceOf(object.data), ref));
+    this.characterPanel.openSheet(target, token?.data.name || "");
+    this._syncCharacterButton();
+  }
+
+  /** The theme a sheet's page gets (`hello.theme`, `theme`): the page's skin and its tokens. */
+  sheetTheme() {
+    const applied = this.skin?.applied;
+    /** @type {Record<string, string>} */
+    const tokens = {};
+    for (const [name, value] of Object.entries(applied?.tokens ?? {})) {
+      if (/^--table-[a-z0-9-]+$/.test(name) && typeof value === "string") tokens[name] = value;
+    }
+    return { skin: applied ? this.skin.id : "", tokens };
+  }
+
+  /**
+   * Whether the GM's access dialog of documents is offered (SPEC §5.5): only to the GM, only on
+   * a table with the capability docs and a host that names the route.
+   */
+  mayDocAccess() {
+    return this.access.mayManage && !this.access.readOnly && this.host.capabilities.has("docs") && !!this.host.docs && typeof this.sync.request === "function";
+  }
+
+  /**
+   * Open the access dialog of a document; its module loads with the first one.
+   * @param {string} id
+   * @param {string} name
+   */
+  async openDocAccess(id, name) {
+    const docs = this.host.docs;
+    if (!this.mayDocAccess() || !docs) return;
+    const { DocAccessDialog } = await import("./sheets/DocAccessDialog.js");
+    this.docAccessDialog ??= new DocAccessDialog({
+      root: this.root,
+      docs,
+      request: (message) => /** @type {any} */ (this.sync).request(message),
+      notify: (message) => this.hud.notify(message, "error"),
+    });
+    this.docAccessDialog.open(id, name);
   }
 
   /** Whether the private viewer may show this token's portrait: a character, foe or pet token
@@ -1036,10 +1111,12 @@ export class Table {
    * character's token on the table.
    * @param {string | number} characterId
    * @param {{name: string, image_url: string | null}} portrait
+   * @param {import("./types.js").SourceRef} [ref]  the sheet's source (a page of the protocol):
+   *   its token, not a character's of the same id
    */
-  showPanelPortrait(characterId, portrait) {
+  showPanelPortrait(characterId, portrait, ref) {
     const token = this.access.mayManage
-      ? this.store.all().find((object) => object.kind === "token" && isCharacter(object.data, characterId))
+      ? this.store.all().find((object) => object.kind === "token" && (ref ? sameSource(sourceOf(object.data), ref) : isCharacter(object.data, characterId)))
       : undefined;
     const source = sourceOf(token?.data);
     const share = source ? () => this.showcaseSource(source) : null;
@@ -1075,6 +1152,8 @@ export class Table {
     };
     /** @param {TableObject} object */
     const note = (object) => {
+      // A page opened for the token follows its data (§7.14).
+      if (object.kind === "token") panel.followToken(object.id, this.store.confirmed.get(object.id)?.data);
       const now = vitals(object);
       if (now === null) return;
       const before = seen.get(object.id);
@@ -1096,7 +1175,8 @@ export class Table {
       panel.close();
       return;
     }
-    panel.open(character.id, character.name);
+    const token = this.store.all().find((object) => object.kind === "token" && isCharacter(object.data, character.id));
+    panel.open(character.id, character.name, sourceOf(token?.data) ?? undefined);
     this._syncCharacterButton();
   }
 

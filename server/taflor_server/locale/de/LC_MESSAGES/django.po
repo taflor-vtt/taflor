@@ -2933,6 +2933,56 @@ msgctxt "table"
 msgid "Foe panel of {name}"
 msgstr "Gegnerpanel von {name}"
 
+msgctxt "table"
+msgid "Open sheet"
+msgstr "Bogen öffnen"
+
+#, python-brace-format
+msgctxt "table"
+msgid "Sheet of {name}"
+msgstr "Bogen von {name}"
+
+msgctxt "table"
+msgid "Access"
+msgstr "Zugriff"
+
+#, python-brace-format
+msgctxt "table"
+msgid "Access to {name}"
+msgstr "Zugriff auf {name}"
+
+msgctxt "table"
+msgid "Owner"
+msgstr "Besitzer"
+
+msgctxt "table"
+msgid "Nobody"
+msgstr "Niemand"
+
+msgctxt "table"
+msgid "Default access"
+msgstr "Standardzugriff"
+
+msgctxt "table"
+msgid "For every player without a level of their own"
+msgstr "Für alle Spieler ohne eigene Stufe"
+
+msgctxt "table"
+msgid "Limited"
+msgstr "Eingeschränkt"
+
+msgctxt "table"
+msgid "Observer"
+msgstr "Beobachter"
+
+msgctxt "table"
+msgid "The access could not be read."
+msgstr "Der Zugriff konnte nicht gelesen werden."
+
+msgctxt "table"
+msgid "The table got no answer. Try again."
+msgstr "Der Tisch hat keine Antwort bekommen. Noch einmal versuchen."
+
 #: labels.py:652
 #, python-brace-format
 msgctxt "table"

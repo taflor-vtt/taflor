@@ -424,10 +424,12 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
 { table_id, ws_url, csrf_token, debug, labels, host_id,
   identity: { me: {userId, role, name, locked?}, members, gmIds, myActors, loginUrl?, backUrl?, backLabel?, links? },
   host: { tokens?: {sourcesUrl, portraitUrl}, library?: {url, providers}, sheets?: {character?, foe?,
-          pet?, vehicle?, origins, v1?}, rolls?: {url}, props: {url}, prefs: {url, initial, dice: {url, initial}},
+          pet?, vehicle?, origins, v1?, kinds?: [{provider, kind, url, by}]}, docs?: {accessUrl},
+          rolls?: {url}, props: {url}, prefs: {url, initial, dice: {url, initial}},
           files: {uploadUrl, clothUrl, maxUploadMb}, theme: {skin}, i18n: {lang} },
   plugins: [ /* lock entries as in state.plugins, each with manifest?: {kind, requires,
-                contributes, performance, styles, labels} for the loader */ ] }
+                contributes, performance, styles, labels, sheets} for the loader, and
+                frames_url? */ ] }
 ```
 
 - The provider parts are URLs and initial values; the client builds the provider objects from them
@@ -439,6 +441,18 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
   user's actors, whether the table opens locked, sheets and the theme. Only the GM and the players
   get `myActors` and `sheets`. `sheets.v1: true` opts the host's sheet frames into the sheet
   protocol v1 (§7.14). Without it they get the legacy messages only.
+- The four keys of `sheets` open the sources of any provider but `docs`: `character` the kinds
+  `character` and `npc` by their source id, `foe` the kinds `foe`, `plot_foe` and `world_foe`,
+  `pet` and `vehicle` their kinds, these by the token's id. `sheets.kinds` names more sheets of
+  the host, by provider and kind: `url` has `{id}`, the source's id for `by: "source"` and the
+  token's for `by: "token"`. Their origins join the page's `frame-src` as the four keys' do. A
+  source of provider `docs` opens only a plugin's sheet (§7.14), never one of the host's.
+- `docs.accessUrl` is the GM's route to a document's access (§6.9), with `{id}` for the
+  document. The core sets it on tables with the capability `docs` for the GM only, and the table
+  offers the access dialog with it (§5.5).
+- `frames_url` is the folder of an installed plugin on the frames route (§10.8), ending in `/`,
+  for plugins of the whole instance with a `frames` directory: the table loads the manifest's
+  `sheets` from below it. Game-scoped and bundled plugins have none.
 - A denied user's page carries only `table_id`, `identity` (`me`, `loginUrl` and the host's way
   back, `backUrl` and `backLabel` from `TableHost.denied_links()`, §5.8), `labels` and `debug`.
   The core never asks `page_config()` for a denied page.
@@ -1673,7 +1687,7 @@ the reference for authors who contribute to several registries at once (SAS1 §1
 ### 8.3 Sheets
 
 - A sheet is a page loaded in an iframe from a URL the system or host declares. Same-origin sheets MAY use the session; cross-origin sheets MUST use the token handed over in `hello` (§4.4).
-- Sheets are declared in the manifest's `sheets` (`[{kind, url, origins?}]`, §7.3) or by the host's `SheetProvider` (§3.5), and registered in the client's `sheetKinds` registry (§7.6).
+- Sheets are declared in the manifest's `sheets` (`[{kind, url, origins?}]`, §7.3), which the loader registers in the client's `sheetKinds` registry (§7.6), or by the host's `SheetProvider` (§3.5), which the table reads from the page configuration next to that registry.
 - Sheets talk to the table only through the versioned sheet protocol (`proto: "taflor-sheet", v: 1`, §7.14). The table MUST check `event.origin` against the allowed origins of the system or host, and `event.source` against its iframe.
 - A sheet reads and writes its actor through the document store API: HTTP (§6.9) when it has API access of its own, else the `doc.get`/`doc.update` proxy of the sheet protocol (§7.14), which the table limits to the sheet's own actor, its embedded documents and the `plugin-state` documents of the sheet's plugin, and forwards as `doc.*` (§6.6) with the user's access level. It asks the table to roll with `roll.request` (§7.14, §8.5). A host-provided sheet (PhaseSix) MAY keep its own storage and roll path (§12).
 
