@@ -14,6 +14,9 @@ from taflor_server.models import (
     AuditEntry,
     Combat,
     Combatant,
+    Document,
+    DocumentAccess,
+    DocumentMigration,
     Game,
     PluginRecord,
     Table,
@@ -328,3 +331,53 @@ class AuditEntryAdmin(ReadOnlyAdmin):
     list_filter = ("action",)
     list_select_related = ("game",)
     date_hierarchy = "at"
+
+
+class DocumentAccessInline(TabularInline):
+    model = DocumentAccess
+    raw_id_fields = ("user",)
+    extra = 0
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Document)
+class DocumentAdmin(ReadOnlyAdmin):
+    """Documents change only through ``taflor_server.documents``, which validates them."""
+
+    search_fields = ("name", "system", "type", "subtype", "game__key")
+    list_display = (
+        "name",
+        "game",
+        "system",
+        "type",
+        "subtype",
+        "owner",
+        "default_access",
+        "revision",
+        "modified_at",
+    )
+    list_filter = ("system", "type")
+    list_select_related = ("game", "owner")
+    inlines = [DocumentAccessInline]
+
+
+@admin.register(DocumentMigration)
+class DocumentMigrationAdmin(ReadOnlyAdmin):
+    list_display = (
+        "game",
+        "system",
+        "from_version",
+        "to_version",
+        "documents",
+        "ran_at",
+    )
+    list_filter = ("system",)
+    list_select_related = ("game",)

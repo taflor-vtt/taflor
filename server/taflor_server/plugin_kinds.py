@@ -30,6 +30,7 @@ import json
 import logging
 import posixpath
 from functools import cached_property
+from typing import NamedTuple
 
 from django.utils.translation import gettext as _
 from jsonschema import Draft202012Validator, validators
@@ -118,6 +119,21 @@ KEYWORDS = frozenset(
 )
 SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema"
 
+
+class SchemaLimits(NamedTuple):
+    """What ``schema_problems`` allows a schema: its file's size in bytes, how deep it nests,
+    its subschemas with each ``$ref`` expanded, and keywords beyond ``KEYWORDS``."""
+
+    max_bytes: int
+    max_depth: int
+    max_nodes: int
+    keywords: frozenset = frozenset()
+
+
+#: A plugin object kind's ``dataSchema``. The document store has its own
+#: (``documents.schemas``).
+KIND_SCHEMA_LIMITS = SchemaLimits(SCHEMA_MAX_BYTES, SCHEMA_MAX_DEPTH, SCHEMA_MAX_NODES)
+
 LAYERS = (TableObject.LAYER_MAP, TableObject.LAYER_OBJECTS, TableObject.LAYER_TOKENS)
 
 
@@ -156,15 +172,16 @@ def _subschemas(node):
                 yield keyword, child
 
 
-def schema_problems(schema, size=None):
+def schema_problems(schema, size=None, limits=KIND_SCHEMA_LIMITS):
     """What keeps ``schema`` (a parsed ``dataSchema``) from being used, as
-    texts; empty when it passes. ``size`` is its file's size in bytes."""
+    texts; empty when it passes. ``size`` is its file's size in bytes,
+    ``limits`` the ``SchemaLimits`` it must keep."""
     if size is None:
         size = len(json.dumps(schema, separators=(",", ":")).encode())
-    if size > SCHEMA_MAX_BYTES:
-        return [_("it is larger than %(size)s KB") % {"size": SCHEMA_MAX_BYTES // 1024}]
-    if _depth(schema, SCHEMA_MAX_DEPTH):
-        return [_("it nests deeper than %(depth)s") % {"depth": SCHEMA_MAX_DEPTH}]
+    if size > limits.max_bytes:
+        return [_("it is larger than %(size)s KB") % {"size": limits.max_bytes // 1024}]
+    if _depth(schema, limits.max_depth):
+        return [_("it nests deeper than %(depth)s") % {"depth": limits.max_depth}]
     try:
         Draft202012Validator.check_schema(schema)
     except SchemaError as error:
@@ -185,7 +202,7 @@ def schema_problems(schema, size=None):
             continue
         nodes.append((node, owner))
         for keyword in node:
-            if keyword not in KEYWORDS:
+            if keyword not in KEYWORDS and keyword not in limits.keywords:
                 problems.add(
                     _("the keyword %(keyword)s is not allowed") % {"keyword": keyword}
                 )
@@ -231,19 +248,19 @@ def schema_problems(schema, size=None):
         refs.setdefault(owner, []).append(target)
     if problems:
         return sorted(problems)
-    if _expanded_nodes(schema, defs, refs) is None:
+    if _expanded_nodes(schema, defs, refs, limits.max_nodes) is None:
         return [
             _(
                 "it has more than %(max)s subschemas, counting each $ref, or a $ref cycle"
             )
-            % {"max": SCHEMA_MAX_NODES}
+            % {"max": limits.max_nodes}
         ]
     return []
 
 
-def _expanded_nodes(schema, defs, refs):
+def _expanded_nodes(schema, defs, refs, max_nodes=SCHEMA_MAX_NODES):
     """The number of subschemas of ``schema`` with each ``$ref`` counted as
-    its target's, or None past ``SCHEMA_MAX_NODES`` or on a ``$ref`` cycle."""
+    its target's, or None past ``max_nodes`` or on a ``$ref`` cycle."""
     sizes = {}
     visiting = set()
 
@@ -275,11 +292,11 @@ def _expanded_nodes(schema, defs, refs):
             if inner is None:
                 return None
             total += inner
-            if total > SCHEMA_MAX_NODES:
+            if total > max_nodes:
                 return None
         visiting.discard(owner)
         sizes[owner] = total
-        return total if total <= SCHEMA_MAX_NODES else None
+        return total if total <= max_nodes else None
 
     return size("")
 
@@ -287,8 +304,11 @@ def _expanded_nodes(schema, defs, refs):
 # ------------------------------------------------------- the checking budget
 
 
-class _OutOfBudget(Exception):
-    """A check of data ran out of ``CHECK_BUDGET``."""
+class OutOfBudget(Exception):
+    """A check of data ran out of its budget (``first_error``)."""
+
+
+_OutOfBudget = OutOfBudget
 
 
 #: The steps the current check has left, a one-item list; None outside
@@ -318,24 +338,28 @@ class _Dict(dict):
         return "{…}"
 
 
-def _cheap(data):
+def _cheap(data, max_depth=None):
     """A copy of ``data`` (parsed JSON) whose strings, lists and objects
     print as ``…``; each list and object knows the number of values in it,
     nested ones and itself included (``nodes``). Each value copied costs a
     step (``_charge``). ProtocolError for a whole number past
-    ``MAX_SAFE_INTEGER`` or data nested deeper than ``MAX_DATA_DEPTH``."""
+    ``MAX_SAFE_INTEGER`` or data nested deeper than ``max_depth`` (default
+    ``protocol.MAX_DATA_DEPTH``)."""
     from taflor_server.protocol import (
         MAX_DATA_DEPTH,
         PAYLOAD_TOO_LARGE,
         ProtocolError,
     )
 
+    if max_depth is None:
+        max_depth = MAX_DATA_DEPTH
+
     def copy(value, depth):
         kind = type(value)
         if kind is str:
             return _Str(value), 1
         if kind is dict or kind is list:
-            if depth > MAX_DATA_DEPTH:
+            if depth > max_depth:
                 raise ProtocolError(
                     _("data is nested too deeply"), code=PAYLOAD_TOO_LARGE
                 )
@@ -605,6 +629,25 @@ def _clamped(spec, value, cell):
     return value
 
 
+def counted_validator(schema):
+    """A draft 2020-12 validator of ``schema`` that counts its work against the
+    budget of ``first_error``."""
+    return _CountedValidator(schema)
+
+
+def first_error(validator, data, *, budget, max_depth=None):
+    """The first ``ValidationError`` of ``data`` against ``validator``
+    (``counted_validator``), or None, within ``budget`` steps: ``OutOfBudget``
+    when the check would take more. ``ProtocolError`` for data nested deeper than
+    ``max_depth`` or with a whole number past ``MAX_SAFE_INTEGER`` (``_cheap``)."""
+    token = _left.set([budget])
+    try:
+        checked = _cheap(data, max_depth)
+        return next(iter(validator.iter_errors(checked)), None)
+    finally:
+        _left.reset(token)
+
+
 def check_data(spec, data):
     """Refuse ``data`` (the whole data of an object of ``spec``'s kind) that
     doesn't match its ``dataSchema``. ``data.ext``, the plugins' own keys
@@ -612,17 +655,17 @@ def check_data(spec, data):
     from taflor_server.data_policies import EXT
     from taflor_server.protocol import PAYLOAD_TOO_LARGE, ProtocolError
 
-    token = _left.set([CHECK_BUDGET])
     try:
-        checked = _cheap({key: value for key, value in data.items() if key != EXT})
-        error = next(iter(spec.validator.iter_errors(checked)), None)
-    except _OutOfBudget:
+        error = first_error(
+            spec.validator,
+            {key: value for key, value in data.items() if key != EXT},
+            budget=CHECK_BUDGET,
+        )
+    except OutOfBudget:
         raise ProtocolError(
             _("data of the kind %(kind)s is too large to check") % {"kind": spec.kind},
             code=PAYLOAD_TOO_LARGE,
         ) from None
-    finally:
-        _left.reset(token)
     if error is not None:
         path = error.json_path
         if len(path) > PATH_MAX_CHARS:
