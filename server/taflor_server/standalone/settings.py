@@ -35,6 +35,12 @@ Everything an operator sets comes from the environment:
   default) runs them unless ``DEBUG``, ``on`` with ``DEBUG`` too, ``off`` never: the plugins then
   run their source modules, which is slower to load and easier to debug. Without bundles where
   they are on, ``manage.py check`` warns (``taflor_server.W001``).
+- ``EMAIL_URL``: the mail server for the password reset of instance accounts
+  (``smtp://``, ``smtps://`` or ``console://``, ``taflor_server.standalone.mail``). Without it the
+  instance sends no mail and offers no reset.
+- ``TAFLOR_CONFIG``: the operator file, default ``taflor.toml`` in ``TABLE_DATA_DIR``
+  (``taflor_server.standalone.operator``). It and env set instance settings, which the setup
+  wizard and the management UI then show as locked.
 """
 
 import os
@@ -42,6 +48,8 @@ import warnings
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
+
+from taflor_server.standalone.mail import email_settings
 
 
 def env_flag(name, default=False):
@@ -225,6 +233,12 @@ USE_I18N = True
 USE_TZ = True
 
 TABLE_DATA_DIR = Path(os.environ.get("TABLE_DATA_DIR") or BASE_DIR / ".data")
+# The operator file (SPEC §2.1): taflor.toml in TABLE_DATA_DIR unless TAFLOR_CONFIG names one.
+TAFLOR_CONFIG = os.environ.get("TAFLOR_CONFIG", "")
+
+# Mail, only for the password reset of instance accounts (taflor_server.standalone.mail).
+EMAIL_URL = os.environ.get("EMAIL_URL", "")
+globals().update(email_settings(EMAIL_URL))
 
 STATIC_URL = os.environ.get("STATIC_URL", "static/")
 STATIC_ROOT = Path(os.environ.get("STATIC_ROOT") or TABLE_DATA_DIR / "static")

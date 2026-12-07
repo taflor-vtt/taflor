@@ -181,7 +181,8 @@ jobs:
           errors = []
           for path in ("taflor_server/static/table/js/main.js", "taflor_server/templates/table/",
                        "taflor_server/locale/de/LC_MESSAGES/django.mo",
-                       "taflor_server/static/table/sandbox/yavonian-folk-music.mp3"):
+                       "taflor_server/static/table/sandbox/yavonian-folk-music.mp3",
+                       "taflor_server/standalone/presets/hosted.toml"):
               if not any(n.startswith(path) for n in names):
                   errors.append(f"wheel: {path} is missing")
           # The sandbox music (CC0) ships in the sdist too.
