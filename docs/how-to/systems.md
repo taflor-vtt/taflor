@@ -10,7 +10,7 @@ applies_to: pre-release
 
 A system is a game's rules: entity schemas, sheets, dice and initiative. Full system plugins (kind
 `system`, with entity schemas, sheets in frames and a declarative dice spec) arrive with milestone
-M3. What 0.3.0 has is the dice half, on both sides:
+M3. Since 0.3.0 Taflor has the dice half, on both sides:
 
 - **On the server**, a `DiceSystem` that the host provides draws every number that matters and
   returns a `RollResult`. Its `ext` carries the system's own data to the browser.

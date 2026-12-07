@@ -278,12 +278,13 @@ Sizes are clamped to `minSize` and `maxSize`, counted in grid cells with `"unit"
 out, so a schema with `"additionalProperties": false` must also allow the keys a host or a server
 extension declares for the kind. A player creates objects of the kind only with
 `"playerFields": {"create": true}` and changes only the fields and `data` paths that
-`playerFields.update` names. The list counts literally: `x` and `y` aren't implied, so list both if players should move the
-objects. `hidden`, `locked`, `layer` and `controlled_by` stay with the GM even when the list names
-them. All this holds while the GM doesn't let players edit everything. With that switch on, players
-create objects of the kind and change every field but the GM's on any unlocked one, and only the
-`dataSchema`, the sizes and the layer limit them. An object whose plugin is off or gone stays on
-the table and is sent unchanged, and every change to it is refused with `kind.unavailable`.
+`playerFields.update` names. The list counts literally: `x` and `y` aren't implied, so list both if
+players should move the objects. `hidden`, `locked`, `layer` and `controlled_by` stay with the GM
+even when the list names them. All this holds while the GM doesn't let players edit everything.
+With that switch on, players create objects of the kind and change every field but the GM's on any
+unlocked one, and only the `dataSchema`, the sizes and the layer limit them. An object whose plugin
+is off or gone stays on the table and is sent unchanged, and every change to it is refused with
+`kind.unavailable`.
 
 The `dataSchema` runs on every change, so it has limits, and the install refuses a schema outside
 them:

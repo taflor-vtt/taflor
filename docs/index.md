@@ -24,11 +24,11 @@ and is now a project of its own.
     lists what each release changed. The server installs with `pip install taflor-server`, on
     Python 3.14 or later with PostgreSQL 15 or later, and runs as a Django app in a host project.
     From 0.8.0 it also runs on a server of its own, from the container image
-    `lorebase.eu/sven/taflor` ([Self-hosting](how-to/operations.md)). Such a table has no
-    characters or NPCs to place as tokens yet: they come with the game systems of M3. The
-    protocol package is `taflor-protocol` on PyPI, and its JSON Schemas are served at
-    `https://taflor.org/schemas/`. These pages follow the development version, so they may
-    describe a change that comes with the next release.
+    `lorebase.eu/sven/taflor` ([Self-hosting](how-to/operations.md)). Since 0.9.0 its games have
+    simple characters and NPCs, which the table offers as tokens. Full game systems come with M3.
+    The protocol package is `taflor-protocol` on PyPI, and its JSON Schemas are served at
+    `https://taflor.org/schemas/`. These pages follow the development version, so they may describe
+    a change that comes with the next release.
 
 ## What is here { #what-is-here }
 

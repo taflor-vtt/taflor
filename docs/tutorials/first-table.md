@@ -96,7 +96,8 @@ three coloured dots and "Connected".
 
 A standalone game has simple characters, with a name, a picture, health, an initiative bonus and
 a condition. They are made under *Characters* on the game's page, the NPCs by the game master and
-the player characters by the game master or by each player, and the table offers them as tokens ([Integrating Taflor](../integrating/index.md) shows the app behind them).
+the player characters by the game master or by each player, and the table offers them as tokens
+([Integrating Taflor](../integrating/index.md) shows the app behind them).
 This tutorial uses images, markers, notes and dice.
 
 1. As the game master, choose *Add > Image, audio or video…* and pick a picture for Arno's
