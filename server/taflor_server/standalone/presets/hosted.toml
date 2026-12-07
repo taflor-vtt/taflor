@@ -1,0 +1,10 @@
+# The "hosted" preset (SPEC §2.5, §10.10): for a hosting service that runs instances for others.
+# Select it with `[setup] preset = "hosted"` in taflor.toml. Everything set here is locked, and
+# keys of taflor.toml override it. Installs come only from the bundled plugins and the catalogues
+# the operator names, plugins of the "module" tier (their own JavaScript) are not installed, and
+# no plugin adds origins to the table's Content Security Policy.
+
+[plugins]
+sources = ["bundled", "catalog"]
+allow_tiers = ["content", "skin", "iframe"]
+plugin_csp = "deny"

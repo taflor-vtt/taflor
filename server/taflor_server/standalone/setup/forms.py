@@ -11,10 +11,8 @@ from django.utils.translation import gettext_lazy as _
 
 from taflor_server import api
 from taflor_server.models import Table
-from taflor_server.standalone.models import (
-    instance_setting_env,
-    instance_setting_locked,
-)
+from taflor_server.standalone import operator
+from taflor_server.standalone.models import instance_setting_lock
 
 #: The instance settings the instance step writes, by field.
 INSTANCE_KEYS = {
@@ -75,15 +73,25 @@ class LockableForm(forms.Form):
     def __init__(self, *args, values, **kwargs):
         super().__init__(*args, initial=values, **kwargs)
         for name, key in self.keys.items():
-            if instance_setting_locked(key):
+            source = instance_setting_lock(key)
+            if source is not None:
                 field = self.fields[name]
-                variable = instance_setting_env(key)
                 field.disabled = True
-                field.help_text = _("Set by %(variable)s.") % {"variable": variable}
+                if source in operator.env_names(key):
+                    field.help_text = _("Set by %(variable)s.") % {"variable": source}
+                    fix = _(
+                        "%(variable)s isn't one of the choices. Change it and restart Taflor."
+                    ) % {"variable": source}
+                else:
+                    field.help_text = _("Set by the operator in %(file)s.") % {
+                        "file": operator.operator_file().name
+                    }
+                    fix = _(
+                        "%(file)s sets a value that isn't one of the choices. Change it and "
+                        "restart Taflor."
+                    ) % {"file": operator.operator_file().name}
                 # The operator can't change a disabled field: name what to fix.
-                field.error_messages["invalid_choice"] = _(
-                    "%(variable)s isn't one of the choices. Change it and restart Taflor."
-                ) % {"variable": variable}
+                field.error_messages["invalid_choice"] = fix
 
     def changed_settings(self):
         """``{key: value}`` of the fields env doesn't set."""

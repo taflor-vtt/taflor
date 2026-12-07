@@ -7,13 +7,12 @@
 - ``GameAccount``: a user made for one game, with a username that holds only
   there (§4.1). Its ``User.username`` is synthesized and never shown.
 - ``InstanceSetting``: a value the setup wizard or the management UI stored
-  (§2.1). Read it with ``instance_setting``, where env comes first.
+  (§2.1). Read it with ``instance_setting``, where env and the operator file
+  come first (``taflor_server.standalone.operator``).
 """
 
 import hashlib
-import json
 import logging
-import os
 import secrets
 import unicodedata
 
@@ -29,6 +28,8 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from taflor_server.models import TimestampedModel
+from taflor_server.standalone import operator
+from taflor_server.standalone.operator import instance_setting_env  # noqa: F401
 
 logger = logging.getLogger(__name__)
 
@@ -360,8 +361,8 @@ INSTANCE_SETTING_KEY_RE = r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$"
 
 
 class InstanceSetting(models.Model):
-    """A value the setup wizard or the management UI stored (§2.1). Env
-    overrides it: read it with ``instance_setting``."""
+    """A value the setup wizard or the management UI stored (§2.1). Env and
+    the operator file override it: read it with ``instance_setting``."""
 
     key = models.CharField(
         _("key"),
@@ -387,83 +388,49 @@ class InstanceSetting(models.Model):
         return self.key
 
 
-# The known instance settings (SPEC §2.1) and how an environment variable sets each: "text" as
-# it stands ("2026" stays text), "list" as JSON or comma-separated ("password,game-account"). The setup state (``setup.*``) isn't here: env never sets it.
-# Only these keys read env, so a variable of the same TAFLOR_ name space that is no setting,
-# such as TAFLOR_PLUGIN_BUNDLES or TAFLOR_WORKERS, never becomes one.
-INSTANCE_SETTINGS = {
-    "instance.name": "text",
-    "instance.public_url": "text",
-    "instance.language": "text",
-    "instance.time_zone": "text",
-    "auth.methods": "list",
-    "games.creators": "text",
-}
-#: The TAFLOR_ variables that are settings of the process, not instance settings.
-PROCESS_ENV = frozenset(
-    {
-        "TAFLOR_PLUGIN_BUNDLES",
-        "TAFLOR_WORKERS",
-        "TAFLOR_PORT",
-        "TAFLOR_BIND",
-        "TAFLOR_VERSION",
-    }
-)
-
-
-def instance_setting_env(key):
-    """The environment variable that overrides ``key``: ``TAFLOR_`` and the
-    key in capitals with ``_`` for each dot (``instance.name`` is
-    ``TAFLOR_INSTANCE_NAME``)."""
-    return "TAFLOR_" + key.upper().replace(".", "_")
-
-
-assert not {instance_setting_env(key) for key in INSTANCE_SETTINGS} & PROCESS_ENV
-
-
-def _from_env(key):
-    """The value env sets for ``key`` by its type (``INSTANCE_SETTINGS``), or None. A value
-    that doesn't fit the type is ignored with a warning, as if unset."""
-    kind = INSTANCE_SETTINGS.get(key)
-    raw = os.environ.get(instance_setting_env(key)) if kind else None
-    if raw is None or raw.strip() == "":
-        return None
-    raw = raw.strip()
-    if kind == "list":
-        if raw.startswith("["):
-            try:
-                value = json.loads(raw)
-            except ValueError:
-                value = None
-            if not isinstance(value, list) or not all(
-                isinstance(v, str) for v in value
-            ):
-                logger.warning(
-                    "%s is no list of texts, ignored", instance_setting_env(key)
-                )
-                return None
-            return value
-        return [item.strip() for item in raw.split(",") if item.strip()]
-    return raw
-
-
 def instance_setting(key, default=None):
-    """The instance setting ``key``: from env if set there, else the value
-    stored in the database, else ``default`` (SPEC §2.1: env > operator file >
-    DB > defaults; the operator file ``taflor.toml`` comes with M2).
+    """The instance setting ``key`` (SPEC §2.1): from env if set there, else from the operator
+    file ``taflor.toml`` or its preset, else the value stored in the database, else ``default``.
 
-    Env counts only for the keys of ``INSTANCE_SETTINGS``, read by their type,
-    so ``TAFLOR_INSTANCE_NAME=Nordlicht`` needs no quotes and
-    ``TAFLOR_INSTANCE_NAME=2026`` stays text."""
-    value = _from_env(key)
-    if value is not None:
-        return value
-    stored = InstanceSetting.objects.filter(key=key).values_list("value", flat=True)
-    for value in stored:
-        return value
-    return default
+    Env and the file count only for the keys of ``operator.KEYS``, each read by its type, so
+    ``TAFLOR_INSTANCE_NAME=Nordlicht`` needs no quotes and ``TAFLOR_INSTANCE_NAME=2026`` stays
+    text (``taflor_server.standalone.operator``)."""
+    return instance_settings({key: default})[key]
+
+
+def instance_settings(defaults):
+    """``instance_setting`` for every key of ``defaults`` (``{key: default}``), with one
+    query for the keys env and the file leave to the database."""
+    values, stored = {}, []
+    for key in defaults:
+        found = operator.from_env(key) or operator.from_file(key)
+        if found is not None:
+            values[key] = found[0]
+        elif key in operator.KEYS and operator.KEYS[key].file_only:
+            values[key] = defaults[key]
+        else:
+            stored.append(key)
+    if stored:
+        rows = dict(
+            InstanceSetting.objects.filter(key__in=stored).values_list("key", "value")
+        )
+        for key in stored:
+            values[key] = rows[key] if key in rows else defaults[key]
+    return values
+
+
+def instance_setting_lock(key):
+    """Who set ``key`` so the UI must show it as locked (§2.1): the variable's name for env,
+    ``"taflor.toml"`` or ``"preset <name>"`` for the operator file, else None."""
+    found = operator.from_env(key)
+    if found is not None:
+        return found[1]
+    found = operator.from_file(key)
+    if found is not None:
+        return found[1]
+    return None
 
 
 def instance_setting_locked(key):
-    """Whether env sets ``key``, so the UI must show it as locked (§2.1)."""
-    return _from_env(key) is not None
+    """Whether env or the operator file sets ``key``, so the UI must show it as locked (§2.1)."""
+    return instance_setting_lock(key) is not None

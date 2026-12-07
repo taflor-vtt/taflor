@@ -7003,6 +7003,63 @@ msgstr "an"
 msgid "%(variable)s isn't one of the choices. Change it and restart Taflor."
 msgstr "%(variable)s hat keinen der möglichen Werte. Ändere die Variable und starte Taflor neu."
 
+msgid "Too many reset requests. Try again in an hour."
+msgstr "Zu viele Anfragen zum Zurücksetzen. Versuch es in einer Stunde noch einmal."
+
+msgid "Set by the operator in %(file)s."
+msgstr "Vom Betreiber in %(file)s gesetzt."
+
+msgid "%(file)s sets a value that isn't one of the choices. Change it and restart Taflor."
+msgstr "%(file)s setzt einen Wert, der nicht zur Auswahl gehört. Ändere ihn und starte Taflor neu."
+
+msgid "Forgot your password?"
+msgstr "Passwort vergessen?"
+
+msgid "Password saved"
+msgstr "Passwort gespeichert"
+
+msgid "Your new password is saved. Log in with it."
+msgstr "Dein neues Passwort ist gespeichert. Melde dich damit an."
+
+msgid "Set a new password"
+msgstr "Neues Passwort setzen"
+
+msgid "Save the password"
+msgstr "Passwort speichern"
+
+msgid "This link doesn't work any more: it was used already or is older than three days."
+msgstr "Dieser Link funktioniert nicht mehr, weil er schon benutzt wurde oder älter als drei Tage ist."
+
+msgid "Ask for a new link"
+msgstr "Neuen Link anfordern"
+
+msgid "Check your mail"
+msgstr "Sieh in dein Postfach"
+
+msgid "If an account of this site has this address, a link to set a new password is on its way. It works once and for three days. If nothing arrives, check the spam folder and the address you entered."
+msgstr "Wenn ein Konto dieser Seite diese Adresse hat, ist ein Link für ein neues Passwort unterwegs. Er funktioniert einmal und drei Tage lang. Kommt nichts an, sieh im Spam-Ordner nach und prüfe die eingegebene Adresse."
+
+msgid "Back to the login"
+msgstr "Zurück zur Anmeldung"
+
+msgid "Someone asked to reset the password of the account %(user)s on %(instance_name)s. If that was you, set a new password here:"
+msgstr "Jemand möchte das Passwort des Kontos %(user)s auf %(instance_name)s zurücksetzen. Warst du das, so setzt du hier ein neues Passwort:"
+
+msgid "The link works once and for three days. If you didn't ask for it, ignore this mail: your password stays as it is."
+msgstr "Der Link funktioniert einmal und drei Tage lang. Hast du ihn nicht angefordert, ignoriere diese Mail. Dein Passwort bleibt dann, wie es ist."
+
+msgid "Reset your password"
+msgstr "Passwort zurücksetzen"
+
+msgid "Enter the e-mail address of your account on this site. A game account gets a new password from its game master."
+msgstr "Gib die E-Mail-Adresse deines Kontos auf dieser Seite ein. Ein Spielkonto bekommt ein neues Passwort von seiner Spielleitung."
+
+msgid "Send the link"
+msgstr "Link senden"
+
+msgid "Reset your password on %(instance_name)s"
+msgstr "Passwort auf %(instance_name)s zurücksetzen"
+
 #: models.py
 msgid "plugin id"
 msgstr "Plugin-ID"

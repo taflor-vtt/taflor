@@ -313,7 +313,7 @@ class InstanceSettingTests(TestCase):
         self.assertEqual(instance_setting("instance.name"), "2026")
         os.environ["TAFLOR_AUTH_METHODS"] = "password, game-account"
         self.assertEqual(instance_setting("auth.methods"), ["password", "game-account"])
-        with self.assertLogs("taflor_server.standalone.models", "WARNING"):
+        with self.assertLogs("taflor_server.standalone.operator", "WARNING"):
             os.environ["TAFLOR_AUTH_METHODS"] = '["password", 3]'
             self.assertIsNone(instance_setting("auth.methods"))
             self.assertFalse(instance_setting_locked("auth.methods"))

@@ -9,9 +9,10 @@ from django.contrib import admin
 from django.urls import include, path
 
 urlpatterns = [
-    # Django: the admin and the password login of instance accounts.
+    # Django: the admin, and the password login of instance accounts with their password pages
+    # (the reset only with EMAIL_URL).
     path("admin/", admin.site.urls),
-    path("accounts/", include("django.contrib.auth.urls")),
+    path("accounts/", include("taflor_server.standalone.accounts.auth_urls")),
     # Health (/healthz) and the uploads under MEDIA_URL, before every section below, so no
     # pattern of theirs can shadow them.
     path("", include("taflor_server.standalone.health")),

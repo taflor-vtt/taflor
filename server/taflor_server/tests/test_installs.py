@@ -46,7 +46,9 @@ def custom_policy():
     return {"plugins": {"sources": ["bundled", "zip"], "max_archive_mb": 5}}
 
 
-class PolicyTests(SimpleTestCase):
+class PolicyTests(TestCase):
+    # A TestCase: the standalone settings' policy reads instance settings from the database
+    # (taflor_server.standalone.operator.plugin_policy).
     def test_a_host_that_sets_nothing_installs_nothing_and_no_modules(self):
         with without_table_plugins():
             pol = policy()
