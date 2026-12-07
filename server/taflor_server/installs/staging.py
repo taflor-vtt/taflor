@@ -15,7 +15,8 @@ file system:
   ``<root>/g/<game>/<id>/<version>/`` for a game-scoped install (§10.5),
   once the review accepted it, and makes it read-only too. A version that
   is there already is refused: installed versions are immutable.
-- ``discard`` removes a staged folder the review turned down.
+- ``discard`` removes a staged folder the review turned down, and ``sweep``
+  what is left there from installs that never finished.
 - ``verify`` hashes an installed plugin's files again and compares them
   with its ``.install.json``.
 
@@ -143,6 +144,32 @@ def commit(root, staged, *, game=None):
 def discard(staged):
     """Remove a staged plugin the review turned down."""
     _remove(Path(staged.path))
+
+
+def sweep(root, *, keep, before):
+    """Remove the entries of ``<root>/.staging/`` last changed before ``before`` (an aware
+    datetime) whose names aren't in ``keep``: staged plugins whose review or job is gone. The
+    names removed, sorted."""
+    staging = Path(root) / STAGING_DIR
+    if not staging.is_dir():
+        return []
+    limit = before.timestamp()
+    removed = []
+    for entry in sorted(staging.iterdir()):
+        if entry.name in keep:
+            continue
+        try:
+            if entry.lstat().st_mtime >= limit:
+                continue
+            if entry.is_dir() and not entry.is_symlink():
+                _remove(entry)
+            else:
+                entry.unlink()
+        except FileNotFoundError:
+            # Another process committed or discarded it meanwhile.
+            continue
+        removed.append(entry.name)
+    return removed
 
 
 def uninstall(root, plugin_id, version, game=None):

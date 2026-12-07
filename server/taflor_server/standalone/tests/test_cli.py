@@ -303,6 +303,37 @@ class BackupTests(TempDataDirMixin, TestCase):
         ):
             self.run_command("backup")
 
+    @mock.patch("shutil.which", return_value="/usr/bin/pg_dump")
+    def test_an_archive_without_uploads_has_an_empty_media_folder(self, _):
+        shutil.rmtree(self.data / "media")
+        with mock.patch("subprocess.run", side_effect=self.fake_dump):
+            self.run_command("backup")
+        (archive,) = (self.data / "backups").glob("taflor-*.tar")
+        with tarfile.open(archive) as tar:
+            self.assertEqual(tar.getnames(), [backup.DUMP_NAME, backup.MEDIA_NAME])
+            self.assertTrue(tar.getmember(backup.MEDIA_NAME).isdir())
+
+    @mock.patch("shutil.which", return_value="/usr/bin/pg_dump")
+    def test_keep_deletes_all_but_the_newest_archives(self, _):
+        folder = self.data / "backups"
+        folder.mkdir(mode=0o700)
+        older = [folder / f"taflor-2020010{day}-030000.tar" for day in range(1, 5)]
+        for path in older:
+            path.write_bytes(b"old")
+        others = [folder / "notes.txt", folder / "taflor-manual.tar"]
+        for path in others:
+            path.write_text("mine")
+        with mock.patch("subprocess.run", side_effect=self.fake_dump):
+            out = self.run_command("backup", "--keep", "2")
+        (new,) = (path for path in folder.glob("taflor-2*.tar") if path not in older)
+        self.assertEqual(sorted(folder.glob("taflor-2*.tar")), [older[-1], new])
+        for path in older[:-1]:
+            self.assertIn(f"Deleted {path}.", out)
+        self.assertTrue(all(path.exists() for path in others))
+        for keep in ("0", "-1"):
+            with self.subTest(keep=keep), self.assertRaises(CommandError):
+                self.run_command("backup", "--keep", keep)
+
     def test_real_pg_dump(self):
         if not shutil.which("pg_dump"):
             self.skipTest("no pg_dump here; the image run covers it")
@@ -373,6 +404,8 @@ class ImageTests(SimpleTestCase):
         self.assertNotIn("--clean ", text.replace("no --clean:", ""))
         self.assertIn("dropdb", text)
         self.assertIn("createdb", text)
+        # The archive is checked before the database is dropped.
+        self.assertLess(text.index("tar -tf"), text.index("dropdb"))
 
     def test_the_pgdg_key_is_committed(self):
         dockerfile = (SERVER / "Dockerfile").read_text()

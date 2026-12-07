@@ -438,6 +438,31 @@ class OwnInstallTests(GamesTestCase):
         )
         self.assertTrue(PluginRecord.objects.filter(plugin_id="secret-pack").exists())
 
+    def test_a_pin_never_reaches_another_games_install(self):
+        # The other game has its own moss 2.0.0 next to this game's 1.0.0 and 1.1.0.
+        self.install(plugin({"c.json": {}}, version="2.0.0"), game=self.other_game)
+        self.log_in(self.gm)
+        self.change(self.game, "enable", "moss", "1.1.0")
+        self.assertEqual(self.pins(self.game), {"moss": "1.1.0"})
+        for action, plugin_id, version, code in (
+            ("pin", "moss", "2.0.0", "missing"),
+            ("enable", "secret-pack", "1.0.0", "unknown"),
+        ):
+            with self.subTest(action=action, plugin=plugin_id):
+                response = self.change(self.game, action, plugin_id, version)
+                self.assertEqual(response.status_code, 409)
+                self.assertEqual(response.context["refused"]["code"], code)
+                self.assertContains(response, "is not installed", status_code=409)
+                self.assertNotContains(response, self.other_game.name, status_code=409)
+        # The real locks refuse it too, without the services' checks in front of them.
+        game = Game.objects.get(pk=self.game.pk)
+        with self.assertRaises(locks.LockRefused):
+            locks.pin(game, "moss", "2.0.0")
+        with self.assertRaises(locks.LockRefused):
+            locks.enable(game, "secret-pack", "1.0.0")
+        self.assertEqual(self.pins(self.game), {"moss": "1.1.0"})
+        self.assertNotIn("secret-pack", locks.resolve(game).ids())
+
     def test_a_bad_form_is_refused(self):
         self.log_in(self.gm)
         self.assertEqual(self.remove(self.game, "", plugin_id="../x").status_code, 400)
