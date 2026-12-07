@@ -9,7 +9,10 @@
 // daphne, TABLE_CSP "enforce", TAFLOR_PLUGIN_BUNDLES auto) on the stand-in host, with a scratch
 // database (taflor_csp_<pid>, dropped afterwards unless --keep) and data dir. seed.py seeds the T24
 // scenes. `manage.py plugin install` installs --plugin (default docs/examples/plugins/lantern)
-// and the seed's game enables it, so every table page loads it. The pages:
+// and a probe plugin this script writes (`csp-probe`, a T3 plugin whose manifest names
+// https://csp-probe.invalid for img-src and connect-src, and whose code loads an image and fetches
+// from there), and the seed's game enables both, so every table page loads them. The probe's
+// origin must be in the page's policy, and its requests must cause no violation. The pages:
 //
 //   - the T24 tables (scene, scene-linen) for the GM, the scene for the player and for a visitor
 //     without a seat (the access dialog);
@@ -28,7 +31,7 @@
 // caught), 1 otherwise. The browsers run in sandbox.mjs; no timing is taken.
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { createReadStream, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import net from "node:net";
 import { tmpdir } from "node:os";
@@ -156,14 +159,49 @@ python(["manage.py", "migrate", "--noinput", "-v", "0"]);
 python(["manage.py", "collectstatic", "--noinput", "-v", "0"]);
 const seedOutput = python(["manage.py", "shell", "-c", `import runpy; runpy.run_path(${JSON.stringify(path.join(here, "seed.py"))}, run_name="__main__")`]);
 const seed = JSON.parse(seedOutput.trim().split("\n").filter((line) => line.startsWith("{")).at(-1));
-log(`install ${PLUGIN}`);
-python(["manage.py", "plugin", "install", PLUGIN, "--trust-code", "--yes"]);
-const pluginId = JSON.parse(readFileSync(path.join(PLUGIN, "table-plugin.json"), "utf8")).id;
+// The probe: plugin origins (§7.3 csp) in a real page. .invalid never resolves, so the requests
+// fail on the network, after the policy has let them through.
+const PROBE_ORIGIN = "https://csp-probe.invalid";
+const probe = path.join(work, "csp-probe");
+mkdirSync(probe);
+writeFileSync(
+  path.join(probe, "table-plugin.json"),
+  JSON.stringify({
+    manifestVersion: 2,
+    id: "csp-probe",
+    version: "0.1.0",
+    kind: "client",
+    title: { en: "CSP probe" },
+    api: "^1.0",
+    entry: "main.js",
+    csp: { "img-src": [PROBE_ORIGIN], "connect-src": [PROBE_ORIGIN] },
+  }),
+);
+writeFileSync(
+  path.join(probe, "main.js"),
+  `export default {
+  activate() {
+    const image = new Image();
+    image.dataset.cspProbe = "";
+    image.src = "${PROBE_ORIGIN}/probe.png";
+    document.body.append(image);
+    fetch("${PROBE_ORIGIN}/probe.json").catch(() => {});
+  },
+};
+`,
+);
+const pluginIds = [];
+for (const folder of [PLUGIN, probe]) {
+  log(`install ${folder}`);
+  python(["manage.py", "plugin", "install", folder, "--trust-code", "--yes"]);
+  pluginIds.push(JSON.parse(readFileSync(path.join(folder, "table-plugin.json"), "utf8")).id);
+}
+const pluginId = pluginIds[0];
 python([
   "manage.py",
   "shell",
   "-c",
-  `from taflor_server import locks; from taflor_server.models import Table; locks.enable(Table.objects.get(pk=${Number(seed.tables.scene)}).game, ${JSON.stringify(pluginId)})`,
+  `from taflor_server import locks; from taflor_server.models import Table; game = Table.objects.get(pk=${Number(seed.tables.scene)}).game; [locks.enable(game, plugin) for plugin in ${JSON.stringify(pluginIds)}]`,
 ]);
 
 const appPort = await freePort();
@@ -180,12 +218,16 @@ for (let i = 0; i < 120 && !pagePolicy; i++) {
     const response = await fetch(tableUrl("scene"), { headers: { cookie: `sessionid=${seed.session}` }, redirect: "manual" });
     if (response.status === 200) pagePolicy = response.headers.get("content-security-policy");
     const body = await response.text();
-    if (pagePolicy && !body.includes(`/plugins/${pluginId}/`)) throw new Error(`the table page doesn't load ${pluginId}`);
+    for (const plugin of pluginIds) {
+      if (pagePolicy && !body.includes(`/plugins/${plugin}/`)) throw new Error(`the table page doesn't load ${plugin}`);
+    }
   } catch (error) {
     if (error.message.includes("doesn't load")) throw error;
   }
 }
 if (!pagePolicy) throw new Error("the table page sent no enforced policy (or the server did not start)");
+const policyOf = (header, directive) => header.split(";").map((part) => part.trim().split(/\s+/)).find(([name]) => name === directive)?.slice(1) ?? [];
+const probeInPolicy = ["img-src", "connect-src"].every((directive) => policyOf(pagePolicy, directive).includes(PROBE_ORIGIN));
 
 // -- the dev harness, with the table page's policy ----------------------------------------------
 
@@ -247,7 +289,7 @@ const RECORDER = `() => {
     seen.push({ directive: event.effectiveDirective, blocked: event.blockedURI, source: event.sourceFile, line: event.lineNumber, sample: event.sample });
   }, true);
 }`;
-const READ = `JSON.stringify({ violations: window.__cspViolations ?? null, nodes: document.querySelectorAll("#table-root *, body *").length })`;
+const READ = `JSON.stringify({ violations: window.__cspViolations ?? null, nodes: document.querySelectorAll("#table-root *, body *").length, probe: !!document.querySelector("img[data-csp-probe]") })`;
 const CANARY_SCRIPT = `(() => {
   const script = document.createElement("script");
   script.textContent = "window.__canary = 1";
@@ -368,6 +410,8 @@ async function firefox() {
 // -- the run --------------------------------------------------------------------------------------
 
 const rows = [];
+/** The pages where the probe plugin ran: every participant's table page. */
+const probeRan = new Set();
 const canaries = [];
 let violations = 0;
 for (const name of BROWSERS) {
@@ -383,7 +427,8 @@ for (const name of BROWSERS) {
     if (found.violations === null) throw new Error(`${label} ${page.key}: the recorder didn't run`);
     violations += found.violations.length;
     const what = found.violations.map((v) => `${v.directive} ${v.blocked || "inline"}${v.source ? ` (${v.source}:${v.line})` : ""}`);
-    rows.push(`| ${label} | ${page.key} | ${found.nodes} | ${found.violations.length}${what.length ? `: ${[...new Set(what)].slice(0, 3).join("; ")}` : ""} |`);
+    if (found.probe) probeRan.add(`${label} ${page.key}`);
+    rows.push(`| ${label} | ${page.key} | ${found.nodes} | ${found.probe ? "ran" : "–"} | ${found.violations.length}${what.length ? `: ${[...new Set(what)].slice(0, 3).join("; ")}` : ""} |`);
   }
   if (CANARY) {
     // After the clean pages: an inline script and a foreign image must be caught and reported.
@@ -403,19 +448,21 @@ for (const name of BROWSERS) {
 }
 const reports = reportLines().length + devReports.length - canaries.reduce((sum, canary) => sum + canary.reported, 0);
 const canaryOk = canaries.every((canary) => canary.violations >= 2 && !canary.ran && canary.reported >= 1);
-const pass = violations === 0 && reports === 0 && canaryOk;
+const probeOk = probeInPolicy && BROWSERS.every((name) => [...probeRan].some((key) => key.startsWith(name === "chrome" ? "Chromium" : "Firefox")));
+const pass = violations === 0 && reports === 0 && canaryOk && probeOk;
 
 const report = [
   `## CSP run (TABLE_CSP enforce): ${pass ? "pass" : "FAIL"}`,
   "",
   `- Checkout: \`${execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: root, encoding: "utf8" }).trim()}\`${execFileSync("git", ["status", "--porcelain", "--", "server"], { cwd: root, encoding: "utf8" }).trim() ? " with uncommitted changes" : ""}`,
-  `- Served as production: DEBUG off, collectstatic, static.mjs in front of daphne, TAFLOR_PLUGIN_BUNDLES auto, the stand-in host; the T24 seed; \`${pluginId}\` installed from ${path.relative(root, PLUGIN) || PLUGIN} and enabled on the scenes' game`,
+  `- Served as production: DEBUG off, collectstatic, static.mjs in front of daphne, TAFLOR_PLUGIN_BUNDLES auto, the stand-in host; the T24 seed; \`${pluginId}\` installed from ${path.relative(root, PLUGIN) || PLUGIN} and the probe \`csp-probe\`, both enabled on the scenes' game`,
+  `- Probe origin ${PROBE_ORIGIN} in the policy's img-src and connect-src: ${probeInPolicy ? "yes" : "**no**"}; the probe ran on ${probeRan.size} pages${probeOk ? "" : " (**not in every browser**)"}`,
   `- The table page's policy: \`${pagePolicy.replace(/'nonce-[^']+'/, "'nonce-…'")}\``,
   `- Dev harness: served from the source tree with that policy and a nonce per response on its scripts`,
   `- Each page ${SECONDS} s from document start; violations from \`securitypolicyviolation\` events`,
   "",
-  "| browser | page | DOM nodes | violations |",
-  "|---|---|---|---|",
+  "| browser | page | DOM nodes | probe | violations |",
+  "|---|---|---|---|---|",
   ...rows,
   "",
   `- Violations on the pages: ${violations}`,
