@@ -239,13 +239,14 @@ class FixtureBundleTests(SimpleTestCase):
                 "props-basic",
             ):
                 self.assertIn(plugin_id, bundled.plugin_ids())
-            # A dice system's id is its plugin's (``Game.system``), not an entry's.
+            # A dice system's id is its plugin's (``Game.system``): standard is a
+            # system with the plain declarative spec and no code (SPEC §8.5).
+            standard = bundled.discover(bundled.PLUGINS_DIR).by_id["standard"]
             self.assertEqual(
-                bundled.discover(bundled.PLUGINS_DIR)
-                .by_id["standard"]
-                .contributions("diceSystems"),
-                ("standard",),
+                (standard.kind, standard.manifest["dice"], standard.integrity),
+                ("system", {}, None),
             )
+            self.assertEqual(standard.contributions("diceSystems"), ())
             plugin, pin = bundled.data("markerStyles")["markers:pin"]
             self.assertEqual((plugin, pin["group"]), ("markers", "marker-position"))
             self.assertEqual(

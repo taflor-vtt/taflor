@@ -36,6 +36,7 @@ ones the characters app doesn't override:
 | `role_for`, `gm_user_ids`, `members`, `denied_links` | `StandaloneHost`'s, from the game memberships | the app adds characters, not people |
 | `recheck_role` | `role_for`, asked again | a role changes only through the membership |
 | `controls` | `None`, the core's rule | owners of a character control its tokens through `owner_user_ids` already |
+| `roll_log` | `StandaloneHost`'s, the core's log (`api.rolls.record_log()`) | the app needs no store of its own for rolls |
 | `table_capabilities` | the default set, with `rolls` because `roll_log` gives a log | the app adds no capability, and drops none |
 | `manual_rolls` | the game's setting, `Game.settings["manual_rolls"]` | the app has no rule of its own about real dice |
 | `page_head` | none | the table uses the core's look and fonts |

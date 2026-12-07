@@ -23,6 +23,7 @@ TABLES = {
     "table_plugininstalljob",
     "table_pluginrecord",
     "table_removedpluginversion",
+    "table_rollrecord",
     "table_savedview",
     "table_table",
     "table_tableobject",

@@ -12,9 +12,9 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
-from taflor_server.models import Combat, Combatant, Table, TableObject
+from taflor_server.models import Combat, Combatant, RollRecord, Table, TableObject
 from taflor_server.standalone.characters import views
-from taflor_server.standalone.characters.models import Character, CharacterRoll
+from taflor_server.standalone.characters.models import Character
 from taflor_server.standalone.characters.tests.world import (
     CharactersWorld,
     on_characters_host,
@@ -487,7 +487,7 @@ class SheetTests(PageTestCase):
         with fixed_dice(20):
             response = self.post("sheet_roll", {"roll": "d20"})
         self.assertRedirects(response, self.url("sheet", self.anna.pk))
-        (roll,) = CharacterRoll.objects.filter(game=self.game)
+        (roll,) = RollRecord.objects.filter(game=self.game)
         self.assertEqual(roll.user, self.player)
         self.assertEqual(roll.entry["total"], 22)
         self.assertEqual(roll.entry["classes"], ["crit"])
@@ -513,13 +513,13 @@ class SheetTests(PageTestCase):
         rolled.refresh_from_db()
         self.assertEqual((empty.initiative, rolled.initiative), (13, 5))
         self.assertFalse(Combatant.objects.filter(token=outside).exists())
-        (roll,) = CharacterRoll.objects.filter(game=self.game)
+        (roll,) = RollRecord.objects.filter(game=self.game)
         self.assertEqual(roll.entry["total"], 13)
 
     def test_a_bad_roll_is_refused(self):
         response = self.post("sheet_roll", {"roll": "3d6"})
         self.assertEqual(response.status_code, 400)
-        self.assertFalse(CharacterRoll.objects.exists())
+        self.assertFalse(RollRecord.objects.exists())
 
     def set_manual_rolls(self, value):
         self.game.settings = {"manual_rolls": value}
@@ -535,7 +535,7 @@ class SheetTests(PageTestCase):
         )
         with fixed_dice(3):
             self.assertEqual(self.post("sheet_roll", {"roll": "d20"}).status_code, 302)
-        self.assertEqual(CharacterRoll.objects.count(), 1)
+        self.assertEqual(RollRecord.objects.count(), 1)
 
     def test_real_dice_for_everything(self):
         self.set_manual_rolls("all")
@@ -543,7 +543,7 @@ class SheetTests(PageTestCase):
         self.assertNotContains(response, 'name="roll"')
         for roll in ("initiative", "d20"):
             self.assertEqual(self.post("sheet_roll", {"roll": roll}).status_code, 403)
-        self.assertFalse(CharacterRoll.objects.exists())
+        self.assertFalse(RollRecord.objects.exists())
 
     def test_the_rule_comes_through_the_hosts_seam(self):
         with mock.patch(

@@ -796,8 +796,13 @@ class DefaultHost:
         return None
 
     def dice_system(self, table):
-        """None until the core's declarative dice interpreter exists (§8.5)."""
-        return None
+        """The declarative spec of the game's system plugin (§8.1, §8.5):
+        a plugin of kind ``system`` with the game's ``system`` id in its
+        lock. None for any other id, a host's own system included: the core
+        then rolls plain ``NdS±M`` (``dice.roll_expression``)."""
+        from taflor_server import dice_spec
+
+        return dice_spec.game_system(table)
 
     def roll_log(self, table):
         return None

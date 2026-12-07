@@ -25,10 +25,13 @@ dice plus one, and the tray says "Go aggro: weak hit, at a cost". Both halves ar
 
 ## On the server: a dice system { #dice-system }
 
-The server never runs plugin code; the dice system is Python that the **host** provides
+The server never runs plugin code. A system plugin's manifest may describe its dice as data
+(`dice`, SPEC §8.5), and `DefaultHost.dice_system` rolls a game by that spec when `Game.system` is
+the id of a plugin of kind `system` in the game's lock. The bundled `standard` is such a plugin,
+with the plain spec. Anything the spec can't say is Python that the **host** provides
 (`TableHost.dice_system(table)`, see [Host interface](../reference/host.md#dice)), from its own
-code or from a server extension. Without one, the
-core rolls standard expressions itself: `NdS` and `NdS±M`, summed, nothing explodes, no classes.
+code or from a server extension. Without either, the core rolls standard expressions itself:
+`NdS` and `NdS±M`, summed, nothing explodes, no classes.
 
 ```python
 --8<-- "systems/pbta_dice.py"
@@ -58,7 +61,9 @@ The protocol, in `taflor_server.host`:
 
 ### The roll log { #roll-log }
 
-The host keeps the log, if it wants one (`TableHost.roll_log(table)`, `None` for no log). The core
+The host keeps the log, if it wants one (`TableHost.roll_log(table)`, `None` for no log). A host
+without a log of its own can return the core's, `api.rolls.record_log()`, as the standalone hosts
+do. The core
 gives every roll a `roll_id` and a server time `at`, and calls `RollLog.record(game, table, user,
 actor, result, visibility, entry)` with the log entry: the fields of `dice.rolled` the dice log
 shows, as the GM gets them, `ext` included. **Store `entry` as given**, including `entry["ext"]`
@@ -92,11 +97,12 @@ activate and is rolled back, with both plugins named.
 
 ## Rolling without a server { #dice-systems-registry }
 
-The pages without a server - the dev harness, the sandbox, the website's demo - roll in the
-browser, through the `diceSystems` registry. The bundled `standard` plugin registers its
-`standard` system there (`server/taflor_server/plugins/standard/`): a def with `parse`,
-`evaluate` and `initiative`.
+The pages without a server (the dev harness, the sandbox, the website's demo) roll in the
+browser. A code plugin may register a system in the `diceSystems` registry: a def with `parse`,
+`evaluate` and `initiative`. Without one, the page rolls by the declarative spec with the same
+interpreter as the server (`static/table/js/diceSpec.js`), with the plain spec of `standard`.
+Both interpreters run the vectors of `protocol/conformance/dice/v1.json`.
 
 `parse(expression)` returns a plan or throws, `evaluate(plan, context, random)` returns a
-`RollResult` (same shape as the server's), `initiative(record)` an `InitiativeSpec` or `null`. In
-0.3.0 these pages always roll with `standard`; real tables always roll on the server.
+`RollResult` (same shape as the server's), `initiative(record)` an `InitiativeSpec` or `null`.
+Real tables always roll on the server.

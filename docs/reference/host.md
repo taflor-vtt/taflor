@@ -63,8 +63,8 @@ changed.
 | `token_providers(table) -> list[TokenSourceProvider]` | where tokens of `table` come from. Ids unique per table | `[]` |
 | `library_providers(table) -> list[LibraryProvider]` | what the GM can add from libraries | `[]` |
 | `sheet_provider(table)` | not stable, the core doesn't call it | `None` |
-| `dice_system(table) -> DiceSystem \| None` | the game's dice rules. None: the core's own dice | `None` |
-| `roll_log(table) -> RollLog \| None` | where rolls are kept. None: rolls are not logged, and the table has no `rolls` capability | `None` |
+| `dice_system(table) -> DiceSystem \| None` | the game's dice rules. None: the core's own dice | the declarative dice of the game's system plugin: a plugin of kind `system` in the game's lock whose id is `Game.system`. `None` for any other `Game.system`, also when a client plugin has that id, and for none |
+| `roll_log(table) -> RollLog \| None` | where rolls are kept. None: rolls are not logged, and the table has no `rolls` capability. `api.rolls.record_log()` is the core's log (`RollRecord`), which the standalone hosts return | `None` |
 | `manual_rolls(table) -> str` | which rolls the game's players make with real dice: `"none"`, `"initiative"` or `"all"` (§8.5). Asked for every roll, so a change takes effect at once. Any other answer counts as `"none"` and is logged | the game's `Game.settings["manual_rolls"]`, `"none"` without one |
 | `page_config(request, table) -> dict` | the host's part of the table page's config, see [Page config](#page-config) | `{}` |
 | `denied_links(request, table) -> dict` | the way back for a visitor `role_for` denies, anonymous ones included: `{"backUrl"?, "backLabel"?}`, `backUrl` a path or an http(s) URL. The access dialog offers it, and the page renders it for browsers without JavaScript. Anyone who opens the table's address sees the label, so it MUST NOT name the table, its game or anything else of the host's ("Back to the campaigns", not the campaign). Any other key or value raises `ImproperlyConfigured`. See [A denied visitor's page](#denied-page) | `{}` |
@@ -123,6 +123,10 @@ A `LibraryProvider` offers content the GM can add to a table: plot elements, wik
 
 Rolls made outside the table reach it through `api.broadcast_roll`, and a host that logs them
 itself stores `api.roll_log_entry` of the returned message ([Server API](api.md#sync)).
+
+A game has one log, the one `roll_log` returns. The core writes `RollRecord` rows only through
+`api.rolls.record_log()`, so a host with its own log, or one whose `roll_log` returns None, gets no
+rows there. The rows go with their game. A deleted user or table leaves them without one.
 
 #### When `record` runs { #roll-log-record }
 

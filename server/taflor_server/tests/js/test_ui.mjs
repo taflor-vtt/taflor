@@ -115,7 +115,7 @@ test("a label built from data falls back when the key has none", () => {
   assert.deepEqual([tOr("dice.skin.no-such-skin", "No such skin"), tOr("status.offline", "?")], ["No such skin", "Offline"]);
 });
 
-test("without a dice system the browser rolls standard expressions as the server's core does", () => {
+test("without a dice system the browser rolls by the plain spec, as the server's standard does", () => {
   const faces = [0.999, 0, 0.5];
   const random = () => /** @type {number} */ (faces.shift());
   const result = rollExpression("3d6+2", random);
@@ -127,7 +127,7 @@ test("without a dice system the browser rolls standard expressions as the server
     detail: { modifier: 2 },
     ext: {},
   });
-  // Nothing explodes, and the message fields are those of `dice.roll_message`.
+  // The message fields are those of `dice.roll_message`.
   assert.deepEqual(rollFields(/** @type {any} */ (result)), {
     roll_string: "3d6+2",
     modifier: 2,
@@ -136,5 +136,5 @@ test("without a dice system the browser rolls standard expressions as the server
     dice: [{ value: 6, sides: 6, exploded: false }, { value: 1, sides: 6, exploded: false }, { value: 4, sides: 6, exploded: false }],
     ext: {},
   });
-  for (const bad of ["", "0d6", "101d6", "d1", "2d6!"]) assert.equal(rollExpression(bad), null, bad);
+  for (const bad of ["", "0d6", "101d6", "d1", "2d6+1d4"]) assert.equal(rollExpression(bad), null, bad);
 });

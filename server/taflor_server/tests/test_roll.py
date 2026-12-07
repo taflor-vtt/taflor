@@ -1,13 +1,15 @@
 """``roll`` (SPEC §6.6): a roll through the game's dice system, e.g. for a sheet."""
 
+import uuid
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.test import TestCase
 from taflor_protocol import validator
 
-from taflor_server import dice
+from taflor_server import dice, dice_spec
 from taflor_server.host import DEFAULT_CAPABILITIES, get_host
+from taflor_server.testing.fixtures import make_object, make_table
 from taflor_server.testing.sockets import TableSocketTestMixin, receive_until
 from taflor_server.tests.utils import (
     add_source,
@@ -193,6 +195,122 @@ class RollTests(TableSocketTestMixin, TestCase):
                     "This game rolls real dice: roll and enter the result",
                 )
         self.assertEqual(len(self.host.rolls.records), 1)
+
+    def test_the_dice_land_on_a_token_the_sender_may_roll_for(self):
+        own = make_object(self.table, kind="token", controlled_by=[self.player])
+        sheet = make_object(self.table, kind="token", source=self.character)
+        gm = self.join(self.gm)
+        player = self.join(self.player)
+        for token, actor in ((own, None), (sheet, self.character.as_dict())):
+            with self.subTest(token=token.name):
+                fields = {"token": str(token.pk)}
+                if actor:
+                    fields["actor"] = actor
+                self.roll(player, **fields)
+                self.assertEqual(
+                    self.answer(player, "dice.rolled")["token_id"], str(token.pk)
+                )
+                self.assertEqual(
+                    self.answer(gm, "dice.rolled")["token_id"], str(token.pk)
+                )
+        self.assertEqual(
+            [r["entry"].get("hidden") for r in self.host.rolls.records], [None, None]
+        )
+
+    def test_a_token_not_the_senders_reads_as_unknown(self):
+        foreign = make_object(self.table, kind="token", source=self.other_character)
+        hidden = make_object(
+            self.table, kind="token", controlled_by=[self.player], hidden=True
+        )
+        note = make_object(self.table, kind="note", controlled_by=[self.player])
+        elsewhere = make_object(
+            make_table(game=self.game, host=self.host).table,
+            kind="token",
+            controlled_by=[self.player],
+        )
+        player = self.join(self.player)
+        errors = []
+        for object_id in (
+            foreign.pk,
+            hidden.pk,
+            note.pk,
+            elsewhere.pk,
+            uuid.uuid4(),
+        ):
+            with self.subTest(object_id=object_id):
+                self.roll(player, token=str(object_id), request="t")
+                error = self.answer(player, "error")
+                self.assertEqual(error["code"], "object.unknown")
+                errors.append(error["message"])
+        self.assertEqual(len(set(errors)), 1)
+        self.assertEqual(self.host.rolls.records, [])
+        # The GM rolls on any token of the table, a hidden one too: the
+        # players then get the roll without its token.
+        gm = self.join(self.gm)
+        self.roll(gm, token=str(hidden.pk))
+        self.assertEqual(self.answer(gm, "dice.rolled")["token_id"], str(hidden.pk))
+        self.assertIsNone(self.answer(player, "dice.rolled")["token_id"])
+        # Its log entry is marked, so the players' dice log shapes it too.
+        (record,) = self.host.rolls.records
+        self.assertTrue(record["entry"]["hidden"])
+
+    def test_the_context_reaches_the_dice_system_with_the_servers_part(self):
+        seen = []
+        plain = dice_spec.SpecSystem("plain", {})
+        system = SimpleNamespace(
+            parse=plain.parse,
+            evaluate=lambda plan, context, rng: (
+                seen.append(context) or plain.evaluate(plan, {}, rng)
+            ),
+            initiative=lambda record, token: None,
+        )
+        token = make_object(self.table, kind="token", source=self.character)
+        player = self.join(self.player)
+        with patch.object(self.host, "dice_system", return_value=system):
+            self.roll(
+                player,
+                actor=self.character.as_dict(),
+                token=str(token.pk),
+                context={"skill": "climb", "taflor": {"actor": "forged"}},
+            )
+            self.answer(player, "dice.rolled")
+            self.roll(player)
+            self.answer(player, "dice.rolled")
+        self.assertEqual(
+            seen,
+            [
+                {
+                    "skill": "climb",
+                    "taflor": {
+                        "actor": self.character.as_dict(),
+                        "token": str(token.pk),
+                    },
+                },
+                {"taflor": {"actor": None, "token": None}},
+            ],
+        )
+
+    def test_a_context_over_its_limits_is_refused(self):
+        player = self.join(self.player)
+        deep = {}
+        for _ in range(20):
+            deep = {"d": deep}
+        for context in ({"text": "x" * 5000}, deep, [1]):
+            with self.subTest(context=str(context)[:20]):
+                self.roll(player, context=context)
+                self.assertEqual(
+                    self.answer(player, "error")["code"], "payload.invalid"
+                )
+        self.assertEqual(self.host.rolls.records, [])
+
+    def test_the_description_goes_with_the_roll(self):
+        player = self.join(self.player)
+        self.roll(player, description="Climbing the wall")
+        self.assertEqual(
+            self.answer(player, "dice.rolled")["description"], "Climbing the wall"
+        )
+        self.roll(player, description="x" * 2001)
+        self.assertEqual(self.answer(player, "error")["code"], "payload.invalid")
 
     def test_viewers_are_refused(self):
         make_public(self)

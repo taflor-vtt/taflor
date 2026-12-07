@@ -95,10 +95,22 @@ none at all. The view refuses those rolls as well. Both ask the host's `manual_r
 ## The roll log { #roll-log }
 
 `roll_log(table)` returns where rolls are kept. Without one, the dice log forgets them on reload,
-and the table offers no `rolls` capability. The app keeps every roll of a game in one table:
+and the table offers no `rolls` capability. The app keeps no log of its own: `StandaloneHost`
+returns the core's, `api.rolls.record_log()`, which keeps every roll of a game in `RollRecord`.
+A host with its own store writes a class with the same two methods:
 
 ```python
---8<-- "rolls.py:roll_log"
+class ChatRollLog:
+    def record(self, game, table, user, actor, result, visibility, entry):
+        return ChatRoll.objects.create(game_id=game.pk, entry=entry)
+
+    def history(self, game, user, cursor, limit):
+        rows = ChatRoll.objects.filter(game_id=game.pk).order_by("-pk")
+        if isinstance(cursor, str) and cursor.isdigit():
+            rows = rows.filter(pk__lt=int(cursor))
+        page = list(rows.values_list("pk", "entry")[: limit + 1])
+        following = str(page[limit - 1][0]) if len(page) > limit else None
+        return {"records": [entry for _pk, entry in page[:limit]], "cursor": following}
 ```
 
 `record` stores the entry exactly as the core gives it and returns at once. The core calls it

@@ -1,7 +1,6 @@
 // Rolls made in the browser (diceSystems.js): the dev harness, the sandbox and offline initiative
-// roll through the `diceSystems` registry's `standard`, which the bundled plugin `standard`
-// registers; without it the core rolls standard expressions as the server does without a dice
-// system. No d6 rules are left in the core (D13): nothing explodes, nothing is classed, and
+// roll through a system a code plugin registers in `diceSystems`, else by the declarative spec,
+// the plain one of the bundled system `standard` (diceSpec.js), as the server's dice_spec does. No d6 rules are left in the core (D13): nothing explodes, nothing is classed, and
 // initiative is entered by hand unless a source's record names an `InitiativeSpec`.
 import assert from "node:assert/strict";
 import { dirname, join } from "node:path";
@@ -11,7 +10,7 @@ import { fileURLToPath } from "node:url";
 globalThis.document ??= /** @type {any} */ ({ documentElement: { lang: "en" } });
 globalThis.window ??= /** @type {any} */ ({ setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout, addEventListener() {}, removeEventListener() {} });
 
-const { mountPlugin, readManifest } = await import("../../../../testkit/index.js");
+const { readManifest } = await import("../../../../testkit/index.js");
 const { DEFAULT_DICE_SYSTEM, diceSystem, initiativeSpec, rollExpression } = await import("../../static/table/js/diceSystems.js");
 const { registries } = await import("../../static/table/js/plugins/registry.js");
 const { OfflineCombat } = await import("../../static/table/js/OfflineCombat.js");
@@ -91,22 +90,25 @@ test("a faulty dice system breaks no roll: results are checked, a throwing initi
   }
 });
 
-test("with the plugin standard the browser rolls NdS±M, nothing explodes, nothing is classed", async () => {
-  const mounted = await mountPlugin(readManifest(dir), { dir, bundled: true, registries });
-  try {
-    assert.ok(diceSystem());
-    for (let index = 0; index < 50; index += 1) {
-      const result = rollExpression("4d6");
-      assert.equal(result?.dice.length, 4);
-      assert.ok(result?.dice.every((face) => face.exploded === false && face.value >= 1 && face.value <= 6));
-      assert.deepEqual(result?.classes, []);
-    }
-    assert.equal(rollExpression("4d6!"), null);
-    assert.equal(initiativeSpec(record("character", "a")), null);
-    assert.deepEqual(initiativeSpec(record("foe", "b", { initiative: { expression: "1d6+2" } })), { expression: "1d6+2" });
-  } finally {
-    await mounted.unmount();
+test("without a registered system the browser rolls by the plain spec of standard", () => {
+  assert.equal(diceSystem(), null);
+  for (let index = 0; index < 50; index += 1) {
+    const result = rollExpression("4d6");
+    assert.equal(result?.dice.length, 4);
+    assert.ok(result?.dice.every((face) => face.exploded === false && face.value >= 1 && face.value <= 6));
+    assert.deepEqual(result?.classes, []);
+    assert.deepEqual(result?.ext, {});
   }
+  assert.equal(rollExpression("1d20+1d4"), null);
+  assert.equal(initiativeSpec(record("character", "a")), null);
+  assert.deepEqual(initiativeSpec(record("foe", "b", { initiative: { expression: "1d6+2" } })), { expression: "1d6+2" });
+});
+
+test("the standard plugin is a system with the plain spec and no code", () => {
+  const manifest = readManifest(dir);
+  assert.equal(manifest.kind, "system");
+  assert.deepEqual(manifest.dice, {});
+  assert.equal(manifest.entry, undefined);
 });
 
 test("offline initiative rolls as the source's record says; a token without one is entered by hand", () => {
@@ -162,7 +164,7 @@ test("the sandbox rolls its expression; an older config's dice count stands for 
   assert.ok(!("minimum_roll" in mine));
   const [old] = sandbox({ header: "Test roll", dice: 4, minimum: 5 });
   assert.deepEqual([old.roll_string, old.dice.length, old.classes], ["4d6", 4, []]);
-  assert.deepEqual(sandbox({ header: "Test roll", expression: "2d6!" }), []);
+  assert.deepEqual(sandbox({ header: "Test roll", expression: "2d6+1d4" }), []);
 });
 
 test("offline, the owners of a token's source act for it, and Roll for all NPCs leaves every player's token out", () => {

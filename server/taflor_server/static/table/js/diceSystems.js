@@ -1,13 +1,14 @@
 // @ts-check
+import { roll as specRoll } from "./diceSpec.js";
 import { registries } from "./plugins/registry.js";
 
 /**
  * Dice systems in the browser (SPEC §7.6 `diceSystems`, §8.5): the client's interpreters of a
  * system's rolls. Real rolls come from the server; the pages without one (the dev harness, the
- * sandbox, the website's demo) roll here, through the `standard` system of the bundled plugin
- * `standard` (`NdS±M`, no explosion, no classes). The core has no dice rules of its own
- * (decision D13): without a registered system it rolls standard expressions the way the server
- * does without one (`dice.roll_expression`), and has no initiative.
+ * sandbox, the website's demo) roll here: through a system a code plugin registers, else by the
+ * declarative spec (`diceSpec.js`, SPEC §8.5), by default the plain one of the bundled system
+ * `standard` (`NdS±M` with the spec's suffixes, no classes), as the server's `dice_spec` reads it.
+ * Without a spec the core has no initiative.
  *
  * @typedef {Object} DieFace  a face drawn (`host.DieFace`)
  * @property {number} sides
@@ -40,11 +41,6 @@ import { registries } from "./plugins/registry.js";
  */
 export const DEFAULT_DICE_SYSTEM = "standard:standard";
 
-/** A standard expression the core rolls without a dice system (`dice.STANDARD_ROLL`): `2d6+1`. */
-const STANDARD_ROLL = /^\s*(\d{1,3})?\s*[dDwW]\s*(\d{1,4})\s*(?:([+-])\s*(\d{1,4}))?\s*$/;
-/** At most this many dice per standard roll (`dice.MAX_STANDARD_DICE`). */
-const MAX_STANDARD_DICE = 100;
-
 /**
  * A registered dice system, or null.
  * @param {string} [id]
@@ -56,15 +52,19 @@ export function diceSystem(id = DEFAULT_DICE_SYSTEM) {
 }
 
 /**
- * Roll `expression` with the browser's dice system, else as the server's core does without one;
- * null when it can't be rolled.
+ * Roll `expression` with the browser's dice system, else by the declarative `spec` (the plain
+ * one by default, as `standard`); null when it can't be rolled.
  * @param {string} expression
  * @param {() => number} [random]
+ * @param {Record<string, any>} [spec]
  * @returns {RollResult | null}
  */
-export function rollExpression(expression, random = Math.random) {
+export function rollExpression(expression, random = Math.random, spec = {}) {
   const system = diceSystem();
-  if (!system) return standardRoll(expression, random);
+  if (!system) {
+    const result = specRoll(spec, expression, random);
+    return result && { ...result, ext: {} };
+  }
   try {
     return checkedResult(system.evaluate(system.parse(expression), {}, random), expression);
   } catch {
@@ -185,28 +185,5 @@ export function rollFields(result) {
     classes: [...result.classes],
     dice: result.dice.map((face) => ({ value: face.value, sides: face.sides, exploded: face.exploded === true })),
     ext: structuredClone(result.ext ?? {}),
-  };
-}
-
-/**
- * `NdS` and `NdS±M` without exploding, as `dice.roll_expression` rolls them without a system.
- * @param {string} expression
- * @param {() => number} random
- * @returns {RollResult | null}
- */
-function standardRoll(expression, random) {
-  const match = typeof expression === "string" ? STANDARD_ROLL.exec(expression) : null;
-  const count = Number(match?.[1] || 1);
-  const sides = Number(match?.[2]);
-  if (!match || count < 1 || count > MAX_STANDARD_DICE || sides < 2) return null;
-  const modifier = Number(match[4] || 0) * (match[3] === "-" ? -1 : 1);
-  const dice = Array.from({ length: count }, () => ({ sides, value: 1 + Math.floor(random() * sides), exploded: false }));
-  return {
-    expression: expression.trim(),
-    dice,
-    total: dice.reduce((sum, die) => sum + die.value, 0) + modifier,
-    classes: [],
-    detail: { modifier },
-    ext: {},
   };
 }

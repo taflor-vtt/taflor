@@ -857,7 +857,12 @@ class ShippedPluginTests(SimpleTestCase):
                 # As served: without tests/, like the packages.
                 files = dict(bundled.source_files(folder))
                 checked = validate.check(files, folder_name=folder.name)
-                self.assertEqual(checked.tier, self.KIND_TIERS[checked.kind])
+                # A system plugin without code (standard: dice as data) is
+                # content by its files (§10.4).
+                expected = self.KIND_TIERS[checked.kind]
+                if checked.kind == "system" and not checked.manifest.get("entry"):
+                    expected = "content"
+                self.assertEqual(checked.tier, expected)
 
     def test_the_host_and_fixture_plugins(self):
         # Data files of every registry kind outside the bundled set: a skin, a
