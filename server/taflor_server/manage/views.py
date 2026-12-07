@@ -4,7 +4,7 @@ Every view is a ``manage_view``: the strict policy, the login, and the admin or 
 only read, so they answer GET and HEAD alone (``require_safe``).
 """
 
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 from django.core.paginator import Paginator
 from django.shortcuts import redirect, render
@@ -117,9 +117,11 @@ def audit(request):
             rows = rows.filter(actor_name__icontains=data["actor"])
         if data["game"]:
             rows = rows.filter(game=data["game"])
-        if data["since"]:
+        # The first and last days a date can name leave that end open: a day before or after
+        # them doesn't exist, and their midnight may not exist in UTC either.
+        if data["since"] and data["since"] > date.min + timedelta(days=1):
             rows = rows.filter(at__gte=_day_start(data["since"]))
-        if data["until"]:
+        if data["until"] and data["until"] < date.max - timedelta(days=1):
             rows = rows.filter(at__lt=_day_start(data["until"] + timedelta(days=1)))
     elif form.is_bound:
         rows = rows.none()

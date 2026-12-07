@@ -31,7 +31,12 @@ class Command(BaseCommand):
     def handle(self, *args, days, **options):
         if days < 1:
             raise CommandError("--days must be 1 or more.")
-        cutoff = timezone.now() - timedelta(days=days)
-        deleted, _ = AuditEntry.objects.filter(at__lt=cutoff).delete()
+        try:
+            cutoff = timezone.now() - timedelta(days=days)
+        except OverflowError:
+            # More days than lie between now and the year 1: no row is that old.
+            deleted = 0
+        else:
+            deleted, _ = AuditEntry.objects.filter(at__lt=cutoff).delete()
         if deleted or options["verbosity"] > 1:
             self.stdout.write(f"Deleted {deleted} audit rows older than {days} days.")
