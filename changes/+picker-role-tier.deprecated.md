@@ -1,1 +1,0 @@
-`SourceEntry.role`, `role_display` and `tier` are deprecated since 0.8.0 and go in a later release, announced in its changelog. Until then the picker draws them as before for an entry without `badges`.
