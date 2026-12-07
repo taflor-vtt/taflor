@@ -2,7 +2,6 @@
 import { t } from "../i18n.js";
 import { SVG_NS } from "../svg.js";
 import { initials } from "../ui.js";
-import "./builtinOverlays.js";
 import { readBorder, readHealth, readShape } from "./token.js";
 import { applyFrame, tokenLooks } from "./tokenFrames.js";
 import { TokenOverlays } from "./tokenOverlays.js";
@@ -11,8 +10,8 @@ import { TableObject } from "./TableObject.js";
 /**
  * A campaign character, NPC or foe: round or square image (cropped to fill) in its frame (its
  * own, or the one its player or the GM chose, see tokenFrames.js), the name below and an
- * optional health bar. Around it the token overlays (`tokenOverlays.js`): what the core and the
- * plugins draw from its data, such as stars above the head or status discs down an edge.
+ * optional health bar. Around it the token overlays (`tokenOverlays.js`): what plugins draw from
+ * its data, such as stars above the head or status discs down an edge.
  */
 export class TokenObject extends TableObject {
   renderContent() {

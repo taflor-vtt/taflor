@@ -165,6 +165,9 @@ class ServeTests(TempDataDirMixin, TestCase):
         first = migrate.call_args_list[0]
         self.assertEqual(first.args, ("migrate",))
         self.assertIs(first.kwargs["interactive"], False)
+        # The preinstalled plugins after the migrations (SPEC §10.10).
+        last = migrate.call_args_list[-1]
+        self.assertEqual(last.args, ("taflor_plugins_preinstall",))
 
     def test_the_start_prunes_the_audit_log(self):
         from datetime import timedelta
@@ -343,13 +346,24 @@ class MainTests(SimpleTestCase):
             self.assertEqual(err.getvalue(), "taflor: Set SECRET_KEY.\n")
 
     def test_help_of_each_command(self):
-        for command in ("serve", "migrate", "createadmin", "setup", "doctor", "backup"):
+        for command in (
+            "serve",
+            "migrate",
+            "createadmin",
+            "setup",
+            "doctor",
+            "backup",
+            "plugin",
+        ):
             with (
                 self.subTest(command=command),
                 mock.patch("sys.stdout", io.StringIO()) as out,
             ):
                 self.assertEqual(cli.main([command, "--help"]), 0)
             self.assertIn(f"usage: taflor {command}", out.getvalue())
+        with mock.patch("sys.stdout", io.StringIO()) as out:
+            self.assertEqual(cli.main(["safe-mode", "--help"]), 0)
+        self.assertIn("usage: taflor safe_mode", out.getvalue())
 
 
 class ImageTests(SimpleTestCase):
@@ -432,6 +446,12 @@ class EntrypointTests(SimpleTestCase):
 
     def test_taflor_commands_and_others(self):
         self.assertEqual(self.run_entrypoint("doctor").stdout, "taflor doctor\n")
+        self.assertEqual(
+            self.run_entrypoint("plugin", "list").stdout, "taflor plugin list\n"
+        )
+        self.assertEqual(
+            self.run_entrypoint("safe-mode", "on").stdout, "taflor safe-mode on\n"
+        )
         self.assertEqual(
             self.run_entrypoint("setup", "reset").stdout, "taflor setup reset\n"
         )

@@ -1,0 +1,15 @@
+{% extends "taflor_standalone/base.html" %}
+{% load i18n %}
+{% block title %}{% if character %}{{ character.name }}{% else %}{% translate "New character" %}{% endif %} · {{ game.name }} · Taflor{% endblock %}
+{% block back %}<p class="taflor-back"><a href="{% url 'characters:list' game.key %}">{% translate "Characters" %}</a></p>{% endblock %}
+{% block in_page_title %}{% if character %}{{ character.name }}{% else %}{% translate "New character" %}{% endif %}{% endblock %}
+{% block content %}
+  <form method="post" enctype="multipart/form-data" class="taflor-form">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button type="submit" class="taflor-button">{% if character %}{% translate "Save" context "characters" %}{% else %}{% translate "Create character" %}{% endif %}</button>
+  </form>
+  {% if character %}
+    <p><a href="{% url 'characters:delete' game.key character.pk %}">{% translate "Delete this character" %}</a></p>
+  {% endif %}
+{% endblock %}

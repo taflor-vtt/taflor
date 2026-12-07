@@ -20,9 +20,6 @@ from taflor_server.tests.utils import fresh_host
 #: What an entry without a type, badges or health sends besides its name.
 NO_LINE = {
     "type": "",
-    "role": None,
-    "role_display": None,
-    "tier": None,
     "badges": [],
     "health": None,
 }
@@ -114,17 +111,14 @@ class SourcesViewTests(TestCase):
             listed.assert_called_once()
 
     def test_type_badges_and_health(self):
-        # What the picker's line shows of a foe (SourceEntry): its type, its
-        # role and tier as badges, and its health.
+        # What the picker's line shows of a foe (SourceEntry): its type and
+        # its health.
         ghoul = self.host.provider.add(
             self.game,
             "foe",
             "Ghoul",
             entry={
                 "type": "Undead",
-                "role": "bruiser",
-                "role_display": "Bruiser",
-                "tier": 3,
                 "health": (12, 15),
             },
         )
@@ -139,9 +133,6 @@ class SourcesViewTests(TestCase):
                     "group": "foe",
                     "detail": "",
                     "type": "Undead",
-                    "role": "bruiser",
-                    "role_display": "Bruiser",
-                    "tier": 3,
                     "badges": [],
                     "health": {"value": 12, "max": 15},
                 }
@@ -169,7 +160,6 @@ class SourcesViewTests(TestCase):
                 {"label": "Tier 2", "title": "", "meter": {"value": 2, "max": 4}},
             ],
         )
-        self.assertEqual((wight["role"], wight["tier"]), (None, None))
 
     def test_bad_badges_are_left_out(self):
         # A badge the picker can't draw costs only itself, with a warning: the

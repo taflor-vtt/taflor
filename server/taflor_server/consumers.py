@@ -5,6 +5,7 @@ import posixpath
 import time
 import uuid
 from collections import deque
+from importlib import import_module
 
 from asgiref.sync import async_to_sync
 from channels.generic.websocket import WebsocketConsumer
@@ -18,12 +19,12 @@ from django.utils.translation import pgettext
 from taflor_protocol import validator
 
 from taflor_server import (
-    bundled,
     capabilities,
     combat,
     convert,
     dice,
     fog,
+    locks,
     operations,
     permissions,
     preferences,
@@ -53,6 +54,30 @@ CLOSE_DENIED = 4403
 # How often a player's role is asked again while connected
 # (``TableHost.recheck_role``).
 MEMBERSHIP_CHECK_SECONDS = 10
+
+#: The session backend that keeps nothing on the server: its sessions can't be ended there, so
+#: the recheck never looks for them.
+SIGNED_COOKIE_SESSIONS = "django.contrib.sessions.backends.signed_cookies"
+
+
+def socket_session_key(scope):
+    """The session key a logged-in user's socket came with, which the recheck looks up
+    (``TableConsumer.is_still_member``). None for a visitor without an account (an anonymous
+    viewer), without a session, and for signed-cookie sessions."""
+    user = scope.get("user")
+    if user is None or not user.is_authenticated:
+        return None
+    if settings.SESSION_ENGINE == SIGNED_COOKIE_SESSIONS:
+        return None
+    return getattr(scope.get("session"), "session_key", None) or None
+
+
+def session_exists(key):
+    """Whether the session ``key`` is still there: one lookup in the session backend
+    (``SESSION_ENGINE``)."""
+    return import_module(settings.SESSION_ENGINE).SessionStore().exists(key)
+
+
 # Previews of one object closer together than this are dropped; the client
 # sends about 20/s and the final object.update is authoritative anyway.
 PREVIEW_MIN_INTERVAL = 0.04
@@ -120,8 +145,10 @@ class TableConsumer(WebsocketConsumer):
     stays one. A player's or viewer's role is asked again
     (``TableHost.recheck_role``, at most every ``MEMBERSHIP_CHECK_SECONDS``)
     for every message they send and every broadcast they would receive, and
-    the socket is closed once it changed. Nothing else asks the host per
-    message: object shapes and ownership come from the cache (``shaping``),
+    the socket is closed once it changed. The same throttled recheck looks up
+    the session a logged-in user's socket came with (``socket_session_key``),
+    so a logout elsewhere or an admin's "end all sessions" closes it with 4403.
+    Nothing else asks the host per message: object shapes and ownership come from the cache (``shaping``),
     so moves, previews and cursors never reach it (P-7).
     """
 
@@ -185,6 +212,7 @@ class TableConsumer(WebsocketConsumer):
         self.capabilities = frozenset(host.table_capabilities(table))
         self.shaper = shaping.Shaper(table, host)
         self.membership_checked_at = time.monotonic()
+        self.session_key = socket_session_key(self.scope)
         self.removed = False
         # object id -> monotonic time of the last accepted preview
         self.preview_times = {}
@@ -272,9 +300,8 @@ class TableConsumer(WebsocketConsumer):
                 },
                 "table": self.table.as_dict(),
                 "capabilities": sorted(self.capabilities),
-                # The plugin lock and the server extensions (§6.4, §7.2):
-                # empty until the plugin loader (M2).
-                "plugins": bundled.lock(),
+                # The game's plugin lock and the server extensions (§6.4, §7.2).
+                "plugins": locks.resolve(self.table.game).entries(),
                 "extensions": {},
                 "objects": [self.shaper.shape(obj, self.is_gm) for obj in objects],
                 "showcase": protocol.get_showcase(self.table),
@@ -355,6 +382,10 @@ class TableConsumer(WebsocketConsumer):
         if now - self.membership_checked_at < MEMBERSHIP_CHECK_SECONDS:
             return True
         self.membership_checked_at = now
+        # The session the socket came with, once per recheck: an ended one (a logout, "end all
+        # sessions" in the management UI) ends the socket's access too.
+        if self.session_key is not None and not session_exists(self.session_key):
+            return self.deny(session_ended=True)
         # The core's part of the answer: a game that stopped being public
         # (``api.update_game``) ends its viewers' access.
         self.table.game.refresh_from_db(fields=["public_view"])
@@ -366,8 +397,19 @@ class TableConsumer(WebsocketConsumer):
             # A new role, no lost access: the client reconnects without an error.
             self.close()
             return False
+        return self.deny()
+
+    def deny(self, session_ended=False):
+        """End the socket's access: the ``role.denied`` error, then 4403, so the client stops
+        reconnecting. Returns False, for ``is_still_member``."""
+        self.removed = True
         with translation.override(self.language):
-            self.send_error(_("not a member of this table"), protocol.ROLE_DENIED)
+            message = (
+                _("your session has ended, please log in again")
+                if session_ended
+                else _("not a member of this table")
+            )
+            self.send_error(message, protocol.ROLE_DENIED)
         self.close(code=CLOSE_DENIED)
         return False
 

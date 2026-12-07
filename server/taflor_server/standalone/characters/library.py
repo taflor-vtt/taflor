@@ -27,7 +27,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.validators import FileExtensionValidator
 from django.db import transaction
 from django.db.models.functions import Lower
-from django.urls import NoReverseMatch, reverse
+from django.urls import reverse
 from django.utils.translation import gettext as _
 
 from taflor_server import api
@@ -43,16 +43,14 @@ PICTURE_TYPES = ("jpg", "jpeg", "png", "gif", "webp")
 
 def describe(character, game_key):
     """What ``keep_as`` and ``kept`` answer for a character: its name, and its
-    edit page as the link the client offers (none where the host doesn't
-    mount the app's pages)."""
-    kept = {"name": character.name}
-    try:
-        kept["url"] = reverse(
+    edit page as the link the client offers (a kept character is an NPC,
+    whose pages are the GM's)."""
+    return {
+        "name": character.name,
+        "url": reverse(
             "characters:edit", kwargs={"game": game_key, "pk": character.pk}
-        )
-    except NoReverseMatch:
-        pass
-    return kept
+        ),
+    }
 
 
 class CharacterLibrary:

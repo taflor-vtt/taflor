@@ -1,0 +1,57 @@
+{% extends "taflor_standalone/base.html" %}
+{% load i18n static table_assets %}
+{% block title %}{{ character.name }} · Taflor{% endblock %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'taflor_characters/characters.css' %}">{% endblock %}
+{% block body_attributes %} class="taflor-pages taflor-sheet"{% endblock %}
+{% block header %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+{% block content %}
+  <div class="taflor-sheet__card" data-panel-refresh="taflor-character-refresh">
+    <div class="taflor-character">
+      {% if character.image_url %}<img src="{{ character.image_url }}" alt="" class="taflor-character__picture taflor-character__picture--large">{% else %}<span class="taflor-character__picture taflor-character__picture--large" aria-hidden="true"></span>{% endif %}
+      <div>
+        <h1 class="taflor-sheet__name">{{ character.name }}</h1>
+        <p class="taflor-muted">{% if character.is_npc %}{% translate "NPC" %} · {% endif %}{% blocktranslate with bonus=character.initiative_bonus|stringformat:"+d" %}Initiative bonus {{ bonus }}{% endblocktranslate %}</p>
+      </div>
+    </div>
+    {% if messages %}
+      <ul class="taflor-messages" role="status">
+        {% for message in messages %}<li class="taflor-message taflor-message--{{ message.tags }}">{{ message }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+    <section class="taflor-sheet__row" aria-labelledby="health-label">
+      <h2 id="health-label">{% translate "Health" context "characters" %}</h2>
+      <form method="post" action="{% url 'characters:sheet_health' game.key character.pk %}" class="taflor-sheet__health">
+        {% csrf_token %}
+        <button type="submit" name="step" value="-1" class="taflor-button" aria-label="{% translate 'Health -1' %}">−1</button>
+        <output class="taflor-sheet__value" aria-labelledby="health-label">{% blocktranslate with value=character.health most=character.health_max %}{{ value }} / {{ most }}{% endblocktranslate %}</output>
+        <button type="submit" name="step" value="+1" class="taflor-button" aria-label="{% translate 'Health +1' %}">+1</button>
+      </form>
+    </section>
+    <section class="taflor-sheet__row">
+      <form method="post" action="{% url 'characters:sheet_condition' game.key character.pk %}" class="taflor-sheet__condition">
+        {% csrf_token %}
+        <h2><label for="sheet-condition">{% translate "Condition" %}</label></h2>
+        <span class="taflor-sheet__field">
+          <input id="sheet-condition" name="condition" type="text" maxlength="{{ condition_form.fields.condition.max_length }}" value="{{ character.condition }}" placeholder="{% translate 'for example Poisoned' %}" data-sheet-condition>
+          <button type="submit" class="taflor-button">{% translate "Save" context "characters" %}</button>
+        </span>
+      </form>
+    </section>
+    {% if roll_initiative or roll_d20 %}
+      <section class="taflor-sheet__row" aria-labelledby="rolls-label">
+        <h2 id="rolls-label">{% translate "Rolls" %}</h2>
+        <form method="post" action="{% url 'characters:sheet_roll' game.key character.pk %}" class="taflor-sheet__rolls">
+          {% csrf_token %}
+          {% if roll_initiative %}<button type="submit" name="roll" value="initiative" class="taflor-button">{{ initiative.label }}</button>{% endif %}
+          {% if roll_d20 %}<button type="submit" name="roll" value="d20" class="taflor-button">{% blocktranslate with bonus=character.initiative_bonus|stringformat:"+d" %}Roll 1d20{{ bonus }}{% endblocktranslate %}</button>{% endif %}
+        </form>
+      </section>
+    {% endif %}
+    <p class="taflor-sheet__edit"><a href="{% url 'characters:edit' game.key character.pk %}" target="_blank" rel="noopener">{% translate "Edit character" %}</a></p>
+  </div>
+{% endblock %}
+{% block javascript %}
+  <script src="{% table_asset_url 'table/js/panel_embed.js' %}"></script>
+  <script src="{% static 'taflor_characters/sheet.js' %}"></script>
+{% endblock %}

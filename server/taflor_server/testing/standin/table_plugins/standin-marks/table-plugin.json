@@ -1,0 +1,18 @@
+{
+  "manifestVersion": 2,
+  "id": "standin-marks",
+  "version": "1.0.0",
+  "kind": "client",
+  "title": {"en": "Stand-in marks", "de": "Markierungen des Stand-ins"},
+  "description": {
+    "en": "The stand-in host's token overlays, a test fixture: a character's civic stars above its head and its status effects down the right edge.",
+    "de": "Die Token-Overlays des Stand-in-Hosts, eine Test-Fixture: die Bürgerwert-Sterne eines Charakters über dem Kopf und seine Statuseffekte am rechten Rand."
+  },
+  "api": "^1.0",
+  "entry": "main.js",
+  "styles": ["marks.css"],
+  "labels": {"en": "i18n/en.json", "de": "i18n/de.json"},
+  "contributes": {
+    "tokenOverlays": ["status", "civic"]
+  }
+}

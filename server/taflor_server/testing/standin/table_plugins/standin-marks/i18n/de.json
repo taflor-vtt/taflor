@@ -1,0 +1,7 @@
+{
+  "civic.label": "Bürgerwert-Sterne",
+  "civic.title": "Bürgerwert {score} ({stars} von 5 Sternen)",
+  "civic.unrated": "Bürgerwert: unbewertet",
+  "status.label": "Statuseffekte",
+  "status.more": "{count} weitere Statuseffekte"
+}

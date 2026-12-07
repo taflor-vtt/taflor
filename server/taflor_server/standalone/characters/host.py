@@ -11,11 +11,14 @@ It is the example of a host for integrators: it subclasses ``StandaloneHost``
 - ``roll_log``: every roll of a game, kept (``rolls.py``).
 - ``library_providers``: the game's NPCs, and "Keep as character" for a
   picture on the table (``library.py``).
-- ``page_config``: the user's own characters (``myActors``).
+- ``page_config``: the user's own characters (``myActors``), the link to the
+  character list and the sheet in the table's panel (``host.sheets``).
 - ``table_created``: a new table starts with the players' characters.
 """
 
 from django.db.models.functions import Lower
+from django.urls import reverse
+from django.utils.translation import gettext as _
 
 from taflor_server import api
 from taflor_server.host import ROLE_GM, ROLE_PLAYER
@@ -60,11 +63,14 @@ class CharactersHost(StandaloneHost):
         return {}
 
     def page_config(self, request, table):
-        """The standalone's way back, and the user's own characters."""
+        """The standalone's way back, and for the GM and players: their own
+        characters, the link to the game's character list and the sheet
+        the table opens in its panel (``host.sheets``)."""
         config = super().page_config(request, table)
         user = getattr(request, "user", None)
         if rules.role_in(table.game_id, user) not in (ROLE_GM, ROLE_PLAYER):
             return config
+        characters = reverse("characters:list", args=[table.game.key])
         own = Character.objects.filter(game_id=table.game_id, owner=user).order_by(
             Lower("name"), "pk"
         )
@@ -79,6 +85,16 @@ class CharactersHost(StandaloneHost):
         ]
         identity = config.setdefault("identity", {})
         identity["myActors"] = actors
+        identity["links"] = [
+            *identity.get("links", []),
+            {"url": characters, "label": _("Characters")},
+        ]
+        # The table puts the character's id in for {id}. Same origin, so no
+        # origins: the core allows 'self' in the page's frame-src.
+        config.setdefault("host", {})["sheets"] = {
+            "character": characters + "{id}/sheet/",
+            "origins": [],
+        }
         return config
 
     def table_created(self, table, user):

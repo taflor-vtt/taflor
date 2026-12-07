@@ -20,12 +20,18 @@ urlpatterns = [
     # The standalone host (SPEC §2.4, §4).
     # - Setup wizard: setup/
     path("setup/", include("taflor_server.standalone.setup.urls")),
-    # - The management UI (SPEC §11): manage/
+    # - The management UI (SPEC §11): manage/, with the standalone host's Users screen
+    path("manage/users/", include("taflor_server.standalone.manage_users.urls")),
     path("manage/", include("taflor_server.manage.urls")),
     # - Invites: i/<token>/
     path("i/", include("taflor_server.standalone.invites.urls")),
     # - Game accounts: g/<game>/login/ and the password change
     path("", include("taflor_server.standalone.accounts.urls")),
+    # - Characters (the characters app): g/<game>/characters/...
+    path(
+        "g/<slug:game>/characters/",
+        include("taflor_server.standalone.characters.urls"),
+    ),
     # - Games: the home page and g/<game>/...
     path("", include("taflor_server.standalone.games.urls")),
     # The core: the table page and its APIs.

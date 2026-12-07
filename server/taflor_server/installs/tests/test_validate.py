@@ -369,6 +369,9 @@ class ManifestTests(Refusals):
         )
         self.refused_check(plugin(protocol=[1, 2]), "lacks this server's protocol 3")
 
+    def test_build_metadata_is_refused(self):
+        self.refused_check(plugin(version="1.0.0+b"), "'1.0.0+b' has build metadata")
+
     def test_requirement_ranges_must_parse(self):
         self.refused_check(
             plugin(requires=[{"id": "dice", "version": "~>1.0"}]),

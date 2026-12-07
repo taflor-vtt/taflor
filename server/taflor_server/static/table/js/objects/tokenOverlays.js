@@ -7,8 +7,9 @@ import { labelFrom, t } from "../i18n.js";
 /**
  * Token overlays (SPEC §7.6, since 0.8.0): what a system draws on a token besides its picture,
  * name and health bar, such as stars above the head or status discs down an edge. They are the
- * `tokenOverlays` registry's. The core draws two of its own (`builtinOverlays.js`); a plugin's def
- * that names the same `key` takes the core's place on every token.
+ * `tokenOverlays` registry's. Since 0.9.0 the core registers none of its own: a host's or a
+ * system's plugin draws them. Should the core register one, a plugin's def that names the same
+ * `key` takes its place on every token.
  *
  * A def is `{label, render(token, element), slot?, key?, hiddenBy?, when?(token)}`:
  *

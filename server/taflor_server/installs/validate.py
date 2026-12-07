@@ -47,7 +47,9 @@ or raises ``InvalidPlugin`` with every error, one line each:
   is unverified (trust on first use);
 - immutability: the caller passes ``installed_sha256``, which answers the
   sha256 of the same ``id@version`` already installed in the namespace
-  (the instance, or one game), or None. Other bytes are refused.
+  (the instance, or one game), or None. Other bytes are refused. A version
+  with build metadata (``1.0.0+b``) is refused, since semver ignores the
+  build part and two builds of one version would pass for one.
 
 For a code plugin the review shows how many modules its entry's static
 import graph loads (``bundled.module_graph``), with a warning above 10.
@@ -463,6 +465,13 @@ def check(
         errors.append(
             f"id in {manifests.MANIFEST_FILE}: {plugin_id!r} is not the folder's "
             f"name {folder_name!r}"
+        )
+    if "+" in manifest["version"]:
+        # Builds of one version can't be told apart by requires or a pin, and
+        # immutability would take 1.0.0+a next to 1.0.0+b.
+        errors.append(
+            f"version in {manifests.MANIFEST_FILE}: {manifest['version']!r} has "
+            "build metadata (+…), which installs refuse: give a new build a new version"
         )
     errors += _version_problems(manifest)
     frames = frames_prefix(manifest)

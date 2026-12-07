@@ -1,0 +1,1 @@
+The testkit's DOM keeps text: a string appended to an element becomes a text node that `textContent` reads, and `prepend` puts nodes first, so overlays that draw with `append("2")` look in `drawOverlays` as they do on the page.

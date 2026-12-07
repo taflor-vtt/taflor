@@ -3,10 +3,12 @@ management commands an operator needs, with the standalone settings unless
 ``DJANGO_SETTINGS_MODULE`` names others.
 
     taflor serve | migrate | createadmin | setup reset | doctor | backup
+    taflor plugin install|list|update|remove|verify|link|enable|disable
+    taflor safe-mode on|off|status
     taflor manage <any Django command>   e.g. `taflor manage shell`
 
-Each command has ``--help`` and exits non-zero when it fails. The plugin, extension and export
-commands come with M2 and M3.
+Each command has ``--help`` and exits non-zero when it fails. The extension and export commands
+come with M3 and M4.
 """
 
 import os
@@ -19,6 +21,8 @@ COMMANDS = {
     "setup": "`setup reset` reopens the setup wizard, `setup status` shows its state",
     "doctor": "check the instance and say how to fix what fails",
     "backup": "write the database and the uploads to <TABLE_DATA_DIR>/backups/",
+    "plugin": "install and manage plugins: install, list, update, remove, verify, link, enable, disable",
+    "safe-mode": "`safe-mode on|off|status`: every table without installed plugins",
     "manage": "run any Django management command",
 }
 
@@ -43,6 +47,8 @@ def main(argv=None):
             sys.stderr.write("usage: taflor manage <Django command> [options]\n")
             return 2
         command, rest = rest[0], rest[1:]
+    if command == "safe-mode":
+        command = "safe_mode"
     if command == "migrate" and "--noinput" not in rest and "--no-input" not in rest:
         rest = ["--noinput", *rest]
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "taflor_server.standalone.settings")

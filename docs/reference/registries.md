@@ -78,10 +78,8 @@ discs down an edge.
 - `slot`: `above` the head (the default), or down the `right` or the `left` edge. Overlays in one
   slot stack in registration order, the first nearest the token. A slot grows with the token and
   the zoom up to the cap the name has.
-- `key`: the `data` key the overlay draws. A plugin's overlay with the key of one of the core's
-  own (`civic`, `status_effects`) takes its place on every token. Give it the core's `hiddenBy`
-  too (`hide_civic`, `hide_status`): without one the GM's switch is gone, and tokens whose switch
-  is on stay hidden from players with no switch to undo it.
+- `key`: the `data` key the overlay draws. A plugin's overlay with the key of a core overlay
+  would take its place on every token, but the core has none since 0.9.0.
 - `hiddenBy`: the GM switch in `data` that the GM uses to hide `key` from players. It needs a
   `key`. Since 0.8.0 the GM gets one checkbox per `hiddenBy`, "Players see <label>" after the first
   overlay that names it, in the inspector and the context menu of the tokens that have one of its
@@ -113,9 +111,10 @@ ctx.registry.tokenOverlays.register("wounds", {
 });
 ```
 
-The core's own overlays are PhaseSix's civic stars (`civic`: above, hidden by `hide_civic`) and
-status effects (`status`: right, hidden by `hide_status`). They leave the core in a later release,
-once PhaseSix draws them in its own plugin.
+The core draws no overlays of its own (since 0.9.0): a table without plugins shows a token's
+picture, name and health bar only. Until 0.8 it drew PhaseSix's stars and status discs itself.
+A host that relied on them draws them in its own plugin now
+([Upgrading a host](../how-to/upgrading.md#token-overlays)).
 
 To test an overlay without a browser, mount the plugin on the page's registries and draw a
 token with the testkit's `drawOverlays` ([Testing a plugin](../how-to/testing.md#overlays)).

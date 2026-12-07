@@ -16,12 +16,12 @@ const { hideSwitches, hideSwitchLabel, overlayLabel, TOKEN_OVERLAYS } = await im
 const render = () => {};
 
 test("labelFrom: the plugin's own key, else the core's, else the text", (t) => {
-  const off = setPluginLabels("demo", { "wounds.label": "wounds", "tokens.civicStars": "own stars", "wounds.title": "{count} wounds", odd: 3 });
+  const off = setPluginLabels("demo", { "wounds.label": "wounds", "tokens.hiddenFromPlayers": "own note", "wounds.title": "{count} wounds", odd: 3 });
   t.after(off);
   assert.equal(labelFrom("demo", "wounds.label"), "wounds");
-  assert.equal(labelFrom("demo", "tokens.civicStars"), "own stars", "the plugin's own key comes first");
-  assert.equal(labelFrom("other", "tokens.civicStars"), "civic stars", "the core's key");
-  assert.equal(labelFrom("core", "tokens.statusEffects"), "status effects");
+  assert.equal(labelFrom("demo", "tokens.hiddenFromPlayers"), "own note", "the plugin's own key comes first");
+  assert.equal(labelFrom("other", "tokens.hiddenFromPlayers"), "hidden from players", "the core's key");
+  assert.equal(labelFrom("core", "tokens.hiddenFromPlayers"), "hidden from players");
   assert.equal(labelFrom("demo", "Wounds taken"), "Wounds taken", "plain text stays");
   assert.equal(labelFrom("demo", "odd"), "odd", "a label that isn't text is no label");
   assert.equal(labelFrom("demo", "wounds.title", { count: 2 }), "2 wounds");
@@ -41,16 +41,16 @@ test("the GM's switch reads the overlay's label in its owner's labels, the core'
   t.after(setPluginLabels("demo", { "wounds.label": "wounds" }));
   for (const [id, label, key] of [
     ["demo:wounds", "wounds.label", "wounds"],
-    ["demo:stars", "tokens.civicStars", "stars"],
+    ["demo:note", "tokens.hiddenFromPlayers", "note"],
     ["demo:marks", "marks of the hunt", "marks"],
   ]) {
     t.after(TOKEN_OVERLAYS.register(id, { label, render, slot: "left", key, hiddenBy: `hide_${key}` }, "demo"));
   }
   const labels = Object.fromEntries(hideSwitches().map((one) => [one.key, hideSwitchLabel(one)]));
   assert.equal(labels.hide_wounds, "Players see wounds");
-  assert.equal(labels.hide_stars, "Players see civic stars");
+  assert.equal(labels.hide_note, "Players see hidden from players", "a core key");
   assert.equal(labels.hide_marks, "Players see marks of the hunt");
-  assert.equal(labels.hide_civic, "Players see civic stars", "the core's own overlay");
+  assert.deepEqual(Object.keys(labels), ["hide_wounds", "hide_note", "hide_marks"], "the core has no switches of its own");
   assert.equal(overlayLabel({ label: "wounds.label", owner: "demo" }), "wounds");
 });
 

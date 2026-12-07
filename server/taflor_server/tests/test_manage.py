@@ -44,6 +44,13 @@ class AuditPruneTests(TestCase):
         self.prune("--days", "30")
         self.assertEqual(list(AuditEntry.objects.all()), [kept])
 
+    def test_more_days_than_the_calendar_has_delete_nothing(self):
+        kept = self.row(400)
+        for days in ("1000000", "999999999", "1000000000"):
+            with self.subTest(days=days):
+                self.assertEqual(self.prune("--days", days), "")
+        self.assertEqual(list(AuditEntry.objects.all()), [kept])
+
     def test_days_must_be_positive(self):
         for days in ("0", "-5"):
             with self.subTest(days=days), self.assertRaises(CommandError):

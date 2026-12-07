@@ -112,7 +112,7 @@ export class GmActions {
   }
 
   /**
-   * Set a token overlay's GM switch (`hiddenBy`, such as `hide_status`): on hides the data from
+   * Set a token overlay's GM switch (`hiddenBy`, such as `hide_wounds`): on hides the data from
    * players where the host's data policy uses the switch. Only the GM writes these switches.
    * @param {Iterable<string>} ids
    * @param {string} key

@@ -1,6 +1,6 @@
 ---
 id: upgrading
-summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7 and from 0.7 to 0.8.
+summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7, from 0.7 to 0.8 and from 0.8 to 0.9.
 kind: how-to
 since: 0.6.0
 applies_to: pre-release
@@ -13,6 +13,36 @@ Moving the pin always takes the same steps: read the changelog sections between 
 bump the pin, run `manage.py migrate` and `manage.py collectstatic`. This page adds what a host
 checks for each minor release. In the changelog, the entries a host has to look at start with
 "Hosts upgrading from X.Y:".
+
+## From 0.8 to 0.9 { #from-0-8 }
+
+0.9.0 removes what the core drew for PhaseSix alone, as announced with 0.8.0. A host that moved
+to token overlays and picker badges on 0.8 has nothing to do here.
+
+### Draw your token details in your own plugin { #token-overlays }
+
+Breaking for hosts that relied on them: the core no longer draws the civic stars above a token
+(`data.civic`) or the status effect discs down its right edge (`data.status_effects`), and the
+GM's two switches for them ("Players see civic stars", "Players see status effects") are gone
+with them. A table without plugins shows a token's picture, name and health bar only. Your data
+and its policies stay as they are: the server still keeps a key from players while its
+`hidden_by` switch is on.
+
+To show them again, register a token overlay for each key in a plugin of your own and ship it
+with your host ([Shipping a host's own plugins](host-plugins.md)). Give each overlay the `key` it
+draws and the `hiddenBy` switch of its policy: the GM then gets the "Players see <label>" switch
+back, and sees the overlay dimmed while it is on ([Token overlays](../reference/registries.md#token-overlays)).
+Your plugin brings its own CSS, icons and texts, in every language you offer. The stand-in
+host's test plugin in the repository,
+`server/taflor_server/testing/standin/table_plugins/standin-marks/`, draws both the way the
+core used to, if you want a start.
+
+### Send badges, the only picker badges left { #picker-badges-only }
+
+Breaking for hosts that still send them: `SourceEntry` has no `role`, `role_display` and `tier`
+any more, so a provider that passes them gets a `TypeError`. Send a foe's role and tier as
+`badges` instead, as [the 0.8 section](#picker-badges) shows. The `/sources/` answer no longer
+has the three fields, and the picker draws only `badges`.
 
 ## From 0.7 to 0.8 { #from-0-7 }
 
@@ -40,9 +70,9 @@ SourceEntry(
 )
 ```
 
-`role`, `role_display` and `tier` are deprecated since 0.8.0. Until a later release removes
-them, the picker draws them as before for an entry without `badges`, so a provider that sends
-them keeps its badges on 0.8. An entry with `badges` shows only those. Screen readers hear the tier
+`role`, `role_display` and `tier` are deprecated since 0.8.0, and 0.9.0 removes them
+([From 0.8 to 0.9](#picker-badges-only)). On 0.8 the picker still draws them as before for an
+entry without `badges`, so a provider that sends them keeps its badges. An entry with `badges` shows only those. Screen readers hear the tier
 badge by its title, "Tier 2 of 4". A label or title longer than 60 characters, an empty label, or a
 meter outside 1 to 10 bars leaves the badge out of the picker, with a warning in the server's log.
 

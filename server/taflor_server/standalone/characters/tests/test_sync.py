@@ -1,20 +1,23 @@
 """Deleting characters, games and owners (design-ex §5)."""
 
+import threading
 from unittest import mock
 
 from django.contrib.admin.sites import AdminSite
 from django.contrib.auth import get_user_model
-from django.test import RequestFactory, TestCase
+from django.db import connection
+from django.test import RequestFactory, TestCase, TransactionTestCase
 
 from taflor_server import api
-from taflor_server.models import Game, TableObject
+from taflor_server.models import Game, Table, TableObject
+from taflor_server.standalone.characters import sync
 from taflor_server.standalone.characters.admin import CharacterAdmin
 from taflor_server.standalone.characters.models import Character
 from taflor_server.standalone.characters.tests.world import (
     CharactersWorld,
     on_characters_host,
 )
-from taflor_server.testing.fixtures import make_object
+from taflor_server.testing.fixtures import make_game, make_object
 
 
 @on_characters_host
@@ -87,3 +90,52 @@ class SyncTests(CharactersWorld, TestCase):
         self.assertIsNone(owner())
         self.anna.refresh_from_db()
         self.assertIsNone(self.anna.owner)
+
+
+@on_characters_host
+class SyncOrderTests(TransactionTestCase):
+    """Two changes of one character that commit close together: the tokens
+    end with the later one (review-EX-3), whatever order the syncs run in."""
+
+    def test_the_sync_that_writes_last_read_the_later_values(self):
+        game = make_game()
+        table = Table.objects.create(game=game, name="Harbour")
+        character = Character.objects.create(game=game, name="Anna", health=5)
+        token = make_object(
+            table,
+            kind="token",
+            source=character.ref,
+            data={"health": {"value": 5, "max": 10}},
+        )
+        real = sync.values_changed
+        read, go = threading.Event(), threading.Event()
+
+        def write_late(found):
+            # A has read the row and waits before it writes.
+            if threading.current_thread().name == "A":
+                read.set()
+                go.wait(10)
+            return real(found)
+
+        def run():
+            try:
+                sync.sync_stored(character.pk)
+            finally:
+                connection.close()
+
+        first = threading.Thread(target=run, name="A")
+        second = threading.Thread(target=run, name="B")
+        with mock.patch.object(sync, "values_changed", write_late):
+            first.start()
+            self.assertTrue(read.wait(10))
+            # B's change commits after A read, and B syncs it: B waits for
+            # A's table locks, then reads 6. Read outside the locks, B would
+            # write 6 now and A would write its 5 over it.
+            Character.objects.filter(pk=character.pk).update(health=6)
+            second.start()
+            second.join(1)
+            go.set()
+            first.join(10)
+            second.join(10)
+        token.refresh_from_db()
+        self.assertEqual(token.data["health"], {"value": 6, "max": 10})

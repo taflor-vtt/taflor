@@ -1,0 +1,7 @@
+{
+  "civic.label": "civic stars",
+  "civic.title": "Civic score {score} ({stars} of 5 stars)",
+  "civic.unrated": "Civic score: unrated",
+  "status.label": "status effects",
+  "status.more": "{count} more status effects"
+}
