@@ -672,7 +672,7 @@ class TableHost(Protocol):
   role but `denied` (an `href` can name what a stranger may not know), after the core's
   stylesheets. `rel` MUST be `stylesheet`, `icon` or `apple-touch-icon`,
   anything else is a configuration error. The page's CSP (§10.9) allows stylesheets and fonts
-  only from the site and its static files. Enforced it blocks others, Report-Only (the default) only
+  only from the site and its static files. Enforced (the default) it blocks others, Report-Only only
   reports them.
 - The host's link URLs (`backUrl`, every `links` entry's `url`, every `page_head` entry's `href`)
   MUST be a path or an http(s) URL. The core refuses any other scheme as a configuration error.
@@ -2126,14 +2126,13 @@ process serves it, a host-based middleware MUST restrict that host name to the f
 
 ### 10.9 Content Security Policy
 
-The table page MUST send a CSP. It SHOULD ship as `Content-Security-Policy-Report-Only` with a
-report endpoint first, until the dev harness, the conformance browsers and the perf scenes run
-without violations. The setting `TABLE_CSP` chooses the mode:
+The table page MUST send a CSP, with a report endpoint. The setting `TABLE_CSP` chooses the mode:
 
-- `"report-only"` (the default) sends the policy as `Content-Security-Policy-Report-Only`:
-  browsers report violations and block nothing.
-- `"enforce"` sends the same policy as `Content-Security-Policy`: browsers block violations and
-  still report them to `report-uri`.
+- `"enforce"` (the default since 0.9) sends the policy as `Content-Security-Policy`: browsers
+  block violations and still report them to `report-uri`.
+- `"report-only"` sends the same policy as `Content-Security-Policy-Report-Only`: browsers report
+  violations and block nothing. It is the way back for a host whose page needs an origin it
+  hasn't named yet.
 - `False` sends no policy. `True`, the value of earlier versions, means `"report-only"`.
 
 Any other value stops the start. Switching back from `"enforce"` is a settings change, with no
@@ -2191,7 +2190,7 @@ gm_may_install = ["content"]        # game-scoped content packs (§10.5); add "s
 max_archive_mb = 50
 preinstalled   = []                 # "id@range", installed on first start
 required       = []                 # cannot be disabled per game
-locked         = []                 # version and settings fixed by config
+locked         = []                 # no changes except by the operator: on/off, version, settings
 plugin_csp     = "allow"            # or "deny"
 frames_origin  = ""                 # e.g. "https://example-frames.net": another site (§10.8)
 github_token   = ""

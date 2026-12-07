@@ -53,9 +53,9 @@ after its own content:
 and it shows a refused action's reason as a toast on the table. When the health or the used
 protection (`data.health`, `data.protection_used`) of a token of the character changes on the
 table, the table posts `table-panel-refresh` to the open panel. The characters app has no
-protection, but a host whose sheet shows it gets the same refresh. `panel_embed.js` then sends the
-event named in `data-panel-refresh` on the document. The app's
-`sheet.js` reloads the sheet then, unless the condition field holds text that isn't saved yet:
+protection, but a host whose sheet shows it gets the same refresh. `panel_embed.js` passes it on
+as the event named in `data-panel-refresh` on the document, and the app's `sheet.js` reloads the
+sheet when it arrives, unless the condition field holds text that isn't saved yet:
 
 ```js
 --8<-- "static/taflor_characters/sheet.js"

@@ -16,8 +16,78 @@ checks for each minor release. In the changelog, the entries a host has to look 
 
 ## From 0.8 to 0.9 { #from-0-8 }
 
-0.9.0 removes what the core drew for PhaseSix alone, as announced with 0.8.0. A host that moved
-to token overlays and picker badges on 0.8 has nothing to do here.
+0.9.0 brings plugin installs, a lock per game and the management pages, and it enforces the
+table page's Content Security Policy. It also removes what the core drew for PhaseSix alone, as
+announced with 0.8.0. Run `manage.py migrate` as always: it adds the install and audit tables and
+`Game.archived_at`, and changes no existing game.
+
+### Check the enforced Content Security Policy { #csp-enforce }
+
+`TABLE_CSP` now defaults to `"enforce"`: the table page sends `Content-Security-Policy`, and
+browsers block what it doesn't allow and report it. Up to 0.8 the default was `"report-only"`. If
+your page loads scripts, styles, fonts or images from an origin the policy doesn't name, it breaks
+now. Static files and uploads on another origin are fine when `STATIC_URL` and `MEDIA_URL` are
+absolute, or with `TABLE_STATIC_ORIGIN` and `TABLE_MEDIA_ORIGIN`
+([Settings](../reference/host.md#settings)).
+
+Look at the CSP reports in your log under 0.8 first, or after the upgrade. To switch back while you
+fix an origin, set `TABLE_CSP = "report-only"`. It is a settings change and needs no new code.
+
+### Each game has its own plugin lock { #game-lock }
+
+The plugins a table loads now come from its game's lock (SPEC §7.4). A game stores only what
+differs from the bundled set, in `Game.settings["plugins"]`, and a game that stores nothing loads
+the bundled plugins as before, with no extra query. Your games need no data migration. If your
+host writes `Game.settings` itself, keep the `plugins` key as it is. GMs switch plugins on and off
+for their game on the management pages.
+
+### Decide what may be installed { #table-plugins }
+
+Installs are off unless you allow them. Without `TABLE_PLUGINS`, a preconfigured host allows only
+bundled plugins: nobody can install anything, game masters included, and never a module plugin
+with its own JavaScript. To allow installs, set `TABLE_PLUGINS` to a dict in the shape of
+`taflor.toml`'s `[plugins]` and `[security]` tables, or to the dotted path of a callable that returns
+one ([Settings](../reference/host.md#settings-not-stable), SPEC §10.10):
+
+```python
+TABLE_PLUGINS = {
+    "plugins": {
+        "sources": ["bundled", "catalog"],
+        "catalogs": ["https://plugins.example.org/index.json"],
+        "gm_may_install": ["content"],
+    },
+}
+```
+
+An unknown key or a value of the wrong type stops the start.
+
+### Mount the management pages { #manage-urls }
+
+Plugin installs, the games' plugins, the audit log and the dashboard live in
+`taflor_server.manage`, a package of views without models. Mount it under a path of your choice:
+
+```python
+path("manage/", include("taflor_server.manage.urls")),
+```
+
+The pages need an instance admin (a superuser or the permission `table.manage_instance`), or a
+GM for the screens of their games. They load no plugins, so they keep working in safe mode.
+
+### Schedule two commands { #scheduled-commands }
+
+The standalone server runs these at every start. A host runs them from its own scheduler:
+
+- `manage.py taflor_audit_prune` deletes audit rows older than 365 days (`--days` sets another
+  limit). Daily is enough.
+- `manage.py taflor_plugins_preinstall` installs the plugins of the policy's `preinstalled` list
+  that aren't installed yet. Run it after `migrate` on each deploy. It skips what is there and
+  logs a failure without stopping.
+
+### Archived games { #archived-games }
+
+`Game` has a new field, `archived_at`. `api.archive_game(game)` sets it: the game's tables don't
+open, its open sockets close, and its lock, tables and documents stay until
+`api.restore_game(game)`. If your host lists games, you may want to hide or mark archived ones.
 
 ### Draw your token details in your own plugin { #token-overlays }
 
