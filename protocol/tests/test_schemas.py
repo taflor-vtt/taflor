@@ -242,6 +242,25 @@ class Schemas(unittest.TestCase):
                 self.assertGreater(valid, 0, "no valid fixture")
                 self.assertGreater(invalid, 0, "no invalid fixture")
 
+    def test_export_documents_part_is_capped(self):
+        # SPEC §11.4: a documents part holds at most 5,000 documents. Built here, not
+        # written out as a fixture, so the repository doesn't carry 1.5 MB of copies.
+        document = {
+            "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+            "system": "pbta-lite",
+            "type": "actor",
+            "subtype": "character",
+            "schema_version": 1,
+            "name": "Mira",
+            "data": {},
+            "parent": None,
+            "image": None,
+            "default_access": 1,
+        }
+        check = tp.validator("export/v1/documents.json")
+        self.assertTrue(check.is_valid({"documents": [document] * 5000}))
+        self.assertFalse(check.is_valid({"documents": [document] * 5001}))
+
     def test_dispatchers_agree_with_message_schemas(self):
         for _name, entry in fixtures():
             schema = entry["schema"]

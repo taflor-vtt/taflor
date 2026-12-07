@@ -63,7 +63,9 @@
       "type": "string"
     },
     "description": {
-      "type": "string"
+      "type": "string",
+      "maxLength": 2000,
+      "description": "The line under the header, at most 2,000 characters: the core cuts a longer one a host passes (SPEC §6.6)."
     },
     "roll_string": {
       "type": "string",

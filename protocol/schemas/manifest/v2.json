@@ -115,7 +115,7 @@
         "properties": {
           "kind": {
             "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName",
-            "description": "The source or document kind the sheet opens, as in sheetKinds (SPEC §7.3, §7.14)."
+            "description": "The source kind the sheet opens, as in sheetKinds, for documents their type, e.g. 'actor' (SPEC §7.3, §7.14)."
           },
           "url": {
             "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/relativePath",

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://taflor.org/schemas/protocol/v3/client/doc.access.json",
   "title": "doc.access (client → server)",
-  "description": "The GM sets who owns a document and who may read or write it (SPEC §5.5, §6.6): 'owner' (a user id, or null for none), 'default_access' (the level of every member without a row of their own) and 'users' (per-user levels, 0 removes the user's row). Fields left out stay as they are. GM only: anyone else is refused with doc.forbidden. Answered by doc.upserted echoing 'request'. Readers who lose access get doc.deleted, readers whose level drops get the document again in the lower shape.",
+  "description": "The GM sets who owns a document and who may read or write it (SPEC §5.5, §6.6): 'owner' (a user id, or null for none), 'default_access' (the level of every player without a row of their own) and 'users' (per-user levels, 0 removes the user's row). Fields left out stay as they are. GM only: anyone else is refused with doc.forbidden whatever the id names, since the role is checked first. 'owner' and the keys of 'users' MUST be members of the game, else payload.invalid. Answered by doc.upserted echoing 'request'. Readers who lose access get doc.deleted, readers whose level drops get the document again in the lower shape.",
   "type": "object",
   "required": [
     "type",

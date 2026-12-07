@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://taflor.org/schemas/protocol/v3/server/doc.upserted.json",
   "title": "doc.upserted (server → client)",
-  "description": "A document was created or changed, or the reader's access to it changed, shaped for the reader (SPEC §5.5, §6.6). It echoes 'request' to the sender of the change. Changes of one document go out at most every 250 ms, with its latest revision.",
+  "description": "A document was created or changed, or the reader's access to it changed, shaped for the reader (SPEC §5.5, §6.6). It echoes 'request' to the sender of the change, at once. The other sockets get the changes of one document at most every 250 ms, with its latest revision.",
   "type": "object",
   "required": [
     "type",

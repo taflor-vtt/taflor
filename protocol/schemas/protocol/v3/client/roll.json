@@ -31,7 +31,7 @@
     },
     "description": {
       "type": "string",
-      "maxLength": 200,
+      "maxLength": 2000,
       "description": "Shown next to the header, as dice.rolled's description."
     },
     "token": {

@@ -342,7 +342,7 @@
       "description": "A document shaped for the reader (SPEC §5.5, §6.6): {id, revision, access, system, type, subtype, schema_version, name, data, parent, image_url}, without owner, access rows and timestamps. A reader with access 1 (limited) gets the name, the picture and only the data keys the system's schema marks with x-taflor-limited."
     },
     "docLevel": {
-      "description": "An access level of the document store (SPEC §5.5): 0 none, 1 limited, 2 observer, 3 owner.",
+      "description": "An access level of the document store (SPEC §5.5): 0 none, 1 limited, 2 observer, 3 owner. default_access sets the players' level, never a viewer's.",
       "type": "integer",
       "minimum": 0,
       "maximum": 3

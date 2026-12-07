@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://taflor.org/schemas/protocol/v3/client/doc.subscribe.json",
   "title": "doc.subscribe (client → server)",
-  "description": "Subscribe to the documents of the table's game that match 'query' and that the sender may read (capability docs, SPEC §6.6). Answered by doc.subscribed, then doc.upserted and doc.deleted for changes until doc.unsubscribe with the same request. A socket holds at most 20 subscriptions. When doc.subscribed was cut, doc.subscribe with the same request, the same query and its 'cursor' sends the next part.",
+  "description": "Subscribe to the documents of the table's game that match 'query' and that the sender may read (capability docs, SPEC §6.6). Answered by doc.subscribed, then doc.upserted and doc.deleted for changes until doc.unsubscribe with the same request. A socket holds at most 20 subscriptions. When doc.subscribed was cut, doc.subscribe with the same request, the same query and its 'cursor' sends the next part. That is the same subscription, not a new one, and a cursor for a request without an open subscription is refused with payload.invalid.",
   "type": "object",
   "required": [
     "type",

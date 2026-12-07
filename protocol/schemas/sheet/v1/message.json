@@ -63,7 +63,7 @@
       ]
     },
     "ref": {
-      "description": "What the sheet shows: a source reference (SPEC §5.4). Document-backed sheets use {provider: 'docs', kind: <type>, id: <document id>}.",
+      "description": "What the sheet shows: a source reference (SPEC §5.4). Document-backed sheets use {provider: 'docs', kind: <type>, id: <document id>}, e.g. kind 'actor'. The subtype isn't part of the reference.",
       "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/sourceRef"
     },
     "hello": {
@@ -151,7 +151,7 @@
           "description": "A dice expression for the game's DiceSystem.parse (SPEC §8.5). The table sends it as the socket message roll (§6.6)."
         },
         "label": {"type": "string", "maxLength": 200},
-        "description": {"type": "string", "maxLength": 200, "description": "Optional: shown next to the header (the socket roll's description)."},
+        "description": {"type": "string", "maxLength": 2000, "description": "Optional: shown next to the header (the socket roll's description)."},
         "token": {"$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId", "description": "Optional: the token the dice land on. It MUST be the hello's token (SPEC §7.14), and the server checks it again."},
         "context": {"type": "object", "description": "Optional: the roll's context for DiceSystem.evaluate, passed on as the socket roll's context (SPEC §6.6, §8.5). The key 'taflor' is the server's."},
         "actorRef": {"$ref": "#/$defs/ref"}
