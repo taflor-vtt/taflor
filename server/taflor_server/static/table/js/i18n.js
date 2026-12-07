@@ -1054,3 +1054,35 @@ export function tOr(key, fallback) {
   const text = t(/** @type {any} */ (key));
   return text === key ? fallback : text;
 }
+
+/** The plugins' own labels in the page's language, by plugin id, while each runs (`setPluginLabels`). */
+const pluginLabels = new Map();
+
+/**
+ * Make `owner`'s own labels (its manifest's `labels` file, SPEC §7.13) known to `labelFrom`, until
+ * the returned function takes them back. The plugin context does this when a plugin starts.
+ * @param {string} owner  the plugin's id
+ * @param {Record<string, unknown>} labels
+ * @returns {() => void}
+ */
+export function setPluginLabels(owner, labels) {
+  const own = Object.freeze({ ...labels });
+  pluginLabels.set(owner, own);
+  return () => {
+    if (pluginLabels.get(owner) === own) pluginLabels.delete(owner);
+  };
+}
+
+/**
+ * The text of a label that a registry def of `owner` names: the plugin's own label of that key,
+ * else the core's, else `label` as it is (a def may give plain text). `{name}` placeholders take
+ * `vars` in all three.
+ * @param {string} owner  the def's owner, a plugin id or `core`
+ * @param {string} label
+ * @param {Record<string, string | number>} [vars]
+ */
+export function labelFrom(owner, label, vars) {
+  const own = pluginLabels.get(owner)?.[label];
+  const text = typeof own === "string" ? own : tOr(label, label);
+  return vars ? text.replace(/\{(\w+)\}/g, (match, name) => (name in vars ? String(vars[name]) : match)) : text;
+}

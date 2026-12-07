@@ -78,6 +78,28 @@ The checks:
 - `fakeTable()`, `fakeStore()`, `fakeCamera()` - a real `Table` prototype without the DOM, for
   bundled kinds that attach to the table.
 
+## Token overlays { #overlays }
+
+`drawOverlays(token)` draws a token's overlays as the table page does, on the kit's small DOM
+(`Element`, `installDom()`). It reads the overlay defs from the page's registries, so mount the
+plugin there:
+
+```js
+import { drawOverlays, mountPlugin, pageRegistries, readManifest } from "@taflor/testkit";
+
+const mounted = await mountPlugin(manifest, { dir, registries: pageRegistries });
+const drawn = drawOverlays({ id: "t-1", kind: "token", name: "Wren", data: { wounds: 2 } });
+assert.equal(drawn.element("wound-marks:wounds").textContent, "2");
+assert.equal(drawn.shown("left").length, 1);
+await mounted.unmount();
+```
+
+`element(id)` is an overlay's element by its id, `shown(slot)` the shown elements of `above`,
+`right` or `left`. Pass `{into: drawn.overlays}` to draw the same token again after a change,
+as the page does. `hideSwitches()`, `hideSwitchLabel(switch)` and `overlayLabel(...)` give the
+GM's switches and their text, with the plugin's own labels. `server/taflor_server/tests/js/
+test_standalone_characters.mjs` tests the standalone server's overlays this way.
+
 A mounted plugin has hooks of its own: a test that wants the page's dice tray to ask its
 `dice.summary` provider hands the provider on, as `test_docs_examples.mjs` does for the
 `pbta-moves` example of [Systems and dice](systems.md).
