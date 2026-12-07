@@ -692,6 +692,30 @@ class LockTests(ServiceTestCase):
         self.assertEqual(refused.exception.code, "conflict")
         self.assertFalse(AuditEntry.objects.filter(game=self.game).exists())
 
+    def test_a_locked_plugin_keeps_its_version(self):
+        services.enable(self.game, "lantern", actor=self.admin, version="1.1.0")
+        with override_settings(TABLE_PLUGINS=standalone(locked=["lantern"])):
+            for call in (
+                lambda: services.rollback(self.game, "lantern", actor=self.admin),
+                lambda: services.update(
+                    self.game, "lantern", "1.0.0", actor=self.admin
+                ),
+                lambda: services.update_all_games(
+                    "lantern", "1.0.0", actor=self.admin, confirm_growth=True
+                ),
+                lambda: services.enable(
+                    self.game, "lantern", actor=self.admin, version="1.0.0"
+                ),
+            ):
+                with self.assertRaises(Refused) as refused:
+                    call()
+                self.assertEqual(refused.exception.code, "locked")
+            self.assertEqual(self.locks.pins[self.game.pk], {"lantern": "1.1.0"})
+            # Its own version again, and off, stay free.
+            services.enable(self.game, "lantern", actor=self.admin, version="1.1.0")
+            services.disable(self.game, "lantern", actor=self.admin)
+        self.assertEqual(self.locks.pins[self.game.pk], {})
+
     def test_a_player_changes_no_lock(self):
         with mock.patch.object(services, "_is_game_gm", return_value=False):
             with self.assertRaises(Refused) as refused:

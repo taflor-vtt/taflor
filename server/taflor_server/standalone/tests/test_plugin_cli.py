@@ -152,6 +152,29 @@ class PluginCliTests(ServiceTestCase):
         with self.assertRaises(CommandError):
             self.cli("enable", "lantern", "--game", "nope")
 
+    def test_a_locked_plugin_keeps_its_version_on_the_command_line(self):
+        from taflor_server.testing.fixtures import make_game
+
+        game = make_game()
+        for version in ("1.0.0", "1.1.0"):
+            archive = self.data_dir / f"moss-{version}.zip"
+            archive.write_bytes(zipped(plugin({"a.json": {}}, version=version)))
+            self.cli("install", str(archive), "--yes")
+        with override_settings(TABLE_PLUGINS=standalone(locked=["moss"])):
+            with self.assertRaises(CommandError) as refused:
+                self.cli("enable", "moss", "--game", game.key, "--version", "1.0.0")
+            self.assertIn(
+                "The operator fixed the version of moss.", str(refused.exception)
+            )
+            # The newest is what "enable" without a version pins.
+            self.cli("enable", "moss", "--game", game.key, "--version", "1.1.0")
+            self.assertEqual(self.locks.pins[game.pk], {"moss": "1.1.0"})
+            with self.assertRaises(CommandError):
+                self.cli("enable", "moss", "--game", game.key, "--version", "1.0.0")
+            # On and off stay free: the lock fixes the version, ``required`` the use.
+            self.cli("disable", "moss", "--game", game.key)
+            self.assertEqual(self.locks.pins[game.pk], {})
+
 
 class SafeModeTests(ServiceTestCase):
     policy = "taflor_server.standalone.operator.plugin_policy"

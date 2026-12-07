@@ -57,7 +57,7 @@
               {% else %}
                 <form class="manage-inline" method="post" action="{% url 'manage:game_plugin' game.key %}">
                   {% csrf_token %}<input type="hidden" name="action" value="enable"><input type="hidden" name="plugin" value="{{ row.id }}">
-                  {% if row.versions|length > 1 %}
+                  {% if row.versions|length > 1 and not row.locked %}
                     <label class="manage-hint" for="enable-{{ row.id }}">{% translate "Version" %}</label>
                     <select id="enable-{{ row.id }}" name="version"><option value="">{% translate "the newest" %}</option>{% for item in row.versions %}<option value="{{ item.version }}">{{ item.version }}{% if item.scope == "game" %} ({% translate "this game's own" %}){% endif %}</option>{% endfor %}</select>
                   {% endif %}

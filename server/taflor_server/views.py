@@ -30,6 +30,7 @@ from django.views.decorators.csrf import csrf_exempt, csrf_protect
 from django.views.generic import TemplateView, View
 
 from taflor_server import (
+    archived,
     bundled,
     conf,
     csp,
@@ -74,7 +75,8 @@ def get_table(pk):
 
 
 def role_at(table, user):
-    return get_host().role_for(table, user)
+    """The role every table endpoint goes by (``archived.role_at``)."""
+    return archived.role_at(table, user)
 
 
 def require_gm(table, user):
@@ -374,9 +376,10 @@ class TableDetailView(TemplateView):
         with bundled.render_snapshot():
             self.table = self.get_table()
             self.host = get_host()
-            if self.table.game.archived_at is not None:
-                return archived_page(request, self.host, self.table)
             self.role = self.host.role_for(self.table, request.user)
+            # Only someone the host lets in learns that the game is archived.
+            if self.role != ROLE_DENIED and archived.is_archived(self.table):
+                return archived_page(request, self.host, self.table)
             if self.host_redirect:
                 elsewhere = self.host.table_page_redirect(
                     request, self.table, self.role
@@ -605,7 +608,7 @@ class TablePortraitView(JsonRefusalsMixin, View):
     def get(self, request, pk, object_id):
         table = get_table(pk)
         host = get_host()
-        role = host.role_for(table, request.user)
+        role = archived.role_at(table, request.user, host)
         if role == ROLE_DENIED:
             raise Refusal.for_role(role)
         tokens = table.tableobject_set.filter(
@@ -640,7 +643,7 @@ class TableSourcesView(JsonRefusalsMixin, View):
     def get(self, request, pk):
         table = get_table(pk)
         host = get_host()
-        role = host.role_for(table, request.user)
+        role = archived.role_at(table, request.user, host)
         if role != ROLE_GM:
             raise Refusal.for_role(role)
         query = request.GET.get("q", "")[:100]
@@ -1137,7 +1140,7 @@ class TableLibraryView(View):
             if table is None:
                 raise LibraryError(UNKNOWN_CODE, _("No such table."), 404)
             host = get_host()
-            role = host.role_for(table, request.user)
+            role = archived.role_at(table, request.user, host)
             if role != ROLE_GM:
                 raise LibraryError(
                     ROLE_VIEWER_CODE if role == ROLE_VIEWER else ROLE_DENIED_CODE,

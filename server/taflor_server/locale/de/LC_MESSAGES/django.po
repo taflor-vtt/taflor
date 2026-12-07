@@ -9444,3 +9444,6 @@ msgstr ""
 #, python-format
 msgid "unknown field '%(field)s' in %(file)s"
 msgstr "unbekanntes Feld '%(field)s' in %(file)s"
+
+msgid "this game is archived"
+msgstr "dieses Spiel ist archiviert"

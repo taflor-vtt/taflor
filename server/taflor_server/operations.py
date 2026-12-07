@@ -147,7 +147,9 @@ def after_commit(func, *args, **kwargs):
 
 def require_gm(table, user):
     """Raise ``PermissionDenied`` unless ``user`` is the table's game master."""
-    if get_host().role_for(table, user) != Table.ROLE_GM:
+    from taflor_server import archived
+
+    if archived.role_at(table, user) != Table.ROLE_GM:
         raise PermissionDenied
 
 

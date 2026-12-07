@@ -189,7 +189,21 @@ class PluginTests(GamesTestCase):
             )
             response = self.change(self.game, "pin", "moss", "1.1.0")
             self.assertEqual(response.status_code, 409)
-        self.assertEqual(self.pins(self.game), {"moss": "1.0.0"})
+            self.assertEqual(response.context["refused"]["code"], "locked")
+            self.assertEqual(self.pins(self.game), {"moss": "1.0.0"})
+            # Enable with another version is no way around it (review M2-11a).
+            response = self.change(self.game, "enable", "moss", "1.1.0")
+            self.assertEqual(response.status_code, 409)
+            self.assertEqual(response.context["refused"]["code"], "locked")
+            self.assertEqual(self.pins(self.game), {"moss": "1.0.0"})
+            # Off and on again: the newest, with no choice of version offered.
+            self.change(self.game, "disable", "moss")
+            self.assertEqual(self.pins(self.game), {})
+            self.assertNotContains(self.client.get(page(self.game)), 'id="enable-moss"')
+            response = self.change(self.game, "enable", "moss", "1.0.0")
+            self.assertEqual(response.status_code, 409)
+            self.change(self.game, "enable", "moss")
+            self.assertEqual(self.pins(self.game), {"moss": "1.1.0"})
 
     def test_a_crafted_change_is_refused(self):
         self.log_in(self.gm)

@@ -97,7 +97,8 @@ class Refused(Exception):
     - ``fetch`` (the source failed), ``invalid`` (validation, with one line per reason in
       ``errors``), ``installed`` (that version is there already), ``missing`` (it isn't);
     - ``bundled``, ``enabled`` (a game still enables it), ``data``, ``backup`` (``remove``);
-    - ``confirm`` (an update grows permissions, CSP origins or the tier, in ``detail``);
+    - ``confirm`` (an update grows permissions, CSP origins or the tier, in ``detail``),
+      ``locked`` (the operator fixed the plugin's version, ``plugins.locked``);
     - the codes of ``taflor_server.locks.LockRefused`` for a lock change."""
 
     def __init__(self, code, message, *, errors=(), detail=None):
@@ -917,8 +918,33 @@ def _check_growth(game, plugin_id, record, confirm_growth):
     return current, change
 
 
+def _refuse_locked(plugin_id):
+    """The operator fixed the version of a ``plugins.locked`` plugin (§10.10): no update or
+    rollback moves it, in one game or in all. Switching it on and off stays free: ``required``
+    is what keeps a plugin on."""
+    if plugin_id in policy().locked:
+        raise Refused(
+            "locked",
+            _("The operator fixed the version of %(id)s.") % {"id": plugin_id},
+        )
+
+
+def _locked_version(game, plugin_id):
+    """The version a locked plugin takes in ``game``: the one it pins, else the newest the
+    game can pin (what ``locks.enable`` picks without a version)."""
+    current = _pinned(game, plugin_id)
+    if current is not None:
+        return current
+    visible = PluginRecord.objects.filter(plugin_id=plugin_id, bundled=False).filter(
+        Q(game=None) | Q(game=game)
+    )
+    ordered = [record.version for record in _by_version(visible)]
+    return ordered[-1] if ordered else None
+
+
 def _repin(action, game, plugin_id, version, actor, confirm_growth):
     _may_manage(game, actor)
+    _refuse_locked(plugin_id)
     record = _visible_record(game, plugin_id, version)
     with transaction.atomic():
         current, change = _check_growth(game, plugin_id, record, confirm_growth)
@@ -977,6 +1003,7 @@ def update_all_games(plugin_id, version, *, actor, confirm_growth=False):
 
     if not is_admin(actor):
         raise Refused("permission", _("Only the instance admin updates every game."))
+    _refuse_locked(plugin_id)
     record = PluginRecord.objects.filter(
         plugin_id=plugin_id, version=version, bundled=False, game=None
     ).first()
@@ -1010,6 +1037,13 @@ def enable(game, plugin_id, *, actor, version=None):
     from taflor_server import locks
 
     _may_manage(game, actor)
+    if (
+        version is not None
+        and plugin_id in policy().locked
+        and plugin_id not in bundled.plugin_ids()
+        and version != _locked_version(game, plugin_id)
+    ):
+        _refuse_locked(plugin_id)
     with transaction.atomic():
         lock = _lock(locks.enable, game, plugin_id, version)
         audit.record(

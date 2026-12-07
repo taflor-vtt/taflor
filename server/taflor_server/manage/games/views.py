@@ -355,11 +355,6 @@ def plugin(request, key):
         else:
             if version is None:
                 raise services.Refused("missing", _("Choose a version."))
-            if plugin_id in policy().locked:
-                raise services.Refused(
-                    "locked",
-                    _("The operator fixed the version of %(id)s.") % {"id": plugin_id},
-                )
             services.update(
                 game,
                 plugin_id,
