@@ -79,7 +79,7 @@ where `nginx/legal.sh` writes them into the four legal pages. Changing a value n
 
 German texts follow Sven's style guide (svenspeak): no dashes as punctuation, no semicolons,
 straight quotes, "du". Both languages state the project status plainly: the latest release, that it
-installs from PyPI (`taflor-server`, `taflor-protocol`) and npm (`@taflor/protocol`) as a Django app
+installs from PyPI (`taflor-server`, `taflor-protocol`) as a Django app
 for a host project, that running it on its own comes with M1, no dates, and where the source is: the
 repository on lorebase (https://lorebase.eu/taflor/taflor) for issues and changes, GitHub
 (https://github.com/taflor-vtt/taflor) as its read-only mirror. The product pages take the latest

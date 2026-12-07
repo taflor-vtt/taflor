@@ -1,17 +1,21 @@
 # The release job (SPEC §13.5): an annotated tag X.Y.Z (no "v"), made by scripts/release.sh and
 # pushed with the user's OK, starts it. It checks everything, builds the packages, collects the
-# changelog section and sha256 sums, then publishes to PyPI and npm and makes the Forgejo release
-# with the tokens kept as Forgejo secrets (SPEC §13.4, docs/explanation/releases.md#publishing).
+# changelog section and sha256 sums, then publishes to PyPI and makes the Forgejo release with
+# the tokens kept as Forgejo secrets (SPEC §13.4, docs/explanation/releases.md#publishing).
 # Every action is pinned by commit SHA (the release in the comment): the publish job hands tokens
 # to steps that run after them, and a moved tag or branch must not change what runs there. Update
 # a pin by hand, from `git ls-remote --tags https://code.forgejo.org/actions/<name>`.
 #
 # Started by hand (workflow_dispatch) with an existing tag, it runs this file's jobs on that tag's
 # commit: checks, build and publish as for a push, so a release whose job failed is finished
-# with the workflow on main. Publishing skips what is published already (PyPI, npm) and
-# replaces the Forgejo release. Each job refuses a tag that isn't X.Y.Z before anything else and
+# with the workflow on main. Publishing skips what is published already on PyPI and replaces
+# the Forgejo release. Each job refuses a tag that isn't X.Y.Z before anything else and
 # checks out the tag, not the branch the dispatch ran on
 # (docs/explanation/releases.md#finish-release).
+#
+# Nothing goes to npm from 0.8.0 on: protocol/ and testkit/ are private packages. The @taflor
+# scope stays reserved there, with the versions published before
+# (docs/explanation/releases.md#npm).
 name: release
 
 on:
@@ -229,27 +233,6 @@ jobs:
           print("\n".join(errors) or f"wheel: {len(names)} files, sdist: {len(sdist_names)} entries")
           sys.exit(1 if errors else 0)
           EOF
-      - name: npm packages
-        # @taflor/protocol is public and carries its licence text. @taflor/testkit stays private
-        # until the client is a package of its own (it imports the client from this repository):
-        # it is packed into npm-private/, so it is checked but neither published nor on the
-        # release or in SHA256SUMS.
-        run: |
-          mkdir -p npm-private
-          for dir in protocol client testkit; do
-            if [ -f "$dir/package.json" ]; then
-              private=$(node -p "require('./$dir/package.json').private === true")
-              destination=$([ "$private" = true ] && echo ../npm-private || echo ../dist)
-              (cd "$dir" && npm pack --pack-destination "$destination")
-            fi
-          done
-          tarball=$(ls dist/taflor-protocol-*.tgz)
-          # grep without -q reads the whole list: with -q it stops at the match, and tar, still
-          # writing, dies of SIGPIPE, which pipefail turns into a failed step.
-          tar -tzf "$tarball" | grep -x package/LICENSE >/dev/null
-          tar -xzOf "$tarball" package/package.json | node -e '
-            const p = JSON.parse(require("fs").readFileSync(0, "utf8"));
-            if (p.private || p.publishConfig?.access !== "public") process.exit(1);'
       - name: Release notes and checksums
         run: |
           scripts/release.sh notes "$RELEASE_TAG" > dist/RELEASE_NOTES.md
@@ -327,9 +310,8 @@ jobs:
 
   publish:
     # The secrets (docs/explanation/releases.md#publishing): PYPI_TOKEN_PROTOCOL and
-    # PYPI_TOKEN_SERVER (PyPI tokens scoped to one project each), NPM_TOKEN (an npm granular
-    # token for the @taflor packages) and RELEASE_TOKEN (Forgejo refuses secret names that start
-    # with FORGEJO_). Each reaches only the step that needs it, and the runner masks secrets in
+    # PYPI_TOKEN_SERVER (PyPI tokens scoped to one project each) and RELEASE_TOKEN (Forgejo
+    # refuses secret names that start with FORGEJO_). Each reaches only the step that needs it, and the runner masks secrets in
     # the log. Every step is safe to re-run: a re-run after a partial publish skips what is
     # published already and finishes the rest. That holds for a re-run of this job, of the whole
     # workflow and for a dispatch with the tag, because the build job takes the files PyPI has
@@ -351,17 +333,12 @@ jobs:
             exit 1
           }
       # The job image has no Node, and the runner needs it to run JavaScript actions (checkout,
-      # setup-node, the artifact actions). Debian's nodejs runs them, setup-node then puts the
-      # Node of NODE_VERSION first on PATH.
+      # the artifact actions). Debian's nodejs runs them. No step of this job runs Node itself.
       - name: Node for the actions
         run: apt-get update --quiet && apt-get install --yes --quiet --no-install-recommends nodejs
       - uses: https://code.forgejo.org/actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: refs/tags/${{ env.RELEASE_TAG }}
-      - uses: https://code.forgejo.org/actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          registry-url: https://registry.npmjs.org
       - run: pip install --quiet "uv==$UV_VERSION"
       # The tag's commit, for the Forgejo release: the action compares it with the tag and, with
       # override, deletes a tag that points elsewhere. Its default (forge.sha) is the dispatch's
@@ -392,57 +369,6 @@ jobs:
             uv publish --trusted-publishing never --check-url https://pypi.org/simple/ dist/taflor_protocol-*
           UV_PUBLISH_TOKEN="$PYPI_TOKEN_SERVER" \
             uv publish --trusted-publishing never --check-url https://pypi.org/simple/ dist/taflor_server-*
-      - name: npm with staged publishing
-        # `npm stage` came with npm 11.15.0. Node 26.0 brought npm 11.12, and setup-node may take
-        # any 26.x the runner has cached, so the job pins npm. This step has no token.
-        run: npm install --global --no-audit --no-fund npm@11.21.3
-      - name: npm (staged, approved by a maintainer)
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        # NPM_TOKEN is a granular token without 2FA bypass, so it can't `npm publish` but can
-        # stage: the version waits on npm, not public, until a maintainer approves it with 2FA
-        # under Staged Packages on npmjs.com (docs/explanation/releases.md#npm-tokens).
-        # setup-node's registry-url writes an .npmrc that reads the token from NODE_AUTH_TOKEN, so
-        # it is in no file. A version that is on npm already, or staged and waiting for approval,
-        # is skipped (npm refuses to stage it twice), so a re-run finishes the rest. npm doesn't
-        # document the status of a staged item: one without a status or with "pending" counts as
-        # waiting, any other (a rejected one, say) is staged again. A rejected version leaves the
-        # list anyway. When the list can't be read, the step stages, and npm's refusal shows a
-        # version that is staged already. A package marked "private" is not staged, with a warning
-        # (the build job keeps private packages out of dist/, so this is a second guard). A
-        # tarball without a readable package.json, name and version fails the step.
-        run: |
-          # ./dist/: npm reads a bare "dist/x.tgz" as a GitHub shorthand (dist/x.tgz on github.com)
-          # and runs git ls-remote. A path with ./ is a file.
-          for tarball in ./dist/*.tgz; do
-            [ -e "$tarball" ] || continue
-            package=$(tar -xzOf "$tarball" package/package.json | node -e '
-              const p = JSON.parse(require("fs").readFileSync(0, "utf8"));
-              if (p.private === true) console.log("private");
-              else if (typeof p.name === "string" && typeof p.version === "string") console.log(`${p.name} ${p.version}`);
-              else process.exit(1);') || {
-              echo "::error::$tarball has no readable package.json with a name and a version"
-              exit 1
-            }
-            if [ "$package" = private ]; then
-              echo "::warning::$tarball is private in its package.json, not published"
-              continue
-            fi
-            read -r name version <<<"$package"
-            if [ -n "$(npm view "$name@$version" version 2>/dev/null)" ]; then
-              echo "$name@$version is on npm already"
-            elif npm stage list "$name" --json 2>/dev/null | VERSION="$version" node -e '
-                let items = [];
-                try { items = JSON.parse(require("fs").readFileSync(0, "utf8")); } catch {}
-                const waiting = (item) => item.status === undefined || /^pending$/i.test(item.status);
-                const staged = Array.isArray(items) && items.some((item) => item.version === process.env.VERSION && waiting(item));
-                process.exit(staged ? 0 : 1);'; then
-              echo "::notice::$name@$version is staged already: approve it under Staged Packages on npmjs.com"
-            else
-              npm stage publish --access public "$tarball"
-              echo "::notice::$name@$version is staged: approve it under Staged Packages on npmjs.com"
-            fi
-          done
       - name: Forgejo release with the notes, files and checksums
         uses: https://code.forgejo.org/actions/forgejo-release@98265452477dafb3f0f27ba9c462c90b18cb44fd # v2.13.4
         with:
@@ -455,7 +381,7 @@ jobs:
           # A re-run deletes the release the first run created and makes it again, instead of
           # failing on it. The tag stays: `sha` is the commit it points at.
           # verbose stays off: it would trace the action's curl calls with the token. Unlike the
-          # PyPI and npm tokens, this one is written into the action's step script (in the
+          # PyPI tokens, this one is written into the action's step script (in the
           # runner's temp folder) and passed to curl as an argument. Neither reaches the log.
           override: true
           token: ${{ secrets.RELEASE_TOKEN }}

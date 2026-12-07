@@ -85,9 +85,13 @@ catalogue entries and its object kinds, is `<plugin>:<name>`, for the bundled pl
 in the protocol's own key space (messages, capabilities, settings and pref keys, labels, data
 paths) are dotted. (N1, 2026-12-06)
 
-Packages: PyPI `taflor-server` (import `taflor_server`, Django app label `table`), npm
-`@taflor/client`, `@taflor/protocol` (schemas + conformance), `@taflor/testkit`; the client's
-public module for plugins is `@taflor/api` (§10.8).
+Packages: PyPI `taflor-server` (import `taflor_server`, Django app label `table`) and
+`taflor-protocol` (import `taflor_protocol`: schemas + conformance). The JavaScript packages
+`@taflor/protocol`, `@taflor/testkit` and the planned `@taflor/client` live in the repository and
+are not published on npm from 0.8.0 on: the `@taflor` scope stays reserved there with the
+versions published before (§13.4). The JSON Schemas are served at their `$id`,
+`https://taflor.org/schemas/<path>.json`. The client's public module for plugins is
+`@taflor/api` (§10.8). (NPM0, 2026-12-07)
 
 ---
 
@@ -310,10 +314,11 @@ taflor/
       standalone/            settings, urls, asgi of the standalone project; CLI
       testing/               FakeHost, the PhaseSix-like stand-in host and fixtures (§14.2),
                              socket test client, conformance runner (§13)
-  client/          npm "@taflor/client": the same client files published for non-Django hosts (later)
-  protocol/        npm/pip "@taflor/protocol": JSON Schemas (messages, manifest, registries,
-                   sheet protocol), conformance scenarios, PROTOCOL_VERSION, API_VERSION
-  testkit/         npm "@taflor/testkit": fakeHost, mountPlugin, perf probe (§13)
+  client/          "@taflor/client": the same client files as a package for non-Django hosts (later)
+  protocol/        pip "taflor-protocol", JS "@taflor/protocol" (not on npm): JSON Schemas
+                   (messages, manifest, registries, sheet protocol), conformance scenarios,
+                   PROTOCOL_VERSION, API_VERSION
+  testkit/         "@taflor/testkit" (not on npm): fakeHost, mountPlugin, perf probe (§13)
   plugins/         sources of the base plugins (if they are developed outside server/; §7.16)
   scripts/bundle/  the plugin bundler, a pinned esbuild (§10.8), not shipped
   docs/            documentation site sources (§13)
@@ -904,7 +909,9 @@ of a plugin. It ships as a server extension (§9), which a plugin MAY name in `r
 ### 7.3 Manifest
 
 Every plugin MUST have a manifest file named **`table-plugin.json`** at its root that validates
-against the published JSON Schema `manifest/v2.json` in `@taflor/protocol` (SAS3 L-C1).
+against the published JSON Schema `manifest/v2.json` in `@taflor/protocol` (SAS3 L-C1), served at
+its `$id` `https://taflor.org/schemas/manifest/v2.json`, so an editor completes a manifest that
+names it in `$schema`.
 
 Why this name and not `plugin.json`: a plugin repository usually also carries a `package.json`
 and often another tool's `plugin.json` (editor, CMS and agent plugins use that name), so a generic
@@ -2371,9 +2378,13 @@ When the host's own deployment also serves the table on a subdomain (`table.exam
 ### 13.4 CI
 
 CI runs on Forgejo Actions on lorebase (OD-13). Releases are built there and published to PyPI
-and npm with project-scoped API tokens kept as Forgejo secrets (PyPI's trusted publishing does not
-cover Forgejo). This loses the PyPI and npm provenance attestations that trusted publishing from
-GitHub would add; release artefacts get published sha256 sums instead. The repository on lorebase
+with project-scoped API tokens kept as Forgejo secrets (PyPI's trusted publishing does not
+cover Forgejo). This loses the PyPI provenance attestations that trusted publishing from
+GitHub would add; release artefacts get published sha256 sums instead. Nothing is published to
+npm from 0.8.0 on: the `@taflor` scope stays reserved there with the versions published before,
+and no new ones follow. A plugin author without Python runs Taflor from its container image
+(§2.6) and validates manifests against the schemas on taflor.org. Milestone M4 decides again whether
+the JavaScript packages go to npm (§14.5). (NPM0, 2026-12-07) The repository on lorebase
 MUST be publicly readable and is mirrored read-only to a public forge (§3.1). Outside
 contributors send changes as pull requests on lorebase (an account there) or as patches by
 e-mail, under the DCO of §3.1. The plugin checks for third-party repositories ship as a container image and a
@@ -2391,7 +2402,7 @@ CLI (`taflor plugin check`), so they run in Forgejo Actions, GitHub Actions or l
 | plugins | testkit tests and manifest checks of every base plugin; the reusable check image for plugin repos (above) | every push |
 | performance | the T24 gate of §7.10.3 P-6, required on core-step (§14.2 S1-S5) and extraction PRs. T24 harness (Chrome CDP, Firefox BiDi, hidden-animation census): the change against its merge base on the same runner, relative budgets (idle main-thread busy ≤ +5 %, pan/drag p95 ≤ +10 %, load to the first rendered state p50 ≤ +10 % with JS module count and bytes reported but not gated, a plugin's per-frame hook ≤ 0.5 ms on the reference scene, no endless hidden animations), 3 runs, medians; one command runs it (`server/taflor_server/tools/perf/ab.mjs <rev>`). This is the build-time budget; the runtime warning of §7.10.3 P-2 (2 ms per frame on the user's device) is separate | nightly and by PR label |
 | docs | generation diff (`make docs-gen && git diff --exit-code`), code-reference linter, the tutorials run as tests (§13.1), doc tests, `mkdocs build --strict`, link check, changelog fragment required for schema/API changes | every push |
-| packaging | wheel and npm pack, clean install, standalone start, network conformance smoke, container image | main and tags |
+| packaging | wheel and sdist, clean install, standalone start, network conformance smoke, container image | main and tags |
 | downstream | PhaseSix main + this change: the tests of PhaseSix's host adapter and conformance against its host. Starts with the switch (§14.2 SW); before it, the PhaseSix-like stand-in host runs in the Python tests job instead | every PR (needs a runner with PostgreSQL) |
 
 ### 13.5 Maintenance and releases
@@ -2399,7 +2410,7 @@ CLI (`taflor plugin check`), so they run in Forgejo Actions, GitHub Actions or l
 - Taflor is published as maintained alongside PhaseSix, **without a support promise**. The README
   and `SECURITY.md` say so; issues are open and triaged when time allows; security reports go
   only to the contact in `SECURITY.md`, by e-mail.
-- Releases are automated: a tag starts the release job (build, test, publish to PyPI and npm,
+- Releases are automated: a tag starts the release job (build, test, publish to PyPI,
   container image, changelog from fragments, reference docs). Dependency updates come as
   automated pull requests. No release step is done by hand.
 
@@ -2515,7 +2526,7 @@ Milestones after the generic core (S1-S5; S7 split):
 | M1 standalone host | `Game`, `Membership`, `GameAccount`, invites (§4.5); `password` and `game-account` auth; setup wizard (§2.4); Docker image, single process, PostgreSQL; CLI basics | a GM starts the image, runs the wizard, invites two players and plays a table with the base plugins |
 | M2 plugins | install pipeline with all sources of §10.1, validation (§10.2), tiers (§10.4), review screen, game locks (§10.6), game-scoped content installs (§10.5); CSP enforced (§10.9); management screens dashboard, plugins, games, users, security, audit (§11.1) | a third-party T3 plugin and a T2 sheet plugin install, pin, update and roll back; the perf scenes run without CSP violations |
 | M3 systems | document store and `doc.*` (§5.5, §6.6), `standard` with declarative options (OD-23), sheet protocol v1 (§7.14), the `docs` token provider (§8.4), game export and import (§11.4) | an example system with one actor type, one sheet and one roll works end to end |
-| M4 extensions and docs | server extensions (§9.5), `oidc:<name>` (§4.2), docs site with `llms.txt` (§13.1), `@taflor/testkit` on npm, in-process conformance runners (§13.2) | an example extension installs through the UI; the "first plugin" tutorial works as written |
+| M4 extensions and docs | server extensions (§9.5), `oidc:<name>` (§4.2), docs site with `llms.txt` (§13.1), a new decision on npm publishing for `@taflor/testkit`, `@taflor/protocol` and perhaps `@taflor/client` (decided 2026-12-07: none from 0.8.0 on, the `@taflor` scope stays reserved, §13.4), in-process conformance runners (§13.2) | an example extension installs through the UI; the "first plugin" tutorial works as written |
 | 1.0 | release | M1-M4 done; T24 shows no regression (§13.4); every conformance scenario passes |
 
 Deferred to 1.x (the sections keep the full design; their MUSTs apply from 1.x):

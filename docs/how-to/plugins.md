@@ -56,7 +56,10 @@ The folder name is the plugin's `id`: lower case letters, digits and `-`, 2 to 3
 
 The schema is `manifest/v2.json` in `@taflor/protocol` (`protocol/schemas/manifest/v2.json`); the
 testkit's `manifestProblems` checks a manifest against it and checks that every file it names
-exists.
+exists. The schema is also served at https://taflor.org/schemas/manifest/v2.json. With
+`"$schema": "https://taflor.org/schemas/manifest/v2.json"` at the top of `table-plugin.json`, an
+editor that reads JSON Schemas (VS Code, JetBrains) completes and checks the manifest as you
+type.
 
 ## The entry module { #entry }
 

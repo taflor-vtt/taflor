@@ -17,7 +17,9 @@ applies_to: pre-release
 | [Host interface](host.md) | what a host implements, calls and configures, and what is stable | the docstrings of `taflor_server/host.py`, `page-config/v1.json` |
 | [Server API](api.md) | `taflor_server.api`: the operations a host calls, the links to games, tables and objects, the model fields a host may read | `taflor_server/api.py`, tested in `test_api_operations.py` |
 
-The machine-readable sources are in `@taflor/protocol` (`protocol/` in the repository):
+The machine-readable sources are in `@taflor/protocol` (`protocol/` in the repository). The
+schemas are also served at their `$id`, `https://taflor.org/schemas/<path>`, for example
+https://taflor.org/schemas/manifest/v2.json:
 
 - `schemas/manifest/v2.json`: the plugin manifest, `table-plugin.json`
 - `schemas/protocol/v3/`: every websocket and HTTP message

@@ -8,7 +8,7 @@
     scripts/version.py paths          VERSION and every copy, one path per line (for git add)
 
 VERSION holds a PEP 440 version: ``X.Y.Z`` for a release, ``X.Y.Z.devN`` on main between
-releases. npm packages get the same version in npm's form (``X.Y.Z-dev.N``).
+releases. The JavaScript packages get the same version in npm's form (``X.Y.Z-dev.N``).
 
 The copies:
 - ``server/taflor_server/__init__.py`` (``__version__``), which the wheel reads
@@ -17,8 +17,9 @@ The copies:
   (``[tool.hatch.version]`` in protocol/pyproject.toml);
 - the server's pin of the protocol package, ``taflor-protocol[...]==VERSION`` in
   server/pyproject.toml (both come from one release, SPEC §6.2);
-- the ``version`` of every npm package: ``package.json`` in protocol/, client/ and testkit/
-  (SPEC §3.1), as far as they exist.
+- the ``version`` of every JavaScript package: ``package.json`` in protocol/, client/ and
+  testkit/ (SPEC §3.1), as far as they exist. They are private and not published since 0.8.0,
+  but they keep the version so the copies don't drift and npm could come back without a jump.
 """
 
 import json

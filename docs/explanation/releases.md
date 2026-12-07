@@ -19,13 +19,15 @@ allows, and security reports go to the contact in `SECURITY.md` (§13.5).
 ## The product version { #product-version }
 
 - One version, [semantic versioning](https://semver.org/) `MAJOR.MINOR.PATCH`, for the whole
-  repository: the Python package `taflor-server` and the npm packages `@taflor/protocol`,
-  `@taflor/client` and `@taflor/testkit` always carry the same number.
+  repository: the Python packages `taflor-server` and `taflor-protocol` and the JavaScript
+  packages `@taflor/protocol`, `@taflor/client` and `@taflor/testkit` always carry the same
+  number. The JavaScript packages aren't published from 0.8.0 on ([npm](#npm)), and they keep
+  the number anyway, so no copy drifts.
 - The file `VERSION` in the repository root is the single source. `scripts/version.py` copies it
   into `taflor_server.__version__` (which the wheel reads) and into every `package.json`, and the
   checks fail when a copy disagrees.
 - Between releases, main carries the next version as a development version: `0.2.0.dev0` in
-  Python (PEP 440), `0.2.0-dev.0` for npm. Only a release commit carries a plain `X.Y.Z`.
+  Python (PEP 440), `0.2.0-dev.0` in the `package.json` files. Only a release commit carries a plain `X.Y.Z`.
 - Releases are tagged with an annotated tag of the plain number, `0.1.0`, without a `v`.
 
 Until 1.0, the first standalone release (§14.5), versions are `0.x`:
@@ -108,14 +110,10 @@ saying how. Hosts take MINOR releases deliberately, not automatically.
    (`.forgejo/workflows/release.yml`): all checks and tests, a check that the tag equals
    `VERSION`, then the bundled plugins' bundles and the sdist and wheel
    (`scripts/build-packages.sh`, which fails unless every code plugin in them has a fresh bundle),
-   the npm tarballs, the release notes and `SHA256SUMS`. Then it publishes the packages to PyPI,
-   stages the npm package and makes the Forgejo release ([Publishing](#publishing)). Next to
-   them it builds the standalone image from `server/Dockerfile` and pushes it to
-   `lorebase.eu/sven/taflor` as `X.Y.Z` and `latest`.
-5. The maintainer approves `@taflor/protocol` `X.Y.Z` under Staged Packages on npmjs.com, with
-   2FA ([npm tokens](#npm-tokens)). Until then the version isn't public on npm. The job's log
-   says so as well.
-6. Hosts that pin Taflor hear of the release with its number, date and a short summary.
+   the release notes and `SHA256SUMS`. Then it publishes the packages to PyPI and makes the
+   Forgejo release ([Publishing](#publishing)). Next to them it builds the standalone image from
+   `server/Dockerfile` and pushes it to `lorebase.eu/sven/taflor` as `X.Y.Z` and `latest`.
+5. Hosts that pin Taflor hear of the release with its number, date and a short summary.
 
 ## Publishing and its secrets { #publishing }
 
@@ -127,12 +125,11 @@ needs these Forgejo secrets on the repository:
 |---|---|---|
 | `PYPI_TOKEN_PROTOCOL` | a PyPI API token | the project `taflor-protocol` only |
 | `PYPI_TOKEN_SERVER` | a PyPI API token | the project `taflor-server` only |
-| `NPM_TOKEN` | an npm granular access token without 2FA bypass, expires on 6 March 2027 ([npm tokens](#npm-tokens)) | read and write (publish and stage) for the `@taflor` packages |
 | `RELEASE_TOKEN` | a Forgejo access token (Forgejo refuses secret names that start with `FORGEJO_`) | `write:repository`, limited to this repository |
 | `REGISTRY_TOKEN` | a lorebase.eu access token of the user `sven`, shared by the `image` job and `website.yml`. Without it the `image` job builds the image and doesn't push it | `write:package` |
 
 Each secret reaches only the step that uses it, and the runner masks secrets in the log. The
-PyPI and npm tokens come through the step's environment, so they are in no script file and on no
+PyPI tokens come through the step's environment, so they are in no script file and on no
 command line. `RELEASE_TOKEN` is an input of the Forgejo release action, which writes it into its
 step script in the runner's temp folder and passes it to curl as an argument. Neither reaches
 the log, and the action runs without `verbose`, which would trace its API calls with the token.
@@ -151,22 +148,17 @@ What the job publishes:
   project: a leaked server token can't publish a protocol package. The job doesn't publish
   `taflor`. Its 0.1.0 holds the name and requires `taflor-server>=0.1.0`, so `pip install taflor`
   installs the newest `taflor-server` next to it.
-- npm: `@taflor/protocol`, public, with its licence text. `@taflor/testkit` stays private (the
-  `private` flag in `testkit/package.json`) until the table client is a package of its own: the kit
-  imports the client's modules from this repository, and its tarball doesn't carry them. The build
-  job packs it outside `dist/`, so it is neither published nor on the Forgejo release.
-  `@taflor/client` doesn't exist yet. The packages point to the repository on lorebase
-  (https://lorebase.eu/taflor/taflor): `repository`, `homepage` and `bugs` in `package.json`,
-  `[project.urls]` in the `pyproject.toml` files.
+- Nothing to npm ([npm](#npm)).
+
+The packages point to the repository on lorebase (https://lorebase.eu/taflor/taflor):
+`[project.urls]` in the `pyproject.toml` files.
 
 The job publishes in a fixed order, and every step can run again:
 
 1. **PyPI:** `taflor-protocol` first, because `taflor-server` requires it, then `taflor-server`.
    Both uploads use `--check-url https://pypi.org/simple/`, so uv skips files that are on PyPI
    already. When the server upload fails, re-running the job uploads only the server.
-2. **npm:** each tarball is staged ([npm tokens](#npm-tokens)). A version that is on npm or
-   staged already is skipped.
-3. **Forgejo release:** the release with the notes, the files and `SHA256SUMS` is created, or
+2. **Forgejo release:** the release with the notes, the files and `SHA256SUMS` is created, or
    deleted and created again on a re-run. The tag stays as it is.
 
 A fresh build of `taflor-server` makes files with other hashes (setuptools writes the build
@@ -187,45 +179,26 @@ refuses a `tag` that isn't of the form `X.Y.Z`, and the checkout fails on a tag 
 exist. The checks job then compares the checked-out commit with the tag's. What the first run
 published stays and is skipped, as above.
 
-### npm tokens, staging and approval { #npm-tokens }
+## npm { #npm }
 
-The job doesn't publish to npm directly. It stages the version with `npm stage publish`, and the
-maintainer approves it with 2FA. This follows from npm's rules for tokens
-([access tokens](https://docs.npmjs.com/about-access-tokens/),
-[staged publishing](https://docs.npmjs.com/staged-publishing),
-[trusted publishing](https://docs.npmjs.com/trusted-publishers/), as of December 2026):
+Taflor publishes nothing to npm from 0.8.0 on (decided on 7 December 2026). Milestone M4 decides
+again whether the testkit, the protocol package and perhaps the client go to npm (§14.5):
 
-- npm accepts only granular access tokens. A token without 2FA bypass can't `npm publish` from
-  CI, because npm would ask for a 2FA code. Tokens with 2FA bypass can no longer be made for
-  this account, and npm plans to take direct publishing from those too (target January 2027).
-- Every token type can stage. A staged version is on the registry but not public, and nobody
-  can install it. It becomes public when a maintainer approves it, with 2FA, on npmjs.com or
-  with `npm stage approve <stage-id>`. npm refuses to stage or publish a version that is staged
-  already.
-- Trusted publishing (OIDC), npm's way to publish from CI without a token, supports GitHub
-  Actions, GitLab CI/CD and CircleCI on their hosted runners. Forgejo is not among them.
+- `protocol/package.json` and `testkit/package.json` are `"private": true`, so `npm publish`
+  refuses them. The repository still uses them: the client's and the testkit's tests read the
+  protocol package from the checkout, and `scripts/version.py` keeps their version.
+- The `@taflor` scope stays reserved on npm. The versions of `@taflor/protocol` published up to
+  0.7 stay there as they are, neither unpublished nor deprecated, and no new ones follow.
+- The JSON Schemas are served at their `$id`, `https://taflor.org/schemas/<path>`, by the website
+  image (`website/Dockerfile`), with CORS open, so editors and validators can fetch them. A
+  plugin manifest that names `https://taflor.org/schemas/manifest/v2.json` in `$schema` gets
+  completion in the editor.
+- A plugin author who works in JavaScript only runs Taflor from its container image
+  (`lorebase.eu/sven/taflor`) and tests against that.
+- The repository secret `NPM_TOKEN` is no longer read by any workflow. The maintainer can delete
+  it on lorebase and revoke the token on npmjs.com.
 
-`NPM_TOKEN` is a granular token with "Read and write (publish and stage)" on the `@taflor`
-packages and no 2FA bypass. It works for staging as it is. A "stage only" token would work as
-well and can't publish at all. `npm stage` needs npm 11.15 or newer, so the job installs a pinned
-npm before it stages.
-
-After each release:
-
-1. Open npmjs.com, Staged Packages, and check that `@taflor/protocol` `X.Y.Z` is there, staged
-   by the token from the release job. The job's log names it.
-2. Approve it, with 2FA. Only then can `npm install @taflor/protocol@X.Y.Z` find it.
-3. A version that shouldn't go out is rejected there instead. To stage it again, re-run the
-   publish job.
-
-The token expires on 6 March 2027. A release after that fails at the npm step. To renew it
-before then:
-
-1. On npmjs.com, Access Tokens, generate a new granular access token: read and write (publish
-   and stage) for the `@taflor` packages, no 2FA bypass, a new expiry date.
-2. In the repository on lorebase, Settings, Actions, Secrets, replace the value of `NPM_TOKEN`.
-3. Delete the old token on npmjs.com, and put the new expiry date into this page.
-
-A release whose npm step failed on an expired token is finished by renewing the token and
-re-running the publish job, or [by hand with the tag](#finish-release). PyPI and the Forgejo
-release skip or replace what the first run did.
+If M4 brings npm back, it comes as one step: the client as a package of its own, the testkit on
+top of it, and staged publishing in the release job. The release job of 0.7.1 has the staging
+steps (`git show 0.7.1:.forgejo/workflows/release.yml`), and that version of this page has npm's
+rules for tokens from CI.

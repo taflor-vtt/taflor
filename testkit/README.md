@@ -8,10 +8,10 @@ SPDX-License-Identifier: MPL-2.0
 
 Test helpers for Taflor table plugins (SPEC §7.15, §13.3). Every bundled plugin's tests use it,
 and third-party plugin repositories get the same checks. It runs in Node (22.15 or newer, for
-`module.registerHooks`) with `node:test`, without a browser. It will be published as npm
-`@taflor/testkit` under MPL-2.0 once the client is a package of its own. Until then the kit
-imports the table client from this repository (`src/client.js` and `src/table.js` name the
-modules).
+`module.registerHooks`) with `node:test`, without a browser. It is MPL-2.0 and
+not published on npm for now: it imports the table client from this repository (`src/client.js`
+and `src/table.js` name the modules), so it runs from a Taflor checkout. A plugin author without
+one runs Taflor from its container image.
 
 | export | what |
 |---|---|

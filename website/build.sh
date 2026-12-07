@@ -4,6 +4,7 @@
 #   /de/     product page, German      (website/src/de)
 #   /docs/   MkDocs site, if website/mkdocs.yml exists, else a placeholder
 #   /demo/   demo table, if website/demo/ provides one, else a placeholder
+#   /schemas/ the protocol's JSON Schemas at their $id (build_schemas.py)
 # Needs python3; mkdocs (website/requirements-docs.txt) when website/mkdocs.yml exists.
 set -euo pipefail
 
@@ -18,6 +19,9 @@ rm -rf "$dist"
 mkdir -p "$dist"
 # The product pages show the newest release of the changelog.
 python3 "$here/build_pages.py" "$here/src" "$dist" --changelog "$here/../CHANGELOG.md" "${placeholders[@]}"
+
+# The JSON Schemas, where their $id (https://taflor.org/schemas/<path>) points.
+python3 "$here/build_schemas.py" "$here/../protocol/schemas" "$dist/schemas"
 
 # Docs: run from the repository root, as website/mkdocs.yml says.
 if [ -f "$here/mkdocs.yml" ]; then
