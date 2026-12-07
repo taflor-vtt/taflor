@@ -1,14 +1,13 @@
 """Importing table props from free 3D sites: fetch safety, glb handling, sites, admin.
 
-No test touches the network: ``requests.get`` and DNS are replaced by a fake
-web (``FakeWeb``) that serves fixture responses per URL.
+No test touches the network: the fetcher's DNS and connections are replaced
+by a fake web (``tests.fakeweb``) that serves fixture responses per URL.
 """
 
 import base64
 import io
 import json
 import logging
-import socket
 import struct
 import zipfile
 from unittest.mock import patch
@@ -24,6 +23,7 @@ from PIL import Image
 from taflor_server.models import TableProp
 from taflor_server.prop_import import fetch, glb, importer, sources
 from taflor_server.testing.fixtures import make_user
+from taflor_server.tests.fakeweb import FakeResponse, FakeWeb
 
 # ---- fixtures ------------------------------------------------------------------------
 
@@ -72,61 +72,6 @@ def png_bytes():
     buffer = io.BytesIO()
     Image.new("RGB", (8, 8), "green").save(buffer, "PNG")
     return buffer.getvalue()
-
-
-class FakeResponse:
-    def __init__(self, body=b"", status=200, headers=None):
-        self.body = body if isinstance(body, bytes) else json.dumps(body).encode()
-        self.status_code = status
-        self.headers = {"Content-Length": str(len(self.body)), **(headers or {})}
-
-    @property
-    def is_redirect(self):
-        return (
-            self.status_code in (301, 302, 303, 307, 308) and "Location" in self.headers
-        )
-
-    def iter_content(self, size):
-        for start in range(0, len(self.body), size):
-            yield self.body[start : start + size]
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *args):
-        return False
-
-
-class FakeWeb:
-    """``requests.get`` and DNS for the tests: URL → response, host → address."""
-
-    def __init__(self, test, pages=None, addresses=None):
-        self.pages = pages or {}
-        self.addresses = addresses or {}
-        self.calls = []
-        patcher = patch(
-            "taflor_server.prop_import.fetch.requests.get", side_effect=self.get
-        )
-        dns = patch(
-            "taflor_server.prop_import.fetch.socket.getaddrinfo",
-            side_effect=self.resolve,
-        )
-        test.addCleanup(patcher.stop)
-        test.addCleanup(dns.stop)
-        patcher.start()
-        dns.start()
-
-    def get(self, url, headers=None, **kwargs):
-        self.calls.append((url, dict(headers or {})))
-        page = self.pages.get(url)
-        if page is None:
-            return FakeResponse(b"not found", status=404)
-        return page() if callable(page) else page
-
-    def resolve(self, host, port, **kwargs):
-        address = self.addresses.get(host, "93.184.215.14")
-        family = socket.AF_INET6 if ":" in address else socket.AF_INET
-        return [(family, socket.SOCK_STREAM, 6, "", (address, port))]
 
 
 # ---- fetch ---------------------------------------------------------------------------
