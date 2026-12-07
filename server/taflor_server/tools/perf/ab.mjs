@@ -361,6 +361,12 @@ function prepareBundles(key, side) {
     const env = { ...process.env, npm_config_cache: path.join(work, "npm-cache"), npm_config_update_notifier: "false", npm_config_audit: "false", npm_config_fund: "false" };
     execFileSync("npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"], { cwd: bundler, env, stdio: ["ignore", "ignore", "pipe"] });
     execFileSync("node", ["bundle-plugins.mjs"], { cwd: bundler, env, stdio: ["ignore", "ignore", "pipe"] });
+    // The standalone host's own plugins (its TABLE_HOST_PLUGIN_DIRS), which a release bundles too
+    // (scripts/build-packages.sh, the Dockerfile).
+    const hostPlugins = path.join(side.dir, "taflor_server", "standalone", "characters", "table_plugins");
+    if (existsSync(hostPlugins)) {
+      execFileSync("node", ["bundle-plugins.mjs", "--plugins", hostPlugins], { cwd: bundler, env, stdio: ["ignore", "ignore", "pipe"] });
+    }
   }
   // The check prints its warnings on stderr and exits 0 with them.
   const check = spawnSync(PYTHON, ["manage.py", "check"], { cwd: side.dir, env: sideEnv(side), encoding: "utf8" });
