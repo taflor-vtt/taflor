@@ -1,6 +1,8 @@
-from django.urls import path
+from django.urls import path, re_path
 
 from taflor_server import csp, views
+from taflor_server.installs import serve
+from taflor_server.installs.serve import GAME, PATH, PLUGIN_ID, VERSION
 
 app_name = "table"
 
@@ -31,4 +33,21 @@ urlpatterns = [
     path("preferences/", views.TablePreferencesView.as_view(), name="prefs"),
     # Violations of the table page's Content Security Policy (§10.9).
     path("csp-report/", csp.report_view, name="csp_report"),
+    # Installed plugins and their frame pages (§10.8). Plugin ids have two characters at
+    # least, so "g" is never one.
+    re_path(
+        rf"^plugins/g/{GAME}/{PLUGIN_ID}/{VERSION}/{PATH}$",
+        serve.plugin_game_file,
+        name="plugin_game_file",
+    ),
+    re_path(
+        rf"^plugins/{PLUGIN_ID}/{VERSION}/{PATH}$",
+        serve.plugin_file,
+        name="plugin_file",
+    ),
+    re_path(
+        rf"^plugin-frames/{PLUGIN_ID}/{VERSION}/{PATH}$",
+        serve.plugin_frame,
+        name="plugin_frame",
+    ),
 ]

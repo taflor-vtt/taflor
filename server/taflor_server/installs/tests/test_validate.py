@@ -408,6 +408,51 @@ class ManifestTests(Refusals):
             "sheets[0].url in table-plugin.json: 'sheet.html' must be inside the frames directory",
         )
 
+    def test_one_reading_of_frames(self):
+        """``frames_prefix`` is the reading validation and serving share."""
+        for value in ("frames", "frames/", "./frames/.", "frames/./", "/frames//"):
+            with self.subTest(value=value):
+                self.assertEqual(validate.frames_prefix({"frames": value}), "frames/")
+        self.assertEqual(validate.frames_prefix({"frames": "ui/frames/"}), "ui/frames/")
+        for value in (
+            "",
+            ".",
+            "./",
+            "/",
+            "..",
+            "../frames",
+            "frames ",
+            " frames",
+            "a /b",
+        ):
+            with self.subTest(value=value):
+                self.assertIsNone(validate.frames_prefix({"frames": value}))
+        self.assertIsNone(validate.frames_prefix({}))
+
+    def test_frames_spelled_differently_is_the_same_directory(self):
+        files = {"frames/sheet.html": "<p>", "frames/sheet.js": "1"}
+        sheets = [{"kind": "character", "url": "frames/sheet.html"}]
+        for value in ("frames/./", "./frames/."):
+            with self.subTest(value=value):
+                checked = validate.check(
+                    plugin(
+                        files, kind="client", api="^1.0", frames=value, sheets=sheets
+                    )
+                )
+                self.assertEqual(checked.tier, "iframe")
+
+    def test_frames_with_a_space_is_refused(self):
+        self.refused_check(
+            plugin(
+                {"frames/sheet.html": "<p>", "frames/sheet.js": "1"},
+                kind="client",
+                api="^1.0",
+                frames="frames ",
+                sheets=[{"kind": "character", "url": "frames/sheet.html"}],
+            ),
+            "sheets need a frames directory",
+        )
+
     def test_csp_needs_its_tier(self):
         # A skin with csp: the schema refuses it already.
         self.refused_check(

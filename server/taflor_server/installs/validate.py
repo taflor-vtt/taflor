@@ -463,7 +463,7 @@ def check(
             f"name {folder_name!r}"
         )
     errors += _version_problems(manifest)
-    frames = _frames(manifest)
+    frames = frames_prefix(manifest)
     tier = tier_of(manifest, files)
     errors += _type_problems(files, tier, frames)
     errors += _path_problems(manifest, files, frames)
@@ -562,13 +562,25 @@ def _version_problems(manifest):
     return errors
 
 
-def _frames(manifest):
-    """The ``frames`` directory as a path prefix ending in ``/``, or None."""
+def frames_prefix(manifest):
+    """The ``frames`` directory as a path prefix ending in ``/``, or None.
+
+    The one reading of ``frames`` for validation and for serving
+    (``installs.serve``), so both agree on which files are frame files:
+    ``frames``, ``frames/``, ``./frames/.`` and ``frames/./`` are all
+    ``frames/``. A value that leaves the plugin, names the plugin's root,
+    or has a part with spaces around it (``"frames "``) names no directory,
+    so validation refuses a plugin that relies on it."""
     frames = manifest.get("frames")
-    if not frames:
+    if not isinstance(frames, str) or not frames:
         return None
     frames = posixpath.normpath(frames.strip("/"))
-    return None if frames in (".", "") else f"{frames}/"
+    parts = frames.split("/")
+    if frames in (".", "") or ".." in parts or "\\" in frames:
+        return None
+    if any(not part or part != part.strip() for part in parts):
+        return None
+    return f"{frames}/"
 
 
 def _in_frames(path, frames):
@@ -583,7 +595,7 @@ def _suffix(path):
 def tier_of(manifest, files):
     """The tier (§10.4) the plugin's manifest and files give: the highest
     rule that matches."""
-    frames = _frames(manifest)
+    frames = frames_prefix(manifest)
     if manifest.get("entry") or any(
         _suffix(path) in SCRIPT_TYPES and not _in_frames(path, frames) for path in files
     ):

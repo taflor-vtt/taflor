@@ -19,10 +19,13 @@ class FakeResponse:
         self.status = status
         self.headers = {"Content-Length": str(len(self.body)), **(headers or {})}
         self.closed = False
+        self.timed_out = False
+        self.position = 0
 
-    def stream(self, size):
-        for start in range(0, len(self.body), size):
-            yield self.body[start : start + size]
+    def read1(self, size):
+        chunk = self.body[self.position : self.position + size]
+        self.position += len(chunk)
+        return chunk
 
     def close(self):
         self.closed = True
@@ -59,13 +62,16 @@ class FakeWeb:
             answer = answer[min(count, len(answer)) - 1]
         return [ipaddress.ip_address(answer)]
 
-    def open(self, target, headers):
+    def open(self, target, headers, deadline):
         self.calls.append((target.url, dict(headers)))
         self.connections.append((target.host, str(target.address), target.port))
         page = self.pages.get(target.url)
         if page is None:
             return FakeResponse(b"not found", status=404)
-        return page() if callable(page) else page
+        response = page() if callable(page) else page
+        # A page served again starts from the top.
+        response.position = 0
+        return response
 
     def headers_to(self, host):
         """The headers of every request to ``host``."""

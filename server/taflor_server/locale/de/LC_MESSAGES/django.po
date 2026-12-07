@@ -7270,6 +7270,11 @@ msgstr "Das sha256 von %(id)s im Katalog und im Manifest unterscheidet sich."
 msgid "Initiative (1d20)"
 msgstr "Initiative (1W20)"
 
+#: installs/sources.py
+#, python-format
+msgid "The catalogue has no %(id)s."
+msgstr "Der Katalog hat kein %(id)s."
+
 #: taflor_server/standalone/characters
 msgid "Characters"
 msgstr "Charaktere"
@@ -7361,3 +7366,8 @@ msgstr "Einen Charakter kann nur ein Spieler dieses Spiels spielen."
 #: taflor_server/standalone/characters
 msgid "Only a game master can give a character away."
 msgstr "Einen Charakter weitergeben kann nur die Spielleitung."
+
+#: installs/fetch.py
+#, python-format
+msgid "%(url)s sent a compressed answer (%(encoding)s)."
+msgstr "%(url)s hat eine komprimierte Antwort geschickt (%(encoding)s)."
