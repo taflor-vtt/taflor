@@ -527,19 +527,17 @@ def job_commit(request, job_id):
         return render_page(
             request, "taflor_manage/plugins/job.html", context, status=400
         )
-    staged = jobs.staged_of(job)
     try:
-        record = services.commit(
-            staged,
+        record = jobs.commit(
+            job.pk,
             actor=request.user,
             trust_code=form.cleaned_data.get("trust_code", False),
         )
     except services.Refused as refused:
-        if refused.code != "trust":
-            # The services discard what the policy no longer allows.
-            jobs.finish(job, PluginInstallJob.DISCARDED)
         return _refused(request, refused, back=reverse("manage:plugin_install"))
-    jobs.finish(job, PluginInstallJob.COMMITTED)
+    if record is None:
+        # Another submit of this review committed or discarded it meanwhile.
+        return redirect("manage:plugin_job", job.pk)
     moved, left = [], []
     if form.cleaned_data.get("all_games"):
         try:
@@ -567,7 +565,5 @@ def job_commit(request, job_id):
 @require_POST
 @manage_view(gm=True)
 def job_discard(request, job_id):
-    job = _job(request, job_id)
-    if job.status == PluginInstallJob.STAGED:
-        jobs.finish(job, PluginInstallJob.DISCARDED)
+    jobs.discard(_job(request, job_id).pk)
     return redirect("manage:plugin_install")

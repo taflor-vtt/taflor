@@ -14,7 +14,9 @@ from contextlib import ExitStack
 from pathlib import Path
 from unittest import mock
 
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 
 import taflor_server
 from taflor_server.installs import fetch as net
@@ -822,6 +824,51 @@ class GameScopeTests(ServiceTestCase):
         self.assertIn("1 MB", refused.exception.message)
         self.assertNotIn(self.other.key, refused.exception.message)
         self.assertEqual(PluginRecord.objects.filter(game=self.game).count(), 1)
+
+    def test_commits_into_one_game_check_the_quota_under_a_lock_on_its_row(self):
+        big = os.urandom(300 * 1024).hex()  # 600 KB that a zip can't squeeze
+        game_table = type(self.game)._meta.db_table
+        locked_before_check = []
+        check_staged = game_scope.check_staged
+
+        def check(staged):
+            # The query right before the check is the lock on the game's row.
+            last = queries.captured_queries[-1]["sql"]
+            locked_before_check.append(
+                connection.in_atomic_block
+                and game_table in last
+                and "FOR UPDATE" in last
+            )
+            return check_staged(staged)
+
+        with override_settings(TABLE_PLUGINS=standalone(game_quota_mb=1)):
+            # Both staged before either commits, as two GMs' reviews would be.
+            first, second = (
+                self.upload(
+                    plugin({"big.json": {"x": big}}, version=version),
+                    actor=self.gm,
+                    game=self.game,
+                )
+                for version in ("1.0.0", "1.1.0")
+            )
+            with (
+                CaptureQueriesContext(connection) as queries,
+                mock.patch.object(game_scope, "check_staged", check),
+            ):
+                services.commit(first, actor=self.gm)
+                with self.assertRaises(Refused) as refused:
+                    services.commit(second, actor=self.gm)
+        self.assertEqual(refused.exception.code, "quota")
+        self.assertEqual(locked_before_check, [True, True])
+        self.assertFalse(second.path.exists())
+        self.assertEqual(
+            list(
+                PluginRecord.objects.filter(game=self.game).values_list(
+                    "version", flat=True
+                )
+            ),
+            ["1.0.0"],
+        )
 
     def test_one_namespace_at_a_time(self):
         self.installed(plugin({"a.json": {}}))

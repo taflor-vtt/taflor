@@ -4,13 +4,19 @@ the trust checkbox for code, sources the policy leaves out, the catalogue browse
 rollback, "disable everywhere" and uninstall."""
 
 import json
+import os
+from datetime import timedelta
 from unittest import mock
 
+from django.db import connection
 from django.test import override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.html import escape
 
-from taflor_server.installs import services
+from taflor_server.installs import jobs, services
+from taflor_server.installs.storage import plugins_root
 from taflor_server.installs.tests.archives import plugin, zipped
 from taflor_server.models import AuditEntry, PluginInstallJob, PluginRecord
 from taflor_server.standalone.tests.test_host import HOST, StandaloneWorld
@@ -268,6 +274,47 @@ class InstallAndReviewTests(ScreenTestCase):
         job.refresh_from_db()
         self.assertEqual(job.status, PluginInstallJob.DISCARDED)
 
+    def test_the_commit_locks_the_jobs_row(self):
+        self.post_zip(plugin({"a.json": {}}))
+        job = self.job()
+        table = PluginInstallJob._meta.db_table
+        with (
+            CaptureQueriesContext(connection) as queries,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            self.assertEqual(self.commit(job).status_code, 200)
+        self.assertTrue(
+            any(
+                table in query["sql"] and "FOR UPDATE" in query["sql"]
+                for query in queries.captured_queries
+            )
+        )
+
+    def test_a_second_submit_of_the_review_keeps_the_job_committed(self):
+        from taflor_server.manage.plugins import views
+
+        self.install(plugin({"a.json": {}}))
+        job = self.job()
+        # The second submit read the job while it was still staged, before the first
+        # committed it: under the row's lock it finds the job committed and changes nothing.
+        stale = PluginInstallJob.objects.get(pk=job.pk)
+        stale.status = PluginInstallJob.STAGED
+        with mock.patch.object(views, "_job", return_value=stale):
+            response = self.commit(stale)
+        self.assertRedirects(
+            response,
+            reverse("manage:plugin_job", args=[job.pk]),
+            fetch_redirect_response=False,
+        )
+        job.refresh_from_db()
+        self.assertEqual(job.status, PluginInstallJob.COMMITTED)
+        self.assertEqual(PluginRecord.objects.filter(plugin_id="moss").count(), 1)
+        self.assertEqual(AuditEntry.objects.filter(action="plugin.install").count(), 1)
+        self.assertIsNone(jobs.commit(job.pk, actor=self.admin))
+        jobs.discard(job.pk)
+        job.refresh_from_db()
+        self.assertEqual(job.status, PluginInstallJob.COMMITTED)
+
 
 def jobs_staged_path(job):
     from pathlib import Path
@@ -324,6 +371,70 @@ class PollingTests(ScreenTestCase):
             callbacks[0]()
         thread.assert_called_once()
         self.assertEqual(thread.call_args.kwargs["args"][0], job.pk)
+
+
+class JobCleanupTests(ScreenTestCase):
+    """What ``jobs.discard_abandoned`` cleans up when the next job starts."""
+
+    def setUp(self):
+        super().setUp()
+        self.log_in(self.admin)
+
+    def age(self, job, by):
+        PluginInstallJob.objects.filter(pk=job.pk).update(
+            updated_at=job.updated_at - by
+        )
+
+    def next_job(self):
+        self.post_zip(plugin({"b.json": {}}, id="fern"))
+
+    def test_jobs_whose_process_is_gone_end_as_failed(self):
+        dead = PluginInstallJob.objects.create(
+            actor=self.admin, source={"type": "zip"}, status=PluginInstallJob.RUNNING
+        )
+        self.age(dead, jobs_stale_after())
+        running = PluginInstallJob.objects.create(
+            actor=self.admin, source={"type": "zip"}, status=PluginInstallJob.RUNNING
+        )
+        self.next_job()
+        dead.refresh_from_db()
+        running.refresh_from_db()
+        self.assertEqual((dead.status, dead.message), (PluginInstallJob.FAILED, ""))
+        self.assertEqual(running.status, PluginInstallJob.RUNNING)
+        page = self.client.get(reverse("manage:plugin_job", args=[dead.pk]))
+        self.assertContains(page, "the server restarted")
+        self.assertNotContains(page, "hx-get")
+
+    def test_unreviewed_plugins_and_left_over_staging_folders_go(self):
+        self.post_zip(plugin({"a.json": {}}))
+        abandoned = self.job()
+        self.age(abandoned, jobs.KEEP_STAGED + timedelta(hours=1))
+        self.post_zip(plugin({"a.json": {}}, version="1.1.0"))
+        waiting = self.job()
+        staging_dir = plugins_root() / ".staging"
+        day_old = (timezone.now() - jobs.KEEP_STAGED - timedelta(hours=1)).timestamp()
+        # A staged plugin under review keeps its folder however old the folder is.
+        held = jobs_staged_path(waiting)
+        os.utime(held, (day_old, day_old))
+        # A job that died while it staged left a read-only folder nobody holds.
+        dead = staging_dir / "moss@2.0.0-dead"
+        (dead / "sub").mkdir(parents=True)
+        (dead / "sub" / "a.json").write_text("{}")
+        os.chmod(dead / "sub" / "a.json", 0o444)
+        os.chmod(dead / "sub", 0o555)
+        os.utime(dead, (day_old, day_old))
+        # One that is staging right now is young.
+        young = staging_dir / "moss@3.0.0-young"
+        young.mkdir()
+        self.next_job()
+        abandoned.refresh_from_db()
+        self.assertEqual(abandoned.status, PluginInstallJob.DISCARDED)
+        self.assertFalse(jobs_staged_path(abandoned).exists())
+        self.assertFalse(dead.exists())
+        self.assertTrue(held.is_dir())
+        self.assertTrue(young.is_dir())
+        waiting.refresh_from_db()
+        self.assertEqual(waiting.status, PluginInstallJob.STAGED)
 
 
 class JobLanguageTests(ScreenTestCase):

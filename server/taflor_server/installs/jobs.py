@@ -7,9 +7,12 @@ screen starts a ``PluginInstallJob`` and polls it.
 - ``check_update`` does the same for the on-demand update check (§10.7): it asks the plugin's
   source for a newer version and stages that, or ends as ``current``.
 - ``staged_of`` gives the ``Staged`` back for ``services.commit`` and ``services.discard``.
+- ``commit`` and ``discard`` end a staged job under a lock on its row, so a review submitted
+  twice installs once and the job keeps the outcome of the first.
 - A job that runs longer than ``STALE_AFTER`` counts as failed: the process that ran it is
-  gone. Staged jobs older than ``KEEP_STAGED`` are discarded when the next job starts, so
-  abandoned reviews don't keep their files.
+  gone. When the next job starts (``discard_abandoned``), such jobs end as failed, staged jobs
+  older than ``KEEP_STAGED`` are discarded, and folders in ``.staging/`` older than that which
+  no staged job holds are removed, so abandoned reviews and dead jobs don't keep their files.
 
 ``TABLE_INSTALL_JOBS_INLINE = True`` runs the job in the request instead of a thread, for
 tests, whose transaction a thread wouldn't see.
@@ -25,7 +28,8 @@ from django.db import close_old_connections, transaction
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
-from taflor_server.installs import services
+from taflor_server.installs import services, staging
+from taflor_server.installs.storage import plugins_root
 from taflor_server.models import Game, PluginInstallJob
 
 logger = logging.getLogger(__name__)
@@ -148,12 +152,65 @@ def is_stale(job):
 
 
 def discard_abandoned():
-    """Discard staged plugins nobody reviewed within ``KEEP_STAGED``."""
-    cutoff = timezone.now() - KEEP_STAGED
-    for job in PluginInstallJob.objects.filter(
-        status=PluginInstallJob.STAGED, updated_at__lt=cutoff
-    ):
-        finish(job, PluginInstallJob.DISCARDED)
+    """Clean up after jobs nobody finishes: end the jobs whose process is gone (``is_stale``)
+    as failed, discard staged plugins nobody reviewed within ``KEEP_STAGED``, and remove what
+    is left in ``.staging/`` from before then that no staged job holds (a job that died while
+    it staged). A job another request is committing right now is left alone."""
+    now = timezone.now()
+    cutoff = now - KEEP_STAGED
+    # An empty message: the job screen says the install stopped, in the reader's language.
+    PluginInstallJob.objects.filter(
+        status__in=(PluginInstallJob.QUEUED, PluginInstallJob.RUNNING),
+        updated_at__lt=now - STALE_AFTER,
+    ).update(status=PluginInstallJob.FAILED, message="", updated_at=now)
+    with transaction.atomic():
+        for job in PluginInstallJob.objects.select_for_update(skip_locked=True).filter(
+            status=PluginInstallJob.STAGED, updated_at__lt=cutoff
+        ):
+            finish(job, PluginInstallJob.DISCARDED)
+    held = {
+        Path(path).name
+        for path in PluginInstallJob.objects.filter(
+            status=PluginInstallJob.STAGED
+        ).values_list("staged__path", flat=True)
+        if isinstance(path, str)
+    }
+    for name in staging.sweep(plugins_root(), keep=held, before=cutoff):
+        logger.info("Removed the abandoned staging folder %s", name)
+
+
+def commit(job_id, *, actor, trust_code=False):
+    """Commit the staged plugin of the job ``job_id`` (``services.commit``) and end the job,
+    under a lock on its row; the new ``PluginRecord``. None when the job isn't staged (any
+    more), as for the second of two submits of one review. A ``services.Refused`` ends the job
+    as discarded (the services removed the files), except a missing trust confirmation, which
+    keeps it staged."""
+    refused = record = None
+    with transaction.atomic():
+        job = PluginInstallJob.objects.select_for_update().get(pk=job_id)
+        if job.status != PluginInstallJob.STAGED:
+            return None
+        try:
+            record = services.commit(staged_of(job), actor=actor, trust_code=trust_code)
+        except services.Refused as error:
+            refused = error
+            if error.code != "trust":
+                finish(job, PluginInstallJob.DISCARDED)
+        else:
+            finish(job, PluginInstallJob.COMMITTED)
+    # Raised after the block, so the job's new status stays.
+    if refused is not None:
+        raise refused
+    return record
+
+
+def discard(job_id):
+    """Discard the staged plugin of the job ``job_id`` under a lock on its row. A job that is
+    no longer staged stays as it is."""
+    with transaction.atomic():
+        job = PluginInstallJob.objects.select_for_update().get(pk=job_id)
+        if job.status == PluginInstallJob.STAGED:
+            finish(job, PluginInstallJob.DISCARDED)
 
 
 def finish(job, status):
