@@ -265,9 +265,7 @@ export class CharacterPanel {
       // The panel's portrait button (panel_embed.js): the page was served to this user, so its
       // portrait is theirs to see.
       if (data?.type === PORTRAIT_MESSAGE && Number.isInteger(data.characterId)) {
-        // Resolved here, as the v1 `portrait` brings it: the same picture by the same URL.
-        const imageUrl = webImageUrl(data.imageUrl);
-        this.onPortrait?.(data.characterId, { name: String(data.name || "").slice(0, 200), image_url: imageUrl && new URL(imageUrl, window.location.href).href });
+        this.onPortrait?.(data.characterId, { name: String(data.name || "").slice(0, 200), image_url: webImageUrl(data.imageUrl) });
         return;
       }
       if (!data || data.type !== KEY_MESSAGE || data.key !== "Escape") return;

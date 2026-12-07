@@ -44,7 +44,7 @@ const LEGACY_PORTRAIT = {
   modal: { modalUrl: "/characters/5/portrait/", modalTitle: "Aldric", modalSizeClass: "modal-lg" },
 };
 /** Its v1 `portrait` resolves that URL against the frame's page, on the table's origin. */
-const V1_IMAGE = `${TABLE}/media/cache/a1/b2/aldric.webp`;
+const V1_IMAGE = `${TABLE}${LEGACY_PORTRAIT.imageUrl}`;
 
 /** A panel with PhaseSix's sheets, its frames' windows and what reached the table. */
 function panelFor({ v1 = false, sheets = { ...PHASESIX, v1 }, tokens = {}, mayAccess = false } = {}) {
@@ -122,7 +122,8 @@ test("PhaseSix without the flag: no hello, the legacy messages both ways, nothin
   send(LEGACY_PORTRAIT);
   assert.equal(seen(frame).length, 1);
   assert.deepEqual(got.notices, ["No stamina"]);
-  assert.deepEqual(got.portraits, [["5", { name: "Aldric", image_url: V1_IMAGE }, null]]);
+  // The legacy URL as the page sends it, relative.
+  assert.deepEqual(got.portraits, [["5", { name: "Aldric", image_url: LEGACY_PORTRAIT.imageUrl }, null]]);
   panel.refreshPage("character:5");
   assert.deepEqual(posted, [{ message: { type: "table-panel-refresh" }, targetOrigin: TABLE }]);
   // v1 messages from a host frame without the flag are nobody's.
@@ -154,9 +155,11 @@ test("with the flag, PhaseSix's v1 sequence for a character frame has the legacy
   assert.equal(seen(frame).length, seen(old.frame).length);
   assert.equal(seen(frame)[0].key, "Escape");
   assert.deepEqual(got.notices, legacy.seen.notices);
-  // The same image_url at onPortrait as the legacy run's.
+  // What reaches onPortrait: the legacy run's URL relative, as panel_embed.js sends it, the v1
+  // run's absolute. Both name the same picture on the table's origin.
+  assert.deepEqual(legacy.seen.portraits.map(([id, portrait]) => [id, portrait]), [["5", { name: "Aldric", image_url: LEGACY_PORTRAIT.imageUrl }]]);
   assert.deepEqual(got.portraits.map(([id, portrait]) => [id, portrait]), [["5", { name: "Aldric", image_url: V1_IMAGE }]]);
-  assert.deepEqual(got.portraits.map(([id, portrait]) => [id, portrait]), legacy.seen.portraits.map(([id, portrait]) => [id, portrait]));
+  assert.equal(new URL(legacy.seen.portraits[0][1].image_url, TABLE).href, got.portraits[0][1].image_url);
   assert.deepEqual(got.portraits[0][2], character);
   // A portrait for another actor is refused.
   send(v1("portrait", { actorRef: ref("character", "6"), name: "Other", imageUrl: "https://table.example/media/b.png" }));
