@@ -127,13 +127,18 @@ def new(request, game):
     if request.method == "POST" and form.is_valid():
         values = {
             key: form.cleaned_data[key]
-            for key in ("name", "image", "health_max", "initiative_bonus")
+            for key in ("name", "health_max", "initiative_bonus")
         }
         values["health"] = values["health_max"]
-        values["image"] = values["image"] or ""
         owner = form.cleaned_data.get("owner") if is_gm else request.user
         try:
-            character = rules.create(game, request.user, owner=owner, **values)
+            character = rules.create(
+                game,
+                request.user,
+                owner=owner,
+                picture=form.cleaned_data["image"] or None,
+                **values,
+            )
         except ValidationError as error:
             form.add_error(None, error)
         else:
@@ -208,7 +213,7 @@ def save_character(request, character, game, is_gm):
         if (character.health, character.health_max) != values_before:
             sync.values_changed_on_commit(character.pk)
         if (character.name, character.image.name, character.owner_id) != before:
-            transaction.on_commit(
+            sync.after_commit(
                 lambda: sync.shown_changed(Character.objects.get(pk=character.pk))
             )
         if character.image.name != before[1] and before[1]:
@@ -219,7 +224,7 @@ def save_character(request, character, game, is_gm):
 def forget_file(storage, name):
     """Delete the file ``name`` once the transaction commits: the old
     picture of a character."""
-    transaction.on_commit(lambda: storage.delete(name))
+    sync.after_commit(lambda: storage.delete(name))
 
 
 @game_login_required

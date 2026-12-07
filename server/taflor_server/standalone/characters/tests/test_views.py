@@ -275,6 +275,27 @@ class CreateEditDeleteTests(PageTestCase):
         self.assertEqual(Character.objects.filter(game=self.game).count(), 3)
         self.assertEqual(list(Path(self.media).rglob("*.*")), [])
 
+    def test_a_failed_create_leaves_no_picture(self):
+        self.as_user(self.gm)
+        with (
+            mock.patch(
+                "taflor_server.standalone.characters.rules.sync.forget_npcs",
+                side_effect=RuntimeError,
+            ),
+            self.assertRaises(RuntimeError),
+        ):
+            self.client.post(
+                self.url("new"),
+                {
+                    "name": "Troll",
+                    "health_max": 8,
+                    "initiative_bonus": 0,
+                    "image": png(),
+                },
+            )
+        self.assertFalse(Character.objects.filter(name="Troll").exists())
+        self.assertEqual(list(Path(self.media).rglob("*.*")), [])
+
     def test_a_picture_over_the_upload_limit_is_refused(self):
         self.as_user(self.player)
         with mock.patch("taflor_server.api.max_upload_bytes", return_value=10):
@@ -435,6 +456,19 @@ class SheetTests(PageTestCase):
         self.assertEqual(
             self.client.get(self.url("sheet_health", self.anna.pk)).status_code, 405
         )
+
+    def test_a_failing_sync_after_the_commit_keeps_the_saved_change(self):
+        with (
+            mock.patch("taflor_server.api.sync_source", side_effect=RuntimeError),
+            self.assertLogs("django", "ERROR"),
+        ):
+            response = self.post("sheet_health", {"step": "-1"})
+        self.assertRedirects(response, self.url("sheet", self.anna.pk))
+        self.assertEqual(Character.objects.get(pk=self.anna.pk).health, 9)
+        # The tokens catch up with the next change.
+        self.post("sheet_health", {"step": "-1"})
+        self.here.refresh_from_db()
+        self.assertEqual(self.here.data["health"], {"value": 8, "max": 10})
 
     def test_the_condition_goes_to_every_token_and_comes_off(self):
         self.post("sheet_condition", {"condition": "  Prone "})
