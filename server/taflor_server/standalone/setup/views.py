@@ -38,6 +38,7 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
 
 from taflor_server import api, bundled
+from taflor_server.manage.csp import strict_policy
 from taflor_server.models import Game, localized
 from taflor_server.standalone import checks
 from taflor_server.standalone.accounts.views import DEFAULT_METHODS
@@ -124,6 +125,7 @@ def wizard_step(step):
 
     def decorate(view):
         @functools.wraps(view)
+        @strict_policy
         @never_cache
         @csrf_protect
         def wrapped(request):
@@ -170,6 +172,7 @@ def plain_http_with_secure_cookies(request):
     )
 
 
+@strict_policy
 @never_cache
 def start(request):
     if state.is_complete():

@@ -6,9 +6,9 @@ description = "Taflor, a self-hosted, plugin-based virtual tabletop: server and 
 readme = "README.md"
 requires-python = ">=3.14"
 # Everything the wheel bundles (REUSE.toml): the server GPL, the client MPL, three.js and cannon-es
-# MIT, the table fonts OFL and Apache, the patterns CC0. LICENSES is a link to the repository's
-# LICENSES/, so the texts go into the sdist and the wheel.
-license = "GPL-3.0-or-later AND MPL-2.0 AND MIT AND OFL-1.1 AND Apache-2.0 AND CC0-1.0"
+# MIT, the table fonts OFL and Apache, the patterns CC0, the management pages' htmx 0BSD. LICENSES
+# is a link to the repository's LICENSES/, so the texts go into the sdist and the wheel.
+license = "GPL-3.0-or-later AND MPL-2.0 AND MIT AND OFL-1.1 AND Apache-2.0 AND CC0-1.0 AND 0BSD"
 license-files = [
     "LICENSES/GPL-3.0-or-later.txt",
     "LICENSES/MPL-2.0.txt",
@@ -16,6 +16,7 @@ license-files = [
     "LICENSES/OFL-1.1.txt",
     "LICENSES/Apache-2.0.txt",
     "LICENSES/CC0-1.0.txt",
+    "LICENSES/0BSD.txt",
 ]
 dependencies = [
     "Django>=6.1",

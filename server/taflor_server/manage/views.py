@@ -1,0 +1,135 @@
+"""The management UI's screens of the core (SPEC §11.1): the dashboard and the audit log.
+
+Every view is a ``manage_view``: the strict policy, the login, and the admin or GM check. They
+only read, so they answer GET and HEAD alone (``require_safe``).
+"""
+
+from datetime import datetime, time, timedelta
+
+from django.core.paginator import Paginator
+from django.shortcuts import redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_safe
+
+from taflor_server.host import get_host
+from taflor_server.installs.policy import policy
+from taflor_server.manage import health, plugin_errors, sections
+from taflor_server.manage.access import manage_view
+from taflor_server.manage.forms import AuditFilterForm
+from taflor_server.models import AuditEntry, Game
+
+#: Rows per page of the audit log.
+AUDIT_PAGE_SIZE = 50
+
+
+def render_page(request, template, context=None, status=200):
+    return render(
+        request,
+        template,
+        {
+            "sections": sections.visible(request.manage),
+            "access": request.manage,
+            **(context or {}),
+        },
+        status=status,
+    )
+
+
+@require_safe
+@manage_view(gm=True)
+def index(request):
+    """The first screen the user may see: the dashboard for an admin, else the audit log."""
+    visible = sections.visible(request.manage)
+    return redirect(visible[0].url_name if visible else "manage:audit")
+
+
+def health_context():
+    checks = health.run(get_host().health_checks())
+    return {
+        "checks": [
+            {
+                "title": health.TITLES.get(check.name, check.name),
+                "status": check.status,
+                "status_label": health.STATUS_LABELS.get(check.status, check.status),
+                "detail": check.detail,
+                "hint": check.hint,
+            }
+            for check in checks
+        ],
+        "healthy": all(check.status != health.FAIL for check in checks),
+    }
+
+
+@require_safe
+@manage_view()
+def dashboard(request):
+    return render_page(
+        request,
+        "taflor_manage/dashboard.html",
+        {
+            "section": "dashboard",
+            "versions": health.versions(),
+            "process": health.process_model(),
+            "safe_mode": policy().safe_mode,
+            "plugin_errors": [
+                {
+                    **entry,
+                    "at": datetime.fromtimestamp(
+                        entry["at"], tz=timezone.get_current_timezone()
+                    ),
+                }
+                for entry in plugin_errors.recent()
+            ],
+            **health_context(),
+        },
+    )
+
+
+@require_safe
+@manage_view()
+def health_part(request):
+    """The checks alone, for the dashboard's "Check again" (htmx); without htmx the button
+    reloads the dashboard."""
+    return render(request, "taflor_manage/_health.html", health_context())
+
+
+def _day_start(day):
+    return timezone.make_aware(datetime.combine(day, time.min))
+
+
+@require_safe
+@manage_view(gm=True)
+def audit(request):
+    """The audit log: every row for an admin, the rows of their own games for a GM."""
+    access = request.manage
+    rows = AuditEntry.objects.select_related("game")
+    games = Game.objects.order_by("name", "pk")
+    if not access.is_admin:
+        rows = rows.filter(game_id__in=access.led_game_ids)
+        games = games.filter(pk__in=access.led_game_ids)
+    actions = rows.order_by("action").values_list("action", flat=True).distinct()
+    form = AuditFilterForm(request.GET or None, actions=list(actions), games=games)
+    if form.is_bound and form.is_valid():
+        data = form.cleaned_data
+        if data["action"]:
+            rows = rows.filter(action=data["action"])
+        if data["actor"]:
+            rows = rows.filter(actor_name__icontains=data["actor"])
+        if data["game"]:
+            rows = rows.filter(game=data["game"])
+        if data["since"]:
+            rows = rows.filter(at__gte=_day_start(data["since"]))
+        if data["until"]:
+            rows = rows.filter(at__lt=_day_start(data["until"] + timedelta(days=1)))
+    elif form.is_bound:
+        rows = rows.none()
+    page = Paginator(rows.order_by("-at", "-pk"), AUDIT_PAGE_SIZE).get_page(
+        request.GET.get("page")
+    )
+    query = request.GET.copy()
+    query.pop("page", None)
+    return render_page(
+        request,
+        "taflor_manage/audit.html",
+        {"section": "audit", "form": form, "page": page, "query": query.urlencode()},
+    )

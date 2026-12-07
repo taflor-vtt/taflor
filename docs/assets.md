@@ -12,6 +12,7 @@ bundled assets still need entries.
 | file | source | licence |
 |---|---|---|
 | `server/taflor_server/static/table/sandbox/yavonian-folk-music.mp3` | Frank Kröner ("Yavonian Folk Music", credited as "efka" in the sandbox) | CC0 1.0 (`LICENSES/CC0-1.0.txt`) |
+| `server/taflor_server/static/taflor_manage/vendor/htmx-2.0.11.min.js` | htmx 2.0.11 from the npm package `htmx.org` (`dist/htmx.min.js`, unmodified), for the management UI | 0BSD, `LICENSE-htmx.txt` next to it |
 
 ## Website
 

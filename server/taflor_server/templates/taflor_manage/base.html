@@ -1,0 +1,36 @@
+{% load i18n static %}<!doctype html>
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# The strict policy forbids eval, inline scripts and inline styles: htmx uses none of them. No page HTML goes to localStorage. #}
+  <meta name="htmx-config" content='{"allowEval": false, "allowScriptTags": false, "includeIndicatorStyles": false, "selfRequestsOnly": true, "historyCacheSize": 0, "refreshOnHistoryMiss": true}'>
+  <title>{% block title %}{% endblock %} · {% translate "Management" %} · Taflor</title>
+  <link rel="stylesheet" href="{% static 'taflor_manage/manage.css' %}">
+  <script src="{% static 'taflor_manage/vendor/htmx-2.0.11.min.js' %}" defer></script>
+</head>
+<body class="manage">
+  <a class="manage-skip" href="#main">{% translate "Skip to the content" %}</a>
+  <header class="manage-header">
+    <a class="manage-brand" href="/">Taflor</a>
+    {% if sections %}
+      <nav class="manage-nav" aria-label="{% translate 'Management' %}">
+        <ul>
+          {% for item in sections %}
+            <li><a href="{% url item.url_name %}"{% if item.key == section %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+    {% endif %}
+    {% url "logout" as logout_url %}
+    {% if user.is_authenticated and logout_url %}
+      <form class="manage-logout" method="post" action="{{ logout_url }}">{% csrf_token %}<button type="submit">{% translate "Log out" %}</button></form>
+    {% endif %}
+  </header>
+  <main id="main" class="manage-main" tabindex="-1">
+    <h1>{% block heading %}{% endblock %}</h1>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

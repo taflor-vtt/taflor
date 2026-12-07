@@ -1,0 +1,203 @@
+/* The management UI (taflor_server.manage): its own small stylesheet, no build step (SPEC §11.2).
+   Colours keep a contrast of at least 4.5:1 for text (WCAG 2.2 AA). */
+.manage {
+  margin: 0;
+  font: 1rem/1.5 system-ui, sans-serif;
+  color: #1f2328;
+  background: #f6f7f9;
+}
+.manage a {
+  color: #0550ae;
+}
+.manage :focus-visible {
+  outline: 3px solid #0969da;
+  outline-offset: 2px;
+}
+.manage-skip {
+  position: absolute;
+  left: 0.5rem;
+  top: -3rem;
+  padding: 0.5rem 0.75rem;
+  background: #fff;
+  z-index: 1;
+}
+.manage-skip:focus {
+  top: 0.5rem;
+}
+.manage-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding: 0.75rem 1.5rem;
+  background: #1f2a36;
+}
+.manage-header a,
+.manage-header button {
+  color: #fff;
+  font: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.manage-header :focus-visible {
+  outline-color: #fff;
+}
+.manage-brand {
+  font-weight: 600;
+  text-decoration: none;
+}
+.manage-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.manage-nav a {
+  text-decoration: none;
+  padding: 0.25rem 0;
+}
+.manage-nav a[aria-current="page"] {
+  border-bottom: 2px solid #fff;
+}
+.manage-logout {
+  margin-left: auto;
+}
+.manage-main {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+.manage-main h1 {
+  margin: 0.25rem 0 1rem;
+  font-size: 1.75rem;
+}
+.manage-main h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.2rem;
+}
+.manage-card {
+  margin: 0 0 1.5rem;
+  padding: 1rem 1.25rem;
+  background: #fff;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+}
+.manage-banner {
+  padding: 0.75rem 1rem;
+  color: #7d4e00;
+  background: #fff8c5;
+  border: 1px solid #d4a72c;
+  border-radius: 6px;
+}
+.manage-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+}
+.manage-facts dt {
+  font-weight: 600;
+}
+.manage-facts dd {
+  margin: 0;
+}
+.manage-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.manage-table th,
+.manage-table td {
+  padding: 0.4rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #d0d7de;
+}
+.manage-table code {
+  overflow-wrap: anywhere;
+}
+.manage-status {
+  display: inline-block;
+  padding: 0 0.4rem;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.manage-status--ok {
+  color: #116329;
+  background: #dafbe1;
+}
+.manage-status--warn {
+  color: #7d4e00;
+  background: #fff8c5;
+}
+.manage-status--fail {
+  color: #82071e;
+  background: #ffebe9;
+}
+.manage-summary {
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+}
+.manage-hint {
+  color: #59636e;
+  font-size: 0.9rem;
+}
+.manage-error {
+  display: block;
+  color: #82071e;
+}
+.manage-hash,
+.manage-detail {
+  display: block;
+}
+.manage-button,
+.manage-filter button {
+  display: inline-block;
+  padding: 0.4rem 0.9rem;
+  color: #fff;
+  font: inherit;
+  text-decoration: none;
+  background: #1f6f43;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.manage .manage-button {
+  color: #fff;
+}
+.manage-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+  margin: 0 0 1.5rem;
+}
+.manage-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.manage-field label {
+  font-weight: 600;
+}
+.manage-field input,
+.manage-field select {
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+  border: 1px solid #6e7781;
+  border-radius: 4px;
+  background: #fff;
+}
+.manage-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.manage-pages {
+  display: flex;
+  gap: 1.5rem;
+  margin: 1rem 0 0;
+}
