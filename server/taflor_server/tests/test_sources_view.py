@@ -205,7 +205,9 @@ class SourcesViewTests(TestCase):
         self.assertIn("the label is not a non-empty string", logs.output[0])
         self.assertIn("the meter is not (value, max)", logs.output[1])
         self.assertIn("no SourceBadge", logs.output[2])
-        self.assertIn("badges is no sequence of SourceBadge", logs.output[3])
+        self.assertIn(
+            "badges is a str, not a list or tuple of SourceBadge", logs.output[3]
+        )
 
     def test_only_the_gm(self):
         self.assertEqual(self.get(self.ann).status_code, 403)

@@ -129,7 +129,8 @@ as one `combat` message per group, players never learning of hidden tokens.
 
 - Add every token first and set the initiatives after. The combat begins as soon as every
   combatant has an initiative, so the first token added with one would begin it on its own, and
-  the others would join a combat that has begun:
+  the others would join a combat that has begun. Here `tokens` are your tokens and `initiatives`
+  pairs of a token and its total:
 
   ```python
   with transaction.atomic():

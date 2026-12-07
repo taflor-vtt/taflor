@@ -23,6 +23,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import urlencode
 from django.utils.translation import gettext as _
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from taflor_server.standalone.accounts.views import game_accounts_on
@@ -110,6 +111,8 @@ def follow(request, token):
             "game": game,
             "form": form,
             "game_account": account,
+            # A game account of this game whose membership a GM removed.
+            "own_game_account": account is not None and account.game_id == game.pk,
             "login_url": f"{resolve_url(settings.LOGIN_URL)}?{back}",
             "game_login_url": f"{reverse('accounts:login', args=[game.key])}?{back}"
             if form is not None
@@ -133,10 +136,12 @@ def create_and_join(invite, form):
     return account.user
 
 
+@never_cache
 @game_login_required
 @require_POST
 def create(request, game):
-    """A GM's new invite. Its link is on the answer page and nowhere else."""
+    """A GM's new invite. Its link is on the answer page and nowhere else,
+    which no cache keeps, so the browser's history doesn't show it again."""
     game = gm_membership(request.user, game).game
     form = InviteForm(request.POST)
     if not form.is_valid():
