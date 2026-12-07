@@ -16,9 +16,10 @@ repository under `docs/examples/plugins/`, and a test starts them through the re
 !!! note "Installing your plugin"
     Since 0.9.0 an instance admin installs plugins from a folder, a zip, a release, a manifest
     URL or a catalogue, and a game's GM installs content packs and skins into their own game where
-    the instance allows it ([Installing plugins](installing-plugins.md)). Before that,
-    [Testing a plugin](testing.md) runs yours against the same loader, `ctx` and registries the
-    table page uses.
+    the instance allows it ([Installing plugins](installing-plugins.md)). That is the standalone
+    server's policy. A host that doesn't set `TABLE_PLUGINS` allows bundled plugins only, so
+    nothing can be installed there. Before you install a plugin, [Testing a plugin](testing.md)
+    runs it against the same loader, `ctx` and registries the table page uses.
 
 [How plugins fit in](../explanation/plugins.md) explains kinds, tiers, namespaces and loading;
 this page is the hands-on part.
