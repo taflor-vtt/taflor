@@ -181,6 +181,25 @@ class DocumentsListTests(SystemsTestCase):
         self.assertEqual(row.detail["users"][str(self.viewer.pk)], [0, 2])
         self.assertEqual(access.level(self.document, self.player, "player"), 3)
 
+    def test_the_change_and_its_audit_row_commit_together(self):
+        from unittest import mock
+
+        self.log_in(self.gm)
+        prefix, data = self.form()
+        with (
+            mock.patch(
+                "taflor_server.manage.games.views.audit.record",
+                side_effect=RuntimeError("audit down"),
+            ),
+            self.assertRaises(RuntimeError),
+        ):
+            self.client.post(
+                access_url(self.game, self.document),
+                {**data, f"{prefix}-owner": "", f"{prefix}-default_access": 2},
+            )
+        self.document.refresh_from_db()
+        self.assertEqual(self.document.default_access, 0)
+
     def test_a_stranger_as_owner_is_no_choice(self):
         self.log_in(self.gm)
         prefix, data = self.form()

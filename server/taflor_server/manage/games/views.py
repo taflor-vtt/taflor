@@ -601,16 +601,29 @@ def document_access(request, key, document_id):
     if not form.is_valid():
         return render_documents(request, game, failed=(document_id, form), status=400)
     try:
-        change = documents_api.set_access(
-            game,
-            request.user,
-            ROLE_GM,
-            document_id,
-            members=[member.user_id for member in members],
-            owner=form.cleaned_data["owner"],
-            default_access=form.cleaned_data["default_access"],
-            users=form.users(),
-        )
+        # The change and its audit row commit together, or neither does.
+        with transaction.atomic():
+            change = documents_api.set_access(
+                game,
+                request.user,
+                ROLE_GM,
+                document_id,
+                members=[member.user_id for member in members],
+                owner=form.cleaned_data["owner"],
+                default_access=form.cleaned_data["default_access"],
+                users=form.users(),
+            )
+            audit.record(
+                DOCUMENT_ACCESS,
+                actor=request.user,
+                target=f"{change.document.name} ({document_id})",
+                game=game,
+                detail={
+                    "document": str(document_id),
+                    "default_access": list(change.default_access),
+                    "users": {str(pk): list(pair) for pk, pair in change.users.items()},
+                },
+            )
     except documents_api.DocumentError as error:
         return render_documents(
             request,
@@ -619,17 +632,6 @@ def document_access(request, key, document_id):
             failed=(document_id, form),
             status=409,
         )
-    audit.record(
-        DOCUMENT_ACCESS,
-        actor=request.user,
-        target=f"{change.document.name} ({document_id})",
-        game=game,
-        detail={
-            "document": str(document_id),
-            "default_access": list(change.default_access),
-            "users": {str(pk): list(pair) for pk, pair in change.users.items()},
-        },
-    )
     page = request.GET.get("page")
     query = f"?saved=access&page={page}" if page else "?saved=access"
     return redirect(f"{reverse('manage:game_documents', args=[game.key])}{query}")

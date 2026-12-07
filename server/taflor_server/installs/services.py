@@ -1042,6 +1042,7 @@ def update_all_games(plugin_id, version, *, actor, confirm_growth=False):
     """The admin's "update all games": pin every game that enables ``plugin_id`` to ``version``
     where its lock resolves. Returns ``(moved games, [(game, locks.LockRefused) left])``."""
     from taflor_server import locks
+    from taflor_server.documents import migrations
 
     if not is_admin(actor):
         raise Refused("permission", _("Only the instance admin updates every game."))
@@ -1064,10 +1065,19 @@ def update_all_games(plugin_id, version, *, actor, confirm_growth=False):
         game.pk: _check_growth(game, plugin_id, record, confirm_growth)
         for game in games
     }
+    with migrations.shared_budget():
+        return _update_games(games, plugin_id, version, record, changes, actor)
+
+
+def _update_games(games, plugin_id, version, record, changes, actor):
+    from taflor_server import locks
+
     moved, left = [], []
     for game in games:
         # One transaction per game: a system's document migration runs in it (§5.5), and a
-        # game it refuses stays as it was without holding the others back.
+        # game it refuses stays as it was without holding the others back. Their runs
+        # share one budget (``migrations.shared_budget``): a request does them one after
+        # another.
         try:
             with transaction.atomic():
                 locks.pin(game, plugin_id, version)

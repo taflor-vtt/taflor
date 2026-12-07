@@ -40,12 +40,15 @@ go through a value that is no object (or an index outside a list) fails, and wit
 change.
 """
 
+import contextlib
+import contextvars
 import time
 
 from django.db import connection
-from django.db.models import Q
+from django.db.models import Count, Q, Sum
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 
 from taflor_server import bundled
 from taflor_server.documents import errors, patch, schemas, store
@@ -56,6 +59,15 @@ from taflor_server.models import Document, DocumentMigration, PluginRecord
 SYSTEM = "system"
 MIGRATION = "migration"
 EXTENDS = "extends"
+
+#: What a run inside a request may do while it holds the game's row, in units of about a
+#: microsecond on a small server: about 3 seconds. Each document costs
+#: ``DOCUMENT_WORK``, each ``BYTES_PER_WORK`` bytes of it one more, and its validation the
+#: steps it takes (``plugin_kinds.CHECK_BUDGET``). 5,000 small documents fit, 50 MiB
+#: don't: the operator's CLI runs those (``unbounded``).
+REQUEST_WORK = 2_500_000
+DOCUMENT_WORK = 300
+BYTES_PER_WORK = 8
 _MISSING = object()
 
 
@@ -154,36 +166,84 @@ def _check_extends(game, lock, plugin_id):
         )
 
 
-def migrate(game, lock, system, from_version, after):
-    """Migrate ``game``'s documents of ``system`` to the plugin version ``after``
-    (``(version, manifest)``) of ``lock``. Returns the number of documents changed, and
-    records the run when there were any. ``LockRefused`` with the reason otherwise."""
+class _Budget:
+    """The work a run may still do (``left``, None: no limit), in ``REQUEST_WORK``'s
+    units."""
+
+    def __init__(self, left):
+        self.left = left
+
+    def charge(self, work):
+        """Spend ``work``. Whether it was there."""
+        if self.left is None:
+            return True
+        self.left -= work
+        return self.left >= 0
+
+
+_budget = contextvars.ContextVar("migration_budget", default=None)
+
+
+@contextlib.contextmanager
+def shared_budget():
+    """One ``REQUEST_WORK`` for every lock change inside, such as the games of
+    ``update_all_games``. Inside another budget, that one stays."""
+    if _budget.get() is not None:
+        yield
+        return
+    token = _budget.set(_Budget(REQUEST_WORK))
+    try:
+        yield
+    finally:
+        _budget.reset(token)
+
+
+@contextlib.contextmanager
+def unbounded():
+    """No limit to the runs inside: the operator's CLI, which no request timeout cuts
+    off."""
+    token = _budget.set(_Budget(None))
+    try:
+        yield
+    finally:
+        _budget.reset(token)
+
+
+def _too_much(game, system, version, count):
     from taflor_server.locks import LockRefused
 
-    to_version, manifest = after
-    started = time.monotonic()
-    documents = list(
-        Document.objects.select_for_update()
-        .filter(game=game, system=system)
-        .order_by("pk")
+    return LockRefused(
+        MIGRATION,
+        ngettext(
+            "Migrating %(count)s document of %(system)s takes longer than a page may "
+            "hold the game. Run it on the server: taflor plugin update %(system)s "
+            "--version %(version)s --game %(game)s",
+            "Migrating %(count)s documents of %(system)s takes longer than a page may "
+            "hold the game. Run it on the server: taflor plugin update %(system)s "
+            "--version %(version)s --game %(game)s",
+            count,
+        )
+        % {"count": count, "system": system, "version": version, "game": game.key},
     )
-    if not documents:
-        return 0
+
+
+def _targets(levels, manifest, system, version):
+    """``{(type, subtype): schemaVersion}`` of the new version for the ``levels`` the game
+    has documents at. ``LockRefused`` for a missing type or a lower version (Q11)."""
+    from taflor_server.locks import LockRefused
+
     types = manifest.get("types") if isinstance(manifest.get("types"), dict) else {}
     targets = {}
-    for document in documents:
-        key = (document.type, document.subtype)
-        if key in targets:
-            declared = targets[key]
-        else:
-            declared = types.get(document.type)
-            declared = (
-                declared.get(document.subtype) if isinstance(declared, dict) else None
-            )
-            declared = (
-                declared.get("schemaVersion") if isinstance(declared, dict) else None
-            )
-            targets[key] = declared
+    for type_, subtype, have, _count, _size in levels:
+        declared = types.get(type_)
+        declared = declared.get(subtype) if isinstance(declared, dict) else None
+        declared = declared.get("schemaVersion") if isinstance(declared, dict) else None
+        names = {
+            "system": system,
+            "version": version,
+            "type": type_,
+            "subtype": subtype,
+        }
         if not isinstance(declared, int) or isinstance(declared, bool):
             raise LockRefused(
                 MIGRATION,
@@ -191,38 +251,67 @@ def migrate(game, lock, system, from_version, after):
                     "%(system)s %(version)s declares no documents of the type "
                     "%(type)s/%(subtype)s, which this game has."
                 )
-                % {
-                    "system": system,
-                    "version": to_version,
-                    "type": document.type,
-                    "subtype": document.subtype,
-                },
+                % names,
             )
-        if declared < document.schema_version:
+        if declared < have:
             raise LockRefused(
                 MIGRATION,
                 _(
                     "%(system)s %(version)s has %(type)s/%(subtype)s at schema version "
                     "%(declared)s, older than the %(have)s of this game's documents."
                 )
-                % {
-                    "system": system,
-                    "version": to_version,
-                    "type": document.type,
-                    "subtype": document.subtype,
-                    "declared": declared,
-                    "have": document.schema_version,
-                },
+                % {**names, "declared": declared, "have": have},
             )
+        targets[(type_, subtype)] = declared
+    return targets
+
+
+def migrate(game, lock, system, from_version, after):
+    """Migrate ``game``'s documents of ``system`` to the plugin version ``after``
+    (``(version, manifest)``) of ``lock``. Returns the number of documents changed, and
+    records the run when there were any. ``LockRefused`` with the reason otherwise.
+
+    The game's row is locked for the whole run, so a run in a request stops at
+    ``REQUEST_WORK`` (see ``_Budget``): before it reads anything, by the documents' count
+    and bytes, and while it validates, by the steps taken. The CLI runs it ``unbounded``.
+    """
+    from taflor_server.locks import LockRefused
+
+    to_version, manifest = after
+    started = time.monotonic()
+    # Every write of a document of the game waits for the game's row, which is ours: what
+    # these counts say stays true until the commit.
+    levels = list(
+        Document.objects.filter(game=game, system=system)
+        .values_list("type", "subtype", "schema_version")
+        .annotate(count=Count("pk"), size=Sum("size"))
+        .order_by()
+    )
+    targets = _targets(levels, manifest, system, to_version)
+    lagging = [level for level in levels if level[2] < targets[level[:2]]]
+    if not lagging:
+        return 0
+    count = sum(level[3] for level in lagging)
+    budget = _budget.get() or _Budget(REQUEST_WORK)
+    if not budget.charge(
+        count * DOCUMENT_WORK + sum(level[4] for level in lagging) // BYTES_PER_WORK
+    ):
+        raise _too_much(game, system, to_version, count)
+    which = Q()
+    for type_, subtype, have, _count, _size in lagging:
+        which |= Q(type=type_, subtype=subtype, schema_version=have)
+    documents = list(
+        Document.objects.select_for_update()
+        .filter(which, game=game, system=system)
+        .order_by("pk")
+    )
     steps = _steps(manifest)
     bounds = limits()
     changed, entries = [], {}
     for document in documents:
-        target = targets[(document.type, document.subtype)]
-        if document.schema_version == target:
-            continue
+        key = (document.type, document.subtype)
+        target = targets[key]
         try:
-            key = (document.type, document.subtype)
             entry = entries.get(key) or entries.setdefault(
                 key, schemas.entry(game, lock, system, document.type, document.subtype)
             )
@@ -236,7 +325,24 @@ def migrate(game, lock, system, from_version, after):
                     )
                 for step in found:
                     data = apply_step(data, step)
-            schemas.validate(entry, data, bounds["max_depth"])
+            check = schemas.CHECK_BUDGET
+            if budget.left is not None:
+                check = min(check, max(budget.left, 0))
+            spent = []
+            try:
+                schemas.validate(
+                    entry, data, bounds["max_depth"], budget=check, spent=spent
+                )
+            except errors.DocumentError as error:
+                if (
+                    error.code == errors.PAYLOAD_TOO_LARGE
+                    and check < schemas.CHECK_BUDGET
+                    and spent
+                    and spent[0] >= check
+                ):
+                    raise _too_much(game, system, to_version, count) from None
+                raise
+            budget.charge(spent[0])
             size = store.size_of(document.name, data)
             if size > bounds["max_bytes"]:
                 raise StepFailed(
@@ -261,24 +367,25 @@ def migrate(game, lock, system, from_version, after):
             ) from None
         changed.append((document, data, size, target, entry))
     now = timezone.now()
-    for document, data, size, target, entry in changed:
+    for document, data, size, target, _entry in changed:
         document.data = data
         document.size = size
         document.schema_version = target
         document.revision += 1
         document.modified_at = now
-        store.notify(
-            store.Change(store.UPSERTED, document, limited_keys=entry.limited_keys)
-        )
     _write([document for document, *_rest in changed])
-    if changed:
-        DocumentMigration.objects.create(
-            game=game,
-            system=system,
-            from_version=from_version,
-            to_version=to_version,
-            documents=len(changed),
-        )
+    # One batch after the commit: one query for their access and one pass to send them.
+    store.notify_many(
+        store.Change(store.UPSERTED, document, limited_keys=entry.limited_keys)
+        for document, _data, _size, _target, entry in changed
+    )
+    DocumentMigration.objects.create(
+        game=game,
+        system=system,
+        from_version=from_version,
+        to_version=to_version,
+        documents=len(changed),
+    )
     migrate.last_seconds = time.monotonic() - started
     return len(changed)
 

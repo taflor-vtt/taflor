@@ -635,17 +635,21 @@ def counted_validator(schema):
     return _CountedValidator(schema)
 
 
-def first_error(validator, data, *, budget, max_depth=None):
+def first_error(validator, data, *, budget, max_depth=None, spent=None):
     """The first ``ValidationError`` of ``data`` against ``validator``
     (``counted_validator``), or None, within ``budget`` steps: ``OutOfBudget``
     when the check would take more. ``ProtocolError`` for data nested deeper than
-    ``max_depth`` or with a whole number past ``MAX_SAFE_INTEGER`` (``_cheap``)."""
-    token = _left.set([budget])
+    ``max_depth`` or with a whole number past ``MAX_SAFE_INTEGER`` (``_cheap``).
+    ``spent``, a list, gets the steps the check took appended."""
+    left = [budget]
+    token = _left.set(left)
     try:
         checked = _cheap(data, max_depth)
         return next(iter(validator.iter_errors(checked)), None)
     finally:
         _left.reset(token)
+        if spent is not None:
+            spent.append(budget - max(left[0], 0))
 
 
 def check_data(spec, data):

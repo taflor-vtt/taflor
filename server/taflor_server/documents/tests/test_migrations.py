@@ -244,6 +244,130 @@ class RunnerTest(SystemMixin, TestCase):
         )
 
 
+class RequestCapTest(SystemMixin, TestCase):
+    """A run in a request stops at ``REQUEST_WORK``, with the CLI command that does it;
+    the CLI has no limit."""
+
+    def test_refused_by_count_and_bytes_before_it_reads_a_document(self):
+        for _ in range(3):
+            self.hero(hp=2, look="a long look")
+        with (
+            mock.patch.object(migrations, "REQUEST_WORK", 3 * migrations.DOCUMENT_WORK),
+            mock.patch.object(migrations, "apply_step") as apply,
+        ):
+            message = self.refused(
+                migrations.MIGRATION, locks.pin, self.game, "saga", "2.0.0"
+            )
+        apply.assert_not_called()
+        self.assertIn("Migrating 3 documents of saga takes longer", message)
+        self.assertIn(
+            f"taflor plugin update saga --version 2.0.0 --game {self.game.key}", message
+        )
+        self.assertEqual(self.pinned(), "1.0.0")
+        self.assertFalse(Document.objects.filter(schema_version=2).exists())
+
+    def test_refused_by_the_validation_steps_it_takes(self):
+        self.hero(hp=2)
+        self.hero(hp=3)
+        with (
+            mock.patch.object(migrations, "DOCUMENT_WORK", 0),
+            mock.patch.object(migrations, "BYTES_PER_WORK", 10**9),
+            mock.patch.object(migrations, "REQUEST_WORK", 12),
+        ):
+            message = self.refused(
+                migrations.MIGRATION, locks.pin, self.game, "saga", "2.0.0"
+            )
+        self.assertIn("takes longer than a page may hold the game", message)
+        self.assertEqual(self.pinned(), "1.0.0")
+
+    def test_the_cli_has_no_limit(self):
+        import io
+
+        from django.core.management import call_command
+
+        self.hero(hp=2)
+        with mock.patch.object(migrations, "REQUEST_WORK", 1):
+            self.refused(migrations.MIGRATION, locks.pin, self.game, "saga", "2.0.0")
+            out = io.StringIO()
+            call_command(
+                "plugin",
+                "update",
+                "saga",
+                "--version",
+                "2.0.0",
+                "--game",
+                self.game.key,
+                stdout=out,
+            )
+        self.assertIn(f"The game {self.game.key} uses saga 2.0.0 now.", out.getvalue())
+        self.assertEqual(Document.objects.get().schema_version, 2)
+
+    def test_the_games_of_an_update_of_all_share_one_budget(self):
+        self.hero(hp=2)
+        other = make_game(system="saga")
+        locks.enable(other, "saga", "1.0.0")
+        store.create(
+            other,
+            self.gm,
+            ROLE_GM,
+            system="saga",
+            type="actor",
+            subtype="hero",
+            name="Wren",
+            data={"hp": 1},
+        )
+        admin = make_user("saga-admin", is_superuser=True, is_staff=True)
+        with mock.patch.object(
+            migrations, "REQUEST_WORK", migrations.DOCUMENT_WORK + 200
+        ):
+            moved, left = services.update_all_games("saga", "2.0.0", actor=admin)
+        self.assertEqual([game.pk for game in moved], [self.game.pk])
+        self.assertEqual([game.pk for game, _error in left], [other.pk])
+        self.assertIn("taflor plugin update saga", left[0][1].message)
+
+
+class BatchedUpsertTest(SystemMixin, TestCase):
+    def test_one_pass_with_the_access_of_each(self):
+        from taflor_server.documents import fanout
+        from taflor_server.models import DocumentAccess
+
+        first, second = self.hero(hp=1), self.hero(hp=2)
+        player = make_user("saga-player")
+        DocumentAccess.objects.create(document=second, user=player, level=2)
+        child = Document.objects.create(
+            game=self.game,
+            system="saga",
+            type="actor",
+            subtype="hero",
+            name="Shadow",
+            parent=second,
+            data={"hp": 1},
+            size=10,
+            schema_version=1,
+            revision=1,
+        )
+        self.assertEqual(
+            fanout.access_of_many([first, second, child]),
+            {d.pk: fanout.access_of(d) for d in (first, second, child)},
+        )
+        child.delete()
+        with (
+            mock.patch.object(fanout, "_send_many") as send,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            locks.pin(self.game, "saga", "2.0.0")
+        send.assert_called_once()
+        events = dict(
+            (event["id"], (game_id, event)) for game_id, event in send.call_args[0][0]
+        )
+        self.assertEqual(set(events), {str(first.pk), str(second.pk)})
+        game_id, event = events[str(second.pk)]
+        self.assertEqual(game_id, self.game.pk)
+        self.assertEqual(
+            (event["revision"], event["access"]["rows"]), (2, {str(player.pk): 2})
+        )
+
+
 class SystemStaysOnTest(SystemMixin, TestCase):
     def test_the_games_system_can_not_be_switched_off(self):
         self.refused(migrations.SYSTEM, locks.disable, self.game, "saga")
