@@ -2,12 +2,15 @@
 
 The page sends the §10.9 baseline with a nonce per request, which the inline
 import map and the entry module script carry (``csp_nonce`` in the template
-context). ``TABLE_CSP`` decides how: as ``Content-Security-Policy-Report-Only``
-(the default), as the enforcing ``Content-Security-Policy``, or not at all.
-Either way, browsers report what the policy blocks, or would block, to
-``report_view`` (``table:csp_report``), which logs it, rate-limited. Taflor
-ships the policy as Report-Only (§14.2) until the dev harness, the conformance
-browsers and the perf scenes run without reports.
+context). ``TABLE_CSP`` decides how: as the enforcing
+``Content-Security-Policy`` (the default since M2), as
+``Content-Security-Policy-Report-Only``, or not at all. Either way, browsers
+report what the policy blocks, or would block, to ``report_view``
+(``table:csp_report``), which logs it, rate-limited.
+
+The origins a game's plugins declare in their manifest's ``csp`` (§7.3) join
+the policy of that game's tables (``plugin_sources``), in the directives their
+tier allows, unless the install policy says ``plugin_csp = "deny"``.
 
 It builds on Django's CSP helpers (``django.utils.csp``) and works with or
 without Django's ``ContentSecurityPolicyMiddleware``: with it, the page uses
@@ -15,14 +18,17 @@ the middleware's nonce, and the middleware leaves the page's header alone.
 
 Settings (all optional):
 
-- ``TABLE_CSP``: ``"report-only"`` (the default) reports violations and
-  blocks nothing, ``"enforce"`` blocks them and still reports them, False
-  sends no policy. True, the value of earlier versions, is ``"report-only"``.
-  Any other value stops the start (``ImproperlyConfigured``).
+- ``TABLE_CSP``: ``"enforce"`` (the default) blocks violations and reports
+  them, ``"report-only"`` reports them and blocks nothing (the way back when
+  a host's page needs an origin it hasn't named yet), False sends no policy.
+  True, the value of earlier versions, is ``"report-only"``. Any other value
+  stops the start (``ImproperlyConfigured``).
 - ``TABLE_STATIC_ORIGIN``: a separate origin for static files; default the
-  origin of ``STATIC_URL`` when that is absolute.
+  origin of ``STATIC_URL`` when that is absolute or scheme-relative (a host
+  that serves its static files from another origin with CORS, as PhaseSix
+  does).
 - ``TABLE_MEDIA_ORIGIN``: the same for uploads; default the origin of
-  ``MEDIA_URL`` when that is absolute.
+  ``MEDIA_URL``.
 - ``TABLE_FRAMES_ORIGIN``: the plugin frames' origin (``frames_origin``,
   §10.10); default ``<scheme>://<host>/plugin-frames/`` of the request,
   below the host's table URLs.
@@ -46,7 +52,10 @@ from django.utils.csp import CSP, LazyNonce, build_policy
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
+from taflor_server import bundled
 from taflor_server.client_ip import client_ip
+from taflor_server.installs.policy import policy as install_policy
+from taflor_server.installs.validate import TIER_IFRAME, TIER_MODULE, tier_of
 from taflor_server.markup import websocket_url
 
 logger = logging.getLogger(__name__)
@@ -71,7 +80,7 @@ MAX_FIELD = 200
 def header():
     """The header the table page sends its policy in, after ``TABLE_CSP``;
     None when it sends none."""
-    mode = getattr(settings, "TABLE_CSP", "report-only")
+    mode = getattr(settings, "TABLE_CSP", "enforce")
     if mode is True:
         mode = "report-only"
     if mode is False:
@@ -108,9 +117,13 @@ def _host_port(parts):
     return f"{host}:{port}" if port is not None else host
 
 
-def url_origin(url):
-    """The origin of an absolute URL (``https://host[:port]``), else None."""
+def url_origin(url, scheme=None):
+    """The origin of an absolute URL (``https://host[:port]``), else None. A
+    scheme-relative URL (``//host/path``) gets ``scheme``, the page's, and
+    has no origin without one."""
     parts = urlsplit(url or "")
+    if not parts.scheme and parts.netloc and url.startswith("//"):
+        parts = parts._replace(scheme=scheme or "")
     host = _host_port(parts) if parts.scheme in ("http", "https") else None
     return f"{parts.scheme}://{host}" if host else None
 
@@ -128,15 +141,19 @@ def _frame_sources(sources):
     return sources
 
 
-def static_origin():
+def static_origin(scheme="https"):
+    """The static files' origin when it isn't the page's: ``TABLE_STATIC_ORIGIN``,
+    else the origin of ``STATIC_URL`` (``scheme`` for a scheme-relative one);
+    None for a path."""
     return getattr(settings, "TABLE_STATIC_ORIGIN", None) or url_origin(
-        settings.STATIC_URL
+        settings.STATIC_URL, scheme
     )
 
 
-def media_origin():
+def media_origin(scheme="https"):
+    """The same for uploads, from ``TABLE_MEDIA_ORIGIN`` and ``MEDIA_URL``."""
     return getattr(settings, "TABLE_MEDIA_ORIGIN", None) or url_origin(
-        settings.MEDIA_URL
+        settings.MEDIA_URL, scheme
     )
 
 
@@ -157,26 +174,106 @@ def _sources(*values):
     return list(dict.fromkeys(value for value in values if value))
 
 
-def table_policy(request, frame_sources=()):
+# -- plugin origins (§7.3 csp, §10.9) -----------------------------------------------
+
+#: The directives a plugin's manifest ``csp`` may add to, and the tiers (§10.4)
+#: that may: frames' sheet origins from T2 up, the rest from module code only.
+PLUGIN_DIRECTIVES = {
+    "frame-src": (TIER_IFRAME, TIER_MODULE),
+    "connect-src": (TIER_MODULE,),
+    "img-src": (TIER_MODULE,),
+    "media-src": (TIER_MODULE,),
+    "font-src": (TIER_MODULE,),
+}
+#: A plugin origin as it may go into the header: scheme, host, optional port.
+#: Installs check origins against the manifest schema already. This keeps a
+#: stray ``;``, quote or space out of the header whatever the source.
+_PLUGIN_ORIGIN = re.compile(
+    r"https?://(?:[A-Za-z0-9](?:[A-Za-z0-9.\-]*[A-Za-z0-9])?|\[[0-9A-Fa-f:.]+\])"
+    r"(?::\d{1,5})?"
+)
+
+
+def _bundled_tiers():
+    """``{id: tier}`` of the bundled plugins that declare ``csp``, from their
+    files (§10.4), once per bundle."""
+
+    def compute():
+        return {
+            plugin.id: tier_of(
+                plugin.manifest,
+                [path for path, _ in bundled.source_files(plugin.folder)],
+            )
+            for plugin in bundled.plugins()
+            if plugin.manifest.get("csp")
+        }
+
+    return bundled.derived("csp-tiers", compute)
+
+
+def _declaring(lock):
+    """``(manifest, tier)`` of the plugins of ``lock`` that declare ``csp``."""
+    if lock.members is None:
+        members = [(plugin.id, plugin.manifest, None) for plugin in bundled.plugins()]
+    else:
+        members = [
+            (member.id, member.manifest, None if member.bundled else member.tier)
+            for member in lock.members
+        ]
+    for plugin_id, manifest, tier in members:
+        if manifest.get("csp"):
+            yield manifest, tier or _bundled_tiers().get(plugin_id)
+
+
+def plugin_sources(lock):
+    """The origins the plugins of a game's ``lock`` (``locks.resolve``) add to
+    its tables' policy: ``{directive: [origins]}``, only in the directives
+    their tier may add to (``PLUGIN_DIRECTIVES``). Empty when the install
+    policy says ``plugin_csp = "deny"``. The policy is read only when a plugin
+    declares origins, so a game without them costs no query."""
+    found = {}
+    for manifest, tier in _declaring(lock):
+        for directive, origins in manifest["csp"].items():
+            if tier not in PLUGIN_DIRECTIVES.get(directive, ()):
+                continue
+            found.setdefault(directive, []).extend(
+                origin
+                for origin in origins
+                if isinstance(origin, str) and _PLUGIN_ORIGIN.fullmatch(origin)
+            )
+    if not any(found.values()) or install_policy().plugin_csp == "deny":
+        return {}
+    return {directive: _sources(*origins) for directive, origins in found.items()}
+
+
+def table_policy(request, frame_sources=(), plugin_sources=None):
     """The §10.9 baseline for a table page of ``request``.
 
-    ``frame_sources`` are the sheet origins of the host and the enabled
-    plugins (``'self'`` for sheets on the table's own host). ``connect-src``
-    also names the media origin: the client fetches 3D props from there.
+    ``frame_sources`` are the sheet origins of the host (``'self'`` for sheets
+    on the table's own host), ``plugin_sources`` the origins of the game's
+    plugins (``plugin_sources``). ``connect-src`` also names the media origin:
+    the client fetches 3D props from there.
     """
-    static, media = static_origin(), media_origin()
+    static, media = static_origin(request.scheme), media_origin(request.scheme)
     socket = websocket_url(request, "")
+    plugins = plugin_sources or {}
     return {
         "default-src": [CSP.SELF],
         "script-src": _sources(CSP.SELF, static, CSP.NONCE),
         "style-src": _sources(CSP.SELF, static, CSP.UNSAFE_INLINE),
-        "img-src": _sources(CSP.SELF, static, media, "data:", "blob:"),
-        "media-src": _sources(CSP.SELF, media, "blob:"),
-        "font-src": _sources(CSP.SELF, static),
+        "img-src": _sources(
+            CSP.SELF, static, media, "data:", "blob:", *plugins.get("img-src", ())
+        ),
+        "media-src": _sources(CSP.SELF, media, "blob:", *plugins.get("media-src", ())),
+        "font-src": _sources(CSP.SELF, static, *plugins.get("font-src", ())),
         # blob: three.js fetches the blob: URLs it makes of 3D models (dice, props).
-        "connect-src": _sources(CSP.SELF, socket, static, media, "blob:"),
+        "connect-src": _sources(
+            CSP.SELF, socket, static, media, "blob:", *plugins.get("connect-src", ())
+        ),
         "frame-src": _sources(
-            *_frame_sources([frames_origin(request), *frame_sources])
+            *_frame_sources(
+                [frames_origin(request), *frame_sources, *plugins.get("frame-src", ())]
+            )
         ),
         "worker-src": [CSP.SELF, "blob:"],
         "object-src": [CSP.NONE],
@@ -195,18 +292,27 @@ def table_page_policy(view):
     """Send the table page's policy with the response of ``view`` (a view
     function or ``dispatch``; use ``method_decorator`` on a class), in the
     header ``TABLE_CSP`` chooses. The view MAY put ``csp_frame_sources`` on
-    the response: the sheet origins its page frames. A header that is
-    already there stays."""
+    the response, the sheet origins its page frames, and ``csp_plugin_lock``,
+    the game's resolved lock, whose plugins' origins join
+    (``plugin_sources``). A header that is already there stays."""
 
     @wraps(view)
     def wrapped(request, *args, **kwargs):
         response = view(request, *args, **kwargs)
         name = header()
         if name is not None and name not in response:
-            policy = table_policy(request, getattr(response, "csp_frame_sources", ()))
+            lock = getattr(response, "csp_plugin_lock", None)
+            policy = table_policy(
+                request,
+                getattr(response, "csp_frame_sources", ()),
+                plugin_sources(lock) if lock is not None else None,
+            )
             # str(): build_policy drops a lazy nonce that nobody has read yet.
             nonce = str(request_nonce(request))
             response.headers[str(name)] = build_policy(policy, nonce)
+            # The page's policy is all of it: Django's CSP middleware adds no
+            # site policy next to it, which would block or report the table.
+            response._csp_config = response._csp_ro_config = {}
         return response
 
     return wrapped

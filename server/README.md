@@ -32,7 +32,7 @@ The settings (`taflor_server/standalone/settings.py`) come from the environment:
 | `REDIS_URL` | none | Redis channel layer and cache; without it, both are in-process |
 | `TABLE_DATA_DIR` | `server/.data` | uploads go to its `media/` |
 | `TABLE_HOST` | `taflor_server.standalone.host.StandaloneHost` | the `TableHost` implementation (SPEC §5.8): the standalone host takes roles from game membership |
-| `TABLE_CSP` | `report-only` | the table page's Content Security Policy (SPEC §10.9): `report-only` reports violations and blocks nothing, `enforce` blocks and reports them, `false` sends no policy |
+| `TABLE_CSP` | `enforce` | the table page's Content Security Policy (SPEC §10.9): `enforce` blocks and reports violations, `report-only` reports them and blocks nothing, `false` sends no policy |
 
 A host project with its own settings lists `taflor_server.bundled.BundledPluginsFinder` in
 `STATICFILES_FINDERS`, next to Django's two finders, as the standalone settings do. It serves the
