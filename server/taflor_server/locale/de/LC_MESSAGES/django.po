@@ -7208,3 +7208,7 @@ msgstr "Der Katalog führt %(id)s %(listed)s, sein Manifest nennt aber %(version
 #, python-format
 msgid "The catalogue's and the manifest's sha256 of %(id)s differ."
 msgstr "Das sha256 von %(id)s im Katalog und im Manifest unterscheidet sich."
+
+#: taflor_server/standalone/characters/dice.py
+msgid "Initiative (1d20)"
+msgstr "Initiative (1W20)"
