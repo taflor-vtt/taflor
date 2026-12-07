@@ -64,13 +64,17 @@ class Change:
     """One committed change, for the listeners: ``action`` is ``UPSERTED`` (created or
     changed), ``DELETED`` (``deleted`` holds the ids of it and its embedded documents) or
     ``ACCESS`` (``access`` is the ``access.AccessChange``). ``limited_keys``: what a limited
-    reader sees of its data, where the write resolved its type (None: not resolved)."""
+    reader sees of its data, where the write resolved its type (None: not resolved).
+    ``picture``: the change set or removed the picture (``set_image``), ``renamed``: it
+    changed the name."""
 
     action: str
     document: Document
     deleted: list = field(default_factory=list)
     access: object = None
     limited_keys: frozenset = None
+    picture: bool = False
+    renamed: bool = False
 
 
 _listeners = []
@@ -447,12 +451,15 @@ def update(game, user, role, document_id, *, base, operations):
             _check_quota(
                 game, document.system, found_limits, size=size, without=document.pk
             )
+        renamed = result["name"] != document.name
         document.name = result["name"]
         document.data = result["data"]
         document.size = size
         document.revision += 1
         document.save(update_fields=["name", "data", "size", "revision", "modified_at"])
-        notify(Change(UPSERTED, document, limited_keys=entry.limited_keys))
+        notify(
+            Change(UPSERTED, document, limited_keys=entry.limited_keys, renamed=renamed)
+        )
     return document
 
 
@@ -481,7 +488,7 @@ def set_image(game, user, role, document_id, upload, *, base=None):
         document.save(update_fields=["image", "revision", "modified_at"])
         if old:
             transaction.on_commit(lambda: _delete_file(storage, old))
-        notify(Change(UPSERTED, document))
+        notify(Change(UPSERTED, document, picture=True))
     return document
 
 

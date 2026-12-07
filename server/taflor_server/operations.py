@@ -63,6 +63,7 @@ The socket passes its players' rules through the ``fields``, ``check`` and
 leave them at their defaults for the game master.
 """
 
+import contextvars
 import copy
 import functools
 import re
@@ -753,18 +754,35 @@ def create_file_object(
     return obj
 
 
-def write_back(obj, patch):
+#: Who makes the change ``write_back`` hands to a provider: ``(user id or None, gm)``,
+#: ``gm`` true for the game master and the host's own calls. A provider that writes with
+#: the user's rights reads it (``token_writer``).
+_token_writer = contextvars.ContextVar("token_writer", default=None)
+
+
+def token_writer():
+    """``(user id or None, gm)`` of the change being written back
+    (``TokenSourceProvider.apply_token_patch``), or None outside one."""
+    return _token_writer.get()
+
+
+def write_back(obj, patch, *, by=None, as_gm=True):
     """Hand a linked token's data patch to its source's provider
     (``TokenSourceProvider.apply_token_patch``): the mirrored keys the source
     takes go to the source and stay in the patch, the others are dropped.
     Only a patch that changes ``data`` asks the provider, so moves never
-    reach the host (P-7). Called inside the update's transaction."""
+    reach the host (P-7). Called inside the update's transaction, with the
+    writer (``by``, ``as_gm``) in ``token_writer``."""
     if not obj.source or not patch.get("data"):
         return patch
     provider = get_host().token_provider(obj.table, obj.source.get("provider"))
     if provider is None:
         return patch
-    return provider.apply_token_patch(obj, patch)
+    token = _token_writer.set((by, as_gm))
+    try:
+        return provider.apply_token_patch(obj, patch)
+    finally:
+        _token_writer.reset(token)
 
 
 def update_object(
@@ -826,7 +844,7 @@ def update_object(
             patch = plugin_kinds.check_update(table, spec, obj, patch)
         if check is not None:
             check(obj, patch)
-        patch = write_back(obj, patch)
+        patch = write_back(obj, patch, by=by, as_gm=as_gm or as_server)
         if fling is not None and fling["roll"]:
             if roll_check is not None:
                 roll_check(obj)
