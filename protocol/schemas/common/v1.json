@@ -7,17 +7,17 @@
     "pluginId": {
       "description": "A plugin or server extension id (SPEC §7.3, §9.2: one namespace).",
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9-]{1,31}$"
+      "pattern": "^[a-z0-9][a-z0-9-]{1,31}$(?![\\s\\S])"
     },
     "shortName": {
       "description": "A short name a plugin registers or declares (SPEC §7.3 contributes): no '.' or ':' (§10.2).",
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+      "pattern": "^[a-z0-9][a-z0-9-]{0,31}$(?![\\s\\S])"
     },
     "entryId": {
       "description": "A registry entry a plugin owns, as stored and sent: '<plugin>:<name>' (SPEC §3.6, §7.11). The core's own entries and reserved values ('none', 'own', 'image') are bare names, never entryIds.",
       "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9-]{1,31}:[a-z0-9][a-z0-9-]{0,31}$"
+      "pattern": "^[a-z0-9][a-z0-9-]{1,31}:[a-z0-9][a-z0-9-]{0,31}$(?![\\s\\S])"
     },
     "kindId": {
       "description": "An object kind on the wire and in storage: a core kind as a bare name ('image', 'map', 'token', 'note', 'prop'), or a plugin's kind as an entryId ('markers:marker', 'sea-pack:handout-card') (SPEC §7.7).",
@@ -29,17 +29,17 @@
     "namespacedType": {
       "description": "Wire type of a plugin or extension message: 'x.<id>.<name>', <name> a short name (SPEC §6.6, §7.3).",
       "type": "string",
-      "pattern": "^x\\.[a-z0-9][a-z0-9-]{1,31}\\.[a-z0-9][a-z0-9-]{0,31}$"
+      "pattern": "^x\\.[a-z0-9][a-z0-9-]{1,31}\\.[a-z0-9][a-z0-9-]{0,31}$(?![\\s\\S])"
     },
     "capabilityName": {
       "description": "A table capability: a core name from the catalogue, or '<id>.<name>' for a server extension's (SPEC §6.4).",
       "type": "string",
-      "pattern": "^([a-z0-9][a-z0-9-]{1,31}\\.)?[a-z0-9][a-z0-9-]{0,31}$"
+      "pattern": "^([a-z0-9][a-z0-9-]{1,31}\\.)?[a-z0-9][a-z0-9-]{0,31}$(?![\\s\\S])"
     },
     "errorCode": {
       "description": "A stable error code: '<area>.<reason>' for the core, 'x.<plugin>.<reason>' for plugins; lower case, the reason may contain '_' and '-' (SPEC §6.3).",
       "type": "string",
-      "pattern": "^(x\\.[a-z0-9][a-z0-9-]{1,31}\\.[a-z0-9][a-z0-9_-]*|[a-z][a-z0-9-]*\\.[a-z][a-z0-9_-]*)$"
+      "pattern": "^(x\\.[a-z0-9][a-z0-9-]{1,31}\\.[a-z0-9][a-z0-9_-]*|[a-z][a-z0-9-]*\\.[a-z][a-z0-9_-]*)$(?![\\s\\S])"
     },
     "request": {
       "description": "Correlation id of a client request, any text of at most 64 characters; the answer echoes it (SPEC §6.3).",
@@ -58,7 +58,7 @@
     "semver": {
       "description": "A strict semantic version (semver.org 2.0.0).",
       "type": "string",
-      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-((0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(\\.(0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(\\+([0-9a-zA-Z-]+(\\.[0-9a-zA-Z-]+)*))?$"
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-((0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(\\.(0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(\\+([0-9a-zA-Z-]+(\\.[0-9a-zA-Z-]+)*))?$(?![\\s\\S])"
     },
     "semverRange": {
       "description": "An npm-style semver range, e.g. '^1.2' (SPEC §7.3, §9.2). The range grammar is checked by the install pipeline, not here.",
@@ -76,7 +76,7 @@
     "lang": {
       "description": "A language tag (BCP 47), e.g. 'en' or 'de'.",
       "type": "string",
-      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$(?![\\s\\S])"
     },
     "localizedText": {
       "description": "Text per language; 'en' MUST be present (SPEC §7.3).",
@@ -90,7 +90,7 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 255,
-      "pattern": "^(?![/])(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\\\u0000-\\u001f\\u007f]+$"
+      "pattern": "^(?![/])(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$))[^\\\\\\u0000-\\u001f\\u007f]+$(?![\\s\\S])"
     },
     "httpsUrl": {
       "description": "An absolute https URL (SPEC §10.1: network fetches use https only).",
@@ -101,11 +101,11 @@
     "origin": {
       "description": "A web origin: https, a host name and an optional port; no path, wildcard or keyword. Plain http only for loopback hosts (localhost, 127.0.0.1, [::1]), for plugin development (SPEC §7.3).",
       "type": "string",
-      "pattern": "^(https://([A-Za-z0-9-]+\\.)*[A-Za-z0-9-]+|http://(localhost|127\\.0\\.0\\.1|\\[::1\\]))(:[0-9]{1,5})?$"
+      "pattern": "^(https://([A-Za-z0-9-]+\\.)*[A-Za-z0-9-]+|http://(localhost|127\\.0\\.0\\.1|\\[::1\\]))(:[0-9]{1,5})?$(?![\\s\\S])"
     },
     "sha256": {
       "type": "string",
-      "pattern": "^[0-9a-f]{64}$"
+      "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
     }
   }
 }

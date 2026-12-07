@@ -42,7 +42,7 @@ LIB = b"export const glow = 1;\n"
 def code_plugin(plugin_id, version="1.0.0", **fields):
     """A module (T3) plugin's files: an entry that imports one module."""
     return plugin(
-        {"main.js": MAIN, "lib.js": LIB, "data/inks.json": {"teal": {}}},
+        {"main.js": MAIN, "lib.js": LIB, "data/inks.json": {"teal": {"label": "Teal"}}},
         id=plugin_id,
         version=version,
         **{**CODE, "contributes": {"noteInks": {"data": "data/inks.json"}}, **fields},
@@ -193,7 +193,7 @@ class EnableTests(LockTestCase):
     def test_a_game_scoped_install_wins_and_says_so(self):
         self.install(
             plugin(
-                {"inks.json": {"teal": {}}},
+                {"inks.json": {"teal": {"label": "Teal"}}},
                 id="inks",
                 contributes={"noteInks": {"data": "inks.json"}},
             ),

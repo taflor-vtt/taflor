@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/content/v1/clothPatterns.json",
+  "title": "Cloth patterns",
+  "description": "The data file of the registry clothPatterns: patterns the table cloth repeats. The file is a JSON object of defs by short name, which the manifest names in contributes.clothPatterns.data (SPEC §7.6, §10.2).",
+  "type": "object",
+  "propertyNames": {
+    "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"
+  },
+  "additionalProperties": {
+    "description": "A cloth pattern: its label, a tile image, the tile's size in px, its detail and an optional noise.",
+    "type": "object",
+    "required": [
+      "label",
+      "tile",
+      "size",
+      "detail"
+    ],
+    "properties": {
+      "label": {
+        "description": "A label key of the plugin's labels, or a text.",
+        "type": "string"
+      },
+      "tile": {
+        "description": "The tile image, a path inside the plugin; the loader turns it into the file's URL.",
+        "type": "string",
+        "minLength": 1
+      },
+      "size": {
+        "description": "The tile's [width, height] in px.",
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "detail": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "noise": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      }
+    },
+    "additionalProperties": false
+  }
+}
