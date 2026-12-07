@@ -1,0 +1,36 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Security" %}{% endblock %}
+{% block heading %}{% translate "Security" %}{% endblock %}
+{% block content %}
+  <p>{% translate "Which plugins this instance takes, from where, and what they may load. A setting the operator made in the environment or in taflor.toml can't be changed here." %}</p>
+  {% if safe_mode %}<p class="manage-banner" role="status">{% translate "Safe mode is on: only bundled plugins run, on every table." %}</p>{% endif %}
+  {% if saved %}<p class="manage-summary manage-status--ok" role="status">{% translate "Saved." %}</p>{% endif %}
+  {% if form.non_field_errors %}{% for error in form.non_field_errors %}<p class="manage-error">{{ error }}</p>{% endfor %}{% endif %}
+  <form class="manage-card manage-form" method="post" action="{% url 'manage:security' %}" novalidate>
+    {% csrf_token %}
+    {% for item in fields %}
+      {% with field=item.field %}
+        <div class="manage-field{% if item.lock %} is-locked{% endif %}">
+          {% if field.field.widget.input_type == "checkbox" and not field.field.widget.allow_multiple_selected %}
+            <label class="manage-check" for="{{ field.id_for_label }}">{{ field }} {{ field.label }}</label>
+          {% elif field.field.widget.allow_multiple_selected or field.field.widget.input_type == "radio" %}
+            <fieldset{% if field.help_text %} aria-describedby="{{ field.auto_id }}_helptext"{% endif %}>
+              <legend>{{ field.label }}</legend>
+              {{ field }}
+            </fieldset>
+          {% else %}
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+          {% endif %}
+          {% if item.lock %}<span class="manage-hint">{% blocktranslate with who=item.lock %}Set by the operator: {{ who }}{% endblocktranslate %}</span>{% endif %}
+          {% if field.help_text %}<span class="manage-hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</span>{% endif %}
+          {% for error in field.errors %}<span class="manage-error">{{ error }}</span>{% endfor %}
+        </div>
+      {% endwith %}
+    {% endfor %}
+    {% if editable %}
+      <div class="manage-actions"><button class="manage-button" type="submit">{% translate "Save" %}</button></div>
+    {% endif %}
+  </form>
+{% endblock %}
