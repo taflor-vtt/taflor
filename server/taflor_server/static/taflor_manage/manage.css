@@ -201,3 +201,47 @@
   gap: 1.5rem;
   margin: 1rem 0 0;
 }
+/* Forms of the Users and Security screens. */
+.manage-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.manage-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.manage-form legend {
+  margin: 0 0 0.2rem;
+  padding: 0;
+  font-weight: 600;
+}
+.manage-form fieldset div div,
+.manage-form fieldset label {
+  font-weight: normal;
+}
+.manage-field textarea {
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+  border: 1px solid #6e7781;
+  border-radius: 4px;
+}
+.manage-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.manage-field.is-locked {
+  color: #59636e;
+}
+.manage-inline {
+  display: inline;
+}
+.manage-button--quiet {
+  color: #1f2328;
+  background: #eaeef2;
+}
+.manage .manage-button--quiet {
+  color: #1f2328;
+}

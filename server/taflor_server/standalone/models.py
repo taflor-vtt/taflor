@@ -9,6 +9,8 @@
 - ``InstanceSetting``: a value the setup wizard or the management UI stored
   (§2.1). Read it with ``instance_setting``, where env and the operator file
   come first (``taflor_server.standalone.operator``).
+- ``UserSession``: the sessions a user logged in with (§11.1), so "end all
+  sessions" finds them without decoding every session row.
 """
 
 import hashlib
@@ -434,3 +436,28 @@ def instance_setting_lock(key):
 def instance_setting_locked(key):
     """Whether env or the operator file sets ``key``, so the UI must show it as locked (§2.1)."""
     return instance_setting_lock(key) is not None
+
+
+class UserSession(models.Model):
+    """A session ``user`` logged in with: its key, written at login
+    (``accounts.sessions``). The management UI's "end all sessions" deletes the
+    sessions it lists, so it never decodes every session row (§11.1). A row may
+    outlive its session (a logout, an expiry): ending it again costs nothing,
+    and a login drops the user's rows older than ``SESSION_COOKIE_AGE``."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="+",
+        verbose_name=_("user"),
+    )
+    # Django's own session table keeps keys of at most 40 characters.
+    session_key = models.CharField(_("session key"), max_length=40, unique=True)
+    created_at = models.DateTimeField(_("created at"), auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("user session")
+        verbose_name_plural = _("user sessions")
+
+    def __str__(self):
+        return f"{self.user} ({self.created_at:%Y-%m-%d})"

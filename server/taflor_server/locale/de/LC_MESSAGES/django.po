@@ -7769,6 +7769,220 @@ msgstr "Das Bild ließ sich nicht lesen."
 msgid "This file can't be used as a character's picture."
 msgstr "Diese Datei taugt nicht als Bild eines Charakters."
 
+msgid "your session has ended, please log in again"
+msgstr "deine Sitzung ist beendet, bitte melde dich neu an"
+
+msgid "Bundled with Taflor"
+msgstr "Mit Taflor mitgeliefert"
+
+msgid "A folder on the server"
+msgstr "Ein Ordner auf dem Server"
+
+msgid "An uploaded zip file"
+msgstr "Eine hochgeladene Zip-Datei"
+
+msgid "A GitHub release"
+msgstr "Ein GitHub-Release"
+
+msgid "A manifest URL"
+msgstr "Eine Manifest-URL"
+
+msgid "A catalogue"
+msgstr "Ein Katalog"
+
+msgid "Content (T0): data and pictures"
+msgstr "Inhalte (T0): Daten und Bilder"
+
+msgid "Skins (T1): stylesheets and fonts"
+msgstr "Skins (T1): Stylesheets und Schriften"
+
+msgid "Frames (T2): pages in a sandbox"
+msgstr "Frames (T2): Seiten in einer Sandbox"
+
+msgid "Modules (T3): code in the table page"
+msgstr "Module (T3): Code in der Spieltisch-Seite"
+
+msgid "Where plugins may come from"
+msgstr "Woher Plugins kommen dürfen"
+
+msgid "Which plugins may be installed"
+msgstr "Welche Plugins installiert werden dürfen"
+
+msgid ""
+"Modules run in the table page with every player's rights. Allow them only "
+"for plugins you trust."
+msgstr "Module laufen in der Spieltisch-Seite mit den Rechten jedes Spielers. Erlaube sie nur für Plugins, denen du vertraust."
+
+msgid "What game masters may install into their games"
+msgstr "Was die Spielleitung in ihre Spiele installieren darf"
+
+msgid "Catalogues"
+msgstr "Kataloge"
+
+msgid "One https address per line."
+msgstr "Eine https-Adresse pro Zeile."
+
+msgid "Origins that plugins add to the page's security policy"
+msgstr "Origins, die Plugins zur Sicherheitsrichtlinie der Seite hinzufügen"
+
+msgid "Allowed, as each plugin's manifest names them"
+msgstr "Erlaubt, so wie das Manifest des Plugins sie nennt"
+
+msgid "Refused: plugins reach only this server"
+msgstr "Abgelehnt: Plugins erreichen nur diesen Server"
+
+msgid "Origin of the plugin frames"
+msgstr "Origin der Plugin-Frames"
+
+msgid ""
+"Empty: the frames come from this server, in a sandbox. Or an https origin "
+"such as https://frames.example.net."
+msgstr "Leer: Die Frames kommen von diesem Server, in einer Sandbox. Oder ein https-Origin wie https://frames.example.net."
+
+msgid "Safe mode: switch off every plugin that isn't bundled"
+msgstr "Abgesicherter Modus: alle Plugins abschalten, die nicht mitgeliefert sind"
+
+msgid "the host's settings (TABLE_PLUGINS)"
+msgstr "die Einstellungen des Hosts (TABLE_PLUGINS)"
+
+msgid "Security"
+msgstr "Sicherheit"
+
+msgid ""
+"Game accounts: a game master makes accounts that log in to one game only"
+msgstr "Spielkonten: Die Spielleitung legt Konten an, die sich nur bei einem Spiel anmelden"
+
+msgid "Users"
+msgstr "Benutzer"
+
+msgid "session key"
+msgstr "Sitzungsschlüssel"
+
+msgid "user session"
+msgstr "Benutzersitzung"
+
+msgid "user sessions"
+msgstr "Benutzersitzungen"
+
+msgid ""
+"Which plugins this instance takes, from where, and what they may load. A "
+"setting the operator made in the environment or in taflor.toml can't be "
+"changed here."
+msgstr "Welche Plugins diese Instanz annimmt, woher, und was sie laden dürfen. Was der Betreiber in der Umgebung oder in taflor.toml eingestellt hat, lässt sich hier nicht ändern."
+
+msgid "Safe mode is on: only bundled plugins run, on every table."
+msgstr "Der abgesicherte Modus ist an: Auf allen Spieltischen laufen nur die mitgelieferten Plugins."
+
+#, python-format
+msgid "Set by the operator: %(who)s"
+msgstr "Vom Betreiber festgelegt: %(who)s"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "The sessions are ended. Open tables close within a few seconds."
+msgstr "Die Sitzungen sind beendet. Offene Spieltische schließen sich innerhalb weniger Sekunden."
+
+msgid "Instance accounts always log in with their password."
+msgstr "Instanzkonten melden sich immer mit ihrem Passwort an."
+
+#, python-format
+msgid "%(counter)s account"
+msgid_plural "%(counter)s accounts"
+msgstr[0] "%(counter)s Konto"
+msgstr[1] "%(counter)s Konten"
+
+msgid ""
+"This instance keeps its sessions in signed cookies, so they can't be ended "
+"here. They end when they expire."
+msgstr "Diese Instanz hält ihre Sitzungen in signierten Cookies, deshalb lassen sie sich hier nicht beenden. Sie enden, wenn sie ablaufen."
+
+msgid "Account"
+msgstr "Konto"
+
+msgid "Roles"
+msgstr "Rollen"
+
+msgid "Last login"
+msgstr "Letzte Anmeldung"
+
+msgid "Sessions"
+msgstr "Sitzungen"
+
+#, python-format
+msgid "game account of %(game)s"
+msgstr "Spielkonto von %(game)s"
+
+msgid "inactive"
+msgstr "inaktiv"
+
+msgid "instance admin"
+msgstr "Instanz-Admin"
+
+msgid "never"
+msgstr "nie"
+
+msgid ""
+"This instance keeps its sessions outside the database. Ending sessions here "
+"ends the ones started with a login or a password change since this screen "
+"came in, not older ones."
+msgstr ""
+"Diese Instanz hält ihre Sitzungen außerhalb der Datenbank. Hier beenden "
+"lassen sich nur Sitzungen, die seit Einführung dieser Seite mit einer "
+"Anmeldung oder einer Passwortänderung begonnen haben, ältere nicht."
+
+#, python-format
+msgid "End all sessions of %(name)s"
+msgstr "Alle Sitzungen von %(name)s beenden"
+
+msgid "End all sessions"
+msgstr "Alle Sitzungen beenden"
+
+msgid "Pages of the accounts"
+msgstr "Seiten der Kontenliste"
+
+msgid "Previous"
+msgstr "Zurück"
+
+msgid "Next"
+msgstr "Weiter"
+
+msgid "Game accounts and invites of every game"
+msgstr "Spielkonten und Einladungen aller Spiele"
+
+msgid "Game accounts and invites of your games"
+msgstr "Spielkonten und Einladungen deiner Spiele"
+
+msgid "Make accounts and invites on the game page"
+msgstr "Konten und Einladungen legst du auf der Seite des Spiels an"
+
+msgid "Made"
+msgstr "Angelegt"
+
+msgid "No game accounts."
+msgstr "Keine Spielkonten."
+
+msgid "Joins as"
+msgstr "Tritt bei als"
+
+msgid "Expires"
+msgstr "Läuft ab"
+
+msgid "State"
+msgstr "Zustand"
+
+msgid "works"
+msgstr "gültig"
+
+msgid "used up or expired"
+msgstr "aufgebraucht oder abgelaufen"
+
+msgid "No open invites."
+msgstr "Keine offenen Einladungen."
+
+msgid "No games yet."
+msgstr "Noch keine Spiele."
+
 #: taflor_server/locks.py
 msgid "%(id)s is the id of a bundled plugin."
 msgstr "%(id)s ist die ID eines mitgelieferten Plugins."
