@@ -294,7 +294,7 @@ These settings work today but may change in any release.
 |---|---|
 | `TABLE_STATIC_ORIGIN` | a separate origin the static files come from, added to the table page's CSP (scripts, styles, images, fonts, fetches). Default: the origin of `STATIC_URL` when that is absolute, else none |
 | `TABLE_MEDIA_ORIGIN` | the same for uploaded files (images, audio, video, fetches of 3D props). Default: the origin of `MEDIA_URL` when that is absolute, else none |
-| `TABLE_FRAMES_ORIGIN` | where plugin frames come from (§10.10), in the CSP's `frame-src`. Default: `/plugin-frames/` on the table page's own scheme and host |
+| `TABLE_FRAMES_ORIGIN` | where plugin frames come from (§10.10), in the CSP's `frame-src`. Default: the frames route `plugin-frames/` below the host's table URLs, on the table page's own scheme and host. A frames origin of its own that this server answers for lets the table's origins from `CSRF_TRUSTED_ORIGINS` embed its frame pages (`frame-ancestors`) |
 | `TABLE_PLUGINS` | the install policy (§10.10): a dict with the tables `plugins` and `security` in `taflor.toml`'s shape, or the dotted path of a callable without arguments that returns one. Keys left out keep the default, which allows bundled plugins only (`sources = ["bundled"]`, no `module` tier, `gm_may_install = []`), so a host that sets nothing installs no plugins. An unknown key or a wrong type stops the start (`taflor_server.E003`) for a dict, and fails on use for a callable's result. Since 0.8.0 |
 | `STORAGES["plugins"]` | where installed plugins are stored, a `FileSystemStorage` (installs rename folders in it). Without it, a `FileSystemStorage` in `TABLE_DATA_DIR/plugins/`, and with neither, installing raises `ImproperlyConfigured`. Since 0.8.0 |
 | `TABLE_PROP_IMPORT_EXTRA_HOSTS` | more hosts the prop import may download Sketchfab's models from, next to Sketchfab's own (its signed downloads point to its storage): a list or tuple of host names. Anything else, a single text included, raises `ImproperlyConfigured` at the import. Default `()` |
@@ -302,6 +302,9 @@ These settings work today but may change in any release.
 | `SKETCHFAB_API_TOKEN` | the admin's token for Sketchfab's downloads. Default `""`: Sketchfab's downloads are switched off, and an import says which setting it needs |
 
 The prop import sends a key only to its site's API host and never puts it in a message or a log.
+It connects to the address it checked and ignores `HTTPS_PROXY` and the other proxy variables.
 
 The app is `taflor_server` in `INSTALLED_APPS`. Its URLs are `taflor_server.urls` (namespace
-`table`), its websocket routes `taflor_server.routing.websocket_urlpatterns`.
+`table`), its websocket routes `taflor_server.routing.websocket_urlpatterns`. Since 0.8.0 the URLs
+include `plugins/` and `plugin-frames/`, which serve installed plugins and their frame pages
+(§10.8) below the same prefix as the table pages.

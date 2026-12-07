@@ -24,7 +24,8 @@ Settings (all optional):
 - ``TABLE_MEDIA_ORIGIN``: the same for uploads; default the origin of
   ``MEDIA_URL`` when that is absolute.
 - ``TABLE_FRAMES_ORIGIN``: the plugin frames' origin (``frames_origin``,
-  §10.10); default ``<scheme>://<host>/plugin-frames/`` of the request.
+  §10.10); default ``<scheme>://<host>/plugin-frames/`` of the request,
+  below the host's table URLs.
 - ``TABLE_TRUSTED_PROXIES``: the reverse proxies whose ``X-Forwarded-For``
   names the client (``client_ip``); the per-client report limit counts per
   client address, so behind a proxy it needs them.
@@ -145,7 +146,10 @@ def frames_origin(request):
     configured = getattr(settings, "TABLE_FRAMES_ORIGIN", None)
     if configured:
         return configured
-    return f"{request.scheme}://{request.get_host()}/plugin-frames/"
+    folder = reverse(
+        "table:plugin_frame", kwargs={"plugin_id": "id", "version": "0", "path": ""}
+    )
+    return f"{request.scheme}://{request.get_host()}{folder.removesuffix('id/0/')}"
 
 
 def _sources(*values):
