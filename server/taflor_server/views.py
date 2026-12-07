@@ -192,7 +192,11 @@ def source_badges(provider, entry):
     badges = entry.badges
     where = f"{type(provider).__name__} entry {entry.ref.kind} {entry.ref.id}"
     if not isinstance(badges, tuple):
-        logger.warning("%s: badges is no sequence of SourceBadge, left out", where)
+        logger.warning(
+            "%s: badges is a %s, not a list or tuple of SourceBadge, left out",
+            where,
+            type(badges).__name__,
+        )
         return []
     shown = []
     for badge in badges:

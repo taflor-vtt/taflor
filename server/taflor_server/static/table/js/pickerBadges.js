@@ -43,8 +43,9 @@ function readMeter(meter) {
 /**
  * One badge: its label as text, its title as the tooltip, and its meter. Screen readers hear a
  * badge with a meter by its title when it has one ("Tier 2 of 4"), else by its label and "value
- * of max", so a label that names the value isn't read with it twice. Null for a badge without a
- * label.
+ * of max", so a label that names the value isn't read with it twice. The tooltip of such a badge
+ * sits on its hidden meter and label, so the title isn't read again as a description. Null for a
+ * badge without a label.
  * @param {SourceBadge} badge
  * @returns {HTMLElement | null}
  */
@@ -53,22 +54,25 @@ export function pickerBadge(badge) {
   const element = document.createElement("span");
   element.className = "table-picker-badge";
   const title = typeof badge.title === "string" ? badge.title : "";
-  if (title) element.title = title;
   const label = document.createElement("span");
   label.textContent = badge.label;
   const meter = readMeter(badge.meter);
   if (meter) {
     element.classList.add("has-meter");
+    const bars = badgeMeter(meter.value, meter.max);
     const spoken = document.createElement("span");
     spoken.className = "table-visually-hidden";
     if (title) {
       label.setAttribute("aria-hidden", "true");
+      bars.title = title;
+      label.title = title;
       spoken.textContent = title;
     } else {
       spoken.textContent = t("picker.meterOf", meter);
     }
-    element.append(badgeMeter(meter.value, meter.max), label, spoken);
+    element.append(bars, label, spoken);
   } else {
+    if (title) element.title = title;
     element.append(label);
   }
   return element;

@@ -1398,16 +1398,10 @@ class TableConsumerTests(TableSocketTestMixin, TestCase):
                     "patch": {"x": 1},
                 }
             )
-            self.assertEqual(
-                player.receive_json_from(),
-                {
-                    "type": "error",
-                    "code": "role.denied",
-                    "message": "not a member of this table",
-                },
-            )
-            # Still allowed to watch: an ordinary close, the client reconnects.
+            # Still allowed to watch: an ordinary close without an error, the
+            # client reconnects.
             self.assertEqual(player.receive_output(), {"type": "websocket.close"})
+            self.assertTrue(player.receive_nothing())
         _viewer, state = self.join(self.player)
         self.assertEqual(state["me"]["role"], "viewer")
 

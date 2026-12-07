@@ -239,9 +239,12 @@ class StandaloneSocketTests(StandaloneWorld, TableSocketTestMixin, TestCase):
         Membership.objects.create(game=self.game, user=second, role="gm")
         socket = self.join(second)
         Membership.objects.filter(user=second).update(role="player")
-        self.assertEqual(self.ping_after_check(socket)["code"], "role.denied")
-        # An ordinary close: the client reconnects, now as a player.
-        self.assertEqual(socket.receive_output(), {"type": "websocket.close"})
+        with mock.patch("taflor_server.consumers.MEMBERSHIP_CHECK_SECONDS", 0):
+            socket.send_json_to({"type": "ping", "x": 0, "y": 0})
+            # An ordinary close and no "not a member" error: the client
+            # reconnects, now as a player.
+            self.assertEqual(socket.receive_output(), {"type": "websocket.close"})
+        self.assertTrue(socket.receive_nothing())
         again = self.sockets.open(self.table, second)
         self.assertTrue(again.connect()[0])
         self.assertEqual(again.receive_json_from()["me"]["role"], "player")

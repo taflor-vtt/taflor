@@ -49,6 +49,8 @@ class InviteTestCase(StandaloneWorld, TestCase):
             reverse("games:invite_create", args=["nordlicht"]), data
         )
         self.assertEqual(response.status_code, 200)
+        # The page with the link stays out of caches and the browser's history.
+        self.assertIn("no-store", response["Cache-Control"])
         (token,) = LINK.findall(response.content.decode())
         return token
 
@@ -268,6 +270,18 @@ class FollowTests(InviteTestCase):
         self.log_in(self.account.user)
         response = self.client.get(follow_url(token))
         self.assertRedirects(response, "/g/nordlicht/", fetch_redirect_response=False)
+
+    def test_a_removed_game_account_of_this_game_is_told_it_cant_rejoin(self):
+        _invite, token = self.invite()
+        self.members().filter(user=self.account.user).delete()
+        self.log_in_game_account(self.account)
+        page = self.client.get(follow_url(token))
+        self.assertContains(
+            page, "Your game account is no longer a member of Nordlicht"
+        )
+        self.assertNotContains(page, "a game account of another game")
+        self.client.post(follow_url(token))
+        self.assertFalse(self.members().filter(user=self.account.user).exists())
 
     def log_in_game_account(self, account):
         self.client.force_login(account.user, backend=GAME_BACKEND)
