@@ -93,10 +93,10 @@ units() {
             # The client's conformance test (tests/js/test_conformance_offline.mjs) plays the
             # package's scenarios with its runner (conformance.js), so the client runs as well.
             protocol/*) set -- protocol server client ;;
-            # The docs' examples and the how-tos' inline snippets run in the client and server
+            # The docs' examples and the extending pages' inline snippets run in the client and server
             # tests (test_docs_examples.mjs, test_docs_generated.py), and so do the tables
             # website/docs_hooks.py generates.
-            docs/examples/* | docs/how-to/* | website/docs_hooks.py) set -- website client server ;;
+            docs/examples/* | docs/extending/* | website/docs_hooks.py) set -- website client server ;;
             # The docs site (website/mkdocs.yml, mkdocs --strict) builds from docs/ and SPEC.md.
             docs/* | SPEC.md | website/*) set -- website ;;
             # Before *.md: the README is part of the package. The plugins' tests run through it.

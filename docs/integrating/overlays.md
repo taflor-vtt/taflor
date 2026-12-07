@@ -18,7 +18,7 @@ ways a token can carry the host's information.
 
 The plugin is a directory with a manifest, in a directory that `TABLE_HOST_PLUGIN_DIRS` lists. The
 server serves it like Taflor's own plugins and turns it on for every table.
-[A host's own plugins](../how-to/host-plugins.md) explains the setting, the bundles and the errors
+[A host's own plugins](host-plugins.md) explains the setting, the bundles and the errors
 that stop the server.
 
 ```json
@@ -32,7 +32,7 @@ in English and German, which the overlays read through `ctx.plugin.t`. The code:
 --8<-- "table_plugins/standalone-characters/main.js"
 ```
 
-The [registry entry](../reference/registries.md#token-overlays) lists every field of an overlay.
+The [registry entry](../extending/reference/registries.md#token-overlays) lists every field of an overlay.
 Players write `condition` on their own tokens, so the overlays set `textContent` and never build
 HTML from it.
 
@@ -74,4 +74,4 @@ When an NPC is created or deleted, or a character's owner changes, the app forge
 (`sync.forget_npcs`). After an owner change it also sends the character's tokens again
 (`shown_changed` on [Token data](table-data.md#object-changed)), so the mark appears or goes.
 
-[Testing a plugin](../how-to/testing.md#overlays) shows how to test overlays with `@taflor/testkit`.
+[Testing a plugin](../extending/testing.md#overlays) shows how to test overlays with `@taflor/testkit`.

@@ -142,4 +142,4 @@ class ChatRollLog:
 before the roll goes out, on the thread every table socket of the worker waits for, so slow work
 such as posting to a chat belongs in a queue. `history` pages backwards with a cursor of the
 host's own, here the id of the oldest entry already sent. [When `record`
-runs](../reference/host.md#roll-log-record) lists every path that reaches it.
+runs](../extending/reference/host.md#roll-log-record) lists every path that reaches it.

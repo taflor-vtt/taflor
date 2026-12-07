@@ -214,7 +214,7 @@ TABLE_HOST = (
 )
 
 # The characters app's host plugin, its token overlays (standalone/characters/table_plugins/,
-# docs/how-to/host-plugins.md).
+# docs/integrating/host-plugins.md).
 TABLE_HOST_PLUGIN_DIRS = [
     Path(__file__).resolve().parent / "characters" / "table_plugins"
 ]

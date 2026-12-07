@@ -1,5 +1,5 @@
-// The example plugins of the docs (docs/examples/plugins/, shown in docs/how-to/plugins.md and
-// docs/how-to/systems.md) run: each starts through the testkit as the page's loader starts it,
+// The example plugins of the docs (docs/examples/plugins/, shown in docs/extending/plugins.md and
+// docs/extending/systems.md) run: each starts through the testkit as the page's loader starts it,
 // registers what its manifest declares, and does what the docs say it does. A docs example that
 // stops working fails here, not in a reader's table.
 import assert from "node:assert/strict";
@@ -16,7 +16,7 @@ const { Access } = await import("../../static/table/js/access.js");
 const { diceKinds, rollSummary } = await import("../../static/table/js/diceResult.js");
 const { hooks } = await import("../../static/table/js/plugins/hooks.js");
 
-// The lantern example's own tests (shown in docs/how-to/testing.md) run with these.
+// The lantern example's own tests (shown in docs/extending/testing.md) run with these.
 await import("../../../../docs/examples/plugins/lantern/tests/test_lantern.mjs");
 // And the example system's (shown in docs/how-to/systems.md): its manifest, schema, dice classes
 // and its sheet page against a scripted table.
@@ -126,11 +126,11 @@ test("pbta-moves: the dice tray's summary line and chips come from its providers
   assert.equal(rollSummary(roll(11, [5, 6])), null, "without the plugin, no line");
 });
 
-// The short snippets of the how-to pages (```js blocks that are not included from a file) run as
+// The short snippets of the extending pages (```js blocks that are not included from a file) run as
 // the body of a plugin's `activate(ctx)`, with the real context.
-test("every inline js snippet of the how-to pages runs in activate(ctx)", async () => {
+test("every inline js snippet of the extending pages runs in activate(ctx)", async () => {
   const { readFileSync } = await import("node:fs");
-  const docs = new URL("../../../../docs/how-to/", import.meta.url);
+  const docs = new URL("../../../../docs/extending/", import.meta.url);
   const AsyncFunction = (async () => {}).constructor;
   let ran = 0;
   for (const page of ["plugins.md", "systems.md", "testing.md"]) {

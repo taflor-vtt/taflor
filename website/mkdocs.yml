@@ -12,51 +12,109 @@ copyright: >-
   <span class="taflor-legal"><a href="/imprint/">Legal notice</a> <a href="/privacy/">Privacy policy</a>
   <a href="/impressum/" hreflang="de" lang="de">Impressum</a> <a href="/datenschutz/" hreflang="de" lang="de">Datenschutz</a></span>
 
-# design/ holds the design specification, which is not published for now.
+# design/ holds the design specification, which is not published for now. includes/ holds the
+# glossary's hover definitions, which every page gets appended (pymdownx.snippets, below).
 exclude_docs: |
   examples/
   design/
+  includes/
   assets.md
 
 nav:
   - Home: index.md
-  - Getting started:
-      - Overview: tutorials/index.md
-      - Your first table: tutorials/first-table.md
-  - Concepts:
-      - Terms: explanation/index.md
-      - How plugins fit in: explanation/plugins.md
-  - Plugin authoring:
-      - Writing a plugin: how-to/plugins.md
-      - Testing a plugin: how-to/testing.md
-  - Systems and dice: how-to/systems.md
-  - A host's own plugins: how-to/host-plugins.md
-  - Preview and sandbox pages: how-to/offline-pages.md
-  - Installing plugins: how-to/installing-plugins.md
-  - Upgrading a host: how-to/upgrading.md
-  - Server extensions: how-to/extensions.md
+  - Using Taflor:
+      - Overview: using/index.md
+      - Your first table: using/first-table.md
+      - Getting started:
+          - Joining a game: using/joining.md
+          - Games: using/games.md
+          - The table: using/the-table.md
+          - Moving around: using/moving-around.md
+      - Playing:
+          - Characters: using/characters.md
+          - Tokens: using/tokens.md
+          - Dice: using/dice.md
+          - Combat: using/combat.md
+          - Images and media: using/images-and-media.md
+          - Battlemaps: using/battlemaps.md
+          - Fog of war: using/fog-of-war.md
+          - Measuring and drawing: using/measuring-and-drawing.md
+          - Notes and GM info: using/notes.md
+          - Decorating the table: using/decorating.md
+      - Settings and help:
+          - What players may do: using/player-permissions.md
+          - Managing a game: using/managing-a-game.md
+          - Your settings: using/settings.md
+          - Keyboard, mouse and touch: using/shortcuts.md
+          - Troubleshooting: using/troubleshooting.md
+  - Hosting Taflor:
+      - Overview: hosting/index.md
+      - Installing:
+          - Requirements: hosting/requirements.md
+          - Installing with Docker: hosting/docker.md
+          - Installing without Docker: hosting/without-docker.md
+          - The first start: hosting/first-start.md
+          - Reverse proxy and TLS: hosting/reverse-proxy.md
+      - Running:
+          - Self-hosting (to be split): hosting/operations.md
+          - Configuration: hosting/configuration.md
+          - Users and sign-in: hosting/users.md
+          - Plugins: hosting/plugins.md
+          - Management screens: hosting/management-screens.md
+          - Backup and restore: hosting/backup.md
+          - Upgrading: hosting/upgrading.md
+          - More processes: hosting/scaling.md
+      - Reference:
+          - The taflor command: hosting/commands.md
+          - Settings: hosting/settings-reference.md
+  - Extending Taflor:
+      - Overview: extending/index.md
+      - Guides:
+          - Your first plugin: extending/first-plugin.md
+          - Writing a plugin: extending/plugins.md
+          - Skins: extending/skins.md
+          - Content plugins: extending/content-plugins.md
+          - Object kinds: extending/object-kinds.md
+          - Systems: extending/systems.md
+          - Dice in the browser: extending/dice.md
+          - Testing a plugin: extending/testing.md
+          - Publishing a plugin: extending/publishing.md
+          - Loading and isolation: extending/loading-and-isolation.md
+          - Server extensions: extending/server-extensions.md
+      - Reference:
+          - Overview: extending/reference/index.md
+          - Manifest: extending/reference/manifest.md
+          - Plugin API (ctx): extending/reference/plugin-api.md
+          - Registries: extending/reference/registries.md
+          - Hooks: extending/reference/hooks.md
+          - Sheet protocol: extending/reference/sheet-protocol.md
+          - Dice notation: extending/reference/dice-notation.md
+          - Bundled plugins: extending/reference/bundled-plugins.md
+          - Host interface: extending/reference/host.md
+          - Server API: extending/reference/server-api.md
   - Integrating Taflor:
       - Overview: integrating/index.md
-      - The host class: integrating/host-class.md
-      - Token sources: integrating/token-sources.md
-      - Token data: integrating/table-data.md
-      - Token overlays: integrating/overlays.md
-      - Sheets and rolls: integrating/sheets-and-rolls.md
-      - A dice system: integrating/dice.md
-      - Libraries: integrating/libraries.md
-      - Checklist: integrating/checklist.md
-  - Self-hosting: how-to/operations.md
-  - Releases and versioning: explanation/releases.md
+      - Adding Taflor to a Django project: integrating/installing.md
+      - The walkthrough:
+          - The host class: integrating/host-class.md
+          - Token sources: integrating/token-sources.md
+          - Token data: integrating/table-data.md
+          - Token overlays: integrating/overlays.md
+          - Sheets and rolls: integrating/sheets-and-rolls.md
+          - A dice system: integrating/dice.md
+          - Libraries: integrating/libraries.md
+      - More seams:
+          - A host's own plugins: integrating/host-plugins.md
+          - Preview and sandbox pages: integrating/preview-pages.md
+          - Table documents: integrating/table-documents.md
+          - Game export and import: integrating/game-transfer.md
+      - Checking and upgrading:
+          - Testing a host: integrating/testing-a-host.md
+          - Checklist: integrating/checklist.md
+          - Versioning: integrating/versioning.md
+          - Upgrading a host: integrating/upgrading.md
+  - Glossary: glossary.md
   - Changelog: changelog.md
-  - Reference:
-      - Overview: reference/index.md
-      - Registries: reference/registries.md
-      - Hooks: reference/hooks.md
-      - Plugin API (ctx): reference/plugin-api.md
-      - Bundled plugins: reference/bundled-plugins.md
-      - Host interface: reference/host.md
-      - Server API: reference/api.md
-      - Standalone image: reference/standalone.md
 
 theme:
   name: material
@@ -82,6 +140,7 @@ theme:
     - navigation.footer
     - search.highlight
     - toc.follow
+    - content.tooltips
 
 extra:
   homepage: /
@@ -96,7 +155,7 @@ plugins:
       full_output: llms-full.txt
       markdown_description: >
         Taflor is a self-hosted virtual tabletop for role-playing games in which effects, skins,
-        dice and tools are plugins, and game systems are to follow. It is in development. Its
+        dice, tools and game systems are plugins. It is in development. Its
         packages are on PyPI (taflor-server, taflor-protocol), its JSON Schemas at
         https://taflor.org/schemas/. The server installs with `pip install taflor-server` on
         Python 3.14 and runs as a Django app in a host project. From 0.8.0 it also runs on a
@@ -106,39 +165,89 @@ plugins:
         https://github.com/taflor-vtt/taflor.
       sections:
         Start:
-          - index.md: What the documentation covers and how far it is
-          - tutorials/index.md: How to start a first table on a standalone instance
-          - explanation/index.md: The terms used throughout Taflor
-          - explanation/plugins.md: How plugins fit into Taflor - kinds, tiers, loading, isolation, performance
-          - explanation/releases.md: How Taflor is versioned and released, and what a pinned version guarantees
-          - changelog.md: What changed in each release, newest first
-        Guides:
-          - how-to/plugins.md: Writing a client or skin plugin - manifest, ctx, registries, menus, tools, hooks
-          - how-to/testing.md: Testing a plugin with @taflor/testkit, and the protocol conformance suite
-          - how-to/systems.md: Dice systems - the server's DiceSystem and RollResult.ext, the browser's dice providers
-          - how-to/host-plugins.md: Shipping a host's own plugins with TABLE_HOST_PLUGIN_DIRS
-          - how-to/offline-pages.md: The markup of a host's preview and sandbox pages, around api.preview_config and api.offline_config
-          - how-to/extensions.md: Extending the server with Django apps (placeholder until M4)
-          - how-to/installing-plugins.md: Installing plugins as an instance admin - the review screen, the tiers, required and locked plugins
-          - how-to/operations.md: Running a standalone instance with Docker Compose - the .env, a reverse proxy, backup, restore and upgrades
+          - index.md: "What Taflor is, the four parts of its documentation and who each part is for."
+          - glossary.md: "The terms used throughout Taflor and its documentation, each with a short definition and a link to the page that explains it."
+          - changelog.md: "What changed in each Taflor release, newest first, taken from the repository's CHANGELOG.md."
+        Using Taflor:
+          - using/index.md: "The user manual for game masters and players, from joining a game to running a session at the table."
+          - using/first-table.md: "From nothing to a game with a table. Start the standalone image on your own computer, run the setup wizard, invite two players and play."
+          - using/joining.md: "Joining a game through an invite link, game accounts and site accounts, logging in and changing your password."
+          - using/games.md: "Your games, creating a game, the game page with its members, invites and tables."
+          - using/the-table.md: "The table screen: the bar at the bottom, the Add menu, the context menu, the inspector, connection and presence."
+          - using/moving-around.md: "Panning and zooming, touch gestures, saved views and the start view, and bringing everyone's view to one place."
+          - using/characters.md: "The characters page of a game: player characters and NPCs, the mini sheet, and who sees what."
+          - using/tokens.md: "Placing tokens from the token picker, moving them, who controls them, sizes, health, frames and conditions."
+          - using/dice.md: "Dice on the table, rolls from sheets, the dice log, dice notation, dice skins and effects."
+          - using/combat.md: "The combat tracker: adding tokens, rolling initiative, rounds and turns."
+          - using/images-and-media.md: "Uploading images, audio and video, playing media for everyone, the showcase and the library."
+          - using/battlemaps.md: "Using an image as battlemap: the grid, cell size and distances, snapping and layers."
+          - using/fog-of-war.md: "Switching on fog of war for a battlemap, how tokens reveal it, its looks and resetting it."
+          - using/measuring-and-drawing.md: "The ruler, measurements, paths, markers and pings."
+          - using/notes.md: "Notes, text labels, GM info pins and handouts."
+          - using/decorating.md: "The table cloth and its pattern, table effects, image frames and 3D objects."
+          - using/player-permissions.md: "The Players tab, hidden and locked objects, and letting everyone edit."
+          - using/managing-a-game.md: "The management screens of a game for its game master: plugins, skin, system, documents, export and archive."
+          - using/settings.md: "Appearance, dice and performance settings, and the language of the table."
+          - using/shortcuts.md: "Every keyboard shortcut, mouse action and touch gesture of the table."
+          - using/troubleshooting.md: "What to do when the connection drops, a table doesn't load or a plugin misbehaves, and which browsers work."
+        Hosting Taflor:
+          - hosting/index.md: "Running a standalone Taflor instance: what it needs, how to install, configure, back up and upgrade it."
+          - hosting/requirements.md: "What a standalone instance needs: architecture, PostgreSQL, Python, Docker Compose, memory and browsers."
+          - hosting/docker.md: "Installing a standalone instance with Docker Compose, the .env file and the health check."
+          - hosting/without-docker.md: "Installing a standalone instance from the Python package, with PostgreSQL, a process manager and a web server."
+          - hosting/first-start.md: "The setup wizard of a new instance, step by step."
+          - hosting/reverse-proxy.md: "Running Taflor behind Caddy or nginx with TLS, trusted proxies, and running without TLS."
+          - hosting/operations.md: "Running a standalone Taflor instance with Docker Compose. The .env, a reverse proxy with TABLE_BEHIND_PROXY, mail for the password reset, taflor.toml, health, backup and restore, and upgrading to a new release."
+          - hosting/configuration.md: "Where settings come from: the .env file, the operator file taflor.toml, presets and instance settings, mail and outgoing connections."
+          - hosting/users.md: "Accounts, instance admins, sign-in methods, game accounts and sessions."
+          - hosting/plugins.md: "For instance admins: installing a plugin from the management pages, what the review screen shows, the four trust tiers, and what plugins.locked and required mean."
+          - hosting/management-screens.md: "The screens under /manage/ for instance admins and game masters."
+          - hosting/backup.md: "Backing up and restoring an instance, and exporting and importing single games."
+          - hosting/upgrading.md: "Upgrading a standalone instance to a new release, and going back."
+          - hosting/scaling.md: "Running Taflor in more than one process with Redis."
+          - hosting/commands.md: "Every subcommand of the taflor command in the container image."
+          - hosting/settings-reference.md: "The standalone image and compose.yaml. Every environment variable, the entrypoint's commands, the volume, the health check, mail, the operator file taflor.toml with its presets, the instance settings with their TAFLOR_ variables, and the management pages."
+        Extending Taflor:
+          - extending/index.md: "Writing plugins and systems for Taflor: the plugin kinds and tiers, guides, testing, publishing and the reference of every interface."
+          - extending/first-plugin.md: "A small client plugin from an empty folder to a running table."
+          - extending/plugins.md: "Writing a client or skin plugin for Taflor - the manifest, the entry module and ctx, registries, menus and other mount points, tools and keys, hooks, per-frame drawing, the experimental @taflor/api helpers and bundling the code into one module for release."
+          - extending/skins.md: "Writing a skin: table skins, skin tokens and dice colours."
+          - extending/content-plugins.md: "Plugins that bring only data and pictures: marker styles, papers, cloth patterns and more."
+          - extending/object-kinds.md: "Adding an object kind of your own, its data schema and the fields players may change."
+          - extending/systems.md: "Dice systems in Taflor 0.3.0 - the server's DiceSystem and RollResult (with ext), the roll log, the browser's diceSystems registry, and the dice.classify and dice.summary providers of a system's client plugin."
+          - extending/dice.md: "Dice providers in the browser: classifying and summarising rolls for a system."
+          - extending/testing.md: "Testing a Taflor plugin with @taflor/testkit - mountPlugin, the manifest validator, the registry and namespace checks, effects and the perf probe - and running the protocol conformance suite against a server or host."
+          - extending/publishing.md: "Packing a plugin as a zip, offering it by manifest URL or in a catalogue, and hashes."
+          - extending/loading-and-isolation.md: "How plugins fit into Taflor - plugin kinds and trust tiers, the skin rule, namespaces, loading and rollback, failure isolation and the performance rules."
+          - extending/server-extensions.md: "Extending the Taflor server with Django apps. Placeholder until milestone M4."
+          - extending/reference/index.md: "Where Taflor's reference lives - the registries, hooks, plugin API and bundled plugins pages, and the schemas and catalogues they come from."
+          - extending/reference/manifest.md: "Every field of table-plugin.json."
+          - extending/reference/plugin-api.md: "The ctx object a plugin's activate gets in plugin API 1.0 as built in Taflor 0.3.0, member by member, and the @taflor/api module."
+          - extending/reference/registries.md: "Every registry a Taflor plugin can fill - its def shape, its fallback for unknown ids, and whether a data file may fill it (the allowlist for content and skin plugins)."
+          - extending/reference/hooks.md: "The client hook catalogue of plugin API 1.0 - every hook a plugin can listen to, filter or provide, generated from protocol/data/hooks.json."
+          - extending/reference/sheet-protocol.md: "The messages between a sheet in its frame and the table, version 1."
+          - extending/reference/dice-notation.md: "The declarative dice notation of system plugins."
+          - extending/reference/bundled-plugins.md: "The plugins bundled with Taflor, with their kind, tier and what they contribute, generated from their manifests."
+          - extending/reference/host.md: "The server's host interface - TableHost, the providers, the dice system and roll log, the page config v1, the API functions a host calls and the settings it sets - with the contract of each part and what is stable since 0.5."
+          - extending/reference/server-api.md: "The server's public API, taflor_server.api, with the operations a host calls to change tables, the helpers that link its records to games, tables and objects, and which model fields it may read."
         Integrating Taflor:
-          - integrating/index.md: A walkthrough of a host, with the standalone characters app as the example - what it is, how to run it, the map of seams
-          - integrating/host-class.md: The host class - subclassing StandaloneHost or DefaultHost, TABLE_HOST, page_config with myActors, links and sheets, table_created
-          - integrating/token-sources.md: The token source provider - kinds, list and badges, resolve, initial_data, initiative, image, the cache
-          - integrating/table-data.md: Token data - data-key policies, mirrored keys, apply_token_patch, sync_source after the commit, object_changed, source_removed
-          - integrating/overlays.md: The host plugin with token overlays - a data key with hiddenBy and its policy, extend_object and meta
-          - integrating/sheets-and-rolls.md: The sheet page in the table's panel, panel_embed.js, rolls with broadcast_game_roll and the roll log
-          - integrating/dice.md: A host's dice system - D20System, parse, evaluate with rng, classes, initiative after the provider
-          - integrating/libraries.md: A LibraryProvider - browse and add with count, keep_kinds, keep_as, kept
-          - integrating/checklist.md: What an integrator replaces, the defaults the example keeps and why, testing a host, what PhaseSix does differently
-        Reference:
-          - reference/index.md: Where the reference lives - schemas, catalogues, typed API
-          - reference/registries.md: Every registry a plugin can fill, and which take data files
-          - reference/hooks.md: The client hook catalogue (generated from hooks.json)
-          - reference/plugin-api.md: The ctx object and the @taflor/api module of plugin API 1.0
-          - reference/bundled-plugins.md: The plugins bundled with Taflor (generated from their manifests)
-          - reference/host.md: The host interface, with TableHost, the providers, page config v1, the host settings and what is stable
-          - reference/api.md: The server's public API, taflor_server.api, with its operations and links to games, tables and objects
+          - integrating/index.md: "A walkthrough of a Taflor host, with the standalone server's characters app as the running example. What a host is, what the example covers, how to run it, and which page explains which seam."
+          - integrating/installing.md: "Installing taflor_server in an existing Django project: apps, URLs, ASGI and Channels, static files, database, Redis, security headers, login and migrations."
+          - integrating/host-class.md: "The host class of the walkthrough. Subclassing StandaloneHost or DefaultHost, TABLE_HOST, roles, the table page's config (myActors, links, sheets) and table_created, shown with CharactersHost."
+          - integrating/token-sources.md: "The token source provider of the walkthrough. The picker's kinds, filters, entries and badges, resolve, initial_data, initiative, image and the core's cache, shown with CharacterProvider."
+          - integrating/table-data.md: "Token data in the walkthrough. Data-key policies, the keys a token mirrors from its source, apply_token_patch for changes from the table, and api.sync_source, object_changed and source_removed for changes from the host, shown with the characters app."
+          - integrating/overlays.md: "The host plugin of the walkthrough, with two token overlays. One draws a data key that a GM switch hides from players (hiddenBy and its policy), the other draws what extend_object adds to the GM's copy of a token (meta)."
+          - integrating/sheets-and-rolls.md: "The character sheet of the walkthrough in the table's side panel. host.sheets, framing and frame-src, panel_embed.js and the refresh event, changes through the sheet, rolls on the server with api.broadcast_game_roll, and the roll log."
+          - integrating/dice.md: "The dice system of the walkthrough, D20System. What a host's dice system takes over, parse, evaluate with the core's rng, the classes the tray marks, and initiative after the token source's provider."
+          - integrating/libraries.md: "The library of the walkthrough, a LibraryProvider. The game's NPCs to browse and add, count for several tokens of one NPC, and keep_kinds, keep_as and kept to keep a picture on the table as a new NPC."
+          - integrating/host-plugins.md: "Shipping a host's own table plugins (system plugin, skins, panels) with TABLE_HOST_PLUGIN_DIRS, bundled like Taflor's base plugins, served by the same finder, on for every table, no id taken twice."
+          - integrating/preview-pages.md: "The host's preview and sandbox pages - their template, the #table-config element, the stylesheets and scripts, the bar's switch, hint and roll button, and what api.offline_config and api.preview_config fill in."
+          - integrating/table-documents.md: "The Markdown documents of a table for MCP servers and other tools, api.docs."
+          - integrating/game-transfer.md: "Exporting and importing games in a host, and the hooks that control it."
+          - integrating/testing-a-host.md: "Testing a host with fixtures, FakeHost and the protocol conformance suite."
+          - integrating/checklist.md: "The checklist of the walkthrough. What an integrator replaces, what the characters app leaves to StandaloneHost and to DefaultHost's defaults and why, how to test a host, and what a platform such as PhaseSix does differently."
+          - integrating/versioning.md: "How Taflor is versioned and released, how the product version relates to the protocol, API and manifest versions, and what a host that pins a version can rely on."
+          - integrating/upgrading.md: "What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7, from 0.7 to 0.8, from 0.8 to 0.9 and from 0.10 to 0.11."
 
 # Tables generated from the repository (bundled plugins, hooks) and checked against it
 # (registries), so they cannot drift.
@@ -146,6 +255,7 @@ hooks:
   - docs_hooks.py
 
 markdown_extensions:
+  - abbr
   - admonition
   - attr_list
   - tables
@@ -156,6 +266,7 @@ markdown_extensions:
   # walkthrough "Integrating Taflor" includes the characters app's code by its marked sections
   # (`# --8<-- [start:<name>]`), so a renamed or deleted section fails the strict build.
   - pymdownx.snippets:
-      base_path: [docs/examples, server/taflor_server/standalone/characters]
+      base_path: [docs/examples, server/taflor_server/standalone/characters, docs/includes]
+      auto_append: [abbreviations.md]
       check_paths: true
       dedent_subsections: true

@@ -22,7 +22,7 @@ format name the new version number.
 
 A change a host has to check or act on when it moves to the release starts with "Hosts upgrading
 from X.Y:", naming the previous minor release, and the how-to "Upgrading a host"
-(`docs/how-to/upgrading.md`) explains it. A breaking change also says so: "Breaking for hosts:".
+(`docs/integrating/upgrading.md`) explains it. A breaking change also says so: "Breaking for hosts:".
 
 Pull requests without a user-visible change (tests, refactoring, CI) get the label
 `skip-changelog` instead.

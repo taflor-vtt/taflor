@@ -9,7 +9,7 @@ independent of it. The releases are listed in [CHANGELOG.md](CHANGELOG.md). Thei
 PyPI (`taflor-server`, `taflor-protocol`), and the JSON Schemas are served at
 [taflor.org/schemas](https://taflor.org/schemas/manifest/v2.json). From 0.8.0 Taflor also runs on a
 server of its own, from the container image `lorebase.eu/sven/taflor`
-([Self-hosting](https://taflor.org/docs/how-to/operations/)). Since 0.9.0 its games have simple
+([Self-hosting](https://taflor.org/docs/hosting/)). Since 0.9.0 its games have simple
 characters and NPCs, which the table offers as tokens. Full game systems come with M3. The design
 is in [SPEC.md](SPEC.md), the documentation at [taflor.org/docs](https://taflor.org/docs/).
 
@@ -30,7 +30,8 @@ https://lorebase.eu/taflor/taflor: issues and changes go there and are triaged w
 https://github.com/taflor-vtt/taflor is a read-only mirror. Report security problems by e-mail as
 described in [SECURITY.md](SECURITY.md), not in issues.
 
-Releases, versions and what a host that pins one can rely on: `docs/explanation/releases.md`.
+Releases, versions and what a host that pins one can rely on: `docs/integrating/versioning.md`.
+How a release is made: [RELEASING.md](RELEASING.md).
 Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ## Licence

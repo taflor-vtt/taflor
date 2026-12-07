@@ -27,7 +27,7 @@ Each of these methods returns a module-level instance, a provider or the dice sy
 following pages show. A table asks them often, so they build nothing per call. The roll log is
 `StandaloneHost`'s, the core's own. So is the second token provider: for a game whose system
 declares document types, `StandaloneHost` adds the core's `docs` provider, and the characters stay
-in the picker next to the system's actors ([The `docs` provider](../reference/host.md#docs-provider)).
+in the picker next to the system's actors ([The `docs` provider](../extending/reference/host.md#docs-provider)).
 
 A platform such as PhaseSix has its own users, campaigns and memberships, and subclasses
 `DefaultHost` instead. It then writes the people part itself:
@@ -41,13 +41,13 @@ A platform such as PhaseSix has its own users, campaigns and memberships, and su
   presence, pings and the "controlled by" list.
 - `denied_links(request, table)` is the way back for someone who may not open the table.
 
-The [host interface](../reference/host.md#tablehost) gives the contract of each, and
+The [host interface](../extending/reference/host.md#tablehost) gives the contract of each, and
 [Checklist](checklist.md) lists what the example leaves to `StandaloneHost` and the defaults.
 
 ## The table page's config { #page-config }
 
 The table page carries a JSON config, and `page_config(request, table)` fills the host's part of
-it. The core checks the fragment against [page config v1](../reference/host.md#page-config):
+it. The core checks the fragment against [page config v1](../extending/reference/host.md#page-config):
 another key raises `ImproperlyConfigured`, and so does a link that is no path or http(s) URL.
 
 ```python

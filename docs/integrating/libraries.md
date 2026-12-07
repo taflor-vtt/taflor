@@ -68,4 +68,4 @@ table's objects when the game master loads the table, so "Kept as" survives a re
 The link opens the NPC's edit page, the page where the game master fills in the rest. A host
 without such a page leaves `url` out, and the table shows the name only.
 
-The [Libraries reference](../reference/host.md#libraries) has the contract of each member.
+The [Libraries reference](../extending/reference/host.md#libraries) has the contract of each member.

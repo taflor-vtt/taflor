@@ -11,7 +11,7 @@ applies_to: pre-release
 A host is the application a table lives in. It knows the people (who is a game master, who plays,
 who watches), the game's records (characters, foes, handouts) and the rules (dice, initiative).
 Taflor asks the host through one class, set by `TABLE_HOST`, and through the providers that class
-hands out. The [host interface](../reference/host.md) lists every member and its contract. This
+hands out. The [host interface](../extending/reference/host.md) lists every member and its contract. This
 section shows the same seams in working code, so you can build a host of your own.
 
 ## The example { #example }
@@ -42,8 +42,8 @@ include it from there, so what you read is the code as it is.
 
 ## Running it { #run }
 
-Start a standalone instance as [Self-hosting](../how-to/operations.md) describes, or follow
-[Your first table](../tutorials/first-table.md) to the point where a game with a game master and a
+Start a standalone instance as [Self-hosting](../hosting/operations.md) describes, or follow
+[Your first table](../using/first-table.md) to the point where a game with a game master and a
 player exists.
 
 1. On the game's page, open *Characters* and create a character for the player and one without
@@ -68,6 +68,7 @@ The pages follow the order in which you would build a host:
 
 | page | seams |
 |---|---|
+| [Adding Taflor to a Django project](installing.md) | `INSTALLED_APPS`, URLs, ASGI and Channels, static files, PostgreSQL, Redis, migrations |
 | [The host class](host-class.md) | `TABLE_HOST`, `StandaloneHost` or `DefaultHost`, roles, `page_config` (`myActors`, `links`, `sheets`), `table_created` |
 | [Token sources](token-sources.md) | `token_providers`, `kinds`, `list` and its badges, `resolve`, `initial_data`, `initiative`, `image`, the cache |
 | [Token data](table-data.md) | data-key policies, mirrored keys, `apply_token_patch`, `api.sync_source`, `api.object_changed`, `api.source_removed` |

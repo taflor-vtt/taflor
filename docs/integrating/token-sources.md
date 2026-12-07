@@ -14,7 +14,7 @@ that reference: what the picker lists, what a token shows, how it rolls initiati
 reference is `SourceRef("characters", "character", str(pk))`, which the model gives as
 `character.ref`. The core treats all three parts as opaque text.
 
-The reference's contract is in [Token sources](../reference/host.md#token-sources), member by
+The reference's contract is in [Token sources](../extending/reference/host.md#token-sources), member by
 member. This page follows `CharacterProvider` through them.
 
 ## The picker { #picker }

@@ -83,7 +83,7 @@ as `sync_source` takes them, and reads the row after that. `robust=True` keeps a
 turning a saved change into an error page. Django logs it, and the tokens catch up with the
 character's next change.
 
-[Keeping tables in step with the host](../reference/api.md#sync) gives `sync_source`'s other
+[Keeping tables in step with the host](../extending/reference/server-api.md#sync) gives `sync_source`'s other
 arguments and the lock order in full.
 
 ## When the token itself changes { #object-changed }
