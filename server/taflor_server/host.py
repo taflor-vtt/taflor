@@ -849,6 +849,23 @@ class DefaultHost:
     def table_created(self, table, user):
         """An empty table: the core lays out nothing."""
 
+    # The management UI (§11). Not part of ``TableHost``: a host adds them when it has them.
+
+    def led_game_ids(self, user):
+        """The ids of the games ``user`` leads as GM, for the screens a GM sees for their own
+        games (§11.1: the audit log). None here: an instance admin sees every game anyway, and
+        a host without games of its own (PhaseSix) answers from its campaigns."""
+        return []
+
+    def health_checks(self):
+        """The checks the dashboard runs (§11.1), each a callable without arguments that
+        returns an object with ``name``, ``status`` (``ok``, ``warn`` or ``fail``), ``detail``
+        and ``hint``. The core's own: the database, the migrations, the cache and the channel
+        layer (``taflor_server.manage.health``)."""
+        from taflor_server.manage import health
+
+        return list(health.CORE_CHECKS)
+
     # Helpers on top of the interface, for the core.
 
     def token_provider(self, table, provider_id):

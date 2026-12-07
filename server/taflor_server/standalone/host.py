@@ -81,3 +81,21 @@ class StandaloneHost(DefaultHost):
     def denied_links(self, request, table):
         """Back to the visitor's own games, without naming this one."""
         return {"backUrl": reverse("games:home"), "backLabel": _("Your games")}
+
+    def led_game_ids(self, user):
+        """The games ``user`` is a GM of (``Membership``)."""
+        if user is None or not user.is_authenticated:
+            return []
+        return list(
+            Membership.objects.filter(user=user, role=ROLE_GM).values_list(
+                "game_id", flat=True
+            )
+        )
+
+    def health_checks(self):
+        """The standalone checks of the setup wizard and ``taflor doctor`` (database,
+        migrations, data directory, disk, Redis), and the core's channel layer check."""
+        from taflor_server.manage import health
+        from taflor_server.standalone import checks
+
+        return [*checks.ALL, health.channel_layer]

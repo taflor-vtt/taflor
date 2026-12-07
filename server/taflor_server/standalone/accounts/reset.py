@@ -2,26 +2,32 @@
 
 Django's reset views, with three changes:
 
-- They exist only while the instance sends mail (``EMAIL_URL``). Without it every reset page
+- They exist only while the instance sends mail (``EMAIL_URL``) and knows its public address
+  (``instance.public_url``, which the setup wizard stores). Without both every reset page
   answers 404 and the login page offers no link.
+- The link in the mail points to ``instance.public_url``, never to the host a request named.
 - Game accounts never get a reset mail and can't use a reset link. Their game master sets a new
   password (§4.1).
-- The link in the mail points to ``instance.public_url`` when the setup wizard stored one, not
-  to the host the request named.
 
 The page after the form is the same whether the address belongs to an account or not, so it
-never tells whether an address exists. Requests are limited per address asked for and per
-client, so the form can't flood a mailbox.
+never tells whether an address exists. The mail goes out in a thread of its own, so the answer
+doesn't wait for the mail server and takes no longer for an existing address. Requests are
+limited per address and client, per address and per client, so the form can't flood a mailbox
+and a stranger can't use up the requests of an address from one client.
 """
 
 import hashlib
+import logging
+import threading
 from urllib.parse import urlsplit
 
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.forms import PasswordResetForm
 from django.core.cache import cache
+from django.core.mail import EmailMultiAlternatives
 from django.forms import ValidationError
 from django.http import Http404
+from django.template import loader
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 
@@ -31,8 +37,12 @@ from taflor_server.standalone.accounts.limits import address_tells_client_apart
 from taflor_server.standalone.mail import mail_on
 from taflor_server.standalone.models import instance_setting
 
-#: Reset requests per address asked for, and per client, within one window.
+logger = logging.getLogger(__name__)
+
+#: Reset requests within one window: per address from one client, per address from every
+#: client (an address's mails), and per client.
 PER_EMAIL = 3
+PER_ADDRESS = 10
 PER_CLIENT = 10
 WINDOW_SECONDS = 60 * 60
 
@@ -61,9 +71,15 @@ class InstanceResetForm(PasswordResetForm):
 
     def clean_email(self):
         email = self.cleaned_data["email"]
-        over = _over_limit("email", email.strip().lower(), PER_EMAIL)
+        address = email.strip().lower()
         if self.request is not None and address_tells_client_apart(self.request):
-            over = _over_limit("client", client_ip(self.request), PER_CLIENT) or over
+            client = client_ip(self.request)
+            over = _over_limit("email", f"{address} {client}", PER_EMAIL)
+            over = _over_limit("address", address, PER_ADDRESS) or over
+            over = _over_limit("client", client, PER_CLIENT) or over
+        else:
+            # Behind a proxy Taflor doesn't trust, every client looks the same.
+            over = _over_limit("email", address, PER_EMAIL)
         if over:
             raise ValidationError(
                 _("Too many reset requests. Try again in an hour."), code="rate.limited"
@@ -74,20 +90,68 @@ class InstanceResetForm(PasswordResetForm):
         return (user for user in super().get_users(email) if not is_game_account(user))
 
     def save(self, **kwargs):
-        # The link goes to the address the instance was set up with, when it has one, so a
-        # forged Host header can't point it elsewhere.
-        public = urlsplit(instance_setting("instance.public_url") or "")
-        if public.scheme in {"http", "https"} and public.netloc:
-            kwargs["domain_override"] = public.netloc
-            kwargs["use_https"] = public.scheme == "https"
+        # The link goes to the address the instance was set up with, so a forged Host header
+        # can't point it elsewhere.
+        public = public_url()
+        kwargs["domain_override"] = public.netloc
+        kwargs["use_https"] = public.scheme == "https"
         return super().save(**kwargs)
+
+    def send_mail(
+        self,
+        subject_template_name,
+        email_template_name,
+        context,
+        from_email,
+        to_email,
+        html_email_template_name=None,
+    ):
+        """Django's mail, made in the request (its language) and sent by ``deliver``."""
+        subject = "".join(
+            loader.render_to_string(subject_template_name, context).splitlines()
+        )
+        body = loader.render_to_string(email_template_name, context)
+        deliver(
+            EmailMultiAlternatives(subject, body, from_email, [to_email]),
+            context["user"].pk,
+        )
+
+
+def _send(message, user_id):
+    try:
+        message.send()
+    except Exception:
+        logger.exception("Failed to send the password reset mail to user %s", user_id)
+
+
+def deliver(message, user_id):
+    """Send ``message`` in a thread of its own and return the thread. A mail server that is
+    slow or down then holds up no answer, and a failure only goes to the log."""
+    thread = threading.Thread(
+        target=_send, args=(message, user_id), name="taflor-reset-mail", daemon=True
+    )
+    thread.start()
+    return thread
+
+
+def public_url():
+    """``instance.public_url`` split, or None without an http(s) address."""
+    public = urlsplit(instance_setting("instance.public_url") or "")
+    if public.scheme in {"http", "https"} and public.netloc:
+        return public
+    return None
+
+
+def reset_on():
+    """Whether the instance offers the reset: it sends mail and knows its public address."""
+    return mail_on() and public_url() is not None
 
 
 class MailRequired:
-    """Answers 404 unless the instance sends mail."""
+    """Answers 404 unless the instance offers the reset (``reset_on``)."""
 
     def dispatch(self, request, *args, **kwargs):
-        if not mail_on():
+        if not reset_on():
             raise Http404
         return super().dispatch(request, *args, **kwargs)
 
@@ -125,7 +189,7 @@ class ResetCompleteView(MailRequired, auth_views.PasswordResetCompleteView):
 
 
 class LoginView(auth_views.LoginView):
-    """Django's login, which links the reset while the instance sends mail."""
+    """Django's login, which links the reset while the instance offers it."""
 
     def get_context_data(self, **kwargs):
-        return {**super().get_context_data(**kwargs), "password_reset_on": mail_on()}
+        return {**super().get_context_data(**kwargs), "password_reset_on": reset_on()}

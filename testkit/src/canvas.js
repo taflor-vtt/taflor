@@ -84,7 +84,15 @@ root.DOMMatrix ??= FakeMatrix;
 root.Path2D ??= function Path2D() {
   return recorder(new Map());
 };
-root.document.createElement ??= (/** @type {string} */ tag) => (tag === "canvas" ? fakeCanvas() : { tagName: tag.toUpperCase(), style: {}, setAttribute() {}, append() {} });
+/**
+ * The `document.createElement` this module puts in place where there is none: a fake canvas for
+ * "canvas", a bare stand-in for the rest. `installDom()` (dom.js) replaces it with real elements.
+ * @param {string} tag
+ */
+export function canvasOnlyCreateElement(tag) {
+  return tag === "canvas" ? fakeCanvas() : { tagName: tag.toUpperCase(), style: {}, setAttribute() {}, append() {} };
+}
+root.document.createElement ??= canvasOnlyCreateElement;
 
 /**
  * Run a `tableEffects` def (SPEC §7.6) as the core's engine does, on a fake canvas: `create`,

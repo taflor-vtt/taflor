@@ -1,6 +1,6 @@
 ---
 id: self-hosting
-summary: Running a standalone Taflor instance with Docker Compose. The .env, a reverse proxy with TABLE_BEHIND_PROXY, health, backup and restore, and upgrading to a new release.
+summary: Running a standalone Taflor instance with Docker Compose. The .env, a reverse proxy with TABLE_BEHIND_PROXY, mail for the password reset, taflor.toml, health, backup and restore, and upgrading to a new release.
 kind: how-to
 since: 0.1.0
 applies_to: pre-release
@@ -164,6 +164,62 @@ server {
 Once HTTPS works, `SECURE_HSTS_SECONDS` can tell browsers to use nothing else
 ([Standalone image](../reference/standalone.md#https)).
 
+## Outgoing connections { #outgoing }
+
+Plugin installs from GitHub, manifest URLs and catalogues, and the 3D prop import, connect
+straight to the host they fetch from. Taflor resolves the name once, checks that every address
+is public and connects to exactly that address, so a DNS answer can't redirect it to the
+server's own network. `HTTPS_PROXY` and the other proxy variables are ignored, because a
+proxy would resolve the name again. Where outgoing traffic has to pass a proxy, install
+plugins from a zip upload or a folder instead.
+
+## Send mail for the password reset { #mail }
+
+Without mail, an account of the instance that lost its password needs an administrator
+(`taflor manage changepassword <user>`). With a mail server, the login page offers a reset link
+instead. Game accounts keep getting a new password from their GM either way.
+
+1. Add the mail server to `.env`, with the sender address:
+
+    ```sh
+    EMAIL_URL=smtps://taflor%40example.org:password@mail.example.org?from=taflor@example.org
+    ```
+
+    `smtp://` uses STARTTLS on port 587. [Mail](../reference/standalone.md#mail) lists the
+    forms.
+2. Make sure the instance knows its public address: the setup wizard stores it, or
+   `TAFLOR_INSTANCE_PUBLIC_URL` sets it. The link in the mail points there.
+3. Restart with `docker compose up -d`, then send a test mail:
+
+    ```sh
+    docker compose exec taflor taflor doctor --send-test-mail you@example.org
+    ```
+
+    It says whether the mail server took the mail, or what it refused and how to fix it.
+
+## Set instance settings in a file { #taflor-toml }
+
+The setup wizard stores the instance's name, address and sign-in methods. To set them yourself,
+and to lock them in the wizard, put them into `/data/taflor.toml`, the operator file:
+
+```toml
+[instance]
+name = "Nordlicht"
+public_url = "https://table.example.org"
+```
+
+An instance that you run for others starts from the `hosted` preset, which allows only bundled
+plugins and plugins from a catalogue, and no plugin with its own JavaScript:
+
+```toml
+[setup]
+preset = "hosted"
+```
+
+Restart Taflor after a change. A mistake in the file stops the start and names the line, and
+`taflor doctor` shows which keys the file sets. [The operator file](../reference/standalone.md#taflor-toml)
+lists every key.
+
 ## Back up and restore { #backup }
 
 An instance's data is in two places: the database, and the uploads in the `data` volume
@@ -263,9 +319,10 @@ The image's command line tool is `taflor`. Inside the container it runs as
 | `createadmin <name>` | creates an administrator account and asks for its password |
 | `setup reset` | reopens the setup wizard with a new token ([The first account](#first-account)) |
 | `setup status` | says whether setup is open or when it was completed |
-| `doctor` | checks the database, the migrations, the data directory, the disk and Redis, and says how to fix what fails |
+| `doctor` | checks the database, the migrations, the data directory, the disk and Redis, and says how to fix what fails. It names the operator file and the mail server, and `--send-test-mail <address>` sends a test mail |
 | `backup` | writes a backup archive ([Back up and restore](#backup)) |
 | `manage <command>` | runs any Django management command, such as `manage changepassword <user>` |
+| `manage taflor_audit_prune --days N` | deletes the audit log's rows older than N days. `serve` runs it with 365 days at every start |
 
 To set a new password for an account of the instance:
 

@@ -5,6 +5,7 @@ import io
 import re
 import shutil
 import tempfile
+import threading
 from pathlib import Path
 from unittest import mock
 
@@ -23,6 +24,8 @@ from taflor_server.standalone.mail import describe, email_settings
 from taflor_server.standalone.models import GameAccount, InstanceSetting
 
 LOCMEM = "django.core.mail.backends.locmem.EmailBackend"
+#: ``reset.deliver`` itself: ResetTests replace it with one that waits for the thread.
+DELIVER = reset.deliver
 MAIL_ON = {
     "EMAIL_URL": "smtps://taflor:secret@mail.example.org?from=taflor@example.org",
     "EMAIL_BACKEND": LOCMEM,
@@ -117,6 +120,20 @@ class ResetTests(TestCase):
         cache.clear()
         operator.reset()
         self.addCleanup(operator.reset)
+        # The mail goes out in a thread: wait for it, so mail.outbox has it.
+        deliver = reset.deliver
+
+        def deliver_and_wait(*args):
+            thread = deliver(*args)
+            thread.join(5)
+            return thread
+
+        patcher = mock.patch.object(reset, "deliver", deliver_and_wait)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        InstanceSetting.objects.create(
+            key="instance.public_url", value="https://table.example.org"
+        )
         User = get_user_model()
         self.user = User.objects.create_user(
             "mira", "mira@example.org", "an-old-password-1"
@@ -148,10 +165,64 @@ class ResetTests(TestCase):
         self.assertEqual(mail.outbox, [])
 
     @override_settings(**MAIL_ON)
-    def test_a_round_trip(self):
-        InstanceSetting.objects.create(
-            key="instance.public_url", value="https://table.example.org"
+    def test_without_a_public_address_there_is_no_reset(self):
+        # The link would have to follow the Host header, which a request can forge.
+        InstanceSetting.objects.filter(key="instance.public_url").delete()
+        self.assertNotContains(
+            self.client.get("/accounts/login/"), "/accounts/password_reset/"
         )
+        response = self.client.post(
+            "/accounts/password_reset/", {"email": "mira@example.org"}
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(mail.outbox, [])
+
+    @override_settings(**MAIL_ON)
+    def test_the_mail_goes_out_after_the_answer(self):
+        with mock.patch.object(reset, "deliver") as deliver:
+            response = self.client.post(
+                "/accounts/password_reset/", {"email": "mira@example.org"}
+            )
+        self.assertRedirects(response, "/accounts/password_reset/done/")
+        (message, user_id), _ = deliver.call_args
+        self.assertEqual((message.to, user_id), (["mira@example.org"], self.user.pk))
+        self.assertEqual(mail.outbox, [])
+
+    def test_deliver_sends_in_a_thread_of_its_own(self):
+        from django.core.mail import EmailMultiAlternatives
+
+        message = EmailMultiAlternatives("s", "b", "a@b.org", ["c@d.org"])
+        senders = []
+        with mock.patch.object(
+            message,
+            "send",
+            side_effect=lambda: senders.append(threading.current_thread()),
+        ):
+            thread = DELIVER(message, 7)
+            thread.join(5)
+        self.assertEqual(senders, [thread])
+        self.assertIsNot(thread, threading.current_thread())
+
+    def test_a_failing_mail_server_reaches_the_log_only(self):
+        from django.core.mail import EmailMultiAlternatives
+
+        message = EmailMultiAlternatives("s", "b", "a@b.org", ["c@d.org"])
+        with mock.patch.object(message, "send", side_effect=OSError("refused")):
+            with self.assertLogs(reset.logger, "ERROR"):
+                reset._send(message, 7)
+
+    @override_settings(**MAIL_ON, LANGUAGE_CODE="en")
+    def test_the_mail_in_the_requests_language(self):
+        self.client.post(
+            "/accounts/password_reset/",
+            {"email": "mira@example.org"},
+            HTTP_ACCEPT_LANGUAGE="de",
+        )
+        (message,) = mail.outbox
+        self.assertIn("zurücksetzen", message.subject)
+
+    @override_settings(**MAIL_ON)
+    def test_a_round_trip(self):
         InstanceSetting.objects.create(key="instance.name", value="Nordlicht")
         self.assertContains(
             self.client.get("/accounts/login/"), "/accounts/password_reset/"
@@ -234,6 +305,33 @@ class ResetTests(TestCase):
             ),
             "Too many reset requests",
         )
+
+    @override_settings(**MAIL_ON)
+    def test_a_stranger_cant_use_up_an_address_from_one_client(self):
+        for _ in range(reset.PER_EMAIL + 1):
+            self.client.post(
+                "/accounts/password_reset/",
+                {"email": "mira@example.org"},
+                REMOTE_ADDR="203.0.113.9",
+            )
+        # The owner, from their own client, still gets a mail.
+        response = self.client.post(
+            "/accounts/password_reset/",
+            {"email": "mira@example.org"},
+            REMOTE_ADDR="198.51.100.4",
+        )
+        self.assertRedirects(response, "/accounts/password_reset/done/")
+        self.assertEqual(len(mail.outbox), reset.PER_EMAIL + 1)
+
+    @override_settings(**MAIL_ON)
+    def test_an_address_gets_at_most_per_address_mails_an_hour(self):
+        for number in range(reset.PER_ADDRESS + 2):
+            self.client.post(
+                "/accounts/password_reset/",
+                {"email": "mira@example.org"},
+                REMOTE_ADDR=f"203.0.113.{number + 1}",
+            )
+        self.assertEqual(len(mail.outbox), reset.PER_ADDRESS)
 
 
 class DoctorMailTests(TestCase):

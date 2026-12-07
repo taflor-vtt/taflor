@@ -20,6 +20,8 @@ urlpatterns = [
     # The standalone host (SPEC §2.4, §4).
     # - Setup wizard: setup/
     path("setup/", include("taflor_server.standalone.setup.urls")),
+    # - The management UI (SPEC §11): manage/
+    path("manage/", include("taflor_server.manage.urls")),
     # - Invites: i/<token>/
     path("i/", include("taflor_server.standalone.invites.urls")),
     # - Game accounts: g/<game>/login/ and the password change

@@ -1,0 +1,51 @@
+"""The screens of the management UI in its navigation (SPEC §11.1).
+
+The core registers its own here. A host registers more from its ``AppConfig.ready``, so the
+core never imports the host's screens::
+
+    sections.register(sections.Section("users", _("Users"), "standalone_users:list", order=50))
+"""
+
+from dataclasses import dataclass
+
+from django.utils.translation import gettext_lazy as _
+
+
+@dataclass(frozen=True)
+class Section:
+    """A screen: ``url_name`` is its URL's name, ``gm`` whether a GM who isn't an instance
+    admin sees it (for their own games, §11.1). ``order`` sorts the navigation."""
+
+    key: str
+    title: str
+    url_name: str
+    gm: bool = False
+    order: int = 100
+
+
+_sections = {}
+
+
+def register(section):
+    """Add ``section``, or replace the one with its key."""
+    _sections[section.key] = section
+
+
+def unregister(key):
+    _sections.pop(key, None)
+
+
+def visible(access):
+    """The sections ``access`` (a ``manage.access.Access``) may open, in order."""
+    return sorted(
+        (
+            section
+            for section in _sections.values()
+            if access.is_admin or (section.gm and access.led_game_ids)
+        ),
+        key=lambda section: (section.order, section.key),
+    )
+
+
+register(Section("dashboard", _("Dashboard"), "manage:dashboard", order=10))
+register(Section("audit", _("Audit log"), "manage:audit", gm=True, order=90))

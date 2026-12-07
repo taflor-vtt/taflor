@@ -20,14 +20,15 @@ export function isNpc(token) {
 }
 
 /**
- * The overlay defs, with `t` the plugin's labels. The registry's `label` is the overlay's name
- * inside "Players see <label>", already in the user's language.
+ * The overlay defs, with `t` the plugin's labels for what they draw. The registry's `label` is a
+ * key of the plugin's own labels (i18n/), the overlay's name inside "Players see <label>", which
+ * the core reads in the plugin's labels.
  * @param {(key: string, vars?: Record<string, unknown>) => string} t
  */
 export function overlays(t) {
   return {
     condition: {
-      label: t("condition.label"),
+      label: "condition.label",
       slot: "right",
       key: "condition",
       hiddenBy: "hide_condition",
@@ -39,7 +40,7 @@ export function overlays(t) {
       },
     },
     npc: {
-      label: t("npc.label"),
+      label: "npc.label",
       slot: "above",
       when: isNpc,
       render(_token, element) {

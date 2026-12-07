@@ -20,7 +20,7 @@
       </ul>
     {% endif %}
     <section class="taflor-sheet__row" aria-labelledby="health-label">
-      <h2 id="health-label">{% translate "Health" %}</h2>
+      <h2 id="health-label">{% translate "Health" context "characters" %}</h2>
       <form method="post" action="{% url 'characters:sheet_health' game.key character.pk %}" class="taflor-sheet__health">
         {% csrf_token %}
         <button type="submit" name="step" value="-1" class="taflor-button" aria-label="{% translate 'Health -1' %}">−1</button>

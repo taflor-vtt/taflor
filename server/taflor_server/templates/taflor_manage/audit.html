@@ -1,0 +1,53 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Audit log" %}{% endblock %}
+{% block heading %}{% translate "Audit log" %}{% endblock %}
+{% block content %}
+  <p>{% if access.is_admin %}{% translate "Installs, updates, enable changes, setting changes and logins of this instance." %}{% else %}{% translate "Installs, updates, enable changes and setting changes of the games you lead." %}{% endif %}</p>
+  <form class="manage-filter" method="get" action="{% url 'manage:audit' %}" hx-get="{% url 'manage:audit' %}" hx-target="#audit-results" hx-select="#audit-results" hx-swap="outerHTML" hx-push-url="true">
+    {% for field in form %}
+      <div class="manage-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<span class="manage-hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</span>{% endif %}
+        {% for error in field.errors %}<span class="manage-error">{{ error }}</span>{% endfor %}
+      </div>
+    {% endfor %}
+    <div class="manage-actions">
+      <button type="submit">{% translate "Filter" %}</button>
+      <a href="{% url 'manage:audit' %}">{% translate "Show all" %}</a>
+    </div>
+  </form>
+  <section id="audit-results" aria-labelledby="results-title">
+    <h2 id="results-title">{% blocktranslate count counter=page.paginator.count %}{{ counter }} entry{% plural %}{{ counter }} entries{% endblocktranslate %}</h2>
+    {% if page.object_list %}
+      <table class="manage-table">
+        <thead><tr><th scope="col">{% translate "When" %}</th><th scope="col">{% translate "Who" %}</th><th scope="col">{% translate "Action" %}</th><th scope="col">{% translate "What" %}</th><th scope="col">{% translate "Game" %}</th><th scope="col">{% translate "Details" %}</th></tr></thead>
+        <tbody>
+          {% for entry in page.object_list %}
+            <tr>
+              <td>{{ entry.at|date:"Y-m-d H:i:s" }}</td>
+              <td>{{ entry.actor_name|default:_("no account") }}</td>
+              <td><code>{{ entry.action }}</code></td>
+              <td>{{ entry.target }}</td>
+              <td>{{ entry.game.name|default:"" }}</td>
+              <td>
+                {% if entry.sha256 %}<span class="manage-hash">sha256 <code>{{ entry.sha256 }}</code></span>{% endif %}
+                {% for key, value in entry.detail.items %}<span class="manage-detail">{{ key }}: {{ value }}</span>{% endfor %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if page.has_other_pages %}
+        <nav class="manage-pages" aria-label="{% translate 'Pages of the audit log' %}">
+          {% if page.has_previous %}<a href="?{% if query %}{{ query }}&amp;{% endif %}page={{ page.previous_page_number }}" rel="prev">{% translate "Newer" %}</a>{% endif %}
+          <span>{% blocktranslate with number=page.number total=page.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktranslate %}</span>
+          {% if page.has_next %}<a href="?{% if query %}{{ query }}&amp;{% endif %}page={{ page.next_page_number }}" rel="next">{% translate "Older" %}</a>{% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <p>{% translate "No entry matches." %}</p>
+    {% endif %}
+  </section>
+{% endblock %}

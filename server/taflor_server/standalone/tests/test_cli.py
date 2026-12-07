@@ -162,8 +162,27 @@ class ServeTests(TempDataDirMixin, TestCase):
                 self.serve("--migrate", "--workers", "2")
             migrate.assert_not_called()
             self.serve("--migrate")
-        self.assertEqual(migrate.call_args.args, ("migrate",))
-        self.assertIs(migrate.call_args.kwargs["interactive"], False)
+        first = migrate.call_args_list[0]
+        self.assertEqual(first.args, ("migrate",))
+        self.assertIs(first.kwargs["interactive"], False)
+
+    def test_the_start_prunes_the_audit_log(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from taflor_server.models import AuditEntry
+
+        old = AuditEntry.objects.create(
+            action="login", at=timezone.now() - timedelta(days=366)
+        )
+        recent = AuditEntry.objects.create(
+            action="login", at=timezone.now() - timedelta(days=364)
+        )
+        out, _ = self.serve()
+        self.assertFalse(AuditEntry.objects.filter(pk=old.pk).exists())
+        self.assertTrue(AuditEntry.objects.filter(pk=recent.pk).exists())
+        self.assertIn("Deleted 1 audit rows older than 365 days.", out)
 
     def test_bad_worker_counts(self):
         for value in ("two", "0", "-1", ""):

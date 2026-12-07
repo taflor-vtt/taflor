@@ -71,6 +71,8 @@ class Command(BaseCommand):
             )
         try:
             token = state.ensure_token()
+            # The audit log keeps 365 days (SPEC §11.1); a start is the standalone's schedule.
+            call_command("taflor_audit_prune", stdout=self.stdout)
         except DatabaseError as error:
             raise CommandError(
                 f"The database isn't ready ({error}). Run `taflor migrate` first, and check "

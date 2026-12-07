@@ -37,6 +37,7 @@ from taflor_server import (
     uploads,
 )
 from taflor_server.host import ROLE_DENIED, SourceRef, get_host
+from taflor_server.manage import plugin_errors
 from taflor_server.models import Table, TableObject
 from taflor_server.protocol import ProtocolError
 
@@ -1079,6 +1080,7 @@ class TableConsumer(WebsocketConsumer):
             content.get("count", 1),
             content["message"][:PLUGIN_ERROR_MAX_MESSAGE],
         )
+        plugin_errors.record(self.table.pk, content)
 
     def check_die_change(self, obj, allowed):
         """Refuse unless this user may set or roll the die ``obj`` (``allowed``:

@@ -7270,6 +7270,11 @@ msgstr "Das sha256 von %(id)s im Katalog und im Manifest unterscheidet sich."
 msgid "Initiative (1d20)"
 msgstr "Initiative (1W20)"
 
+#: installs/sources.py
+#, python-format
+msgid "The catalogue has no %(id)s."
+msgstr "Der Katalog hat kein %(id)s."
+
 #: taflor_server/standalone/characters
 msgid "Characters"
 msgstr "Charaktere"
@@ -7430,6 +7435,7 @@ msgid "New character or NPC"
 msgstr "Neuer Charakter oder NSC"
 
 #: taflor_server/standalone/characters
+msgctxt "characters"
 msgid "Health"
 msgstr "Lebenspunkte"
 
@@ -7486,3 +7492,208 @@ msgstr "%(name)s ist gelöscht."
 #, python-format
 msgid "%(roll)s: %(total)s"
 msgstr "%(roll)s: %(total)s"
+
+#: installs/fetch.py
+#, python-format
+msgid "%(url)s sent a compressed answer (%(encoding)s)."
+msgstr "%(url)s hat eine komprimierte Antwort geschickt (%(encoding)s)."
+
+msgid "Action"
+msgstr "Aktion"
+
+msgid "Actor"
+msgstr "Person"
+
+msgid "A part of the name is enough."
+msgstr "Ein Teil des Namens genügt."
+
+msgid "All games"
+msgstr "Alle Spiele"
+
+msgid "From"
+msgstr "Von"
+
+msgid "To"
+msgstr "Bis"
+
+msgid "All actions"
+msgstr "Alle Aktionen"
+
+msgid "The end lies before the start."
+msgstr "Das Ende liegt vor dem Anfang."
+
+msgid "Database"
+msgstr "Datenbank"
+
+msgid "Migrations"
+msgstr "Migrationen"
+
+msgid "Data directory"
+msgstr "Datenverzeichnis"
+
+msgid "Disk space"
+msgstr "Speicherplatz"
+
+msgid "Redis"
+msgstr "Redis"
+
+msgid "Cache"
+msgstr "Cache"
+
+msgid "Channel layer"
+msgstr "Channel Layer"
+
+msgid "Needs a look"
+msgstr "Bitte prüfen"
+
+msgid "Dashboard"
+msgstr "Übersicht"
+
+msgid "Audit log"
+msgstr "Protokoll"
+
+msgid "Health"
+msgstr "Zustand"
+
+msgid "Every check passes."
+msgstr "Alle Prüfungen sind bestanden."
+
+msgid "At least one check fails. The hint next to it says what to do."
+msgstr "Mindestens eine Prüfung schlägt fehl. Der Hinweis daneben sagt, was zu tun ist."
+
+msgid "Check"
+msgstr "Prüfung"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Detail"
+msgstr "Einzelheiten"
+
+msgid "Installs, updates, enable changes, setting changes and logins of this instance."
+msgstr "Installationen, Updates, Aktivierungen, geänderte Einstellungen und Anmeldungen auf dieser Instanz."
+
+msgid "Installs, updates, enable changes and setting changes of the games you lead."
+msgstr "Installationen, Updates, Aktivierungen und geänderte Einstellungen in den Spielen, die du leitest."
+
+msgid "Filter"
+msgstr "Filtern"
+
+msgid "Show all"
+msgstr "Alle zeigen"
+
+msgid "When"
+msgstr "Wann"
+
+msgid "Who"
+msgstr "Wer"
+
+msgid "What"
+msgstr "Was"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "no account"
+msgstr "kein Konto"
+
+msgid "Pages of the audit log"
+msgstr "Seiten des Protokolls"
+
+msgid "Newer"
+msgstr "Neuere"
+
+msgid "Page %(number)s of %(total)s"
+msgstr "Seite %(number)s von %(total)s"
+
+msgid "Older"
+msgstr "Ältere"
+
+msgid "No entry matches."
+msgstr "Kein Eintrag passt."
+
+msgid "Management"
+msgstr "Verwaltung"
+
+msgid "Skip to the content"
+msgstr "Zum Inhalt springen"
+
+msgid "Safe mode is on: tables load no installed plugin, only the bundled ones."
+msgstr "Der abgesicherte Modus ist an. Die Spieltische laden keine installierten Plugins, nur die mitgelieferten."
+
+msgid "Plugin API"
+msgstr "Plugin-API"
+
+msgid "Table protocol"
+msgstr "Tischprotokoll"
+
+msgid "Processes"
+msgstr "Prozesse"
+
+msgid "Several processes can serve tables: they share the channel layer %(layer)s."
+msgstr "Mehrere Prozesse können Spieltische bedienen, sie teilen sich den Channel Layer %(layer)s."
+
+msgid "One process serves every table (%(layer)s)."
+msgstr "Ein Prozess bedient alle Spieltische (%(layer)s)."
+
+msgid "Safe mode"
+msgstr "Abgesicherter Modus"
+
+msgid "Recent plugin errors"
+msgstr "Letzte Plugin-Fehler"
+
+msgid "Errors that plugins' guards caught in players' browsers, the newest first. The server log has all of them."
+msgstr "Fehler, die der Schutz der Plugins in den Browsern der Spieler abgefangen hat, die neuesten zuerst. Das Server-Log enthält alle."
+
+msgid "Plugin"
+msgstr "Plugin"
+
+msgid "Where"
+msgstr "Wo"
+
+msgid "Message"
+msgstr "Meldung"
+
+msgid "No plugin has reported an error in the last seven days."
+msgstr "In den letzten sieben Tagen hat kein Plugin einen Fehler gemeldet."
+
+msgid "No access"
+msgstr "Kein Zugriff"
+
+msgid "These pages are for the administrators of this instance, and some of them for the game masters of their own games."
+msgstr "Diese Seiten sind für die Administratoren dieser Instanz da, einige davon auch für die Spielleitung ihrer eigenen Spiele."
+
+msgid "Back to the start page"
+msgstr "Zurück zur Startseite"
+
+#, python-format
+msgid "%(counter)s entry"
+msgid_plural "%(counter)s entries"
+msgstr[0] "%(counter)s Eintrag"
+msgstr[1] "%(counter)s Einträge"
+
+#, python-format
+msgid "%(counter)s time"
+msgid_plural "%(counter)s times"
+msgstr[0] "%(counter)s-mal"
+msgstr[1] "%(counter)s-mal"
+
+#: standalone/characters/library.py
+msgid "Character"
+msgstr "Charakter"
+
+#: standalone/characters/library.py
+msgid "Only pictures can be kept as a character."
+msgstr "Nur Bilder lassen sich als Charakter behalten."
+
+#: standalone/characters/library.py
+msgid "The picture is too large for a character."
+msgstr "Das Bild ist für einen Charakter zu groß."
+
+#: standalone/characters/library.py
+msgid "The picture could not be read."
+msgstr "Das Bild ließ sich nicht lesen."
+
+#: standalone/characters/library.py
+msgid "This file can't be used as a character's picture."
+msgstr "Diese Datei taugt nicht als Bild eines Charakters."

@@ -1,16 +1,23 @@
 // The standalone characters app's host plugin (standalone/characters/table_plugins/
 // standalone-characters, design-ex §6): its manifest, its two token overlays in the page's registry
-// and how a token draws them for the GM and for a player, in English and German.
+// and how a token draws them for the GM and for a player, in English and German. It uses only the
+// testkit (drawOverlays and its DOM), as a host's or a plugin's own tests would.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { Element } from "./dom.mjs";
-
-const { assertRegisteredAsDeclared, fakeHost, manifestProblems, mountPlugin, readManifest } = await import("../../../../testkit/index.js");
-const { registries } = await import("../../static/table/js/plugins/registry.js");
-const { activeOverlays, hideSwitches, hideSwitchLabel, TokenOverlays } = await import("../../static/table/js/objects/tokenOverlays.js");
-await import("../../static/table/js/objects/builtinOverlays.js");
+import {
+  assertRegisteredAsDeclared,
+  drawOverlays,
+  fakeHost,
+  hideSwitches,
+  hideSwitchLabel,
+  manifestProblems,
+  mountPlugin,
+  overlayLabel,
+  pageRegistries,
+  readManifest,
+} from "../../../../testkit/index.js";
 
 const dir = fileURLToPath(new URL("../../standalone/characters/table_plugins/standalone-characters/", import.meta.url));
 const manifest = readManifest(dir);
@@ -36,17 +43,13 @@ const token = (data = {}, meta = undefined) => ({
 
 /** The plugin started in the page's registries, as a host plugin (bundled), stopped after `t`. */
 async function mounted(t, lang = "en") {
-  const plugin = await mountPlugin(manifest, { dir, bundled: true, registries, host: fakeHost({ lang }) });
+  const plugin = await mountPlugin(manifest, { dir, bundled: true, registries: pageRegistries, host: fakeHost({ lang }) });
   t.after(() => plugin.unmount());
   return plugin;
 }
 
-/** A token's overlays drawn for `object`: the elements by overlay id. */
-function drawn(object) {
-  const overlays = new TokenOverlays(new Element("div"));
-  overlays.render(object);
-  return overlays;
-}
+/** A token's overlays drawn for `object`, with their elements by overlay id and slots by name. */
+const drawn = (object) => drawOverlays(object).overlays;
 
 test("the manifest is valid and declares both overlays", () => {
   assert.deepEqual(manifestProblems(manifest, { dir }), []);
@@ -59,15 +62,17 @@ test("the manifest is valid and declares both overlays", () => {
 test("it registers the condition down the right edge with the GM's switch, and the NPC mark above", async (t) => {
   const plugin = await mounted(t);
   assertRegisteredAsDeclared(plugin.registry, { ...manifest, bundled: true });
-  const info = new Map(activeOverlays().map((overlay) => [overlay.id, overlay.info]));
-  assert.deepEqual({ ...info.get(CONDITION) }, { id: CONDITION, label: "condition", slot: "right", key: "condition", hiddenBy: "hide_condition" });
-  assert.deepEqual({ ...info.get(NPC) }, { id: NPC, label: "NPC mark", slot: "above", key: null, hiddenBy: null });
+  const defs = pageRegistries.registry("tokenOverlays");
+  const pick = ({ label, slot, key, hiddenBy }) => ({ label, slot, key, hiddenBy });
+  assert.deepEqual(pick(defs.get(CONDITION)), { label: "condition.label", slot: "right", key: "condition", hiddenBy: "hide_condition" });
+  assert.deepEqual(pick(defs.get(NPC)), { label: "npc.label", slot: "above", key: undefined, hiddenBy: undefined });
+  assert.equal(overlayLabel({ label: "npc.label", owner: "standalone-characters" }), "NPC mark");
   const hide = hideSwitches().find((item) => item.key === "hide_condition");
   assert.deepEqual(hide?.keys, ["condition"]);
   assert.equal(hideSwitchLabel(/** @type {any} */ (hide)), "Players see condition");
   await plugin.unmount();
-  assert.equal(registries.registry("tokenOverlays").has(CONDITION), false);
-  assert.equal(registries.registry("tokenOverlays").has(NPC), false);
+  assert.equal(defs.has(CONDITION), false);
+  assert.equal(defs.has(NPC), false);
 });
 
 test("a token with a condition shows it on the right, as text, with the whole of it in the title", async (t) => {
@@ -126,7 +131,7 @@ test("both overlays at once: the mark above, the condition on the right", async 
 test("German labels: the switch, the mark and the title", async (t) => {
   await mounted(t, "de");
   const hide = hideSwitches().find((item) => item.key === "hide_condition");
-  assert.equal(hide?.label, "den Zustand");
+  assert.equal(overlayLabel(/** @type {any} */ (hide)), "den Zustand");
   const overlays = drawn(token({ condition: "Vergiftet" }, { standalone: { npc: true } }));
   assert.equal(overlays.elements.get(NPC)?.textContent, "NSC");
   assert.equal(overlays.elements.get(NPC)?.title, "Gespielt von der Spielleitung");

@@ -101,7 +101,7 @@ class GitHubTests(SimpleTestCase):
         self.web.pages["https://objects.githubusercontent.com/asset/8"] = FakeResponse(
             plugin_zip(manifest=False)
         )
-        self.web.pages[f"{API}/zipball/v1.2.0"] = redirect(
+        self.web.pages[f"{API}/zipball/{COMMIT}"] = redirect(
             "https://codeload.github.com/someone/lantern/legacy.zip/refs/tags/v1.2.0"
         )
         self.web.pages[
@@ -112,15 +112,35 @@ class GitHubTests(SimpleTestCase):
         self.assertIsNone(fetched.source["asset"])
         self.assert_token_only_to_the_api()
 
+    def test_only_a_few_assets_that_fit_are_tried(self):
+        assets = [{"id": 20, "name": "huge.zip", "size": 10**9}]
+        assets += [{"id": 20 + n, "name": f"other-{n}.zip"} for n in range(1, 6)]
+        self.web.pages[f"{API}/releases/latest"] = FakeResponse(
+            {"tag_name": "v1.2.0", "assets": assets}
+        )
+        for n in range(1, 6):
+            self.web.pages[f"{API}/releases/assets/{20 + n}"] = FakeResponse(
+                plugin_zip(manifest=False)
+            )
+        self.web.pages[f"{API}/zipball/{COMMIT}"] = FakeResponse(self.archive)
+        fetched = sources.from_github("someone/lantern")
+        self.assertIsNone(fetched.source["asset"])
+        tried = [url for url, _h in self.web.calls if "/releases/assets/" in url]
+        self.assertEqual(
+            tried, [f"{API}/releases/assets/{20 + n}" for n in range(1, 4)]
+        )
+
     def test_a_tag_without_a_release(self):
         self.web.pages[f"{API}/git/ref/tags/v0.9.0"] = FakeResponse({"ref": "x"})
-        self.web.pages[f"{API}/commits/v0.9.0"] = FakeResponse({"sha": COMMIT})
-        self.web.pages[f"{API}/zipball/v0.9.0"] = redirect(
+        self.web.pages[f"{API}/commits/v0.9.0"] = FakeResponse({"sha": "b" * 40})
+        # The archive of the commit the source records, not of the tag.
+        self.web.pages[f"{API}/zipball/{'b' * 40}"] = redirect(
             "https://codeload.github.com/z"
         )
         self.web.pages["https://codeload.github.com/z"] = FakeResponse(self.archive)
         fetched = sources.from_github("someone/lantern@v0.9.0")
         self.assertEqual((fetched.source["tag"], fetched.version), ("v0.9.0", "0.9.0"))
+        self.assertEqual(fetched.source["commit"], "b" * 40)
         self.assertTrue(
             all("Authorization" not in headers for _url, headers in self.web.calls)
         )
@@ -293,6 +313,8 @@ class ManifestAndCatalogueTests(SimpleTestCase):
             sources.from_catalogue(self.INDEX, "lantern", "1.2.0")
         with self.assertRaisesMessage(FetchError, "has no lantern 9.9.9"):
             sources.from_catalogue(self.INDEX, "lantern", "9.9.9")
+        with self.assertRaisesMessage(FetchError, "The catalogue has no torch."):
+            sources.from_catalogue(self.INDEX, "torch")
 
     def test_update_checks(self):
         self.assertEqual(

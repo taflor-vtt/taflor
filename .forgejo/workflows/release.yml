@@ -176,13 +176,15 @@ jobs:
           names = wheel.namelist()
           sdist_names = sdist.getnames()
           metadata = wheel.read(next(n for n in names if n.endswith(".dist-info/METADATA"))).decode()
-          licences = ["GPL-3.0-or-later", "MPL-2.0", "MIT", "OFL-1.1", "Apache-2.0", "CC0-1.0"]
+          licences = ["GPL-3.0-or-later", "MPL-2.0", "MIT", "OFL-1.1", "Apache-2.0", "CC0-1.0", "0BSD"]
           expression = re.search(r"^License-Expression: (.*)$", metadata, re.M)
           errors = []
           for path in ("taflor_server/static/table/js/main.js", "taflor_server/templates/table/",
                        "taflor_server/locale/de/LC_MESSAGES/django.mo",
                        "taflor_server/static/table/sandbox/yavonian-folk-music.mp3",
-                       "taflor_server/standalone/presets/hosted.toml"):
+                       "taflor_server/standalone/presets/hosted.toml",
+                       "taflor_server/static/taflor_manage/vendor/htmx-2.0.11.min.js",
+                       "taflor_server/templates/taflor_manage/base.html"):
               if not any(n.startswith(path) for n in names):
                   errors.append(f"wheel: {path} is missing")
           # The sandbox music (CC0) ships in the sdist too.

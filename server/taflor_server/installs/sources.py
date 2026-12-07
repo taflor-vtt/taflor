@@ -13,8 +13,9 @@ install is unverified, trust on first use.
 - ``from_dev_link``: the same, DEBUG only, versioned ``0.0.0-dev+<mtime>``.
 - ``from_zip_upload``: an uploaded archive, size-capped.
 - ``from_github``: ``owner/repo[@tag]``. A release (the latest, or the one of
-  the tag) and its first ``*.zip`` asset that holds ``table-plugin.json``,
-  else the tag's source archive. A branch head only with ``track_branch``,
+  the tag) and its first ``*.zip`` asset that holds ``table-plugin.json``
+  (of the first three that fit the cap), else the source archive of the
+  tag's commit. A branch head only with ``track_branch``,
   in DEBUG. The token goes to ``api.github.com`` only and is dropped on the
   redirects to the download hosts.
 - ``from_manifest_url``: the manifest at the URL (always the latest), then its
@@ -50,6 +51,8 @@ from taflor_server.installs.fetch import FetchError
 MANIFEST_FILE = "table-plugin.json"
 #: The archive cap when the caller gives none (``plugins.max_archive_mb``, §10.10).
 DEFAULT_MAX_BYTES = 50 * 1024 * 1024
+#: How many ``*.zip`` assets of a release are downloaded in search of the plugin.
+MAX_ASSET_TRIES = 3
 
 GITHUB_API = "api.github.com"
 GITHUB_HEADERS = {
@@ -324,22 +327,31 @@ def from_github(spec, *, token=None, max_bytes=DEFAULT_MAX_BYTES, track_branch=F
             raise FetchError(_("GitHub sent a release without a tag."))
     commit = github.commit(tag)
     asset_name, data = None, None
+    tries = 0
     for asset in (release or {}).get("assets") or ():
         if not isinstance(asset, dict):
             continue
         asset_name = asset.get("name")
-        asset_id = asset.get("id")
+        asset_id, size = asset.get("id"), asset.get("size")
         if not (isinstance(asset_name, str) and asset_name.lower().endswith(".zip")):
             continue
         if not isinstance(asset_id, int):
             continue
+        if isinstance(size, int) and size > max_bytes:
+            continue
+        # Each try downloads a whole archive, so only the first few count.
+        tries += 1
+        if tries > MAX_ASSET_TRIES:
+            break
         candidate = github.download(f"/releases/assets/{asset_id}")
         if holds_manifest(candidate):
             data = candidate
             break
     if data is None:
         asset_name = None
-        data = github.download(f"/zipball/{quote(tag, safe='')}")
+        # By commit, so the archive is the commit the source records, even if
+        # the tag moves in between.
+        data = github.download(f"/zipball/{commit}")
     source = {
         "type": "github",
         "repo": name,
@@ -457,10 +469,12 @@ def from_catalogue(
     entries = {entry["version"]: entry for entry in plugins.get(plugin_id, ())}
     chosen = version if version is not None else newest(entries)
     entry = entries.get(chosen)
+    if entry is None and version is None:
+        raise FetchError(_("The catalogue has no %(id)s.") % {"id": plugin_id})
     if entry is None:
         raise FetchError(
             _("The catalogue has no %(id)s %(version)s.")
-            % {"id": plugin_id, "version": version or ""}
+            % {"id": plugin_id, "version": version}
         )
     manifest = _remote_manifest(entry["manifest"], private_hosts)
     if manifest["version"] != entry["version"]:
