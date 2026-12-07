@@ -27,7 +27,7 @@
         <h1 id="hero-title">A virtual tabletop to host yourself, built from plugins.</h1>
         <p class="lead">Taflor is the virtual table of PhaseSix, turned into a project of its own. Its effects, skins, dice and tools are plugins already. Game systems and plugins of your own come with the next milestones.</p>
         <div class="hero-meta">
-          <p class="status-note">Taflor is in development. The latest release is <!-- release: version -->, released on <!-- release: date -->. It installs with <code>pip install taflor-server</code>, on Python 3.14 with PostgreSQL, and runs as a Django app in a host project. Running it on a server of its own comes with M1. The protocol package is taflor-protocol on PyPI, and its JSON Schemas are served at taflor.org/schemas/. The source code is on <a href="https://lorebase.eu/taflor/taflor">lorebase</a>, where issues and changes go, with a read-only mirror on <a href="https://github.com/taflor-vtt/taflor">GitHub</a>.</p>
+          <p class="status-note">Taflor is in development. The latest release is <!-- release: version -->, released on <!-- release: date -->. It installs with <code>pip install taflor-server</code>, on Python 3.14 with PostgreSQL, and runs as a Django app in a host project. From 0.8.0 it also runs on a server of its own, from the container image <code>lorebase.eu/sven/taflor</code> (<a href="/docs/how-to/operations/">Self-hosting</a>). The protocol package is taflor-protocol on PyPI, and its JSON Schemas are served at taflor.org/schemas/. The source code is on <a href="https://lorebase.eu/taflor/taflor">lorebase</a>, where issues and changes go, with a read-only mirror on <a href="https://github.com/taflor-vtt/taflor">GitHub</a>.</p>
           <div class="actions">
             <a class="button primary" href="/docs/">Read the documentation</a>
             <a class="button" href="/demo/">Open the demo table</a>
@@ -64,8 +64,8 @@
           </div>
           <div class="modes">
             <div>
-              <h3>On your own server, from M1</h3>
-              <p>Planned: one container image and PostgreSQL. A setup wizard creates the first game, and a management interface handles plugins, game systems, games and users.</p>
+              <h3>On your own server, from 0.8.0</h3>
+              <p>One container image and PostgreSQL. A setup wizard creates the administrator, the first game with its table and an invite link for the players. Characters and NPCs to place as tokens come with game systems (M3), and a management interface for plugins, game systems and users with M2.</p>
             </div>
             <div>
               <h3>Inside a host</h3>
@@ -113,12 +113,12 @@
               <h3>Done: the specification, the cut from PhaseSix, the generic core and the packages</h3>
               <p>Released step by step from 0.1.0 on. Release 0.3.0 moved most of the table's features into 23 bundled plugins and brought the plugin loader, hooks and the test kit. Release 0.4.0 brought the first load of a table back near where it was before the plugin split. Since 0.4.1 the packages are on PyPI, and up to 0.7 the protocol package was on npm too. Release 0.5.0 published the source and gave every id a plugin owns its plugin's name as a prefix (protocol 3). The <a href="/docs/changelog/">changelog</a> lists every change.</p>
             </li>
-            <li class="now">
-              <h3>Now, M1: standalone host</h3>
+            <li class="done">
+              <h3>Done with 0.8.0, M1: standalone host</h3>
               <p>A game master starts the image, runs the setup wizard, invites two players and plays a table with the base plugins.</p>
             </li>
-            <li>
-              <h3>M2: plugins</h3>
+            <li class="now">
+              <h3>Next, M2: plugins</h3>
               <p>A third-party plugin and a sandboxed sheet plugin install, pin, update and roll back.</p>
             </li>
             <li>
@@ -131,7 +131,7 @@
             </li>
             <li>
               <h3>Version 1.0</h3>
-              <p>The first standalone release, once M1 to M4 are done and the table runs as fast as PhaseSix's table does today.</p>
+              <p>The first stable release, once M1 to M4 are done and the table runs as fast as PhaseSix's table does today.</p>
             </li>
           </ol>
           <p class="track-note">There are no dates. Taflor is maintained alongside PhaseSix, without a support promise.</p>

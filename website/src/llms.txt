@@ -1,6 +1,6 @@
 # Taflor
 
-> Taflor is a self-hosted virtual tabletop for role-playing games in which effects, skins, dice and tools are plugins, and game systems are to follow. It is in development. Its packages are on PyPI (taflor-server, taflor-protocol), its JSON Schemas at https://taflor.org/schemas/. The server installs with `pip install taflor-server` on Python 3.14 and runs as a Django app in a host project. The standalone host comes with M1. The source is at https://lorebase.eu/taflor/taflor (issues and changes go there), with a read-only mirror at https://github.com/taflor-vtt/taflor.
+> Taflor is a self-hosted virtual tabletop for role-playing games in which effects, skins, dice and tools are plugins, and game systems are to follow. It is in development. Its packages are on PyPI (taflor-server, taflor-protocol), its JSON Schemas at https://taflor.org/schemas/. The server installs with `pip install taflor-server` on Python 3.14 and runs as a Django app in a host project. From 0.8.0 it also runs on a server of its own, from the container image lorebase.eu/sven/taflor (https://taflor.org/docs/how-to/operations/). A self-hosted table has no characters or NPCs to place as tokens until the game systems of M3. The source is at https://lorebase.eu/taflor/taflor (issues and changes go there), with a read-only mirror at https://github.com/taflor-vtt/taflor.
 
 - [Product page (English)](https://taflor.org/): what Taflor is, how it fits together, where it stands
 - [Product page (German)](https://taflor.org/de/): the same in German

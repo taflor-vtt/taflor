@@ -5,9 +5,12 @@ tokens, fog of war, dice and notes in the browser. Taflor runs standalone or ins
 application; [PhaseSix](https://phasesix.org) is the first host.
 
 Taflor is in development: the core was taken over from PhaseSix's virtual table and is being
-made independent of it. The releases are listed in [CHANGELOG.md](CHANGELOG.md), and their
-packages are on PyPI (`taflor-server`, `taflor-protocol`), and the JSON Schemas are served at
-[taflor.org/schemas](https://taflor.org/schemas/manifest/v2.json). The design is in [SPEC.md](SPEC.md), the documentation at [taflor.org/docs](https://taflor.org/docs/).
+made independent of it. The releases are listed in [CHANGELOG.md](CHANGELOG.md). Their packages
+are on PyPI (`taflor-server`, `taflor-protocol`), and the JSON Schemas are served at
+[taflor.org/schemas](https://taflor.org/schemas/manifest/v2.json). From 0.8.0 Taflor also runs on
+a server of its own, from the container image `lorebase.eu/sven/taflor`
+([Self-hosting](https://taflor.org/docs/how-to/operations/)). The design is in [SPEC.md](SPEC.md),
+the documentation at [taflor.org/docs](https://taflor.org/docs/).
 
 ## Layout
 
