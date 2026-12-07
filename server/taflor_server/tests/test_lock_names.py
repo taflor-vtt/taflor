@@ -15,6 +15,7 @@ from channels.routing import URLRouter
 from django.test import TestCase, TransactionTestCase, override_settings
 
 from taflor_server import (
+    api,
     bundled,
     dice,
     locks,
@@ -58,7 +59,15 @@ NAMES = {
     "pathStyles": ["dotted"],
     "notePapers": ["vellum"],
 }
-MARKERS = {"beacon": {"group": "marker-position"}, "flare": {}}
+#: One position style in the data file; "flare" is declared without data, so
+#: it has no group the server knows.
+MARKERS = {
+    "beacon": {
+        "group": "marker-position",
+        "motion": "bob",
+        "parts": [["pin", "M0 0 L10 10"]],
+    }
+}
 
 
 def named(plugin_id="named", version="1.0.0"):
@@ -73,7 +82,7 @@ def named(plugin_id="named", version="1.0.0"):
         entry="main.js",
         contributes={
             **NAMES,
-            "markerStyles": {"names": list(MARKERS), "data": "markers.json"},
+            "markerStyles": {"names": ["beacon", "flare"], "data": "markers.json"},
         },
     )
 
@@ -224,6 +233,13 @@ class InstanceNamesTests(LockTestCase):
                 locks.instance_has("tokenFrames", f"{bundled.plugin_ids()[0]}:x")
             )
 
+    def test_an_install_in_this_process_counts_at_once(self):
+        now = 1000.0
+        with mock.patch.object(locks.time, "monotonic", lambda: now):
+            self.assertFalse(locks.instance_has("tokenFrames", "named:laurel"))
+            locks.warm(self.install(named()))
+            self.assertTrue(locks.instance_has("tokenFrames", "named:laurel"))
+
     def test_an_unknown_name_reads_the_instance_at_most_every_30_seconds(self):
         now = 1000.0
         with mock.patch.object(locks.time, "monotonic", lambda: now):
@@ -237,6 +253,63 @@ class InstanceNamesTests(LockTestCase):
                 self.assertTrue(locks.instance_has("tokenFrames", "named:laurel"))
             with self.assertNumQueries(0):
                 self.assertTrue(locks.instance_has("tokenFrames", "named:laurel"))
+
+
+class RequestNamesTests(InstallMixin, TestCase):
+    """The host API and the table's HTTP views take the game's names too:
+    the lock resolved once per call (``locks.using_game``)."""
+
+    def setUp(self):
+        super().setUp()
+        create_table_world(self)
+        self.install(named())
+        locks.enable(self.game, "named")
+        self.table.refresh_from_db()
+        self.elsewhere = make_table(seats={"gm-elsewhere": ROLE_GM}, host=self.host)
+
+    def note(self, table):
+        return api.create_object(
+            table,
+            None,
+            api.KIND_NOTE,
+            {"x": 0, "y": 0, "data": {"style": "named:vellum"}},
+        )
+
+    def test_the_host_api_takes_the_games_names(self):
+        self.assertEqual(self.note(self.table).data["style"], "named:vellum")
+        with self.assertRaises(ProtocolError):
+            self.note(self.elsewhere.table)
+        self.assertIsNone(locks.current())
+
+    def test_using_game_reuses_the_lock_of_the_same_game_only(self):
+        lock = locks.resolve(self.game)
+        with mock.patch.object(locks, "resolve", wraps=locks.resolve) as resolve:
+            with locks.using(lock):
+                with locks.using_game(self.game) as inner:
+                    self.assertIs(inner, lock)
+                resolve.assert_not_called()
+                with locks.using_game(self.elsewhere.game) as inner:
+                    self.assertIsNot(inner, lock)
+                    self.assertEqual(inner.game_pk, self.elsewhere.game.pk)
+                resolve.assert_called_once()
+            self.assertIs(locks.current(), None)
+
+    def test_the_upload_and_library_views_set_the_lock(self):
+        from django.urls import reverse
+
+        self.client.force_login(self.gm)
+        seen = []
+        real = locks.using_game
+
+        def spy(game):
+            seen.append(game.pk)
+            return real(game)
+
+        with mock.patch.object(locks, "using_game", spy):
+            self.client.post(
+                reverse("table:upload", kwargs={"pk": self.table.pk}), {"x": 0, "y": 0}
+            )
+        self.assertEqual(seen, [self.game.pk])
 
 
 class SocketNamesTests(InstallMixin, TableSocketTestMixin, TestCase):

@@ -46,6 +46,7 @@ time. ``taflor plugin verify`` checks the files again on demand.
 
 import contextlib
 import contextvars
+import functools
 import hashlib
 import heapq
 import json
@@ -196,7 +197,9 @@ class Lock:
     left out. A game that stores nothing has ``members`` None: the bundled
     lock exactly as before game locks."""
 
-    def __init__(self, members=None, drops=()):
+    def __init__(self, members=None, drops=(), game_pk=None):
+        #: The game it was resolved for (``using_game``).
+        self.game_pk = game_pk
         self.members = None if members is None else tuple(members)
         self.drops = tuple(drops)
         self._ids = {}
@@ -313,9 +316,10 @@ def resolve(game):
     value no query is made."""
     value = stored(game)
     if _is_empty(value):
-        return Lock()
+        return Lock(game_pk=getattr(game, "pk", None))
     pol = policy()
     lock = _resolve(game, value, pol, safe=safe_mode(pol))
+    lock.game_pk = getattr(game, "pk", None)
     for drop in lock.drops:
         _log_drop(game, drop)
     return lock
@@ -711,6 +715,30 @@ def current():
     return _current.get()
 
 
+@contextlib.contextmanager
+def using_game(game):
+    """``using`` the lock of ``game``: the current one if it is that game's
+    (a socket's, set per message), else ``game``'s resolved once. For the
+    HTTP views and the host API that create or change objects."""
+    lock = _current.get()
+    if lock is not None and lock.game_pk == game.pk:
+        yield lock
+        return
+    with using(resolve(game)) as lock:
+        yield lock
+
+
+def for_table(function):
+    """Run ``function(table, ...)`` with ``using_game(table.game)``."""
+
+    @functools.wraps(function)
+    def wrapper(table, *args, **kwargs):
+        with using_game(table.game):
+            return function(table, *args, **kwargs)
+
+    return wrapper
+
+
 def ids(registry):
     """The names a table may give in ``registry``: those of the current
     game's lock (``using``, ``Lock.registry_ids``), else the bundled
@@ -900,7 +928,10 @@ def forget_installed_assets():
 def warm(record):
     """Read the files of the installed version ``record`` (a
     ``PluginRecord``) into this process's cache, so no table page has to
-    hash them; after an install."""
+    hash them; after an install. Its names count for ``instance_has`` at
+    once in this process (the others read them within
+    ``INSTANCE_NAMES_SECONDS``)."""
+    _instance_names.clear()
     game_key = record.game.key if record.game_id is not None else None
     installed_files(
         staging.target_of(plugins_root(), record.plugin_id, record.version, game_key)

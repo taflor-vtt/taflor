@@ -67,6 +67,7 @@ from taflor_server import (
     conf,
     dice,
     docs,
+    locks,
     operations,
     placement,
     preferences,
@@ -693,6 +694,7 @@ def create_table(game, name, user=None):
     return operations.create_table(game, name, user)
 
 
+@locks.for_table
 def update_table(table, patch):
     """Apply a ``table.update`` patch (name, cloth, battlemap defaults,
     start view and the other table settings, protocol v3) and tell
@@ -709,6 +711,7 @@ def get_object(table, object_id):
     return operations.get_object(table, object_id)
 
 
+@locks.for_table
 def create_object(table, user, kind, values):
     """Create an object of ``kind`` from ``values`` and tell everyone.
     Returns it.
@@ -733,6 +736,7 @@ def create_object(table, user, kind, values):
     return operations.create_object(table, user, kind, values, as_server=True)
 
 
+@locks.for_table
 def create_objects(table, specs, *, user=None):
     """Create many objects at once, all or nothing, and tell everyone:
     seeding a table with the players' tokens and hidden NPCs and foes.
@@ -772,6 +776,7 @@ def create_objects(table, specs, *, user=None):
     return operations.create_many(table, user, items, as_server=True)
 
 
+@locks.for_table
 def create_file_object(
     table,
     user,
@@ -809,6 +814,7 @@ def create_file_object(
     )
 
 
+@locks.for_table
 def update_object(table, object_id, patch, *, by=None):
     """Apply an ``object.update`` patch (protocol v3) to the object
     ``object_id`` and tell everyone. Return ``(obj, carried)``: the object
@@ -824,6 +830,7 @@ def update_object(table, object_id, patch, *, by=None):
     return operations.update_object(table, object_id, patch, by=by, as_server=True)
 
 
+@locks.for_table
 def change_die(table, object_id, value=None, *, roll=False, by=None):
     """Set the die ``object_id`` to ``value``, or roll it (``roll=True``:
     1 to its sides), and tell everyone. Returns the die. No ``Roll`` is
@@ -921,6 +928,7 @@ def remove_battlemap(table, obj):
     return operations.remove_battlemap(table, obj)
 
 
+@locks.for_table
 def keep_from_table(table, user, provider, obj, kind, name):
     """Keep ``obj`` as ``provider``'s library content of ``kind``
     (``LibraryProvider.keep_as``) and send the object again. Returns what
