@@ -6,6 +6,18 @@ at the release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 0.10.0 (2026-12-07)
+
+### Added
+
+- The server takes the object kinds that bundled and installed plugins declare in `contributes.objectKinds` (SPEC §7.7), on the tables of a game that has the plugin on. It applies the kind's layer, sizes and default data, lets players create and change only what `playerFields` names, and checks `data` against the kind's `dataSchema` on every change. The install refuses a `dataSchema` outside the limits that "Object kinds" in the plugin how-to lists, such as `pattern` or a schema larger than 16 KB, and the server refuses data that would take too long to check (`payload.too_large`). An object whose plugin is off or gone stays on the table unchanged and can't be changed (`kind.unavailable`). The table documents a host serves still create only the core and bundled kinds.
+- `taflor backup --keep N` deletes all but the N newest archives after writing the new one. An archive now always has a `media/` folder, an empty one while nobody has uploaded anything, so the restore's check and its unpacking of `media/` work for every archive.
+
+### Fixed
+
+- A review submitted twice installs the plugin once and the job stays "committed". Two commits into the same game no longer both pass the game's quota. When the next install starts, jobs whose server process died end as failed, and staging folders that no job holds are removed after a day.
+
+
 ## 0.9.0 (2026-12-07)
 
 ### Removed

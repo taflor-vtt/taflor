@@ -1,1 +1,0 @@
-`taflor backup --keep N` deletes all but the N newest archives after writing the new one. An archive now always has a `media/` folder, an empty one while nobody has uploaded anything, so the restore's check and its unpacking of `media/` work for every archive.
