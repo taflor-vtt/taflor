@@ -425,6 +425,7 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  *   cloth's image (GM)
  * @property {{skin: string}} [theme]  a `skins` entry; empty: the core's look
  * @property {{lang: string}} [i18n]
+ * @property {{url: string}} [manage]  the game's page of the management screens (GM)
  */
 
 /**
@@ -462,6 +463,7 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * @property {FilesProvider | null} files
  * @property {{skin: string}} theme
  * @property {{lang: string}} i18n
+ * @property {{url: string}} [manage]  the game's page of the management screens, for the GM
  * @property {Set<string>} capabilities  the table's (`state.capabilities`, SPEC §6.4), fed by the
  *   table with every state; empty before the first
  */

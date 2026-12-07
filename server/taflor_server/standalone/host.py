@@ -92,6 +92,24 @@ class StandaloneHost(DefaultHost):
             )
         )
 
+    def manage_create_game(self, request, name):
+        """ "New game" on the management UI's Games screen: for an instance admin and for whoever
+        may create games on the home page (``games.creators``). The creator leads the game.
+        ``PermissionDenied`` for anyone else, ``ValidationError`` for a name that doesn't fit."""
+        from django.core.exceptions import PermissionDenied
+        from django.db import transaction
+
+        from taflor_server.installs.policy import is_instance_admin
+        from taflor_server.standalone.games.views import create_game, may_create_games
+
+        user = request.user
+        if not (is_instance_admin(user) or may_create_games(user)):
+            raise PermissionDenied
+        with transaction.atomic():
+            game = create_game(name)
+            Membership.objects.create(game=game, user=user, role=ROLE_GM)
+        return game
+
     def health_checks(self):
         """The standalone checks of the setup wizard and ``taflor doctor`` (database,
         migrations, data directory, disk, Redis), and the core's channel layer check."""

@@ -45,11 +45,13 @@ class Game(TimestampedModel):
     ``system`` is the plugin id of the game's system, blank while it has
     none. ``settings`` holds the plugin lock and the game-scope plugin
     settings (§7.4, §7.12). ``public_view``: anyone may watch its tables as a
-    viewer, where the host allows that.
+    viewer, where the host allows that. ``archived_at``: set while the game is
+    archived (``api.archive_game``): its tables don't open, and its lock and
+    data stay until ``api.restore_game``.
 
     For hosts (SPEC §9.4): a foreign key to ``"table.Game"``, reading
-    ``pk``, ``key``, ``name``, ``system``, ``created_at`` and
-    ``modified_at``. Create one with
+    ``pk``, ``key``, ``name``, ``system``, ``created_at``,
+    ``modified_at`` and ``archived_at``. Create one with
     ``api.create_game``. Everything else here is the core's.
     """
 
@@ -63,6 +65,7 @@ class Game(TimestampedModel):
     )
     settings = models.JSONField(_("settings"), default=dict, blank=True)
     public_view = models.BooleanField(_("public view"), default=False)
+    archived_at = models.DateTimeField(_("archived at"), null=True, blank=True)
 
     class Meta:
         ordering = ("name", "key")
@@ -71,6 +74,17 @@ class Game(TimestampedModel):
 
     def __str__(self):
         return self.name or self.key
+
+    #: The key of ``settings`` that holds the skin of the game's table pages (§7.6).
+    SKIN_KEY = "skin"
+
+    @property
+    def skin(self):
+        """The skin the game's table pages wear, a ``skins`` id (``<plugin>:<name>``), "" for
+        Taflor's own look. The management UI's Games screen sets it."""
+        settings = self.settings if isinstance(self.settings, dict) else {}
+        skin = settings.get(self.SKIN_KEY)
+        return skin if isinstance(skin, str) else ""
 
 
 def table_cloth_upload_path(instance, filename):

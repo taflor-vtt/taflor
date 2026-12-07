@@ -184,10 +184,12 @@ gives the host's part, a fragment with only these keys:
 | `identity.myActors` | the user's own characters: `[{"id", "name", "image_url"?, "full_image_url"?}]`. Only the GM and players get it |
 | `identity.me.locked` | the table opens locked (a master table) |
 | `host.sheets` | the sheet and panel pages (§7.14): URL templates `character`, `foe`, `pet` and `vehicle` with `{id}` (a character's id, or the token's id for the others), and `origins`, the origins the sheets may come from besides the table's own. Only the GM and players get it. A kind without a URL has no panel. This is the sheet contract, in place of `SheetProvider` |
-| `host.theme` | `{"skin": "<plugin>:<name>"}`, a skins registry entry, or an empty `skin` for the core's own look |
+| `host.theme` | `{"skin": "<plugin>:<name>"}`, a skins registry entry, or an empty `skin` for the core's own look. Without it, the page wears the skin the game's GM chose on the Games screen (`Game.skin`, since 0.9.0) |
 
 A key not listed here raises `ImproperlyConfigured`. The rest (members, token sources,
 libraries, roll log, props, preferences, files, plugins) the core fills from the methods above.
+The GM's page also gets `host.manage`, the link to the game's page of the management screens
+(since 0.9.0), where the host mounts them with the namespace `manage`.
 
 ### A denied visitor's page { #denied-page }
 
@@ -240,11 +242,12 @@ path("manage/", include("taflor_server.manage.urls")),
 
 They need an instance admin (a superuser or the permission `table.manage_instance`), or a GM for
 the pages §11.1 opens to GMs. They send a strict Content Security Policy of their own and load
-neither the table client nor a plugin. Two `DefaultHost` methods, outside `TableHost`, feed them:
+neither the table client nor a plugin. These `DefaultHost` methods, outside `TableHost`, feed them:
 
 | method | contract | default |
 |---|---|---|
-| `led_game_ids(user) -> list[int]` | the games `user` leads as GM, for the audit log a GM sees | `[]`: only instance admins open the pages |
+| `led_game_ids(user) -> list[int]` | the games `user` leads as GM, for the pages a GM sees (the Games screen, the audit log). The install services ask it too: a GM changes the plugins of these games only | `[]`: only instance admins open the pages |
+| `manage_create_game(request, name) -> Game` | "New game" on the Games screen: creates the game and returns it. `PermissionDenied` for a user who may not create games, `ValidationError` for a name that doesn't fit. The standalone host lets instance admins and the users of `games.creators` create games, and the creator leads the new game. Since 0.9.0 | missing: the screen offers no "New game" |
 | `health_checks() -> list` | the dashboard's checks, callables without arguments that return an object with `name`, `status` (`ok`, `warn` or `fail`), `detail` and `hint` | the core's: the database, the migrations, the cache and the channel layer |
 
 `taflor_server.manage.sections.register(Section(...))` adds a page of the host's own to their

@@ -57,12 +57,13 @@ export class SettingsDialog {
   /**
    * @param {{root: HTMLElement, button: HTMLButtonElement, sync: Sync, dicePanel: DicePanel | null,
    *   looksPanel?: LooksPanel | null, files?: import("./types.js").FilesProvider | null,
-   *   notify: (message: string) => void, isMaster?: () => boolean, mounts?: Mounts}} options
+   *   notify: (message: string) => void, isMaster?: () => boolean, mounts?: Mounts, manageUrl?: string}} options
    *   `files`: the host's uploads (the cloth's image; without `setCloth` the table has a colour
    *   only); `isMaster`: a master plot's table, which has no players; `mounts`: the page's mount
-   *   points
+   *   points; `manageUrl`: the game's page of the management screens (SPEC §11.2), for the GM
    */
-  constructor({ root, button: opener, sync, dicePanel, looksPanel = null, files = null, notify, isMaster = () => false, mounts = new Mounts() }) {
+  constructor({ root, button: opener, sync, dicePanel, looksPanel = null, files = null, notify, isMaster = () => false, mounts = new Mounts(), manageUrl = "" }) {
+    this.manageUrl = manageUrl;
     this.button = opener;
     this.isMaster = isMaster;
     this.sync = sync;
@@ -407,7 +408,7 @@ export class SettingsDialog {
       element("p", "table-panel__muted table-settings__hint", t("cursors.hint")),
     );
 
-    // What the table is, then its look, then the defaults for new maps.
+    // What the table is, then its look, then the defaults for new maps, then the game's page.
     this.tablePane.append(
       field(t("settings.name"), this.nameInput, "is-wide"),
       cloth,
@@ -416,6 +417,16 @@ export class SettingsDialog {
       cursors,
       defaults,
     );
+    if (this.manageUrl) {
+      // The game's plugins and skin live on the management screens (SPEC §11.2).
+      const link = /** @type {HTMLAnchorElement} */ (element("a", "table-settings__manage", t("manage.link")));
+      link.href = this.manageUrl;
+      link.target = "_blank";
+      link.rel = "noopener";
+      this.tablePane.append(
+        group(t("manage.title"), link, element("p", "table-panel__muted table-settings__hint", t("manage.hint"))),
+      );
+    }
   }
 
   /** @param {TableInfo} table */

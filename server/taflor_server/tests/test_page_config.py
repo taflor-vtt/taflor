@@ -117,7 +117,9 @@ class FakeHostPageConfigTests(TestCase):
         with mock.patch.object(self.host, "token_providers", return_value=[]):
             config = self.config(self.gm)
         self.assertEqual(
-            sorted(config["host"]), ["files", "i18n", "prefs", "props", "theme"]
+            sorted(config["host"]),
+            # The GM's link to the management screens' game page (§11.2) too.
+            ["files", "i18n", "manage", "prefs", "props", "theme"],
         )
         self.assertNotIn("backUrl", config["identity"])
 
@@ -399,7 +401,9 @@ class DefaultHostPageConfigTests(TestCase):
         config = page_config(self.client.get(self.url))
         self.assertEqual(config["identity"]["me"]["role"], "gm")
         self.assertEqual(
-            sorted(config["host"]), ["files", "i18n", "prefs", "props", "theme"]
+            sorted(config["host"]),
+            # The GM's link to the management screens' game page (§11.2) too.
+            ["files", "i18n", "manage", "prefs", "props", "theme"],
         )
         self.assertEqual(config["identity"]["myActors"], [])
         # Nobody else gets in.

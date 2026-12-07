@@ -39,6 +39,7 @@ from django.db.models import Q
 from django.utils.translation import gettext as _
 
 from taflor_server import bundled
+from taflor_server.host import get_host
 from taflor_server.installs import audit, semver, sources, staging, validate
 from taflor_server.installs import fetch as net
 from taflor_server.installs import review as reviews
@@ -1177,5 +1178,7 @@ def _discard(staged):
 
 
 def _is_game_gm(game, user):
-    """Whether ``user`` is a GM of ``game`` (M2-11)."""
-    raise NotImplementedError("M2-11")
+    """Whether ``user`` is a GM of ``game``, as the host says (``led_game_ids``)."""
+    if user is None or user is OPERATOR or not getattr(user, "is_authenticated", False):
+        return False
+    return game.pk in set(get_host().led_game_ids(user))

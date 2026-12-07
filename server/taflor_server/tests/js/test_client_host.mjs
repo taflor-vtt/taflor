@@ -53,6 +53,7 @@ test("the GM's page: who they are and every provider, as methods", () => {
   assert.equal(typeof host.files?.setCloth, "function");
   assert.deepEqual(host.theme, { skin: "harbour-skin:harbour" });
   assert.deepEqual(host.i18n, { lang: "de" });
+  assert.deepEqual(host.manage, { url: "/manage/games/g/harbour/" });
   assert.ok(host.capabilities instanceof Set);
   assert.deepEqual(readPlugins(gmPage).map((entry) => entry.id), ["papers", "dice-fx"]);
   // The URLs stay in the host: none of its providers hands one out.
@@ -61,7 +62,7 @@ test("the GM's page: who they are and every provider, as methods", () => {
 
 test("a missing provider is missing from the host", () => {
   const host = readClientHost(viewerPage);
-  for (const provider of ["tokens", "library", "sheets", "rolls"]) assert.equal(provider in host, false, provider);
+  for (const provider of ["tokens", "library", "sheets", "rolls", "manage"]) assert.equal(provider in host, false, provider);
   assert.equal(typeof host.props?.list, "function");
   assert.equal(host.identity.me.role, "viewer");
   assert.equal(host.identity.loginUrl, "/accounts/login/?next=%2Ftable%2F12%2F");

@@ -175,6 +175,8 @@ class HandoutLink(models.Model):
 |---|---|
 | `create_game(key, name, *, system="")` | a new game: `key` a unique slug, `name` at most `GAME_NAME_MAX_LENGTH` (128) characters, `system` the plugin id of its game system or blank |
 | `update_game(game, *, name=None, public_view=None)` | renames a game or lets everyone watch its tables as viewers. `None` leaves a field as it is, an invalid name raises `ValidationError` and leaves the game as it was. Open pages show the new name in their title on the next load. Viewers already at a table that is no longer public lose it at their next heartbeat, within about a minute |
+| `archive_game(game)` | archives a game (`Game.archived_at`): its table pages say only that it is archived, and its sockets are refused at connect. Its tables, lock and documents stay. Archiving it again changes nothing. Since 0.9.0 |
+| `restore_game(game)` | brings an archived game back, so its tables open again. Since 0.9.0 |
 | `tables(games)` | the tables of a game or of several (games, their pks or a queryset of either), a `Table` queryset ordered by name |
 | `source_of(obj)` | the `SourceRef` a token links, or `None` |
 | `objects_with_source(ref, table=None)` | the objects that link the source `ref`, of `table` only if given, a `TableObject` queryset |
@@ -203,7 +205,7 @@ through the operations above.
 
 | model (label) | stable fields |
 |---|---|
-| `Game` (`table.Game`) | `pk`, `key`, `name`, `system`, `created_at`, `modified_at` |
+| `Game` (`table.Game`) | `pk`, `key`, `name`, `system`, `created_at`, `modified_at`, `archived_at` (since 0.9.0: set while the game is archived) |
 | `Table` (`table.Table`) | `pk`, `game` (`game_id`), `name`, `created_at`, `modified_at` |
 | `TableObject` (`table.TableObject`) | `pk` (a UUID), `table` (`table_id`), `kind`, `name`, `x`, `y`, `width`, `height`, `hidden`, `data`, `file`, `created_by` (`created_by_id`, None for the host's own content), `created_at`, `modified_at`, `controller_ids()` |
 

@@ -184,7 +184,11 @@ class TableConsumer(WebsocketConsumer):
             .first()
         )
         host = get_host()
-        role = host.role_for(table, user) if table is not None else ROLE_DENIED
+        role = (
+            host.role_for(table, user)
+            if table is not None and table.game.archived_at is None
+            else ROLE_DENIED
+        )
         if role == Table.ROLE_DENIED:
             # Accept first, so the browser sees the close code and stops reconnecting.
             self.accept()

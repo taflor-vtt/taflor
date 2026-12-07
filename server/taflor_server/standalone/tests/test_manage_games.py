@@ -1,0 +1,364 @@
+"""The Games screen on the standalone host (SPEC §11.1): who sees which game, a game's plugin
+lock and skin, archive and restore, "New game" and "update all games"."""
+
+import shutil
+import tempfile
+from pathlib import Path
+from unittest import mock
+
+from django.core.cache import cache
+from django.test import TestCase, override_settings
+from django.urls import reverse
+
+from taflor_server import locks
+from taflor_server.consumers import CLOSE_DENIED
+from taflor_server.installs import staging, validate
+from taflor_server.installs.storage import plugins_root
+from taflor_server.installs.tests.archives import plugin
+from taflor_server.manage import plugin_errors
+from taflor_server.models import AuditEntry, Game, PluginRecord, Table
+from taflor_server.standalone.host import StandaloneHost
+from taflor_server.standalone.models import Membership
+from taflor_server.standalone.tests.test_host import HOST, StandaloneWorld
+from taflor_server.testing.sockets import TableSocketTestMixin
+
+GAMES = reverse("manage:games")
+INSTALLS = {
+    "plugins": {
+        "sources": ["bundled", "zip"],
+        "allow_tiers": ["content", "skin", "iframe"],
+        "gm_may_install": ["content", "skin"],
+    }
+}
+
+
+def page(game):
+    return reverse("manage:game", args=[game.key])
+
+
+def plugin_url(game):
+    return reverse("manage:game_plugin", args=[game.key])
+
+
+def skin_plugin(version="1.0.0"):
+    return plugin(
+        {"skins.json": {"harbour": {"label": "Harbour"}}},
+        id="harbour-skin",
+        version=version,
+        contributes={"skins": {"names": ["harbour"], "data": "skins.json"}},
+    )
+
+
+@override_settings(TABLE_HOST=HOST, TABLE_PLUGINS=INSTALLS)
+class GamesTestCase(StandaloneWorld, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.data_dir = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.data_dir, True)
+        data = override_settings(TABLE_DATA_DIR=str(self.data_dir))
+        data.enable()
+        self.addCleanup(data.disable)
+        locks.forget_installed_assets()
+        self.addCleanup(locks.forget_installed_assets)
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def install(self, files, game=None):
+        checked = validate.check(files)
+        root = plugins_root()
+        staged = staging.stage(root, checked, source={"type": "zip"})
+        staging.commit(root, staged, game=game.key if game else None)
+        return PluginRecord.objects.create(
+            plugin_id=checked.id,
+            version=checked.version,
+            kind=checked.kind,
+            tier=checked.tier,
+            sha256=checked.sha256,
+            manifest=checked.manifest,
+            game=game,
+            source={"type": "zip"},
+        )
+
+    def change(self, game, action, plugin_id, version="", **extra):
+        return self.client.post(
+            plugin_url(game),
+            {"action": action, "plugin": plugin_id, "version": version, **extra},
+        )
+
+    def pins(self, game):
+        return locks.stored(Game.objects.get(pk=game.pk))["pins"]
+
+
+class AccessTests(GamesTestCase):
+    def test_strangers_and_players_are_refused(self):
+        self.assertEqual(self.client.get(GAMES).status_code, 302)
+        for user in (self.player, self.stranger, self.account.user):
+            self.log_in(user)
+            with self.subTest(user=user.username):
+                self.assertEqual(self.client.get(GAMES).status_code, 403)
+                self.assertEqual(self.client.get(page(self.game)).status_code, 403)
+
+    def test_a_gm_sees_their_own_games_only(self):
+        self.log_in(self.gm)
+        response = self.client.get(GAMES)
+        self.assertEqual([g.pk for g in response.context["games"]], [self.game.pk])
+        self.assertNotContains(response, "Südwind")
+        self.assertNotIn("update_form", response.context)
+        self.assertEqual(self.client.get(page(self.game)).status_code, 200)
+
+    def test_another_games_page_and_changes_answer_404(self):
+        self.log_in(self.gm)
+        other = self.other_game
+        self.assertEqual(self.client.get(page(other)).status_code, 404)
+        self.assertEqual(self.change(other, "disable", "pings").status_code, 404)
+        for name in ("manage:game_skin", "manage:game_archive"):
+            url = reverse(name, args=[other.key])
+            self.assertEqual(self.client.post(url, {}).status_code, 404)
+        # The same answer as for a game that doesn't exist.
+        missing = reverse("manage:game", args=["no-such-game"])
+        self.assertEqual(self.client.get(missing).status_code, 404)
+        self.assertEqual(
+            locks.stored(Game.objects.get(pk=other.pk)), locks.stored(other)
+        )
+        self.assertFalse(AuditEntry.objects.filter(game=other).exists())
+
+    def test_an_admin_sees_every_game(self):
+        self.log_in(self.admin)
+        response = self.client.get(GAMES)
+        self.assertEqual(
+            {g.pk for g in response.context["games"]},
+            {self.game.pk, self.other_game.pk},
+        )
+        self.assertEqual(self.client.get(page(self.other_game)).status_code, 200)
+
+    def test_the_screen_is_in_the_navigation_and_reads_only_by_get(self):
+        self.log_in(self.gm)
+        self.assertContains(self.client.get(reverse("manage:audit")), GAMES)
+        self.assertEqual(self.client.post(GAMES).status_code, 405)
+        self.assertEqual(self.client.get(plugin_url(self.game)).status_code, 405)
+
+
+class PluginTests(GamesTestCase):
+    def test_a_gm_switches_an_installed_plugin_on_and_off(self):
+        self.install(plugin(version="1.0.0"))
+        self.install(plugin(version="1.1.0"))
+        self.log_in(self.gm)
+        page_before = self.client.get(page(self.game))
+        self.assertContains(page_before, "moss")
+        response = self.change(self.game, "enable", "moss", "1.0.0")
+        self.assertRedirects(response, f"{page(self.game)}?saved=enable")
+        self.assertEqual(self.pins(self.game), {"moss": "1.0.0"})
+        self.change(self.game, "pin", "moss", "1.1.0")
+        self.assertEqual(self.pins(self.game), {"moss": "1.1.0"})
+        self.change(self.game, "disable", "moss")
+        self.assertEqual(self.pins(self.game), {})
+        actions = list(
+            AuditEntry.objects.filter(game=self.game)
+            .order_by("pk")
+            .values_list("action", flat=True)
+        )
+        self.assertEqual(actions, ["plugin.enable", "plugin.update", "plugin.disable"])
+
+    def test_a_bundled_plugin_goes_off_and_on(self):
+        self.log_in(self.gm)
+        bundled_id = "pings"
+        self.change(self.game, "disable", bundled_id)
+        self.assertIn(
+            bundled_id, locks.stored(Game.objects.get(pk=self.game.pk))["off"]
+        )
+        self.change(self.game, "enable", bundled_id)
+        self.assertNotIn("plugins", Game.objects.get(pk=self.game.pk).settings)
+
+    def test_a_refusal_shows_its_reason(self):
+        self.install(plugin(id="glow", requires=[{"id": "spark", "version": "^1.0"}]))
+        self.log_in(self.gm)
+        response = self.change(self.game, "enable", "glow")
+        self.assertEqual(response.status_code, 409)
+        self.assertContains(response, "spark", status_code=409)
+        self.assertEqual(self.pins(self.game), {})
+
+    def test_a_locked_version_isnt_moved_here(self):
+        self.install(plugin(version="1.0.0"))
+        self.install(plugin(version="1.1.0"))
+        self.log_in(self.gm)
+        self.change(self.game, "enable", "moss", "1.0.0")
+        locked = {"plugins": {**INSTALLS["plugins"], "locked": ["moss"]}}
+        with override_settings(TABLE_PLUGINS=locked):
+            self.assertContains(
+                self.client.get(page(self.game)), "Version set by the operator"
+            )
+            response = self.change(self.game, "pin", "moss", "1.1.0")
+            self.assertEqual(response.status_code, 409)
+        self.assertEqual(self.pins(self.game), {"moss": "1.0.0"})
+
+    def test_a_crafted_change_is_refused(self):
+        self.log_in(self.gm)
+        response = self.change(self.game, "delete", "pings")
+        self.assertEqual(response.status_code, 400)
+
+
+class SkinTests(GamesTestCase):
+    def test_the_skin_of_a_switched_on_plugin(self):
+        self.install(skin_plugin())
+        self.log_in(self.gm)
+        url = reverse("manage:game_skin", args=[self.game.key])
+        # Not on yet: no such choice.
+        self.assertEqual(
+            self.client.post(url, {"skin": "harbour-skin:harbour"}).status_code, 400
+        )
+        self.change(self.game, "enable", "harbour-skin")
+        response = self.client.post(url, {"skin": "harbour-skin:harbour"})
+        self.assertRedirects(response, f"{page(self.game)}?saved=skin")
+        self.assertEqual(Game.objects.get(pk=self.game.pk).skin, "harbour-skin:harbour")
+        row = AuditEntry.objects.get(action="setting.change")
+        self.assertEqual(
+            (row.target, row.game, row.detail["to"]),
+            ("skin", self.game, "harbour-skin:harbour"),
+        )
+        # The table page wears it.
+        config = self.client.get(reverse("table:detail", args=[self.table.pk])).context[
+            "config"
+        ]
+        self.assertEqual(config["host"]["theme"]["skin"], "harbour-skin:harbour")
+        # And the lock change kept it.
+        self.assertEqual(self.pins(self.game), {"harbour-skin": "1.0.0"})
+        self.client.post(url, {"skin": ""})
+        self.assertEqual(Game.objects.get(pk=self.game.pk).skin, "")
+
+
+class ArchiveTests(TableSocketTestMixin, GamesTestCase):
+    def test_archive_and_restore(self):
+        self.log_in(self.gm)
+        url = reverse("manage:game_archive", args=[self.game.key])
+        self.assertRedirects(
+            self.client.post(url, {"action": "archive"}),
+            f"{page(self.game)}?saved=archive",
+        )
+        self.assertIsNotNone(Game.objects.get(pk=self.game.pk).archived_at)
+        listing = self.client.get(GAMES)
+        self.assertEqual(listing.context["games"], [])
+        self.assertEqual([g.pk for g in listing.context["archived"]], [self.game.pk])
+        # Its tables don't open, and the page names neither the table nor the game.
+        table_page = self.client.get(reverse("table:detail", args=[self.table.pk]))
+        self.assertEqual(table_page.status_code, 410)
+        self.assertNotContains(table_page, "Harbour", status_code=410)
+        self.assertNotContains(table_page, "Nordlicht", status_code=410)
+        socket = self.sockets.open(Table.objects.get(pk=self.table.pk), self.gm)
+        socket.connect()
+        self.assertEqual(
+            socket.receive_output(), {"type": "websocket.close", "code": CLOSE_DENIED}
+        )
+        # The home page leaves it out.
+        self.assertNotContains(self.client.get(reverse("games:home")), "Nordlicht")
+        self.client.post(url, {"action": "restore"})
+        self.assertIsNone(Game.objects.get(pk=self.game.pk).archived_at)
+        self.assertEqual(
+            self.client.get(reverse("table:detail", args=[self.table.pk])).status_code,
+            200,
+        )
+        self.assertEqual(
+            list(
+                AuditEntry.objects.order_by("pk")
+                .values_list("action", flat=True)
+                .exclude(action="login")
+            ),
+            ["game.archive", "game.restore"],
+        )
+
+
+class NewGameTests(GamesTestCase):
+    def test_an_admin_creates_a_game_and_leads_it(self):
+        self.log_in(self.admin)
+        response = self.client.post(reverse("manage:new_game"), {"name": "Ostwind"})
+        game = Game.objects.get(name="Ostwind")
+        self.assertRedirects(response, page(game))
+        self.assertTrue(
+            Membership.objects.filter(game=game, user=self.admin, role="gm").exists()
+        )
+        row = AuditEntry.objects.get(action="game.create")
+        self.assertEqual((row.target, row.game), (game.key, game))
+
+    def test_a_gm_creates_one_where_users_may(self):
+        self.log_in(self.gm)
+        self.assertContains(self.client.get(GAMES), "New game")
+        self.client.post(reverse("manage:new_game"), {"name": "Ostwind"})
+        self.assertTrue(Game.objects.filter(name="Ostwind").exists())
+
+    def test_not_where_only_admins_may(self):
+        from taflor_server.standalone.models import InstanceSetting
+
+        InstanceSetting.objects.create(key="games.creators", value="admins")
+        self.log_in(self.gm)
+        response = self.client.post(reverse("manage:new_game"), {"name": "Ostwind"})
+        self.assertEqual(response.status_code, 403)
+        self.assertContains(response, "may not create games", status_code=403)
+        self.assertFalse(Game.objects.filter(name="Ostwind").exists())
+
+    def test_a_host_without_the_hook_offers_none(self):
+        self.log_in(self.admin)
+        with mock.patch.object(StandaloneHost, "manage_create_game", None):
+            self.assertNotIn("new_form", self.client.get(GAMES).context)
+            self.assertEqual(
+                self.client.post(reverse("manage:new_game"), {"name": "X"}).status_code,
+                404,
+            )
+
+
+class UpdateAllTests(GamesTestCase):
+    def test_an_admin_moves_every_game(self):
+        self.install(plugin(version="1.0.0"))
+        for game in (self.game, self.other_game):
+            locks.enable(game, "moss", "1.0.0")
+        self.install(plugin(version="2.0.0"))
+        self.log_in(self.admin)
+        response = self.client.post(
+            reverse("manage:update_all"), {"target": "moss@2.0.0"}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "2 games now use moss 2.0.0.")
+        for game in (self.game, self.other_game):
+            self.assertEqual(self.pins(game), {"moss": "2.0.0"})
+
+    def test_only_the_admin(self):
+        self.install(plugin(version="1.0.0"))
+        self.log_in(self.gm)
+        response = self.client.post(
+            reverse("manage:update_all"), {"target": "moss@1.0.0"}
+        )
+        self.assertEqual(response.status_code, 403)
+
+
+class KeyConflictTests(GamesTestCase):
+    def test_the_conflicts_of_the_games_own_tables(self):
+        other_table = Table.objects.create(game=self.other_game, name="Pier")
+        for table, name in ((self.table, "compass"), (other_table, "secret-tool")):
+            plugin_errors.record(
+                table.pk,
+                {
+                    "plugin": name,
+                    "version": "1.0.0",
+                    "where": "tool",
+                    "message": f"the key r of the tool {name}:t is taken by x (y)",
+                },
+            )
+        plugin_errors.record(
+            self.table.pk,
+            {"plugin": "fog", "version": "1.0.0", "where": "render", "message": "boom"},
+        )
+        self.log_in(self.gm)
+        response = self.client.get(page(self.game))
+        self.assertEqual(
+            [c["plugin"] for c in response.context["conflicts"]], ["compass"]
+        )
+        self.assertNotContains(response, "secret-tool")
+        self.assertNotContains(response, "boom")
+
+
+class TablePageLinkTests(GamesTestCase):
+    def test_the_gm_gets_the_link_to_the_games_page(self):
+        url = reverse("table:detail", args=[self.table.pk])
+        self.log_in(self.gm)
+        config = self.client.get(url).context["config"]
+        self.assertEqual(config["host"]["manage"], {"url": page(self.game)})
+        self.log_in(self.player)
+        self.assertNotIn("manage", self.client.get(url).context["config"]["host"])

@@ -123,6 +123,9 @@
      },
      "i18n": {
       "lang": "de"
+     },
+     "manage": {
+      "url": "/manage/games/g/harbour/"
      }
     },
     "plugins": [

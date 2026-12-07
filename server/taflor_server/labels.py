@@ -329,6 +329,11 @@ def table_labels() -> dict[str, str]:
         # Printed on the wanted poster frame.
         "imageFrame.wanted.title": pgettext("table", "Wanted"),
         "imageFrame.wanted.subtitle": pgettext("table", "Dead or alive"),
+        "manage.title": pgettext("table", "Game"),
+        "manage.link": pgettext("table", "Plugins and skin of this game"),
+        "manage.hint": pgettext(
+            "table", "Opens the game's page of the management screens in a new tab."
+        ),
         "cursors.title": pgettext("table", "Ghost cursors"),
         "cursors.share": pgettext("table", "Show everyone's mouse pointer"),
         "cursors.hint": pgettext(

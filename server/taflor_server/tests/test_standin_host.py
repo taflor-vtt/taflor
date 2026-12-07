@@ -197,7 +197,17 @@ class PageConfigTests(TestCase):
         # Every provider the stand-in has: tokens, libraries (the GM's), the roll log.
         self.assertEqual(
             sorted(config["host"]),
-            ["files", "i18n", "library", "prefs", "props", "rolls", "theme", "tokens"],
+            [
+                "files",
+                "i18n",
+                "library",
+                "manage",
+                "prefs",
+                "props",
+                "rolls",
+                "theme",
+                "tokens",
+            ],
         )
         player = self.config(self.player)
         PAGE_CONFIG.validate(json.loads(json.dumps(player)))
