@@ -7002,3 +7002,113 @@ msgstr "an"
 #, python-format
 msgid "%(variable)s isn't one of the choices. Change it and restart Taflor."
 msgstr "%(variable)s hat keinen der möglichen Werte. Ändere die Variable und starte Taflor neu."
+
+#: models.py
+msgid "plugin id"
+msgstr "Plugin-ID"
+
+#: models.py
+msgid "version"
+msgstr "Version"
+
+#: models.py
+msgid "tier"
+msgstr "Stufe"
+
+#: models.py
+msgid "SHA-256"
+msgstr "SHA-256"
+
+#: models.py
+msgid "verified"
+msgstr "geprüft"
+
+#: models.py
+msgid "manifest"
+msgstr "Manifest"
+
+#: models.py
+msgid "installed by"
+msgstr "Installiert von"
+
+#: models.py
+msgid "installed at"
+msgstr "Installiert am"
+
+#: models.py
+msgid "bundled"
+msgstr "mitgeliefert"
+
+#: models.py
+msgid "plugin record"
+msgstr "Plugin-Eintrag"
+
+#: models.py
+msgid "plugin records"
+msgstr "Plugin-Einträge"
+
+#: models.py
+msgid "Can manage the instance"
+msgstr "Darf die Instanz verwalten"
+
+#: models.py
+msgid "at"
+msgstr "Zeitpunkt"
+
+#: models.py
+msgid "actor"
+msgstr "Person"
+
+#: models.py
+msgid "actor name"
+msgstr "Name der Person"
+
+#: models.py
+msgid "action"
+msgstr "Aktion"
+
+#: models.py
+msgid "target"
+msgstr "Ziel"
+
+#: models.py
+msgid "detail"
+msgstr "Details"
+
+#: models.py
+msgid "audit entry"
+msgstr "Protokolleintrag"
+
+#: models.py
+msgid "audit entries"
+msgstr "Protokolleinträge"
+
+#: installs/services.py
+msgid "Confirm that you trust this plugin's code before installing it."
+msgstr "Bestätige vor der Installation, dass du dem Code dieses Plugins vertraust."
+
+#: installs/services.py
+#, python-format
+msgid "This instance doesn't install plugins from %(source)s."
+msgstr "Diese Instanz installiert keine Plugins aus der Quelle %(source)s."
+
+#: installs/services.py
+#, python-format
+msgid "This instance doesn't install plugins of the %(tier)s tier."
+msgstr "Diese Instanz installiert keine Plugins der Stufe %(tier)s."
+
+#: installs/services.py
+msgid "Only the instance admin installs plugins for everyone."
+msgstr "Plugins für alle installiert nur, wer die Instanz verwaltet."
+
+#: installs/services.py
+msgid "A game takes content and skins only. Ask the instance admin."
+msgstr "In ein Spiel kommen nur Inhalte und Skins. Frag, wer die Instanz verwaltet."
+
+#: installs/services.py
+msgid "You may not install plugins of this tier into this game."
+msgstr "Plugins dieser Stufe darfst du nicht in dieses Spiel installieren."
+
+#: installs/services.py
+msgid "You may not install plugins into this game."
+msgstr "In dieses Spiel darfst du keine Plugins installieren."

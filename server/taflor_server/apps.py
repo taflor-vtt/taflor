@@ -12,6 +12,8 @@ class TableConfig(AppConfig):
         # Reads the bundled plugins: a broken manifest stops the start, and
         # registers the check of their staticfiles finder.
         # Connects the removal of a deleted row's file (``file_cleanup``).
+        # Registers the check of TABLE_PLUGINS (``installs.policy``).
+        import taflor_server.installs.policy  # noqa: F401
         from taflor_server import (
             bundled,  # noqa: F401
             client_ip,
