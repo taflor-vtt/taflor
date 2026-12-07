@@ -89,8 +89,8 @@ two.
   without development tools. The bundled plugins' bundles and the static files are built in.
 - It runs as the user `taflor` (uid and gid 10001), so a host directory mounted at `/data` has to
   belong to 10001.
-- `/data` is the volume: the uploads in `media/`. The setup token and the backups will be kept
-  there too.
+- `/data` is the volume: the uploads in `media/`, the backups of `taflor backup` in `backups/`,
+  and the setup token in `setup-token` until the wizard has finished. Only `media/` is served.
 - Port 8000, served by hypercorn. The uploads and the static files are served by the same process.
 - The image's `HEALTHCHECK` asks `/healthz` every 30 seconds.
 
@@ -98,14 +98,11 @@ two.
 
 | command | what it does |
 |---|---|
-| `serve` (the default) | applies the migrations, then serves with `TAFLOR_WORKERS` processes |
-| `migrate` | applies the migrations only |
-| anything else | runs as given, for example `django-admin createsuperuser` |
+| `serve` (the default) | `taflor serve --migrate` on port 8000: checks the process model, applies the migrations, prints the setup token while setup is open, then serves with `TAFLOR_WORKERS` processes |
+| `migrate`, `createadmin`, `setup`, `doctor`, `backup`, `manage` | runs that command of `taflor` ([Commands](../how-to/operations.md#commands)) |
+| anything else | runs as given, for example `sh` |
 
-<!-- TODO(M1-5): the taflor CLI -->
-!!! note "Not written yet: the `taflor` command"
-    The command line tool `taflor` comes with milestone M1, and the entrypoint will call it. Its
-    commands go here once it is merged.
+In a running container, call `taflor` directly: `docker compose exec taflor taflor doctor`.
 
 ### /healthz { #healthz }
 

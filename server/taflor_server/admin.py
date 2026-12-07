@@ -11,9 +11,11 @@ from django.utils.translation import gettext_lazy as _
 
 from taflor_server.forms import TablePropForm, prop_name_field
 from taflor_server.models import (
+    AuditEntry,
     Combat,
     Combatant,
     Game,
+    PluginRecord,
     Table,
     TableObject,
     TableObjectController,
@@ -286,3 +288,43 @@ class TablePropAdmin(ModelAdmin):
         if not self.has_add_permission(request):
             raise PermissionDenied
         return prop_import_views.import_page(self, request)
+
+
+class ReadOnlyAdmin(ModelAdmin):
+    """Shows rows, changes none: the install services write them (SPEC §11.2), so the admin is
+    never a path for installing or enabling plugins."""
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(PluginRecord)
+class PluginRecordAdmin(ReadOnlyAdmin):
+    search_fields = ("plugin_id", "version", "sha256")
+    list_display = (
+        "plugin_id",
+        "version",
+        "tier",
+        "kind",
+        "game",
+        "verified",
+        "bundled",
+        "installed_at",
+    )
+    list_filter = ("tier", "kind", "verified", "bundled")
+    list_select_related = ("game",)
+
+
+@admin.register(AuditEntry)
+class AuditEntryAdmin(ReadOnlyAdmin):
+    search_fields = ("action", "target", "actor_name", "sha256")
+    list_display = ("at", "action", "target", "actor_name", "game")
+    list_filter = ("action",)
+    list_select_related = ("game",)
+    date_hierarchy = "at"

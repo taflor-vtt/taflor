@@ -1,1 +1,0 @@
-Plugins can draw on tokens: the core now draws the `tokenOverlays` registry's defs above a token's head or down its edges, and calls the `token.overlays` filter. A plugin's overlay for `civic` or `status_effects` replaces the core's civic stars or status effects, which leave the core once PhaseSix draws them itself.

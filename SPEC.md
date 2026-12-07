@@ -1856,7 +1856,7 @@ configured.
 |---|---|
 | archive | compressed ≤ `plugins.max_archive_mb` (default 50); uncompressed ≤ 200 MB; ≤ 2,000 entries; per-entry compression ratio ≤ 100 |
 | paths | NFC-normalized; refuse absolute paths, `..`, backslashes, drive letters, NUL and control characters, symlinks and hardlinks, device files, duplicates and case-folded collisions; one top-level folder MAY be stripped |
-| file types | an allowlist per tier. T0: `json svg png webp jpg avif woff2 glb gltf bin ogg mp3 webm md` (no CSS); T1 adds `css`; T2 adds `html js mjs` inside the `frames` directory only (§7.3); T3 adds `js mjs map` outside it. Python files MUST be refused (server code is a server extension, §9) |
+| file types | an allowlist per tier. T0: `json svg png webp jpg avif woff2 glb gltf bin ogg mp3 webm md txt` (no CSS); T1 adds `css`; T2 adds `html js mjs` inside the `frames` directory only (§7.3); T3 adds `js mjs map` outside it. Python files MUST be refused (server code is a server extension, §9) |
 | manifest | the file is named `table-plugin.json` (§7.3) and schema-valid; `id` equals the folder; `api`, `protocol` and `manifestVersion` supported; every `contributes` entry is a valid short name (charset and length, no `.` or `:`, §7.3); `csp` only with the directives and tiers §7.3 allows |
 | content data | every data file validates against its registry's schema. SVG files MUST NOT contain `<script>`, `<foreignObject>`, event-handler attributes, `javascript:` URLs, external references or `<style>` (a lint, not the security boundary). The security rule: plugin SVG files are only ever used through `<img>`, CSS `url()` or SVG `<image>`, never inlined into the DOM. Inline SVG comes only from T3 code (frame builders and the like) |
 | hash | the archive sha256 MUST match the catalogue or manifest value when one is given. Otherwise it is computed and recorded, and the install is marked **unverified** (trust on first use) |
@@ -2205,6 +2205,10 @@ safe_mode = false
 
 Defaults for standalone are as shown. The `hosted` preset MUST default to `sources = ["bundled",
 "catalog"]`, `allow_tiers = ["content", "skin", "iframe"]`, `plugin_csp = "deny"`.
+A preconfigured host sets these keys in its Django settings (`TABLE_PLUGINS`, a dict in this file's
+shape, or a callable returning one). Keys it leaves out default to `sources = ["bundled"]`,
+`allow_tiers = ["content", "skin", "iframe"]` and `gm_may_install = []`, so a host that sets nothing
+installs no plugins and never a module plugin.
 
 ### 10.11 Instance safe mode
 
@@ -2255,7 +2259,7 @@ Every change MUST be a POST with CSRF protection and MUST write an audit row.
   v1 supports: string, number, integer, boolean, enum, colour, and arrays of enum. The same schema
   validates on save.
 - Every screen action MUST call the same service functions as the CLI
-  (`taflor_server.plugins.services.*`), so the UI, the CLI and a future API share one validation
+  (`taflor_server.installs.services.*`), so the UI, the CLI and a future API share one validation
   path.
 - GMs SHOULD also reach their game's plugin screen from the table's settings dialog, through a
   link or an embedded page.

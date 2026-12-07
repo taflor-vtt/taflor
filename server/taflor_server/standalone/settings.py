@@ -261,6 +261,8 @@ TABLE_CSP = env_csp_mode("TABLE_CSP")
 TABLE_STATIC_ORIGIN = os.environ.get("TABLE_STATIC_ORIGIN", "")
 TABLE_MEDIA_ORIGIN = os.environ.get("TABLE_MEDIA_ORIGIN", "")
 TABLE_FRAMES_ORIGIN = os.environ.get("TABLE_FRAMES_ORIGIN", "")
+# The install policy (SPEC §10.10, taflor_server.installs.policy): §10.10's standalone defaults.
+TABLE_PLUGINS = "taflor_server.installs.policy.standalone_policy"
 # The bundled plugins' pre-built bundles: "auto", "on" or "off" (taflor_server.bundled).
 TAFLOR_PLUGIN_BUNDLES = os.environ.get("TAFLOR_PLUGIN_BUNDLES", "auto")
 # Reverse proxies whose X-Forwarded-For names the client (taflor_server.client_ip).

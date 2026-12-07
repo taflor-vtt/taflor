@@ -6,6 +6,37 @@ at the release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 0.8.0 (2026-12-07)
+
+### Removed
+
+- Taflor publishes nothing to npm from 0.8.0 on: `@taflor/protocol` and `@taflor/testkit` are private packages in the repository, the `@taflor` scope stays reserved with the versions published before, and milestone M4 decides again. The protocol package stays on PyPI (`taflor-protocol`), and a plugin author who works in JavaScript only runs Taflor from its container image (docs: Releases and versioning, "npm").
+- The browser no longer converts the plugin ids from before 0.5.0 that it kept, as the 0.7.0 changelog announced. A look a browser remembered for a table under such ids, because it hasn't opened that table since, loses those ids. The next note or text label there keeps its remembered size, alignment and colour but gets the default paper, font and ink, and the next path the default style, end markers and motion, until the player picks them again. A movement trail the browser kept from the time it was a device setting is dropped, except "no trail", which still goes to the server once. Nothing stored on the server changes.
+
+### Deprecated
+
+- `SourceEntry.role`, `role_display` and `tier` are deprecated since 0.8.0 and go in a later release, announced in its changelog. Until then the picker draws them as before for an entry without `badges`.
+
+### Added
+
+- A container image for the standalone Taflor, with a `compose.yaml` that starts it next to PostgreSQL 18. The image migrates on start, serves with one hypercorn worker (more only with `REDIS_URL`, set by `TAFLOR_WORKERS`), serves its static files and uploads itself and answers `/healthz` with the state of the database, the data folder and the disk. The release job builds it as `lorebase.eu/sven/taflor`.
+- A new instance starts with a setup wizard at `/setup/`, which every page leads to until it has finished: the setup token from the log, the checks of `taflor doctor`, the administrator account, the instance's name and address, the sign-in methods, the base plugins, the first game with its table, and an invite link. Finishing locks the wizard and deletes the token, `taflor setup reset` opens it again, and an environment variable now sets only the instance settings Taflor knows, each by its type (`TAFLOR_INSTANCE_NAME=2026` is the text "2026").
+- A token source provider can answer a source's initiative only when the combat needs it: its optional `initiative(table, ref) -> InitiativeSpec | None` is asked when a token joins the combat or rolls initiative and its `SourceRecord.initiative` is None, never for a table's state. A provider whose initiative costs queries leaves it out of `resolve`, so a cold state resolves each source cheaply. Providers that fill `initiative` in `resolve` work as before.
+- Plugins can draw on tokens: the core now draws the `tokenOverlays` registry's defs above a token's head or down its edges, and calls the `token.overlays` filter. A plugin's overlay for `civic` or `status_effects` replaces the core's civic stars or status effects, which leave the core once PhaseSix draws them itself.
+- Since 0.8.0 the token picker draws the badges a host sends with each entry, `SourceEntry.badges` (`SourceBadge(label, title="", meter=None)`): text badges, and a meter drawn as rising bars that screen readers hear as the badge's title ("Tier 2 of 4"), or as "2 of 4" after its label without one. A badge the picker can't draw is left out, with a warning in the server's log. Hosts upgrading from 0.7: send a foe's role and tier as badges (docs/how-to/upgrading.md).
+- The console script `taflor` runs a standalone instance: `serve`, `migrate`, `createadmin`, `setup reset`, `doctor` and `backup` (the database and the uploads in one archive under `/data/backups/`), and `manage` for any other Django command. While setup is open, `taflor serve` prints a one-time setup token and writes it to `/data/setup-token`. The image's entrypoint runs `taflor`, so `docker compose exec taflor taflor doctor` checks a running instance.
+- The docs explain how to run a standalone instance: the how-to "Self-hosting" (Docker Compose, the `.env`, a reverse proxy with `TABLE_BEHIND_PROXY`, health, backup and restore, upgrading) and the reference "Standalone image" (every environment variable, the entrypoint, `/healthz` and the instance settings with their `TAFLOR_` variables).
+- The game master's "Players see …" switches now come from the token overlays: a plugin overlay that names a GM switch (`hiddenBy`) gets one in the inspector and the context menu. Each switch's hint says that players are kept from the data only where the host's data policy uses the switch. The context menu now offers the switches on every token with the data, as the inspector did, not only on characters.
+- The protocol's JSON Schemas are served at their `$id`, `https://taflor.org/schemas/<path>.json`, with open CORS, so editors and validators can fetch them. A plugin manifest that starts with `"$schema": "https://taflor.org/schemas/manifest/v2.json"` gets completion and checks in editors that read JSON Schemas (docs: Writing a plugin, "The manifest").
+- The standalone server has pages for games. The home page lists your games, and any instance user may start a new one, which they then lead. A game's page lists its tables and members. Its game masters add tables and remove members, and a game always keeps one game master. Roles at a table now come from game membership (`StandaloneHost`, the standalone default `TABLE_HOST`), and a game with public viewing lets anyone watch. An instance admin leads only the games they belong to. Games from before this release get every superuser as their game master, so no table is locked out.
+- The tutorial "Your first table" goes from nothing to a played table on your own computer: start the image, run the setup wizard, invite two players (one with a game account, one with an account of the instance), and move, roll and hide things on the table together. "Self-hosting" now backs up with `taflor backup`, shows how to copy the archive off the machine, prune old archives and restore it into an empty database, and lists the commands of `taflor`.
+
+### Fixed
+
+- A connected game master's role is now checked again while they play, like everyone else's (SPEC §4.3, which makes no exception for game masters). Before, a game master who lost access, for example a co-GM removed from the game, kept full control over their open table until they closed it. Now the socket closes within 10 seconds: with 4403 when access ended, or with an ordinary close when the role changed, so the client reconnects with the new role. This holds for every host. `TableHost.recheck_role` is now also asked for game masters, at most every 10 seconds per socket.
+- A connected user whose role changed but who keeps access (a player who may still view, a game master who is a player now, a player who became a game master) no longer gets the error "not a member of this table" before the socket closes. Only a user who lost access gets it, with the 4403 close. Before, the client could show that error for a moment before it reconnected with the new role.
+
+
 ## 0.7.1 (2026-12-07)
 
 ### Added

@@ -171,44 +171,63 @@ An instance's data is in two places: the database, and the uploads in the `data`
 without its `SECRET_KEY`, every session ends, and without `POSTGRES_PASSWORD` the database volume
 can't be reached.
 
-<!-- TODO(M1-5): taflor backup -->
-!!! note "Not written yet: `taflor backup`"
-    The command line tool brings `taflor backup`, which writes both into `/data/backups/`. This
-    section describes it once it is merged. Until then, back up by hand as below.
-
-From the directory with `compose.yaml`:
+`taflor backup` writes both into one archive, from the directory with `compose.yaml`:
 
 ```sh
-docker compose exec -T db pg_dump --username taflor --format custom taflor > taflor-db.dump
-docker compose exec -T taflor tar -czf - -C /data . > taflor-data.tar.gz
+docker compose exec taflor taflor backup
 ```
 
-The dump is consistent while the instance runs. Uploads that arrive during the second command may
-be missing from the archive, so take backups at a quiet time. Move both files off the machine.
+It prints the archive's name, `/data/backups/taflor-<time>.tar`, readable only by Taflor's user.
+The archive holds the database (`database.pgdump`, `pg_dump`'s custom format) and the uploads
+(`media/`), not the earlier backups. The dump is consistent while the instance runs. Uploads that
+arrive during the backup may be missing from it, so take backups at a quiet time.
 
-To restore, into the same release or a newer one:
+The archive lies in the `data` volume, on the same disk as the instance. Copy it off the machine,
+with the name `taflor backup` printed:
+
+```sh
+docker compose cp taflor:/data/backups/taflor-20261207-004208.tar .
+```
+
+`taflor backup` never deletes old archives, and once they fill the disk the instance turns
+unhealthy. This keeps the seven newest and deletes the rest:
+
+```sh
+docker compose exec taflor sh -c 'ls -1t /data/backups/taflor-*.tar | tail -n +8 | xargs -r rm --'
+```
+
+To restore, into the same release or a newer one, put the archive next to `compose.yaml`.
+First check that it's complete, because the restore drops the database before it reads the
+archive. This lists both parts and fails on a damaged or truncated archive:
+
+```sh
+tar -tf taflor-20261207-004208.tar database.pgdump media >/dev/null && echo OK
+```
+
+Only when it prints `OK`, run:
 
 ```sh
 docker compose stop taflor
 docker compose up -d --wait db
 docker compose exec -T db dropdb --username taflor taflor
 docker compose exec -T db createdb --username taflor taflor
-docker compose exec -T db pg_restore --username taflor --dbname taflor --no-owner < taflor-db.dump
-docker compose run --rm --no-deps -T taflor tar -xzf - -C /data < taflor-data.tar.gz
+tar -xOf taflor-20261207-004208.tar database.pgdump | docker compose exec -T db pg_restore --username taflor --dbname taflor --no-owner
+docker compose run --rm --no-deps -T taflor sh -c 'rm -rf /data/media && tar -xf - -C /data media' < taflor-20261207-004208.tar
 docker compose up -d
 ```
 
-The dump goes into an empty database, so nothing of the old one is left behind.
-`up -d --wait db` starts PostgreSQL first, which also covers a new machine where nothing runs
-yet. When Taflor starts, it migrates forward from the backup's state. Restore into a release older
-than the backup only from a backup taken with that release: a newer release's migrations may have
-changed the database.
+The dump goes into an empty database, so nothing of the old one is left behind. `up -d --wait db`
+starts PostgreSQL first, which also covers a new machine where nothing runs yet. The `run` line
+replaces the uploads with the archive's. When Taflor starts, it migrates forward from the backup's
+state. Restore into a release older than the backup only from a backup taken with that release:
+a newer release's migrations may have changed the database. In a script, give the `exec` lines
+`</dev/null`, because `docker compose exec` reads the script's input otherwise.
 
 ## Upgrade { #upgrade }
 
 1. Read the [changelog](../changelog.md) between your release and the new one. An entry that an
    operator has to act on says so.
-2. Back up ([Back up and restore](#backup)).
+2. Back up and copy the archive off the machine ([Back up and restore](#backup)).
 3. Set the new release in `.env` (`TAFLOR_VERSION=0.8.1`), then:
 
     ```sh
@@ -234,15 +253,22 @@ like that. `compose.yaml` brings no Redis, so add a service for it yourself.
 
 ## Commands { #commands }
 
-<!-- TODO(M1-5): the taflor CLI -->
-!!! note "Not written yet: the `taflor` command"
-    The command line tool `taflor` (`serve`, `migrate`, `createadmin`, `setup reset`, `doctor`,
-    `backup`) comes with milestone M1. This section lists its commands once it is merged.
+The image's command line tool is `taflor`. Inside the container it runs as
+`docker compose exec taflor taflor <command>`, and `--help` describes each command:
 
-Until then the image's entrypoint knows `serve` (the default: migrate, then serve) and `migrate`,
-and runs anything else as given, such as `django-admin` commands:
+| command | what it does |
+|---|---|
+| `serve` | serves the instance. The image runs it on start, after the migrations |
+| `migrate` | applies the database migrations |
+| `createadmin <name>` | creates an administrator account and asks for its password |
+| `setup reset` | reopens the setup wizard with a new token ([The first account](#first-account)) |
+| `setup status` | says whether setup is open or when it was completed |
+| `doctor` | checks the database, the migrations, the data directory, the disk and Redis, and says how to fix what fails |
+| `backup` | writes a backup archive ([Back up and restore](#backup)) |
+| `manage <command>` | runs any Django management command, such as `manage changepassword <user>` |
+
+To set a new password for an account of the instance:
 
 ```sh
-docker compose run --rm taflor migrate
-docker compose exec taflor django-admin changepassword <user>
+docker compose exec taflor taflor manage changepassword <user>
 ```
