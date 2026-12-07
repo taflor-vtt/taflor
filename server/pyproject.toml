@@ -27,8 +27,10 @@ dependencies = [
     "Pillow>=11",
     "bleach>=6.2",
     "Markdown>=3.8",
-    # The admin's 3D prop import (taflor_server.prop_import.fetch).
-    "requests>=2.32",
+    # Network fetches (taflor_server.installs.fetch): plugin sources and the admin's 3D prop
+    # import, over a connection pinned to the checked address, with certifi's authorities.
+    "urllib3>=2.2",
+    "certifi>=2024.7.4",
     # The protocol's JSON Schemas and catalogues (SPEC §6.10), with jsonschema for validating.
     # Pinned to the product version, since both come from one release; scripts/version.py keeps
     # the pin in sync. In the repository uv takes it from ../protocol ([tool.uv.sources]).

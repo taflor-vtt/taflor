@@ -7002,3 +7002,99 @@ msgstr "an"
 #, python-format
 msgid "%(variable)s isn't one of the choices. Change it and restart Taflor."
 msgstr "%(variable)s hat keinen der möglichen Werte. Ändere die Variable und starte Taflor neu."
+
+#: installs/sources.py
+#, python-format
+msgid "The archive's sha256 is %(actual)s, not %(expected)s as its source says."
+msgstr "Das sha256 des Archivs ist %(actual)s, nicht %(expected)s, wie seine Quelle angibt."
+
+#: installs/sources.py
+#, python-format
+msgid "The folder must be an absolute path: %(path)s"
+msgstr "Der Ordner muss ein absoluter Pfad sein: %(path)s"
+
+#: installs/sources.py
+#, python-format
+msgid "No such folder: %(path)s"
+msgstr "Diesen Ordner gibt es nicht: %(path)s"
+
+#: installs/sources.py
+#, python-format
+msgid "%(path)s has no %(manifest)s."
+msgstr "%(path)s hat keine %(manifest)s."
+
+#: installs/sources.py
+msgid "Dev links work only with DEBUG on."
+msgstr "Dev-Links gehen nur mit DEBUG."
+
+#: installs/sources.py
+#, python-format
+msgid "The archive is larger than %(size)s MB."
+msgstr "Das Archiv ist größer als %(size)s MB."
+
+#: installs/sources.py
+#, python-format
+msgid "Not a GitHub repository: %(spec)s (expected owner/repo or owner/repo@tag)."
+msgstr "Kein GitHub-Repository: %(spec)s (erwartet: owner/repo oder owner/repo@tag)."
+
+#: installs/sources.py
+#, python-format
+msgid "GitHub sent no commit for %(ref)s."
+msgstr "GitHub hat für %(ref)s keinen Commit geschickt."
+
+#: installs/sources.py
+msgid "Tracking a branch is for development only (DEBUG, owner/repo@branch)."
+msgstr "Einem Branch folgen geht nur bei der Entwicklung (DEBUG, owner/repo@branch)."
+
+#: installs/sources.py
+#, python-format
+msgid "%(repo)s has no release."
+msgstr "%(repo)s hat kein Release."
+
+#: installs/sources.py
+#, python-format
+msgid "%(ref)s is not a release or tag of %(repo)s. Branches can't be installed."
+msgstr "%(ref)s ist kein Release und kein Tag von %(repo)s. Branches lassen sich nicht installieren."
+
+#: installs/sources.py
+msgid "GitHub sent a release without a tag."
+msgstr "GitHub hat ein Release ohne Tag geschickt."
+
+#: installs/sources.py
+#, python-format
+msgid "%(url)s is not a plugin manifest."
+msgstr "%(url)s ist kein Plugin-Manifest."
+
+#: installs/sources.py
+#, python-format
+msgid "The manifest at %(url)s has no version."
+msgstr "Das Manifest unter %(url)s hat keine Version."
+
+#: installs/sources.py
+#, python-format
+msgid "The manifest at %(url)s has no https download."
+msgstr "Das Manifest unter %(url)s hat keinen https-Download."
+
+#: installs/sources.py
+#, python-format
+msgid "The manifest at %(url)s has an invalid sha256."
+msgstr "Das Manifest unter %(url)s hat ein ungültiges sha256."
+
+#: installs/sources.py
+msgid "The catalogue is not a list of plugins."
+msgstr "Der Katalog ist keine Liste von Plugins."
+
+#: installs/sources.py
+#, python-format
+msgid "The catalogue has no %(id)s %(version)s."
+msgstr "Der Katalog hat kein %(id)s %(version)s."
+
+#: installs/sources.py
+#, python-format
+msgid "The catalogue lists %(id)s %(listed)s, but its manifest says %(version)s."
+msgstr "Der Katalog führt %(id)s %(listed)s, sein Manifest nennt aber %(version)s."
+
+#: installs/sources.py
+#, python-format
+msgid "The catalogue's and the manifest's sha256 of %(id)s differ."
+msgstr "Das sha256 von %(id)s im Katalog und im Manifest unterscheidet sich."
