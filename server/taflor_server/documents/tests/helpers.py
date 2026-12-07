@@ -10,7 +10,7 @@ from unittest import mock
 from django.test import TestCase
 
 from taflor_server import locks
-from taflor_server.documents import schemas, store
+from taflor_server.documents import fanout, schemas, store
 from taflor_server.host import ROLE_GM, ROLE_PLAYER, ROLE_VIEWER
 from taflor_server.locks import Lock, Member
 from taflor_server.testing.fixtures import make_game, make_user
@@ -127,6 +127,8 @@ class DocumentsMixin:
         }
         schemas.forget()
         self.addCleanup(schemas.forget)
+        # No held back broadcasts (and no timer threads) unless a test asks for them.
+        self.enterContext(mock.patch.object(fanout.coalescer, "interval", 0))
         #: Locks a game's ``settings["test-lock"]`` names, as a stored lock would.
         self.named_locks = {}
         patcher = mock.patch.object(locks, "resolve", side_effect=self.resolve)
