@@ -217,6 +217,15 @@ class PresetTests(OperatorFileMixin, TestCase):
         self.assertEqual(instance_setting_lock("plugins.plugin_csp"), "taflor.toml")
         self.assertEqual(instance_setting_lock("plugins.sources"), "preset hosted")
 
+    def test_hosted_toml_is_the_policys_hosted_defaults(self):
+        from taflor_server.installs.policy import HOSTED_DEFAULTS
+
+        self.write("""
+            [setup]
+            preset = "hosted"
+        """)
+        self.assertEqual(operator.plugin_policy(), HOSTED_DEFAULTS)
+
     def test_every_preset_parses(self):
         for path in operator.PRESETS_DIR.glob("*.toml"):
             with self.subTest(preset=path.stem):

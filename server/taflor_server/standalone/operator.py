@@ -40,11 +40,9 @@ from pathlib import Path
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
-logger = logging.getLogger(__name__)
+from taflor_server.installs.policy import GM_TIERS, SOURCES, STANDALONE_DEFAULTS, TIERS
 
-#: The install sources and tiers of §10.1 and §10.4.
-SOURCES = ("bundled", "folder", "zip", "github", "manifest_url", "catalog")
-TIERS = ("content", "skin", "iframe", "module")
+logger = logging.getLogger(__name__)
 
 #: Where the presets live: ``<name>.toml``.
 PRESETS_DIR = Path(__file__).resolve().parent / "presets"
@@ -82,7 +80,7 @@ KEYS = {
     "plugins.sources": Key("list", choices=SOURCES),
     "plugins.catalogs": Key("list"),
     "plugins.allow_tiers": Key("list", choices=TIERS),
-    "plugins.gm_may_install": Key("list", choices=TIERS),
+    "plugins.gm_may_install": Key("list", choices=GM_TIERS),
     "plugins.max_archive_mb": Key("int"),
     "plugins.preinstalled": Key("list"),
     "plugins.required": Key("list"),
@@ -91,24 +89,6 @@ KEYS = {
     "plugins.frames_origin": Key("text"),
     "plugins.github_token": Key("text"),
     "security.safe_mode": Key("bool", env=("TABLE_SAFE_MODE",)),
-}
-
-#: §10.10's defaults for a standalone instance, in the shape ``plugin_policy`` returns.
-STANDALONE_DEFAULTS = {
-    "plugins": {
-        "sources": list(SOURCES),
-        "catalogs": [],
-        "allow_tiers": list(TIERS),
-        "gm_may_install": ["content"],
-        "max_archive_mb": 50,
-        "preinstalled": [],
-        "required": [],
-        "locked": [],
-        "plugin_csp": "allow",
-        "frames_origin": "",
-        "github_token": "",
-    },
-    "security": {"safe_mode": False},
 }
 
 #: The ``TAFLOR_`` variables that are settings of the process, not instance settings.
@@ -363,7 +343,8 @@ def check_at_start():
 
 def plugin_policy():
     """The ``[plugins]`` and ``[security]`` keys of §10.10 for this instance, every key filled:
-    env, then taflor.toml and its preset, then the database, then the standalone defaults. The
+    env, then taflor.toml and its preset, then the database, then the standalone defaults
+    (``installs.policy.STANDALONE_DEFAULTS``). The
     settings name it as ``TABLE_PLUGINS``, and ``taflor_server.installs.policy`` calls it on each
     use, so it reads the database then, never at import."""
     from taflor_server.standalone.models import instance_settings
