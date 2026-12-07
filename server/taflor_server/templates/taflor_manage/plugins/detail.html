@@ -1,0 +1,71 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n %}
+{% block title %}{{ plugin.title }}{% endblock %}
+{% block heading %}{{ plugin.title }} <code class="manage-id">{{ plugin.id }}</code>{% endblock %}
+{% block content %}
+  <p><a href="{% url 'manage:plugins' %}">{% translate "All plugins" %}</a></p>
+  <section class="manage-card" aria-labelledby="versions-title">
+    <h2 id="versions-title">{% translate "Installed versions" %}</h2>
+    <p class="manage-hint">{% translate "The instance keeps the two newest versions and every version a game pins. Installing a version changes no game." %}</p>
+    <table class="manage-table">
+      <thead><tr><th scope="col">{% translate "Version" %}</th><th scope="col">{% translate "Tier" %}</th><th scope="col">{% translate "Source" %}</th><th scope="col">{% translate "Hash" %}</th><th scope="col">{% translate "Installed" %}</th><th scope="col">{% translate "Games using it" %}</th>{% if may_change %}<th scope="col">{% translate "Actions" %}</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for item in plugin.versions %}
+          <tr>
+            <th scope="row">{{ item.version }}</th>
+            <td>{% include "taflor_manage/plugins/_tier.html" with tier=item.tier %}</td>
+            <td>{% include "taflor_manage/plugins/_source.html" with source=item.source %}</td>
+            <td>{% if item.dev %}<span class="manage-status manage-status--warn">{% translate "dev link" %}</span>{% elif item.verified %}<span class="manage-status manage-status--ok">{% translate "verified" %}</span>{% else %}<span class="manage-status manage-status--warn">{% translate "not verified" %}</span>{% endif %}{% if item.sha256 %}<span class="manage-hash"><code>{{ item.sha256 }}</code></span>{% endif %}</td>
+            <td>{{ item.installed_at|date:"Y-m-d H:i" }}{% if item.installed_by %}<span class="manage-hint">{{ item.installed_by }}</span>{% endif %}</td>
+            <td>{{ item.games|length }}</td>
+            {% if may_change %}
+              <td class="manage-row-actions">
+                <form method="post" action="{% url 'manage:plugin_move_games' plugin.id %}">{% csrf_token %}<input type="hidden" name="version" value="{{ item.version }}"><button type="submit" class="manage-link-button">{% translate "Move every game here" %}</button></form>
+                <a href="{% url 'manage:plugin_remove' plugin.id %}?version={{ item.version|urlencode }}">{% translate "Uninstall this version" %}</a>
+              </td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section class="manage-card" aria-labelledby="games-title">
+    <h2 id="games-title">{% translate "Games using it" %}</h2>
+    {% if using %}
+      <table class="manage-table">
+        <thead><tr><th scope="col">{% translate "Game" %}</th><th scope="col">{% translate "Version" %}</th>{% if may_change %}<th scope="col">{% translate "Update or roll back" %}</th>{% endif %}</tr></thead>
+        <tbody>
+          {% for row in using %}
+            <tr>
+              <th scope="row">{{ row.game.name }}</th>
+              <td>{{ row.version }}</td>
+              {% if may_change %}
+                <td>
+                  {% if versions|length > 1 %}
+                    <form class="manage-pin" method="post" action="{% url 'manage:plugin_pin_game' plugin.id row.game.key %}">{% csrf_token %}
+                      <label for="pin-{{ row.game.key }}">{% blocktranslate with name=row.game.name %}Version for {{ name }}{% endblocktranslate %}</label>
+                      <select id="pin-{{ row.game.key }}" name="version">{% for version in versions %}<option value="{{ version }}"{% if version == row.version %} selected{% endif %}>{{ version }}</option>{% endfor %}</select>
+                      <button type="submit">{% translate "Switch" %}</button>
+                    </form>
+                  {% else %}<span class="manage-hint">{% translate "Only one version is installed." %}</span>{% endif %}
+                </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p>{% translate "No game uses it." %}</p>
+    {% endif %}
+  </section>
+  {% if may_change %}
+    <section class="manage-card" aria-labelledby="actions-title">
+      <h2 id="actions-title">{% translate "Updates and uninstall" %}</h2>
+      <div class="manage-actions">
+        <form method="post" action="{% url 'manage:plugin_check_update' plugin.id %}">{% csrf_token %}<button type="submit" class="manage-button">{% translate "Check for an update" %}</button></form>
+        {% if using %}<form method="post" action="{% url 'manage:plugin_disable_everywhere' plugin.id %}">{% csrf_token %}<button type="submit" class="manage-button manage-button--quiet">{% translate "Switch off in every game" %}</button></form>{% endif %}
+        <a class="manage-button manage-button--danger" href="{% url 'manage:plugin_remove' plugin.id %}">{% translate "Uninstall every version" %}</a>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

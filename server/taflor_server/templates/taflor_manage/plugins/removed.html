@@ -1,0 +1,12 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Uninstalled" %}{% endblock %}
+{% block heading %}{% translate "Uninstalled" %}{% endblock %}
+{% block content %}
+  <section class="manage-card" role="status">
+    <p>{% blocktranslate with plugin=plugin_id versions=result.removed|join:", " %}Removed {{ plugin }} {{ versions }}.{% endblocktranslate %}</p>
+    {% if result.deleted %}<p>{% translate "Its data is deleted." %}</p>{% elif not still_installed %}<p>{% translate "Its data stays: the table shows fallbacks, and a re-install brings it back." %}</p>{% endif %}
+    {% if backup %}<p class="manage-hint">{{ backup }}</p>{% endif %}
+  </section>
+  <p>{% if still_installed %}<a href="{% url 'manage:plugin' plugin_id %}">{% translate "Back to the plugin" %}</a>{% else %}<a href="{% url 'manage:plugins' %}">{% translate "All plugins" %}</a>{% endif %}</p>
+{% endblock %}

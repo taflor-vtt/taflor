@@ -290,13 +290,15 @@ class InstallGateTests(TestCase):
         refused.exception.fetch.assert_not_called()
 
     def test_a_gm_installs_content_into_their_game(self):
+        # A zip: a folder on the server is the admin's only (M2-10).
+        upload = {"type": "zip", "upload": b"zip"}
         with mock.patch.object(services, "_is_game_gm", return_value=True):
             result, _fetch, _discard = self.gate(
-                TIER_CONTENT, actor=self.someone, game=self.game
+                TIER_CONTENT, actor=self.someone, game=self.game, source=upload
             )
             self.assertEqual(result.tier, TIER_CONTENT)
             with self.assertRaises(Refused) as refused:
-                self.gate(TIER_SKIN, actor=self.someone, game=self.game)
+                self.gate(TIER_SKIN, actor=self.someone, game=self.game, source=upload)
         self.assertEqual(refused.exception.code, "permission")
         refused.exception.discard.assert_called_once()
 

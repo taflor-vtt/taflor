@@ -54,8 +54,11 @@ or raises ``InvalidPlugin`` with every error, one line each:
 For a code plugin the review shows how many modules its entry's static
 import graph loads (``bundled.module_graph``), with a warning above 10.
 
-The error lines are for admins and plugin authors, in English like the
-manifest checks.
+The error lines are for admins and plugin authors, in the active language
+(gettext). What a library says inside them (the zip module, the JSON parser,
+JSON Schema) stays in English. ``InvalidPlugin`` keeps the first
+``MAX_ERRORS`` of them and counts the rest, and a registry data file over
+``MAX_DATA_FILE_BYTES`` is refused before it is parsed.
 """
 
 import hashlib
@@ -73,6 +76,8 @@ from pathlib import Path
 from types import MappingProxyType
 
 import taflor_protocol
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
 
@@ -122,6 +127,12 @@ SCRIPT_TYPES = frozenset({"js", "mjs"})
 #: More modules than this in an entry's static graph get a warning (§10.5).
 MODULE_WARNING = 10
 
+#: The error lines ``InvalidPlugin`` keeps: a file with thousands of bad defs
+#: would bury the first reasons.
+MAX_ERRORS = 50
+#: The largest ``contributes`` data file, refused before it is parsed.
+MAX_DATA_FILE_BYTES = 1 * MB
+
 #: A short name (§7.3): a registry entry's or a data file's key.
 SHORT_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
 _DRIVE_RE = re.compile(r"^[A-Za-z]:")
@@ -144,10 +155,18 @@ class Limits:
 
 
 class InvalidPlugin(Exception):
-    """The plugin can't be installed; ``errors`` has one line per reason."""
+    """The plugin can't be installed; ``errors`` has one line per reason, at most
+    ``MAX_ERRORS`` and a last line that counts the others."""
 
     def __init__(self, errors):
-        self.errors = list(errors)
+        errors = list(errors)
+        if len(errors) > MAX_ERRORS:
+            more = len(errors) - MAX_ERRORS
+            errors = errors[:MAX_ERRORS] + [
+                ngettext("and %(count)s more", "and %(count)s more", more)
+                % {"count": more}
+            ]
+        self.errors = errors
         super().__init__("\n".join(self.errors))
 
 
@@ -207,19 +226,22 @@ def read_zip(data, limits=Limits()):
     if len(data) > limits.max_archive_bytes:
         raise InvalidPlugin(
             [
-                f"the archive has {_size(len(data))}, more than the "
-                f"{_size(limits.max_archive_bytes)} allowed"
+                _("the archive has %(size)s, more than the %(limit)s allowed")
+                % {"size": _size(len(data)), "limit": _size(limits.max_archive_bytes)}
             ]
         )
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
         infos = archive.infolist()
     except (zipfile.BadZipFile, zipfile.LargeZipFile, ValueError, EOFError) as error:
-        raise InvalidPlugin([f"the archive is no zip file ({error})"]) from None
+        raise InvalidPlugin(
+            [_("the archive is no zip file (%(error)s)") % {"error": error}]
+        ) from None
     if len(infos) > limits.max_entries:
         raise InvalidPlugin(
             [
-                f"the archive has {len(infos)} entries, more than the {limits.max_entries} allowed"
+                _("the archive has %(count)s entries, more than the %(limit)s allowed")
+                % {"count": len(infos), "limit": limits.max_entries}
             ]
         )
     errors, entries = [], []
@@ -229,14 +251,14 @@ def read_zip(data, limits=Limits()):
         problem = _path_problem(name.rstrip("/") if info.is_dir() else name)
         problem = problem or _entry_problem(info, limits)
         if problem:
-            errors.append(f"{_shown(name)}: {problem}")
+            errors.append(_line(_shown(name), problem))
             continue
         declared += info.file_size
         entries.append(info)
     if declared > limits.max_unpacked_bytes:
         errors.append(
-            f"the archive unpacks to {_size(declared)}, more than the "
-            f"{_size(limits.max_unpacked_bytes)} allowed"
+            _("the archive unpacks to %(size)s, more than the %(limit)s allowed")
+            % {"size": _size(declared), "limit": _size(limits.max_unpacked_bytes)}
         )
     if errors:
         raise InvalidPlugin(errors)
@@ -252,7 +274,10 @@ def read_zip(data, limits=Limits()):
         unpacked += len(content)
         if unpacked > limits.max_unpacked_bytes:
             raise InvalidPlugin(
-                [f"the archive unpacks to more than {_size(limits.max_unpacked_bytes)}"]
+                [
+                    _("the archive unpacks to more than %(limit)s")
+                    % {"limit": _size(limits.max_unpacked_bytes)}
+                ]
             )
         files.setdefault(path, []).append(content)
     if errors:
@@ -266,7 +291,7 @@ def read_folder(folder, limits=Limits()):
     otherwise. Symlinks, hardlinks and devices are refused, not followed."""
     folder = Path(folder)
     if folder.is_symlink() or not folder.is_dir():
-        raise InvalidPlugin([f"{folder} is no folder"])
+        raise InvalidPlugin([_("%(folder)s is no folder") % {"folder": folder}])
     errors, files, directories = [], {}, set()
     count = total = 0
     pending = [(folder, "")]
@@ -275,14 +300,18 @@ def read_folder(folder, limits=Limits()):
         try:
             children = sorted(Path(directory).iterdir())
         except OSError as error:
-            errors.append(f"{prefix or '.'}: can't be read ({error.strerror})")
+            errors.append(
+                _("%(path)s: can't be read (%(error)s)")
+                % {"path": prefix or ".", "error": error.strerror}
+            )
             continue
         for child in children:
             count += 1
             if count > limits.max_entries:
                 raise InvalidPlugin(
                     [
-                        f"the folder has more than the {limits.max_entries} entries allowed"
+                        _("the folder has more than the %(limit)s entries allowed")
+                        % {"limit": limits.max_entries}
                     ]
                 )
             name = f"{prefix}{child.name}"
@@ -290,22 +319,25 @@ def read_folder(folder, limits=Limits()):
             status = child.lstat()
             if problem is None:
                 if stat.S_ISLNK(status.st_mode):
-                    problem = "a symlink"
+                    problem = _("a symlink")
                 elif stat.S_ISDIR(status.st_mode):
                     directories.add(_normal(name))
                     pending.append((child, f"{name}/"))
                     continue
                 elif not stat.S_ISREG(status.st_mode):
-                    problem = "a device or other special file"
+                    problem = _("a device or other special file")
                 elif status.st_nlink > 1:
-                    problem = "a hardlink"
+                    problem = _("a hardlink")
             if problem:
-                errors.append(f"{_shown(name)}: {problem}")
+                errors.append(_line(_shown(name), problem))
                 continue
             total += status.st_size
             if total > limits.max_unpacked_bytes:
                 raise InvalidPlugin(
-                    [f"the folder holds more than {_size(limits.max_unpacked_bytes)}"]
+                    [
+                        _("the folder holds more than %(limit)s")
+                        % {"limit": _size(limits.max_unpacked_bytes)}
+                    ]
                 )
             files.setdefault(_normal(name), []).append(child.read_bytes())
     if errors:
@@ -316,22 +348,22 @@ def read_folder(folder, limits=Limits()):
 def _path_problem(name):
     """Why the path ``name`` of an entry is refused, or None."""
     if not name:
-        return "an empty path"
+        return _("an empty path")
     if any(ord(char) < 32 or ord(char) == 127 for char in name):
-        return "a NUL or control character in the path"
+        return _("a NUL or control character in the path")
     if any(0xD800 <= ord(char) <= 0xDFFF for char in name):
-        return "a path that is no UTF-8"
+        return _("a path that is no UTF-8")
     if "\\" in name:
-        return "a backslash in the path"
+        return _("a backslash in the path")
     if name.startswith("/"):
-        return "an absolute path"
+        return _("an absolute path")
     if _DRIVE_RE.match(name):
-        return "a drive letter in the path"
+        return _("a drive letter in the path")
     parts = name.split("/")
     if ".." in parts:
-        return "'..' in the path"
+        return _("'..' in the path")
     if "." in parts or "" in parts:
-        return "an empty or '.' part in the path"
+        return _("an empty or '.' part in the path")
     return None
 
 
@@ -340,20 +372,22 @@ def _entry_problem(info, limits):
     mode = info.external_attr >> 16
     kind = stat.S_IFMT(mode)
     if kind == stat.S_IFLNK:
-        return "a symlink"
+        return _("a symlink")
     if kind not in (0, stat.S_IFREG, stat.S_IFDIR):
-        return "a device or other special file"
+        return _("a device or other special file")
     if info.flag_bits & 0x1:
-        return "an encrypted entry"
+        return _("an encrypted entry")
     if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
-        return "a compression other than stored or deflate"
+        return _("a compression other than stored or deflate")
     if info.is_dir():
         return None
     if info.file_size > limits.max_ratio * max(info.compress_size, 1):
-        return (
-            f"unpacks {info.file_size / max(info.compress_size, 1):.0f} times its "
-            f"packed size, more than the {limits.max_ratio} allowed"
-        )
+        return _(
+            "unpacks %(ratio)s times its packed size, more than the %(limit)s allowed"
+        ) % {
+            "ratio": f"{info.file_size / max(info.compress_size, 1):.0f}",
+            "limit": limits.max_ratio,
+        }
     return None
 
 
@@ -364,10 +398,16 @@ def _read_entry(archive, info, errors):
         with archive.open(info) as entry:
             content = entry.read(info.file_size + 1)
     except (zipfile.BadZipFile, OSError, EOFError, ValueError) as error:
-        errors.append(f"{_shown(info.filename)}: can't be unpacked ({error})")
+        errors.append(
+            _("%(path)s: can't be unpacked (%(error)s)")
+            % {"path": _shown(info.filename), "error": error}
+        )
         return None
     if len(content) != info.file_size:
-        errors.append(f"{_shown(info.filename)}: holds other than the size it declares")
+        errors.append(
+            _("%(path)s: holds other than the size it declares")
+            % {"path": _shown(info.filename)}
+        )
         return None
     return content
 
@@ -382,7 +422,10 @@ def _tree(found, directories):
     errors = []
     for path, contents in found.items():
         if len(contents) > 1:
-            errors.append(f"{_shown(path)}: in the archive {len(contents)} times")
+            errors.append(
+                _("%(path)s: in the archive %(count)s times")
+                % {"path": _shown(path), "count": len(contents)}
+            )
     paths = sorted(found)
     # Every folder a path implies, so Foo/a.svg and foo/b.svg collide too.
     directories = set(directories)
@@ -397,14 +440,16 @@ def _tree(found, directories):
     for names in folded.values():
         if len(names) > 1:
             errors.append(
-                "paths that differ only in case: "
-                + ", ".join(sorted(map(_shown, names)))
+                _("paths that differ only in case: %(paths)s")
+                % {"paths": ", ".join(sorted(map(_shown, names)))}
             )
     for path in paths:
         parent = posixpath.dirname(path)
         while parent:
             if parent in found:
-                errors.append(f"{_shown(parent)}: both a file and a folder")
+                errors.append(
+                    _("%(path)s: both a file and a folder") % {"path": _shown(parent)}
+                )
             parent = posixpath.dirname(parent)
     if errors:
         raise InvalidPlugin(sorted(set(errors)))
@@ -430,7 +475,23 @@ def _shown(name):
 
 
 def _size(count):
-    return f"{count / MB:.1f} MB" if count >= MB else f"{count} bytes"
+    if count >= MB:
+        return _("%(size)s MB") % {"size": f"{count / MB:.1f}"}
+    return ngettext("%(count)s byte", "%(count)s bytes", count) % {"count": count}
+
+
+def _line(where, problem):
+    """One error line: where (a path, a field) and what is wrong there."""
+    return _("%(where)s: %(problem)s") % {"where": where, "problem": problem}
+
+
+def _field(field_name, file, problem):
+    """One error line about a field of a file (``api in table-plugin.json: …``)."""
+    return _("%(field)s in %(file)s: %(problem)s") % {
+        "field": field_name,
+        "file": file,
+        "problem": problem,
+    }
 
 
 # ---------------------------------------------------------------- checking
@@ -464,15 +525,26 @@ def check(
     plugin_id = manifest["id"]
     if folder_name is not None and folder_name != plugin_id:
         errors.append(
-            f"id in {manifests.MANIFEST_FILE}: {plugin_id!r} is not the folder's "
-            f"name {folder_name!r}"
+            _field(
+                "id",
+                manifests.MANIFEST_FILE,
+                _("%(id)s is not the folder's name %(folder)s")
+                % {"id": repr(plugin_id), "folder": repr(folder_name)},
+            )
         )
     if "+" in manifest["version"]:
         # Builds of one version can't be told apart by requires or a pin, and
         # immutability would take 1.0.0+a next to 1.0.0+b.
         errors.append(
-            f"version in {manifests.MANIFEST_FILE}: {manifest['version']!r} has "
-            "build metadata (+…), which installs refuse: give a new build a new version"
+            _field(
+                "version",
+                manifests.MANIFEST_FILE,
+                _(
+                    "%(version)s has build metadata (+…), which installs refuse: give a "
+                    "new build a new version"
+                )
+                % {"version": repr(manifest["version"])},
+            )
         )
     errors += _version_problems(manifest)
     frames = frames_prefix(manifest)
@@ -483,17 +555,19 @@ def check(
     errors += _data_problems(manifest, files)
     for path, content in files.items():
         if _suffix(path) == "svg":
-            errors += [f"{path}: {problem}" for problem in svg_problems(content)]
+            errors += [_line(path, problem) for problem in svg_problems(content)]
     if allow_tiers is not None and tier not in allow_tiers:
         errors.append(
-            f"this instance doesn't allow {tier} plugins (tier {_tier_label(tier)})"
+            _("this instance doesn't allow %(tier)s plugins (tier %(label)s)")
+            % {"tier": tier, "label": _tier_label(tier)}
         )
     sha256 = archive_sha256 or tree_sha256(files)
     verified = False
     if expected_sha256 is not None:
         if str(expected_sha256).lower() != sha256:
             errors.append(
-                f"the sha256 is {sha256}, not the {expected_sha256} the source names"
+                _("the sha256 is %(sha256)s, not the %(expected)s the source names")
+                % {"sha256": sha256, "expected": expected_sha256}
             )
         else:
             verified = True
@@ -501,8 +575,11 @@ def check(
         known = installed_sha256(plugin_id, manifest["version"])
         if known is not None and known != sha256:
             errors.append(
-                f"{plugin_id}@{manifest['version']} is installed already with other "
-                "bytes: a new build needs a new version"
+                _(
+                    "%(plugin)s is installed already with other bytes: a new build needs "
+                    "a new version"
+                )
+                % {"plugin": f"{plugin_id}@{manifest['version']}"}
             )
     if errors:
         raise InvalidPlugin(errors)
@@ -511,8 +588,11 @@ def check(
         modules = tuple(entry_modules(manifest["entry"], files))
         if len(modules) > MODULE_WARNING:
             warnings.append(
-                f"the entry loads {len(modules)} modules, more than {MODULE_WARNING}: "
-                "each is one more request on every table load (bundle it into one)"
+                _(
+                    "the entry loads %(count)s modules, more than %(limit)s: each is one "
+                    "more request on every table load (bundle it into one)"
+                )
+                % {"count": len(modules), "limit": MODULE_WARNING}
             )
     return Checked(
         manifest=manifest,
@@ -530,14 +610,18 @@ def _manifest(files):
     if content is None:
         raise InvalidPlugin(
             [
-                f"no {manifests.MANIFEST_FILE} at the plugin's root (no other name is taken)"
+                _("no %(file)s at the plugin's root (no other name is taken)")
+                % {"file": manifests.MANIFEST_FILE}
             ]
         )
     try:
         manifest = read_json(content)
     except (UnicodeDecodeError, ValueError) as error:
         raise InvalidPlugin(
-            [f"{manifests.MANIFEST_FILE} is no JSON ({error})"]
+            [
+                _("%(file)s is no JSON (%(error)s)")
+                % {"file": manifests.MANIFEST_FILE, "error": error}
+            ]
         ) from None
     errors = manifests.check_manifest(manifest)
     if errors:
@@ -553,23 +637,35 @@ def _version_problems(manifest):
         try:
             if not semver.satisfies(taflor_protocol.API_VERSION, api):
                 errors.append(
-                    f"api in {where}: {api!r} doesn't take this server's plugin API "
-                    f"{taflor_protocol.API_VERSION}"
+                    _field(
+                        "api",
+                        where,
+                        _("%(range)s doesn't take this server's plugin API %(api)s")
+                        % {"range": repr(api), "api": taflor_protocol.API_VERSION},
+                    )
                 )
         except ValueError as error:
-            errors.append(f"api in {where}: {error}")
+            errors.append(_field("api", where, str(error)))
     versions = manifest.get("protocol")
     if versions is not None and protocol.PROTOCOL_VERSION not in versions:
         errors.append(
-            f"protocol in {where}: {versions} lacks this server's protocol "
-            f"{protocol.PROTOCOL_VERSION}"
+            _field(
+                "protocol",
+                where,
+                _("%(versions)s lacks this server's protocol %(protocol)s")
+                % {"versions": versions, "protocol": protocol.PROTOCOL_VERSION},
+            )
         )
     for field_name in ("requires", "recommends", "conflicts"):
         for index, entry in enumerate(manifest.get(field_name, ())):
             if not semver.is_range(entry["version"]):
                 errors.append(
-                    f"{field_name}[{index}].version in {where}: {entry['version']!r} "
-                    "is no version range this server reads"
+                    _field(
+                        f"{field_name}[{index}].version",
+                        where,
+                        _("%(range)s is no version range this server reads")
+                        % {"range": repr(entry["version"])},
+                    )
                 )
     return errors
 
@@ -632,21 +728,26 @@ def _type_problems(files, tier, frames):
         inside = _in_frames(path, frames)
         if suffix in PYTHON_TYPES:
             errors.append(
-                f"{path}: Python files are refused (server code is a server extension)"
+                _line(
+                    path,
+                    _("Python files are refused (server code is a server extension)"),
+                )
             )
         elif suffix in FILE_TYPES[TIER_CONTENT] or (suffix == "css" and rank >= 1):
             continue
         elif suffix == "html" and not inside:
-            errors.append(f"{path}: an html file outside the frames directory")
+            errors.append(_line(path, _("an html file outside the frames directory")))
         elif inside and suffix in FILE_TYPES[TIER_IFRAME]:
             continue
         elif not inside and suffix in FILE_TYPES[TIER_MODULE] and rank >= 3:
             continue
         else:
-            errors.append(
-                f"{path}: no file type a {tier} plugin may have"
-                + (" in its frames directory" if inside else "")
+            problem = (
+                _("no file type a %(tier)s plugin may have in its frames directory")
+                if inside
+                else _("no file type a %(tier)s plugin may have")
             )
+            errors.append(_line(path, problem % {"tier": tier}))
     return errors
 
 
@@ -659,17 +760,30 @@ def _path_problems(manifest, files, frames):
     def need(label, path, types=None, inside=False):
         normal = posixpath.normpath(path) if path else path
         if not path or normal.startswith("../") or normal not in files:
-            errors.append(f"{label} in {where}: {path!r} is no file of the plugin")
+            errors.append(
+                _field(
+                    label,
+                    where,
+                    _("%(path)s is no file of the plugin") % {"path": repr(path)},
+                )
+            )
             return
         if types is not None and _suffix(normal) not in types:
             errors.append(
-                f"{label} in {where}: {path!r} is no {'/'.join(sorted(types))} file"
+                _field(
+                    label,
+                    where,
+                    _("%(path)s is no %(types)s file")
+                    % {"path": repr(path), "types": "/".join(sorted(types))},
+                )
             )
         if inside != _in_frames(normal, frames):
-            place = "inside" if inside else "outside"
-            errors.append(
-                f"{label} in {where}: {path!r} must be {place} the frames directory"
+            problem = (
+                _("%(path)s must be inside the frames directory")
+                if inside
+                else _("%(path)s must be outside the frames directory")
             )
+            errors.append(_field(label, where, problem % {"path": repr(path)}))
 
     if manifest.get("entry"):
         need("entry", manifest["entry"], SCRIPT_TYPES)
@@ -693,10 +807,15 @@ def _path_problems(manifest, files, frames):
         need(f"messages[{index}].schema", message["schema"], {"json"})
     sheets = manifest.get("sheets", ())
     if sheets and frames is None:
-        errors.append(f"frames in {where}: sheets need a frames directory")
+        errors.append(_field("frames", where, _("sheets need a frames directory")))
     elif manifest.get("frames") and not any(_in_frames(path, frames) for path in files):
         errors.append(
-            f"frames in {where}: {manifest['frames']!r} holds no file of the plugin"
+            _field(
+                "frames",
+                where,
+                _("%(path)s holds no file of the plugin")
+                % {"path": repr(manifest["frames"])},
+            )
         )
     for index, sheet in enumerate(sheets):
         page = sheet["url"].split("?", 1)[0].split("#", 1)[0]
@@ -713,10 +832,20 @@ def _csp_problems(manifest, tier):
     rank = TIERS.index(tier)
     if rank < 2:
         return [
-            f"csp in {where}: a {tier} plugin (tier {_tier_label(tier)}) may name no CSP origins"
+            _field(
+                "csp",
+                where,
+                _("a %(tier)s plugin (tier %(label)s) may name no CSP origins")
+                % {"tier": tier, "label": _tier_label(tier)},
+            )
         ]
     return [
-        f"csp.{directive} in {where}: needs a module plugin (T3), this one is {_tier_label(tier)}"
+        _field(
+            f"csp.{directive}",
+            where,
+            _("needs a module plugin (T3), this one is %(label)s")
+            % {"label": _tier_label(tier)},
+        )
         for directive in csp
         if directive != "frame-src" and rank < 3
     ]
@@ -726,16 +855,25 @@ def _data_problems(manifest, files):
     errors = []
     checked = set()
 
-    def load(label, path):
+    def load(label, path, limit=None):
         path = posixpath.normpath(path)
         checked.add(path)
         content = files.get(path)
         if content is None:
             return None  # _path_problems names it
+        if limit is not None and len(content) > limit:
+            errors.append(
+                _line(
+                    label,
+                    _("%(size)s, more than the %(limit)s a data file may have")
+                    % {"size": _size(len(content)), "limit": _size(limit)},
+                )
+            )
+            return None
         try:
             return read_json(content)
         except (UnicodeDecodeError, ValueError) as error:
-            errors.append(f"{label} {path!r}: no JSON ({error})")
+            errors.append(_no_json(label, error))
             return None
 
     def schema(label, path):
@@ -745,25 +883,39 @@ def _data_problems(manifest, files):
         try:
             Draft202012Validator.check_schema(data)
         except SchemaError as error:
-            errors.append(f"{label} {path!r}: no JSON Schema ({error.message})")
+            errors.append(
+                _line(label, _("no JSON Schema (%(error)s)") % {"error": error.message})
+            )
 
     for registry, contribution in manifest.get("contributes", {}).items():
         if registry == "objectKinds":
             for kind, spec in contribution.items():
-                schema(f"the dataSchema of {kind}", spec["dataSchema"])
+                schema(
+                    _("the dataSchema of %(kind)s %(path)s")
+                    % {"path": repr(spec["dataSchema"]), "kind": kind},
+                    spec["dataSchema"],
+                )
             continue
         if not isinstance(contribution, dict) or not contribution.get("data"):
             continue
-        data = load(f"the {registry} data", contribution["data"])
+        label = _("the %(registry)s data %(path)s") % {
+            "registry": registry,
+            "path": repr(contribution["data"]),
+        }
+        data = load(label, contribution["data"], limit=MAX_DATA_FILE_BYTES)
         if data is None:
             continue
-        label = f"the {registry} data {contribution['data']!r}"
         if not isinstance(data, dict):
-            errors.append(f"{label}: no JSON object of defs by name")
+            errors.append(_line(label, _("no JSON object of defs by name")))
             continue
         bad = sorted(name for name in data if not SHORT_NAME_RE.fullmatch(name))
         if bad:
-            errors.append(f"{label}: {bad} are no short names (a-z, 0-9 and -)")
+            errors.append(
+                _line(
+                    label,
+                    _("%(names)s are no short names (a-z, 0-9 and -)") % {"names": bad},
+                )
+            )
         if registry in manifests.DATA_REGISTRIES:
             # Every def against its registry's schema (SPEC §10.2 content data).
             defs = {name: data[name] for name in data if name not in bad}
@@ -771,19 +923,31 @@ def _data_problems(manifest, files):
         names = contribution.get("names")
         if names is not None and set(data) - set(names):
             errors.append(
-                f"{label}: names {sorted(set(data) - set(names))} it doesn't declare"
+                _line(
+                    label,
+                    _("names %(names)s it doesn't declare")
+                    % {"names": sorted(set(data) - set(names))},
+                )
             )
     if manifest.get("settings"):
-        schema("the settings schema", manifest["settings"])
+        schema(
+            _("the settings schema %(path)s") % {"path": repr(manifest["settings"])},
+            manifest["settings"],
+        )
     for message in manifest.get("messages", ()):
-        schema(f"the schema of message {message['name']}", message["schema"])
+        schema(
+            _("the schema of message %(name)s %(path)s")
+            % {"path": repr(message["schema"]), "name": message["name"]},
+            message["schema"],
+        )
     for lang, path in manifest.get("labels", {}).items():
-        data = load(f"the {lang} labels", path)
+        label = _("the %(lang)s labels %(path)s") % {"lang": lang, "path": repr(path)}
+        data = load(label, path)
         if data is not None and not (
             isinstance(data, dict)
             and all(isinstance(value, str) for value in data.values())
         ):
-            errors.append(f"the {lang} labels {path!r}: no flat JSON object of texts")
+            errors.append(_line(label, _("no flat JSON object of texts")))
     for path, content in files.items():
         if (
             _suffix(path) == "json"
@@ -793,8 +957,12 @@ def _data_problems(manifest, files):
             try:
                 read_json(content)
             except (UnicodeDecodeError, ValueError) as error:
-                errors.append(f"{path}: no JSON ({error})")
+                errors.append(_no_json(path, error))
     return errors
+
+
+def _no_json(where, error):
+    return _line(where, _("no JSON (%(error)s)") % {"error": error})
 
 
 def read_json(content):
@@ -811,13 +979,15 @@ def read_json(content):
 
 
 def _no_constant(name):
-    raise ValueError(f"{name} is no JSON number")
+    raise ValueError(_("%(name)s is no JSON number") % {"name": name})
 
 
 def _finite(kind):
     def parse(text):
         if not math.isfinite(float(text)):
-            raise ValueError(f"{text[:20]}... is too large for a number")
+            raise ValueError(
+                _("%(text)s... is too large for a number") % {"text": text[:20]}
+            )
         return kind(text)
 
     return parse
@@ -851,44 +1021,57 @@ def svg_problems(content):
     try:
         text = content.decode("utf-8")
     except UnicodeDecodeError:
-        return ["no UTF-8"]
+        return [_("no UTF-8")]
     lowered = text.lower()
     if "<!doctype" in lowered or "<!entity" in lowered:
-        return ["a DOCTYPE or entity declaration"]
+        return [_("a DOCTYPE or entity declaration")]
     body = text.lstrip("﻿ \t\r\n")
     if body.startswith("<?xml"):
         body = body[body.find("?>") + 2 :]
     if "<?" in body:
-        return ["a processing instruction (such as xml-stylesheet)"]
+        return [_("a processing instruction (such as xml-stylesheet)")]
     try:
         root = ElementTree.fromstring(text)
     except ElementTree.ParseError as error:
-        return [f"no well-formed XML ({error})"]
+        return [_("no well-formed XML (%(error)s)") % {"error": error}]
     problems = []
     if _local(root.tag) != "svg":
-        problems.append(f"its root is <{_local(root.tag)}>, not <svg>")
+        problems.append(
+            _("its root is <%(tag)s>, not <svg>") % {"tag": _local(root.tag)}
+        )
     for element in root.iter():
         name = _local(element.tag)
         if name.lower() in _FORBIDDEN_ELEMENTS:
-            problems.append(f"a <{name}> element")
+            problems.append(_("a <%(tag)s> element") % {"tag": name})
         for attribute, value in element.attrib.items():
             local = _local(attribute)
             if local.lower().startswith("on"):
-                problems.append(f"an event handler attribute {local} on <{name}>")
+                problems.append(
+                    _("an event handler attribute %(attribute)s on <%(tag)s>")
+                    % {"attribute": local, "tag": name}
+                )
                 continue
             squeezed = re.sub(r"[\s\x00-\x1f]", "", value).lower()
             if "javascript:" in squeezed:
-                problems.append(f"a javascript: URL in {local} on <{name}>")
+                problems.append(
+                    _("a javascript: URL in %(attribute)s on <%(tag)s>")
+                    % {"attribute": local, "tag": name}
+                )
             elif local.lower() == "href" and not _local_reference(value):
-                problems.append(f"a reference outside the file in {local} on <{name}>")
+                problems.append(_outside(local, name))
             else:
                 for target in _URL_RE.findall(value):
                     if not _local_reference(target):
-                        problems.append(
-                            f"a reference outside the file in {local} on <{name}>"
-                        )
+                        problems.append(_outside(local, name))
                         break
     return sorted(set(problems))
+
+
+def _outside(attribute, tag):
+    return _("a reference outside the file in %(attribute)s on <%(tag)s>") % {
+        "attribute": attribute,
+        "tag": tag,
+    }
 
 
 def _local(tag):

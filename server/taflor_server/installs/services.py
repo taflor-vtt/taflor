@@ -17,7 +17,12 @@ Every source feeds one pipeline, fetch, validate, stage, review, commit (§10.1)
 The other services work on installed plugins: ``remove`` with ``data_left``, ``verify`` and
 ``preinstall`` (§10.10 ``preinstalled``). ``enable``, ``disable``, ``update``, ``rollback``,
 ``update_all_games`` and ``disable_everywhere`` change games' locks through
-``taflor_server.locks``.
+``taflor_server.locks``. ``install_options``, ``installed``, ``bundled_ids`` and
+``catalogue`` give the management screens what they list (§11.1), so they read nothing else.
+
+A version that was removed comes back only with the same bytes (``RemovedPluginVersion``):
+browsers cache ``/plugins/<id>/<version>/`` as immutable, and ``locks`` reads a version's
+files once per process.
 
 The actor is a user, or ``OPERATOR`` for the operator at the command line, who counts as the
 instance admin and has no account. A service changes the database in one transaction and
@@ -29,16 +34,20 @@ record points at the folder, which the ``/plugins/`` route serves with ``no-cach
 again replaces the record and moves the games that pinned the old one.
 """
 
+import hashlib
 import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from django.conf import settings
+from django.core.cache import cache
 from django.db import IntegrityError, connection, transaction
 from django.db.models import Q
+from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from taflor_server import bundled
+from taflor_server.host import get_host
 from taflor_server.installs import audit, semver, sources, staging, validate
 from taflor_server.installs import fetch as net
 from taflor_server.installs import review as reviews
@@ -50,7 +59,14 @@ from taflor_server.installs.policy import (
     policy,
 )
 from taflor_server.installs.storage import plugins_root
-from taflor_server.models import PluginRecord, Table, TableObject, UserPrefs
+from taflor_server.models import (
+    PluginRecord,
+    RemovedPluginVersion,
+    Table,
+    TableObject,
+    UserPrefs,
+    localized,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -148,6 +164,12 @@ def _refuse_source(source_type):
     )
 
 
+def _refuse_folder():
+    raise Refused(
+        "permission", _("Only the instance admin installs from a folder on the server.")
+    )
+
+
 def check_install(
     pol, *, source_type, tier, admin, game=None, game_gm=False, dev=False
 ):
@@ -169,6 +191,8 @@ def check_install(
             )
     elif not pol.allows_source(source_type):
         _refuse_source(source_type)
+    if source_type == "folder" and not admin:
+        _refuse_folder()
     if not pol.allows_tier(tier):
         raise Refused(
             "tier",
@@ -230,6 +254,8 @@ def install(source, *, actor, game=None):
         raise Refused(
             "permission", _("Only the instance admin installs plugins for everyone.")
         )
+    if source_type == "folder" and not admin:
+        _refuse_folder()
     game_gm = game is not None and not admin and _is_game_gm(game, actor)
     if game is not None and not admin and not game_gm:
         raise Refused("permission", _("You may not install plugins into this game."))
@@ -436,9 +462,16 @@ def _prune(plugin_id, game, actor, *, installed):
 def _remove_files_on_commit(record):
     """Remove ``record``'s files once the transaction commits, and make ``locks`` read the
     installed files again: it keeps what it read per folder, and the same version may come
-    back."""
+    back. In the transaction, a ``RemovedPluginVersion`` keeps its hash, so it comes back only
+    with the same bytes."""
     if _is_dev(record.source):
         return
+    RemovedPluginVersion.objects.update_or_create(
+        plugin_id=record.plugin_id,
+        version=record.version,
+        game=record.game,
+        defaults={"sha256": record.sha256, "removed_at": timezone.now()},
+    )
     root = plugins_root()
     game_key = record.game.key if record.game_id else None
     plugin_id, version = record.plugin_id, record.version
@@ -1024,6 +1057,208 @@ def disable_everywhere(plugin_id, *, actor):
     return games, left
 
 
+# -- what the management screens read (§11.1) -------------------------------------------------
+
+#: How long the catalogue browser keeps a catalogue's index.
+CATALOGUE_CACHE_SECONDS = 300
+
+
+def install_options(actor, *, game=None):
+    """What ``actor`` may install, for the screens to offer no more: ``{"sources": [...],
+    "tiers": [...], "max_archive_mb": n, "catalogs": [...]}``. Instance-wide (no ``game``)
+    only the instance admin may install. Into a game, a GM may install the tiers of
+    ``gm_may_install``, never from a folder on the server. ``catalog`` counts only with a
+    catalogue in ``catalogs``. Empty lists mean nothing."""
+    pol = policy()
+    admin = is_admin(actor)
+    # Without a catalogue, the catalogue source has nothing to offer.
+    sources_ = [
+        source
+        for source in pol.sources
+        if source != "bundled" and (source != "catalog" or pol.catalogs)
+    ]
+    tiers = list(pol.allow_tiers)
+    if game is None:
+        if not admin:
+            sources_, tiers = [], []
+    else:
+        tiers = [tier for tier in tiers if tier in GM_TIERS]
+        if not admin:
+            if not _is_game_gm(game, actor):
+                sources_, tiers = [], []
+            else:
+                sources_ = [source for source in sources_ if source != "folder"]
+                tiers = [tier for tier in tiers if tier in pol.gm_may_install]
+    if not tiers:
+        sources_ = []
+    return {
+        "sources": sources_,
+        "tiers": tiers,
+        "max_archive_mb": pol.max_archive_mb,
+        "catalogs": list(pol.catalogs) if "catalog" in sources_ else [],
+    }
+
+
+def installed(*, game=None, game_ids=None):
+    """The installed plugins of one namespace for the screens: the instance's, or ``game``'s
+    own. One dict per plugin id, by id: ``id``, ``title``, ``kind`` and ``versions``, the newest
+    first, each with ``version``, ``tier``, ``source`` (the stored dict), ``verified``,
+    ``sha256``, ``installed_at``, ``installed_by`` (a name), ``dev`` and ``games``, the games
+    whose lock pins it. ``game_ids`` limits ``games`` to those a GM may see."""
+    from taflor_server import locks
+
+    records = _records(game=game).select_related("installed_by")
+    by_id = {}
+    for record in records:
+        by_id.setdefault(record.plugin_id, []).append(record)
+    plugins = []
+    for plugin_id in sorted(by_id):
+        ordered = list(reversed(_by_version(by_id[plugin_id])))
+        games_by_version = {}
+        using = locks.enabling_games(plugin_id, game=game).order_by("name", "pk")
+        if game_ids is not None:
+            using = using.filter(pk__in=game_ids)
+        for using_game in using:
+            pinned = (locks.stored(using_game).get("pins") or {}).get(plugin_id)
+            games_by_version.setdefault(pinned, []).append(using_game)
+        newest = ordered[0]
+        plugins.append(
+            {
+                "id": plugin_id,
+                "title": localized(newest.manifest.get("title"), plugin_id),
+                "kind": newest.kind,
+                "versions": [
+                    {
+                        "version": record.version,
+                        "tier": record.tier,
+                        "source": dict(record.source),
+                        "verified": record.verified,
+                        "sha256": record.sha256,
+                        "installed_at": record.installed_at,
+                        "installed_by": (
+                            record.installed_by.get_username()
+                            if record.installed_by
+                            else ""
+                        ),
+                        "dev": _is_dev(record.source),
+                        "games": games_by_version.get(record.version, []),
+                    }
+                    for record in ordered
+                ],
+            }
+        )
+    return plugins
+
+
+def bundled_ids():
+    """The ids of the plugins that come with Taflor: they can only be switched off per game."""
+    return sorted(bundled.plugin_ids())
+
+
+def catalogue(*, query="", kind="", tier="", actor, game=None):
+    """The catalogue browser (§11.1): the newest version of every plugin in the instance's
+    catalogues that ``actor`` may install (``install_options``), filtered by ``query`` (id or
+    title), ``kind`` and ``tier``. Each a dict with ``catalog``, ``id``, ``title``,
+    ``description``, ``kind``, ``version``, ``tier``, ``api``, ``compatible`` (the ``api`` range
+    holds this Taflor's API, min and max), ``verified_with`` (advisory) and ``installed``.
+    ``problems`` lists the catalogues that failed, one text each. Indexes are cached for
+    ``CATALOGUE_CACHE_SECONDS``."""
+    import taflor_protocol
+
+    options = install_options(actor, game=game)
+    entries, failed = [], []
+    query = query.strip().lower()
+    have = set(_records(game=game).values_list("plugin_id", "version"))
+    for url in options["catalogs"]:
+        try:
+            index = _catalogue_index(url)
+        except Refused as error:
+            failed.append(f"{url}: {error.message}")
+            continue
+        for plugin in index:
+            entry = plugin["entry"]
+            entry_tier = entry.get("tier") or plugin.get("tier") or ""
+            entry_kind = entry.get("kind") or plugin.get("kind") or ""
+            if entry_tier not in options["tiers"]:
+                continue
+            if (tier and entry_tier != tier) or (kind and entry_kind != kind):
+                continue
+            title = localized(plugin.get("title"), plugin["id"])
+            if query and query not in plugin["id"] and query not in title.lower():
+                continue
+            api = entry.get("api") if isinstance(entry.get("api"), str) else ""
+            try:
+                compatible = bool(api) and semver.satisfies(
+                    taflor_protocol.API_VERSION, api
+                )
+            except ValueError:
+                compatible = False
+            verified_with = entry.get("verifiedWith")
+            entries.append(
+                {
+                    "catalog": url,
+                    "id": plugin["id"],
+                    "title": title,
+                    "description": localized(plugin.get("description")),
+                    "kind": entry_kind,
+                    "version": entry["version"],
+                    "tier": entry_tier,
+                    "api": api,
+                    "compatible": compatible,
+                    "verified_with": verified_with
+                    if isinstance(verified_with, str)
+                    else "",
+                    "installed": (plugin["id"], entry["version"]) in have,
+                }
+            )
+    entries.sort(key=lambda item: (item["title"].lower(), item["id"], item["catalog"]))
+    return {"entries": entries, "problems": failed}
+
+
+def _catalogue_index(url):
+    """The plugins of the catalogue at ``url``, each ``{"id", "title", "description",
+    "kind", "tier", "entry"}`` with its newest version as ``entry``, from the cache or fetched.
+    ``Refused("fetch")`` when it fails."""
+    key = "taflor:catalogue:" + hashlib.sha256(url.encode()).hexdigest()
+    plugins = cache.get(key)
+    if plugins is not None:
+        return plugins
+    try:
+        raw = net.fetch_json(url)
+        versions = sources.parse_catalogue(raw)
+    except FetchError as error:
+        raise Refused("fetch", str(error)) from None
+    listed = raw.get("plugins") if isinstance(raw, dict) else raw
+    meta = {
+        item["id"]: item
+        for item in listed or ()
+        if isinstance(item, dict) and isinstance(item.get("id"), str)
+    }
+    plugins = []
+    for plugin_id, entries in versions.items():
+        by_version = {entry["version"]: entry for entry in entries}
+        newest_version = sources.newest(by_version)
+        if newest_version is None:
+            continue
+        info = meta.get(plugin_id, {})
+        plugins.append(
+            {
+                "id": plugin_id,
+                "title": info.get("title")
+                if isinstance(info.get("title"), dict)
+                else {},
+                "description": info.get("description")
+                if isinstance(info.get("description"), dict)
+                else {},
+                "kind": info.get("kind") if isinstance(info.get("kind"), str) else "",
+                "tier": info.get("tier") if isinstance(info.get("tier"), str) else "",
+                "entry": by_version[newest_version],
+            }
+        )
+    cache.set(key, plugins, CATALOGUE_CACHE_SECONDS)
+    return plugins
+
+
 # -- the pipeline steps ------------------------------------------------------------------------
 
 
@@ -1138,6 +1373,23 @@ def _validate_and_stage(fetched, pol, *, game=None, actor=None):
                 )
                 % {"named": named, "version": version},
             )
+    if not dev:
+        removed = (
+            RemovedPluginVersion.objects.filter(
+                plugin_id=checked.id, version=version, game=game
+            )
+            .values_list("sha256", flat=True)
+            .first()
+        )
+        if removed is not None and removed != checked.sha256:
+            raise Refused(
+                "invalid",
+                _(
+                    "%(plugin)s was installed before with other bytes. Browsers and the "
+                    "server keep a version's files, so a new build needs a new version."
+                )
+                % {"plugin": _label(checked.id, version)},
+            )
     if _records(checked.id, game=game).filter(version=version).exists():
         raise Refused(
             "installed",
@@ -1177,5 +1429,7 @@ def _discard(staged):
 
 
 def _is_game_gm(game, user):
-    """Whether ``user`` is a GM of ``game`` (M2-11)."""
-    raise NotImplementedError("M2-11")
+    """Whether ``user`` is a GM of ``game``, as the host says (``led_game_ids``)."""
+    if user is None or user is OPERATOR or not getattr(user, "is_authenticated", False):
+        return False
+    return game.pk in set(get_host().led_game_ids(user))

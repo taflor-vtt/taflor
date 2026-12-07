@@ -1,0 +1,7 @@
+The management UI has plugin screens (SPEC §10.5, §11.1):
+- **Plugins** lists every installed version with its tier, source, hash and the games that use it. A plugin's page updates or rolls back one game or all of them, switches the plugin off in every game, checks its source for an update and uninstalls one version or all of them, after showing the data that stays and offering to delete it after a backup.
+- **Install** browses the configured catalogues (search, kind, tier and whether a plugin fits this Taflor's API) and installs from a folder, a `.zip` file, GitHub or a manifest URL, each only where the policy allows it. The fetch runs in the background while the page waits.
+- The review shows the tier, the API range, `requires`, what the plugin contributes, its permissions with their reasons, the table capabilities it needs, its CSP origins, the module count, size, source and hash. An update shows what it asks for in addition and needs confirming. A code (T3) plugin needs "I trust this code".
+- GMs read the lists for their games and install content, and skins where `gm_may_install` allows it, into a game they lead. Only the instance admin installs from a folder on the server.
+- A version that was removed comes back only with the same files. A rebuilt plugin needs a new version number.
+- Why a plugin can't be installed is now told in the user's language. A data file a plugin brings may have 1 MB at most, and a refusal lists the first 50 reasons and counts the rest.

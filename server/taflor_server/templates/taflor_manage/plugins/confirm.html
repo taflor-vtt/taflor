@@ -1,0 +1,15 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Confirm the update" %}{% endblock %}
+{% block heading %}{% translate "Confirm the update" %}{% endblock %}
+{% block content %}
+  <section class="manage-card">
+    <p>{{ message }}</p>
+    {% include "taflor_manage/plugins/_growth.html" %}
+    <form class="manage-form" method="post" action="{{ action }}">{% csrf_token %}
+      {% for name, value in fields.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+      {% include "taflor_manage/plugins/_checkbox.html" with field=form.accept_growth %}
+      <div class="manage-actions"><button type="submit" class="manage-button">{% translate "Update" %}</button><a href="{{ back }}">{% translate "Cancel" %}</a></div>
+    </form>
+  </section>
+{% endblock %}
