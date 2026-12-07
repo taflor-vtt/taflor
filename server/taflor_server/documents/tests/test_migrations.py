@@ -394,6 +394,7 @@ class RequestCapTest(SystemMixin, TestCase):
         with (
             mock.patch.object(migrations, "DOCUMENT_WORK", 0),
             mock.patch.object(migrations, "BYTES_PER_WORK", 10**9),
+            mock.patch.object(migrations, "STEP_WORK", 0),
             mock.patch.object(migrations, "REQUEST_WORK", 12),
         ):
             message = self.refused(
@@ -401,6 +402,92 @@ class RequestCapTest(SystemMixin, TestCase):
             )
         self.assertIn("takes longer than a page may hold the game", message)
         self.assertEqual(self.pinned(), "1.0.0")
+
+    def many_steps(self, game=None):
+        """saga 3.0.0: the steps to 2, then 64 that change nothing."""
+        self.install(
+            system(
+                "3.0.0",
+                3,
+                V2,
+                [
+                    {"type": "actor", "subtype": "hero", "to": 2, "steps": TO_2},
+                    {
+                        "type": "actor",
+                        "subtype": "hero",
+                        "to": 3,
+                        "steps": [{"op": "delete", "path": "/gone"}] * 64,
+                    },
+                ],
+            ),
+            game=game,
+        )
+
+    def test_refused_by_the_migration_steps_before_it_reads_a_document(self):
+        self.many_steps()
+        for _ in range(5):
+            self.hero(hp=2)
+        # Count, bytes and validation fit, the 5 x 67 steps don't.
+        work = 5 * migrations.DOCUMENT_WORK + 500
+        with (
+            mock.patch.object(migrations, "REQUEST_WORK", work),
+            mock.patch.object(migrations, "apply_step") as apply,
+        ):
+            message = self.refused(
+                migrations.MIGRATION, locks.pin, self.game, "saga", "3.0.0"
+            )
+        apply.assert_not_called()
+        self.assertIn("Migrating 5 documents of saga takes longer", message)
+        self.assertEqual(self.pinned(), "1.0.0")
+        with (
+            mock.patch.object(migrations, "REQUEST_WORK", work),
+            mock.patch.object(migrations, "STEP_WORK", 0),
+        ):
+            locks.pin(self.game, "saga", "3.0.0")
+        self.assertEqual(
+            set(Document.objects.values_list("schema_version", flat=True)), {3}
+        )
+
+    def test_the_cli_runs_a_version_the_game_uploaded(self):
+        """A GM's upload: both versions are installed in the game's namespace only."""
+        import io
+
+        from django.core.management import call_command
+
+        game = make_game(system="tale")
+        self.install(system("1.0.0", 1, V1, id="tale"), game=game)
+        self.install(
+            system(
+                "2.0.0",
+                2,
+                V2,
+                [{"type": "actor", "subtype": "hero", "to": 2, "steps": TO_2}],
+                id="tale",
+            ),
+            game=game,
+        )
+        locks.enable(game, "tale", "1.0.0")
+        store.create(
+            game,
+            self.gm,
+            ROLE_GM,
+            system="tale",
+            type="actor",
+            subtype="hero",
+            name="Wren",
+            data={"hp": 1},
+        )
+        with mock.patch.object(migrations, "REQUEST_WORK", 1):
+            message = self.refused(
+                migrations.MIGRATION, locks.pin, game, "tale", "2.0.0"
+            )
+            command = f"taflor plugin update tale --version 2.0.0 --game {game.key}"
+            self.assertIn(command, message)
+            out = io.StringIO()
+            call_command(*command.split()[1:], stdout=out)
+        self.assertIn("tale 2.0.0 is installed already.", out.getvalue())
+        self.assertIn(f"The game {game.key} uses tale 2.0.0 now.", out.getvalue())
+        self.assertEqual(Document.objects.get(system="tale").schema_version, 2)
 
     def test_the_cli_has_no_limit(self):
         import io
@@ -487,6 +574,31 @@ class BatchedUpsertTest(SystemMixin, TestCase):
         self.assertEqual(game_id, self.game.pk)
         self.assertEqual(
             (event["revision"], event["access"]["rows"]), (2, {str(player.pk): 2})
+        )
+
+    def test_a_parent_deleted_since_loses_only_its_child(self):
+        from taflor_server.documents import fanout
+
+        first, parent = self.hero(hp=1), self.hero(hp=2)
+        child = Document.objects.create(
+            game=self.game,
+            system="saga",
+            type="actor",
+            subtype="hero",
+            name="Shadow",
+            parent=parent,
+            data={"hp": 1},
+            size=10,
+            schema_version=1,
+            revision=1,
+        )
+        parent.delete()
+        with mock.patch.object(fanout, "_send_many") as send:
+            fanout.broadcast_many(
+                [store.Change(store.UPSERTED, document) for document in (first, child)]
+            )
+        self.assertEqual(
+            [event["id"] for _game_id, event in send.call_args[0][0]], [str(first.pk)]
         )
 
 

@@ -67,12 +67,14 @@ EXTENDS = "extends"
 
 #: What a run inside a request may do while it holds the game's row, in units of about a
 #: microsecond on a small server: about 3 seconds. Each document costs
-#: ``DOCUMENT_WORK``, each ``BYTES_PER_WORK`` bytes of it one more, and its validation the
-#: steps it takes (``plugin_kinds.CHECK_BUDGET``). 5,000 small documents fit, 50 MiB
-#: don't: the operator's CLI runs those (``unbounded``).
+#: ``DOCUMENT_WORK``, each ``BYTES_PER_WORK`` bytes of it one more, each migration step
+#: applied to it ``STEP_WORK`` (5.8 µs measured), and its validation the steps it takes
+#: (``plugin_kinds.CHECK_BUDGET``). 5,000 small documents with a few steps fit, 50 MiB
+#: or thousands of steps each don't: the operator's CLI runs those (``unbounded``).
 REQUEST_WORK = 2_500_000
 DOCUMENT_WORK = 300
 BYTES_PER_WORK = 8
+STEP_WORK = 6
 _MISSING = object()
 
 
@@ -316,16 +318,27 @@ def migrate(game, lock, system, from_version, after, *, types=None):
     if not lagging:
         return 0
     count = sum(level[3] for level in lagging)
+    steps = _steps(manifest)
+    # Each document goes through every step from its version up: known before reading.
+    applied = sum(
+        level_count
+        * sum(
+            len(steps.get((type_, subtype, version), ()))
+            for version in range(have + 1, targets[(type_, subtype)] + 1)
+        )
+        for type_, subtype, have, level_count, _size in lagging
+    )
     budget = _budget.get() or _Budget(REQUEST_WORK)
     if not budget.charge(
-        count * DOCUMENT_WORK + sum(level[4] for level in lagging) // BYTES_PER_WORK
+        count * DOCUMENT_WORK
+        + sum(level[4] for level in lagging) // BYTES_PER_WORK
+        + applied * STEP_WORK
     ):
         raise _too_much(game, system, to_version, count)
     which = Q()
     for type_, subtype, have, _count, _size in lagging:
         which |= Q(type=type_, subtype=subtype, schema_version=have)
     documents = list(mine.select_for_update().filter(which).order_by("pk"))
-    steps = _steps(manifest)
     bounds = limits()
     changed, entries = [], {}
     for document in documents:

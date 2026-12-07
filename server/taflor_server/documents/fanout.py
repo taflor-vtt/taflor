@@ -132,7 +132,8 @@ def message(encoded, level):
 
 
 def access_of_many(documents):
-    """``access_of`` of each of ``documents`` by id, from two queries."""
+    """``access_of`` of each of ``documents`` by id, from two queries. A document whose
+    parent is gone (deleted since, with it) is left out."""
     tops = {document.parent_id or document.pk for document in documents}
     own = {document.pk: document for document in documents if not document.parent_id}
     parents = Document.objects.filter(pk__in=tops - set(own)).only(
@@ -147,7 +148,9 @@ def access_of_many(documents):
     found = {}
     for document in documents:
         top_id = document.parent_id or document.pk
-        top = top_rows[top_id]
+        top = top_rows.get(top_id)
+        if top is None:
+            continue
         found[document.pk] = {
             "owner": top.owner_id,
             "default_access": top.default_access,
@@ -277,7 +280,8 @@ def broadcast(change):
 
 def broadcast_many(changes):
     """``broadcast`` for many committed changes at once (``store.notify_many``): the
-    upserts with their access read in two queries and sent in one pass."""
+    upserts with their access read in two queries and sent in one pass. One whose parent
+    was deleted since goes out with its deletion, not here."""
     upserts = []
     for change in changes:
         if change.action != store.UPSERTED:
@@ -298,6 +302,7 @@ def broadcast_many(changes):
                 ),
             )
             for change in upserts
+            if change.document.pk in access
         ]
     )
 
