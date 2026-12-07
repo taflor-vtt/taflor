@@ -35,7 +35,8 @@ The tracked effects benchmark from PhaseSix stays one level up: `../effects_perf
     node server/taflor_server/tools/perf/ab.mjs [<rev>] [--b <rev>] [--rounds 3] [--seconds 5]
         [--loads 5] [--browsers chrome,firefox] [--phases load,idle,pan,drag,roll,cursors,census]
         [--patterns <keys>|all] [--tables <keys>] [--out report.md] [--keep] [--partial]
-        [--ports <A>,<B>]
+        [--ports <A>,<B>] [--static prod|prod-h2|debug] [--bundles auto|on|off[,...]] [--xvfb]
+        [--mixed-modes]
 
 `<rev>` defaults to the merge base with `main`. Side A is the whole `server/` tree of `<rev>`
 (`git archive`: Python, templates, `static/` and the bundled plugins in `plugins/`), side B this
@@ -82,9 +83,13 @@ frames, a drag without a token or a server that died counts as a missing measure
 SIGINT, SIGTERM (`timeout`) and SIGHUP (a dropped ssh session) stop the servers and browsers by
 process group, drop the databases and remove the work dir.
 
-`--static` says how static files are served. `debug` is the default and the mode of every gate
-up to the 0.3.0 release gate. DEBUG is on there, daphne answers each module request through
-Django's static view, and the bundle recomputes its asset versions where DEBUG asks for it.
+`--static` says how static files are served. `prod` is the default since PERF-1 (2026-12-07), with
+`--bundles on`: the page as a release serves it. `debug` was the default before and is the mode of
+most gates up to 0.8.0. DEBUG is on there, daphne answers each module request through Django's
+static view, the plugins run their source modules, and the bundle recomputes its asset versions
+where DEBUG asks for it. A debug load takes about five times as long as a prod load of the same
+revision (0.6.0 and main: about 1.1-1.2 s against 220 ms in Chrome, report-PERF-1.md), so a debug
+number is never a baseline for a prod number, or the other way round.
 
 `prod` serves them as a production host does. DEBUG is off, with a secret key made per run and
 cookies without the Secure flag, as the gate speaks plain HTTP. Each side runs `collectstatic`, and
@@ -108,16 +113,23 @@ The report lists the protocol each browser loaded its modules over (`nextHopProt
 back to HTTP/1.1 would show. Compare numbers only between runs of the same mode.
 
 `--bundles` sets each side's `TAFLOR_PLUGIN_BUNDLES`: one value for both or `A,B`, each `auto`, `on`
-or `off`. The default `auto` does what production does, so `prod` and `prod-h2` run the plugins'
-bundles and `debug` runs their sources. When a side's mode means bundles and its revision has the
+or `off`. The default is `on` with `prod` and `prod-h2`, and `auto` with `debug`, which runs the
+sources there. A side with the standalone host's own plugins (`standalone/characters/table_plugins`)
+gets those bundled too, as a release does. When a side's mode means bundles and its revision has the
 bundler (`scripts/bundle`), the gate builds them before `collectstatic`: `npm ci --ignore-scripts`
 with the npm cache in the work dir, then `bundle-plugins.mjs`. Such a side then has to run every
 bundle. `manage.py check` must not warn with `taflor_server.W001`, and the import map of the served
 page must list `_bundle/` modules, or the run stops. A side without bundles must list none. The
 report says per side which code was served. Revisions before the bundler (0.2.0, 0.3.0) always run
-their sources, and the report says so. B from the working tree (no `--b`) is not built into, so
-its bundles must exist there already. To see what bundling gives, compare one revision with
-itself: `--b <rev> <rev> --static prod --bundles off,auto`.
+their sources. B from the working tree (no `--b`) is not built into, so its bundles must exist
+there already.
+
+The report's header starts with the mode: how the static files were served and whether the
+plugins ran their bundles or their sources. Both sides must run in the same mode, else the run
+stops before measuring: a revision before the bundler against a later one needs `--static debug`
+on both. `--mixed-modes` allows different modes on purpose, to measure the mode itself, and the
+header then says "mixed". To see what bundling gives, compare one revision with itself:
+`--b <rev> <rev> --bundles off,on --mixed-modes`.
 
 Headless Firefox gets no WebGL on a host without a GPU display, so the table turns its 3D layer
 off there, and a gate measures Firefox without it. `--xvfb` runs Firefox headful on a private Xvfb

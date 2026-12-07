@@ -4,7 +4,8 @@
 //   node server/taflor_server/tools/perf/ab.mjs [<rev>] [--b <rev>] [--rounds 3] [--seconds 5]
 //     [--loads 5] [--browsers chrome,firefox] [--phases load,idle,pan,drag,wheel,roll,cursors,census]
 //     [--patterns <keys>|all] [--tables <keys>] [--out report.md] [--keep] [--partial]
-//     [--ports <A>,<B>] [--static debug|prod|prod-h2] [--bundles auto|on|off[,...]] [--xvfb]
+//     [--ports <A>,<B>] [--static prod|prod-h2|debug] [--bundles auto|on|off[,...]] [--xvfb]
+//     [--mixed-modes]
 //
 // <rev> defaults to the merge base of HEAD and main. Side A is <rev>: its whole server/ tree
 // (`git archive`, so the Python code, the templates, static/ and plugins/ of that revision), side
@@ -35,8 +36,9 @@
 // servers and browsers (process groups), drop the databases and remove the work dir. Run it on a quiet machine: the
 // load average goes into the report.
 //
-// --static says how the static files are served. debug (the default, as all gates before S4's
-// release): daphne with DEBUG on, Django's static view answers every module request. prod: as
+// --static says how the static files are served. prod (the default since PERF-1): as a release
+// serves the page, see below. debug (the default of every gate up to 0.8.0): daphne with DEBUG on,
+// Django's static view answers every module request, and the plugins run their sources. prod: as
 // a production host does it, DEBUG off (asset versions and import maps computed once per process;
 // only the page config's "debug" flag is set, by a middleware, so the tools reach the client),
 // `collectstatic` into each side's static dir, and static.mjs in front of daphne on the side's
@@ -47,8 +49,8 @@
 // session's acceptInsecureCerts), never by a system or user trust store; the app runs behind the
 // front as behind nginx (TABLE_BEHIND_PROXY, X-Forwarded-*, Secure cookies).
 //
-// --bundles A,B (or one value for both): each side's TAFLOR_PLUGIN_BUNDLES, auto (the default, as in
-// production: bundles without DEBUG), on or off. Where that means bundles and the revision has the
+// --bundles A,B (or one value for both): each side's TAFLOR_PLUGIN_BUNDLES, auto (bundles without
+// DEBUG), on or off. The default is on with --static prod and prod-h2, auto with debug. Where that means bundles and the revision has the
 // bundler (scripts/bundle), the side builds them before collectstatic (npm ci --ignore-scripts with
 // the npm cache in the work dir, then bundle-plugins.mjs). Such a side must then run every bundle:
 // `manage.py check` without taflor_server.W001 and `_bundle/` modules in the served page's import
@@ -75,7 +77,7 @@ const option = (name, fallback) => {
   const index = args.indexOf(`--${name}`);
   return index >= 0 ? args[index + 1] : fallback;
 };
-const flags = new Set(["--keep", "--partial", "--xvfb"]);
+const flags = new Set(["--keep", "--partial", "--xvfb", "--mixed-modes"]);
 const valued = new Set(args.flatMap((arg, i) => (arg.startsWith("--") && !flags.has(arg) ? [i, i + 1] : [])));
 const positional = args.filter((arg, i) => !valued.has(i) && !flags.has(arg));
 const ROUNDS = option("rounds", "3");
@@ -90,18 +92,20 @@ const KEEP = args.includes("--keep");
 /** Firefox headful on a private Xvfb, with WebGL (ffperf.mjs --xvfb). */
 const XVFB = args.includes("--xvfb");
 const OUT = option("out", "");
-const STATIC = option("static", "debug");
+const STATIC = option("static", "prod");
 if (!["debug", "prod", "prod-h2"].includes(STATIC)) throw new Error(`unknown --static ${STATIC} (debug, prod, prod-h2)`);
 /** Production-style static files (prod, prod-h2); over TLS and HTTP/2 (prod-h2). */
 const PROD = STATIC !== "debug";
 const H2 = STATIC === "prod-h2";
 const BUNDLE_MODES = ["auto", "on", "off"];
 const BUNDLES = (() => {
-  const values = option("bundles", "auto").split(",");
+  const values = option("bundles", STATIC === "debug" ? "auto" : "on").split(",");
   const [a, b = a] = values;
   if (values.length > 2 || ![a, b].every((mode) => BUNDLE_MODES.includes(mode))) throw new Error(`--bundles takes one or two of ${BUNDLE_MODES.join(", ")}, comma-separated`);
   return { a, b };
 })();
+/** Whether A and B may run their plugins differently (bundles on one side, sources on the other). */
+const MIXED_MODES = args.includes("--mixed-modes");
 /** Whether a side's mode means bundles: on, or auto without DEBUG. */
 const bundlesMeant = (key) => BUNDLES[key] === "on" || (BUNDLES[key] === "auto" && PROD);
 const ALL_PHASES = ["load", "idle", "pan", "drag", "wheel", "roll", "cursors", "census"];
@@ -361,6 +365,12 @@ function prepareBundles(key, side) {
     const env = { ...process.env, npm_config_cache: path.join(work, "npm-cache"), npm_config_update_notifier: "false", npm_config_audit: "false", npm_config_fund: "false" };
     execFileSync("npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"], { cwd: bundler, env, stdio: ["ignore", "ignore", "pipe"] });
     execFileSync("node", ["bundle-plugins.mjs"], { cwd: bundler, env, stdio: ["ignore", "ignore", "pipe"] });
+    // The standalone host's own plugins (its TABLE_HOST_PLUGIN_DIRS), which a release bundles too
+    // (scripts/build-packages.sh, the Dockerfile).
+    const hostPlugins = path.join(side.dir, "taflor_server", "standalone", "characters", "table_plugins");
+    if (existsSync(hostPlugins)) {
+      execFileSync("node", ["bundle-plugins.mjs", "--plugins", hostPlugins], { cwd: bundler, env, stdio: ["ignore", "ignore", "pipe"] });
+    }
   }
   // The check prints its warnings on stderr and exits 0 with them.
   const check = spawnSync(PYTHON, ["manage.py", "check"], { cwd: side.dir, env: sideEnv(side), encoding: "utf8" });
@@ -381,6 +391,12 @@ function servedBundles(key, side, page) {
 }
 
 /** The report's words for what a side served. */
+/** A side's mode: how the static files are served and whether its plugins run their bundles. */
+function sideMode(side) {
+  const { meant, available } = side.bundles;
+  return `${STATIC}, ${meant && available ? "bundles" : "sources"}`;
+}
+
 function bundlesNote(side) {
   const { meant, available, built, plugins, why } = side.bundles;
   if (meant && available) return `bundles (${plugins} plugins' bundles in the import map, no W001${built ? ", built for this run" : ""})`;
@@ -466,6 +482,16 @@ async function measure() {
       log(`side ${key}: collectstatic`);
       python(side, ["manage.py", "collectstatic", "--noinput", "-v", "0"]);
     }
+  }
+  // A and B in different modes measure the mode, not the change: refuse unless asked for.
+  const modeA = sideMode(sides.a);
+  const modeB = sideMode(sides.b);
+  if (modeA !== modeB && !MIXED_MODES) {
+    throw new Error(
+      `A would run ${modeA}${sides.a.bundles.why ? ` (${sides.a.bundles.why})` : ""}, B ${modeB}${sides.b.bundles.why ? ` (${sides.b.bundles.why})` : ""}. ` +
+        "Runs of different modes are no comparison. Run both sides in one mode (--static debug for revisions without the bundler), " +
+        "or pass --mixed-modes to measure the mode itself.",
+    );
   }
   // Tables both sides have; with --patterns a pattern only one side knows is noted, not measured.
   const wanted = TABLES_OPTION ? TABLES_OPTION.split(",") : PATTERNS ? Object.keys(sides.b.seed.tables).filter((key) => key.startsWith("scene-")) : ["scene"];
@@ -729,6 +755,9 @@ const report = [
   COMPLETE ? `## T24 A/B: ${verdict}` : `## T24 A/B, partial (not a gate result): ${verdict}`,
   "",
   ...(COMPLETE ? [] : ["A gate needs both browsers and the phases load, idle, pan, drag and census.", ""]),
+  sideMode(sides.a) === sideMode(sides.b)
+    ? `- Mode: ${sideMode(sides.a)} on both sides. Compare only with runs of the same mode`
+    : `- Mode: **mixed** (--mixed-modes): A ${sideMode(sides.a)}, B ${sideMode(sides.b)}. This measures the mode, not a change`,
   `- A: \`${shaA}\` (${subjectA})`,
   `- B: \`${shaB}\`${REV_B ? ` (${subjectB})` : ""}${dirty ? " with uncommitted changes" : ""}`,
   ...(REV_B ? [`- Tools (ab.mjs, perf.mjs, ffperf.mjs, seed.py): \`${git("rev-parse", "--short", "HEAD")}\``] : []),
