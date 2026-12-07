@@ -20,7 +20,11 @@ class StandaloneConfig(AppConfig):
         from django.contrib.auth import get_user_model
         from django.db.models.signals import pre_save
 
+        from taflor_server.standalone import operator
         from taflor_server.standalone.models import keep_game_account_name
+
+        # A broken taflor.toml stops the start here, with the file and the line.
+        operator.check_at_start()
 
         pre_save.connect(
             keep_game_account_name,
