@@ -202,42 +202,52 @@ class SheetProtocolPageConfigTests(TestCase):
         self.host.capabilities[self.table.pk] = {"players"}
         self.assertNotIn("docs", page_config(self.get(self.gm))["host"])
 
-    def test_an_installed_plugin_with_frames_gets_its_frames_url(self):
-        def member(plugin_id, scope, manifest):
+    def test_only_the_games_system_gets_a_frames_url(self):
+        """A client plugin, or another system, that declares an ``actor``
+        sheet gets no frames URL, so it never opens the game's actors."""
+        sheets = {
+            "frames": "frames/",
+            "sheets": [{"kind": "actor", "url": "frames/a.html"}],
+        }
+
+        def member(plugin_id, kind, scope, manifest):
             return locks.Member(
-                id=plugin_id,
-                version="1.0.0",
-                kind="system",
-                manifest=manifest,
-                scope=scope,
+                id=plugin_id, version="1.0.0", kind=kind, manifest=manifest, scope=scope
             )
 
+        members = (
+            member("lurker", "client", locks.SCOPE_INSTANCE, sheets),
+            member("pbta", "system", locks.SCOPE_INSTANCE, sheets),
+            member("other", "system", locks.SCOPE_INSTANCE, sheets),
+            member("plain", "system", locks.SCOPE_INSTANCE, {}),
+            member("ours", "system", locks.SCOPE_GAME, sheets),
+            member("core-ish", "system", None, sheets),
+        )
         lock = SimpleNamespace(
-            members=(
-                member("pbta", locks.SCOPE_INSTANCE, {"frames": "frames/"}),
-                member("plain", locks.SCOPE_INSTANCE, {}),
-                member("ours", locks.SCOPE_GAME, {"frames": "frames/"}),
-                member("core-ish", None, {"frames": "frames/"}),
-            ),
+            members=members,
             page_entries=lambda: [
-                {"id": name, "version": "1.0.0"}
-                for name in ("pbta", "plain", "ours", "core-ish")
+                {"id": item.id, "version": "1.0.0"} for item in members
             ],
         )
-        entries = views.plugin_entries(lock, None)
-        self.assertEqual(
-            {entry["id"]: entry.get("frames_url") for entry in entries},
-            {
-                "pbta": "/plugin-frames/pbta/1.0.0/",
-                "plain": None,
-                "ours": None,
-                "core-ish": None,
-            },
-        )
+
+        def framed(system):
+            entries = views.plugin_entries(lock, SimpleNamespace(system=system))
+            return {
+                entry["id"]: entry["frames_url"]
+                for entry in entries
+                if "frames_url" in entry
+            }
+
+        self.assertEqual(framed("pbta"), {"pbta": "/plugin-frames/pbta/1.0.0/"})
+        # The system named must be one of kind system, of the whole instance,
+        # with frames.
+        for system in ("lurker", "plain", "ours", "core-ish", ""):
+            with self.subTest(system=system):
+                self.assertEqual(framed(system), {})
         with override_settings(TABLE_FRAMES_ORIGIN="https://frames.example.net"):
             self.assertEqual(
-                views.plugin_entries(lock, None)[0]["frames_url"],
-                "https://frames.example.net/plugin-frames/pbta/1.0.0/",
+                framed("pbta"),
+                {"pbta": "https://frames.example.net/plugin-frames/pbta/1.0.0/"},
             )
 
 

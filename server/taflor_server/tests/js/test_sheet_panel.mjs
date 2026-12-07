@@ -35,6 +35,16 @@ const PHASESIX = {
   kinds: [],
 };
 const ref = (kind, id, provider = "phasesix") => ({ provider, kind, id });
+/** panel_embed.js's legacy portrait: the button's data-portrait-image as it is (relative), and its modal. */
+const LEGACY_PORTRAIT = {
+  type: "table-panel-portrait",
+  characterId: 5,
+  name: "Aldric",
+  imageUrl: "/media/cache/a1/b2/aldric.webp",
+  modal: { modalUrl: "/characters/5/portrait/", modalTitle: "Aldric", modalSizeClass: "modal-lg" },
+};
+/** Its v1 `portrait` resolves that URL against the frame's page, on the table's origin. */
+const V1_IMAGE = `${TABLE}/media/cache/a1/b2/aldric.webp`;
 
 /** A panel with PhaseSix's sheets, its frames' windows and what reached the table. */
 function panelFor({ v1 = false, sheets = { ...PHASESIX, v1 }, tokens = {}, mayAccess = false } = {}) {
@@ -109,10 +119,10 @@ test("PhaseSix without the flag: no hello, the legacy messages both ways, nothin
   assert.equal(panel._frames.size, 0);
   send({ type: "table-panel-key", key: "Escape" });
   send({ type: "table-panel-notice", message: "No stamina" });
-  send({ type: "table-panel-portrait", characterId: 5, name: "Aldric", imageUrl: "https://table.example/media/a.png" });
+  send(LEGACY_PORTRAIT);
   assert.equal(seen(frame).length, 1);
   assert.deepEqual(got.notices, ["No stamina"]);
-  assert.deepEqual(got.portraits, [["5", { name: "Aldric", image_url: "https://table.example/media/a.png" }, null]]);
+  assert.deepEqual(got.portraits, [["5", { name: "Aldric", image_url: V1_IMAGE }, null]]);
   panel.refreshPage("character:5");
   assert.deepEqual(posted, [{ message: { type: "table-panel-refresh" }, targetOrigin: TABLE }]);
   // v1 messages from a host frame without the flag are nobody's.
@@ -127,7 +137,7 @@ test("with the flag, PhaseSix's v1 sequence for a character frame has the legacy
   const old = await loadFrame(legacy.panel);
   old.send({ type: "table-panel-key", key: "Escape" });
   old.send({ type: "table-panel-notice", message: "No stamina" });
-  old.send({ type: "table-panel-portrait", characterId: 5, name: "Aldric", imageUrl: "https://table.example/media/a.png" });
+  old.send(LEGACY_PORTRAIT);
 
   const { panel, seen: got } = panelFor({ v1: true });
   panel.open("5", "Aldric", character);
@@ -140,10 +150,12 @@ test("with the flag, PhaseSix's v1 sequence for a character frame has the legacy
   send(v1("ready", { caps: ["refresh"] }));
   send(v1("key", { key: "Escape" }));
   send(v1("notice", { message: "No stamina" }));
-  send(v1("portrait", { actorRef: character, name: "Aldric", imageUrl: "https://table.example/media/a.png" }));
+  send(v1("portrait", { actorRef: character, name: "Aldric", imageUrl: V1_IMAGE }));
   assert.equal(seen(frame).length, seen(old.frame).length);
   assert.equal(seen(frame)[0].key, "Escape");
   assert.deepEqual(got.notices, legacy.seen.notices);
+  // The same image_url at onPortrait as the legacy run's.
+  assert.deepEqual(got.portraits.map(([id, portrait]) => [id, portrait]), [["5", { name: "Aldric", image_url: V1_IMAGE }]]);
   assert.deepEqual(got.portraits.map(([id, portrait]) => [id, portrait]), legacy.seen.portraits.map(([id, portrait]) => [id, portrait]));
   assert.deepEqual(got.portraits[0][2], character);
   // A portrait for another actor is refused.
@@ -179,6 +191,20 @@ test("with the flag, a foe frame keyed by its token: one change, one refresh; a 
   panel.followToken("t9", { ...after, x: 40, data: { ...after.data, ext: { "x.plugin": 1 }, protection_used: 1 } });
   await new Promise((resolve) => setTimeout(resolve, 300));
   assert.deepEqual(posted.slice(1).map((entry) => entry.message.type), ["refresh", "refresh"]);
+});
+
+test("a token without data when its frame was attached: its first data is one refresh", async () => {
+  const tokens = {};
+  const { panel } = panelFor({ v1: true, tokens });
+  panel.openFoe("t9", "Grunt", ref("foe", "77"));
+  const { posted, send } = await loadFrame(panel);
+  send(v1("ready", { caps: ["refresh"] }));
+  panel.followToken("t9", { id: "t9", kind: "token", data: { health: { value: 3, max: 5 } } });
+  await settle();
+  assert.deepEqual(posted.slice(1).map((entry) => entry.message.type), ["refresh"]);
+  panel.followToken("t9", { id: "t9", kind: "token", data: { health: { value: 3, max: 5 } } });
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.deepEqual(posted.slice(1).map((entry) => entry.message.type), ["refresh"]);
 });
 
 test("without the flag a foe's page keeps today's refresh: its health, as the legacy message", async () => {

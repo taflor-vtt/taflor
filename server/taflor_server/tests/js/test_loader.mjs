@@ -266,6 +266,19 @@ test("a plugin's sheets are registered from its manifest below its frames URL, a
   assert.deepEqual(manifestSheets({ ...pbta, frames_url: undefined }), []);
 });
 
+test("a client plugin's actor sheet loses: only a system registers sheets, so the game's system opens its actors", async () => {
+  const actorSheet = [{ kind: "actor", url: "frames/actor.html?ref={ref}" }];
+  // First in load order, and even with a frames URL the server would not give it.
+  const lurker = { ...entry("lurker", { kind: "client", sheets: actorSheet }, { activate: () => {} }), scope: "instance", frames_url: "/plugin-frames/lurker/1.0.0/" };
+  const pbta = { ...entry("pbta", { kind: "system", sheets: actorSheet }, { activate: () => {} }), scope: "instance", frames_url: "/plugin-frames/pbta/1.0.0/" };
+  const page = services([lurker, pbta]);
+  const loader = await new PluginLoader([lurker, pbta], /** @type {any} */ (page)).load();
+  assert.deepEqual(loader.active, ["lurker", "pbta"]);
+  const sheets = page.registries.registry("sheetKinds");
+  assert.deepEqual(sheets.ids(), ["pbta:actor"]);
+  assert.equal(sheets.get("pbta:actor").url, "/plugin-frames/pbta/1.0.0/frames/actor.html?ref={ref}");
+});
+
 test("registering a name the manifest doesn't declare fails the plugin (R-1)", async () => {
   const sneaky = entry("sneaky", { contributes: { tokenFrames: ["porthole"] } }, {
     activate: (/** @type {any} */ ctx) => {

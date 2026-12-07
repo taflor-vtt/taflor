@@ -786,7 +786,7 @@ export class PluginLoader {
 
 /**
  * The sheets of a lock entry's manifest as `sheetKinds` defs: below the plugin's folder on the
- * frames route (`frames_url`), none without one. A URL that isn't a plain path inside it is left
+ * frames route (`frames_url`), none without one, and none of a plugin that is no system. A URL that isn't a plain path inside it is left
  * out, as the server refuses such a manifest.
  * @param {PluginLockEntry} entry
  * @returns {SheetKindDef[]}
@@ -794,7 +794,9 @@ export class PluginLoader {
 export function manifestSheets(entry) {
   const base = entry.frames_url;
   const sheets = entry.manifest?.sheets;
-  if (typeof base !== "string" || !base.endsWith("/") || !Array.isArray(sheets)) return [];
+  // Documents open only in their system's sheets (§8.3): the server gives the game's system
+  // plugin alone a frames URL, and a plugin of another kind registers none either way.
+  if (entry.manifest?.kind !== "system" || typeof base !== "string" || !base.endsWith("/") || !Array.isArray(sheets)) return [];
   return sheets.flatMap((sheet) => {
     const url = typeof sheet?.url === "string" ? sheet.url.replace(/^\.\//, "") : "";
     const kind = typeof sheet?.kind === "string" ? sheet.kind : "";

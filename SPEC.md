@@ -450,9 +450,11 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
 - `docs.accessUrl` is the GM's route to a document's access (§6.9), with `{id}` for the
   document. The core sets it on tables with the capability `docs` for the GM only, and the table
   offers the access dialog with it (§5.5).
-- `frames_url` is the folder of an installed plugin on the frames route (§10.8), ending in `/`,
-  for plugins of the whole instance with a `frames` directory: the table loads the manifest's
-  `sheets` from below it. Game-scoped and bundled plugins have none.
+- `frames_url` is the folder of the game's system plugin on the frames route (§10.8), ending in
+  `/`, when that plugin is installed for the whole instance and has a `frames` directory: the
+  table loads the manifest's `sheets` from below it. Documents open only in their system's
+  sheets (§8.3), so no other plugin gets one, whatever its manifest declares, and the loader
+  registers sheets only of a plugin of kind `system`. Game-scoped and bundled plugins have none.
 - A denied user's page carries only `table_id`, `identity` (`me`, `loginUrl` and the host's way
   back, `backUrl` and `backLabel` from `TableHost.denied_links()`, §5.8), `labels` and `debug`.
   The core never asks `page_config()` for a denied page.

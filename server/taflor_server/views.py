@@ -534,7 +534,7 @@ class TableDetailView(TemplateView):
             },
             # The game's plugin lock (§7.4, §10.6) as ``state.plugins`` has
             # it, with the manifest fields the client's loader needs.
-            "plugins": plugin_entries(self.plugin_lock, self.request),
+            "plugins": plugin_entries(self.plugin_lock, self.table.game),
         }
 
     def identity_base(self, members):
@@ -595,16 +595,20 @@ def frames_url(member):
     return f"{origin}{path}" if origin else path
 
 
-def plugin_entries(lock, request):
-    """The page config's ``plugins`` (``Lock.page_entries``), and for each
-    installed instance plugin with a ``frames`` directory its ``frames_url``:
-    where the table loads its sheets from (§7.14). Game plugins have no
-    frames route."""
+def plugin_entries(lock, game):
+    """The page config's ``plugins`` (``Lock.page_entries``), and for the
+    game's system plugin, installed for the whole instance with a ``frames``
+    directory, its ``frames_url``: where the table loads its sheets from
+    (§7.14). Only the system's sheets open the game's documents (§8.3), so
+    no other plugin gets one, and game plugins have no frames route."""
     entries = lock.page_entries()
     framed = {
         member.id: frames_url(member)
         for member in lock.members or ()
-        if member.scope == locks.SCOPE_INSTANCE and frames_prefix(member.manifest)
+        if member.id == game.system
+        and member.kind == "system"
+        and member.scope == locks.SCOPE_INSTANCE
+        and frames_prefix(member.manifest)
     }
     if not framed:
         return entries
