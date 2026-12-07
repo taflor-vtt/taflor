@@ -46,7 +46,7 @@ class D20System:
     spec: dict = {}
 
     def parse(self, expression):
-        """The ``Plan`` of ``expression``; ValueError for anything the core's
+        """The ``Plan`` of ``expression``, ValueError for anything the core's
         standard rolls don't take, a second term ("2d6+1d4") included."""
         match = ROLL.match(expression) if isinstance(expression, str) else None
         if match is None:

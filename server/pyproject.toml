@@ -89,6 +89,8 @@ exclude = [
     "taflor_server.testing.standin.*",
     "taflor_server.standalone.tests",
     "taflor_server.standalone.tests.*",
+    "taflor_server.standalone.characters.tests",
+    "taflor_server.standalone.characters.tests.*",
 ]
 
 # The table client, the templates and the message catalogues belong to the release like the code
