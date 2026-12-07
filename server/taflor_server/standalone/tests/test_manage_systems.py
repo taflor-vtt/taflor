@@ -234,13 +234,21 @@ class SystemsScreenTests(SystemsTestCase):
         locks.pin(self.game, "saga", "2.0.0")
         self.log_in(self.gm)
         response = self.client.get(SYSTEMS)
+        installed = response.context["installed"]
         self.assertEqual(
-            [(row["id"], row["version"]) for row in response.context["installed"]],
+            [
+                (row["id"], row["scope"])
+                for row in installed
+                if row["scope"] == "bundled"
+            ],
+            [("standard", "bundled")],
+        )
+        installed = [row for row in installed if row["scope"] != "bundled"]
+        self.assertEqual(
+            [(row["id"], row["version"]) for row in installed],
             [("saga", "1.0.0"), ("saga", "2.0.0")],
         )
-        self.assertEqual(
-            response.context["installed"][1]["types"], [("actor", "hero", 2)]
-        )
+        self.assertEqual(installed[1]["types"], [("actor", "hero", 2)])
         rows = response.context["games"]
         self.assertEqual([row["game"].pk for row in rows], [self.game.pk])
         self.assertEqual(

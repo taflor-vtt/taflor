@@ -2,11 +2,12 @@
 migration runner, the rollback rule (Q11), the system that stays on, ``extends`` (Q10) and
 the change of a game's system (Q9)."""
 
+import contextlib
 import threading
 import time
 from unittest import mock
 
-from django.db import close_old_connections, connection
+from django.db import close_old_connections, connection, transaction
 from django.test import TestCase, TransactionTestCase
 
 from taflor_server import locks
@@ -244,6 +245,127 @@ class RunnerTest(SystemMixin, TestCase):
         )
 
 
+def clock(version, schema_version, schema, migrations_=()):
+    files = plugin(
+        {"schemas/clock.json": schema},
+        id="clock",
+        version=version,
+        kind="client",
+        api="^1.0",
+        entry="main.js",
+        types={
+            "plugin-state": {
+                "clock": {
+                    "schema": "schemas/clock.json",
+                    "schemaVersion": schema_version,
+                }
+            }
+        },
+        **({"migrations": list(migrations_)} if migrations_ else {}),
+    )
+    files["main.js"] = b"export default {};"
+    return files
+
+
+class PluginStateTest(SystemMixin, TestCase):
+    """A client plugin's own migrations for its ``plugin-state`` documents."""
+
+    def setUp(self):
+        super().setUp()
+        self.install(
+            clock(
+                "1.0.0",
+                1,
+                {"type": "object", "properties": {"tick": {"type": "integer"}}},
+            )
+        )
+        self.install(
+            clock(
+                "2.0.0",
+                2,
+                {
+                    "type": "object",
+                    "required": ["ticks"],
+                    "properties": {"ticks": {"type": "integer"}},
+                    "additionalProperties": False,
+                },
+                [
+                    {
+                        "type": "plugin-state",
+                        "subtype": "clock",
+                        "to": 2,
+                        "steps": [{"op": "rename", "path": "/tick", "name": "ticks"}],
+                    }
+                ],
+            )
+        )
+        locks.enable(self.game, "clock", "1.0.0")
+
+    def state(self, **data):
+        return store.create(
+            self.game,
+            self.gm,
+            ROLE_GM,
+            system="clock",
+            type="plugin-state",
+            subtype="clock",
+            name="Doom",
+            data=data,
+        )
+
+    def test_a_bump_migrates_the_plugins_own_documents(self):
+        state, hero = self.state(tick=3), self.hero(hp=5)
+        with self.captureOnCommitCallbacks(execute=True):
+            locks.pin(self.game, "clock", "2.0.0")
+        state.refresh_from_db()
+        hero.refresh_from_db()
+        self.assertEqual(
+            (state.data, state.schema_version, state.revision), ({"ticks": 3}, 2, 2)
+        )
+        self.assertEqual((hero.data, hero.revision), ({"hp": 5}, 1))
+        run = DocumentMigration.objects.get()
+        self.assertEqual(
+            (run.system, run.from_version, run.to_version, run.documents),
+            ("clock", "1.0.0", "2.0.0", 1),
+        )
+
+    def test_a_rollback_below_the_documents_version_is_refused(self):
+        state = self.state(tick=1)
+        locks.pin(self.game, "clock", "2.0.0")
+        message = self.refused(
+            migrations.MIGRATION, locks.pin, self.game, "clock", "1.0.0"
+        )
+        self.assertIn("clock 1.0.0 has plugin-state/clock at schema version 1", message)
+        self.assertEqual(locks.stored(self.reload())["pins"].get("clock"), "2.0.0")
+        state.refresh_from_db()
+        self.assertEqual((state.schema_version, state.revision), (2, 2))
+
+    def test_one_change_shares_one_budget_across_its_plugins(self):
+        self.state(tick=1)
+        self.hero(hp=1)
+        old = locks.resolve(self.reload())
+        with mock.patch.object(migrations, "migrate"):
+            locks.pin(self.game, "clock", "2.0.0")
+            locks.pin(self.game, "saga", "2.0.0")
+        new = locks.resolve(self.reload())
+
+        def change():
+            with transaction.atomic():
+                migrations.check_lock_change(self.game, old, new, None, disabling=False)
+                transaction.set_rollback(True)
+
+        work = migrations.DOCUMENT_WORK + 200
+        with mock.patch.object(migrations, "REQUEST_WORK", work):
+            # Each plugin alone fits.
+            with mock.patch.object(migrations, "shared_budget", contextlib.nullcontext):
+                change()
+            # Together they don't: clock goes first, and saga is refused.
+            with self.assertRaises(locks.LockRefused) as caught:
+                change()
+        self.assertEqual(caught.exception.code, migrations.MIGRATION)
+        self.assertIn("of saga", caught.exception.message)
+
+
 class RequestCapTest(SystemMixin, TestCase):
     """A run in a request stops at ``REQUEST_WORK``, with the CLI command that does it;
     the CLI has no limit."""
@@ -379,7 +501,8 @@ class SystemStaysOnTest(SystemMixin, TestCase):
         locks.disable(self.game, "rival")
 
     def test_a_host_system_is_never_read(self):
-        """PhaseSix's state: ``system="phasesix"`` and an enabled client plugin of that id."""
+        """PhaseSix's state: ``system="phasesix"`` and an enabled client plugin of that id.
+        Each plugin's own ``plugin-state`` documents are migrated, nothing else."""
         self.install(plugin(id="phasesix", version="1.0.0", kind="client", api="^1.0"))
         for value in ("phasesix", "own-host-system", ""):
             with self.subTest(system=value):
@@ -393,7 +516,10 @@ class SystemStaysOnTest(SystemMixin, TestCase):
                         locks.disable(game, "phasesix")
                     locks.enable(game, "saga", "1.0.0")
                     locks.pin(game, "saga", "2.0.0")
-                migrate.assert_not_called()
+                self.assertEqual(
+                    {call.kwargs["types"] for call in migrate.call_args_list},
+                    {(schemas.PLUGIN_STATE,)},
+                )
                 entry.assert_not_called()
                 game.refresh_from_db()
                 self.assertEqual(game.system, value)

@@ -36,9 +36,10 @@ or raises ``InvalidPlugin`` with every error, one line each:
   ``dataSchema``, ``settings`` and the ``messages`` schemas are JSON Schemas
   (draft 2020-12), a ``labels`` file is a flat object of texts, every other
   ``json`` file is JSON;
-- a system's parts (``system_problems``; the manifest's schema already keeps
-  ``types`` other than ``plugin-state``, ``dice``, ``migrations`` and ``extends`` to kind
-  ``system``): every type's schema is a JSON Schema within the document-schema limits
+- a system's parts and a client plugin's ``plugin-state`` types (``system_problems``;
+  the manifest's schema already keeps ``types`` other than ``plugin-state``, ``dice`` and
+  ``extends`` to kind ``system``, and a client plugin's ``migrations`` to its
+  ``plugin-state`` types): every type's schema is a JSON Schema within the document-schema limits
   (``documents.schemas.SCHEMA_LIMITS``, with ``x-taflor-limited`` allowed), its
   ``token`` pointers name places the schema declares, and ``migrations`` has exactly one
   entry, in order, for every schema version from 2 up to each type's ``schemaVersion``.

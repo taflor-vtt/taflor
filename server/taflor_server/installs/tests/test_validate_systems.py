@@ -44,6 +44,29 @@ def migration(to, steps=()):
     return {"type": "actor", "subtype": "hero", "to": to, "steps": list(steps)}
 
 
+def clock(schema_version=1, **fields):
+    files = plugin(
+        {"s.json": {"type": "object"}},
+        id="clock",
+        version="1.0.0",
+        kind="client",
+        api="^1.0",
+        entry="main.js",
+        types={
+            "plugin-state": {
+                "clock": {"schema": "s.json", "schemaVersion": schema_version}
+            }
+        },
+        **fields,
+    )
+    files["main.js"] = b"export default {};"
+    return files
+
+
+def clock_migration(to, steps=()):
+    return {"type": "plugin-state", "subtype": "clock", "to": to, "steps": list(steps)}
+
+
 class SystemProblemsTest(SimpleTestCase):
     def refused(self, files, *fragments):
         with self.assertRaises(InvalidPlugin) as caught:
@@ -74,20 +97,30 @@ class SystemProblemsTest(SimpleTestCase):
         )
         self.refused(
             files,
-            "'dice', 'extends' and 'migrations' are for kind system only",
+            "'dice' and 'extends' are for kind system only",
+            "a client plugin's are for its 'plugin-state' documents only",
             "a client plugin may declare only 'plugin-state' types",
         )
-        state = plugin(
-            {"s.json": {"type": "object"}},
-            id="clock",
-            version="1.0.0",
-            kind="client",
-            api="^1.0",
-            entry="main.js",
-            types={"plugin-state": {"clock": {"schema": "s.json", "schemaVersion": 1}}},
+        self.assertEqual(validate.check(clock()).kind, "client")
+
+    def test_a_client_plugin_migrates_its_plugin_state(self):
+        steps = [{"op": "rename", "path": "/tick", "name": "ticks"}]
+        files = clock(2, migrations=[clock_migration(2, steps)])
+        self.assertEqual(validate.check(files).kind, "client")
+        self.refused(
+            clock(2),
+            "plugin-state/clock is at schema version 2, but no entry leads to 2",
         )
-        state["main.js"] = b"export default {};"
-        self.assertEqual(validate.check(state).kind, "client")
+        self.refused(
+            plugin(
+                {"s.json": {"type": "object"}},
+                id="dice-tray",
+                version="1.0.0",
+                kind="skin",
+                migrations=[clock_migration(2)],
+            ),
+            "'migrations' are for kind system and client",
+        )
 
     def test_the_schema_is_a_file_within_the_limits(self):
         self.refused(

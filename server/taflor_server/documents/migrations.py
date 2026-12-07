@@ -1,4 +1,4 @@
-"""A game's system across the changes of its plugin lock (SPEC §5.5, §8.1).
+"""A game's system and plugins across the changes of its plugin lock (SPEC §5.5, §8.1).
 
 ``locks`` calls ``check_lock_change`` for every change of a game's lock (an enable, a disable,
 an update, a rollback, a pin, the update of all games), inside its transaction, with the
@@ -10,11 +10,13 @@ everything back, and otherwise migrates the game's documents:
   ``client`` plugin of that id), and nothing here reads it or refuses for it.
 - A system that ``extends`` another is checked when it is enabled: the target is installed (or
   bundled) at a version its range takes. Nothing is merged in 1.0 (Q10).
-- When the system's version changes, the game's documents of it must fit the new version
-  (Q11): every ``(type, subtype)`` the game has documents of is declared, at a
-  ``schemaVersion`` no lower than the documents'. Otherwise the change is refused with the
-  reason.
-- Documents below the new ``schemaVersion`` are migrated: read under ``select_for_update``,
+- When the version of a plugin in the lock changes (or it comes back on), the game's
+  documents of it must fit the new version (Q11): every ``(type, subtype)`` the game has
+  documents of is declared, at a ``schemaVersion`` no lower than the documents'.
+  Otherwise the change is refused with the reason. For the game's system these are all
+  its documents, for every other plugin its ``plugin-state`` documents, the only ones it
+  can have.
+- Documents below the new ``schemaVersion`` are migrated with the plugin's own steps: read under ``select_for_update``,
   every step from their version up applied in memory, each result checked against the new
   schema and the size limit, and written with new revisions only when all of them pass. One
   failing document refuses the whole change, the pins and every document as they were.
@@ -24,6 +26,9 @@ everything back, and otherwise migrates the game's documents:
 A ``doc.update`` that races it waits for the game's row: it lands before (and is migrated
 with the rest) or after, with a stale ``base`` (``doc.conflict``). A create takes the same
 lock before it resolves the version, so nothing is stored at the old version afterwards.
+
+A run inside a request stops at ``REQUEST_WORK``, shared by every plugin a change
+migrates: the CLI runs the larger ones (``unbounded``).
 
 The steps (manifest ``migrations``, declarative only, OD-6) work on a document's data, with
 JSON Pointers below it. A step whose place is missing does nothing, except ``default``:
@@ -118,9 +123,25 @@ def check_lock_change(game, old, new, plugin_id, *, disabling):
         )
     if not disabling and plugin_id is not None:
         _check_extends(game, new, plugin_id)
-    if after is None or (before is not None and before[0] == after[0]):
+    was = {pid: version for pid, _kind, version, _manifest in _plugins(old)}
+    changed = sorted(
+        (pid, kind, version, manifest)
+        for pid, kind, version, manifest in _plugins(new)
+        if was.get(pid) != version
+    )
+    if not changed:
         return
-    migrate(game, new, game.system, before[0] if before else "", after)
+    with shared_budget():
+        for pid, kind, version, manifest in changed:
+            everything = pid == game.system and kind == schemas.SYSTEM_KIND
+            migrate(
+                game,
+                new,
+                pid,
+                was.get(pid, ""),
+                (version, manifest),
+                types=None if everything else (schemas.PLUGIN_STATE,),
+            )
 
 
 def _check_extends(game, lock, plugin_id):
@@ -266,10 +287,11 @@ def _targets(levels, manifest, system, version):
     return targets
 
 
-def migrate(game, lock, system, from_version, after):
-    """Migrate ``game``'s documents of ``system`` to the plugin version ``after``
-    (``(version, manifest)``) of ``lock``. Returns the number of documents changed, and
-    records the run when there were any. ``LockRefused`` with the reason otherwise.
+def migrate(game, lock, system, from_version, after, *, types=None):
+    """Migrate ``game``'s documents of the plugin ``system`` to its version ``after``
+    (``(version, manifest)``) of ``lock``: all of them, or those of the ``types`` given.
+    Returns the number of documents changed, and records the run when there were any.
+    ``LockRefused`` with the reason otherwise.
 
     The game's row is locked for the whole run, so a run in a request stops at
     ``REQUEST_WORK`` (see ``_Budget``): before it reads anything, by the documents' count
@@ -281,9 +303,11 @@ def migrate(game, lock, system, from_version, after):
     started = time.monotonic()
     # Every write of a document of the game waits for the game's row, which is ours: what
     # these counts say stays true until the commit.
+    mine = Document.objects.filter(game=game, system=system)
+    if types is not None:
+        mine = mine.filter(type__in=types)
     levels = list(
-        Document.objects.filter(game=game, system=system)
-        .values_list("type", "subtype", "schema_version")
+        mine.values_list("type", "subtype", "schema_version")
         .annotate(count=Count("pk"), size=Sum("size"))
         .order_by()
     )
@@ -300,11 +324,7 @@ def migrate(game, lock, system, from_version, after):
     which = Q()
     for type_, subtype, have, _count, _size in lagging:
         which |= Q(type=type_, subtype=subtype, schema_version=have)
-    documents = list(
-        Document.objects.select_for_update()
-        .filter(which, game=game, system=system)
-        .order_by("pk")
-    )
+    documents = list(mine.select_for_update().filter(which).order_by("pk"))
     steps = _steps(manifest)
     bounds = limits()
     changed, entries = [], {}
