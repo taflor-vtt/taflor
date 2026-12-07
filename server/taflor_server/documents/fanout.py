@@ -56,6 +56,18 @@ def _send(game_id, event):
     async_to_sync(get_channel_layer().group_send)(group(game_id), event)
 
 
+async def _send_all(events):
+    layer = get_channel_layer()
+    for game_id, event in events:
+        await layer.group_send(group(game_id), event)
+
+
+def _send_many(events):
+    """Send ``[(game id, event)]`` in one pass of the event loop, not one each."""
+    if events:
+        async_to_sync(_send_all)(events)
+
+
 def limited_keys(document, lock=None, game=None):
     """The data keys a ``limited`` reader of ``document`` sees, from its schema in the
     lock of its ``game`` (``lock``, else the current one or the game's), or none when the
@@ -119,7 +131,35 @@ def message(encoded, level):
     return f'{{"type": "doc.upserted", "doc": {{"access": {int(level)}, {encoded[1:]}}}'
 
 
-def upsert_event(document, keys=None, exclude=None):
+def access_of_many(documents):
+    """``access_of`` of each of ``documents`` by id, from two queries. A document whose
+    parent is gone (deleted since, with it) is left out."""
+    tops = {document.parent_id or document.pk for document in documents}
+    own = {document.pk: document for document in documents if not document.parent_id}
+    parents = Document.objects.filter(pk__in=tops - set(own)).only(
+        "pk", "owner_id", "default_access"
+    )
+    top_rows = {**own, **{parent.pk: parent for parent in parents}}
+    rows = {}
+    for document_id, user_id, level in DocumentAccess.objects.filter(
+        document_id__in=tops
+    ).values_list("document_id", "user_id", "level"):
+        rows.setdefault(document_id, {})[str(user_id)] = level
+    found = {}
+    for document in documents:
+        top_id = document.parent_id or document.pk
+        top = top_rows.get(top_id)
+        if top is None:
+            continue
+        found[document.pk] = {
+            "owner": top.owner_id,
+            "default_access": top.default_access,
+            "rows": rows.get(top_id, {}),
+        }
+    return found
+
+
+def upsert_event(document, keys=None, exclude=None, access=None):
     if keys is None:
         keys = limited_keys(document)
     return {
@@ -129,7 +169,7 @@ def upsert_event(document, keys=None, exclude=None):
         "revision": document.revision,
         "exclude": exclude,
         "place": place(document),
-        "access": access_of(document),
+        "access": access_of(document) if access is None else access,
         "shapes": shapes(document, keys),
     }
 
@@ -236,3 +276,35 @@ def broadcast(change):
             document.game_id,
             upsert_event(document, change.limited_keys, exclude=writer.get()),
         )
+
+
+def broadcast_many(changes):
+    """``broadcast`` for many committed changes at once (``store.notify_many``): the
+    upserts with their access read in two queries and sent in one pass. One whose parent
+    was deleted since goes out with its deletion, not here."""
+    upserts = []
+    for change in changes:
+        if change.action != store.UPSERTED:
+            broadcast(change)
+        elif coalescer.offer(change.document.pk):
+            upserts.append(change)
+    access = access_of_many([change.document for change in upserts])
+    exclude = writer.get()
+    _send_many(
+        [
+            (
+                change.document.game_id,
+                upsert_event(
+                    change.document,
+                    change.limited_keys,
+                    exclude=exclude,
+                    access=access[change.document.pk],
+                ),
+            )
+            for change in upserts
+            if change.document.pk in access
+        ]
+    )
+
+
+broadcast.many = broadcast_many

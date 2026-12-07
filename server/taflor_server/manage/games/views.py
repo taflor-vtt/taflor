@@ -11,9 +11,17 @@
   links to. The conflicts are listed, not resolved. The game of someone who
   may not see it answers 404, so its key says nothing.
 
+- The game's system (§8.1, Q9): chosen from ``services.system_choices``, changed only while
+  the game has no documents of the current one. A host's own value (``phasesix``) shows as it
+  is and stays until someone picks another.
+- Its documents (Q12): the top-level documents of the game with their owner and access,
+  where the GM sets the owner, ``default_access`` and a level per member of the game
+  through ``documents.set_access``, the path ``doc.access`` takes. Embedded documents have
+  their parent's access.
+
 Every change is a POST that calls the install services (``installs.services``), the same as
 the CLI, or writes its own audit row. A refusal shows its message, which names only what the
-user may see. The default system waits for the systems (M3).
+user may see.
 """
 
 import json
@@ -21,6 +29,7 @@ from datetime import datetime
 from urllib.parse import urlencode
 
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Q
 from django.http import Http404
@@ -31,14 +40,16 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST, require_safe
 
 from taflor_server import api, bundled, locks
-from taflor_server.host import get_host
+from taflor_server import documents as documents_api
+from taflor_server.documents import migrations
+from taflor_server.host import ROLE_GM, get_host
 from taflor_server.installs import audit, game_scope, semver, services
 from taflor_server.installs.policy import is_instance_admin, policy
 from taflor_server.manage import plugin_errors
 from taflor_server.manage.access import manage_view
 from taflor_server.manage.games import forms
 from taflor_server.manage.views import render_page
-from taflor_server.models import Game, PluginRecord
+from taflor_server.models import Document, DocumentAccess, Game, PluginRecord
 
 SECTION = "games"
 #: The audit actions of this screen. The plugin changes write the services' own.
@@ -46,6 +57,9 @@ GAME_CREATE = "game.create"
 GAME_ARCHIVE = "game.archive"
 GAME_RESTORE = "game.restore"
 SETTING_CHANGE = "setting.change"
+DOCUMENT_ACCESS = "document.access"
+#: Documents per page of the documents list.
+DOCUMENTS_PAGE = 50
 #: Where a ``plugin.error`` of a key conflict comes from (the client's tool chain, §7.8).
 KEY_CONFLICT_WHERE = "tool"
 SCOPE_BUNDLED = "bundled"
@@ -326,7 +340,16 @@ def install_url(request, game, pol):
     return f"{url}?{urlencode({'game': game.key})}"
 
 
-def render_game(request, game, *, refused=None, retry=None, skin_form=None, status=200):
+def render_game(
+    request,
+    game,
+    *,
+    refused=None,
+    retry=None,
+    skin_form=None,
+    system_form=None,
+    status=200,
+):
     pol = policy()
     lock = locks.resolve(game)
     skins = skin_choices(lock)
@@ -341,6 +364,13 @@ def render_game(request, game, *, refused=None, retry=None, skin_form=None, stat
             "skin_form": skin_form
             or forms.SkinForm(initial={"skin": game.skin}, skins=skins),
             "skin": game.skin,
+            "system_form": system_form
+            or forms.SystemForm(
+                initial={"system": game.system},
+                systems=services.system_choices(game),
+            ),
+            "system_plugin": migrations.system_plugin(lock, game.system),
+            "document_count": Document.objects.filter(game=game).count(),
             "skin_known": game.skin in {choice for choice, _label in skins},
             "conflicts": key_conflicts(game),
             "own": own_installs(game),
@@ -458,6 +488,153 @@ def skin(request, key):
                 detail={"from": old, "to": new},
             )
     return redirect(f"{reverse('manage:game', args=[game.key])}?saved=skin")
+
+
+@require_POST
+@manage_view(gm=True)
+def system(request, key):
+    """Change the game's system (``services.set_system``)."""
+    game = game_or_404(request, key)
+    form = forms.SystemForm(request.POST, systems=services.system_choices(game))
+    if not form.is_valid():
+        return render_game(request, game, system_form=form, status=400)
+    try:
+        services.set_system(game, form.cleaned_data["system"], actor=request.user)
+    except services.Refused as error:
+        return render_game(
+            request, game, system_form=form, refused=refusal(error), status=409
+        )
+    return redirect(f"{reverse('manage:game', args=[game.key])}?saved=system")
+
+
+def game_members(game):
+    """The members of ``game`` (``TableHost.members`` of its tables), each once, by name."""
+    host = get_host()
+    found = {}
+    for table in game.tables.all():
+        for member in host.members(table):
+            found.setdefault(member.user_id, member)
+    return sorted(
+        found.values(), key=lambda member: (member.name.lower(), member.user_id)
+    )
+
+
+def access_rows(documents):
+    """``{document id: {user id: level}}`` of ``documents``' access rows."""
+    rows = {}
+    for document_id, user_id, level in DocumentAccess.objects.filter(
+        document__in=documents
+    ).values_list("document_id", "user_id", "level"):
+        rows.setdefault(document_id, {})[user_id] = level
+    return rows
+
+
+def render_documents(request, game, *, refused=None, failed=None, status=200):
+    members = game_members(game)
+    names = {member.user_id: member.name for member in members}
+    documents = (
+        Document.objects.filter(game=game, parent=None)
+        .annotate(embedded=Count("children"))
+        .order_by("system", "type", "subtype", "name", "pk")
+    )
+    page = Paginator(documents, DOCUMENTS_PAGE).get_page(request.GET.get("page"))
+    rows = access_rows(list(page.object_list))
+    entries = []
+    for document in page.object_list:
+        levels = rows.get(document.pk, {})
+        form = failed[1] if failed and failed[0] == document.pk else None
+        entries.append(
+            {
+                "document": document,
+                "owner": names.get(document.owner_id, document.owner_id),
+                "levels": [
+                    (names.get(user_id, user_id), level)
+                    for user_id, level in sorted(levels.items())
+                ],
+                "form": form
+                or forms.AccessForm(
+                    members=members,
+                    initial={
+                        "owner": document.owner_id,
+                        "default_access": document.default_access,
+                        **{
+                            f"level_{member.user_id}": levels.get(member.user_id, 0)
+                            for member in members
+                        },
+                    },
+                    prefix=str(document.pk),
+                ),
+            }
+        )
+    return render_page(
+        request,
+        "taflor_manage/documents.html",
+        {
+            "section": SECTION,
+            "game": game,
+            "page": page,
+            "entries": entries,
+            "members": members,
+            "refused": refused,
+            "saved": request.GET.get("saved", ""),
+        },
+        status=status,
+    )
+
+
+@require_safe
+@manage_view(gm=True)
+def documents(request, key):
+    return render_documents(request, game_or_404(request, key))
+
+
+@require_POST
+@manage_view(gm=True)
+def document_access(request, key, document_id):
+    """Set a document's owner, default access and levels (``documents.set_access``), with an
+    audit row."""
+    game = game_or_404(request, key)
+    if not Document.objects.filter(game=game, pk=document_id).exists():
+        raise Http404
+    members = game_members(game)
+    form = forms.AccessForm(request.POST, members=members, prefix=str(document_id))
+    if not form.is_valid():
+        return render_documents(request, game, failed=(document_id, form), status=400)
+    try:
+        # The change and its audit row commit together, or neither does.
+        with transaction.atomic():
+            change = documents_api.set_access(
+                game,
+                request.user,
+                ROLE_GM,
+                document_id,
+                members=[member.user_id for member in members],
+                owner=form.cleaned_data["owner"],
+                default_access=form.cleaned_data["default_access"],
+                users=form.users(),
+            )
+            audit.record(
+                DOCUMENT_ACCESS,
+                actor=request.user,
+                target=f"{change.document.name} ({document_id})",
+                game=game,
+                detail={
+                    "document": str(document_id),
+                    "default_access": list(change.default_access),
+                    "users": {str(pk): list(pair) for pk, pair in change.users.items()},
+                },
+            )
+    except documents_api.DocumentError as error:
+        return render_documents(
+            request,
+            game,
+            refused={"message": str(error)},
+            failed=(document_id, form),
+            status=409,
+        )
+    page = request.GET.get("page")
+    query = f"?saved=access&page={page}" if page else "?saved=access"
+    return redirect(f"{reverse('manage:game_documents', args=[game.key])}{query}")
 
 
 @require_POST

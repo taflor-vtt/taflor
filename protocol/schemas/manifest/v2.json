@@ -172,7 +172,7 @@
     "migrations": {
       "type": "array",
       "maxItems": 256,
-      "description": "The declarative migration steps of the system's documents (SPEC §5.5, OD-6). Each entry moves the documents of one (type, subtype) from schema version to - 1 to 'to'. Every version from 2 to a type's schemaVersion has exactly one entry, so any older document can be migrated (an entry may have no steps).",
+      "description": "The declarative migration steps of the plugin's documents (SPEC §5.5, OD-6): a system's, and a client plugin's 'plugin-state' documents. Each entry moves the documents of one (type, subtype) from schema version to - 1 to 'to'. Every version from 2 to a type's schemaVersion has exactly one entry, so any older document can be migrated (an entry may have no steps).",
       "items": {"$ref": "#/$defs/migration"}
     },
     "performance": {
@@ -212,16 +212,31 @@
       "then": {"required": ["protocol"]}
     },
     {
-      "description": "'dice', 'extends' and 'migrations' are for kind system only (SPEC §7.3).",
+      "description": "'dice' and 'extends' are for kind system only (SPEC §7.3).",
       "if": {"not": {"properties": {"kind": {"const": "system"}}, "required": ["kind"]}},
       "then": {
         "not": {
           "anyOf": [
             {"required": ["dice"]},
-            {"required": ["extends"]},
-            {"required": ["migrations"]}
+            {"required": ["extends"]}
           ]
         }
+      }
+    },
+    {
+      "description": "'migrations' are for kind system and client, and a client plugin's are for its 'plugin-state' documents only (SPEC §5.5, §7.3).",
+      "if": {"not": {"properties": {"kind": {"const": "system"}}, "required": ["kind"]}},
+      "then": {
+        "anyOf": [
+          {"not": {"required": ["migrations"]}},
+          {
+            "properties": {
+              "kind": {"const": "client"},
+              "migrations": {"items": {"properties": {"type": {"const": "plugin-state"}}}}
+            },
+            "required": ["kind"]
+          }
+        ]
       }
     },
     {

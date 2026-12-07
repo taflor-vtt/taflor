@@ -697,6 +697,10 @@ def _read(folder, errors):
         return None
     if manifest["id"] != folder.name:
         errors.append(f"{where}: id {manifest['id']!r} is not the folder's name")
+    if manifest.get("types"):
+        # Documents need a version a game pins and migrations along it: an installed
+        # plugin's (§5.5). Bundled systems declare no types in 1.0.
+        errors.append(f"{where}: types: a bundled plugin declares no document types")
     versions = manifest.get("protocol")
     if versions is not None and protocol.PROTOCOL_VERSION not in versions:
         errors.append(

@@ -45,6 +45,7 @@ from django.db import IntegrityError, connection, transaction
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 
 from taflor_server import bundled
 from taflor_server.host import get_host
@@ -1041,6 +1042,7 @@ def update_all_games(plugin_id, version, *, actor, confirm_growth=False):
     """The admin's "update all games": pin every game that enables ``plugin_id`` to ``version``
     where its lock resolves. Returns ``(moved games, [(game, locks.LockRefused) left])``."""
     from taflor_server import locks
+    from taflor_server.documents import migrations
 
     if not is_admin(actor):
         raise Refused("permission", _("Only the instance admin updates every game."))
@@ -1055,32 +1057,160 @@ def update_all_games(plugin_id, version, *, actor, confirm_growth=False):
         )
     # A game that pins its own install of the id stays as it is (§10.5).
     own = game_scope.own_pin_game_ids(plugin_id)
-    with transaction.atomic():
-        changes = {}
-        games = [
-            g for g in locks.enabling_games(plugin_id).order_by("pk") if g.pk not in own
-        ]
-        for game in games:
-            changes[game.pk] = _check_growth(game, plugin_id, record, confirm_growth)
-        moved, left = [], []
-        for game in games:
-            try:
+    games = [
+        g for g in locks.enabling_games(plugin_id).order_by("pk") if g.pk not in own
+    ]
+    # Every growth is confirmed before any game moves.
+    changes = {
+        game.pk: _check_growth(game, plugin_id, record, confirm_growth)
+        for game in games
+    }
+    with migrations.shared_budget():
+        return _update_games(games, plugin_id, version, record, changes, actor)
+
+
+def _update_games(games, plugin_id, version, record, changes, actor):
+    from taflor_server import locks
+
+    moved, left = [], []
+    for game in games:
+        # One transaction per game: a system's document migration runs in it (§5.5), and a
+        # game it refuses stays as it was without holding the others back. Their runs
+        # share one budget (``migrations.shared_budget``): a request does them one after
+        # another.
+        try:
+            with transaction.atomic():
                 locks.pin(game, plugin_id, version)
-            except locks.LockRefused as error:
-                left.append((game, error))
-            else:
-                moved.append(game)
-        for game in moved:
-            current, change = changes.get(game.pk, (None, None))
-            audit.record(
-                audit.PLUGIN_UPDATE,
-                actor=actor,
-                target=_label(plugin_id, version),
-                game=game,
-                detail={"from": current, "growth": change, "note": "all games"},
-                sha256=record.sha256,
-            )
+                current, change = changes.get(game.pk, (None, None))
+                audit.record(
+                    audit.PLUGIN_UPDATE,
+                    actor=actor,
+                    target=_label(plugin_id, version),
+                    game=game,
+                    detail={"from": current, "growth": change, "note": "all games"},
+                    sha256=record.sha256,
+                )
+        except locks.LockRefused as error:
+            left.append((game, error))
+        else:
+            moved.append(game)
     return moved, left
+
+
+#: The audit action of a change of a game's system (§8.1).
+GAME_SYSTEM = "game.system"
+#: The system of a new standalone game unless its creator picks another (§8.1).
+DEFAULT_SYSTEM = "standard"
+
+
+def system_choices(game=None):
+    """The systems a game may choose (§8.1): ``standard`` and every system plugin installed
+    or bundled, the instance's and ``game``'s own, as ``[(id, label)]``. A game's current
+    system that isn't among them (a host's, such as ``phasesix``) is added as it is."""
+    found = {DEFAULT_SYSTEM: DEFAULT_SYSTEM}
+    for plugin in bundled.plugins():
+        if plugin.kind == "system":
+            found[plugin.id] = _system_label(plugin.id, plugin.manifest)
+    records = PluginRecord.objects.filter(kind="system", bundled=False)
+    records = (
+        records.filter(Q(game=None) | Q(game=game))
+        if game
+        else records.filter(game=None)
+    )
+    for record in records.order_by("plugin_id"):
+        found.setdefault(
+            record.plugin_id, _system_label(record.plugin_id, record.manifest or {})
+        )
+    if game is not None and game.system and game.system not in found:
+        found[game.system] = game.system
+    return sorted(found.items())
+
+
+def _system_label(plugin_id, manifest):
+    """``Title (id)`` of a system plugin in the request's language, or its id."""
+    from taflor_server.models import localized
+
+    title = manifest.get("title")
+    title = localized(title) if isinstance(title, dict) else ""
+    return f"{title} ({plugin_id})" if title and title != plugin_id else plugin_id
+
+
+def set_system(game, system, *, actor):
+    """Make ``system`` the system of ``game`` (§8.1, Q9): allowed while the game has no
+    documents of its current system (other than plugin state), else ``Refused("documents")``
+    with their count. A system plugin installed for the game but off is switched on with
+    it. Writes an audit row. Returns the game's row."""
+    from django.core.exceptions import ValidationError
+
+    from taflor_server.documents import schemas
+    from taflor_server.models import Document, Game
+
+    _may_manage(game, actor)
+    system = (system or "").strip()
+    try:
+        Game._meta.get_field("system").run_validators(system)
+    except ValidationError:
+        raise Refused("invalid", _("That is no system id.")) from None
+    with transaction.atomic():
+        row = Game.objects.select_for_update().get(pk=game.pk)
+        old = row.system
+        if old == system:
+            return row
+        if old:
+            count = (
+                Document.objects.filter(game=row, system=old)
+                .exclude(type=schemas.PLUGIN_STATE)
+                .count()
+            )
+            if count:
+                raise Refused(
+                    "documents",
+                    ngettext(
+                        "The game has %(count)s document of %(system)s. A game changes "
+                        "its system only while it has none.",
+                        "The game has %(count)s documents of %(system)s. A game changes "
+                        "its system only while it has none.",
+                        count,
+                    )
+                    % {"count": count, "system": old},
+                )
+        row.system = system
+        row.save(update_fields=["system", "modified_at"])
+        switch_on_system(row)
+        audit.record(
+            GAME_SYSTEM,
+            actor=actor,
+            target=system or "-",
+            game=row,
+            detail={"from": old, "to": system},
+        )
+    game.system = row.system
+    game.settings = Game.objects.get(pk=row.pk).settings
+    return row
+
+
+def switch_on_system(game):
+    """Switch the game's system plugin on when it is installed (or bundled) for the game but
+    off. Nothing for a host system. ``Refused`` when its lock refuses."""
+    from taflor_server import locks
+    from taflor_server.documents import migrations
+
+    if not game.system or not _installed_system(game, game.system):
+        return
+    if migrations.system_plugin(locks.resolve(game), game.system) is None:
+        _lock(locks.enable, game, game.system)
+
+
+def _installed_system(game, system):
+    """Whether ``system`` is a system plugin the game can switch on: bundled, or installed
+    for the instance or the game."""
+    if any(p.id == system and p.kind == "system" for p in bundled.plugins()):
+        return True
+    return (
+        PluginRecord.objects.filter(plugin_id=system, kind="system", bundled=False)
+        .filter(Q(game=None) | Q(game=game))
+        .exists()
+    )
 
 
 def enable(game, plugin_id, *, actor, version=None):

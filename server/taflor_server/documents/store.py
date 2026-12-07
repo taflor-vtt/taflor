@@ -101,6 +101,28 @@ def notify(change):
     transaction.on_commit(lambda: _call_listeners(change))
 
 
+def notify_many(changes):
+    """Hand ``changes`` to the listeners once the current transaction commits, all at
+    once to a listener that has a ``many(changes)`` (a migration's thousands of upserts),
+    else one by one."""
+    changes = list(changes)
+    if changes:
+        transaction.on_commit(lambda: _call_listeners_many(changes))
+
+
+def _call_listeners_many(changes):
+    for callback in list(_listeners):
+        many = getattr(callback, "many", None)
+        try:
+            if many is not None:
+                many(changes)
+            else:
+                for change in changes:
+                    callback(change)
+        except Exception:
+            logger.exception("A document listener failed for %s changes", len(changes))
+
+
 def size_of(name, data):
     """The bytes ``name`` and ``data`` take, as the quotas count them."""
     return len(

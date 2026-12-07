@@ -94,6 +94,23 @@
     {% if install_url %}<p><a class="manage-button" href="{{ install_url }}">{% translate "Install a plugin into this game" %}</a></p>{% endif %}
   </section>
 
+  <section class="manage-card" aria-labelledby="system-title">
+    <h2 id="system-title">{% translate "System" %}</h2>
+    <p>{% translate "The rules the game's sheets and documents follow. A game changes its system only while it has no documents of the current one." %}</p>
+    {% if game.system and not system_plugin %}<p class="manage-hint">{% blocktranslate with system=game.system %}{{ system }} is no system plugin of this game. Taflor keeps the value as it is and reads nothing from it.{% endblocktranslate %}</p>{% endif %}
+    <form class="manage-form" method="post" action="{% url 'manage:game_system' game.key %}">
+      {% csrf_token %}
+      {% with field=system_form.system %}
+        <div class="manage-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label> {{ field }}
+          {% for error in field.errors %}<span class="manage-error">{{ error }}</span>{% endfor %}
+        </div>
+      {% endwith %}
+      <div class="manage-actions"><button class="manage-button" type="submit">{% translate "Save" %}</button></div>
+    </form>
+    <p><a href="{% url 'manage:game_documents' game.key %}">{% blocktranslate count counter=document_count %}{{ counter }} document: owners and access{% plural %}{{ counter }} documents: owners and access{% endblocktranslate %}</a></p>
+  </section>
+
   <section class="manage-card" aria-labelledby="skin-title">
     <h2 id="skin-title">{% translate "Skin" %}</h2>
     <p>{% translate "How the game's tables look. The skins come from the plugins switched on above." %}</p>

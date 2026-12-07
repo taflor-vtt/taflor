@@ -219,14 +219,19 @@ def entry(game, lock, system, type_, subtype):
     return compiled
 
 
-def validate(entry, data, max_depth):
+def validate(entry, data, max_depth, *, budget=None, spent=None):
     """Refuse ``data`` that doesn't match ``entry``'s schema: ``doc.invalid`` with the JSON
     Pointer (from the document, ``/data/…``) of the first value it refuses, or
     ``payload.too_large`` when the check takes more than ``CHECK_BUDGET`` steps. A whole
-    number past ``MAX_SAFE_INTEGER`` is ``doc.invalid`` too."""
+    number past ``MAX_SAFE_INTEGER`` is ``doc.invalid`` too. ``budget`` instead of
+    ``CHECK_BUDGET``, and ``spent`` gets the steps taken (``plugin_kinds.first_error``)."""
     try:
         error = plugin_kinds.first_error(
-            entry.validator, data, budget=CHECK_BUDGET, max_depth=max_depth
+            entry.validator,
+            data,
+            budget=CHECK_BUDGET if budget is None else budget,
+            max_depth=max_depth,
+            spent=spent,
         )
     except plugin_kinds.OutOfBudget:
         raise errors.too_large(_("the document is too large to check")) from None
