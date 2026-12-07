@@ -1251,6 +1251,11 @@ def _write(game, plugin_id, change, *, disabling=False):
         old = _resolve(row, before, pol, safe=False)
         new = _resolve(row, after, pol, safe=False)
         _refuse_new_drops(plugin_id, old, new, disabling)
+        # The game's system: never switched off, its extends checked, its documents
+        # migrated to a new version, or the change refused (§5.5, §8.1).
+        from taflor_server.documents import migrations
+
+        migrations.check_lock_change(row, old, new, plugin_id, disabling=disabling)
         settings = dict(row.settings) if isinstance(row.settings, dict) else {}
         if _is_empty(after):
             settings.pop(SETTINGS_KEY, None)

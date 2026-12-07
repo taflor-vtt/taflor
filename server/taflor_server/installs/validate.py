@@ -36,6 +36,13 @@ or raises ``InvalidPlugin`` with every error, one line each:
   ``dataSchema``, ``settings`` and the ``messages`` schemas are JSON Schemas
   (draft 2020-12), a ``labels`` file is a flat object of texts, every other
   ``json`` file is JSON;
+- a system's parts (``system_problems``; the manifest's schema already keeps
+  ``types`` other than ``plugin-state``, ``dice``, ``migrations`` and ``extends`` to kind
+  ``system``): every type's schema is a JSON Schema within the document-schema limits
+  (``documents.schemas.SCHEMA_LIMITS``, with ``x-taflor-limited`` allowed), its
+  ``token`` pointers name places the schema declares, and ``migrations`` has exactly one
+  entry, in order, for every schema version from 2 up to each type's ``schemaVersion``.
+  The ``dice`` spec is checked by the manifest's schema;
 - every SVG passes ``svg_problems``, a lint (the boundary is that plugin
   SVG is never inlined, §10.2);
 - the tier is computed from the contents (``tier_of``), the files must be
@@ -553,6 +560,7 @@ def check(
     errors += _path_problems(manifest, files, frames)
     errors += _csp_problems(manifest, tier)
     errors += _data_problems(manifest, files)
+    errors += system_problems(manifest, files)
     for path, content in files.items():
         if _suffix(path) == "svg":
             errors += [_line(path, problem) for problem in svg_problems(content)]
@@ -849,6 +857,145 @@ def _csp_problems(manifest, tier):
         for directive in csp
         if directive != "frame-src" and rank < 3
     ]
+
+
+_INITIATIVE_POINTER = re.compile(r"@\{([^}]*)\}")
+
+
+def _schema_has(schema, tokens):
+    """Whether the JSON Schema ``schema`` declares the place ``tokens`` (keys through
+    ``properties``, list indexes through ``items``)."""
+    node = schema
+    for token in tokens:
+        if not isinstance(node, dict):
+            return False
+        properties = node.get("properties")
+        if isinstance(properties, dict) and token in properties:
+            node = properties[token]
+        elif token.isdigit() and isinstance(node.get("items"), dict):
+            node = node["items"]
+        else:
+            return False
+    return True
+
+
+def system_problems(manifest, files):
+    """The problems of a plugin's document types, migrations and other system parts (see
+    the module)."""
+    from taflor_server.documents.patch import parse_pointer
+    from taflor_server.documents.schemas import SCHEMA_LIMITS
+
+    errors = []
+    where = manifests.MANIFEST_FILE
+    types = manifest.get("types") or {}
+    versions = {}
+    for type_, subtypes in types.items():
+        for subtype, declared in subtypes.items():
+            label = f"types.{type_}.{subtype}"
+            versions[(type_, subtype)] = declared["schemaVersion"]
+            path = posixpath.normpath(declared["schema"])
+            content = files.get(path)
+            if content is None:
+                errors.append(
+                    _field(
+                        f"{label}.schema",
+                        where,
+                        _("%(path)s is no file of the plugin")
+                        % {"path": repr(declared["schema"])},
+                    )
+                )
+                continue
+            try:
+                schema = read_json(content)
+            except (UnicodeDecodeError, ValueError) as error:
+                errors.append(_no_json(path, error))
+                continue
+            problems = plugin_kinds.schema_problems(schema, len(content), SCHEMA_LIMITS)
+            errors.extend(_line(path, problem) for problem in problems)
+            if problems:
+                continue
+            token = declared.get("token") or {}
+            pointers = [
+                (f"{label}.token.health.{part}", pointer)
+                for part, pointer in (token.get("health") or {}).items()
+            ]
+            initiative = token.get("initiative")
+            if isinstance(initiative, str):
+                pointers += [
+                    (f"{label}.token.initiative", found)
+                    for found in _INITIATIVE_POINTER.findall(initiative)
+                ]
+            for field_name, pointer in pointers:
+                try:
+                    tokens = parse_pointer(pointer)
+                except ValueError:
+                    tokens = None
+                if not tokens or not _schema_has(schema, tokens):
+                    errors.append(
+                        _field(
+                            field_name,
+                            where,
+                            _("%(pointer)s is no place the schema declares")
+                            % {"pointer": repr(pointer)},
+                        )
+                    )
+    seen = {}
+    for index, item in enumerate(manifest.get("migrations") or ()):
+        key = (item["type"], item["subtype"])
+        label = f"migrations[{index}]"
+        if key not in versions:
+            errors.append(
+                _field(
+                    label,
+                    where,
+                    _("%(type)s/%(subtype)s is no declared type")
+                    % {"type": key[0], "subtype": key[1]},
+                )
+            )
+            continue
+        if item["to"] > versions[key]:
+            errors.append(
+                _field(
+                    label,
+                    where,
+                    _("it leads past schema version %(version)s")
+                    % {"version": versions[key]},
+                )
+            )
+            continue
+        previous = seen.get(key, 1)
+        if item["to"] != previous + 1:
+            errors.append(
+                _field(
+                    label,
+                    where,
+                    _(
+                        "it leads to schema version %(to)s, but the one before led to "
+                        "%(previous)s: one entry per version, in order"
+                    )
+                    % {"to": item["to"], "previous": previous},
+                )
+            )
+        seen[key] = max(previous, item["to"])
+    for key, version in sorted(versions.items()):
+        if version > 1 and seen.get(key, 1) < version:
+            errors.append(
+                _field(
+                    "migrations",
+                    where,
+                    _(
+                        "%(type)s/%(subtype)s is at schema version %(version)s, but no "
+                        "entry leads to %(missing)s"
+                    )
+                    % {
+                        "type": key[0],
+                        "subtype": key[1],
+                        "version": version,
+                        "missing": seen.get(key, 1) + 1,
+                    },
+                )
+            )
+    return errors
 
 
 def _data_problems(manifest, files):

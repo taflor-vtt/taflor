@@ -43,6 +43,54 @@ class SkinForm(forms.Form):
         self.fields["skin"].choices = [("", _("Taflor's own look")), *skins]
 
 
+class SystemForm(forms.Form):
+    """The game's system (§8.1): one of ``services.system_choices``."""
+
+    system = forms.ChoiceField(label=_("System"))
+
+    def __init__(self, *args, systems, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["system"].choices = [("", _("None")), *systems]
+
+
+#: The access levels of a document (§5.5).
+LEVELS = [
+    (0, _("none")),
+    (1, _("limited")),
+    (2, _("observer")),
+    (3, _("owner")),
+]
+
+
+class AccessForm(forms.Form):
+    """A document's owner, default access and one level per member of the game (Q12)."""
+
+    owner = forms.TypedChoiceField(
+        label=_("Owner"), coerce=int, empty_value=None, required=False
+    )
+    default_access = forms.TypedChoiceField(
+        label=_("Players without a level of their own"), coerce=int, choices=LEVELS
+    )
+
+    def __init__(self, *args, members, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.members = members
+        self.fields["owner"].choices = [
+            ("", _("Nobody")),
+            *[(m.user_id, m.name) for m in members],
+        ]
+        for member in members:
+            self.fields[f"level_{member.user_id}"] = forms.TypedChoiceField(
+                label=member.name, coerce=int, choices=LEVELS
+            )
+
+    def users(self):
+        return {
+            member.user_id: self.cleaned_data[f"level_{member.user_id}"]
+            for member in self.members
+        }
+
+
 class UpdateAllForm(forms.Form):
     """The admin's "update all games" (§10.6): an instance plugin's version for every game
     that enables it."""

@@ -1,0 +1,455 @@
+"""A game's system across lock changes (``documents.migrations``, SPEC §5.5, §8.1): the
+migration runner, the rollback rule (Q11), the system that stays on, ``extends`` (Q10) and
+the change of a game's system (Q9)."""
+
+import threading
+import time
+from unittest import mock
+
+from django.db import close_old_connections, connection
+from django.test import TestCase, TransactionTestCase
+
+from taflor_server import locks
+from taflor_server.documents import errors, migrations, schemas, store
+from taflor_server.host import ROLE_GM
+from taflor_server.installs import services
+from taflor_server.installs.tests.archives import plugin
+from taflor_server.models import AuditEntry, Document, DocumentMigration
+from taflor_server.testing.fixtures import make_game, make_user
+from taflor_server.tests.test_locks import InstallMixin
+
+V1 = {
+    "type": "object",
+    "required": ["hp"],
+    "properties": {"hp": {"type": "integer"}, "look": {"type": "string"}},
+}
+V2 = {
+    "type": "object",
+    "required": ["health", "notes"],
+    "properties": {
+        "health": {"type": "integer", "maximum": 20},
+        "notes": {"type": "string"},
+        "look": {"type": "string"},
+        "kind": {"type": "string"},
+    },
+    "additionalProperties": False,
+}
+TO_2 = [
+    {"op": "rename", "path": "/hp", "name": "health"},
+    {"op": "default", "path": "/notes", "value": ""},
+    {"op": "map", "path": "/look", "values": [{"from": "grim", "to": "stern"}]},
+]
+MOVE = {"type": "object"}
+
+
+def system(
+    version, schema_version, schema, migrations_=(), *, extra_types=None, **fields
+):
+    types = {
+        "actor": {
+            "hero": {
+                "schema": "schemas/hero.json",
+                "schemaVersion": schema_version,
+                "playerCreatable": True,
+            }
+        },
+        **(extra_types or {}),
+    }
+    return plugin(
+        {"schemas/hero.json": schema, "schemas/move.json": MOVE},
+        id=fields.pop("id", "saga"),
+        version=version,
+        kind="system",
+        api="^1.0",
+        types=types,
+        **({"migrations": list(migrations_)} if migrations_ else {}),
+        **fields,
+    )
+
+
+class SystemMixin(InstallMixin):
+    def setUp(self):
+        super().setUp()
+        schemas.forget()
+        self.addCleanup(schemas.forget)
+        self.gm = make_user("saga-gm")
+        self.install(system("1.0.0", 1, V1))
+        self.install(
+            system(
+                "2.0.0",
+                2,
+                V2,
+                [{"type": "actor", "subtype": "hero", "to": 2, "steps": TO_2}],
+            )
+        )
+        self.game = make_game(system="saga")
+        locks.enable(self.game, "saga", "1.0.0")
+
+    def hero(self, **data):
+        return store.create(
+            self.game,
+            self.gm,
+            ROLE_GM,
+            system="saga",
+            type="actor",
+            subtype="hero",
+            name="Rook",
+            data=data,
+        )
+
+    def pinned(self):
+        return locks.stored(self.reload())["pins"].get("saga")
+
+    def reload(self):
+        self.game.refresh_from_db()
+        return self.game
+
+    def refused(self, code, call, *args, **kwargs):
+        with self.assertRaises(locks.LockRefused) as caught:
+            call(*args, **kwargs)
+        self.assertEqual(caught.exception.code, code, caught.exception.message)
+        return caught.exception.message
+
+
+class RunnerTest(SystemMixin, TestCase):
+    def test_a_version_change_migrates_once(self):
+        first, second = self.hero(hp=7, look="grim"), self.hero(hp=3)
+        with self.captureOnCommitCallbacks(execute=True):
+            locks.pin(self.game, "saga", "2.0.0")
+        first.refresh_from_db()
+        second.refresh_from_db()
+        self.assertEqual(first.data, {"health": 7, "notes": "", "look": "stern"})
+        self.assertEqual(second.data, {"health": 3, "notes": ""})
+        self.assertEqual(
+            (first.schema_version, first.revision, first.size),
+            (2, 2, store.size_of(first.name, first.data)),
+        )
+        run = DocumentMigration.objects.get()
+        self.assertEqual(
+            (run.system, run.from_version, run.to_version, run.documents),
+            ("saga", "1.0.0", "2.0.0", 2),
+        )
+        locks.pin(self.game, "saga", "2.0.0")
+        first.refresh_from_db()
+        self.assertEqual(first.revision, 2)
+        self.assertEqual(DocumentMigration.objects.count(), 1)
+
+    def test_the_migrated_documents_go_out(self):
+        self.hero(hp=1)
+        changes = []
+        store.on_change(changes.append)
+        self.addCleanup(store.remove_listener, changes.append)
+        with self.captureOnCommitCallbacks(execute=True):
+            locks.pin(self.game, "saga", "2.0.0")
+        self.assertEqual(
+            [(c.action, c.document.schema_version) for c in changes],
+            [(store.UPSERTED, 2)],
+        )
+
+    def test_a_failing_document_refuses_the_change_and_keeps_everything(self):
+        fine, broken = self.hero(hp=7), self.hero(hp=50)
+        message = self.refused(
+            migrations.MIGRATION, locks.pin, self.game, "saga", "2.0.0"
+        )
+        self.assertIn("Rook", message)
+        self.assertIn("/data/health", message)
+        self.assertEqual(self.pinned(), "1.0.0")
+        for document, data in ((fine, {"hp": 7}), (broken, {"hp": 50})):
+            document.refresh_from_db()
+            self.assertEqual(
+                (document.data, document.schema_version, document.revision),
+                (data, 1, 1),
+            )
+        self.assertFalse(DocumentMigration.objects.exists())
+
+    def test_a_document_at_the_old_version_takes_no_write_after_the_change(self):
+        hero = self.hero(hp=2)
+        locks.pin(self.game, "saga", "2.0.0")
+        with self.assertRaises(errors.DocumentError) as raised:
+            store.update(
+                self.game,
+                self.gm,
+                ROLE_GM,
+                hero.pk,
+                base=1,
+                operations=[{"op": "replace", "path": "/data/hp", "value": 3}],
+            )
+        self.assertEqual(raised.exception.code, errors.DOC_CONFLICT)
+        created = self.hero(health=1, notes="")
+        self.assertEqual(created.schema_version, 2)
+
+    def test_a_rollback_below_the_documents_version_is_refused(self):
+        hero = self.hero(hp=4)
+        locks.pin(self.game, "saga", "2.0.0")
+        message = self.refused(
+            migrations.MIGRATION, locks.pin, self.game, "saga", "1.0.0"
+        )
+        self.assertIn("schema version 1", message)
+        self.assertEqual(self.pinned(), "2.0.0")
+        hero.refresh_from_db()
+        self.assertEqual((hero.schema_version, hero.revision), (2, 2))
+
+    def test_a_version_without_the_type_is_refused(self):
+        self.hero(hp=4)
+        self.install(
+            plugin(
+                {"schemas/move.json": MOVE},
+                id="saga",
+                version="3.0.0",
+                kind="system",
+                api="^1.0",
+                types={
+                    "item": {
+                        "move": {"schema": "schemas/move.json", "schemaVersion": 1}
+                    }
+                },
+            )
+        )
+        message = self.refused(
+            migrations.MIGRATION, locks.pin, self.game, "saga", "3.0.0"
+        )
+        self.assertIn("actor/hero", message)
+        self.assertEqual(self.pinned(), "1.0.0")
+
+    def test_a_game_without_documents_changes_freely(self):
+        locks.pin(self.game, "saga", "2.0.0")
+        locks.pin(self.game, "saga", "1.0.0")
+        self.assertEqual(self.pinned(), "1.0.0")
+        self.assertFalse(DocumentMigration.objects.exists())
+
+    def test_the_update_of_all_games_leaves_a_refusing_game_alone(self):
+        self.hero(hp=50)
+        other = make_game(system="saga")
+        locks.enable(other, "saga", "1.0.0")
+        store.create(
+            other,
+            self.gm,
+            ROLE_GM,
+            system="saga",
+            type="actor",
+            subtype="hero",
+            name="Wren",
+            data={"hp": 1},
+        )
+        admin = make_user("saga-admin", is_superuser=True, is_staff=True)
+        moved, left = services.update_all_games("saga", "2.0.0", actor=admin)
+        self.assertEqual([game.pk for game in moved], [other.pk])
+        self.assertEqual(
+            [(game.pk, error.code) for game, error in left],
+            [(self.game.pk, migrations.MIGRATION)],
+        )
+        self.assertEqual(self.pinned(), "1.0.0")
+        self.assertEqual(
+            Document.objects.get(game=other).data, {"health": 1, "notes": ""}
+        )
+
+
+class SystemStaysOnTest(SystemMixin, TestCase):
+    def test_the_games_system_can_not_be_switched_off(self):
+        self.refused(migrations.SYSTEM, locks.disable, self.game, "saga")
+        self.assertEqual(self.pinned(), "1.0.0")
+
+    def test_another_system_plugin_can(self):
+        self.install(system("1.0.0", 1, V1, id="rival"))
+        locks.enable(self.game, "rival", "1.0.0")
+        locks.disable(self.game, "rival")
+
+    def test_a_host_system_is_never_read(self):
+        """PhaseSix's state: ``system="phasesix"`` and an enabled client plugin of that id."""
+        self.install(plugin(id="phasesix", version="1.0.0", kind="client", api="^1.0"))
+        for value in ("phasesix", "own-host-system", ""):
+            with self.subTest(system=value):
+                game = make_game(system=value)
+                with (
+                    mock.patch.object(migrations, "migrate") as migrate,
+                    mock.patch.object(schemas, "entry") as entry,
+                ):
+                    if value == "phasesix":
+                        locks.enable(game, "phasesix", "1.0.0")
+                        locks.disable(game, "phasesix")
+                    locks.enable(game, "saga", "1.0.0")
+                    locks.pin(game, "saga", "2.0.0")
+                migrate.assert_not_called()
+                entry.assert_not_called()
+                game.refresh_from_db()
+                self.assertEqual(game.system, value)
+
+
+class ExtendsTest(SystemMixin, TestCase):
+    def test_the_target_must_be_installed_at_its_range(self):
+        self.install(
+            system(
+                "1.0.0", 1, V1, id="saga-ext", extends={"id": "saga", "version": "^3"}
+            )
+        )
+        self.install(
+            system(
+                "1.1.0", 1, V1, id="saga-ext", extends={"id": "saga", "version": "^2"}
+            )
+        )
+        message = self.refused(
+            migrations.EXTENDS, locks.enable, self.game, "saga-ext", "1.0.0"
+        )
+        self.assertIn("saga ^3", message)
+        locks.enable(self.game, "saga-ext", "1.1.0")
+
+
+class SetSystemTest(SystemMixin, TestCase):
+    def test_refused_while_the_game_has_documents_of_its_system(self):
+        self.hero(hp=1)
+        self.hero(hp=2)
+        with self.assertRaises(services.Refused) as raised:
+            services.set_system(self.game, "standard", actor=self.gm_admin())
+        self.assertEqual(raised.exception.code, "documents")
+        self.assertIn("2 documents", raised.exception.message)
+        self.assertEqual(self.reload().system, "saga")
+
+    def gm_admin(self):
+        return make_user("root", is_superuser=True, is_staff=True)
+
+    def test_changed_without_documents_with_an_audit_row(self):
+        admin = self.gm_admin()
+        services.set_system(self.game, "standard", actor=admin)
+        self.assertEqual(self.reload().system, "standard")
+        entry = AuditEntry.objects.get(action=services.GAME_SYSTEM)
+        self.assertEqual(entry.detail, {"from": "saga", "to": "standard"})
+        # The old system may go now.
+        locks.disable(self.game, "saga")
+
+    def test_a_system_plugin_that_is_off_is_switched_on(self):
+        game = make_game(system="")
+        services.set_system(game, "saga", actor=self.gm_admin())
+        game.refresh_from_db()
+        self.assertEqual(game.system, "saga")
+        self.assertIsNotNone(migrations.system_plugin(locks.resolve(game), "saga"))
+
+    def test_a_stranger_may_not(self):
+        with self.assertRaises(services.Refused) as raised:
+            services.set_system(self.game, "standard", actor=make_user("nobody"))
+        self.assertEqual(raised.exception.code, "permission")
+
+
+class StepsTest(TestCase):
+    def apply(self, data, *steps):
+        for step in steps:
+            data = migrations.apply_step(data, step)
+        return data
+
+    def test_each_step(self):
+        data = {"a": {"b": 1}, "list": [1, 2], "x": "old"}
+        self.assertEqual(
+            self.apply(
+                data,
+                {"op": "rename", "path": "/a/b", "name": "c"},
+                {"op": "move", "from": "/x", "path": "/new/place"},
+                {"op": "delete", "path": "/list/0"},
+                {"op": "default", "path": "/a/d", "value": [1]},
+                {"op": "default", "path": "/a/c", "value": 9},
+                {
+                    "op": "map",
+                    "path": "/a/c",
+                    "values": [{"from": True, "to": 0}, {"from": 1, "to": 2}],
+                },
+            ),
+            {"a": {"c": 2, "d": [1]}, "list": [2], "new": {"place": "old"}},
+        )
+
+    def test_a_missing_place_does_nothing(self):
+        data = {"a": 1}
+        for step in (
+            {"op": "rename", "path": "/b", "name": "c"},
+            {"op": "move", "from": "/b", "path": "/c"},
+            {"op": "delete", "path": "/b/c"},
+            {"op": "map", "path": "/b", "values": [{"from": None, "to": 1}]},
+        ):
+            self.assertEqual(migrations.apply_step(data, step), {"a": 1})
+
+    def test_a_way_through_no_object_fails(self):
+        for step in (
+            {"op": "default", "path": "/a/b", "value": 1},
+            {"op": "move", "from": "/c", "path": "/a/b"},
+            {"op": "default", "path": "/list/5", "value": 1},
+            {"op": "move", "from": "/c", "path": "/c/d"},
+            {"op": "jump", "path": "/a"},
+        ):
+            with self.subTest(step=step), self.assertRaises(migrations.StepFailed):
+                migrations.apply_step({"a": 1, "c": {}, "list": []}, step)
+
+
+class RaceTest(SystemMixin, TransactionTestCase):
+    """A ``doc.update`` and a ``doc.create`` racing the runner wait for the game's row and
+    are never stored at the old version."""
+
+    def test_racing_update_and_create(self):
+        hero = self.hero(hp=5)
+        holding, release = threading.Event(), threading.Event()
+        original = migrations.apply_step
+
+        def slow_step(data, step):
+            holding.set()
+            release.wait(10)
+            return original(data, step)
+
+        results = {}
+
+        def run(name, call):
+            try:
+                results[name] = call()
+            except Exception as error:  # noqa: BLE001 - the outcome is the test's
+                results[name] = error
+            finally:
+                close_old_connections()
+                connection.close()
+
+        def update():
+            return store.update(
+                self.game,
+                self.gm,
+                ROLE_GM,
+                hero.pk,
+                base=1,
+                operations=[{"op": "replace", "path": "/data/hp", "value": 6}],
+            )
+
+        def create():
+            return self.hero(health=2, notes="")
+
+        with mock.patch.object(migrations, "apply_step", side_effect=slow_step):
+            runner = threading.Thread(
+                target=run,
+                args=("pin", lambda: locks.pin(self.game, "saga", "2.0.0")),
+            )
+            runner.start()
+            self.assertTrue(holding.wait(10))
+            racers = [
+                threading.Thread(target=run, args=("update", update)),
+                threading.Thread(target=run, args=("create", create)),
+            ]
+            for racer in racers:
+                racer.start()
+            time.sleep(0.3)
+            self.assertNotIn("update", results)  # waiting for the game's row
+            release.set()
+            runner.join(10)
+            for racer in racers:
+                racer.join(10)
+        self.assertNotIsInstance(results["pin"], Exception, results["pin"])
+        self.assertIsInstance(results["update"], errors.DocumentError)
+        self.assertEqual(results["update"].code, errors.DOC_CONFLICT)
+        self.assertEqual(results["create"].schema_version, 2)
+        hero.refresh_from_db()
+        self.assertEqual(
+            (hero.data, hero.schema_version), ({"health": 5, "notes": ""}, 2)
+        )
+        retried = store.update(
+            self.game,
+            self.gm,
+            ROLE_GM,
+            hero.pk,
+            base=hero.revision,
+            operations=[{"op": "replace", "path": "/data/health", "value": 6}],
+        )
+        self.assertEqual(retried.data["health"], 6)
+        self.assertFalse(
+            Document.objects.filter(game=self.game, schema_version=1).exists()
+        )

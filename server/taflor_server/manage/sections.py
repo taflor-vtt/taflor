@@ -53,5 +53,6 @@ register(
     Section("plugins_install", _("Install"), "manage:plugin_install", gm=True, order=30)
 )
 register(Section("games", _("Games"), "manage:games", gm=True, order=40))
+register(Section("systems", _("Systems"), "manage:systems", gm=True, order=45))
 register(Section("security", _("Security"), "manage:security", order=70))
 register(Section("audit", _("Audit log"), "manage:audit", gm=True, order=90))

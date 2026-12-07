@@ -9819,3 +9819,190 @@ msgstr "Eine Änderung braucht If-Match mit der Revision des Dokuments."
 
 msgid "too many document reads, slow down"
 msgstr "zu viele Lesezugriffe auf Dokumente, bitte langsamer"
+
+#, python-format
+msgid "%(id)s is this game's system and stays on while it is. Choose another system for the game first."
+msgstr "%(id)s ist das System dieses Spiels und bleibt an, solange es das ist. Wähle zuerst ein anderes System für das Spiel."
+
+#, python-format
+msgid "%(id)s extends %(target)s %(range)s, which isn't installed at such a version."
+msgstr "%(id)s erweitert %(target)s %(range)s, das in keiner passenden Version installiert ist."
+
+#, python-format
+msgid "%(system)s %(version)s declares no documents of the type %(type)s/%(subtype)s, which this game has."
+msgstr "%(system)s %(version)s deklariert keine Dokumente vom Typ %(type)s/%(subtype)s, die dieses Spiel hat."
+
+#, python-format
+msgid "%(system)s %(version)s has %(type)s/%(subtype)s at schema version %(declared)s, older than the %(have)s of this game's documents."
+msgstr "%(system)s %(version)s hat %(type)s/%(subtype)s in Schemaversion %(declared)s, älter als die %(have)s der Dokumente dieses Spiels."
+
+#, python-format
+msgid "there is no migration to schema version %(version)s"
+msgstr "es gibt keine Migration auf Schemaversion %(version)s"
+
+#, python-format
+msgid "it would be larger than %(size)s KB"
+msgstr "es wäre größer als %(size)s KB"
+
+#, python-format
+msgid "The document %(name)s (%(type)s/%(subtype)s) can't be migrated to %(system)s %(version)s: %(reason)s"
+msgstr "Das Dokument %(name)s (%(type)s/%(subtype)s) lässt sich nicht auf %(system)s %(version)s migrieren: %(reason)s"
+
+#, python-format
+msgid "%(path)s is no JSON Pointer"
+msgstr "%(path)s ist kein JSON Pointer"
+
+msgid "a step can't change the whole data"
+msgstr "ein Schritt kann nicht die ganzen Daten ändern"
+
+#, python-format
+msgid "%(path)s goes through a value that is no object"
+msgstr "%(path)s führt durch einen Wert, der kein Objekt ist"
+
+#, python-format
+msgid "%(path)s is no place in its list"
+msgstr "%(path)s ist keine Stelle in seiner Liste"
+
+msgid "the step or the data is no object"
+msgstr "der Schritt oder die Daten sind kein Objekt"
+
+msgid "rename needs a name"
+msgstr "rename braucht einen Namen"
+
+#, python-format
+msgid "%(op)s is no migration step"
+msgstr "%(op)s ist kein Migrationsschritt"
+
+msgid "That is no system id."
+msgstr "Das ist keine System-ID."
+
+#, python-format
+msgid "The game has %(count)s document of %(system)s. A game changes its system only while it has none."
+msgid_plural "The game has %(count)s documents of %(system)s. A game changes its system only while it has none."
+msgstr[0] "Das Spiel hat %(count)s Dokument von %(system)s. Ein Spiel wechselt sein System nur, solange es keine hat."
+msgstr[1] "Das Spiel hat %(count)s Dokumente von %(system)s. Ein Spiel wechselt sein System nur, solange es keine hat."
+
+#, python-format
+msgid "%(pointer)s is no place the schema declares"
+msgstr "%(pointer)s ist keine Stelle, die das Schema deklariert"
+
+#, python-format
+msgid "%(type)s/%(subtype)s is no declared type"
+msgstr "%(type)s/%(subtype)s ist kein deklarierter Typ"
+
+#, python-format
+msgid "it leads past schema version %(version)s"
+msgstr "der Eintrag führt über Schemaversion %(version)s hinaus"
+
+#, python-format
+msgid "it leads to schema version %(to)s, but the one before led to %(previous)s: one entry per version, in order"
+msgstr "der Eintrag führt zu Schemaversion %(to)s, der davor zu %(previous)s: ein Eintrag pro Version, der Reihe nach"
+
+#, python-format
+msgid "%(type)s/%(subtype)s is at schema version %(version)s, but no entry leads to %(missing)s"
+msgstr "%(type)s/%(subtype)s ist in Schemaversion %(version)s, aber kein Eintrag führt zu %(missing)s"
+
+msgid "None"
+msgstr "Keins"
+
+msgid "Owner"
+msgstr "Besitzer"
+
+msgid "Players without a level of their own"
+msgstr "Spieler ohne eigene Stufe"
+
+msgid "Nobody"
+msgstr "Niemand"
+
+msgid "Systems"
+msgstr "Systeme"
+
+msgid "The rules the game's sheets and documents follow."
+msgstr "Die Regeln, denen die Bögen und Dokumente des Spiels folgen."
+
+#, python-format
+msgid "Documents of %(name)s"
+msgstr "Dokumente von %(name)s"
+
+msgid "Who owns each document and who may read it. Embedded documents follow the document they belong to. Players without a level of their own get the default."
+msgstr "Wem welches Dokument gehört und wer es lesen darf. Eingebettete Dokumente folgen dem Dokument, zu dem sie gehören. Spieler ohne eigene Stufe bekommen den Standard."
+
+msgid "Document"
+msgstr "Dokument"
+
+msgid "Type"
+msgstr "Typ"
+
+msgid "Owner and access"
+msgstr "Besitzer und Zugriff"
+
+#, python-format
+msgid "%(counter)s embedded"
+msgid_plural "%(counter)s embedded"
+msgstr[0] "%(counter)s eingebettet"
+msgstr[1] "%(counter)s eingebettet"
+
+#, python-format
+msgid "Save the access of %(name)s"
+msgstr "Zugriff auf %(name)s speichern"
+
+msgid "Pages of the documents"
+msgstr "Seiten der Dokumentliste"
+
+msgid "The game has no documents yet."
+msgstr "Das Spiel hat noch keine Dokumente."
+
+msgid "The rules the game's sheets and documents follow. A game changes its system only while it has no documents of the current one."
+msgstr "Die Regeln, denen die Bögen und Dokumente des Spiels folgen. Ein Spiel wechselt sein System nur, solange es keine Dokumente des aktuellen hat."
+
+#, python-format
+msgid "%(system)s is no system plugin of this game. Taflor keeps the value as it is and reads nothing from it."
+msgstr "%(system)s ist kein System-Plugin dieses Spiels. Taflor lässt den Wert, wie er ist, und liest nichts daraus."
+
+#, python-format
+msgid "%(counter)s document: owners and access"
+msgid_plural "%(counter)s documents: owners and access"
+msgstr[0] "%(counter)s Dokument: Besitzer und Zugriff"
+msgstr[1] "%(counter)s Dokumente: Besitzer und Zugriff"
+
+msgid "Installed systems"
+msgstr "Installierte Systeme"
+
+msgid "Installed for"
+msgstr "Installiert für"
+
+msgid "Entity types"
+msgstr "Entitätstypen"
+
+msgid "the instance"
+msgstr "die Instanz"
+
+#, python-format
+msgid "schema %(version)s"
+msgstr "Schema %(version)s"
+
+msgid "No system plugin is installed. Games use a system of their host, or none."
+msgstr "Es ist kein System-Plugin installiert. Spiele nutzen ein System ihres Hosts oder keins."
+
+msgid "Migration"
+msgstr "Migration"
+
+msgid "the host's own, nothing read"
+msgstr "das eigene des Hosts, nichts gelesen"
+
+#, python-format
+msgid "%(total)s in all, %(of_system)s of the system"
+msgstr "%(total)s insgesamt, %(of_system)s des Systems"
+
+#, python-format
+msgid "%(counter)s document below its schema version"
+msgid_plural "%(counter)s documents below their schema version"
+msgstr[0] "%(counter)s Dokument unter seiner Schemaversion"
+msgstr[1] "%(counter)s Dokumente unter ihrer Schemaversion"
+
+msgid "up to date"
+msgstr "aktuell"
+
+#, python-format
+msgid "Last: %(from)s to %(to)s, %(documents)s documents, %(when)s"
+msgstr "Zuletzt: %(from)s auf %(to)s, %(documents)s Dokumente, %(when)s"
