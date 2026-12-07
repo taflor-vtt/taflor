@@ -9,13 +9,13 @@ WORKDIR /src
 # Only what the site is built from (the legacy builder ignores Dockerfile.dockerignore).
 # The product pages show the newest release of CHANGELOG.md. The docs hooks (website/docs_hooks.py)
 # read the changelog, the bundled plugins' manifests, the hook catalogue, the manifest schema and
-# manifests.py. The demo (website/demo/build.sh) copies the table client, the bundled plugins and
+# manifests.py. build_schemas.py copies every JSON Schema to /schemas/, where their $id points. The demo (website/demo/build.sh) copies the table client, the bundled plugins and
 # the client's licence. website/tests/test_dockerfile.py holds this list to those scripts.
 COPY CHANGELOG.md CHANGELOG.md
 COPY docs/ docs/
 COPY LICENSES/MPL-2.0.txt LICENSES/MPL-2.0.txt
 COPY protocol/data/hooks.json protocol/data/hooks.json
-COPY protocol/schemas/manifest/v2.json protocol/schemas/manifest/v2.json
+COPY protocol/schemas/ protocol/schemas/
 COPY server/taflor_server/manifests.py server/taflor_server/manifests.py
 COPY server/taflor_server/plugins/ server/taflor_server/plugins/
 COPY server/taflor_server/static/table/ server/taflor_server/static/table/

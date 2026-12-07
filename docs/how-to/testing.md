@@ -13,11 +13,10 @@ registered, then `activate(ctx)` with the real context, registries and loader - 
 without a browser. Every bundled plugin is tested with it, and the checks it runs on yours are the
 same ones.
 
-!!! note "Not published yet"
-    The kit is `testkit/` in the Taflor repository. The npm package `@taflor/testkit` follows
-    once the table client is a package of its own, because the kit imports the client's modules.
-    Until then, import it by path from a Taflor checkout. It needs
-    Node 22.15 or newer and runs with `node:test`.
+!!! note "Not published on npm"
+    The kit is `testkit/` in the Taflor repository. It isn't published on npm, because it imports
+    the table client's modules and Taflor publishes no JavaScript packages from 0.8.0 on. Import
+    it by path from a Taflor checkout. It needs Node 22.15 or newer and runs with `node:test`.
 
 ## A plugin's tests { #plugin-tests }
 

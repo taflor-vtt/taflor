@@ -1,0 +1,1 @@
+The protocol's JSON Schemas are served at their `$id`, `https://taflor.org/schemas/<path>.json`, with open CORS, so editors and validators can fetch them. A plugin manifest that starts with `"$schema": "https://taflor.org/schemas/manifest/v2.json"` gets completion and checks in editors that read JSON Schemas (docs: Writing a plugin, "The manifest").

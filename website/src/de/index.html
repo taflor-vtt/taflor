@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Taflor: ein virtueller Spieltisch zum Selbsthosten, aus Plugins gebaut</title>
-  <meta name="description" content="Taflor ist ein virtueller Spieltisch für Rollenspiele zum Selbsthosten. Effekte, Skins, Würfel und Werkzeuge sind Plugins, Spielsysteme folgen. In Entwicklung, aktuelles Release <!-- release: version -->, auf PyPI und npm.">
+  <meta name="description" content="Taflor ist ein virtueller Spieltisch für Rollenspiele zum Selbsthosten. Effekte, Skins, Würfel und Werkzeuge sind Plugins, Spielsysteme folgen. In Entwicklung, aktuelles Release <!-- release: version -->, auf PyPI.">
   <link rel="canonical" href="https://taflor.org/de/">
   <link rel="alternate" hreflang="en" href="https://taflor.org/">
   <link rel="alternate" hreflang="de" href="https://taflor.org/de/">
@@ -27,7 +27,7 @@
         <h1 id="hero-title">Ein virtueller Spieltisch zum Selbsthosten, aus Plugins gebaut.</h1>
         <p class="lead">Taflor ist der virtuelle Spieltisch von PhaseSix, herausgelöst als eigenes Projekt. Effekte, Skins, Würfel und Werkzeuge sind schon Plugins. Spielsysteme und eigene Plugins kommen mit den nächsten Meilensteinen.</p>
         <div class="hero-meta">
-          <p class="status-note">Taflor ist in Entwicklung. Das aktuelle Release ist <!-- release: version --> vom <!-- release: date -->. Du installierst es mit <code>pip install taflor-server</code>, unter Python 3.14 mit PostgreSQL, und es läuft als Django-App in einem Host-Projekt. Auf einem eigenen Server läuft es ab M1. Das Protokollpaket heißt taflor-protocol auf PyPI und @taflor/protocol auf npm. Der Quellcode liegt auf <a href="https://lorebase.eu/taflor/taflor">lorebase</a>, wo auch Issues und Änderungen hingehören. Auf <a href="https://github.com/taflor-vtt/taflor">GitHub</a> gibt es einen schreibgeschützten Spiegel.</p>
+          <p class="status-note">Taflor ist in Entwicklung. Das aktuelle Release ist <!-- release: version --> vom <!-- release: date -->. Du installierst es mit <code>pip install taflor-server</code>, unter Python 3.14 mit PostgreSQL, und es läuft als Django-App in einem Host-Projekt. Auf einem eigenen Server läuft es ab M1. Das Protokollpaket heißt taflor-protocol auf PyPI, und seine JSON-Schemas liegen unter taflor.org/schemas/. Der Quellcode liegt auf <a href="https://lorebase.eu/taflor/taflor">lorebase</a>, wo auch Issues und Änderungen hingehören. Auf <a href="https://github.com/taflor-vtt/taflor">GitHub</a> gibt es einen schreibgeschützten Spiegel.</p>
           <div class="actions">
             <a class="button primary" href="/docs/" hreflang="en">Dokumentation lesen (englisch)</a>
             <a class="button" href="/demo/" hreflang="en">Demo-Tisch öffnen (englisch)</a>
@@ -111,7 +111,7 @@
           <ol class="track">
             <li class="done">
               <h3>Erledigt: die Spezifikation, der Schnitt aus PhaseSix, der allgemeine Kern und die Pakete</h3>
-              <p>Schrittweise erschienen ab 0.1.0. Mit 0.3.0 ist der größte Teil der Tischfunktionen in 23 mitgelieferte Plugins gewandert, dazu kamen der Plugin-Lader, Hooks und das Test-Kit. Mit 0.4.0 ist der erste Aufruf eines Tischs wieder fast so schnell wie vor der Aufteilung in Plugins. Seit 0.4.1 liegen die Pakete auf PyPI und npm. Mit 0.5.0 wurde der Quellcode öffentlich, und jede ID, die einem Plugin gehört, trägt seitdem dessen Namen als Präfix (Protokoll 3). Das <a href="/docs/changelog/" hreflang="en">Changelog (englisch)</a> führt jede Änderung auf.</p>
+              <p>Schrittweise erschienen ab 0.1.0. Mit 0.3.0 ist der größte Teil der Tischfunktionen in 23 mitgelieferte Plugins gewandert, dazu kamen der Plugin-Lader, Hooks und das Test-Kit. Mit 0.4.0 ist der erste Aufruf eines Tischs wieder fast so schnell wie vor der Aufteilung in Plugins. Seit 0.4.1 liegen die Pakete auf PyPI, bis 0.7 lag das Protokollpaket auch auf npm. Mit 0.5.0 wurde der Quellcode öffentlich, und jede ID, die einem Plugin gehört, trägt seitdem dessen Namen als Präfix (Protokoll 3). Das <a href="/docs/changelog/" hreflang="en">Changelog (englisch)</a> führt jede Änderung auf.</p>
             </li>
             <li class="now">
               <h3>Jetzt, M1: eigenständiger Host</h3>

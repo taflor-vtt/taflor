@@ -13,6 +13,7 @@
     "url": "https://lorebase.eu/taflor/taflor/issues"
   },
   "type": "module",
+  "private": true,
   "exports": {
     ".": {
       "node": "./index.js",
@@ -37,9 +38,6 @@
   ],
   "engines": {
     "node": ">=22"
-  },
-  "publishConfig": {
-    "access": "public"
   },
   "scripts": {
     "test": "node --test tests/"

@@ -6,8 +6,10 @@ the capability catalogue, and the conformance scenarios. It is the single source
 server validation, the client's types and the conformance suite are generated from it or checked
 against it.
 
-Published as npm `@taflor/protocol` and pip `taflor-protocol` (Python package `taflor_protocol`),
-both MPL-2.0. 0.4.1 is the first published release.
+Published on PyPI as `taflor-protocol` (Python package `taflor_protocol`), MPL-2.0, since 0.4.1.
+The JavaScript package `@taflor/protocol` is private from 0.8.0 on: npm keeps the versions
+published before, and no new ones follow. The schemas are served at their `$id`,
+`https://taflor.org/schemas/<path>`, for editors and validators.
 
 ## Contents
 

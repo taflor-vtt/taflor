@@ -24,7 +24,8 @@ and is now a project of its own.
     lists what each release changed. The server installs with `pip install taflor-server`, on
     Python 3.14 or later with PostgreSQL 15 or later, and runs as a Django app in a host project.
     Running it on a server of its own comes with M1 ([Self-hosting](how-to/operations.md)). The
-    protocol package is `taflor-protocol` on PyPI and `@taflor/protocol` on npm. The source isn't
+    protocol package is `taflor-protocol` on PyPI, and its JSON Schemas are served at
+    `https://taflor.org/schemas/`. The source isn't
     public yet. These pages follow the
     development version, so they may describe a change that comes with the next release.
 
