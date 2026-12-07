@@ -1295,3 +1295,49 @@ class DocumentMigration(models.Model):
         indexes = [
             models.Index(fields=("game", "system"), name="taflor_doc_migration_game"),
         ]
+
+
+class RollRecord(models.Model):
+    """A roll of a game, kept by the core's roll log (SPEC §5.1, §8.5,
+    ``rolls.RecordLog``) for hosts that keep no log of their own.
+
+    ``entry`` is the roll's log entry as the core hands it to
+    ``RollLog.record``, ``roll_id`` and ``at`` (server time, ms) are its own
+    copied out. The rows go with their game, and a deleted user or table
+    leaves them without one. A host that overrides ``TableHost.roll_log``
+    writes none here."""
+
+    game = models.ForeignKey(
+        Game, verbose_name=_("game"), on_delete=models.CASCADE, related_name="+"
+    )
+    table = models.ForeignKey(
+        Table,
+        verbose_name=_("table"),
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_("user"),
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    actor = models.JSONField(_("actor"), null=True, blank=True)
+    roll_id = models.CharField(_("roll id"), max_length=64, blank=True)
+    at = models.BigIntegerField(_("at"), null=True, blank=True)
+    entry = models.JSONField(_("entry"))
+    visibility = models.CharField(_("visibility"), max_length=16, default="all")
+    created_at = models.DateTimeField(_("created at"), default=timezone.now)
+
+    class Meta:
+        ordering = ("-pk",)
+        verbose_name = _("roll")
+        verbose_name_plural = _("rolls")
+        indexes = [models.Index(fields=("game", "-id"), name="taflor_roll_game_id")]
+
+    def __str__(self):
+        return self.entry.get("roll_string", "") if isinstance(self.entry, dict) else ""

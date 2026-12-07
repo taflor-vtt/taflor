@@ -23,8 +23,9 @@ way back to the game's page. The characters app only adds to it:
 --8<-- "host.py:seams"
 ```
 
-Each of these methods returns one module-level instance, a provider or a log, which the following
-pages show. A table asks them often, so they build nothing per call.
+Each of these methods returns a module-level instance, a provider or the dice system, which the
+following pages show. A table asks them often, so they build nothing per call. The roll log is
+`StandaloneHost`'s, the core's own.
 
 A platform such as PhaseSix has its own users, campaigns and memberships, and subclasses
 `DefaultHost` instead. It then writes the people part itself:

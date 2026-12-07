@@ -83,6 +83,11 @@ EXT_MAX_BYTES = 4096
 EXT_MAX_DEPTH = 16
 #: The keys of ``RollResult.ext``: dice system ids.
 EXT_KEY = re.compile(r"[a-z0-9][a-z0-9-]{0,31}(?:\.[a-z0-9][a-z0-9-]{0,31})?")
+#: A roll's ``description`` is at most this long (SPEC §6.6): the socket's
+#: ``roll`` refuses a longer one, a host's is cut (``roll_message``).
+DESCRIPTION_MAX = 2000
+#: The key of a roll's ``context`` that is the server's (SPEC §6.6, §8.5).
+CONTEXT_SERVER_KEY = "taflor"
 
 
 def clean_ext(ext):
@@ -108,6 +113,31 @@ def clean_ext(ext):
         # json.dumps turns tuples into lists and int keys into strings.
         raise ValueError("RollResult.ext must be JSON (lists, string keys)")
     return copy
+
+
+def clean_context(context, actor=None, token=None):
+    """A ``roll``'s ``context`` for ``DiceSystem.evaluate`` (SPEC §6.6, §8.5):
+    a JSON object of at most ``EXT_MAX_BYTES`` encoded and ``EXT_MAX_DEPTH``
+    levels, as a copy, without a key ``taflor`` the sender gave, and with the
+    server's ``{"actor", "token"}`` there: the checked ``SourceRef`` and token
+    (None when the roll names none). ValueError for anything else."""
+    if context is None:
+        context = {}
+    if not isinstance(context, dict):
+        raise ValueError("a roll's context must be an object")
+    _check_depth(context, EXT_MAX_DEPTH)
+    try:
+        text = json.dumps(context, allow_nan=False, separators=(",", ":"))
+    except (TypeError, ValueError, RecursionError) as error:
+        raise ValueError(f"a roll's context is not JSON: {error}") from None
+    if len(text.encode()) > EXT_MAX_BYTES:
+        raise ValueError(f"a roll's context is over {EXT_MAX_BYTES} bytes")
+    cleaned = json.loads(text)
+    cleaned[CONTEXT_SERVER_KEY] = {
+        "actor": actor.as_dict() if actor is not None else None,
+        "token": str(token.pk) if token is not None else None,
+    }
+    return cleaned
 
 
 def _check_depth(value, levels):
@@ -236,15 +266,16 @@ STANDARD_ROLL = re.compile(
 MAX_STANDARD_DICE = 100
 
 
-def roll_expression(table, expression):
+def roll_expression(table, expression, context=None):
     """Roll ``expression`` at ``table``: a ``RollResult``. ValueError when
     it can't be rolled.
 
-    The host's dice system parses and evaluates it when there is one;
-    without, the core rolls ``NdS`` and ``NdS±M`` (no exploding)."""
+    The host's dice system parses and evaluates it, with ``context``
+    (``clean_context``, ``{}`` without one), when there is one; without,
+    the core rolls ``NdS`` and ``NdS±M`` (no exploding)."""
     system = get_host().dice_system(table)
     if system is not None:
-        return system.evaluate(system.parse(expression), {}, random)
+        return system.evaluate(system.parse(expression), context or {}, random)
     match = STANDARD_ROLL.match(expression or "")
     if match is None:
         raise ValueError(f"not a standard roll: {expression!r}")
@@ -308,7 +339,8 @@ def roll_message(
     the user themselves; ``actor`` the ``SourceRef`` of the token's source
     (whose sheet the roll belongs to), or None. ``color_user_id`` is whose
     colour the log row shows: the roller's unless given, e.g. the owner of
-    the source rolled for (``owner_color``)."""
+    the source rolled for (``owner_color``). ``description`` is cut to
+    ``DESCRIPTION_MAX`` characters: a host may pass a long text field."""
     prefs = dice_preferences(user)
     user_id = user.pk if user is not None and user.is_authenticated else None
     if color_user_id is ROLLER:
@@ -322,7 +354,7 @@ def roll_message(
         "actor": actor.as_dict() if actor is not None else None,
         "color_user_id": color_user_id,
         "header": header,
-        "description": description,
+        "description": str(description or "")[:DESCRIPTION_MAX],
         "roll_string": result.expression,
         "modifier": (result.detail or {}).get("modifier", 0),
         "total": result.total,

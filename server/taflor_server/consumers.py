@@ -1073,7 +1073,10 @@ class TableConsumer(WebsocketConsumer):
         §6.6), e.g. for a sheet: everyone gets ``dice.rolled``, the sender's
         copy echoes ``request``. A player rolls for a source (``actor``) they
         own, the GM for any; without ``actor`` the roll is the user's own.
-        More than ``DIE_LIMIT`` per ``DIE_WINDOW`` are refused."""
+        The dice land on ``token`` (``roll_token``), and ``context`` goes to
+        the dice system with the server's checked actor and token under
+        ``taflor`` (``dice.clean_context``). More than ``DIE_LIMIT`` per
+        ``DIE_WINDOW`` are refused."""
         now = time.monotonic()
         if len(self.roll_times) == DIE_LIMIT and now - self.roll_times[0] < DIE_WINDOW:
             raise ProtocolError(
@@ -1106,8 +1109,13 @@ class TableConsumer(WebsocketConsumer):
             name = record.name
             # The row shows the colour of the source's player, as the sheet's.
             color = dice.owner_color(record)
+        token = self.roll_token(content["token"], actor) if "token" in content else None
         try:
-            result = dice.roll_expression(self.table, content["expression"])
+            context = dice.clean_context(content.get("context"), actor, token)
+        except ValueError:
+            raise ProtocolError(_("invalid roll context")) from None
+        try:
+            result = dice.roll_expression(self.table, content["expression"], context)
         except ValueError:
             raise ProtocolError(_("this cannot be rolled")) from None
         self.roll_times.append(now)
@@ -1116,15 +1124,33 @@ class TableConsumer(WebsocketConsumer):
             self.user,
             name=name,
             header=content.get("label", ""),
+            description=content.get("description", ""),
             actor=actor,
             color_user_id=color,
         )
-        dice.record_roll(self.table, self.user, actor, result, message)
+        dice.record_roll(self.table, self.user, actor, result, message, token=token)
         dice.broadcast_roll(
             self.table,
             message,
+            token=token,
             reply_to=(self.channel_name, request_of(content)),
         )
+
+    def roll_token(self, object_id, actor):
+        """The token a ``roll`` lands on: a token of this table the sender
+        sees, and for a player one they control or one whose source is the
+        roll's ``actor``. Anything else is unknown (``object.unknown``), so
+        a hidden token can't be told from a missing one (SPEC §6.3)."""
+        token = operations.get_object(self.table, object_id, include_hidden=self.is_gm)
+        if token.kind != TableObject.KIND_TOKEN:
+            raise protocol.unknown_object()
+        if self.is_gm:
+            return token
+        if actor is not None and token.source == actor.as_dict():
+            return token
+        if shaping.controls(token, self.user, self.shaper):
+            return token
+        raise protocol.unknown_object()
 
     def report_plugin_error(self, content):
         """Log an error a plugin's guard caught (``plugin.error``, SPEC §6.6)

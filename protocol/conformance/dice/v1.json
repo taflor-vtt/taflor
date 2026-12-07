@@ -1,0 +1,873 @@
+{
+ "description": "Test vectors of the declarative dice spec (SPEC §8.5, protocol/schemas/dice/v1.json). Both interpreters run them: taflor_server.dice_spec and static/table/js/diceSpec.js. 'draws' are the faces the random source gives, in order: a vector gives exactly as many as the roll takes. A result's dice are [sides, value, exploded], 'dropped' the indexes of the faces keep left out. 'actor' vectors replace @{/pointer} modifiers with the actor's numbers.",
+ "rolls": [
+  {
+   "name": "a sum with a modifier",
+   "spec": {},
+   "expression": "2d6+1",
+   "draws": [
+    3,
+    5
+   ],
+   "result": {
+    "total": 9,
+    "dice": [
+     [
+      6,
+      3,
+      false
+     ],
+     [
+      6,
+      5,
+      false
+     ]
+    ],
+    "classes": [],
+    "modifier": 1
+   }
+  },
+  {
+   "name": "one die without a count",
+   "spec": {},
+   "expression": "d20",
+   "draws": [
+    17
+   ],
+   "result": {
+    "total": 17,
+    "dice": [
+     [
+      20,
+      17,
+      false
+     ]
+    ],
+    "classes": [],
+    "modifier": 0
+   }
+  },
+  {
+   "name": "w for d, spaces around the parts",
+   "spec": {},
+   "expression": "3W6 - 2",
+   "draws": [
+    1,
+    2,
+    3
+   ],
+   "result": {
+    "total": 4,
+    "dice": [
+     [
+      6,
+      1,
+      false
+     ],
+     [
+      6,
+      2,
+      false
+     ],
+     [
+      6,
+      3,
+      false
+     ]
+    ],
+    "classes": [],
+    "modifier": -2
+   }
+  },
+  {
+   "name": "several modifiers",
+   "spec": {},
+   "expression": "1d4+2-1+10",
+   "draws": [
+    4
+   ],
+   "result": {
+    "total": 15,
+    "dice": [
+     [
+      4,
+      4,
+      false
+     ]
+    ],
+    "classes": [],
+    "modifier": 11
+   }
+  },
+  {
+   "name": "an explosion adds a face",
+   "spec": {},
+   "expression": "2d6!",
+   "draws": [
+    6,
+    2,
+    4
+   ],
+   "result": {
+    "total": 12,
+    "dice": [
+     [
+      6,
+      6,
+      true
+     ],
+     [
+      6,
+      2,
+      false
+     ],
+     [
+      6,
+      4,
+      false
+     ]
+    ],
+    "classes": [],
+    "modifier": 0
+   }
+  },
+  {
+   "name": "explosions stop after ten",
+   "spec": {},
+   "expression": "1d2!",
+   "draws": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "result": {
+    "total": 22,
+    "dice": [
+     [
+      2,
+      2,
+      true
+     ],
+     [
+      2,
+      2,
+      true
+     ],
+     [
+      2,
+      2,
+      true
+     ],
+     [
+      2,
+      2,
+      true
+     ],
+     [
+      2,
+      2,
+      true
+     ],
+     [
+      2,
+      2,
+      true
+     ],
+     [
+      2,
+      2,
+      true
+     ],
+     [
+      2,
+      2,
+      true
+     ],
+     [
+      2,
+      2,
+      true
+     ],
+     [
+      2,
+      2,
+      true
+     ],
+     [
+      2,
+      2,
+      false
+     ]
+    ],
+    "classes": [],
+    "modifier": 0
+   }
+  },
+  {
+   "name": "keep highest counts a die with its explosions",
+   "spec": {},
+   "expression": "3d6!kh1",
+   "draws": [
+    6,
+    1,
+    5,
+    4
+   ],
+   "result": {
+    "total": 7,
+    "dice": [
+     [
+      6,
+      6,
+      true
+     ],
+     [
+      6,
+      1,
+      false
+     ],
+     [
+      6,
+      5,
+      false
+     ],
+     [
+      6,
+      4,
+      false
+     ]
+    ],
+    "classes": [],
+    "modifier": 0,
+    "dropped": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "name": "keep lowest, ties keep the earlier die",
+   "spec": {},
+   "expression": "4d6kl2",
+   "draws": [
+    3,
+    1,
+    3,
+    6
+   ],
+   "result": {
+    "total": 4,
+    "dice": [
+     [
+      6,
+      3,
+      false
+     ],
+     [
+      6,
+      1,
+      false
+     ],
+     [
+      6,
+      3,
+      false
+     ],
+     [
+      6,
+      6,
+      false
+     ]
+    ],
+    "classes": [],
+    "modifier": 0,
+    "dropped": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "name": "keep highest of 4d6",
+   "spec": {},
+   "expression": "4d6kh3",
+   "draws": [
+    2,
+    6,
+    4,
+    1
+   ],
+   "result": {
+    "total": 12,
+    "dice": [
+     [
+      6,
+      2,
+      false
+     ],
+     [
+      6,
+      6,
+      false
+     ],
+     [
+      6,
+      4,
+      false
+     ],
+     [
+      6,
+      1,
+      false
+     ]
+    ],
+    "classes": [],
+    "modifier": 0,
+    "dropped": [
+     3
+    ]
+   }
+  },
+  {
+   "name": "success counting, each exploded face on its own",
+   "spec": {},
+   "expression": "3d6!>=5",
+   "draws": [
+    6,
+    5,
+    2,
+    5
+   ],
+   "result": {
+    "total": 3,
+    "dice": [
+     [
+      6,
+      6,
+      true
+     ],
+     [
+      6,
+      5,
+      false
+     ],
+     [
+      6,
+      2,
+      false
+     ],
+     [
+      6,
+      5,
+      false
+     ]
+    ],
+    "classes": [],
+    "modifier": 0
+   }
+  },
+  {
+   "name": "success counting with a modifier",
+   "spec": {},
+   "expression": "4d10>=8+1",
+   "draws": [
+    8,
+    9,
+    1,
+    10
+   ],
+   "result": {
+    "total": 4,
+    "dice": [
+     [
+      10,
+      8,
+      false
+     ],
+     [
+      10,
+      9,
+      false
+     ],
+     [
+      10,
+      1,
+      false
+     ],
+     [
+      10,
+      10,
+      false
+     ]
+    ],
+    "classes": [],
+    "modifier": 1
+   }
+  },
+  {
+   "name": "classes by range: miss",
+   "spec": {
+    "classes": [
+     {
+      "name": "miss",
+      "total": {
+       "max": 6
+      },
+      "label": {
+       "en": "Miss"
+      }
+     },
+     {
+      "name": "weak",
+      "total": {
+       "min": 7,
+       "max": 9
+      }
+     },
+     {
+      "name": "strong",
+      "total": {
+       "min": 10
+      }
+     }
+    ],
+    "rolls": {
+     "act": {
+      "expression": "2d6"
+     }
+    },
+    "initiative": "1d6"
+   },
+   "expression": "2d6",
+   "draws": [
+    1,
+    2
+   ],
+   "result": {
+    "total": 3,
+    "dice": [
+     [
+      6,
+      1,
+      false
+     ],
+     [
+      6,
+      2,
+      false
+     ]
+    ],
+    "classes": [
+     "miss"
+    ],
+    "modifier": 0
+   }
+  },
+  {
+   "name": "classes by range: both ends included",
+   "spec": {
+    "classes": [
+     {
+      "name": "miss",
+      "total": {
+       "max": 6
+      },
+      "label": {
+       "en": "Miss"
+      }
+     },
+     {
+      "name": "weak",
+      "total": {
+       "min": 7,
+       "max": 9
+      }
+     },
+     {
+      "name": "strong",
+      "total": {
+       "min": 10
+      }
+     }
+    ],
+    "rolls": {
+     "act": {
+      "expression": "2d6"
+     }
+    },
+    "initiative": "1d6"
+   },
+   "expression": "2d6",
+   "draws": [
+    3,
+    4
+   ],
+   "result": {
+    "total": 7,
+    "dice": [
+     [
+      6,
+      3,
+      false
+     ],
+     [
+      6,
+      4,
+      false
+     ]
+    ],
+    "classes": [
+     "weak"
+    ],
+    "modifier": 0
+   }
+  },
+  {
+   "name": "a named roll with a modifier",
+   "spec": {
+    "classes": [
+     {
+      "name": "miss",
+      "total": {
+       "max": 6
+      },
+      "label": {
+       "en": "Miss"
+      }
+     },
+     {
+      "name": "weak",
+      "total": {
+       "min": 7,
+       "max": 9
+      }
+     },
+     {
+      "name": "strong",
+      "total": {
+       "min": 10
+      }
+     }
+    ],
+    "rolls": {
+     "act": {
+      "expression": "2d6"
+     }
+    },
+    "initiative": "1d6"
+   },
+   "expression": "@act+2",
+   "draws": [
+    4,
+    4
+   ],
+   "result": {
+    "total": 10,
+    "dice": [
+     [
+      6,
+      4,
+      false
+     ],
+     [
+      6,
+      4,
+      false
+     ]
+    ],
+    "classes": [
+     "strong"
+    ],
+    "modifier": 2
+   }
+  },
+  {
+   "name": "every class whose range holds, in order",
+   "spec": {
+    "classes": [
+     {
+      "name": "crit",
+      "total": {
+       "min": 18
+      }
+     },
+     {
+      "name": "success",
+      "total": {
+       "min": 10
+      }
+     }
+    ]
+   },
+   "expression": "3d6",
+   "draws": [
+    6,
+    6,
+    6
+   ],
+   "result": {
+    "total": 18,
+    "dice": [
+     [
+      6,
+      6,
+      false
+     ],
+     [
+      6,
+      6,
+      false
+     ],
+     [
+      6,
+      6,
+      false
+     ]
+    ],
+    "classes": [
+     "crit",
+     "success"
+    ],
+    "modifier": 0
+   }
+  },
+  {
+   "name": "the spec's explode applies to every roll",
+   "spec": {
+    "explode": true
+   },
+   "expression": "1d6",
+   "draws": [
+    6,
+    3
+   ],
+   "result": {
+    "total": 9,
+    "dice": [
+     [
+      6,
+      6,
+      true
+     ],
+     [
+      6,
+      3,
+      false
+     ]
+    ],
+    "classes": [],
+    "modifier": 0
+   }
+  },
+  {
+   "name": "the spec's success applies to every roll",
+   "spec": {
+    "success": 5
+   },
+   "expression": "3d6",
+   "draws": [
+    5,
+    4,
+    6
+   ],
+   "result": {
+    "total": 2,
+    "dice": [
+     [
+      6,
+      5,
+      false
+     ],
+     [
+      6,
+      4,
+      false
+     ],
+     [
+      6,
+      6,
+      false
+     ]
+    ],
+    "classes": [],
+    "modifier": 0
+   }
+  },
+  {
+   "name": "a roll's own target over the spec's",
+   "spec": {
+    "success": 5
+   },
+   "expression": "3d6>=6",
+   "draws": [
+    5,
+    4,
+    6
+   ],
+   "result": {
+    "total": 1,
+    "dice": [
+     [
+      6,
+      5,
+      false
+     ],
+     [
+      6,
+      4,
+      false
+     ],
+     [
+      6,
+      6,
+      false
+     ]
+    ],
+    "classes": [],
+    "modifier": 0
+   }
+  },
+  {
+   "name": "no dice term",
+   "spec": {},
+   "expression": "5",
+   "error": true
+  },
+  {
+   "name": "two dice terms",
+   "spec": {},
+   "expression": "1d20+1d4",
+   "error": true
+  },
+  {
+   "name": "101 dice",
+   "spec": {},
+   "expression": "101d6",
+   "error": true
+  },
+  {
+   "name": "a die with one side",
+   "spec": {},
+   "expression": "2d1",
+   "error": true
+  },
+  {
+   "name": "keep more dice than rolled",
+   "spec": {},
+   "expression": "2d6kh3",
+   "error": true
+  },
+  {
+   "name": "keep none",
+   "spec": {},
+   "expression": "2d6kh0",
+   "error": true
+  },
+  {
+   "name": "a target of 0",
+   "spec": {},
+   "expression": "2d6>=0",
+   "error": true
+  },
+  {
+   "name": "digits apart",
+   "spec": {},
+   "expression": "1 2d6",
+   "error": true
+  },
+  {
+   "name": "a word",
+   "spec": {},
+   "expression": "fireball",
+   "error": true
+  },
+  {
+   "name": "an unknown named roll",
+   "spec": {},
+   "expression": "@nothing",
+   "error": true
+  },
+  {
+   "name": "a trailing operator",
+   "spec": {},
+   "expression": "2d6+",
+   "error": true
+  }
+ ],
+ "actor": [
+  {
+   "name": "a number of the actor",
+   "expression": "1d20+@{/abilities/dex}",
+   "data": {
+    "abilities": {
+     "dex": 3
+    }
+   },
+   "result": "1d20+3"
+  },
+  {
+   "name": "a negative number subtracts",
+   "expression": "1d20+@{/a}",
+   "data": {
+    "a": -2
+   },
+   "result": "1d20-2"
+  },
+  {
+   "name": "minus a negative number adds",
+   "expression": "2d6-@{/a}+1",
+   "data": {
+    "a": -2
+   },
+   "result": "2d6+2+1"
+  },
+  {
+   "name": "nothing there counts 0",
+   "expression": "1d20+@{/gone}",
+   "data": {},
+   "result": "1d20+0"
+  },
+  {
+   "name": "a text counts 0",
+   "expression": "1d20+@{/a}",
+   "data": {
+    "a": "3"
+   },
+   "result": "1d20+0"
+  },
+  {
+   "name": "true counts 0",
+   "expression": "1d20+@{/a}",
+   "data": {
+    "a": true
+   },
+   "result": "1d20+0"
+  },
+  {
+   "name": "escaped keys and list indexes",
+   "expression": "1d20+@{/a~1b/0}",
+   "data": {
+    "a/b": [
+     4
+    ]
+   },
+   "result": "1d20+4"
+  },
+  {
+   "name": "cut to 9999",
+   "expression": "1d20+@{/a}",
+   "data": {
+    "a": 123456
+   },
+   "result": "1d20+9999"
+  }
+ ]
+}

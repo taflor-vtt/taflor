@@ -27,7 +27,8 @@ is private. docs/reference/api.md lists every name with its contract.
   serialising with the core (``table_lock``), copying tables between games
   (``clone_table``) and showing a table without a socket (``snapshot``).
   Hosts also show rolls from outside (``broadcast_roll``, and
-  ``roll_log_entry`` for the rolls they log themselves) and a showcase on
+  ``roll_log_entry`` for the rolls they log themselves), keep a game's rolls
+  in the core's log (``rolls.record_log()`` from ``roll_log``) and a showcase on
   every table of a game (``show``), ask who sits at which table
   (``people``, ``tables_with_people``, ``user_at_any_table``), find room
   for new objects (``place_free``) and store files with the core's
@@ -78,6 +79,7 @@ from taflor_server import (
     presence,
     props,
     protocol,
+    rolls,
     saved_views,
     shaping,
 )
@@ -144,6 +146,7 @@ __all__ = [
     "require_gm",
     "reset_fog",
     "roll_log_entry",
+    "rolls",
     "save_file",
     "shape_objects",
     "set_initiative",

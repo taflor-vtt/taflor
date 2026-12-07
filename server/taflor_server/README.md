@@ -2745,6 +2745,21 @@ everything again.
     from above, a gold die was nearly black.
   - `js/dev/diceModels.html` draws contact sheets as `PropLayer` would (`?skins=`, `?values=`,
     `?atlas=20,wood`, `?lean=`).
+- **Declarative dice** (`dice_spec.py`, SPEC §8.5). A system plugin's manifest field `dice` is
+  data: `DefaultHost.dice_system` rolls a game by it when `Game.system` is the id of a plugin of
+  kind `system` in the game's lock (the bundled `standard` has the plain spec `{}`). The grammar
+  is `[N]dS` (`w` too), then `!`, `khK` or `klK`, `>=T`, then `+M` and `-M`, at most 100 dice,
+  2 to 9999 sides and 10 explosions a die. `@name` rolls the spec's named roll, and
+  `@{/pointer}` in a named roll reads an integer of the actor's data
+  (`dice_spec.actor_expression`). The socket's `roll` may name a `token` (one the sender sees
+  and, for a player, controls or whose source is the roll's `actor`, else `object.unknown`), a
+  `description` and a `context` (`dice.clean_context`: an object of at most 4096 bytes and 16
+  levels, with the server's checked `taflor: {actor, token}`). A host's description longer
+  than 2000 characters is cut (`dice.roll_message`).
+- **The core's roll log** (`rolls.py`, `RollRecord`). `api.rolls.record_log()` is a `RollLog`
+  over `RollRecord` (game CASCADE, table and user SET_NULL), one insert a roll. Only a host
+  whose `roll_log` returns it writes there, as the standalone hosts do. `DefaultHost` keeps no
+  log. The characters app's own `CharacterRoll` rows moved there (its migration `0002`).
 - **Dice systems** (`diceSystems.js`, D13). The core has no dice rules: the tray and the log show
   a roll as its system sent it (`diceResult.js`). A die is its faces up to the first one not
   marked `exploded`, the card's and the row's rank come from the roll's `classes`, and the
@@ -2753,12 +2768,12 @@ everything again.
   refuses anything else, the browser's `checkedExt` drops it) goes with it in `dice.rolled` and
   its log entry (a host's `RollLog` stores `entry["ext"]`, the checked copy, not `result.ext`), and to the providers in a frozen copy of the
   roll; players get it null for a token hidden from them. The pages that roll in the browser
-  (the dev harness, the sandbox, the website's demo, offline initiative) roll through the
-  `diceSystems` registry's `standard` (`rollExpression`, `initiativeSpec`), which the bundled
-  plugin `standard` (`plugins/standard/`) registers: `NdS` and `NdS±M`, summed, no explosion,
-  no classes, initiative entered by hand unless a source's record names an `InitiativeSpec`.
-  Without the plugin the core rolls the same expressions itself, as the server does without a
-  dice system (the offline conformance runner loads no plugins). The sandbox's own roll is
+  (the dev harness, the sandbox, the website's demo, offline initiative) roll through a system a
+  code plugin registers in `diceSystems` (`rollExpression`, `initiativeSpec`), else by the
+  declarative spec (`diceSpec.js`, the same grammar as the server's `dice_spec`, both held to
+  `protocol/conformance/dice/v1.json`) with the plain spec of the bundled system `standard`:
+  `NdS` and `NdS±M`, summed, the spec's suffixes where a roll names them, no classes, initiative
+  entered by hand unless a source's record names an `InitiativeSpec`. The sandbox's own roll is
   `config.roll` `{header, expression}`; an older config's `dice` count stands for `<dice>d6`.
   Exploding d6, criticals at 11 and 17 and success counting are PhaseSix's and come back with
   its system plugin.

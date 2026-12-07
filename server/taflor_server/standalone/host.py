@@ -9,7 +9,7 @@ games they belong to.
 from django.urls import reverse
 from django.utils.translation import gettext as _
 
-from taflor_server import bundled, locks
+from taflor_server import api, bundled, locks
 from taflor_server.host import (
     ROLE_DENIED,
     ROLE_GM,
@@ -110,6 +110,11 @@ class StandaloneHost(DefaultHost):
     def denied_links(self, request, table):
         """Back to the visitor's own games, without naming this one."""
         return {"backUrl": reverse("games:home"), "backLabel": _("Your games")}
+
+    def roll_log(self, table):
+        """The core's roll log (``api.rolls.record_log``): every roll of the
+        game, kept for the dice log."""
+        return api.rolls.record_log()
 
     def led_game_ids(self, user):
         """The games ``user`` is a GM of (``Membership``)."""

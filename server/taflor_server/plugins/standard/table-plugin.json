@@ -1,22 +1,17 @@
 {
   "manifestVersion": 2,
   "id": "standard",
-  "version": "1.0.0",
-  "kind": "client",
+  "version": "2.0.0",
+  "kind": "system",
   "title": {
     "en": "Standard dice"
   },
   "description": {
-    "en": "The standard dice system in the browser: NdS and NdS+M, summed, without explosions or classes, and initiative entered by hand."
+    "en": "The standard dice system: NdS and NdS+M, summed, with the declarative suffixes (explode, keep highest or lowest, count successes) where a roll names them, no classes, and initiative entered by hand."
   },
   "api": "^1.0",
   "protocol": [
     3
   ],
-  "entry": "main.js",
-  "contributes": {
-    "diceSystems": [
-      "standard"
-    ]
-  }
+  "dice": {}
 }
