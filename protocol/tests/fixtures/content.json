@@ -2559,13 +2559,13 @@
    {
     "styled": {
      "label": "x",
-     "stylesheet": "/static/table/plugins/x/skin.css?v=1.0.0-ab"
+     "stylesheet": "skins/dusk.v2.css"
     }
    },
    {
     "styled": {
      "label": "x",
-     "stylesheet": "https://cdn.example/x/skin.css?v=1"
+     "stylesheet": "_x/a-b/c_d.css"
     }
    }
   ],
@@ -3242,6 +3242,51 @@
      "styled": {
       "label": "x",
       "stylesheet": "//evil.example/skin.css?v=1"
+     }
+    }
+   },
+   {
+    "why": "the stylesheet \"https://cdn.example/x/skin.css\"",
+    "data": {
+     "styled": {
+      "label": "x",
+      "stylesheet": "https://cdn.example/x/skin.css"
+     }
+    }
+   },
+   {
+    "why": "the stylesheet \"skin.css?v=1\"",
+    "data": {
+     "styled": {
+      "label": "x",
+      "stylesheet": "skin.css?v=1"
+     }
+    }
+   },
+   {
+    "why": "the stylesheet \"/static/skin.css\"",
+    "data": {
+     "styled": {
+      "label": "x",
+      "stylesheet": "/static/skin.css"
+     }
+    }
+   },
+   {
+    "why": "the stylesheet \"../skin.css\"",
+    "data": {
+     "styled": {
+      "label": "x",
+      "stylesheet": "../skin.css"
+     }
+    }
+   },
+   {
+    "why": "the stylesheet \"a/../skin.css\"",
+    "data": {
+     "styled": {
+      "label": "x",
+      "stylesheet": "a/../skin.css"
      }
     }
    },

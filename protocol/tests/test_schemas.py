@@ -4,6 +4,7 @@ scenarios are well formed. Run: uv run python -m unittest discover -s tests (in 
 import copy
 import json
 import re
+import time
 import unittest
 import uuid
 from pathlib import Path
@@ -39,6 +40,30 @@ def has_root(schema):
         key in schema
         for key in ("type", "required", "properties", "allOf", "oneOf", "anyOf", "$ref")
     )
+
+
+def patterns(node):
+    """Every ``pattern`` below ``node``."""
+    if isinstance(node, dict):
+        if isinstance(node.get("pattern"), str):
+            yield node["pattern"]
+        for value in node.values():
+            yield from patterns(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from patterns(value)
+
+
+#: The schemas an install checks a plugin against (SPEC §10.2).
+INSTALL_SCHEMAS = ("common/v1.json", "manifest/v2.json", "content/")
+END = "$(?![\\s\\S])"
+
+
+def install_patterns():
+    for uri, schema in tp.load_schemas().items():
+        if uri.removeprefix(tp.BASE_URI).startswith(INSTALL_SCHEMAS):
+            for pattern in patterns(schema):
+                yield uri, pattern
 
 
 class Schemas(unittest.TestCase):
@@ -101,6 +126,65 @@ class Schemas(unittest.TestCase):
         common = tp.schema("common/v1.json")["$defs"]
         self.assertNotIn("persistedId", common)
         self.assertNotIn("pluginKindId", common)
+
+    def test_install_patterns_end_at_the_end(self):
+        # Python's '$' also matches before a final newline, so 'lantern\n' would
+        # pass the server's check and fail the browser's.
+        for uri, pattern in install_patterns():
+            if pattern.endswith("$") or pattern.endswith(END):
+                with self.subTest(schema=uri, pattern=pattern):
+                    self.assertTrue(pattern.endswith(END))
+                    self.assertNotIn(END + "(?!", pattern)
+        for name, value in (
+            ("pluginId", "lantern"),
+            ("shortName", "pin"),
+            ("entryId", "markers:pin"),
+            ("semver", "1.0.0"),
+        ):
+            with self.subTest(name):
+                self.assertTrue(id_check(name).is_valid(value))
+                self.assertFalse(id_check(name).is_valid(value + "\n"))
+
+    def test_install_patterns_take_linear_time(self):
+        # A plugin's files reach these patterns at install: backtracking that grows
+        # with the length would hold the server (Python's re keeps the GIL).
+        pieces = [
+            "a",
+            "0",
+            ".",
+            "a.",
+            ".css?",
+            ".css",
+            "-",
+            "/",
+            "a/",
+            "../",
+            " ",
+            ", ",
+            "1.",
+            "a-",
+            "#",
+            ":",
+            "x.a",
+            "--a",
+            "1, ",
+            "0px",
+            '"a"',
+            "\\",
+            "M0 ",
+        ]
+        for uri, pattern in install_patterns():
+            compiled = re.compile(pattern)
+            for piece in pieces:
+                for tail in ("", "!", "\n", ".css "):
+                    text = "a" + piece * (20000 // len(piece)) + tail
+                    started = time.perf_counter()
+                    compiled.search(text)
+                    took = time.perf_counter() - started
+                    with self.subTest(
+                        schema=uri, pattern=pattern[:60], piece=piece, tail=tail
+                    ):
+                        self.assertLess(took, 0.25)
 
     def test_entry_and_kind_ids(self):
         # SPEC §3.6, §7.7: a plugin's entry and kind are '<plugin>:<name>', a bare name is the core's.

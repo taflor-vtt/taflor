@@ -46,7 +46,7 @@
             {
               "description": "CSS classes: a-z, 0-9, '_', '-' and spaces, 1 to 120 characters.",
               "type": "string",
-              "pattern": "^[a-z0-9_ -]{1,120}$(?![\\s\\S])(?![\\s\\S])"
+              "pattern": "^[a-z0-9_ -]{1,120}$(?![\\s\\S])"
             },
             {
               "description": "SVG path data: commands, numbers, ',' '.' '+' '-' and spaces, up to 8000 characters.",
@@ -161,7 +161,7 @@
         "class": {
           "description": "CSS classes: a-z, 0-9, '_', '-' and spaces, 1 to 120 characters.",
           "type": "string",
-          "pattern": "^[a-z0-9_ -]{1,120}$(?![\\s\\S])(?![\\s\\S])"
+          "pattern": "^[a-z0-9_ -]{1,120}$(?![\\s\\S])"
         },
         "d": {
           "$ref": "#/$defs/value"

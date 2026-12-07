@@ -4,6 +4,7 @@ one refusing test per rule, and the bundled and example plugins pass."""
 import hashlib
 import os
 import tempfile
+import time
 import unicodedata
 import warnings
 import zipfile
@@ -498,7 +499,76 @@ class ManifestTests(Refusals):
         )
 
 
+class NewlineTests(Refusals):
+    def test_an_id_or_version_ending_in_a_newline(self):
+        # Python's '$' matches before a final newline: a look-alike record and a
+        # folder whose name ends in one (review N073).
+        for field, value in (("id", "moss\n"), ("version", "1.0.0\n")):
+            with self.subTest(field):
+                self.refused_check(
+                    plugin(**{field: value}), f"{field} in table-plugin.json"
+                )
+
+
 class DataTests(Refusals):
+    def test_a_long_stylesheet_is_refused_fast(self):
+        # Backtracking on '.css?' repeated held the server for minutes (review).
+        skin = {"dusk": {"label": "Dusk", "stylesheet": "a" + ".css?" * 40000 + " "}}
+        started = time.perf_counter()
+        self.refused_check(
+            plugin(
+                {"skins.json": skin},
+                kind="skin",
+                contributes={"skins": {"data": "skins.json"}},
+            ),
+            "dusk.stylesheet in the skins data 'skins.json'",
+        )
+        self.assertLess(time.perf_counter() - started, 2)
+
+    def test_a_stylesheet_is_a_file_of_the_plugin(self):
+        # In a data file the loader takes only a path inside the plugin, and an
+        # install leaves out dot folders.
+        for stylesheet in (
+            "https://cdn.example/skin.css",
+            "skin.css?v=1",
+            "/skin.css",
+            "../skin.css",
+            ".hidden/skin.css",
+            "a//skin.css",
+            "x" * 497 + ".css",
+        ):
+            with self.subTest(stylesheet[:40]):
+                skin = {"dusk": {"label": "Dusk", "stylesheet": stylesheet}}
+                self.refused_check(
+                    plugin(
+                        {"skins.json": skin},
+                        kind="skin",
+                        contributes={"skins": {"data": "skins.json"}},
+                    ),
+                    "dusk.stylesheet in the skins data 'skins.json'",
+                )
+
+    def test_numbers_json_parse_refuses(self):
+        for text in (
+            '{"steps": {"spacing": NaN}}',
+            '{"steps": {"spacing": Infinity}}',
+            '{"steps": {"spacing": 1e400}}',
+            '{"steps": {"spacing": 1%s}}' % ("0" * 400),
+        ):
+            with self.subTest(text[:40]):
+                self.refused_check(
+                    plugin(
+                        {"trails.json": text},
+                        contributes={"trails": {"data": "trails.json"}},
+                    ),
+                    "the trails data 'trails.json': no JSON",
+                )
+        self.refused_check(plugin({"notes.json": "[-Infinity]"}), "notes.json: no JSON")
+        self.assertEqual(
+            validate.read_json(b'{"a": 1e308, "b": -2, "c": 0.5}'),
+            {"a": 1e308, "b": -2, "c": 0.5},
+        )
+
     def test_contributed_data(self):
         self.refused_check(
             plugin({"inks.json": [1]}, contributes={"noteInks": {"data": "inks.json"}}),

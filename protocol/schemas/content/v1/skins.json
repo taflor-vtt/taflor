@@ -20,9 +20,10 @@
         "minLength": 1
       },
       "stylesheet": {
-        "description": "A .css file: a path inside the plugin or an http(s) URL, without spaces, quotes, parentheses or other schemes.",
+        "description": "A .css file of the plugin: a relative path of a-z, A-Z, 0-9, '_', '-' and '.', its folders separated by '/', none starting with '.'. The loader makes it the file's URL.",
         "type": "string",
-        "pattern": "^((https?|file)://|(?![a-zA-Z][a-zA-Z0-9+.-]*:|//))[^\\s\"'()<>\\\\;{}]+\\.css(\\?[^\\s\"'()<>\\\\;{}#]*)?$(?![\\s\\S])"
+        "maxLength": 500,
+        "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*\\.css$(?![\\s\\S])"
       },
       "tokens": {
         "description": "Values of the core's --table-* tokens; a token the core doesn't know is refused.",
@@ -79,12 +80,12 @@
           "frame": {
             "description": "A registry id: a bundled plugin's bare short name, or '<plugin>:<name>'.",
             "type": "string",
-            "pattern": "^([a-z0-9][a-z0-9-]{1,31}:)?[a-z0-9][a-z0-9-]{0,31}$(?![\\s\\S])(?![\\s\\S])"
+            "pattern": "^([a-z0-9][a-z0-9-]{1,31}:)?[a-z0-9][a-z0-9-]{0,31}$(?![\\s\\S])"
           },
           "pattern": {
             "description": "A registry id: a bundled plugin's bare short name, or '<plugin>:<name>'.",
             "type": "string",
-            "pattern": "^([a-z0-9][a-z0-9-]{1,31}:)?[a-z0-9][a-z0-9-]{0,31}$(?![\\s\\S])(?![\\s\\S])"
+            "pattern": "^([a-z0-9][a-z0-9-]{1,31}:)?[a-z0-9][a-z0-9-]{0,31}$(?![\\s\\S])"
           }
         },
         "additionalProperties": false

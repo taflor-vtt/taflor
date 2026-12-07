@@ -61,6 +61,7 @@ manifest checks.
 import hashlib
 import io
 import json
+import math
 import posixpath
 import re
 import stat
@@ -533,7 +534,7 @@ def _manifest(files):
             ]
         )
     try:
-        manifest = json.loads(content.decode("utf-8"))
+        manifest = read_json(content)
     except (UnicodeDecodeError, ValueError) as error:
         raise InvalidPlugin(
             [f"{manifests.MANIFEST_FILE} is no JSON ({error})"]
@@ -732,7 +733,7 @@ def _data_problems(manifest, files):
         if content is None:
             return None  # _path_problems names it
         try:
-            return json.loads(content.decode("utf-8"))
+            return read_json(content)
         except (UnicodeDecodeError, ValueError) as error:
             errors.append(f"{label} {path!r}: no JSON ({error})")
             return None
@@ -790,10 +791,36 @@ def _data_problems(manifest, files):
             and path != manifests.MANIFEST_FILE
         ):
             try:
-                json.loads(content.decode("utf-8"))
+                read_json(content)
             except (UnicodeDecodeError, ValueError) as error:
                 errors.append(f"{path}: no JSON ({error})")
     return errors
+
+
+def read_json(content):
+    """A plugin's JSON file as the browser reads it. Python's ``json`` also
+    takes ``NaN`` and ``Infinity``, and makes ``1e400`` an infinite float,
+    which would pass a schema's bounds; ``JSON.parse`` refuses the first and
+    the client's checks the infinite numbers, so they are no JSON here."""
+    return json.loads(
+        content.decode("utf-8"),
+        parse_constant=_no_constant,
+        parse_float=_finite(float),
+        parse_int=_finite(int),
+    )
+
+
+def _no_constant(name):
+    raise ValueError(f"{name} is no JSON number")
+
+
+def _finite(kind):
+    def parse(text):
+        if not math.isfinite(float(text)):
+            raise ValueError(f"{text[:20]}... is too large for a number")
+        return kind(text)
+
+    return parse
 
 
 def entry_modules(entry, files):

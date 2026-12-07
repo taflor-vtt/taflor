@@ -3,15 +3,18 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // The install pipeline checks a content plugin's data files against content/v1/<registry>.json of
-// @taflor/protocol (SPEC §10.2), the table against its registries' own checks. Both read the
-// protocol's fixtures here: every valid file registers, and every invalid one is refused, so the
-// schemas and the client checks can't drift apart.
+// @taflor/protocol (SPEC §10.2), the table against its registries' own checks, after the loader
+// made the file fields asset URLs (`ASSET_FIELDS`, `pluginFileUrl`). Both read the protocol's
+// fixtures here: every valid file registers, and every invalid one is refused, so the schemas and
+// the client can't drift apart.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
 await import("./dom.mjs");
 const { registries, SHORT_NAME_RE, DATA_DEF_REGISTRIES } = await import("../../static/table/js/plugins/registry.js");
+const { ASSET_FIELDS } = await import("../../static/table/js/plugins/loader.js");
+const { pluginFileUrl } = await import("../../static/table/js/plugins/context.js");
 await import("../../static/table/js/objects/markerStyles.js");
 await import("../../static/table/js/objects/noteStyles.js");
 await import("../../static/table/js/clothPatterns.js");
@@ -30,7 +33,7 @@ function registerFile(name, data) {
   try {
     for (const [short, def] of Object.entries(data)) {
       if (!SHORT_NAME_RE.test(short)) throw new Error(`${short} is not a short name`);
-      registry.register(`${by}:${short}`, def, by);
+      registry.register(`${by}:${short}`, withAssetUrls(name, def), by);
     }
     return null;
   } catch (error) {
@@ -38,6 +41,21 @@ function registerFile(name, data) {
   } finally {
     registry.dropOwner(by);
   }
+}
+
+/**
+ * The def with its file fields as the loader makes them (`withAssetUrls`): a plugin file's URL, or
+ * a TypeError for a path outside the plugin.
+ * @param {string} name @param {any} def
+ */
+function withAssetUrls(name, def) {
+  const fields = /** @type {Record<string, readonly string[]>} */ (ASSET_FIELDS)[name] ?? [];
+  if (!def || typeof def !== "object" || Array.isArray(def)) return def;
+  const resolved = { ...def };
+  for (const field of fields) {
+    if (field in resolved) resolved[field] = pluginFileUrl("content-test", "/plugins/content-test/1.0.0/", resolved[field], "1.0.0");
+  }
+  return resolved;
 }
 
 test("the fixtures cover every data registry", () => {
