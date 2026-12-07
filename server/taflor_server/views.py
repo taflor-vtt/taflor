@@ -752,7 +752,9 @@ class TableUploadView(JsonRefusalsMixin, View):
             content_length = 0
         if content_length > self.max_bytes() + MULTIPART_OVERHEAD_BYTES:
             return self.too_large()
-        return csrf_protect(self.upload)(request, table)
+        # The names the new object may give are those of the game's plugins.
+        with locks.using_game(table.game):
+            return csrf_protect(self.upload)(request, table)
 
     @staticmethod
     def max_bytes():
@@ -1126,9 +1128,11 @@ class TableLibraryView(View):
             if action is None and request.method == "GET":
                 return self.browse(request)
             if action == "add" and request.method == "POST":
-                return self.add(request, self.body(request))
+                with locks.using_game(table.game):
+                    return self.add(request, self.body(request))
             if action == "keep" and request.method == "POST":
-                return self.keep(request, self.body(request))
+                with locks.using_game(table.game):
+                    return self.keep(request, self.body(request))
             raise LibraryError(TYPE_UNKNOWN_CODE, _("Unknown request."), 405)
         except LibraryError as error:
             return JsonResponse(

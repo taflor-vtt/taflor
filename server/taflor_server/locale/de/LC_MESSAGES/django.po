@@ -8063,6 +8063,10 @@ msgstr "Andere Plugins dieses Spiels brauchen %(id)s: %(needing)s."
 msgid "This would leave out %(other)s. %(reason)s"
 msgstr "Dann fiele %(other)s heraus. %(reason)s"
 
+#: taflor_server/locks.py
+msgid "%(plugin)s is a dev link, which works only with DEBUG on."
+msgstr "%(plugin)s ist ein Entwicklungslink, und der funktioniert nur mit DEBUG."
+
 #: installs/jobs.py:116
 msgid "Only the instance admin updates plugins."
 msgstr "Plugins aktualisiert nur, wer die Instanz verwaltet."

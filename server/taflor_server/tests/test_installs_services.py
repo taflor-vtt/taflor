@@ -67,6 +67,7 @@ class FakeLocks(types.ModuleType):
         super().__init__("taflor_server.locks")
         self.pins = {}  # game pk -> {plugin id: version}
         self.forgotten = 0
+        self.warmed = []
         self.refuse = None
 
     def _game_pins(self, game):
@@ -88,6 +89,9 @@ class FakeLocks(types.ModuleType):
 
     def forget_installed_assets(self):
         self.forgotten += 1
+
+    def warm(self, record):
+        self.warmed.append(f"{record.plugin_id}@{record.version}")
 
     def pinned_versions(self, plugin_id):
         return {pins[plugin_id] for pins in self.pins.values() if plugin_id in pins}
@@ -213,6 +217,15 @@ class ServiceTestCase(TestCase):
 
 
 class InstallTests(ServiceTestCase):
+    def test_an_install_warms_the_files_after_the_commit(self):
+        staged = self.upload(module())
+        with self.captureOnCommitCallbacks() as callbacks:
+            services.commit(staged, actor=self.admin, trust_code=True)
+            self.assertEqual(self.locks.warmed, [])
+        for callback in callbacks:
+            callback()
+        self.assertEqual(self.locks.warmed, ["lantern@1.0.0"])
+
     def test_an_upload_installs_unverified_with_its_record_files_and_audit_row(self):
         staged = self.upload(plugin({"a.json": {}}))
         self.assertTrue(staged.path.is_dir())

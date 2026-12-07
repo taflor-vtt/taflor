@@ -44,6 +44,9 @@ once per process (``installed_assets``), with ``staging.verify`` at that
 time. ``taflor plugin verify`` checks the files again on demand.
 """
 
+import contextlib
+import contextvars
+import functools
 import hashlib
 import heapq
 import json
@@ -51,18 +54,20 @@ import logging
 import os
 import posixpath
 import threading
-from dataclasses import dataclass
+import time
+from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
 
 import taflor_protocol
-from django.db import transaction
+from django.conf import settings
+from django.db import DatabaseError, connection, transaction
 from django.db.models import Q
 from django.urls import NoReverseMatch, reverse
 from django.utils.translation import gettext as _
 
-from taflor_server import bundled, protocol
-from taflor_server.installs import semver, staging
+from taflor_server import bundled, manifests, protocol
+from taflor_server.installs import semver, sources, staging, validate
 from taflor_server.installs.policy import policy
 from taflor_server.installs.storage import plugins_root, plugins_storage
 from taflor_server.models import Game, PluginRecord
@@ -130,6 +135,8 @@ class Member:
     #: An installed plugin's folder on disk and the URL of it, ending in "/".
     folder: Path | None = None
     base: str | None = None
+    #: A dev link (``taflor plugin link``): its folder is the linked one.
+    dev: bool = False
 
     @property
     def bundled(self):
@@ -190,9 +197,13 @@ class Lock:
     left out. A game that stores nothing has ``members`` None: the bundled
     lock exactly as before game locks."""
 
-    def __init__(self, members=None, drops=()):
+    def __init__(self, members=None, drops=(), game_pk=None):
+        #: The game it was resolved for (``using_game``).
+        self.game_pk = game_pk
         self.members = None if members is None else tuple(members)
         self.drops = tuple(drops)
+        self._ids = {}
+        self._data = {}
 
     @property
     def is_default(self):
@@ -237,18 +248,57 @@ class Lock:
             for member in self.members
         ]
 
+    def registry_ids(self, registry):
+        """The names a table of the game may give in ``registry`` (§7.11
+        ``<id>:<name>``): every bundled plugin's, also one the game switched
+        off (its tables may still name it, the client falls back), then the
+        installed plugins' of the lock in load order."""
+        if self.members is None:
+            return bundled.ids(registry)
+        found = self._ids.get(registry)
+        if found is None:
+            found = (
+                *bundled.ids(registry),
+                *(
+                    f"{member.id}:{name}"
+                    for member in self.members
+                    if not member.bundled
+                    for name in declared_names(member.manifest, registry)
+                ),
+            )
+            self._ids[registry] = found
+        return found
+
+    def registry_data(self, registry):
+        """``{name: (plugin id, def)}`` of the data files for ``registry``,
+        as ``bundled.data``: the bundled plugins', then the installed ones'."""
+        if self.members is None:
+            return bundled.data(registry)
+        found = self._data.get(registry)
+        if found is None:
+            found = dict(bundled.data(registry))
+            for member in self.members:
+                if not member.bundled:
+                    defs = member_files(member).defs.get(registry, {})
+                    found.update(
+                        (f"{member.id}:{name}", (member.id, definition))
+                        for name, definition in defs.items()
+                    )
+            self._data[registry] = found
+        return found
+
     @cached_property
     def installed(self):
         """The installed members, with their ``installed_assets``."""
         return tuple(
-            (member, installed_assets(member.id, member.folder, member.base))
+            (member, installed_assets(member))
             for member in self.members or ()
             if not member.bundled
         )
 
 
 def _installed_entry(member):
-    assets = installed_assets(member.id, member.folder, member.base)
+    assets = installed_assets(member)
     entry = member.manifest.get("entry")
     return {
         "id": member.id,
@@ -266,9 +316,10 @@ def resolve(game):
     value no query is made."""
     value = stored(game)
     if _is_empty(value):
-        return Lock()
+        return Lock(game_pk=getattr(game, "pk", None))
     pol = policy()
     lock = _resolve(game, value, pol, safe=safe_mode(pol))
+    lock.game_pk = getattr(game, "pk", None)
     for drop in lock.drops:
         _log_drop(game, drop)
     return lock
@@ -346,7 +397,7 @@ def _installed_members(game, pins, pol, safe, drops):
         member = _member(record, game)
         problem = _own_problem(member, pol)
         if problem is None:
-            assets = installed_assets(member.id, member.folder, member.base)
+            assets = member_files(member)
             if assets.problems:
                 problem = (
                     FILES,
@@ -382,6 +433,21 @@ def plugin_base(plugin_id, version, game_key=None):
 
 def _member(record, game):
     game_key = game.key if record.game_id is not None else None
+    source = record.source if isinstance(record.source, dict) else {}
+    if source.get("dev"):
+        # A dev link isn't copied: its record names the linked folder.
+        return Member(
+            id=record.plugin_id,
+            version=record.version,
+            kind=record.kind,
+            manifest=record.manifest,
+            scope=SCOPE_GAME if game_key else SCOPE_INSTANCE,
+            tier=record.tier,
+            sha256=record.sha256,
+            folder=Path(source.get("path") or ""),
+            base=plugin_base(record.plugin_id, record.version, game_key),
+            dev=True,
+        )
     return Member(
         id=record.plugin_id,
         version=record.version,
@@ -400,6 +466,12 @@ def _member(record, game):
 def _own_problem(member, pol):
     """Why an installed plugin can't be in any lock now: its tier or its
     ranges. ``(code, message)`` or None."""
+    if member.dev and not (settings.DEBUG and member.folder.is_absolute()):
+        return (
+            FILES,
+            _("%(plugin)s is a dev link, which works only with DEBUG on.")
+            % {"plugin": member.id},
+        )
     if not pol.allows_tier(member.tier):
         return (
             TIER,
@@ -609,17 +681,164 @@ def _log_drop(game, drop):
     )
 
 
+# ---------------------------------------------------------------- registry names
+
+
+def declared_names(manifest, registry):
+    """The short names a manifest declares for ``registry`` (§7.3
+    ``contributes``: ``[name]`` or ``{names, data}``), as
+    ``bundled.Plugin.contributions``."""
+    contribution = manifest.get("contributes", {}).get(registry)
+    if isinstance(contribution, dict):
+        return tuple(contribution.get("names", ()))
+    return tuple(contribution) if isinstance(contribution, list) else ()
+
+
+_current = contextvars.ContextVar("taflor_lock", default=None)
+
+
+@contextlib.contextmanager
+def using(lock):
+    """Check the names of what follows against ``lock`` (a game's ``Lock``,
+    or None for the bundled names): the socket of a table sets the lock it
+    sent with the state around each message, so the server takes what the
+    client loaded (``ids``, ``data``)."""
+    token = _current.set(lock)
+    try:
+        yield lock
+    finally:
+        _current.reset(token)
+
+
+def current():
+    """The ``Lock`` set by ``using``, or None."""
+    return _current.get()
+
+
+@contextlib.contextmanager
+def using_game(game):
+    """``using`` the lock of ``game``: the current one if it is that game's
+    (a socket's, set per message), else ``game``'s resolved once. For the
+    HTTP views and the host API that create or change objects."""
+    lock = _current.get()
+    if lock is not None and lock.game_pk == game.pk:
+        yield lock
+        return
+    with using(resolve(game)) as lock:
+        yield lock
+
+
+def for_table(function):
+    """Run ``function(table, ...)`` with ``using_game(table.game)``."""
+
+    @functools.wraps(function)
+    def wrapper(table, *args, **kwargs):
+        with using_game(table.game):
+            return function(table, *args, **kwargs)
+
+    return wrapper
+
+
+def ids(registry):
+    """The names a table may give in ``registry``: those of the current
+    game's lock (``using``, ``Lock.registry_ids``), else the bundled
+    plugins' (``bundled.ids``), which refuse installed plugins' names."""
+    lock = _current.get()
+    return bundled.ids(registry) if lock is None else lock.registry_ids(registry)
+
+
+def data(registry):
+    """The data files' defs for ``registry`` of the current game's lock,
+    else the bundled plugins' (``bundled.data``)."""
+    lock = _current.get()
+    return bundled.data(registry) if lock is None else lock.registry_data(registry)
+
+
+#: How long a process trusts its list of the instance's installed names
+#: (``instance_has``) before it reads them again for a name it doesn't know.
+INSTANCE_NAMES_SECONDS = 30
+_instance_names = {}
+
+
+def instance_has(registry, value):
+    """Whether ``value`` is a name a user's preferences may give in
+    ``registry`` (token frames, pings, cursors, trails): a bundled plugin's,
+    or one of a plugin installed for the whole instance that its policy
+    allows. Preferences go with the user to every game, so they are checked
+    against the instance, not a game; a game that doesn't load the plugin
+    shows the default. A bundled name costs no query; another one at most
+    one per ``INSTANCE_NAMES_SECONDS`` and process."""
+    if not isinstance(value, str):
+        return False
+    if value in bundled.ids(registry):
+        return True
+    plugin_id, colon, name = value.partition(":")
+    if not colon or not name or plugin_id in bundled.plugin_ids():
+        # A bare name is the core's, and a bundled plugin's id no installed
+        # one can have: neither needs the database.
+        return False
+    known = _instance_names.get("names")
+    now = time.monotonic()
+    if known is None or (
+        value not in known.get(registry, ())
+        and now - _instance_names["at"] > INSTANCE_NAMES_SECONDS
+    ):
+        known = _read_instance_names()
+        _instance_names.update(names=known, at=now)
+    return value in known.get(registry, ())
+
+
+def _read_instance_names():
+    pol = policy()
+    if safe_mode(pol):
+        return {}
+    names = {}
+    for plugin_id, tier, manifest in PluginRecord.objects.filter(
+        bundled=False, game=None
+    ).values_list("plugin_id", "tier", "manifest"):
+        if not pol.allows_tier(tier):
+            continue
+        for registry in manifest.get("contributes", {}):
+            names.setdefault(registry, set()).update(
+                f"{plugin_id}:{name}" for name in declared_names(manifest, registry)
+            )
+    return names
+
+
 # ---------------------------------------------------------------- installed files
 
 
 @dataclass(frozen=True)
+class InstalledFiles:
+    """What the server needs of an installed version's files, read once per
+    process (``installed_files``): ``problems`` from ``staging.verify``, the
+    entry (a path in the folder) and the integrity of each module
+    (``modules``, ``{path: integrity}``, the frames left out), the modules
+    the entry loads (``preloads``, paths, the entry left out), the data files
+    (``data``, paths), whether the entry graph imports ``@taflor/api``, the
+    declared names by registry (``names``, ``{registry: (name, ...)}``) and
+    the data files' defs by registry (``defs``, ``{registry: {name: def}}``).
+    Nothing in it depends on a request or the URL the files are served at."""
+
+    problems: tuple
+    entry: str | None = None
+    modules: dict = field(default_factory=dict)
+    preloads: tuple = ()
+    data: tuple = ()
+    imports_api: bool = False
+    defs: dict = field(default_factory=dict)
+
+    @property
+    def entry_integrity(self):
+        return self.modules.get(self.entry) if self.entry else None
+
+
+@dataclass(frozen=True)
 class InstalledAssets:
-    """What a table page needs of an installed version, read once per
-    process: ``problems`` from ``staging.verify``, the entry's integrity,
-    its part of the import map (``imports``, ``integrity``), the modules
-    its entry loads (``preloads``, ``[(url, integrity)]``, the entry left
-    out), its data files' URLs and whether its entry graph imports
-    ``@taflor/api``."""
+    """``InstalledFiles`` served under a URL (``base``, ending in "/"): the
+    entry's integrity, the import map part (``imports``, ``integrity``), the
+    module preloads (``[(url, integrity)]``), the data files' URLs and
+    whether the entry graph imports ``@taflor/api``."""
 
     problems: tuple
     entry_integrity: str | None
@@ -630,81 +849,201 @@ class InstalledAssets:
     imports_api: bool
 
 
-_assets = {}
-_assets_lock = threading.Lock()
+_files = {}
+_files_lock = threading.Lock()
 
 
-def installed_assets(plugin_id, folder, base):
-    """``InstalledAssets`` of the installed plugin in ``folder``, served
-    under ``base``; read once per process."""
-    key = (plugin_id, str(folder), base)
-    found = _assets.get(key)
+def installed_files(folder):
+    """``InstalledFiles`` of the installed version in ``folder``.
+
+    Read once per process: installed files are immutable (§10.2), so the
+    first read is the only one, and ``warm`` does it at install and
+    ``warm_installed`` at start, off the table page. The limit: after a
+    remove, the other processes keep what they read until they restart
+    (``forget_installed_assets`` clears only its own process). Should the
+    same ``id@version`` come back with other bytes, those processes keep
+    serving the old integrity, and the browsers refuse the new files (SRI):
+    the plugin doesn't load, and no stale code runs. A reinstall of a
+    removed version with other bytes is refused (``installs.services``).
+    """
+    key = str(folder)
+    found = _files.get(key)
     if found is None:
-        found = _read_assets(plugin_id, Path(folder), base)
-        with _assets_lock:
-            _assets[key] = found
+        found = _read_files(Path(folder))
+        with _files_lock:
+            _files[key] = found
     return found
 
 
+_dev_files = {}
+
+
+def member_files(member):
+    """``installed_files`` of an installed ``Member``. A dev link's files
+    change: they are read again whenever one of them has a newer
+    modification time (``sources.dev_version``)."""
+    if not member.dev:
+        return installed_files(member.folder)
+    key = (str(member.folder), sources.dev_version(member.folder))
+    found = _dev_files.get(key)
+    if found is None:
+        found = _read_dev_link(member.folder)
+        with _files_lock:
+            for old in [old for old in _dev_files if old[0] == key[0]]:
+                del _dev_files[old]
+            _dev_files[key] = found
+    return found
+
+
+def installed_assets(member):
+    """``InstalledAssets`` of an installed ``Member``, served under its
+    ``base``."""
+    plugin_id, base = member.id, member.base
+    files = member_files(member)
+    integrity = {f"{base}{path}": value for path, value in files.modules.items()}
+    return InstalledAssets(
+        problems=files.problems,
+        entry_integrity=files.entry_integrity,
+        imports={
+            f"@plugin/{plugin_id}/{path}": f"{base}{path}" for path in files.modules
+        },
+        integrity=integrity,
+        preloads=tuple(
+            (f"{base}{path}", files.modules[path]) for path in files.preloads
+        ),
+        data=tuple(f"{base}{path}" for path in files.data),
+        imports_api=files.imports_api,
+    )
+
+
 def forget_installed_assets():
-    """Read every installed plugin's files again (tests, and after a remove)."""
-    with _assets_lock:
-        _assets.clear()
+    """Read every installed plugin's files again, in this process (tests,
+    and after a remove)."""
+    with _files_lock:
+        _files.clear()
+        _dev_files.clear()
+    _instance_names.clear()
 
 
-def _read_assets(plugin_id, folder, base):
+def warm(record):
+    """Read the files of the installed version ``record`` (a
+    ``PluginRecord``) into this process's cache, so no table page has to
+    hash them; after an install. Its names count for ``instance_has`` at
+    once in this process (the others read them within
+    ``INSTANCE_NAMES_SECONDS``)."""
+    _instance_names.clear()
+    game_key = record.game.key if record.game_id is not None else None
+    installed_files(
+        staging.target_of(plugins_root(), record.plugin_id, record.version, game_key)
+    )
+
+
+def warm_installed():
+    """``warm`` every installed version this instance allows; at start.
+    Problems are left for the locks to report."""
+    pol = policy()
+    if safe_mode(pol):
+        return
+    for record in PluginRecord.objects.filter(bundled=False).select_related("game"):
+        if pol.allows_tier(record.tier):
+            try:
+                warm(record)
+            except OSError:
+                logger.exception(
+                    "Could not read the files of %s %s",
+                    record.plugin_id,
+                    record.version,
+                )
+
+
+def warm_in_background():
+    """``warm_installed`` in a thread of its own, so a server process can
+    start at once: call it from the ASGI module (the standalone's does). A
+    database that isn't there yet (setup open, no migrations) leaves the
+    cache to the first table page."""
+
+    def run():
+        try:
+            warm_installed()
+        except DatabaseError:
+            logger.info("Installed plugins not warmed: the database isn't ready")
+        except Exception:
+            logger.exception("Installed plugins not warmed")
+        finally:
+            connection.close()
+
+    threading.Thread(target=run, name="taflor-warm-plugins", daemon=True).start()
+
+
+def _read_files(folder):
     problems = tuple(staging.verify(folder))
     if problems:
-        return InstalledAssets(problems, None, {}, {}, (), (), False)
+        return InstalledFiles(problems)
     record = json.loads((folder / staging.INSTALL_FILE).read_text(encoding="utf-8"))
-    manifest = json.loads((folder / "table-plugin.json").read_text(encoding="utf-8"))
-    frames = manifest.get("frames")
-    frames = f"{posixpath.normpath(frames.strip('/'))}/" if frames else None
-    modules = {}
-    for relative in record["files"]:
-        if frames and relative.startswith(frames):
-            continue
-        if relative.endswith(bundled.MODULE_SUFFIXES):
-            modules[relative] = (folder / relative).read_bytes()
-    imports, integrity = {}, {}
-    for relative, content in sorted(modules.items()):
-        url = f"{base}{relative}"
-        imports[f"@plugin/{plugin_id}/{relative}"] = url
-        integrity[url] = bundled.integrity_of_bytes(content)
+    return _files_of(
+        {relative: (folder / relative).read_bytes() for relative in record["files"]}
+    )
+
+
+def _read_dev_link(folder):
+    """A dev link's files as they are now: no ``.install.json`` to verify
+    against, and read on every load, since they change (DEBUG only)."""
+    try:
+        return _files_of(validate.read_folder(folder))
+    except validate.InvalidPlugin as error:
+        return InstalledFiles(tuple(error.errors) or ("the folder can't be read",))
+
+
+def _files_of(contents):
+    """``InstalledFiles`` of a plugin's ``{path: bytes}``."""
+    manifest = json.loads(contents[manifests.MANIFEST_FILE])
+    frames = validate.frames_prefix(manifest)
+    sources = {
+        path: content
+        for path, content in sorted(contents.items())
+        if path.endswith(bundled.MODULE_SUFFIXES)
+        and not (frames and path.startswith(frames))
+    }
+    modules = {
+        path: bundled.integrity_of_bytes(content) for path, content in sources.items()
+    }
     entry = manifest.get("entry")
-    entry_integrity, preloads, imports_api = None, (), False
+    preloads, imports_api = (), False
     if entry:
         entry = posixpath.normpath(entry)
-        content = modules.get(entry)
-        if content is None:
-            return InstalledAssets(
-                (f"{entry}: the entry is missing",), None, {}, {}, (), (), False
-            )
-        entry_integrity = bundled.integrity_of_bytes(content)
+        if entry not in sources:
+            return InstalledFiles((f"{entry}: the entry is missing",))
         scripts = {
             path: data
-            for path, data in modules.items()
+            for path, data in sources.items()
             if path.endswith(bundled.SCRIPT_SUFFIXES)
         }
         graph = bundled.module_graph(scripts, entry)
-        preloads = tuple(
-            (f"{base}{path}", integrity[f"{base}{path}"]) for path in graph[1:]
-        )
+        preloads = tuple(graph[1:])
         imports_api = any(
             bundled.API_SPECIFIER
             in bundled.static_imports(scripts[path].decode("utf-8", "replace"))
             for path in graph
             if path in scripts
         )
-    data = tuple(
-        f"{base}{posixpath.normpath(contribution['data'])}"
-        for registry, contribution in manifest.get("contributes", {}).items()
-        if registry != "objectKinds"
-        and isinstance(contribution, dict)
-        and isinstance(contribution.get("data"), str)
-    )
-    return InstalledAssets(
-        (), entry_integrity, imports, integrity, preloads, data, imports_api
+    defs, data = {}, []
+    for registry, contribution in manifest.get("contributes", {}).items():
+        if registry == "objectKinds" or not isinstance(contribution, dict):
+            continue
+        path = contribution.get("data")
+        if isinstance(path, str):
+            path = posixpath.normpath(path)
+            data.append(path)
+            content = json.loads(contents[path]) if path in contents else {}
+            defs[registry] = content if isinstance(content, dict) else {}
+    return InstalledFiles(
+        (),
+        entry=entry or None,
+        modules=modules,
+        preloads=preloads,
+        data=tuple(data),
+        imports_api=imports_api,
+        defs=defs,
     )
 
 

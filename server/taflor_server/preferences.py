@@ -63,6 +63,27 @@ PING_STYLES = ("ripple", *bundled.ids("pingStyles"))
 CURSOR_STYLES = ("arrow", *bundled.ids("cursorStyles"))
 # The client's movement trails (``userTrails.js``): "none" is the core's, no marks.
 TRAIL_STYLES = ("none", *bundled.ids("trails"))
+#: The bundled names of each field and its registry (§7.6).
+_NAMES = {
+    "token_frame": ("tokenFrames", lambda: TOKEN_FRAMES),
+    "ping_style": ("pingStyles", lambda: PING_STYLES),
+    "cursor_style": ("cursorStyles", lambda: CURSOR_STYLES),
+    "trail_style": ("trails", lambda: TRAIL_STYLES),
+}
+
+
+def known(field, value):
+    """Whether ``value`` is a name the preference ``field`` may give: the
+    core's or a bundled plugin's (``TOKEN_FRAMES`` and the others), or one of
+    a plugin installed for the whole instance (``locks.instance_has``).
+    Preferences go with the user to every game, so a game that doesn't load
+    that plugin shows the default."""
+    from taflor_server import locks
+
+    registry, names = _NAMES[field]
+    return value in names() or locks.instance_has(registry, value)
+
+
 DEFAULT_TOKEN_FRAME = "classic"
 DEFAULT_PING_STYLE = "ripple"
 DEFAULT_CURSOR_STYLE = "arrow"
@@ -150,15 +171,17 @@ def _values(values):
     trail_style = values.get(CORE_KEYS["trail_style"])
     return {
         "token_frame": token_frame
-        if token_frame in TOKEN_FRAMES
+        if known("token_frame", token_frame)
         else DEFAULT_TOKEN_FRAME,
-        "ping_style": ping_style if ping_style in PING_STYLES else DEFAULT_PING_STYLE,
+        "ping_style": ping_style
+        if known("ping_style", ping_style)
+        else DEFAULT_PING_STYLE,
         "color": color if isinstance(color, str) and COLOR_RE.fullmatch(color) else "",
         "cursor_style": cursor_style
-        if cursor_style in CURSOR_STYLES
+        if known("cursor_style", cursor_style)
         else DEFAULT_CURSOR_STYLE,
         "trail_style": trail_style
-        if trail_style in TRAIL_STYLES
+        if known("trail_style", trail_style)
         else DEFAULT_TRAIL_STYLE,
     }
 
@@ -196,13 +219,13 @@ def clean_preferences(data):
         raise PreferencesError(
             _("Unknown field: %(field)s") % {"field": sorted(unknown)[0]}
         )
-    if "token_frame" in data and data["token_frame"] not in TOKEN_FRAMES:
+    if "token_frame" in data and not known("token_frame", data["token_frame"]):
         raise PreferencesError(_("Unknown token frame."))
-    if "ping_style" in data and data["ping_style"] not in PING_STYLES:
+    if "ping_style" in data and not known("ping_style", data["ping_style"]):
         raise PreferencesError(_("Unknown ping style."))
-    if "cursor_style" in data and data["cursor_style"] not in CURSOR_STYLES:
+    if "cursor_style" in data and not known("cursor_style", data["cursor_style"]):
         raise PreferencesError(_("Unknown cursor style."))
-    if "trail_style" in data and data["trail_style"] not in TRAIL_STYLES:
+    if "trail_style" in data and not known("trail_style", data["trail_style"]):
         raise PreferencesError(_("Unknown trail style."))
     cleaned = dict(data)
     if "color" in data:
@@ -240,7 +263,7 @@ def save_preferences(user, data):
 def _frame_chosen(values):
     """Whether a user's stored preferences name a token frame a plugin offers:
     if not, their tokens wear the default, which a skin may replace."""
-    return values.get(CORE_KEYS["token_frame"]) in TOKEN_FRAMES
+    return known("token_frame", values.get(CORE_KEYS["token_frame"]))
 
 
 def table_looks(table, members=None):

@@ -823,9 +823,9 @@ class TableProp(TimestampedModel):
             )
         # The meshes are the bundled plugins' (``props``, D16): the field's choices
         # stay as migration 0001 froze them, what a client can build decides.
-        from taflor_server import bundled
+        from taflor_server import locks
 
-        if self.procedural and self.procedural not in bundled.ids("props"):
+        if self.procedural and self.procedural not in locks.ids("props"):
             raise ValidationError(
                 {"procedural": _("No bundled plugin builds this procedural mesh.")}
             )
