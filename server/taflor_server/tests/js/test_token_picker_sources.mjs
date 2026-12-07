@@ -156,8 +156,11 @@ test("an entry with badges shows exactly those, labels as text, a meter as 'N of
 test("a badge with a meter and a title is read by its title alone", async () => {
   const { pickerBadge } = await import("../../static/table/js/pickerBadges.js");
   const tier = pickerBadge({ label: "Tier 2", title: "Tier 2 of 4", meter: { value: 2, max: 4 } });
-  assert.equal(tier.title, "Tier 2 of 4");
   const [meter, label, spoken] = tier.children;
+  // The tooltip sits on the hidden parts, so the title isn't read again as a description.
+  assert.equal(tier.title, "");
+  assert.equal(meter.title, "Tier 2 of 4");
+  assert.equal(label.title, "Tier 2 of 4");
   assert.equal(meter.getAttribute("aria-hidden"), "true");
   assert.equal(label.textContent, "Tier 2");
   assert.equal(label.getAttribute("aria-hidden"), "true", "not 'Tier 2, Tier 2 of 4'");

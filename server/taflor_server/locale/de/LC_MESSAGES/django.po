@@ -6727,6 +6727,11 @@ msgstr "Du bist mit dem Spielkonto eines anderen Spiels angemeldet. Melde dich a
 
 #: standalone/templates/taflor_standalone/invite.html
 #, python-format
+msgid "Your game account is no longer a member of %(name)s and can't join again through an invite. Log out to accept it with another account."
+msgstr "Dein Spielkonto ist kein Mitglied von %(name)s mehr und kann über eine Einladung nicht wieder beitreten. Melde dich ab, um die Einladung mit einem anderen Konto anzunehmen."
+
+#: standalone/templates/taflor_standalone/invite.html
+#, python-format
 msgid "Join %(name)s"
 msgstr "%(name)s beitreten"
 

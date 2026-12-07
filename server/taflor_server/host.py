@@ -423,8 +423,10 @@ class TokenSourceProvider(Protocol):
     synchronous code, like the socket's handlers, so it has to be quick.
     A record that has an initiative wins, None or LookupError means none,
     and without the method the record's ``initiative`` counts, as before.
-    The dice system's ``initiative(record, token)`` gets the completed
-    record."""
+    Any other exception refuses the join or the roll, as from ``resolve``:
+    on the websocket the sender gets ``internal.error``, and an
+    ``api.add_combatant`` raises it and changes nothing. The dice system's
+    ``initiative(record, token)`` gets the completed record."""
 
     id: str
 
@@ -611,25 +613,24 @@ class RollLog(Protocol):
         dice tray roll, each token's initiative roll of a ``combat.roll``,
         ``api.broadcast_roll(record=True)`` and
         ``api.broadcast_game_roll(record=True)`` (once, with the first of the
-        tables by name, of the chosen ones with ``tables=``). Placed dice, initiative entered by hand and host rolls
-        without ``record`` don't come here. Of two racing initiative rolls
-        for one token both come here, and the combat keeps the first.
-        ``visibility`` is always ``"all"``: the core has no rolls for the GM
-        alone.
+        tables by name, of the chosen ones with ``tables=``). Placed dice,
+        initiative entered by hand and host rolls without ``record`` don't
+        come here. Of two racing initiative rolls for one token both come
+        here, and the combat keeps the first. ``visibility`` is always
+        ``"all"``: the core has no rolls for the GM alone.
 
         Tray and initiative rolls come from the websocket's sync consumer
         without an atomic block, so it runs in autocommit there and
         ``transaction.on_commit`` fires at once, or at the end of an atomic
         block ``record`` opens itself, on the same thread either way.
-        ``api.broadcast_roll`` and
-        ``api.broadcast_game_roll`` run in the caller's transaction, if any.
-        It runs before the broadcast, on the websocket on the thread all
-        sync consumers of the process share, so it must return fast: slow
-        side effects (a chat webhook) go to a queue such as a Celery task
-        (docs: Host interface, "When record runs"). An exception stops the
-        roll: on the websocket the roller gets ``internal.error``, nothing
-        is broadcast, and of a ``combat.roll`` for several tokens the later
-        ones don't roll."""
+        ``api.broadcast_roll`` and ``api.broadcast_game_roll`` run in the
+        caller's transaction, if any. It runs before the broadcast, on the
+        websocket on the thread all sync consumers of the process share, so
+        it must return fast: slow side effects (a chat webhook) go to a
+        queue such as a Celery task (docs: Host interface, "When record
+        runs"). An exception stops the roll: on the websocket the roller
+        gets ``internal.error``, nothing is broadcast, and of a
+        ``combat.roll`` for several tokens the later ones don't roll."""
         ...
 
     def history(self, game, user, cursor: str | None, limit: int) -> Any:

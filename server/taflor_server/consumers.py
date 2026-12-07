@@ -341,11 +341,12 @@ class TableConsumer(WebsocketConsumer):
 
         Throttled to one question per ``MEMBERSHIP_CHECK_SECONDS``, so
         previews at ~20/s stay cheap. Once removed, everything is dropped
-        until the socket is gone. A user who lost access is closed with 4403.
-        A viewer who becomes a player keeps viewing until they reconnect; any
-        other new role (a player who may still view, a GM who is a player
-        now) closes the socket with an ordinary code, so the client
-        reconnects with that role.
+        until the socket is gone. A user who lost access gets the
+        ``role.denied`` error and is closed with 4403. A viewer who becomes a
+        player keeps viewing until they reconnect; any other new role (a
+        player who may still view, a GM who is a player now) closes the socket
+        with an ordinary code and no error, so the client reconnects with that
+        role.
         """
         if self.removed:
             return False
@@ -360,9 +361,13 @@ class TableConsumer(WebsocketConsumer):
         if role == self.role or (self.is_viewer and role != ROLE_DENIED):
             return True
         self.removed = True
+        if role != ROLE_DENIED:
+            # A new role, no lost access: the client reconnects without an error.
+            self.close()
+            return False
         with translation.override(self.language):
             self.send_error(_("not a member of this table"), protocol.ROLE_DENIED)
-        self.close(code=CLOSE_DENIED if role == ROLE_DENIED else None)
+        self.close(code=CLOSE_DENIED)
         return False
 
     def receive(self, text_data=None, bytes_data=None):

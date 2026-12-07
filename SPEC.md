@@ -496,7 +496,7 @@ class AuthMethod(Protocol):
 
 - A user's role at a table is one of `gm`, `player`, `viewer`, `denied`. It comes from `TableHost.role_for(table, user)` (§12.2 for PhaseSix; the standalone host derives it from game membership).
 - `viewer` sees exactly what players see and changes nothing; it MAY be granted to anonymous visitors if the game allows public viewing. Anonymous viewers have no user id: they get no saved views, preferences or per-user groups.
-- The role is fixed when a socket connects. The server MUST re-check it while connected (default: at most every 10 s, on the next message or broadcast) through `TableHost.recheck_role` and close the socket with 4403 when access ended (SAS2 §1.5).
+- The role is fixed when a socket connects. The server MUST re-check it while connected (default: at most every 10 s, on the next message or broadcast) through `TableHost.recheck_role` and close the socket with 4403 when access ended (SAS2 §1.5), after a `role.denied` error. When it closes a socket for a changed role that keeps access, it uses an ordinary code and sends no error, so the client reconnects with the new role.
 - Instance administration (installing plugins and extensions, §10.5, §11) needs the instance role `admin`: Django `is_superuser` or the permission `table.manage_instance` (§11.1). Game creation needs a setting-controlled permission (default: any instance user).
 
 ### 4.4 Sessions, websocket and cross-origin parts
