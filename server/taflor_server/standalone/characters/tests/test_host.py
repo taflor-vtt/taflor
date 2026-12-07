@@ -1,0 +1,207 @@
+"""``CharactersHost``: what it adds to the standalone host (design-ex §4)."""
+
+from unittest import mock
+
+from django.core.cache import cache
+from django.db import connection
+from django.test import RequestFactory, TestCase
+from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
+
+from taflor_server import api
+from taflor_server.host import get_host
+from taflor_server.models import Combatant, TableObject
+from taflor_server.standalone.characters.dice import DICE
+from taflor_server.standalone.characters.host import CharactersHost
+from taflor_server.standalone.characters.models import Character, CharacterRoll
+from taflor_server.standalone.characters.provider import PROVIDER
+from taflor_server.standalone.characters.tests.world import (
+    CharactersWorld,
+    on_characters_host,
+)
+from taflor_server.testing.fixtures import make_object
+from taflor_server.testing.sockets import TableSocketTestMixin, receive_until
+from taflor_server.tests.test_page_config import page_config
+from taflor_server.tests.utils import has_message
+
+
+def app_queries(queries):
+    """The queries on the app's own tables."""
+    return [q["sql"] for q in queries if "taflor_characters_" in q["sql"]]
+
+
+@on_characters_host
+class HostTests(CharactersWorld, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.host = get_host()
+
+    def token(self, character, **fields):
+        return make_object(self.table, kind="token", source=character.ref, **fields)
+
+    def test_it_is_the_standalone_host_with_its_parts(self):
+        self.assertIsInstance(self.host, CharactersHost)
+        self.assertEqual(self.host.id, "standalone")
+        self.assertEqual(self.host.token_providers(self.table), [PROVIDER])
+        self.assertIs(self.host.dice_system(self.table), DICE)
+        self.assertIn("rolls", self.host.table_capabilities(self.table))
+
+    def test_the_gm_sees_npcs_marked_and_players_nothing(self):
+        goblin = self.token(self.goblin)
+        anna = self.token(self.anna)
+        plain = make_object(self.table, kind="token")
+        with self.assertNumQueries(0):
+            for obj in (goblin, anna, plain):
+                self.assertEqual(self.host.extend_object(obj, False), {})
+        self.assertEqual(self.host.extend_object(goblin, True), {"npc": True})
+        self.assertEqual(self.host.extend_object(anna, True), {})
+        self.assertEqual(self.host.extend_object(plain, True), {})
+
+    def test_a_cold_table_costs_one_query_per_character(self):
+        """50 tokens of 10 characters: a player's state costs 10 queries on
+        the app's tables (one ``resolve`` per character), the GM's 11 (and
+        one for the table's NPCs)."""
+        characters = [self.anna, self.bert, self.goblin] + [
+            Character.objects.create(
+                game=self.game, name=f"Extra {n}", owner=self.player if n % 2 else None
+            )
+            for n in range(7)
+        ]
+        for character in characters:
+            for _n in range(5):
+                self.token(character)
+        self.assertEqual(TableObject.objects.filter(table=self.table).count(), 50)
+        for role, expected in (("player", 10), ("gm", 11)):
+            with self.subTest(role=role):
+                cache.clear()
+                with CaptureQueriesContext(connection) as queries:
+                    state = api.snapshot(self.table, role)
+                self.assertEqual(len(state["objects"]), 50)
+                self.assertEqual(len(app_queries(queries.captured_queries)), expected)
+
+    def test_the_npc_marks_follow_the_characters(self):
+        goblin = self.token(self.goblin)
+        anna = self.token(self.anna)
+        self.assertEqual(self.host.extend_object(goblin, True), {"npc": True})
+        # The GM lets the player play the goblin, and takes Anna.
+        from taflor_server.standalone.characters import rules
+
+        with self.captureOnCommitCallbacks(execute=True):
+            rules.give(self.goblin, self.gm, self.player)
+            rules.give(self.anna, self.gm, None)
+        self.assertEqual(self.host.extend_object(goblin, True), {})
+        self.assertEqual(self.host.extend_object(anna, True), {"npc": True})
+
+    def page_config(self, user):
+        request = RequestFactory().get("/")
+        request.user = user
+        return self.host.page_config(request, self.table)
+
+    def test_my_actors_are_my_characters(self):
+        player = self.page_config(self.player)["identity"]
+        self.assertEqual(
+            player["myActors"],
+            [
+                {
+                    "id": str(self.anna.pk),
+                    "name": "Anna",
+                    "image_url": None,
+                    "full_image_url": None,
+                }
+            ],
+        )
+        self.assertEqual(player["backUrl"], "/g/nordlicht/")
+        self.assertEqual(
+            [
+                a["name"]
+                for a in self.page_config(self.account.user)["identity"]["myActors"]
+            ],
+            ["Bert"],
+        )
+        # The GM plays no character of their own here, the NPCs aren't theirs.
+        self.assertEqual(self.page_config(self.gm)["identity"]["myActors"], [])
+        self.assertNotIn("myActors", self.page_config(self.viewer).get("identity", {}))
+
+    def test_the_table_page_takes_the_config(self):
+        for user in (self.player, self.account.user, self.gm, self.viewer):
+            with self.subTest(user=user):
+                self.log_in(user)
+                response = self.client.get(
+                    reverse("table:detail", args=[self.table.pk])
+                )
+                self.assertEqual(response.status_code, 200)
+                # Checked against page-config/v1.json.
+                config = page_config(response)
+        # The viewer's page has no characters.
+        self.assertEqual(config["identity"]["myActors"], [])
+
+    def test_a_new_table_starts_with_the_players_characters(self):
+        table = api.create_table(self.game, "Cellar", self.gm)
+        tokens = TableObject.objects.filter(table=table).order_by("x")
+        self.assertEqual(
+            [(t.kind, t.source["id"], t.name) for t in tokens],
+            [
+                ("token", str(self.anna.pk), "Anna"),
+                ("token", str(self.bert.pk), "Bert"),
+            ],
+        )
+        self.assertEqual(tokens[1].data["health"], {"value": 4, "max": 12})
+        self.assertNotEqual(tokens[0].x, tokens[1].x)
+
+    def test_a_new_table_of_a_game_without_player_characters_is_empty(self):
+        table = api.create_table(self.other_game, "Deck", self.other_gm)
+        self.assertFalse(TableObject.objects.filter(table=table).exists())
+
+
+@on_characters_host
+class DiceAtTheTableTests(CharactersWorld, TableSocketTestMixin, TestCase):
+    """The dice system and the roll log at a table (EX-6's table cases)."""
+
+    def test_a_tray_roll_of_a_d20_is_classed_and_kept(self):
+        player = self.join(self.player)
+        with mock.patch("random.randint", return_value=20):
+            player.send_json_to({"type": "roll", "expression": "1d20+3"})
+            messages = receive_until(player, has_message("dice.rolled"))
+        (rolled,) = [m for m in messages if m["type"] == "dice.rolled"]
+        self.assertEqual(rolled["total"], 23)
+        self.assertEqual(rolled["classes"], ["crit"])
+        (kept,) = CharacterRoll.objects.filter(game=self.game)
+        self.assertEqual(kept.user, self.player)
+        self.assertEqual(kept.entry["roll_id"], rolled["roll_id"])
+        history = get_host().roll_log(self.table).history(self.game, self.gm, None, 10)
+        self.assertEqual(
+            [e["roll_id"] for e in history["records"]], [rolled["roll_id"]]
+        )
+
+    def test_a_plain_token_rolls_1d20_and_a_character_its_bonus(self):
+        plain = make_object(self.table, kind="token", name="Wolf")
+        goblin = make_object(self.table, kind="token", source=self.goblin.ref)
+        gm = self.join(self.gm)
+        gm.send_json_to(
+            {"type": "combat.add", "token_ids": [str(plain.pk), str(goblin.pk)]}
+        )
+        receive_until(gm, has_message("combat"))
+        with mock.patch("random.randint", return_value=13):
+            gm.send_json_to({"type": "combat.roll", "who": "npcs"})
+            messages = receive_until(gm, has_message("dice.rolled", 2))
+        rolls = sorted(
+            (m["roll_string"], m["total"])
+            for m in messages
+            if m["type"] == "dice.rolled"
+        )
+        self.assertEqual(rolls, [("1d20", 13), ("1d20+0", 13)])
+        self.assertEqual(
+            sorted(Combatant.objects.values_list("initiative", flat=True)), [13, 13]
+        )
+
+    def test_real_dice_still_win(self):
+        self.game.settings = {"manual_rolls": "initiative"}
+        self.game.save(update_fields=["settings"])
+        plain = make_object(self.table, kind="token", name="Wolf")
+        gm = self.join(self.gm)
+        gm.send_json_to({"type": "combat.add", "token_ids": [str(plain.pk)]})
+        receive_until(gm, has_message("combat"))
+        gm.send_json_to({"type": "combat.roll", "who": "npcs"})
+        messages = receive_until(gm, has_message("error", code="combat.manual"))
+        self.assertFalse([m for m in messages if m["type"] == "dice.rolled"])
+        self.assertFalse(CharacterRoll.objects.exists())
