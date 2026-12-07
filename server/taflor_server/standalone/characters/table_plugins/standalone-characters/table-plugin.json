@@ -1,0 +1,18 @@
+{
+  "manifestVersion": 2,
+  "id": "standalone-characters",
+  "version": "1.0.0",
+  "kind": "client",
+  "title": {"en": "Characters", "de": "Charaktere"},
+  "description": {
+    "en": "The token overlays of the standalone characters app: a character's condition on the right edge and, for the game master, a mark on NPCs.",
+    "de": "Die Token-Overlays der Charaktere-App des Standalone-Servers: der Zustand eines Charakters am rechten Rand und für die Spielleitung eine Markierung an NSCs."
+  },
+  "api": "^1.0",
+  "entry": "main.js",
+  "styles": ["overlays.css"],
+  "labels": {"en": "i18n/en.json", "de": "i18n/de.json"},
+  "contributes": {
+    "tokenOverlays": ["condition", "npc"]
+  }
+}

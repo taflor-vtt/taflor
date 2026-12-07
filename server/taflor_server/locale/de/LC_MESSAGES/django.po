@@ -7274,3 +7274,95 @@ msgstr "Initiative (1W20)"
 #, python-format
 msgid "The catalogue has no %(id)s."
 msgstr "Der Katalog hat kein %(id)s."
+
+#: taflor_server/standalone/characters
+msgid "Characters"
+msgstr "Charaktere"
+
+#: taflor_server/standalone/characters
+msgid "played by"
+msgstr "gespielt von"
+
+#: taflor_server/standalone/characters
+msgid "picture"
+msgstr "Bild"
+
+#: taflor_server/standalone/characters
+msgid "health"
+msgstr "Lebenspunkte"
+
+#: taflor_server/standalone/characters
+msgid "maximum health"
+msgstr "maximale Lebenspunkte"
+
+#: taflor_server/standalone/characters
+msgid "initiative bonus"
+msgstr "Initiativebonus"
+
+#: taflor_server/standalone/characters
+msgid "condition"
+msgstr "Zustand"
+
+#: taflor_server/standalone/characters
+msgid "character"
+msgstr "Charakter"
+
+#: taflor_server/standalone/characters
+msgid "characters"
+msgstr "Charaktere"
+
+#: taflor_server/standalone/characters
+#, python-format
+msgid "Initiative (1d20%(bonus)s)"
+msgstr "Initiative (1W20%(bonus)s)"
+
+#: taflor_server/standalone/characters
+msgid "Played by"
+msgstr "Gespielt von"
+
+#: taflor_server/standalone/characters
+msgid "Players"
+msgstr "Spieler"
+
+#: taflor_server/standalone/characters
+msgid "Game master"
+msgstr "Spielleitung"
+
+#: taflor_server/standalone/characters
+msgid "NPC"
+msgstr "NSC"
+
+#: taflor_server/standalone/characters
+msgid "Played by the game master"
+msgstr "Gespielt von der Spielleitung"
+
+#: taflor_server/standalone/characters
+#, python-format
+msgid "Played by %(name)s"
+msgstr "Gespielt von %(name)s"
+
+#: taflor_server/standalone/characters
+#, python-format
+msgid "Init %(bonus)s"
+msgstr "Ini %(bonus)s"
+
+#: taflor_server/standalone/characters
+#, python-format
+msgid "Initiative bonus %(bonus)s"
+msgstr "Initiativebonus %(bonus)s"
+
+#: taflor_server/standalone/characters
+msgid "You can only create your own characters."
+msgstr "Du kannst nur eigene Charaktere anlegen."
+
+#: taflor_server/standalone/characters
+msgid "Only the game's players and game masters have characters."
+msgstr "Charaktere haben nur die Spieler und die Spielleitung dieses Spiels."
+
+#: taflor_server/standalone/characters
+msgid "Only a player of this game can play a character."
+msgstr "Einen Charakter kann nur ein Spieler dieses Spiels spielen."
+
+#: taflor_server/standalone/characters
+msgid "Only a game master can give a character away."
+msgstr "Einen Charakter weitergeben kann nur die Spielleitung."

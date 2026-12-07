@@ -14,6 +14,7 @@ website/dist/
 
 # Plugin bundles (scripts/bundle): built by the release job and on demand, never committed
 server/taflor_server/plugins/*/_bundle/
+server/taflor_server/standalone/characters/table_plugins/*/_bundle/
 
 # Local data of a development server (TABLE_DATA_DIR default)
 server/.data/
