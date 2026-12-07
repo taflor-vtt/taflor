@@ -7,7 +7,7 @@ from unittest import mock
 
 from django.core.files.base import ContentFile
 from django.test import TestCase
-from django.urls import NoReverseMatch, reverse
+from django.urls import reverse
 from PIL import Image
 
 from taflor_server import api
@@ -43,11 +43,8 @@ def character_files():
 
 
 def edit_url(game, character):
-    """The character's edit page, where the host mounts the app's pages."""
-    try:
-        return reverse("characters:edit", kwargs={"game": game.key, "pk": character.pk})
-    except NoReverseMatch:
-        return None
+    """The character's edit page (``characters:edit``), spelled out."""
+    return f"/g/{game.key}/characters/{character.pk}/edit/"
 
 
 @on_characters_host
@@ -76,11 +73,7 @@ class LibraryTests(CharactersWorld, TestCase):
         )
 
     def described(self, character):
-        kept = {"name": character.name}
-        url = edit_url(self.game, character)
-        if url:
-            kept["url"] = url
-        return kept
+        return {"name": character.name, "url": edit_url(self.game, character)}
 
     # -- browse and add ----------------------------------------------------------
 
@@ -149,6 +142,18 @@ class LibraryTests(CharactersWorld, TestCase):
         self.picture.file.delete(save=False)
         self.picture.delete()
         self.assertTrue(mira.image.storage.exists(mira.image.name))
+
+    def test_the_link_opens_the_kept_characters_page_for_the_gm(self):
+        url = self.keep(self.picture).json()["kept"]["url"]
+        mira = Character.objects.get(name="Mira")
+        self.assertEqual(url, f"/g/{self.game.key}/characters/{mira.pk}/edit/")
+        page = self.client.get(url)
+        self.assertEqual(page.status_code, 200)
+        self.assertEqual(page.context["character"], mira)
+        # A kept character is an NPC: its page is the GM's alone.
+        self.client.logout()
+        self.log_in(self.player)
+        self.assertEqual(self.client.get(url).status_code, 404)
 
     def test_the_npc_set_follows_a_kept_character(self):
         self.assertNotIn("Mira", {c.name for c in Character.objects.all()})

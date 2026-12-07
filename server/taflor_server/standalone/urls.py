@@ -26,6 +26,11 @@ urlpatterns = [
     path("i/", include("taflor_server.standalone.invites.urls")),
     # - Game accounts: g/<game>/login/ and the password change
     path("", include("taflor_server.standalone.accounts.urls")),
+    # - Characters (the characters app): g/<game>/characters/...
+    path(
+        "g/<slug:game>/characters/",
+        include("taflor_server.standalone.characters.urls"),
+    ),
     # - Games: the home page and g/<game>/...
     path("", include("taflor_server.standalone.games.urls")),
     # The core: the table page and its APIs.
