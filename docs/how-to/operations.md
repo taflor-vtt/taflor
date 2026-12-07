@@ -235,8 +235,9 @@ docker compose exec taflor taflor backup
 
 It prints the archive's name, `/data/backups/taflor-<time>.tar`, readable only by Taflor's user.
 The archive holds the database (`database.pgdump`, `pg_dump`'s custom format) and the uploads
-(`media/`, empty while nobody has uploaded anything), not the earlier backups. The dump is consistent while the instance runs. Uploads that
-arrive during the backup may be missing from it, so take backups at a quiet time.
+(`media/`, empty while nobody has uploaded anything), not the earlier backups. The dump is
+consistent while the instance runs. Uploads that arrive during the backup may be missing from it,
+so take backups at a quiet time.
 
 The archive lies in the `data` volume, on the same disk as the instance. Copy it off the machine,
 with the name `taflor backup` printed:

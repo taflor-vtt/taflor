@@ -385,7 +385,12 @@ def _cost(keyword, value, instance):
     errors left out: what it walks and the subschemas it applies."""
     if keyword in ("items", "propertyNames", "contains"):
         return 1 + DESCEND_STEPS * _length(instance)
-    if keyword in ("properties", "dependentSchemas", "prefixItems"):
+    if keyword in ("properties", "dependentSchemas"):
+        # Each name of the schema is looked up in the value, present or not.
+        return (
+            1 + _length(value) + DESCEND_STEPS * min(_length(value), _length(instance))
+        )
+    if keyword == "prefixItems":
         return 1 + DESCEND_STEPS * min(_length(value), _length(instance))
     if keyword in ("allOf", "anyOf", "oneOf"):
         return 1 + DESCEND_STEPS * _length(value)
@@ -492,13 +497,17 @@ class KindSpec:
     @cached_property
     def player_object_fields(self):
         """The top-level fields players may change (``playerFields.update``),
-        ``data`` when they may change any of it."""
-        return tuple(
-            {
-                ("data" if path.startswith("data.") else path)
-                for path in self.player_update
-            }
-        )
+        ``data`` when they may change any of it. Only fields a player may
+        change on any object count (``protocol.UPDATE_FIELDS``): hidden,
+        locked, layer and controllers stay with the GM whatever the
+        manifest says."""
+        from taflor_server.protocol import UPDATE_FIELDS
+
+        fields = {
+            ("data" if path.startswith("data.") else path)
+            for path in self.player_update
+        }
+        return tuple(field for field in UPDATE_FIELDS if field in fields)
 
     @cached_property
     def player_data_paths(self):

@@ -212,6 +212,38 @@ class CheckDataTests(SimpleTestCase):
             kind, {"points": [{"x": i, "y": i} for i in range(400)]}
         )
 
+    def test_absent_properties_count_too(self):
+        # jsonschema looks up each of the 509 names in each empty object:
+        # 3,000 of them (8 KB) took 107 ms before the names were counted.
+        names = {f"p{i}": {} for i in range(509)}
+        kind = spec({"properties": {"a": {"items": {"properties": names}}}})
+        self.assertEqual(plugin_kinds.schema_problems(kind.schema), [])
+        plugin_kinds.check_data(kind, {"a": [{}] * 40})
+        refused(
+            self,
+            plugin_kinds.check_data,
+            kind,
+            {"a": [{}] * 3000},
+            code=protocol.PAYLOAD_TOO_LARGE,
+        )
+        kind = spec({"properties": {"a": {"items": {"dependentSchemas": names}}}})
+        refused(
+            self,
+            plugin_kinds.check_data,
+            kind,
+            {"a": [{}] * 3000},
+            code=protocol.PAYLOAD_TOO_LARGE,
+        )
+
+    def test_player_fields_never_hand_out_the_gms_fields(self):
+        kind = spec(
+            True,
+            playerFields={
+                "update": ["x", "hidden", "locked", "layer", "controlled_by", "data.a"]
+            },
+        )
+        self.assertEqual(kind.player_object_fields, ("x", "data"))
+
     def test_errors_print_no_data(self):
         copy = plugin_kinds._cheap({"a": ["x" * 1000, {"b": 1}]})
         self.assertEqual(repr(copy), "{…}")
@@ -238,7 +270,11 @@ def lantern_bundle(test, lantern=None):
             "maxSize": 2,
             "carriedByMaps": True,
             "defaults": {"width": 1, "height": 1, "data": {"lit": False}},
-            "playerFields": {"create": True, "update": ["x", "y", "data.lit"]},
+            "playerFields": {
+                "create": True,
+                # The GM's fields, listed or not, stay the GM's.
+                "update": ["x", "y", "data.lit", "hidden", "locked", "controlled_by"],
+            },
         }
         (base / "kinds" / "lantern.json").write_text(json.dumps(LANTERN_SCHEMA))
     (base / "kinds" / "sign.json").write_text(json.dumps(SIGN_SCHEMA))
@@ -357,12 +393,20 @@ class BundledKindTests(SocketMixin, TestCase):
         self.assert_error(
             self.update(self.player_socket, lantern, width=100), protocol.ROLE_DENIED
         )
+        for patch in ({"hidden": True}, {"locked": True}, {"controlled_by": []}):
+            with self.subTest(patch):
+                self.assert_error(
+                    self.update(self.player_socket, lantern, **patch),
+                    protocol.ROLE_DENIED,
+                )
         # The sign has no playerFields: the GM's alone.
         self.assert_error(
             self.create(self.player_socket, SIGN, x=0, y=0), protocol.ROLE_DENIED
         )
         lantern.refresh_from_db()
         self.assertEqual((lantern.width, lantern.data), (64.0, {"lit": True}))
+        self.assertEqual((lantern.hidden, lantern.locked), (False, False))
+        self.assertEqual(list(lantern.controlled_by.all()), [self.player])
 
     def test_a_battlemap_carries_it(self):
         battlemap = TableObject.objects.create(
