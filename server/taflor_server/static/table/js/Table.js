@@ -485,7 +485,8 @@ export class Table {
               : null,
             capabilities: () => this.host.capabilities,
             context: () => ({ lang: this.host.i18n?.lang || "en", theme: this.sheetTheme() }),
-            tokenData: (tokenId) => this.store.confirmed.get(tokenId)?.data,
+            // The token's object shape (§6.5), as the server confirmed it.
+            tokenData: (tokenId) => this.store.confirmed.get(tokenId),
             onOpen: (ref) => this.openSheetRef(ref),
             mayAccess: () => this.mayDocAccess(),
             onAccess: (ref, name) => void this.openDocAccess(ref.id, name),
@@ -1153,7 +1154,7 @@ export class Table {
     /** @param {TableObject} object */
     const note = (object) => {
       // A page opened for the token follows its data (§7.14).
-      if (object.kind === "token") panel.followToken(object.id, this.store.confirmed.get(object.id)?.data);
+      if (object.kind === "token") panel.followToken(object.id, this.store.confirmed.get(object.id) ?? null);
       const now = vitals(object);
       if (now === null) return;
       const before = seen.get(object.id);
