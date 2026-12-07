@@ -1,1 +1,0 @@
-Each game has its own plugin lock: bundled plugins are on unless the game switches them off, and installed plugins load at the version the game pins. The table page, the state and the import map read it, and an installed plugin that no longer fits after an upgrade is left out with the reason, without changing the stored pins.

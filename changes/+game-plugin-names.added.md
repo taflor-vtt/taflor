@@ -1,1 +1,0 @@
-A table takes the names its game's installed plugins contribute (table effects, cloth patterns, dice skins, frames, fog, notes, markers, paths, props), and a user's preferences take those of plugins installed for the whole instance. Dev links load from their folder with DEBUG on. Installed plugins' files are read at install and at start, not on the first table page.

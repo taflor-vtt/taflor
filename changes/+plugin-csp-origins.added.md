@@ -1,1 +1,0 @@
-The origins a plugin names in its manifest's `csp` now join the Content Security Policy of the tables whose game enables it: `frame-src` from T2 and T3 plugins, `connect-src`, `img-src`, `media-src` and `font-src` from T3 plugins only. The install policy's `plugin_csp = "deny"` leaves them out.
