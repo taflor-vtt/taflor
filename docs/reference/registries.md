@@ -66,7 +66,9 @@ token's data besides its picture, name and health bar, such as stars above the h
 discs down an edge.
 
 - `label`: a label key, the overlay's name as it reads inside a sentence ("wounds"). The GM's
-  switch for it says "Players see <label>".
+  switch for it says "Players see <label>". Since 0.9.0 the core looks the key up in the
+  plugin's own labels first (the `labels` files of its manifest, in the page's language), then
+  in the core's, and shows a label that is neither as it stands.
 - `render(token, element)`: draws the overlay into `element`, a `div.table-token__overlay` with
   `data-overlay="<plugin>--<name>"`. It runs each time the token renders while the token shows
   the overlay, and gets the same element each time. The core clears the element's title before
@@ -112,6 +114,9 @@ ctx.registry.tokenOverlays.register("wounds", {
 The core's own overlays are PhaseSix's civic stars (`civic`: above, hidden by `hide_civic`) and
 status effects (`status`: right, hidden by `hide_status`). They leave the core in a later release,
 once PhaseSix draws them in its own plugin.
+
+To test an overlay without a browser, mount the plugin on the page's registries and draw a
+token with the testkit's `drawOverlays` ([Testing a plugin](../how-to/testing.md#overlays)).
 
 The `token.overlays` filter ([Hooks](hooks.md)) gets the list of `{id, label, slot, key,
 hiddenBy}` a token would show, with the token as context, and may drop or reorder entries. It
