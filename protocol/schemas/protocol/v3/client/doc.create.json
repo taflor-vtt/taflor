@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://taflor.org/schemas/protocol/v3/client/doc.create.json",
   "title": "doc.create (client → server)",
-  "description": "Create a document (SPEC §5.5), embedded in 'parent' if given. Answered by doc.upserted echoing 'request'.",
+  "description": "Create a document (SPEC §5.5, §6.6), embedded in 'parent' if given, which the sender must be able to write. The GM creates any declared (type, subtype), a player only those the system marks playerCreatable and plugin-state documents of a plugin the game has on, and owns what they create. The server sets schema_version from the game's system. Answered by doc.upserted echoing 'request'.",
   "type": "object",
   "required": [
     "type",
@@ -21,9 +21,11 @@
       "required": [
         "system",
         "type",
+        "subtype",
         "name",
         "data"
       ],
+      "additionalProperties": false,
       "properties": {
         "system": {
           "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"
@@ -47,6 +49,5 @@
         }
       }
     }
-  },
-  "x-taflor-open": "Working draft: confirmed or changed when M3 (documents) starts."
+  }
 }

@@ -17,6 +17,7 @@
             "cursor.leave",
             "dice.rolled",
             "doc.deleted",
+            "doc.got",
             "doc.subscribed",
             "doc.upserted",
             "error",
@@ -120,6 +121,21 @@
       },
       "then": {
         "$ref": "https://taflor.org/schemas/protocol/v3/server/doc.deleted.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "doc.got"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/server/doc.got.json"
       }
     },
     {

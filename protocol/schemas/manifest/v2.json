@@ -115,7 +115,7 @@
         "properties": {
           "kind": {
             "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName",
-            "description": "The source or document kind the sheet opens, as in sheetKinds (SPEC §7.3, §7.14)."
+            "description": "The source kind the sheet opens, as in sheetKinds, for documents their type, e.g. 'actor' (SPEC §7.3, §7.14)."
           },
           "url": {
             "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/relativePath",
@@ -135,19 +135,30 @@
     },
     "types": {
       "type": "object",
-      "description": "Document types and their schemas: {type: {subtype: schema path}} (SPEC §8.2).",
+      "description": "Document types (SPEC §5.5, §8.2): {type: {subtype: {schema, schemaVersion, playerCreatable?, token?}}}. Every document has a declared type and subtype. 'token' is for the subtypes of 'actor' only, the actors the docs provider offers as token sources (§8.4). A client plugin may declare only 'plugin-state' types, for its own state documents.",
+      "minProperties": 1,
+      "maxProperties": 32,
       "propertyNames": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"},
+      "properties": {
+        "actor": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 64,
+          "propertyNames": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"},
+          "additionalProperties": {"$ref": "#/$defs/actorType"}
+        }
+      },
       "additionalProperties": {
         "type": "object",
+        "minProperties": 1,
+        "maxProperties": 64,
         "propertyNames": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"},
-        "additionalProperties": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/relativePath"}
-      },
-      "x-taflor-open": "SPEC §8.2 says a system declares its types 'and their schema_version' but not where the schema_version goes in the manifest. Can a type have no subtype (Document.subtype may be blank, §5.5)?"
+        "additionalProperties": {"$ref": "#/$defs/docType"}
+      }
     },
     "dice": {
-      "description": "The declarative dice spec (SPEC §8.5).",
-      "type": ["object", "string"],
-      "x-taflor-open": "SPEC §8.5 lists what the spec covers (faces, explode rules, pools, success classes, thresholds) but not its format, nor whether 'dice' holds the spec inline or a path to it."
+      "$ref": "https://taflor.org/schemas/dice/v1.json",
+      "description": "The declarative dice spec, inline (SPEC §8.5, OD-23)."
     },
     "extends": {
       "type": "object",
@@ -159,9 +170,10 @@
       }
     },
     "migrations": {
-      "description": "Ordered declarative migration steps of a system's documents (SPEC §5.5).",
-      "type": ["array", "string"],
-      "x-taflor-open": "SPEC §5.5 names the step kinds (rename, move, delete, set default, map values) but not their format, nor whether 'migrations' is inline or a path."
+      "type": "array",
+      "maxItems": 256,
+      "description": "The declarative migration steps of the system's documents (SPEC §5.5, OD-6). Each entry moves the documents of one (type, subtype) from schema version to - 1 to 'to'. Every version from 2 to a type's schemaVersion has exactly one entry, so any older document can be migrated (an entry may have no steps).",
+      "items": {"$ref": "#/$defs/migration"}
     },
     "performance": {
       "type": "array",
@@ -200,17 +212,32 @@
       "then": {"required": ["protocol"]}
     },
     {
-      "description": "'types', 'dice', 'extends' and 'migrations' are for kind system only (SPEC §7.3).",
+      "description": "'dice', 'extends' and 'migrations' are for kind system only (SPEC §7.3).",
       "if": {"not": {"properties": {"kind": {"const": "system"}}, "required": ["kind"]}},
       "then": {
         "not": {
           "anyOf": [
-            {"required": ["types"]},
             {"required": ["dice"]},
             {"required": ["extends"]},
             {"required": ["migrations"]}
           ]
         }
+      }
+    },
+    {
+      "description": "'types' is for kind system, and a client plugin may declare only 'plugin-state' types (SPEC §5.5, §7.3).",
+      "if": {"not": {"properties": {"kind": {"const": "system"}}, "required": ["kind"]}},
+      "then": {
+        "anyOf": [
+          {"not": {"required": ["types"]}},
+          {
+            "properties": {
+              "kind": {"const": "client"},
+              "types": {"propertyNames": {"const": "plugin-state"}}
+            },
+            "required": ["kind"]
+          }
+        ]
       }
     },
     {
@@ -285,6 +312,98 @@
     }
   ],
   "$defs": {
+    "docType": {
+      "type": "object",
+      "required": ["schema", "schemaVersion"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/relativePath", "description": "The JSON Schema of the documents' data, within the document-schema limits (SPEC §5.5). A property with 'x-taflor-limited': true is shown to limited readers."},
+        "schemaVersion": {"type": "integer", "minimum": 1, "maximum": 10000, "description": "The version of that schema. Raising it needs a migration entry for the new version."},
+        "playerCreatable": {"type": "boolean", "default": false, "description": "Players may create documents of this subtype and own them (SPEC §5.5). Otherwise only the GM creates them."}
+      }
+    },
+    "actorType": {
+      "type": "object",
+      "required": ["schema", "schemaVersion"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"$ref": "#/$defs/docType/properties/schema"},
+        "schemaVersion": {"$ref": "#/$defs/docType/properties/schemaVersion"},
+        "playerCreatable": {"$ref": "#/$defs/docType/properties/playerCreatable"},
+        "token": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "How an actor of this subtype becomes a token (SPEC §8.4). Only 'health' is mirrored in v1.",
+          "properties": {
+            "health": {
+              "type": "object",
+              "required": ["value", "max"],
+              "additionalProperties": false,
+              "description": "The token's data.health {value, max}, mirrored both ways with these places of the actor's data.",
+              "properties": {
+                "value": {"$ref": "#/$defs/dataPointer"},
+                "max": {"$ref": "#/$defs/dataPointer"}
+              }
+            },
+            "initiative": {"$ref": "https://taflor.org/schemas/dice/v1.json#/$defs/actorExpression", "description": "The actor's initiative roll. It may name numbers of the actor's data, '1d20+@{/abilities/dex}'."}
+          }
+        }
+      }
+    },
+    "dataPointer": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^(/([^~/]|~[01])*)+$(?![\\s\\S])",
+      "description": "A JSON Pointer into a document's data, not the root."
+    },
+    "migration": {
+      "type": "object",
+      "required": ["type", "subtype", "to", "steps"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"},
+        "subtype": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"},
+        "to": {"type": "integer", "minimum": 2, "maximum": 10000},
+        "steps": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/migrationStep"}}
+      }
+    },
+    "migrationStep": {
+      "description": "One declarative step on a document's data (SPEC §5.5). A step whose place is missing does nothing, except 'default', which sets it.",
+      "oneOf": [
+        {
+          "type": "object", "required": ["op", "path", "name"], "additionalProperties": false,
+          "description": "rename: the key at 'path' gets the name 'name' in the same object.",
+          "properties": {"op": {"const": "rename"}, "path": {"$ref": "#/$defs/dataPointer"}, "name": {"type": "string", "minLength": 1, "maxLength": 200}}
+        },
+        {
+          "type": "object", "required": ["op", "from", "path"], "additionalProperties": false,
+          "description": "move: the value at 'from' moves to 'path', replacing what is there.",
+          "properties": {"op": {"const": "move"}, "from": {"$ref": "#/$defs/dataPointer"}, "path": {"$ref": "#/$defs/dataPointer"}}
+        },
+        {
+          "type": "object", "required": ["op", "path"], "additionalProperties": false,
+          "description": "delete: the value at 'path' goes.",
+          "properties": {"op": {"const": "delete"}, "path": {"$ref": "#/$defs/dataPointer"}}
+        },
+        {
+          "type": "object", "required": ["op", "path", "value"], "additionalProperties": false,
+          "description": "default: 'value' is set at 'path' where nothing is there yet.",
+          "properties": {"op": {"const": "default"}, "path": {"$ref": "#/$defs/dataPointer"}, "value": true}
+        },
+        {
+          "type": "object", "required": ["op", "path", "values"], "additionalProperties": false,
+          "description": "map: the value at 'path' is replaced by the 'to' of the first pair whose 'from' equals it. Other values stay.",
+          "properties": {
+            "op": {"const": "map"},
+            "path": {"$ref": "#/$defs/dataPointer"},
+            "values": {
+              "type": "array", "minItems": 1, "maxItems": 256,
+              "items": {"type": "object", "required": ["from", "to"], "additionalProperties": false, "properties": {"from": true, "to": true}}
+            }
+          }
+        }
+      ]
+    },
     "cost": {"enum": ["low", "medium", "high"], "description": "The cost on one engine, the scale the Performance tab sorts by."},
     "dependencies": {
       "type": "array",

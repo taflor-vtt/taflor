@@ -424,7 +424,7 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
 { table_id, ws_url, csrf_token, debug, labels, host_id,
   identity: { me: {userId, role, name, locked?}, members, gmIds, myActors, loginUrl?, backUrl?, backLabel?, links? },
   host: { tokens?: {sourcesUrl, portraitUrl}, library?: {url, providers}, sheets?: {character?, foe?,
-          pet?, vehicle?, origins}, rolls?: {url}, props: {url}, prefs: {url, initial, dice: {url, initial}},
+          pet?, vehicle?, origins, v1?}, rolls?: {url}, props: {url}, prefs: {url, initial, dice: {url, initial}},
           files: {uploadUrl, clothUrl, maxUploadMb}, theme: {skin}, i18n: {lang} },
   plugins: [ /* lock entries as in state.plugins, each with manifest?: {kind, requires,
                 contributes, performance, styles, labels} for the loader */ ] }
@@ -437,7 +437,8 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
   parts come from `TableHost.page_config()` (§5.8): the way back (`backUrl`, `backLabel`) and the
   links beside it (`links`), the
   user's actors, whether the table opens locked, sheets and the theme. Only the GM and the players
-  get `myActors` and `sheets`.
+  get `myActors` and `sheets`. `sheets.v1: true` opts the host's sheet frames into the sheet
+  protocol v1 (§7.14). Without it they get the legacy messages only.
 - A denied user's page carries only `table_id`, `identity` (`me`, `loginUrl` and the host's way
   back, `backUrl` and `backLabel` from `TableHost.denied_links()`, §5.8), `labels` and `debug`.
   The core never asks `page_config()` for a denied page.
@@ -529,7 +530,7 @@ Taflor MUST NOT contain host-specific auth code. "Log in with <host>" is an `oid
 
 | model | key fields | notes |
 |---|---|---|
-| `Game` | `key` (unique slug), `name`, `system` (plugin id), `settings` JSON (the plugin lock, §7.4/§10.6, and game-scope plugin settings, §7.12), `public_view` | the standalone host owns games; a host such as PhaseSix links its own records to games (§12.2) |
+| `Game` | `key` (unique slug), `name`, `system` (a system id, §8.1), `settings` JSON (the plugin lock, §7.4/§10.6, and game-scope plugin settings, §7.12), `public_view` | the standalone host owns games; a host such as PhaseSix links its own records to games (§12.2) |
 | `Membership` | `game`, `user`, `role` | standalone host only; other hosts answer `role_for` themselves |
 | `GameAccount` | `user` 1:1, `game`, `username` | §4.1 |
 | `Table` | `game`, `name`, `background_color`, `cloth_image`, `settings` JSON, `start_view` JSON | `settings` holds core table settings and `ext.<plugin>` |
@@ -538,7 +539,7 @@ Taflor MUST NOT contain host-specific auth code. "Log in with <host>" is an `oid
 | `SavedView` | `table`, `user`, `key`, `name`, `x, y, scale`, `position` | |
 | `UserPrefs` | `user`, `game` (null: the instance scope), `values` JSON object | one row per user and scope; namespaced keys `<plugin>.<key>`, a game's values override the instance's key by key; replaces today's fixed-column dice/table preference models (OD-9). The core's own preferences carry the ids of the base plugins they move to (§7.16) and `core`: `token-frames.frame`, `pings.style`, `cursors.style`, `trails.style`, `core.color` (absent: the automatic colour), `dice-skins.skin`, `dice-effects.effects`, `dice-effects.tint` |
 | `Document`, `DocumentAccess` | §5.5 | |
-| `RollRecord` | `game`, `table` (null), `user`, `actor` (document ref or source ref), `formula`, `result` JSON, `visibility`, `created_at` | standalone `RollLog`; hosts MAY keep their own (§8.5) |
+| `RollRecord` | `game`, `table` (null), `user` (null), `actor` (the `SourceRef` or null), `roll_id`, `at`, `entry` JSON (the log entry, §8.5), `visibility`, `created_at` | the core's `RollLog`, which a host returns from `roll_log`. A game has one log, this one or the host's own (§8.5) |
 | `PluginRecord`, `ExtensionRecord` | | installed plugins and server extensions; defined in §10.2 |
 
 - All models MUST keep the Django app label `table` for the table models (`Table`, `TableObject`, `Combat`, `Combatant`, `SavedView`), so existing PhaseSix data migrates without renaming tables (§14.3).
@@ -591,10 +592,11 @@ class Document(Model):
     game = ForeignKey(Game)
     system = SlugField()            # plugin id of the schema owner ("dnd5e", or a plugin's own id)
     type = SlugField()              # "actor", "item", "journal", "roll-table", "plugin-state", …
-    subtype = SlugField(blank=True) # "character", "npc", "weapon", …
+    subtype = SlugField()           # "character", "npc", "weapon", …, never blank
     schema_version = PositiveIntegerField()
     name = CharField(max_length=200)
     data = JSONField()
+    image = FileField(null=True)    # the picture, under docs/<game>/ (§5.6)
     parent = ForeignKey("self", null=True)   # embedded documents (an actor's items)
     owner = ForeignKey(User, null=True)
     default_access = SmallIntegerField()     # 0 none, 1 limited, 2 observer, 3 owner
@@ -605,13 +607,20 @@ class DocumentAccess(Model):
     document, user, level
 ```
 
+- **Types:** a document's `(type, subtype)` MUST be declared in the manifest `types` (§7.3, §8.2) of plugin `system`, in the version the game's lock pins. Only a plugin of kind `system` declares types other than `plugin-state`. A `client` plugin MAY declare `plugin-state` subtypes for its own state. A new document gets the `schemaVersion` its subtype has in that version. A plugin that isn't in the game's lock gets no writes (`doc.invalid`).
 - **Validation:** every write MUST be validated against the JSON Schema the owning plugin declares for `(type, subtype, schema_version)`, plus core limits (default 256 KiB per document, nesting depth 32). Invalid writes are refused with `doc.invalid` and the schema path.
-- **Access:** GMs have level 3 on every document of their game. A user's level is the maximum of `default_access`, their `DocumentAccess` row and 3 for the owner. `limited` sees `name` and the data keys the system's schema marks as limited (e.g. a portrait) only, `observer` reads everything, `owner` writes. The server MUST shape every document per reader.
-- **Concurrency:** updates carry the `revision` they are based on; a stale revision is refused with `doc.conflict` and the current revision. Patches are RFC 6902 JSON Patch.
-- **Schema migrations:** a system ships ordered migration steps (manifest field `migrations`, §7.3). Steps SHOULD be declarative JSON (rename, move, delete, set default, map values), which the server runs. In v1 only declarative steps are allowed; code steps (JS) are not (OD-6). The server runs migrations once per document set when the system version changes and records them. (SAS3 L-C6)
-- **Quotas:** per plugin and game (documents, bytes), configurable. Uninstalling a plugin MUST list its documents and offer to delete them. (SAS3 L-A5)
-- **Change broadcast:** through the table protocol (`doc.*`, §6.6) to every socket of the game whose user may read the document, shaped per reader; and through the HTTP API (§6.9).
-- **Plugin state:** `type="plugin-state"`, `system=<plugin id>`, one document per game, table or user as the plugin chooses. Small per-object state stays in `data.ext.<plugin>`, per-table state in `Table.settings.ext.<plugin>`.
+- **Document schemas** have limits of their own, larger than an object kind's (§7.7) because a system's actors carry items, spells and abilities: at most 256 KiB per schema file and 8,192 expanded nodes, with the keywords an object kind's schema may use plus `x-taflor-limited`. The server validates within a step budget, so a document at the limits can't hold the server.
+- **Access:** GMs have level 3 on every document of their game. A player's level is the maximum of `default_access`, their `DocumentAccess` row and 3 for the owner. `default_access` counts for players only: a viewer gets only what a `DocumentAccess` row gives them, and an anonymous viewer of a public game (§4.3) gets no documents at all. `limited` (1) sees `name`, the picture and the keys of `data` whose property in the schema's top-level `properties` carries `"x-taflor-limited": true`, with everything below them. `observer` (2) reads everything, `owner` (3) writes and deletes. The server MUST shape every document per reader.
+- **Who creates:** the GM creates documents of every declared `(type, subtype)`. A player creates documents of the subtypes the system marks `playerCreatable` (a player character) and owns them. The GM's documents other than `plugin-state` ones have no owner and `default_access` 0, a player's have `default_access` 0, and the GM grants access afterwards. An embedded document's `parent` MUST be a document of the same game that the user may write.
+- **Setting access:** only the GM sets `owner`, `default_access` and the `DocumentAccess` rows, with `doc.access` (§6.6) or its HTTP twin (§6.9). `owner` and the users given levels MUST be members of the game, users with a role in it, else the change is refused with `payload.invalid`. The management interface's documents list (§11.1) and the table's access dialog both use them. The table offers that dialog only to the GM, only on tables with the capability `docs`, and only on document-backed sheets and tokens whose source is provider `docs`, so a table without `docs` keeps its token menu and panels as they are. An owner who is a player can't change access, and `doc.update` never touches it.
+- **Concurrency and patches:** updates carry the `revision` they are based on. A stale revision is refused with `doc.conflict` and the current revision. A patch is an RFC 6902 JSON Patch of at most 100 operations on the object `{name, data}`: its paths are `/name` (`replace` and `test` only) or `/data` and below. `owner`, `default_access`, `system`, `type`, `subtype`, `parent`, `schema_version`, `revision` and the picture are never patched. The server checks the user's level before it evaluates a patch, so a `test` operation tells nothing to a user who may not write.
+- **Pictures:** a user who may write a document uploads its picture through `POST …/docs/<id>/image/` (§6.9), with the checks of §5.6. It goes out as `image_url`, to `limited` readers too. A URL in `data` is never used as a picture, so nobody can point a token at another site.
+- **Schema migrations:** a system ships ordered migration steps (manifest field `migrations`, §7.3), declarative JSON only in v1 (OD-6): `rename`, `move`, `delete`, `default` (set a value where none is) and `map` (replace values). Each entry leads the documents of one `(type, subtype)` from schema version `to` minus 1 to `to`, and every version up to the subtype's `schemaVersion` has one. The server runs them in the transaction that changes the version of a game's system in its lock (an update, a pin, the update of all games), with the game row locked. It migrates every document of the system in the game in memory, validates each against the new version's schema and writes them with new revisions only when all pass. A failure refuses the version change with the reason and changes nothing. A `doc.update` that races it waits for the document's lock: it lands before and is migrated with the rest, or comes after with a stale `base` and gets `doc.conflict`. A create takes the game row lock before it reads the version, so nothing is stored at the old version after the change. The server records each run. (SAS3 L-C6)
+- **Rollback past a migration:** a rollback or pin to another version of a game's system is refused, with the reason, when that version's manifest declares a lower `schemaVersion` for a `(type, subtype)` the game has documents of than those documents have, or doesn't declare that subtype at all. A GM who needs the old version restores the game from an export (§11.4).
+- **Lagging documents:** a document whose `schema_version` isn't the current `schemaVersion` of its subtype takes no writes (`doc.invalid`).
+- **Quotas:** per plugin and game (documents, bytes), configurable with the setting `TABLE_DOCUMENTS`, and counted under a lock on the game row. Uninstalling a plugin MUST list its documents and offer to delete them. (SAS3 L-A5)
+- **Change broadcast:** through the table protocol (`doc.*`, §6.6) to every socket of the game whose user may read the document, shaped per reader, and through the HTTP API (§6.9). Access follows the role on the table that a socket or a request names. Changes fan out per game, so a host that turns `docs` on MUST give a user the same role on every table of a game.
+- **Plugin state:** `type="plugin-state"`, `system=<plugin id>`, with a subtype the plugin declares under `types["plugin-state"]`. A plugin-state document belongs to the game or to one user. One without an owner is the game's: the GM creates and writes it, and it has `default_access` 2, so the players read it. One with an owner is that user's, with `default_access` 0, so only they and the GM read it. A player creates their own for a plugin the game has on and owns it. The GM gives one of the GM's own an owner with `doc.access`. Small per-object state stays in `data.ext.<plugin>`, per-table state in `Table.settings.ext.<plugin>`.
 
 ### 5.6 Files
 
@@ -650,6 +659,7 @@ class TableHost(Protocol):
     def dice_system(self, table) -> DiceSystem | None: ...          # None: the core's own dice apply
     def roll_log(self, table) -> RollLog | None: ...                  # None: rolls are not logged
     def manual_rolls(self, table) -> str: ...                         # "none", "initiative", "all" (§8.5)
+    def game_transfer(self) -> str: ...                               # "none", "export", "import", "both" (§11.4)
     # pages (§3.5)
     def page_config(self, request, table) -> dict: ...                # the host's part of the page config (§3.5)
     def denied_links(self, request, table) -> dict: ...               # the way back for a denied visitor (§3.5)
@@ -688,9 +698,13 @@ class TableHost(Protocol):
 - Token source listings (§8.4) use "group" twice: `SourceKind.group` is a heading that gathers
   several kinds in the picker, while an entry's `group` names the `SourceKind.id` it is listed
   under (empty: its `ref.kind`).
-- `dice_system` MAY return `None` when the host brings no dice system of its own; the core's own
-  dice then apply (the `standard` system of §8, once its declarative interpreter exists, §8.5).
-  The core default (`DefaultHost`) returns `None` until then.
+- `game_transfer` says which of game export and import (§11.4) the host offers. The core default
+  (`DefaultHost`) answers `"none"`, since an imported game has none of a host's own links, and the
+  standalone host `"both"`.
+- `dice_system` MAY return `None` when the host brings no dice system of its own. The core's plain
+  `NdS±M` then applies. The core default (`DefaultHost`) returns the declarative spec of the game's
+  system plugin (§8.1, §8.5) when the game's lock has a plugin of kind `system` with the game's
+  `system` id, else `None`. A host that overrides `dice_system` keeps its own.
 
 ---
 
@@ -702,7 +716,7 @@ class TableHost(Protocol):
 |---|---|
 | `GET /ws/table/<table_id>/?v=<protocol>` (WebSocket) | realtime sync of one table |
 | `POST /api/v<api>/tables/<id>/upload` | file objects, cloth |
-| `GET/POST /api/v<api>/games/<game>/docs/…` | document store REST (§6.9) |
+| `GET/POST/PATCH/DELETE /api/v<api>/tables/<id>/docs/…` | the document store over HTTP (§6.9) |
 | `GET /api/v<api>/tables/<id>/snapshot` | read-only state for previews (GM shape, needs the host's permission) |
 | `GET /api/v<api>/tables/<id>/library/<provider>/`, `POST …/add/`, `POST …/keep/` | the GM's libraries: browse, add, keep (§6.9, §8.6) |
 | `GET /plugins/<id>/<version>/<path>` | instance plugins: modules, CSS and assets, immutable (§10.8) |
@@ -725,6 +739,7 @@ The JSON Schemas in `@taflor/protocol` (§6.10) are the normative definition of 
 - Every message is a JSON object with a string `type`. A text frame that is not JSON gets `json.invalid`; JSON that is not an object (`[]`, `null`, a string) gets `payload.invalid`, as over HTTP (§6.9), and an object without a known string `type` gets `type.unknown`. Client requests that expect an answer carry `request` (any text of ≤64 characters); the answer echoes it. A request without `request` gets no answer beyond the broadcasts (e.g. `object.created` only answers an `object.create` that carried one).
 - Receivers MUST ignore top-level fields they don't know, in both directions: adding an optional field does not raise `PROTOCOL_VERSION` (§6.2). Patches and object `data` are checked key by key (§5.3), and unknown keys there are refused.
 - Errors: `{"type": "error", "code": "<area>.<reason>", "message": "<localised text>", "id"?: "<object id>", "request"?: "…"}`. Every refusal MUST carry a code, and an error answering a request MUST echo its `request`. Codes are stable API; messages are for people. Core codes include `json.invalid`, `type.unknown`, `role.viewer`, `role.denied`, `csrf.failed` (an HTTP write without a valid CSRF token, §6.9: reload the page for a new one), `kind.unavailable`, `object.unknown`, `object.locked`, `die.throttled`, `fling.throttled`, `combat.manual` (roll by hand), `roll.manual` (the game rolls real dice: the server rolls nothing for `roll`), `combat.inactive` (no combat running or not started yet), `doc.invalid` (with `path`, the JSON Pointer of the failing place), `doc.conflict` (with `revision`, the document's current revision), `doc.forbidden`, `capability.missing`, `internal.error` (the server failed; a bug, never a refusal by rule), `keep.already` (a library kept the object before, §6.9), and for namespaced messages and limits `message.unregistered` (no such `x.<id>.<name>`), `plugin.disabled` (plugin or extension not enabled for the game), `payload.invalid` (the default for a value the server refuses), `payload.too_large`, `rate.limited`. Plugin codes are `x.<plugin>.<reason>`.
+- Documents (§5.5): `object.unknown` answers an id of a document that doesn't exist, one the user can't read and one of another game alike, so none of them can be told from the others. `doc.forbidden` answers a write to a document the user may read but not write, a create the user may not make, and a `doc.access` from anyone but the GM. The server checks the role before it looks an id up, so a `doc.access` from anyone but the GM gets `doc.forbidden` and a viewer's write gets `role.viewer` whatever the id names.
 - `object.unknown` answers both an id that names no object and one hidden from the sender (by the GM or by fog): a player MUST NOT be able to tell them apart, so there is no "hidden" code. A code is lower case: `<area>` matches `[a-z][a-z0-9-]*`, `<reason>` `[a-z][a-z0-9_-]*`.
 - Close codes: **4403** no (more) access, the client shows why and does not reconnect; **4426** protocol mismatch, the client reloads. 4400-4499 are reserved for the core.
 - A malformed or failing message MUST NOT close the socket: the server answers with an error and continues.
@@ -794,27 +809,38 @@ Changes from v1 in the core set (the schemas have every field):
 
 - `object.create` takes the token's `source` (`{provider, kind, id}`, §5.4; GM only) instead of v1's four link ids, and `showcase.show` takes `{source}`. The server resolves name, picture and owner.
 - `showcase` is `{key, kind, name, image_url}` or null: `key` is new for every showcase, `kind` a plain label the host chooses, `image_url` null for a name-only card.
-- `roll {request?, expression, label?, actor?}` (new, capability `dice`) rolls through the game's dice system: the server parses `expression` with `DiceSystem.parse` (§8.5); without a dice system the core rolls standard expressions itself (`NdS`, `NdS±M`, §5.8). `label` becomes the header, and `actor` MUST be a source the sender owns (any source for a GM). The answer is `dice.rolled`, whose copy to the sender echoes `request`. The table sends it for a sheet's `roll.request` (§7.14).
-- `dice.rolled` carries the roll (`roll_id`, `at`, `roll_string`, `modifier`, `total`, `classes`, `dice: [{value, sides, exploded}]`), who rolled (`roller`, `by_user_id`, `color_user_id`) and `actor`, the `SourceRef` whose sheet the roll belongs to, in place of v1's PhaseSix ids. It also carries the roller's dice preferences (`skin`, `effects`, `effect_tint`, `player_color`), `token_id` when the dice land on a token, `initiative: true` for initiative rolls and `batch` for the rolls of one request. `color_user_id` is whose colour the dice log shows: the player the rolled-for source belongs to (`SourceRecord.frame_user_id`, else its one owner), null for a source of nobody or of several players, and the roller's own for a roll without a source. Players get `token_id`, `roller`, `actor`, `color_user_id` and `ext` null for a token hidden from them (§6.7).
+- `roll {request?, expression, label?, description?, actor?, token?, context?}` (new, capability `dice`) rolls through the game's dice system: the server parses `expression` with `DiceSystem.parse` (§8.5). Without a dice system the core rolls standard expressions itself (`NdS`, `NdS±M`, §5.8). `label` becomes the header (at most 200 characters) and `description` the line under it (at most 2,000).
+  - `actor` MUST be a source the sender owns (any source for a GM).
+  - `token` is the token the dice land on: on this table, not hidden from the sender, and for a player a token they control or one whose source is `actor`. Any other token is refused with `object.unknown`.
+  - `context` (a JSON object, at most 4096 bytes encoded and 16 levels deep, like `ext`) goes to `DiceSystem.evaluate` (§8.5). It is the sender's claim: a system validates it and never trusts it. Its key `taflor` is the server's. The server drops one the sender gives and puts `{"actor", "token"}` there, the checked `SourceRef` and token id (each null when not given), so a system can look values up from the actor instead.
+  - The answer is `dice.rolled`, whose copy to the sender echoes `request`. The table sends `roll` for a sheet's `roll.request` (§7.14).
+- `dice.rolled` carries the roll (`roll_id`, `at`, `roll_string`, `modifier`, `total`, `classes`, `dice: [{value, sides, exploded}]`), who rolled (`roller`, `by_user_id`, `color_user_id`) and `actor`, the `SourceRef` whose sheet the roll belongs to, in place of v1's PhaseSix ids. Its `description` is at most 2,000 characters: the core cuts a longer one a host passes to `api.broadcast_roll` or `api.broadcast_game_roll`. It also carries the roller's dice preferences (`skin`, `effects`, `effect_tint`, `player_color`), `token_id` when the dice land on a token, `initiative: true` for initiative rolls and `batch` for the rolls of one request. `color_user_id` is whose colour the dice log shows: the player the rolled-for source belongs to (`SourceRecord.frame_user_id`, else its one owner), null for a source of nobody or of several players, and the roller's own for a roll without a source. Players get `token_id`, `roller`, `actor`, `color_user_id` and `ext` null for a token hidden from them (§6.7).
 
-Documents (capability `docs`):
-
-The document messages are a working draft, to be confirmed when M3 starts.
+Documents (capability `docs`, §5.5):
 
 ```json
 {"type": "doc.subscribe", "request": "r1", "query": {"type": "actor"}}
-{"type": "doc.subscribed", "request": "r1", "docs": [{"id": "…", "revision": 12, "access": 2, …}]}
+{"type": "doc.subscribed", "request": "r1", "docs": [{"id": "…", "revision": 12, "access": 2, …}], "cursor": null}
 {"type": "doc.unsubscribe", "request": "r1"}
+{"type": "doc.get", "request": "r5", "id": "…"}
+{"type": "doc.got", "request": "r5", "doc": {"id": "…", "revision": 12, "access": 2, …}}
 {"type": "doc.create", "request": "r2", "doc": {"system": "dnd5e", "type": "actor", "subtype": "npc", "name": "Goblin", "data": {}}}
-{"type": "doc.update", "request": "r3", "id": "…", "base": 12, "patch": [{"op": "replace", "path": "/hp/value", "value": 7}]}
+{"type": "doc.update", "request": "r3", "id": "…", "base": 12, "patch": [{"op": "replace", "path": "/data/hp/value", "value": 7}]}
+{"type": "doc.access", "request": "r6", "id": "…", "owner": 5, "default_access": 1, "users": {"7": 2}}
 {"type": "doc.delete", "request": "r4", "id": "…"}
 {"type": "doc.upserted", "doc": {"id": "…", "revision": 13, "access": 2, …}}
 {"type": "doc.deleted", "id": "…"}
 ```
 
-- `doc.subscribe` takes a `query` of `system`, `type`, `subtype`, `parent` and `ids`. `doc.subscribed` answers it with the matching documents, then `doc.upserted` and `doc.deleted` follow for changes until `doc.unsubscribe` with the same `request`.
-- `doc.create` MAY name a `parent` (an embedded document, §5.5). Creates and updates are answered by `doc.upserted` echoing `request`.
-- A document goes out as `{id, revision, access, system, type, subtype, schema_version, name, data, parent}`, without owner and timestamps.
+- A document goes out as `{id, revision, access, system, type, subtype, schema_version, name, data, parent, image_url}`, shaped for the reader (§5.5). `access` is the reader's level, and a `limited` reader gets only the marked keys of `data`. Owner, access rows and timestamps never go out on the socket. A viewer reads only what their access rows give them, an anonymous viewer no document at all (§5.5).
+- `doc.subscribe` takes a `query` of `system`, `type`, `subtype`, `parent` and `ids` (at most 200). `doc.subscribed` answers with the matching documents the user may read, at most 500. A `cursor` that isn't null says the answer was cut: `doc.subscribe` with the same `request`, the same `query` and that `cursor` sends the next part. That is the same subscription, not a new one against the limit, and a `cursor` for a `request` without an open subscription is refused with `payload.invalid`. Changes follow as `doc.upserted` and `doc.deleted` from the first answer on, until `doc.unsubscribe` with the same `request`. A client keeps the higher `revision` of a document it gets twice. A socket holds at most 20 subscriptions, and one more is refused with `payload.invalid`.
+- `doc.get` reads one document once, without a subscription, and is answered by `doc.got`. The sheet proxy uses it (§7.14).
+- `doc.create` MAY name a `parent` (an embedded document). Who may create what is in §5.5. The server sets `schema_version`, the owner and the access.
+- `doc.update` patches `{name, data}` (§5.5). The server limits `doc.update` per socket (§6.7).
+- `doc.access` (GM only) sets `owner` (a user id or null), `default_access` and per-user levels (`users`, where level 0 removes the user's row). The owner and the users MUST be members of the game (§5.5). Fields it leaves out stay as they are. Its HTTP twin and the GM's read of a document's access are in §6.9.
+- Creates, updates and access changes are answered by `doc.upserted` echoing `request`, a delete by `doc.deleted` echoing it. That answer goes to the writer's socket at once. The other sockets get the changes of one document at most every 250 ms, with its latest revision. Deleting a document deletes the documents embedded in it.
+- A reader who loses access to a document gets `doc.deleted`. One whose level drops or rises gets the document again in the new shape.
+- Refusals are those of §6.3. A table without `docs` refuses every `doc.*` with `capability.missing`, and a viewer's write gets `role.viewer`.
 
 Namespaced messages (plugins and extensions; SAS3 L-C5, L-C11):
 
@@ -835,7 +861,7 @@ Diagnostics:
 - The server is authoritative: every change MUST be validated, permission-checked and persisted before it is broadcast.
 - Players and viewers MUST NOT receive objects hidden by the GM, objects in unexplored fog, GM info, `visible_to: gm` keys, GM-only `meta`, or documents below their access level, in `state`, in broadcasts, in previews, in combat snapshots or in roll messages (a roll MUST NOT point at a hidden token). When an object becomes hidden for them, they get `object.deleted`.
 - Broadcast groups: GM sockets, player+viewer sockets, per-user sockets. Every broadcast MUST pass the per-socket membership re-check (§4.3).
-- Default throttles (MAY be configured): pings 3 per 2 s, die sets/rolls 5 per 2 s, tossed objects 24 per 2 s, cursors and rulers 20/s, object previews 25/s per socket.
+- Default throttles (MAY be configured): pings 3 per 2 s, die sets/rolls 5 per 2 s, tossed objects 24 per 2 s, cursors and rulers 20/s, object previews 25/s per socket, document updates 10/s per socket.
 
 ### 6.8 Change paths
 
@@ -844,8 +870,24 @@ All writes, whether from the socket, HTTP, the MCP or a host, MUST go through on
 ### 6.9 HTTP API
 
 - Versioned under `/api/v<n>/`, JSON, session or bearer auth, CSRF for session-authenticated writes.
-- Mirrors the document store (list, read, create, patch with `If-Match: <revision>`, delete), uploads, table snapshot, the roll log and provider listings that are not realtime (token sources, library browsing). These move out of the realtime `Sync` interface on the client. (SAS1 §2b: 11 data methods)
+- Mirrors the document store (below), uploads, table snapshot, the roll log and provider listings that are not realtime (token sources, library browsing). These move out of the realtime `Sync` interface on the client. (SAS1 §2b: 11 data methods)
 - Refusals of every JSON endpoint of the core (this API and the table page's own endpoints: uploads, the cloth, the roll log, portraits, token sources, props, preferences) are `{"error": "<localised text>", "code": "<code>"}` with a code of §6.3 and a matching HTTP status: `role.viewer` or `role.denied` (403; also a missing login), `object.unknown` (404: the table, or an object hidden from the sender), `capability.missing` (404: the table lacks the capability the endpoint serves, e.g. `rolls`), `type.unknown` (405: a method the endpoint does not take), `json.invalid` (400: a body that is not JSON), `payload.invalid` (400: JSON that is not an object, or a value the server refuses), `payload.too_large` (413). A session-authenticated write that fails the CSRF check never reaches the endpoint: the host's CSRF failure view refuses it with 403. The standalone host answers a JSON request (an `/api/` path, a JSON body, or an `Accept` that names `application/json`) with `{"error": "…", "code": "csrf.failed"}`; other hosts MAY answer an HTML 403 without a code. Clients treat both as "reload the page for a new token".
+
+#### Documents
+
+The document store (§5.5) over HTTP, for tables with the capability `docs`. Access comes from the role on the table the URL names, and a document of another game is `object.unknown` (404), like one the user can't read. Session auth only in v1. Refusals have the shape and statuses above, plus `doc.invalid` (400, with `path`), `doc.conflict` (409, with `revision`) and `doc.forbidden` (403). "The document" in an answer is the reader's shape of §6.6, and every write reaches the sockets as on the socket.
+
+| request | body | answer |
+|---|---|---|
+| `GET /api/v<api>/tables/<id>/docs/?system=&type=&subtype=&parent=&cursor=` | none | 200 `{"docs": [doc], "cursor"}` (`protocol/v3/docs-page.json`): at most 500 documents the user may read, `cursor` the next page or null |
+| `POST …/docs/` | `doc.create`'s `doc` | 201 the document |
+| `GET …/docs/<doc>/` | none | 200 the document |
+| `PATCH …/docs/<doc>/` with `If-Match: <revision>` | the JSON Patch (§5.5) | 200 the document. Without `If-Match`, `payload.invalid` (400) |
+| `DELETE …/docs/<doc>/` | none | 204 |
+| `GET …/docs/<doc>/access/` | none | 200 (GM only) `{id, owner, default_access, users, members}` (`protocol/v3/doc-access.json`): the per-user levels and the game's members to choose from |
+| `POST …/docs/<doc>/access/` | `doc.access`'s `owner`, `default_access` and `users` | 200 (GM only) the document |
+| `POST …/docs/<doc>/image/` | the picture, `multipart/form-data` field `file` | 200 the document |
+| `DELETE …/docs/<doc>/image/` | none | 200 the document |
 
 #### Libraries
 
@@ -949,9 +991,12 @@ top-level fields named `x-<name>` (lower case letters, digits and `-`), which th
 | `messages` | `[{name, mode: "relay"\|"query", to?: "all"\|"gm"\|"others", roles, schema, rate?}]` | the plugin's `x.<id>.<name>` messages; the server registers them from here (§6.6). `name` is a short name, `schema` the path of the payload's JSON Schema in the plugin, `rate` `"<n>/s"` or `"<n>/m"`. `to` is for `relay` only. `command` messages need a server extension (§9.3) |
 | `dataPolicies` | `[{kind, key, writable_by?, visible_to?, hidden_by?, when?}]` | policies for the plugin's keys under `data.ext.<id>` (§5.3); `key` is relative to `data.ext.<id>`; `writable_by` defaults to `controller`, `visible_to` to `all`. `writable_by: "server"` needs a server extension in `requires`, since no plugin code runs on the server (§8.1) |
 | `csp` | `{directive: [origin]}` | extra origins the plugin needs (§10.9). Allowed directives: `frame-src` (T2 and up, for its sheet origins) and `connect-src`, `img-src`, `media-src`, `font-src` (T3 only). Values are origins (scheme, host, optional port): no wildcards, paths or keywords. Only `https`, except `http` for loopback hosts (`localhost`, `127.0.0.1`, `[::1]`) for plugin development. Never `script-src`, `style-src`, `default-src`, `worker-src`, `base-uri`, `form-action` or `frame-ancestors`. T0 and T1 plugins MUST NOT declare `csp` |
-| `sheets` | `[{kind, url, origins?}]` | sheet and panel pages (§7.14, §8.3). `kind` is the source or document kind the sheet opens (as `sheetKinds`); `url` is relative to the plugin root and inside `frames`, with `{ref}` replaced by the URL-encoded JSON of the sheet's source reference |
+| `sheets` | `[{kind, url, origins?}]` | sheet and panel pages (§7.14, §8.3). `kind` is the source kind the sheet opens (as `sheetKinds`), for documents their type (`actor`, §7.14). `url` is relative to the plugin root and inside `frames`, with `{ref}` replaced by the URL-encoded JSON of the sheet's source reference |
 | `frames` | path | the directory (e.g. `"frames/"`) holding the plugin's frame pages and everything they load (HTML, JS, CSS). Its files are served only on the frames path or origin (§10.8). REQUIRED when the plugin ships its own sheet pages |
-| `types`, `dice`, `extends`, `migrations` | | kind `system` only; defined in §8.1, §8.2, §8.5 and §5.5 |
+| `types` | `{<type>: {<subtype>: {schema, schemaVersion, playerCreatable?, token?}}}` | document types (§5.5, §8.2). Kind `system`, except `plugin-state` subtypes, which a `client` plugin MAY declare for its own state. `token` is for subtypes of `actor` (§8.4) |
+| `dice` | object | the declarative dice spec (§8.5), kind `system` only |
+| `migrations` | `[{type, subtype, to, steps}]` | document migrations (§5.5), kind `system` only |
+| `extends` | `{id, version}` | kind `system` only (§8.1) |
 | `performance` | `[{key, cost: {blink, gecko}, reduced?: bool}]` | switches for the Performance tab (§7.10.3); `cost` per engine is `low`, `medium` or `high`; `reduced` defaults to `true` ("reduce effects" covers the key) |
 | `manifest`, `download`, `sha256` | URL, URL, hex | update and download locations (§10.1) |
 
@@ -1481,9 +1526,12 @@ Sheets (character, foe, item, vehicle, ...) and other plugin panels MAY run as p
     `dice.rolled` message it received), `doc.get.result {doc}` and `doc.update.result {doc}`. A
     refusal is `error {re, code, message}` with the codes of §6.3.
   - `ref` and `actorRef` are source references `{provider, kind, id}` (§5.4); document-backed
-    sheets use `{provider: "docs", kind: <type>, id: <document id>}`.
+    sheets use `{provider: "docs", kind: <type>, id: <document id>}`, e.g. `kind: "actor"`. The
+    subtype isn't part of the reference: a sheet reads it from the document.
 - **Handshake:**
-  1. The table sends `hello {versions: [1], origin, lang, theme, ref}` once the frame loads.
+  1. The table sends `hello {versions: [1], origin, lang, theme, ref, token?}` once the frame loads.
+     `token` is the id of the token the frame was opened for, absent for a sheet opened from its
+     source.
      `hello` carries nothing secret, so it MAY be posted with `targetOrigin "*"` to an
      opaque-origin frame.
   2. The page answers `ready {v: 1, caps: [...]}`. `caps` lists the table → page events it
@@ -1494,26 +1542,31 @@ Sheets (character, foe, item, vehicle, ...) and other plugin panels MAY run as p
      the `doc.*` proxy below.
   4. A page that does not answer within 10 s is shown as is, without the protocol (today's
      same-origin pages degrade this way).
-- **Table → page:** `hello`, `auth`, `refresh {reason}` (a mirrored value changed, e.g. health;
-  the reason is informational, the page reloads what it mirrors), `token.changed {id, patch}` (the token's changed fields in
+- **Table → page:** `hello`, `auth`, `refresh {reason}`, `token.changed {id, patch}` (the token's changed fields in
   the object shape of §6.5, as the reader sees them; not a JSON Patch),
   `theme {skin, tokens}` (`tokens`: the active skin's `--table-*` custom properties, §7.6), `close`.
   `hello.theme` has the shape of the `theme` payload.
+  - `refresh` goes out when a mirrored value of the frame's `ref` changes (e.g. health), and for a
+    frame opened for a token whenever that token's data outside `data.ext` changes, throttled. The
+    reason is informational: the page reloads what it mirrors. After `ready` with `refresh` in
+    `caps` the table sends only this message, never the legacy `table-panel-refresh` as well.
 - **Page → table:**
   - `ready`
   - `key {key}` (only `Escape` in v1)
   - `notice {message}` (at most 300 characters)
   - `portrait {actorRef, name, imageUrl}` (http(s) URLs only; `actorRef` MUST be the frame's
     `ref`)
-  - `roll.request {spec, label, actorRef}`: the table rolls through its own connection and the
-    game's dice system (§8), instead of the host's own socket. `spec` is a dice expression; the
-    table sends it as the socket message `roll` (§6.6); `actorRef` MUST be the frame's
-    `ref`, so a sheet can't roll in another actor's name
+  - `roll.request {spec, label, actorRef, description?, token?, context?}`: the table rolls
+    through its own connection and the game's dice system (§8), instead of the host's own socket.
+    The table sends it as the socket message `roll` (§6.6), with `spec` as the expression and
+    `description` (at most 2,000 characters) and `context` as they are. `actorRef` MUST be the frame's `ref`, so a sheet
+    can't roll in another actor's name, and `token` MUST be the token of `hello`. The server
+    checks both again, and `context.taflor` is the server's
   - `resize {height}` (the content height in CSS pixels; the table may cap the frame)
   - `open {ref}`: ask to open another sheet; only for documents embedded in the frame's `ref`
     (an actor's items), else ignored
-  - `doc.get {doc}`, `doc.update {doc, base, patch}` (cap `docs`; `doc` is the document's id,
-    since the envelope's `id` is the request's): proxied by the table over its
+  - `doc.get {doc}`, `doc.update {doc, base, patch}` (cap `docs`, `doc` the document's id since
+    the envelope's `id` is the request's, `patch` over `{name, data}` as in §5.5): proxied by the table over its
     socket (§6.6) for sheets that have no API access of their own (§8.3). The table MUST limit
     them to the frame's `ref` and the documents embedded in it, plus `plugin-state` documents of
     the sheet's own plugin; any other id is refused without asking the server. Within that set
@@ -1532,6 +1585,9 @@ Sheets (character, foe, item, vehicle, ...) and other plugin panels MAY run as p
 - **Mapping today's messages** [PhaseSix]: `table-panel-key` → `key`, `table-panel-notice` →
   `notice`, `table-panel-portrait` → `portrait`, `table-panel-refresh` → `refresh`. A host's
   existing sheets keep rolling over their own socket until they send `roll.request` (SAS1 §2c).
+  The table sends `hello` to a host's frames only when the page configuration sets
+  `host.sheets.v1: true` (§3.5). Without it a host frame gets the legacy messages only, and the
+  table accepts the legacy messages from it with or without the flag.
   (`table-panel-loading` and `table-panel-page` in today's code are CSS animation names, not
   messages.)
 
@@ -1595,11 +1651,23 @@ the reference for authors who contribute to several registries at once (SAS1 §1
 ### 8.1 What a system is
 
 - A system is a plugin of kind `system` (§7.2). It MAY contain: entity schemas (manifest `types`), sheets (`sheets`), a dice specification (`dice`), an initiative rule, token-source settings, data-key policies (`dataPolicies`), content, schema migrations (`migrations`) and client code. Server code is never part of a plugin: a system that needs it requires a server extension (§9) through `requires` with `type: "server-extension"` (§7.3).
-- Every game MUST have exactly one system. The core ships `standard` (no entity schemas, standard dice, manual initiative). A system MAY declare `extends: {"id": "<system>", "version": "<range>"}` and override only declared extension points (schema fragments, sheet regions, roll types) by id; targeting a missing id is an error. (SAS3 L-C8)
+- `Game.system` is a free id. A plugin of kind `system` with that id in the game's lock supplies the game's document types, dice and sheets. Any other id is a host system: empty, a host's own such as `phasesix`, or one whose plugin is of another kind. The core reads nothing from a plugin for it, and the host brings what the game needs through `TableHost` (§5.8). A host's `DiceSystem` comes before a system plugin's dice. The core ships `standard` (no entity schemas, standard dice, manual initiative), the system of a new standalone game unless its creator picks another. Bundled systems declare no `types` in 1.0.
+- A system MAY declare `extends: {"id": "<system>", "version": "<range>"}`. In 1.0 the server checks it when the system is enabled (the target is installed and its version meets the range) and merges nothing: overriding the target's schema fragments, sheet regions or roll types by id waits until a system needs it. (SAS3 L-C8)
 
 ### 8.2 Entities
 
-- A system declares document types and JSON Schemas (`types: {"actor": {"character": "schemas/character.json", …}, "item": {…}}`) and their `schema_version`. The document store validates against them (§5.5).
+- A system declares its document types in the manifest's `types` (§7.3): per type and subtype the path of the data's JSON Schema, its `schemaVersion`, whether players may create such documents (`playerCreatable`) and, for subtypes of `actor`, the token mapping (`token`, §8.4). Every document has a subtype. The document store validates against these schemas (§5.5).
+
+```json
+"types": {
+  "actor": {
+    "character": {"schema": "schemas/character.json", "schemaVersion": 2, "playerCreatable": true,
+                  "token": {"health": {"value": "/harm/value", "max": "/harm/max"},
+                            "initiative": "1d20+@{/abilities/dex}"}}
+  },
+  "item": {"weapon": {"schema": "schemas/weapon.json", "schemaVersion": 1}}
+}
+```
 - Derived values (totals, modifiers) SHOULD be declared as a serialisable result in `data.derived` that the sheet writes and that can be recomputed from the rest of the document. Writing it needs owner access to the document (level 3, §5.5), like any other key; data-key policies (§5.3) apply to table objects, not to documents. The server runs no system JavaScript in v1, so it does not recompute derived values itself (OD-7, §1 N6; SAS3 L-C7).
 
 ### 8.3 Sheets
@@ -1659,6 +1727,7 @@ class TokenSourceProvider(Protocol):
 ```
 
 - The core ships the `docs` provider: actors in the document store are token sources. Hosts add their own (§12).
+- The `docs` provider lists the actors of the game's system that the user may read. Their reference is `{provider: "docs", kind: "actor", id: <document id>}` (§7.14). The picker lists them by subtype: the provider's `kinds` are the actor subtypes, and an entry's `group` names its subtype. The token mapping of the subtype (`types.actor.<subtype>.token`, §8.2) decides the rest. `health` names the places of value and max in the actor's data as JSON Pointers, mirrored both ways (`mirrored_keys` is `health`, written back with the user's access level). `initiative` is an expression of the system's dice spec whose modifiers MAY name whole numbers of the actor's data (`@{/abilities/dex}`, 0 for anything else). Nothing else is mirrored in v1. The owners of the token are the document's owner and the users with a level-3 row, and its picture is the document's. The provider is opt-in: a host adds it to `token_providers`, and `DefaultHost` lists none.
 - `resolve` MUST refuse references outside the table's game. (SAS2 §1.5: today's `resolve_source` never leaves the campaign)
 - Tokens of an owned source (`owner_user_ids`) are never fogged. They reveal fog while `reveals_fog` is true, the default. A host sets it false for sources that belong to a player but explore nothing for them, such as pets or vehicles.
 - The token picker shows the provider's kinds under their labels, a new `SourceKind.group` starting a section, and the chosen kind's filters. The search, the kind and the filters go to `list` (`?q=`, `?kind=`, `?filter.<id>=`), and the client narrows nothing itself. With a kind, the core asks only the providers whose `kinds` list it, so a kind that no provider lists gives no sources. A line shows the entry's `type` and `detail`, its `badges` and its `health`. The core draws a badge's `label` and `title` as text and its `meter` as `max` rising bars with `value` filled, read out as the badge's `title`, or without one as its `label` and "value of max"; the host chooses and translates the texts, and the core knows no roles or tiers. A badge the picker can't draw is left out with a warning in the server's log. (The fields of 0.7 for a foe's role and tier were removed in 0.9.0.)
@@ -1674,7 +1743,7 @@ class DiceSystem(Protocol):
     id: str
     spec: dict                                          # the declarative spec, also sent to the client
     def parse(self, expression: str) -> RollPlan: ...  # ValueError on bad input
-    def evaluate(self, plan: RollPlan, context: dict, rng) -> RollResult: ...
+    def evaluate(self, plan: RollPlan, context: dict, rng) -> RollResult: ...   # context: the roll's, plus "taflor"
     def initiative(self, record: SourceRecord | None, token) -> InitiativeSpec | None: ...
     manual_rolls: str                                   # optional: the least its games roll by hand
 
@@ -1696,9 +1765,15 @@ class RollLog(Protocol):
 - **The history.** `RollLog.history` returns a `RollLogPage`, `{"records": [entry, …], "cursor": <text> | null}`. The records are the entries `record` got, the rolls `user` may see, newest first (by `at`), at most `limit`. `cursor` is the host's own text for the next older page, and `null` on the last one. `history` with `cursor=None` answers the newest page. The core passes the page on and shapes it per reader (§6.7). Other readers than the GM get `roller`, `actor`, `color_user_id` and `ext` null for a `hidden` entry, and never see `hidden`. Fields outside the entry are dropped. The table's dice log endpoint (`GET …/dice-log/[?cursor=<cursor>]`, capability `rolls`) answers this page (`protocol/v3/roll-log.json`). The client keys its rows by `roll_id`, so a roll that arrived live and comes again in a page shows once, and orders them by `at`. A host that maps rolls it stored before log entries existed leaves `roller` and `actor` null where it can't tell whether the roll's token was hidden (or sets `hidden: true` where it can).
 - **The system's own data.** `RollResult.ext` is a JSON object keyed by dice system ids (the system's own `id`, e.g. `phasesix`), at most 4096 bytes encoded and 16 levels deep; the core refuses anything else (`ValueError`). A `RollLog` stores `entry["ext"]` (the checked copy, in the entry it stores as given), never the raw `result.ext`. It goes with the roll as `ext` in `dice.rolled` and in its log entry, and the client passes it, inside a frozen copy of the roll, to the system plugin's `dice.classify` and `dice.summary` (§7.10.2). It is shaped like the roll's identity: players get `ext` null for a roll on a token hidden from them, live and in the history, because a system's data (a skill's minimum) may tell whose roll it was. Rolls from older servers have no `ext`; clients read it as `{}`.
 - **Rolls from outside the table.** `api.broadcast_roll(..., record=True)` logs the roll through `RollLog.record` like a table roll. A host that logs such rolls itself stores `api.roll_log_entry(message, token)` of the `dice.rolled` message it returns, with the same `token`: the entry with the message's `roll_id` and `at`, and `hidden` for a token hidden from the players.
+- **The context.** `evaluate` gets the `context` of the `roll` (§6.6) as the sender gave it, without a key `taflor`, plus `context["taflor"] = {"actor", "token"}`, the `SourceRef` and token id the server checked (each null when the roll names none). A system validates the sender's part and never trusts it: a minimum a player sends is the player's claim, the actor's is in the host's records. Other rolls (initiative, `api.broadcast_roll`) get `{}`.
+- **The core's log.** `RollRecord` (§5.1) stores the log entries of games whose host keeps no log of its own. `api.rolls.record_log()` returns a `RollLog` over it, which the standalone hosts return from `roll_log`. The core records only through `TableHost.roll_log(table)`, so a game has exactly one log and no roll is recorded twice. A host with its own log (PhaseSix) returns that, and the core's table stays empty for its games. Overriding `roll_log` is the switch, with no setting: `None` from an override means that the game keeps no log, never that the core's applies. `DefaultHost` returns `None`. A `RollRecord` is deleted with its game, and its `user` and `table` become null when theirs are deleted.
 - **When `record` runs.** The core calls `RollLog.record` once per roll, before the roll is broadcast: for a dice tray roll (`roll`), for each token's initiative roll of a `combat.roll`, for `api.broadcast_roll(..., record=True)`, and for `api.broadcast_game_roll(..., record=True)` once, with the first of the tables by name. Placed dice (`die.roll`, a toss), initiative entered by hand and rolls a host shows with `record=False` are not recorded by the core. Of two racing initiative rolls for one token both are recorded and shown, and the combat keeps the first. `visibility` is always `"all"`: the core has no rolls for the GM alone. Tray and initiative rolls come from the websocket's sync consumer, which has no atomic block, so `record` runs in autocommit there. `api.broadcast_roll` and `api.broadcast_game_roll` run in the caller's transaction, if any. `record` runs before the broadcast, on the websocket on the thread all sync consumers of a process share, so it MUST return fast: slow side effects (a chat webhook) go to a queue, not into `record`.
 
-- Dice systems SHOULD be declarative: a JSON spec (faces, explode rules, pools, success classes, thresholds), shipped in the system's manifest field `dice` (§7.3), with one interpreter in Python (server) and one in JS (the client's `diceSystems` registry, §7.6, for previews and the tray). Python dice systems are server extensions (§9) and MAY implement anything. (SAS3 L-C7)
+- Dice systems SHOULD be declarative (OD-23): a system's manifest field `dice` (§7.3) holds the spec (`protocol/schemas/dice/v1.json`), which one interpreter in Python (the server) and one in JS (the client, for previews and the tray) read alike. Python dice systems are server extensions (§9) and MAY implement anything. (SAS3 L-C7)
+  - An expression is one dice term `[N]dS` (`w` as well as `d`), its suffixes, then whole-number modifiers (`+M`, `-M`). The suffixes: `!` explodes on the highest face (at most 10 extra rolls per die), `khK` and `klK` keep the K highest or lowest dice, `>=T` counts the faces at or above T and makes the count the result.
+  - The spec gives the defaults for all rolls (`explode`, `success`), named rolls (`rolls`), the initiative expression (`initiative`) and classes of a result by range (`classes`, e.g. `{"name": "strong", "total": {"min": 10}}`). A roll gets every class whose range holds, and the first of them with a `label` is the line under the total.
+  - The schema caps what an interpreter has to handle: dice per term, sides, modifiers, explosions.
+- The game's dice are what `TableHost.dice_system(table)` returns (§5.8): a host's own `DiceSystem`, by default the spec of the game's system plugin, else the core's plain `NdS±M`.
 - Rolling physical dice is a game setting (`manual_rolls`: `none`, `initiative` or `all`). The core reads `Game.settings["manual_rolls"]` through `TableHost.manual_rolls(table)`, which a host overrides when it keeps the setting itself (PhaseSix: a campaign's "roll on site"), and reads it afresh for every roll, so a switch takes effect during a session. A dice system MAY force it with a `manual_rolls` attribute, which only ever adds to the game's setting. With `initiative` or `all` a `combat.roll` rolls nothing and answers one `error` with code `combat.manual` and no `id`: the client asks for every result. With `all` a `roll` answers `error` with code `roll.manual`, and the client shows the refusal. The roll log only logs: `RollLog.record` returning `None` means "not logged", and `TableHost.roll_log()` returning `None` means the game keeps no log (§5.8).
 - Rolls made outside the table (a sheet, another page of the host) reach the table through `api.broadcast_roll(table, result, user, …, token=None, record=False)` (§9.4). (SAS6 §1 #12)
 - `dice.rolled` carries the result shaped per reader (§6.7).
@@ -2291,11 +2366,16 @@ The management UI and the setup wizard:
 A game export `<game>.taflor.zip` is the unit of backup and transfer between instances.
 
 - Contents: `export.json` (format version, Taflor and protocol version, the game record, its
-  system and plugin lock as references `id@version` + sha256, tables, objects, combats, saved
-  views, documents), and `media/` with the files the records name. Plugins are referenced, never
-  bundled. Users, memberships, game accounts, invites and the roll log are not exported.
+  system and plugin lock as references `id@version` and sha256, and the list of parts), the parts
+  `tables/<n>.json` (one table with its objects and its combat each) and `documents/<n>.json` (at
+  most 5,000 documents each), and `media/` with the files the records name. Every JSON file is at
+  most 32 MiB, so no part grows without bound. The schemas are `protocol/schemas/export/v1/`
+  (`export.json`, `table.json`, `documents.json`). Records keep their ids, so the import can remap
+  references. Plugins are referenced, never bundled. Users, memberships, game accounts, invites,
+  saved views, document access rows and the roll log are not exported.
 - Export: the game's GMs and admins. Import creates a new game: users with the game-creation
-  permission (§4.3).
+  permission (§4.3). A host offers them only as `TableHost.game_transfer()` says (§5.8), which the core
+  default (`DefaultHost`) answers with `"none"`, since an imported game has none of the host's own links.
 - An import is untrusted input. It MUST pass the path, entry-type and compression-ratio rules of
   §10.2, with size limits of its own, because games with maps outgrow the plugin limits:
   `import.max_archive_mb` (default 2,000), `import.max_uncompressed_mb` (default 4,000) and
@@ -2304,6 +2384,11 @@ A game export `<game>.taflor.zip` is the unit of backup and transfer between ins
   every media file like an upload (§5.6), assign new ids and remap references, drop source
   references to providers the instance does not have (tokens keep their data), and report
   missing plugins (their objects keep their data and render as fallbacks, §7.7).
+- Documents of a system: an archive with documents of a system the instance hasn't installed, or
+  only in a version that declares their `(type, subtype)` at a lower `schemaVersion` or not at
+  all, is refused before anything is written, naming `id@version`. Documents at an older
+  `schema_version` run through the installed version's migrations (§5.5), and the import is refused
+  when a step is missing.
 - User references: the export carries no users, so the import MUST map owner fields
   (`Document.owner`, `created_by`) to the importing user, MUST clear `controlled_by`,
   `DocumentAccess` rows and object `owner` data, and MUST drop saved views (they belong to a

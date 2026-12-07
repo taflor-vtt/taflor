@@ -1,0 +1,402 @@
+[
+ {
+  "schema": "export/v1/export.json",
+  "valid": [
+   {
+    "format": 1,
+    "taflor": "0.11.0",
+    "protocol": 3,
+    "exported_at": "2026-12-07T12:00:00Z",
+    "game": {
+     "key": "ruins",
+     "name": "Ruins",
+     "system": "pbta-lite",
+     "settings": {},
+     "public_view": false
+    },
+    "lock": [
+     {
+      "id": "standard",
+      "version": "1.0.0",
+      "sha256": null,
+      "scope": "bundled"
+     },
+     {
+      "id": "pbta-lite",
+      "version": "1.0.0",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scope": "instance"
+     }
+    ],
+    "tables": [
+     "tables/1.json"
+    ],
+    "documents": [
+     "documents/1.json"
+    ]
+   }
+  ],
+  "invalid": [
+   {
+    "why": "format 2",
+    "data": {
+     "format": 2,
+     "taflor": "0.11.0",
+     "protocol": 3,
+     "exported_at": "2026-12-07T12:00:00Z",
+     "game": {
+      "key": "ruins",
+      "name": "Ruins",
+      "system": "pbta-lite",
+      "settings": {},
+      "public_view": false
+     },
+     "lock": [
+      {
+       "id": "standard",
+       "version": "1.0.0",
+       "sha256": null,
+       "scope": "bundled"
+      },
+      {
+       "id": "pbta-lite",
+       "version": "1.0.0",
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "scope": "instance"
+      }
+     ],
+     "tables": [
+      "tables/1.json"
+     ],
+     "documents": [
+      "documents/1.json"
+     ]
+    }
+   },
+   {
+    "why": "a part outside tables/ and documents/",
+    "data": {
+     "format": 1,
+     "taflor": "0.11.0",
+     "protocol": 3,
+     "exported_at": "2026-12-07T12:00:00Z",
+     "game": {
+      "key": "ruins",
+      "name": "Ruins",
+      "system": "pbta-lite",
+      "settings": {},
+      "public_view": false
+     },
+     "lock": [
+      {
+       "id": "standard",
+       "version": "1.0.0",
+       "sha256": null,
+       "scope": "bundled"
+      },
+      {
+       "id": "pbta-lite",
+       "version": "1.0.0",
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "scope": "instance"
+      }
+     ],
+     "tables": [
+      "../x.json"
+     ],
+     "documents": [
+      "documents/1.json"
+     ]
+    }
+   },
+   {
+    "why": "a member list (users are never exported)",
+    "data": {
+     "format": 1,
+     "taflor": "0.11.0",
+     "protocol": 3,
+     "exported_at": "2026-12-07T12:00:00Z",
+     "game": {
+      "key": "ruins",
+      "name": "Ruins",
+      "system": "pbta-lite",
+      "settings": {},
+      "public_view": false
+     },
+     "lock": [
+      {
+       "id": "standard",
+       "version": "1.0.0",
+       "sha256": null,
+       "scope": "bundled"
+      },
+      {
+       "id": "pbta-lite",
+       "version": "1.0.0",
+       "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "scope": "instance"
+      }
+     ],
+     "tables": [
+      "tables/1.json"
+     ],
+     "documents": [
+      "documents/1.json"
+     ],
+     "members": [
+      {
+       "user": 5
+      }
+     ]
+    }
+   },
+   {
+    "why": "a lock entry without sha256",
+    "data": {
+     "format": 1,
+     "taflor": "0.11.0",
+     "protocol": 3,
+     "exported_at": "2026-12-07T12:00:00Z",
+     "game": {
+      "key": "ruins",
+      "name": "Ruins",
+      "system": "pbta-lite",
+      "settings": {},
+      "public_view": false
+     },
+     "lock": [
+      {
+       "id": "standard",
+       "version": "1.0.0",
+       "scope": "bundled"
+      }
+     ],
+     "tables": [
+      "tables/1.json"
+     ],
+     "documents": [
+      "documents/1.json"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "schema": "export/v1/table.json",
+  "valid": [
+   {
+    "table": {
+     "id": 7,
+     "name": "Ruins",
+     "background_color": "#202020",
+     "cloth": null,
+     "settings": {},
+     "start_view": null
+    },
+    "objects": [
+     {
+      "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+      "kind": "token",
+      "name": "Mira",
+      "x": 1,
+      "y": 2,
+      "width": 64,
+      "height": 64,
+      "rotation": 0,
+      "z": 1,
+      "layer": "tokens",
+      "hidden": false,
+      "locked": false,
+      "file": "media/0b5f2f7e.webp",
+      "data": {
+       "health": {
+        "value": 3,
+        "max": 5
+       }
+      },
+      "source": {
+       "provider": "docs",
+       "kind": "actor",
+       "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+      },
+      "fog_explored": null,
+      "fogged": false
+     }
+    ],
+    "combat": {
+     "round": 1,
+     "started": true,
+     "active": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "combatants": [
+      {
+       "token": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+       "initiative": 12,
+       "tiebreak": null,
+       "joined_round": 1
+      }
+     ]
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "an object with controlled_by (users are never exported)",
+    "data": {
+     "table": {
+      "id": 7,
+      "name": "Ruins",
+      "background_color": "#202020",
+      "cloth": null,
+      "settings": {},
+      "start_view": null
+     },
+     "objects": [
+      {
+       "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+       "kind": "token",
+       "name": "Mira",
+       "x": 1,
+       "y": 2,
+       "width": 64,
+       "height": 64,
+       "rotation": 0,
+       "z": 1,
+       "layer": "tokens",
+       "hidden": false,
+       "locked": false,
+       "file": "media/0b5f2f7e.webp",
+       "data": {
+        "health": {
+         "value": 3,
+         "max": 5
+        }
+       },
+       "source": {
+        "provider": "docs",
+        "kind": "actor",
+        "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+       },
+       "fog_explored": null,
+       "fogged": false,
+       "controlled_by": [
+        5
+       ]
+      }
+     ],
+     "combat": {
+      "round": 1,
+      "started": true,
+      "active": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+      "combatants": [
+       {
+        "token": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+        "initiative": 12,
+        "tiebreak": null,
+        "joined_round": 1
+       }
+      ]
+     }
+    }
+   },
+   {
+    "why": "a media path with a folder",
+    "data": {
+     "table": {
+      "id": 7,
+      "name": "Ruins",
+      "background_color": "#202020",
+      "cloth": null,
+      "settings": {},
+      "start_view": null
+     },
+     "objects": [
+      {
+       "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+       "kind": "token",
+       "name": "Mira",
+       "x": 1,
+       "y": 2,
+       "width": 64,
+       "height": 64,
+       "rotation": 0,
+       "z": 1,
+       "layer": "tokens",
+       "hidden": false,
+       "locked": false,
+       "file": "media/a/../b",
+       "data": {
+        "health": {
+         "value": 3,
+         "max": 5
+        }
+       },
+       "source": {
+        "provider": "docs",
+        "kind": "actor",
+        "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+       },
+       "fog_explored": null,
+       "fogged": false
+      }
+     ],
+     "combat": {
+      "round": 1,
+      "started": true,
+      "active": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+      "combatants": [
+       {
+        "token": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+        "initiative": 12,
+        "tiebreak": null,
+        "joined_round": 1
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "schema": "export/v1/documents.json",
+  "valid": [
+   {
+    "documents": [
+     {
+      "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+      "system": "pbta-lite",
+      "type": "actor",
+      "subtype": "character",
+      "schema_version": 1,
+      "name": "Mira",
+      "data": {},
+      "parent": null,
+      "image": null,
+      "default_access": 1
+     }
+    ]
+   }
+  ],
+  "invalid": [
+   {
+    "why": "a document with an owner",
+    "data": {
+     "documents": [
+      {
+       "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+       "system": "pbta-lite",
+       "type": "actor",
+       "subtype": "character",
+       "schema_version": 1,
+       "name": "Mira",
+       "data": {},
+       "parent": null,
+       "image": null,
+       "default_access": 1,
+       "owner": 5
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

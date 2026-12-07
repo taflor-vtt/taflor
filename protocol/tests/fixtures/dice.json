@@ -1,0 +1,111 @@
+[
+ {
+  "schema": "dice/v1.json",
+  "valid": [
+   {},
+   {
+    "explode": true,
+    "success": 5,
+    "classes": [
+     {
+      "name": "crit",
+      "total": {
+       "min": 3
+      },
+      "label": {
+       "en": "Critical"
+      }
+     }
+    ],
+    "rolls": {
+     "hit": {
+      "expression": "4d6kh3+2"
+     }
+    },
+    "initiative": "1d20"
+   },
+   {
+    "initiative": null
+   },
+   {
+    "rolls": {
+     "save": {
+      "expression": "5d6!>=5"
+     },
+     "adv": {
+      "expression": "2d20 kh1"
+     },
+     "brawl": {
+      "expression": "3W6 - 2"
+     }
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "initiative with a pointer (only the token block's may name the actor)",
+    "data": {
+     "initiative": "1d20+@{/dex}"
+    }
+   },
+   {
+    "why": "a class name in capitals",
+    "data": {
+     "classes": [
+      {
+       "name": "Crit",
+       "total": {
+        "min": 1
+       }
+      }
+     ]
+    }
+   },
+   {
+    "why": "an empty range",
+    "data": {
+     "classes": [
+      {
+       "name": "crit",
+       "total": {}
+      }
+     ]
+    }
+   },
+   {
+    "why": "an expression with a trailing newline",
+    "data": {
+     "rolls": {
+      "hit": {
+       "expression": "2d6\n"
+      }
+     }
+    }
+   },
+   {
+    "why": "a die with 0 sides",
+    "data": {
+     "rolls": {
+      "hit": {
+       "expression": "2d0"
+      }
+     }
+    }
+   },
+   {
+    "why": "success 0",
+    "data": {
+     "success": 0
+    }
+   },
+   {
+    "why": "faces (an unknown option)",
+    "data": {
+     "faces": [
+      20
+     ]
+    }
+   }
+  ]
+ }
+]

@@ -1570,6 +1570,14 @@
       "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
      ]
     }
+   },
+   {
+    "type": "doc.subscribe",
+    "request": "r1",
+    "query": {
+     "type": "actor"
+    },
+    "cursor": "500"
    }
   ],
   "invalid": [
@@ -1596,6 +1604,15 @@
       "owner": 5
      }
     }
+   },
+   {
+    "why": "an empty cursor",
+    "data": {
+     "type": "doc.subscribe",
+     "request": "r1",
+     "query": {},
+     "cursor": ""
+    }
    }
   ]
  },
@@ -1621,7 +1638,8 @@
      "type": "item",
      "name": "Dagger",
      "data": {},
-     "parent": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+     "parent": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "subtype": "weapon"
     }
    }
   ],
@@ -1634,7 +1652,8 @@
      "doc": {
       "system": "dnd5e",
       "type": "actor",
-      "data": {}
+      "data": {},
+      "subtype": "npc"
      }
     }
    },
@@ -1647,7 +1666,36 @@
       "system": "dnd5e",
       "type": "actor",
       "name": "ggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+      "data": {},
+      "subtype": "npc"
+     }
+    }
+   },
+   {
+    "why": "subtype missing",
+    "data": {
+     "type": "doc.create",
+     "request": "r2",
+     "doc": {
+      "system": "dnd5e",
+      "type": "actor",
+      "name": "Goblin",
       "data": {}
+     }
+    }
+   },
+   {
+    "why": "an owner given on create",
+    "data": {
+     "type": "doc.create",
+     "request": "r2",
+     "doc": {
+      "system": "dnd5e",
+      "type": "actor",
+      "subtype": "npc",
+      "name": "Goblin",
+      "data": {},
+      "owner": 5
      }
     }
    }
@@ -1664,7 +1712,7 @@
     "patch": [
      {
       "op": "replace",
-      "path": "/hp/value",
+      "path": "/data/hp/value",
       "value": 7
      }
     ]
@@ -1677,12 +1725,22 @@
     "patch": [
      {
       "op": "move",
-      "from": "/a",
-      "path": "/b"
+      "from": "/data/a",
+      "path": "/data/b"
      },
      {
       "op": "remove",
-      "path": "/c"
+      "path": "/data/c"
+     },
+     {
+      "op": "replace",
+      "path": "/name",
+      "value": "Goblin chief"
+     },
+     {
+      "op": "test",
+      "path": "/data",
+      "value": {}
      }
     ]
    }
@@ -1697,7 +1755,7 @@
      "patch": [
       {
        "op": "remove",
-       "path": "/a"
+       "path": "/data/a"
       }
      ]
     }
@@ -1712,7 +1770,7 @@
      "patch": [
       {
        "op": "replace",
-       "path": "/a"
+       "path": "/data/a"
       }
      ]
     }
@@ -1727,7 +1785,7 @@
      "patch": [
       {
        "op": "merge",
-       "path": "/a",
+       "path": "/data/a",
        "value": 1
       }
      ]
@@ -1741,6 +1799,533 @@
      "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
      "base": 1,
      "patch": []
+    }
+   },
+   {
+    "why": "a patch to the owner",
+    "data": {
+     "type": "doc.update",
+     "request": "r3",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "base": 1,
+     "patch": [
+      {
+       "op": "replace",
+       "path": "/owner",
+       "value": 5
+      }
+     ]
+    }
+   },
+   {
+    "why": "a patch to the schema version",
+    "data": {
+     "type": "doc.update",
+     "request": "r3",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "base": 1,
+     "patch": [
+      {
+       "op": "replace",
+       "path": "/schema_version",
+       "value": 2
+      }
+     ]
+    }
+   },
+   {
+    "why": "a path outside name and data (the old draft's root)",
+    "data": {
+     "type": "doc.update",
+     "request": "r3",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "base": 1,
+     "patch": [
+      {
+       "op": "replace",
+       "path": "/hp",
+       "value": 5
+      }
+     ]
+    }
+   },
+   {
+    "why": "removing the name",
+    "data": {
+     "type": "doc.update",
+     "request": "r3",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "base": 1,
+     "patch": [
+      {
+       "op": "remove",
+       "path": "/name"
+      }
+     ]
+    }
+   },
+   {
+    "why": "an empty name",
+    "data": {
+     "type": "doc.update",
+     "request": "r3",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "base": 1,
+     "patch": [
+      {
+       "op": "replace",
+       "path": "/name",
+       "value": ""
+      }
+     ]
+    }
+   },
+   {
+    "why": "moving from the name",
+    "data": {
+     "type": "doc.update",
+     "request": "r3",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "base": 1,
+     "patch": [
+      {
+       "op": "move",
+       "from": "/name",
+       "path": "/data/n"
+      }
+     ]
+    }
+   },
+   {
+    "why": "from on a replace",
+    "data": {
+     "type": "doc.update",
+     "request": "r3",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "base": 1,
+     "patch": [
+      {
+       "op": "replace",
+       "path": "/data/a",
+       "from": "/data/b",
+       "value": 1
+      }
+     ]
+    }
+   },
+   {
+    "why": "more than 100 operations",
+    "data": {
+     "type": "doc.update",
+     "request": "r3",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "base": 1,
+     "patch": [
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      },
+      {
+       "op": "remove",
+       "path": "/data/a"
+      }
+     ]
     }
    }
   ]
@@ -1824,6 +2409,23 @@
    {
     "type": "roll",
     "expression": "2d6"
+   },
+   {
+    "type": "roll",
+    "request": "q2",
+    "expression": "2d6+1",
+    "label": "Defy danger",
+    "description": "+Cool. yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+    "token": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "actor": {
+     "provider": "docs",
+     "kind": "actor",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+    },
+    "context": {
+     "minimum": 5,
+     "can_crit": true
+    }
    }
   ],
   "invalid": [
@@ -1862,6 +2464,30 @@
       "id": 12
      }
     }
+   },
+   {
+    "why": "context not an object",
+    "data": {
+     "type": "roll",
+     "expression": "2d6",
+     "context": "min 5"
+    }
+   },
+   {
+    "why": "token not an id",
+    "data": {
+     "type": "roll",
+     "expression": "2d6",
+     "token": "7"
+    }
+   },
+   {
+    "why": "description too long",
+    "data": {
+     "type": "roll",
+     "expression": "2d6",
+     "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
    }
   ]
  },
@@ -1878,6 +2504,99 @@
     "why": "no request",
     "data": {
      "type": "doc.unsubscribe"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/doc.get.json",
+  "valid": [
+   {
+    "type": "doc.get",
+    "request": "g1",
+    "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "request missing",
+    "data": {
+     "type": "doc.get",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+    }
+   },
+   {
+    "why": "id not a uuid",
+    "data": {
+     "type": "doc.get",
+     "request": "g1",
+     "id": "12"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/client/doc.access.json",
+  "valid": [
+   {
+    "type": "doc.access",
+    "request": "a1",
+    "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+    "owner": 5
+   },
+   {
+    "type": "doc.access",
+    "request": "a1",
+    "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+    "owner": null,
+    "default_access": 2
+   },
+   {
+    "type": "doc.access",
+    "request": "a1",
+    "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+    "users": {
+     "5": 3,
+     "7": 0
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "nothing to change",
+    "data": {
+     "type": "doc.access",
+     "request": "a1",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+    }
+   },
+   {
+    "why": "level 4",
+    "data": {
+     "type": "doc.access",
+     "request": "a1",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "default_access": 4
+    }
+   },
+   {
+    "why": "a user key that is no id",
+    "data": {
+     "type": "doc.access",
+     "request": "a1",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "users": {
+      "bob": 1
+     }
+    }
+   },
+   {
+    "why": "an owner given by name",
+    "data": {
+     "type": "doc.access",
+     "request": "a1",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "owner": "bob"
     }
    }
   ]

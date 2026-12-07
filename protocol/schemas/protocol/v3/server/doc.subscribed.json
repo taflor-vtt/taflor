@@ -2,13 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://taflor.org/schemas/protocol/v3/server/doc.subscribed.json",
   "title": "doc.subscribed (server → client)",
-  "description": "Answer to doc.subscribe: the documents matching the query, shaped for the reader.",
-  "x-taflor-open": "Working draft: confirmed or changed when M3 (documents) starts.",
+  "description": "Answer to doc.subscribe: the matching documents the reader may read, shaped for the reader, at most 500 per answer. A non-null 'cursor' says the answer was cut: doc.subscribe with the same request and this cursor continues it (SPEC §6.6).",
   "type": "object",
   "required": [
     "type",
     "request",
-    "docs"
+    "docs",
+    "cursor"
   ],
   "properties": {
     "type": {
@@ -19,9 +19,20 @@
     },
     "docs": {
       "type": "array",
+      "maxItems": 500,
       "items": {
         "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/doc"
       }
+    },
+    "cursor": {
+      "anyOf": [
+        {
+          "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/docCursor"
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   }
 }

@@ -77,6 +77,16 @@ test("with the folder: the named files exist inside it, and named schemas compil
   assert.match(manifestProblems(minimal, { dir: notASchema })[0], /dataSchema in table-plugin.json: "kinds\/buoy.json" is no JSON Schema/);
 });
 
+test("a document type's schema is a named file that must compile", (t) => {
+  const withTypes = { ...minimal, types: { "plugin-state": { page: { schema: "schemas/page.json", schemaVersion: 1 } } } };
+  const good = folder(t, { "main.js": "", "kinds/buoy.json": {}, "schemas/page.json": { type: "object" } });
+  assert.deepEqual(manifestProblems(withTypes, { dir: good }), []);
+  const missing = folder(t, { "main.js": "", "kinds/buoy.json": {} });
+  assert.deepEqual(manifestProblems(withTypes, { dir: missing }), [
+    '/types/plugin-state/page/schema in table-plugin.json: "schemas/page.json" is not a file of the plugin',
+  ]);
+});
+
 test("readManifest reads a folder's manifest and throws on problems", (t) => {
   const dir = folder(t, { [MANIFEST_FILE]: minimal, "main.js": "", "kinds/buoy.json": {} });
   assert.deepEqual(readManifest(dir), minimal);

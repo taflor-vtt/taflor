@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/docs-page.json",
+  "title": "A page of documents (HTTP, SPEC §6.9)",
+  "description": "GET /api/v2/tables/<id>/docs/?system=&type=&subtype=&parent=&cursor= : the documents of the table's game that match and that the reader may read, shaped for the reader, at most 500 per page. 'cursor' names the next page, null on the last.",
+  "type": "object",
+  "required": [
+    "docs",
+    "cursor"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "docs": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/doc"
+      }
+    },
+    "cursor": {
+      "anyOf": [
+        {
+          "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/docCursor"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

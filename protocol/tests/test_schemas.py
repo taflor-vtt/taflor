@@ -55,7 +55,7 @@ def patterns(node):
 
 
 #: The schemas an install checks a plugin against (SPEC §10.2).
-INSTALL_SCHEMAS = ("common/v1.json", "manifest/v2.json", "content/")
+INSTALL_SCHEMAS = ("common/v1.json", "manifest/v2.json", "content/", "dice/")
 END = "$(?![\\s\\S])"
 
 
@@ -242,6 +242,25 @@ class Schemas(unittest.TestCase):
                 self.assertGreater(valid, 0, "no valid fixture")
                 self.assertGreater(invalid, 0, "no invalid fixture")
 
+    def test_export_documents_part_is_capped(self):
+        # SPEC §11.4: a documents part holds at most 5,000 documents. Built here, not
+        # written out as a fixture, so the repository doesn't carry 1.5 MB of copies.
+        document = {
+            "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+            "system": "pbta-lite",
+            "type": "actor",
+            "subtype": "character",
+            "schema_version": 1,
+            "name": "Mira",
+            "data": {},
+            "parent": None,
+            "image": None,
+            "default_access": 1,
+        }
+        check = tp.validator("export/v1/documents.json")
+        self.assertTrue(check.is_valid({"documents": [document] * 5000}))
+        self.assertFalse(check.is_valid({"documents": [document] * 5001}))
+
     def test_dispatchers_agree_with_message_schemas(self):
         for _name, entry in fixtures():
             schema = entry["schema"]
@@ -290,13 +309,13 @@ class Schemas(unittest.TestCase):
             "table.update saved_views.set fog.reset battlemap.remove ruler cursor cursor.leave "
             "combat.add combat.remove combat.roll combat.set_initiative combat.begin combat.next "
             "combat.prev combat.activate combat.end plugin.error roll table.ext "
-            "doc.subscribe doc.unsubscribe doc.create doc.update doc.delete"
+            "doc.subscribe doc.unsubscribe doc.get doc.create doc.update doc.delete doc.access"
         ).split()
         server = (
             "state protocol error object.upserted object.deleted object.preview object.created "
             "object.duplicated object.converted tokens.gathered presence presence.pong cursor "
             "cursor.leave ping ruler view.pull showcase table.updated saved_views.updated looks "
-            "combat dice.rolled doc.subscribed doc.upserted doc.deleted"
+            "combat dice.rolled doc.subscribed doc.got doc.upserted doc.deleted"
         ).split()
         for direction, types in (("client", client), ("server", server)):
             listed = tp.schema(f"protocol/v3/{direction}-message.json")["properties"][

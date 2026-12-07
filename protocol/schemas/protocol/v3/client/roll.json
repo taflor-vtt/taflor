@@ -28,6 +28,19 @@
     "actor": {
       "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/sourceRef",
       "description": "The source whose sheet rolls; MUST be one the sender owns, any source for a GM."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "Shown next to the header, as dice.rolled's description."
+    },
+    "token": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId",
+      "description": "The token the dice land on. The server checks it: on this table and not hidden from the sender, and for a player a token they control or one whose source is 'actor'. Anything else is refused with object.unknown."
+    },
+    "context": {
+      "type": "object",
+      "description": "The roll's context for DiceSystem.evaluate (SPEC §8.5), e.g. a sheet's situational values. At most 4096 bytes encoded and 16 levels deep, like a roll's ext. It is the sender's input: a dice system validates it and never trusts it. The key 'taflor' is the server's: one the sender gives is dropped, and the server puts the checked {actor, token} there."
     }
   }
 }

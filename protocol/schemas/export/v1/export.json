@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/export/v1/export.json",
+  "title": "Game export, format 1 (SPEC §11.4)",
+  "description": "export.json of a <game>.taflor.zip. The archive holds export.json, its parts (tables/<n>.json, each shaped by export/v1/table.json, and documents/<n>.json, each shaped by export/v1/documents.json) and media/. Every JSON file is at most 32 MiB. Records carry their ids so references can be remapped on import, and no user: no user ids, names or e-mail addresses. Users, memberships, game accounts, invites, saved views, document access rows and the roll log are not exported. Plugins are referenced by id@version and sha256, never included.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "taflor",
+    "protocol",
+    "exported_at",
+    "game",
+    "lock",
+    "tables",
+    "documents"
+  ],
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "taflor": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "The Taflor version that wrote the archive."
+    },
+    "protocol": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "exported_at": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 64
+    },
+    "game": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "name",
+        "system",
+        "settings",
+        "public_view"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "system": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Game.system: a plugin id, a host's id or empty."
+        },
+        "settings": {
+          "type": "object",
+          "description": "Game.settings: the stored lock choices and the game-scope plugin settings."
+        },
+        "public_view": {
+          "type": "boolean"
+        }
+      }
+    },
+    "lock": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "version",
+          "sha256",
+          "scope"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"
+          },
+          "version": {
+            "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/semver"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/sha256"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null for a bundled plugin."
+          },
+          "scope": {
+            "enum": [
+              "bundled",
+              "instance",
+              "game"
+            ]
+          }
+        }
+      }
+    },
+    "tables": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "string",
+        "maxLength": 300,
+        "pattern": "^(tables|documents)/[0-9]{1,6}\\.json$(?![\\s\\S])"
+      },
+      "description": "The archive's table parts, one table each (export/v1/table.json)."
+    },
+    "documents": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "string",
+        "maxLength": 300,
+        "pattern": "^(tables|documents)/[0-9]{1,6}\\.json$(?![\\s\\S])"
+      },
+      "description": "The archive's document parts, at most 5000 documents each (export/v1/documents.json)."
+    }
+  }
+}
