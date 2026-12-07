@@ -6,13 +6,16 @@ A manifest (``table-plugin.json``) and a descriptor (an extension's
 the field by its path (``authors[0].twitter``). Unknown fields are errors:
 extras go only in top-level ``x-<name>`` fields. The install pipeline (M2,
 SPEC §10.2) reads manifests through ``check_manifest``, the extension
-registry descriptors through ``check_extension_descriptor``.
+registry descriptors through ``check_extension_descriptor``, and the data
+files of the registries in ``DATA_REGISTRIES`` through ``check_content_data``
+(the protocol's ``content/v1/<registry>.json``).
 
 The lines are for plugin authors and admins, in English like the schemas.
 """
 
 import difflib
 import re
+from functools import cache
 
 import taflor_protocol
 from jsonschema.exceptions import best_match
@@ -39,6 +42,8 @@ DATA_REGISTRIES = frozenset(
     }
 )
 DESCRIPTOR_NAME = "the extension descriptor"
+#: The longest value an error line repeats, as its repr.
+MAX_SHOWN = 80
 
 _MANIFEST = taflor_protocol.validator("manifest/v2.json")
 _DESCRIPTOR = taflor_protocol.validator("extension/v1.json")
@@ -70,6 +75,22 @@ def check_manifest(data):
                 "takes no data file, its defs come from the plugin's code only"
             )
     return errors
+
+
+def check_content_data(registry, data, name):
+    """The errors of the data file ``name`` of ``registry`` (one of
+    ``DATA_REGISTRIES``), one line each, which names the entry and its field
+    (``pin.parts[0][1]``); empty if every def is valid. ``data`` is the file's
+    JSON object of defs by short name: the caller reports a file that is no
+    object or a name that is no short name, and leaves those names out."""
+    return _errors(_content_validator(registry), data, name)
+
+
+@cache
+def _content_validator(registry):
+    if registry not in DATA_REGISTRIES:
+        raise ValueError(f"{registry} takes no data file")
+    return taflor_protocol.validator(f"content/v1/{registry}.json")
 
 
 def check_extension_descriptor(data):
@@ -121,9 +142,13 @@ def _lines(error, name, root):
         ]
     where = _path(error.absolute_path) or "the top level"
     message = error.message
+    shown = repr(error.instance)
+    if len(shown) > MAX_SHOWN:
+        # A long path or a whole def would bury the reason.
+        message = message.replace(shown, shown[: MAX_SHOWN - 5] + "...", 1)
     if error.validator == "pattern":
         # The pattern itself tells an author little; its description does.
-        message = f"{error.instance!r} " + (
+        message = f"{_shown(error.instance)} " + (
             f"is not valid: {error.schema['description']}"
             if "description" in error.schema
             else "does not have the expected form"
@@ -142,6 +167,11 @@ def _lines(error, name, root):
     if rule:
         message += f" ({rule})"
     return [f"{where} in {name}: {message}"]
+
+
+def _shown(value):
+    shown = repr(value)
+    return shown if len(shown) <= MAX_SHOWN else shown[: MAX_SHOWN - 5] + "..."
 
 
 def _rule(root, schema_path):

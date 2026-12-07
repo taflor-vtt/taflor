@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/content/v1/noteFonts.json",
+  "title": "Note fonts",
+  "description": "The data file of the registry noteFonts: the fonts of notes, whose @font-face is the plugin's stylesheet. The file is a JSON object of defs by short name, which the manifest names in contributes.noteFonts.data (SPEC §7.6, §10.2).",
+  "type": "object",
+  "propertyNames": {
+    "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"
+  },
+  "additionalProperties": {
+    "description": "A def with its label only.",
+    "type": "object",
+    "required": [
+      "label"
+    ],
+    "properties": {
+      "label": {
+        "description": "A label key of the plugin's labels, or a text.",
+        "type": "string"
+      }
+    },
+    "additionalProperties": false
+  }
+}

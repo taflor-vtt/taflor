@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/content/v1/trails.json",
+  "title": "Trails",
+  "description": "The data file of the registry trails: the marks behind a moving token, whose look is the plugin's stylesheet. The file is a JSON object of defs by short name, which the manifest names in contributes.trails.data (SPEC §7.6, §10.2).",
+  "type": "object",
+  "propertyNames": {
+    "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"
+  },
+  "additionalProperties": {
+    "description": "A trail style: its label, the spacing between marks in px, their lifetime in ms and their scatter in px, and whether they take the mover's hue or come sparse.",
+    "type": "object",
+    "required": [
+      "label",
+      "spacing",
+      "lifetime",
+      "scatter"
+    ],
+    "properties": {
+      "label": {
+        "description": "A label key of the plugin's labels, or a text.",
+        "type": "string"
+      },
+      "spacing": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "lifetime": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "scatter": {
+        "type": "number",
+        "minimum": 0
+      },
+      "hue": {
+        "type": "boolean"
+      },
+      "sparse": {
+        "type": "boolean"
+      }
+    },
+    "additionalProperties": false
+  }
+}

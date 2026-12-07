@@ -9,9 +9,10 @@ import warnings
 import zipfile
 from pathlib import Path
 
+import taflor_protocol
 from django.test import SimpleTestCase
 
-from taflor_server import bundled
+from taflor_server import bundled, manifests
 from taflor_server.installs import validate
 from taflor_server.installs.tests.archives import (
     DEVICE,
@@ -515,6 +516,112 @@ class DataTests(Refusals):
             "names ['red'] it doesn't declare",
         )
 
+    def test_every_data_registry_has_a_schema(self):
+        schemas = sorted(
+            path.stem for path in taflor_protocol.schema_dir().glob("content/v1/*.json")
+        )
+        self.assertEqual(schemas, sorted(manifests.DATA_REGISTRIES))
+
+    def test_defs_match_their_registrys_schema(self):
+        # One malformed def per registry; the protocol's fixtures have the rest.
+        pin = {"group": "marker-position", "motion": "sway", "parts": [["mk", "M0 0Z"]]}
+        cases = {
+            "markerStyles": (
+                {
+                    "pin": pin,
+                    "rune": {
+                        "group": "marker-effect",
+                        "drawing": ["svg", {}, [["script", {}]]],
+                    },
+                },
+                "rune.drawing[2][0][0] in the markerStyles data 'defs.json': 'script' is not one of",
+            ),
+            "notePapers": (
+                {"plain": {"label": "Plain", "size": "huge"}},
+                "plain.size in the notePapers data 'defs.json': 'huge' is not one of",
+            ),
+            "noteFonts": (
+                {"hand": {"label": "Hand", "family": "url(x)"}},
+                "unknown field 'hand.family' in the noteFonts data 'defs.json'",
+            ),
+            "noteInks": (
+                {"red": {}},
+                "red in the noteInks data 'defs.json': 'label' is a required property",
+            ),
+            "clothPatterns": (
+                {
+                    "linen": {
+                        "label": "Linen",
+                        "tile": "t.svg",
+                        "size": [8],
+                        "detail": 8,
+                    }
+                },
+                "linen.size in the clothPatterns data 'defs.json': [8] is too short",
+            ),
+            "trails": (
+                {
+                    "steps": {
+                        "label": "Steps",
+                        "spacing": 0,
+                        "lifetime": 900,
+                        "scatter": 0,
+                    }
+                },
+                "steps.spacing in the trails data 'defs.json': 0 is less than or equal",
+            ),
+            "skins": (
+                {
+                    "dusk": {
+                        "label": "Dusk",
+                        "tokens": {"--table-accent": "red;x:url(y)"},
+                    }
+                },
+                "dusk.tokens.--table-accent in the skins data 'defs.json': "
+                "'red;x:url(y)' is not valid: A colour: '#rrggbb' or '#rrggbbaa'.",
+            ),
+        }
+        for registry, (data, line) in cases.items():
+            with self.subTest(registry):
+                kind = "skin" if registry == "skins" else "content"
+                self.refused_check(
+                    plugin(
+                        {"defs.json": data, "t.svg": CLEAN_SVG},
+                        kind=kind,
+                        contributes={registry: {"data": "defs.json"}},
+                    ),
+                    line,
+                )
+
+    def test_a_marker_style_rule_names_itself(self):
+        self.refused_check(
+            plugin(
+                {"styles.json": {"pin": {"group": "marker-position"}}},
+                contributes={"markerStyles": {"data": "styles.json"}},
+            ),
+            "pin in the markerStyles data 'styles.json': 'motion' is a required "
+            "property (a position style needs a motion and parts)",
+        )
+
+    def test_a_long_value_is_cut_in_the_message(self):
+        errors = self.refused_check(
+            plugin(
+                {"trails.json": {"steps": {"label": "x" * 5000, "spacing": "far"}}},
+                contributes={"trails": {"data": "trails.json"}},
+            ),
+            "steps.spacing in the trails data 'trails.json': 'far' is not of type 'number'",
+        )
+        self.assertLess(max(len(line) for line in errors), 400)
+
+    def test_a_name_ending_in_a_newline_is_no_short_name(self):
+        self.refused_check(
+            plugin(
+                {"inks.json": {"red\n": {"label": "Red"}}},
+                contributes={"noteInks": {"data": "inks.json"}},
+            ),
+            "['red\\n'] are no short names",
+        )
+
     def test_schemas_must_be_json_schemas(self):
         kinds = {"crate": {"dataSchema": "crate.json"}}
         self.refused_check(
@@ -676,6 +783,21 @@ class ShippedPluginTests(SimpleTestCase):
                 files = dict(bundled.source_files(folder))
                 checked = validate.check(files, folder_name=folder.name)
                 self.assertEqual(checked.tier, self.KIND_TIERS[checked.kind])
+
+    def test_the_host_and_fixture_plugins(self):
+        # Data files of every registry kind outside the bundled set: a skin, a
+        # host's cloth pattern, and the standalone characters plugin.
+        root = Path(bundled.__file__).resolve().parent
+        folders = [
+            root / "standalone/characters/table_plugins/standalone-characters",
+            root / "tests/fixtures/plugins/fixture-skin",
+            root / "tests/fixtures/plugins/fixture-content",
+            root / "tests/fixtures/host-plugins/host-cloth",
+        ]
+        for folder in folders:
+            with self.subTest(folder.name):
+                files = dict(bundled.source_files(folder))
+                validate.check(files, folder_name=folder.name)
 
     def test_the_examples_as_archives(self):
         expected = {

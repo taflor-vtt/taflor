@@ -18,7 +18,9 @@ column says yes, from a JSON file: `"contributes": {"noteInks": {"names": ["coba
   inert - used as text, numbers, ids and asset URLs, never as markup or code. The server refuses
   a manifest, and the loader a plugin, that gives any other registry a data file. A `content` or
   `skin` plugin has no code (the manifest schema and the loader refuse its `entry`), so data files
-  are all it can bring.
+  are all it can bring. Each data file has a schema, `content/v1/<registry>.json` of
+  `@taflor/protocol`, and an install refuses a file that doesn't match it, naming the entry and
+  field.
 - **Fallback.** A reader that meets an unknown id (a plugin switched off) uses the fallback,
   without changing what is stored. A registry without one shows nothing for an unknown id. A
   bare fallback (`classic`, `none`) is the core's own entry or a reserved value. A bundled

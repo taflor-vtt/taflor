@@ -30,10 +30,12 @@ or raises ``InvalidPlugin`` with every error, one line each:
 - every path the manifest names is a file of the plugin of the right type,
   and ``sheets`` need ``frames`` and point into it;
 - the data files: a ``contributes`` data file is a JSON object of declared
-  short names, ``dataSchema``, ``settings`` and the ``messages`` schemas are
-  JSON Schemas (draft 2020-12), a ``labels`` file is a flat object of texts,
-  every other ``json`` file is JSON. The protocol has no schemas of the data
-  registries' defs yet, the client checks those when it registers them;
+  short names whose defs match their registry's schema
+  (``manifests.check_content_data``, the protocol's
+  ``content/v1/<registry>.json``, which the client's checks agree with),
+  ``dataSchema``, ``settings`` and the ``messages`` schemas are JSON Schemas
+  (draft 2020-12), a ``labels`` file is a flat object of texts, every other
+  ``json`` file is JSON;
 - every SVG passes ``svg_problems``, a lint (the boundary is that plugin
   SVG is never inlined, §10.2);
 - the tier is computed from the contents (``tier_of``), the files must be
@@ -749,9 +751,13 @@ def _data_problems(manifest, files):
         if not isinstance(data, dict):
             errors.append(f"{label}: no JSON object of defs by name")
             continue
-        bad = sorted(name for name in data if not SHORT_NAME_RE.match(name))
+        bad = sorted(name for name in data if not SHORT_NAME_RE.fullmatch(name))
         if bad:
             errors.append(f"{label}: {bad} are no short names (a-z, 0-9 and -)")
+        if registry in manifests.DATA_REGISTRIES:
+            # Every def against its registry's schema (SPEC §10.2 content data).
+            defs = {name: data[name] for name in data if name not in bad}
+            errors += manifests.check_content_data(registry, defs, label)
         names = contribution.get("names")
         if names is not None and set(data) - set(names):
             errors.append(
