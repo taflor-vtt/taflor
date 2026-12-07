@@ -60,7 +60,7 @@ changed.
 | `controls(obj, user) -> bool \| None` | asked only when the core rule (a user in `controlled_by`, or an owner of the object's source) says no. True grants control. A host can grant control this way, never take it | `None` (the core rule) |
 | `table_capabilities(table) -> set[str]` | the capabilities `table` offers, names from `protocol/data/capabilities.json` (§6.4) | every capability but `docs` and `rolls`, plus `rolls` when `roll_log` gives a log |
 | `extend_object(obj, for_gm) -> dict` | what the host adds to an object's shape as `meta.<id>`, for the GM or for players: asked for the role being shaped, and cached per role. JSON only. Cached until `api.object_changed(obj)` | `{}` |
-| `token_providers(table) -> list[TokenSourceProvider]` | where tokens of `table` come from. Ids unique per table | `[]` |
+| `token_providers(table) -> list[TokenSourceProvider]` | where tokens of `table` come from. Ids unique per table. The core's own is `api.documents.provider()`, see [The `docs` provider](#docs-provider) | `[]` |
 | `library_providers(table) -> list[LibraryProvider]` | what the GM can add from libraries | `[]` |
 | `sheet_provider(table)` | not stable, the core doesn't call it | `None` |
 | `dice_system(table) -> DiceSystem \| None` | the game's dice rules. None: the core's own dice | the declarative dice of the game's system plugin: a plugin of kind `system` in the game's lock whose id is `Game.system`. `None` for any other `Game.system`, also when a client plugin has that id, and for none |
@@ -93,6 +93,43 @@ opaque to the core) in `TableObject.source`.
 
 When a source changes or goes away, the host calls `api.sync_source` or `api.source_removed`
 ([Server API](api.md#sync)).
+
+### The `docs` provider { #docs-provider }
+
+The core ships one provider of its own: `api.documents.provider()`, id `docs`, whose sources are
+the actors of the game's system in the document store (§8.4). An actor is a top-level document
+of type `actor` of the plugin of kind `system` that `Game.system` names. The provider is opt-in.
+`DefaultHost` lists no providers, and the standalone hosts add it for a game whose system declares
+document types. A host adds it the same way:
+
+```python
+def token_providers(self, table):
+    return [MY_PROVIDER, api.documents.provider()]
+```
+
+For a game without such a system, a host system such as `phasesix` included, it lists and
+resolves nothing.
+
+- Its reference is `{"provider": "docs", "kind": "actor", "id": <document id>}`. `kinds` are the
+  actor subtypes, and an entry's `group` names its subtype.
+- `list` gives the actors the user may read (level `limited` or more), so the GM gets all of them.
+- `resolve` refuses a document of another game, another system, another type or an embedded one.
+  The token's owners are the document's owner and the users with a level-3 row, its frame is the
+  owner's and its picture the document's. `image` gives the picture to a user who reads the
+  document, else None. One query per cold record.
+- The subtype's `token` block (`types.actor.<subtype>.token`, §8.2) maps the rest. `health` names
+  value and max in the actor's data as JSON Pointers. They become the token's `data.health`
+  `{value, max}`, the one mirrored key. `initiative` is an expression of the system's dice whose
+  modifiers may name whole numbers of the actor's data (`1d20+@{/abilities/dex}`, 0 where there
+  is none).
+- A change of the actor reaches its tokens after the commit. A change of a token's `health` goes
+  to the actor through the store, with the access level of whoever changed the token: a player
+  below `owner` gets `doc.forbidden`, a value the schema refuses `doc.invalid`, and the token
+  stays as it was. A player changes tokens' data only where the table lets them (`edit_all`), as
+  for every token. A deleted actor leaves its tokens their data and takes their link.
+- A mapping the install checks would refuse, from a dev-linked system, is logged and its key left
+  out: a pointer that is none or names no whole number of the data, an initiative the dice can't
+  roll.
 
 ### Libraries { #libraries }
 

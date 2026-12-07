@@ -1274,8 +1274,9 @@ class DocumentAccess(models.Model):
 
 
 class DocumentMigration(models.Model):
-    """One run of a system's migration steps over a game's documents (§5.5): from which
-    version of the system to which, how many documents it changed, and when."""
+    """One run of a plugin's migration steps over a game's documents (§5.5): from which
+    version of the plugin (``system``, the documents' field) to which, how many documents it
+    changed, and when."""
 
     game = models.ForeignKey(
         Game, verbose_name=_("game"), on_delete=models.CASCADE, related_name="+"

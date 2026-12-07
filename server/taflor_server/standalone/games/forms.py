@@ -7,6 +7,23 @@ from taflor_server.models import Table
 
 class GameForm(forms.Form):
     name = forms.CharField(label=_("Name"), max_length=api.GAME_NAME_MAX_LENGTH)
+    system = forms.ChoiceField(
+        label=_("System"),
+        help_text=_("The rules the game's sheets and documents follow."),
+        required=False,
+    )
+
+    def clean_system(self):
+        from taflor_server.installs import services
+
+        return self.cleaned_data["system"] or services.DEFAULT_SYSTEM
+
+    def __init__(self, *args, **kwargs):
+        from taflor_server.installs import services
+
+        super().__init__(*args, **kwargs)
+        self.fields["system"].choices = services.system_choices()
+        self.fields["system"].initial = services.DEFAULT_SYSTEM
 
     def clean_name(self):
         name = self.cleaned_data["name"].strip()

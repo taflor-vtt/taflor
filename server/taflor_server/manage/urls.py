@@ -7,6 +7,7 @@ from taflor_server.manage import views
 from taflor_server.manage.games import views as games
 from taflor_server.manage.plugins import views as plugins
 from taflor_server.manage.security import views as security
+from taflor_server.manage.systems import views as systems
 
 app_name = "manage"
 
@@ -23,6 +24,14 @@ urlpatterns = [
     path("games/g/<slug:key>/skin/", games.skin, name="game_skin"),
     path("games/g/<slug:key>/remove/", games.remove, name="game_remove"),
     path("games/g/<slug:key>/archive/", games.archive, name="game_archive"),
+    path("games/g/<slug:key>/system/", games.system, name="game_system"),
+    path("games/g/<slug:key>/documents/", games.documents, name="game_documents"),
+    path(
+        "games/g/<slug:key>/documents/<uuid:document_id>/access/",
+        games.document_access,
+        name="game_document_access",
+    ),
+    path("systems/", systems.systems, name="systems"),
     path("plugins/", plugins.installed, name="plugins"),
     path("plugins/install/", plugins.install, name="plugin_install"),
     path("plugins/install/catalogue/", plugins.catalogue, name="plugin_catalogue"),

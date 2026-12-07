@@ -11,7 +11,9 @@ from pathlib import Path
 
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
+from django.db.models import Q
 
+from taflor_server.documents import migrations
 from taflor_server.installs import services
 from taflor_server.installs.services import OPERATOR, Refused
 from taflor_server.models import Game, PluginRecord
@@ -212,8 +214,11 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, action, **options):
+        # No request timeout here: a system's document migration runs whatever its size,
+        # which a page refuses past ``migrations.REQUEST_WORK`` and sends here.
         try:
-            getattr(self, f"do_{action}")(**options)
+            with migrations.unbounded():
+                getattr(self, f"do_{action}")(**options)
         except Refused as refused:
             lines = [refused.message, *(f"  {error}" for error in refused.errors)]
             raise CommandError("\n".join(lines), returncode=1) from None
@@ -320,24 +325,48 @@ class Command(BaseCommand):
         **options,
     ):
         target = version
-        offered, source = services.update_source(plugin, version)
-        if source is None:
+        the_game = self.game(game)
+        # A game's own uploads are installed in its namespace, beside the instance's.
+        namespace = (
+            the_game
+            if the_game is not None
+            and PluginRecord.objects.filter(
+                plugin_id=plugin, game=the_game, bundled=False
+            ).exists()
+            else None
+        )
+        scope = Q(game=None) if the_game is None else Q(game=None) | Q(game=the_game)
+
+        def has(wanted):
+            return PluginRecord.objects.filter(
+                scope, plugin_id=plugin, version=wanted, bundled=False
+            ).exists()
+
+        installed = version is not None and has(version)
+        # A version installed already needs no source: moving games to it works for an
+        # upload or a folder too (a system's large migration, §5.5).
+        offered, source = (
+            (version, None)
+            if installed
+            else services.update_source(plugin, version, game=namespace)
+        )
+        if installed:
+            self.stdout.write(f"{plugin} {version} is installed already.")
+        elif source is None:
             self.stdout.write(f"{plugin} is up to date.")
-        elif PluginRecord.objects.filter(
-            plugin_id=plugin, version=offered, game=None, bundled=False
-        ).exists():
+        elif has(offered):
             self.stdout.write(f"{plugin} {offered} is installed already.")
         else:
-            staged = services.install(source, actor=OPERATOR)
+            staged = services.install(source, actor=OPERATOR, game=namespace)
             target = self.review_and_commit(
                 staged, yes=yes, trust_code=trust_code
             ).version
         if target is None:
-            newest = services.newest_record(plugin)
+            newest = services.newest_record(plugin, game=namespace)
             target = newest.version if newest else None
-        if game:
+        if the_game is not None:
             services.update(
-                self.game(game),
+                the_game,
                 plugin,
                 target,
                 actor=OPERATOR,

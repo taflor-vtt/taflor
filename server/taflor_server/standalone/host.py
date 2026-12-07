@@ -30,8 +30,10 @@ def member_name(user):
 
 
 def system_declares_documents(game):
-    """Whether ``game``'s system is a plugin in its lock that declares document types."""
-    if not game.system:
+    """Whether ``game``'s system is a plugin in its lock that declares document types. No
+    query for a game without one or with a bundled system (bundled plugins declare no
+    types)."""
+    if not game.system or game.system in bundled.plugin_ids():
         return False
     lock = locks.current()
     if lock is None or lock.game_pk != game.pk:
@@ -80,6 +82,13 @@ class StandaloneHost(DefaultHost):
         order = {ROLE_GM: 0, ROLE_PLAYER: 1, ROLE_VIEWER: 2}
         members = [Member(m.user_id, member_name(m.user), m.role) for m in memberships]
         return sorted(members, key=lambda m: (order[m.role], m.name.lower(), m.user_id))
+
+    def token_providers(self, table):
+        """The game's actors (``api.documents.provider()``, SPEC §8.4) for a game whose
+        system declares document types, else none."""
+        if system_declares_documents(table.game):
+            return [api.documents.provider()]
+        return []
 
     def table_capabilities(self, table):
         """The default ones, and ``docs`` for a game whose system declares document types

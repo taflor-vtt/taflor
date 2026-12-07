@@ -24,6 +24,8 @@ from django.views.decorators.http import require_POST
 
 from taflor_server import api
 from taflor_server.host import ROLE_GM
+from taflor_server.installs import services
+from taflor_server.installs.services import DEFAULT_SYSTEM
 from taflor_server.models import Game
 from taflor_server.standalone.games.forms import GameForm, TableForm
 from taflor_server.standalone.host import member_name
@@ -79,12 +81,15 @@ def new_key(name):
     return key
 
 
-def create_game(name):
-    """A new game named ``name`` with a key of its own. A key someone took
-    since ``new_key`` looked is looked for again."""
+def create_game(name, system=DEFAULT_SYSTEM):
+    """A new game named ``name`` of the system ``system`` (``standard`` unless the creator
+    picks another, §8.1) with a key of its own. A key someone took since ``new_key`` looked
+    is looked for again. A system plugin installed but off is switched on for it."""
     for _attempt in range(5):
         try:
-            return api.create_game(new_key(name), name)
+            game = api.create_game(new_key(name), name, system=system)
+            services.switch_on_system(game)
+            return game
         except ValidationError as error:
             if "key" not in getattr(error, "error_dict", {}):
                 raise
@@ -181,10 +186,12 @@ def new_game(request):
         name = form.cleaned_data["name"]
         try:
             with transaction.atomic():
-                game = create_game(name)
+                game = create_game(name, form.cleaned_data["system"])
                 Membership.objects.create(game=game, user=request.user, role=ROLE_GM)
         except ValidationError as error:
             form.add_error(None, error.messages)
+        except services.Refused as error:
+            form.add_error("system", error.message)
         else:
             return redirect("games:game", game.key)
     return render(request, "taflor_standalone/new_game.html", {"form": form})

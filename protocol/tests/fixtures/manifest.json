@@ -1199,6 +1199,39 @@
       }
      }
     }
+   },
+   {
+    "manifestVersion": 2,
+    "id": "notepad",
+    "version": "1.0.0",
+    "kind": "client",
+    "title": {
+     "en": "Notepad"
+    },
+    "api": "^1.0",
+    "entry": "main.js",
+    "types": {
+     "plugin-state": {
+      "page": {
+       "schema": "schemas/page.json",
+       "schemaVersion": 2
+      }
+     }
+    },
+    "migrations": [
+     {
+      "type": "plugin-state",
+      "subtype": "page",
+      "to": 2,
+      "steps": [
+       {
+        "op": "rename",
+        "path": "/text",
+        "name": "body"
+       }
+      ]
+     }
+    ]
    }
   ],
   "invalid": [
@@ -6647,7 +6680,7 @@
     }
    },
    {
-    "why": "migrations on a client plugin",
+    "why": "a client plugin's migrations for another type than plugin-state",
     "data": {
      "manifestVersion": 2,
      "id": "notepad",
@@ -6666,7 +6699,34 @@
        }
       }
      },
-     "migrations": []
+     "migrations": [
+      {
+       "type": "actor",
+       "subtype": "hero",
+       "to": 2,
+       "steps": []
+      }
+     ]
+    }
+   },
+   {
+    "why": "migrations on a skin plugin",
+    "data": {
+     "manifestVersion": 2,
+     "id": "parchment",
+     "version": "1.0.0",
+     "kind": "skin",
+     "title": {
+      "en": "Parchment"
+     },
+     "migrations": [
+      {
+       "type": "plugin-state",
+       "subtype": "page",
+       "to": 2,
+       "steps": []
+      }
+     ]
     }
    }
   ]
