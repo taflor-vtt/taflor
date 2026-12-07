@@ -296,11 +296,11 @@ A sync writes all the tokens it changes with one `UPDATE`, however many tables l
 ```python
 def for_table(table, values):
     if is_master_table(table):
-        return {key: values[key] for key in ("status_effects",) if key in values}
+        return {key: values[key] for key in ("conditions",) if key in values}
     return values
 
 
-api.sync_source(ref, {"health": 3, "status_effects": ["prone"]}, for_table=for_table)
+api.sync_source(ref, {"health": 3, "conditions": ["prone"]}, for_table=for_table)
 ```
 
 ## Signals { #signals }

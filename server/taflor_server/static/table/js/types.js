@@ -340,20 +340,6 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  */
 
 /**
- * A foe as the table's pickers list it (`sources.foe_entry`): `role` a `Foe.Role` value with its
- * translated name, `tier` 1 to 4; both null when unset.
- * @typedef {Object} FoeInfo
- * @property {number} id
- * @property {string} name
- * @property {string | null} image_url
- * @property {number} health
- * @property {string} type
- * @property {string | null} [role]
- * @property {string | null} [role_display]
- * @property {number | null} [tier]
- */
-
-/**
  * A library of the host as the page config names it (SPEC §6.9): `keep` lists what it keeps the
  * table's objects as, each `objects` the object kinds it takes (any without).
  * @typedef {{kind: string, label: string, objects?: string[]}} LibraryKeepKind
@@ -644,9 +630,6 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * @property {string} [detail]  a line of text the provider adds
  * @property {string} [type]  e.g. a foe's creature type
  * @property {SourceBadge[]} [badges]  the line's badges in their order (`SourceEntry.badges`, since 0.8.0)
- * @property {string | null} [role]  deprecated since 0.8.0, drawn only without `badges`: a foe's role
- * @property {string | null} [role_display]  deprecated since 0.8.0: the role's name
- * @property {number | null} [tier]  deprecated since 0.8.0: a foe's tier, 1 to 4
  * @property {{expression: string, tiebreak?: number[]} | null} [initiative]  how the source rolls
  *   initiative on the pages that roll in the browser (`SourceRecord.initiative`); missing: by hand
  */

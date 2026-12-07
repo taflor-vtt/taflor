@@ -39,7 +39,7 @@ function rows() {
     base("label", "note", { text: "Hi", style: "label" }),
     base("audio", "media:audio", { playback: { volume: 0.5 } }),
     base("video", "media:video"),
-    base("pc", "token", { status_effects: [], civic: 2 }, { layer: "tokens", source: { kind: "character", id: 5 } }),
+    base("pc", "token", {}, { layer: "tokens", source: { kind: "character", id: 5 } }),
     base("foe", "token", {}, { layer: "tokens", source: { kind: "foe", id: 9 } }),
     base("pet", "token", {}, { layer: "tokens", source: { kind: "pet", id: 3 } }),
     base("plain", "token", {}, { layer: "tokens" }),
@@ -173,7 +173,7 @@ test("a kept object shows what the library kept, with its link, instead of Keep 
   inspectorOf(table, ["note"]);
   const [line] = keep().children[1].children;
   assert.equal(line.className, "table-panel__muted table-inspector__kept");
-  assert.equal(line.textContent, 'Kept as "Letter".');
+  assert.equal(line.textContent, 'Kept as "Letter". Open', "the text and the link's");
   const [link] = line.children;
   assert.deepEqual([link.tagName, link.textContent, link.href, link.target, link.rel], ["A", "Open", "https://host.example/plots/4/", "_blank", "noopener noreferrer"]);
   // The context menu offers no keeping either.

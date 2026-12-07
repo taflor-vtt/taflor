@@ -12,28 +12,28 @@ fixture:
     alice: {role: player}
   policies:
     - {kind: token, key: health, writable_by: controller, visible_to: all}
-    - {kind: token, key: hide_status, writable_by: gm, visible_to: gm}
+    - {kind: token, key: hide_conditions, writable_by: gm, visible_to: gm}
   objects:
     - {ref: goblin, kind: token, name: Goblin, x: 0, y: 0, data: {health: {value: 7, max: 7}}}
 steps:
   - send:
       from: gm
-      message: {type: object.update, id: "@goblin", patch: {data: {hide_status: true}}}
+      message: {type: object.update, id: "@goblin", patch: {data: {hide_conditions: true}}}
   - expect:
       to: gm
       message:
         type: object.upserted
-        object: {id: "@goblin", data: {hide_status: true, health: {value: 7}}}
+        object: {id: "@goblin", data: {hide_conditions: true, health: {value: 7}}}
   - expect:
       to: alice
       message:
         type: object.upserted
-        object: {id: "@goblin", data: {hide_status: "@absent", health: {value: 7}}}
+        object: {id: "@goblin", data: {hide_conditions: "@absent", health: {value: 7}}}
   - never:
       to: alice
       message:
         type: object.upserted
-        object: {data: {hide_status: "@*"}}
+        object: {data: {hide_conditions: "@*"}}
   - send:
       from: gm
       message: {type: object.update, id: "@goblin", patch: {hidden: true}}

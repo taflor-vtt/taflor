@@ -1,0 +1,102 @@
+/* The stand-in's token overlays (main.js). They grow with the name (--token-scale) and sit in the
+   core's slots. Static: no animation. */
+
+/* The civic stars above the head: five stars on a dark pill, as many lit as the character has.
+   Unrated: five unlit stars, greyer. */
+.standin-civic {
+  --civic-gold: 227, 192, 99;
+
+  display: flex;
+  padding: calc(2px * var(--token-scale, 1)) calc(5px * var(--token-scale, 1));
+  background: rgba(var(--table-panel-rgb), 0.88);
+  border: 1px solid rgba(var(--civic-gold), 0.4);
+  border-radius: 999px;
+}
+
+.standin-civic svg {
+  display: block;
+  width: calc(55px * var(--token-scale, 1));
+  height: calc(11px * var(--token-scale, 1));
+  overflow: visible;
+}
+
+.standin-civic path {
+  fill: none;
+  stroke: rgba(var(--civic-gold), 0.55);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+
+.standin-civic path.is-lit {
+  fill: rgb(var(--civic-gold));
+  stroke: rgb(var(--civic-gold));
+}
+
+.standin-civic.is-unrated {
+  border-color: rgba(var(--table-white-rgb), 0.18);
+}
+
+.standin-civic.is-unrated path {
+  stroke: rgba(var(--table-white-rgb), 0.45);
+}
+
+/* The GM's view of data hidden from players: the core dims it, the outline turns dashed. */
+.standin-civic.is-hidden-from-players {
+  border-style: dashed;
+  border-color: rgba(var(--table-white-rgb), 0.55);
+}
+
+/* The status effects down the right edge: small dark discs with the effect's icon in its colour,
+   how often it stacks in the corner. */
+.standin-status {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2px * var(--token-scale, 1));
+}
+
+.standin-status__badge {
+  --status-color: var(--table-text);
+
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(17px * var(--token-scale, 1));
+  height: calc(17px * var(--token-scale, 1));
+  color: var(--status-color);
+  font-size: calc(9px * var(--token-scale, 1));
+  line-height: 1;
+  background: rgba(var(--table-panel-rgb), 0.92);
+  border: 1px solid color-mix(in srgb, var(--status-color) 55%, transparent);
+  border-radius: 50%;
+}
+
+.standin-status__badge[data-color="info"] { --status-color: #6edff6; }
+.standin-status__badge[data-color="success"] { --status-color: #75b798; }
+.standin-status__badge[data-color="primary"] { --status-color: #6ea8fe; }
+.standin-status__badge[data-color="secondary"] { --status-color: #a7acb1; }
+.standin-status__badge[data-color="warning"] { --status-color: #ffda6a; }
+.standin-status__badge[data-color="danger"] { --status-color: #ea868f; }
+
+.standin-status__count {
+  position: absolute;
+  right: calc(-4px * var(--token-scale, 1));
+  bottom: calc(-3px * var(--token-scale, 1));
+  min-width: calc(10px * var(--token-scale, 1));
+  padding: 0 calc(2px * var(--token-scale, 1));
+  font-size: calc(8px * var(--token-scale, 1));
+  font-weight: 700;
+  line-height: calc(10px * var(--token-scale, 1));
+  text-align: center;
+  color: var(--table-text);
+  background: rgba(var(--table-black-rgb), 0.85);
+  border-radius: 999px;
+}
+
+.standin-status__more {
+  font-size: calc(8px * var(--token-scale, 1));
+  font-weight: 700;
+}
+
+.standin-status.is-hidden-from-players .standin-status__badge {
+  border-style: dashed;
+}

@@ -233,11 +233,9 @@ class SourceEntry:
     foe's creature type), ``badges`` (``SourceBadge``, since 0.8.0) in their
     order, and ``health`` as ``(value, max)``. ``badges`` that aren't
     ``SourceBadge`` are left out of the ``/sources/`` answer and logged as a
-    warning, as are badges the picker can't draw.
-
-    ``role``, ``role_display`` and ``tier`` are deprecated since 0.8.0 and go
-    in a later release: the picker draws them as a role and a tier badge only
-    for an entry without ``badges``."""
+    warning, as are badges the picker can't draw. A foe's role and tier, for
+    example, are badges the host builds (the fields of 0.7 for them were
+    removed in 0.9.0)."""
 
     ref: SourceRef
     name: str
@@ -245,9 +243,6 @@ class SourceEntry:
     group: str = ""
     detail: str = ""
     type: str = ""
-    role: str | None = None
-    role_display: str | None = None
-    tier: int | None = None
     health: tuple[int, int] | None = None
     badges: tuple[SourceBadge, ...] = ()
 

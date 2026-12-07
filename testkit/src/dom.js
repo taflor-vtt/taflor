@@ -4,8 +4,9 @@
 
 /**
  * A small DOM for Node, enough for what the table client builds outside a canvas: a token's
- * overlays, panels and the inspector. Elements have a parent, children, classes, a dataset, a title,
- * `textContent` (text only: nothing parses markup), options, simple selectors and listeners.
+ * overlays, panels and the inspector. Elements have a parent, children and text nodes (`childNodes`:
+ * strings appended become text nodes, `textContent` reads them all), classes, a dataset, a title,
+ * options, simple selectors and listeners. Nothing parses markup.
  * `installDom()` puts `document.createElement` and the few other globals in place where they are
  * missing, so a test's own fakes win. Moved from the client's `tests/js/dom.mjs`, which uses it.
  */
@@ -13,11 +14,42 @@ import "./env.js";
 
 import { canvasOnlyCreateElement, fakeCanvas } from "./canvas.js";
 
-/** An element: a parent, children, classes, options, simple selectors and listeners. */
+/** A text node: what `append("text")` and `textContent = "text"` put into an element. */
+export class Text {
+  constructor(text) {
+    this.nodeType = 3;
+    this.textContent = String(text);
+    this.parentElement = null;
+  }
+  get data() { return this.textContent; }
+  remove() { detach(this); }
+}
+
+/** Take `node` out of its parent's child nodes, if it has a parent. */
+function detach(node) {
+  const parent = node.parentElement;
+  if (!parent) return;
+  parent.childNodes.splice(parent.childNodes.indexOf(node), 1);
+  node.parentElement = null;
+}
+
+/** Nodes as the DOM inserts them: a string becomes a text node, an element leaves its old place. */
+function adopt(parent, nodes) {
+  return nodes.map((node) => {
+    const adopted = node instanceof Element || node instanceof Text ? node : new Text(node);
+    detach(adopted);
+    adopted.parentElement = parent;
+    return adopted;
+  });
+}
+
+/** An element: a parent, children, text nodes, classes, options, simple selectors and listeners. */
 export class Element {
   constructor(tag) {
+    this.nodeType = 1;
     this.tagName = tag.toUpperCase();
-    this.children = [];
+    /** @type {(Element | Text)[]} */
+    this.childNodes = [];
     this.parentElement = null;
     this.attributes = {};
     this.dataset = {};
@@ -27,7 +59,6 @@ export class Element {
     this.checked = false;
     this.indeterminate = false;
     this.id = "";
-    this.textContent = "";
     this.title = "";
     this.type = "";
     this.label = "";
@@ -40,6 +71,15 @@ export class Element {
       toggle: (name, on) => ((on ?? !classes.has(name)) ? classes.add(name) : classes.delete(name)),
       contains: (name) => classes.has(name),
     };
+  }
+  /** The child elements, without the text nodes. */
+  get children() { return /** @type {Element[]} */ (this.childNodes.filter((node) => node instanceof Element)); }
+  /** All the text inside, as the DOM reads it. Setting it replaces the content with one text node. */
+  get textContent() { return this.childNodes.map((node) => node.textContent).join(""); }
+  set textContent(value) {
+    for (const node of this.childNodes) node.parentElement = null;
+    const text = value === null || value === undefined ? "" : String(value);
+    this.childNodes = text === "" ? [] : adopt(this, [text]);
   }
   get className() { return [...this.classes].join(" "); }
   set className(value) { this.classes.clear(); for (const name of String(value).split(/\s+/).filter(Boolean)) this.classes.add(name); }
@@ -59,24 +99,20 @@ export class Element {
   setAttribute(name, value) { this.attributes[name] = String(value); }
   getAttribute(name) { return this.attributes[name] ?? null; }
   removeAttribute(name) { delete this.attributes[name]; }
-  append(...nodes) {
-    for (const node of nodes) {
-      if (typeof node === "string") continue;
-      node.parentElement?.children.splice(node.parentElement.children.indexOf(node), 1);
-      node.parentElement = this;
-      this.children.push(node);
-    }
-  }
-  prepend(...nodes) { this.append(...nodes); }
+  append(...nodes) { this.childNodes.push(...adopt(this, nodes)); }
+  prepend(...nodes) { this.childNodes.unshift(...adopt(this, nodes)); }
   after(...nodes) {
     const parent = this.parentElement;
     if (!parent) return;
-    for (const node of nodes) node.remove?.();
-    parent.children.splice(parent.children.indexOf(this) + 1, 0, ...nodes);
-    for (const node of nodes) node.parentElement = parent;
+    const adopted = adopt(parent, nodes);
+    parent.childNodes.splice(parent.childNodes.indexOf(this) + 1, 0, ...adopted);
   }
-  replaceChildren(...nodes) { this.children = []; this.append(...nodes); }
-  remove() { this.parentElement?.children.splice(this.parentElement.children.indexOf(this), 1); this.parentElement = null; }
+  replaceChildren(...nodes) {
+    for (const node of this.childNodes) node.parentElement = null;
+    this.childNodes = [];
+    this.append(...nodes);
+  }
+  remove() { detach(this); }
   closest(selector) {
     for (let node = this; node; node = node.parentElement) if (node.tagName === selector.toUpperCase()) return node;
     return null;

@@ -617,12 +617,7 @@ def table_labels() -> dict[str, str]:
             "table", "Each one placed is a new foe with its own health"
         ),
         "tokens.health": pgettext("table", "Health {value} / {max}"),
-        "tokens.civic": pgettext("table", "Civic score {score} ({stars} of 5 stars)"),
-        "tokens.civicUnrated": pgettext("table", "Civic score: unrated"),
-        "tokens.civicStars": pgettext("table", "civic stars"),
         "tokens.hiddenFromPlayers": pgettext("table", "hidden from players"),
-        "tokens.statusMore": pgettext("table", "{count} more status effects"),
-        "tokens.statusEffects": pgettext("table", "status effects"),
         "menu.playersSee": pgettext("table", "Players see {label}"),
         "menu.playersSeeHint": pgettext(
             "table",
@@ -712,8 +707,6 @@ def table_labels() -> dict[str, str]:
         "library.tooLarge": pgettext(
             "table", "A file of this entry is larger than this table takes."
         ),
-        "foe.tierN": pgettext("table", "Tier {tier}"),
-        "foe.tierOf": pgettext("table", "Tier {tier} of {max}"),
         "picker.meterOf": pgettext("table", "{value} of {max}"),
         "menu.pull": pgettext("table", "Bring players' view here"),
         "settings.open": pgettext("table", "Settings"),
