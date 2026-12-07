@@ -141,6 +141,12 @@ def discard(staged):
     _remove(Path(staged.path))
 
 
+def uninstall(root, plugin_id, version, game=None):
+    """Remove the installed folder of ``plugin_id@version`` (``target_of``), read-only
+    folders included. Nothing happens when it isn't there."""
+    _remove(target_of(root, plugin_id, version, game))
+
+
 def verify(folder):
     """Hash an installed plugin's files again (``taflor plugin verify``):
     the problems, one line each, or [] when every file is as installed."""

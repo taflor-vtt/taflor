@@ -5,7 +5,7 @@ import { AccessDialog } from "./AccessDialog.js";
 import { AddMenu } from "./AddMenu.js";
 import { perBatch } from "./batch.js";
 import { Camera, insideScrollable } from "./Camera.js";
-import { CharacterPanel } from "./CharacterPanel.js";
+import { CharacterPanel, vitalsPage } from "./CharacterPanel.js";
 import { takeCapabilities } from "./clientHost.js";
 import { Cloth } from "./Cloth.js";
 import { ClothPattern } from "./ClothPattern.js";
@@ -1056,19 +1056,19 @@ export class Table {
   }
 
   /**
-   * A foe or pet panel follows its token: when the server confirms another health or protection
-   * for it (`data.health`, `data.protection_used`: a second tab, the pet's owner or GM, the
-   * companion's sheet, a reconnect), the panel's page reloads its health card. Local edits not
-   * yet confirmed don't count, so the card never shows a value the server may still refuse.
+   * A foe, pet or character panel follows its token: when the server confirms another health or
+   * protection for it (`data.health`, `data.protection_used`: a second tab, the pet's owner or GM,
+   * the companion's sheet, a reconnect), the panel's page reloads its health card. A character's
+   * page follows each of its tokens. Local edits not yet confirmed don't count, so the card never
+   * shows a value the server may still refuse.
    * @param {CharacterPanel} panel
    */
   _followPanelVitals(panel) {
-    /** What each foe or pet token's panel last showed, by token id. @type {Map<string, string>} */
+    /** What each foe, pet or character token's panel last showed, by token id. @type {Map<string, string>} */
     const seen = new Map();
     /** @param {TableObject} object */
     const vitals = (object) => {
-      const kind = sourceKind(object.data);
-      if (object.kind !== "token" || kind === null || !(FOE_KINDS.has(kind) || kind === SOURCE_KINDS.pet)) return null;
+      if (vitalsPage(object) === null) return null;
       const data = this.store.confirmed.get(object.id)?.data;
       return JSON.stringify([data?.health ?? null, data?.protection_used ?? null]);
     };
@@ -1078,7 +1078,8 @@ export class Table {
       if (now === null) return;
       const before = seen.get(object.id);
       seen.set(object.id, now);
-      if (before !== undefined && before !== now) panel.refreshToken(object.id);
+      const page = vitalsPage(object);
+      if (before !== undefined && before !== now && page !== null) panel.refreshPage(page);
     };
     this.store.on("added", note);
     this.store.on("changed", note);

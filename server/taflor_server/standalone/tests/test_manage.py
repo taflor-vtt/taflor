@@ -188,6 +188,14 @@ class AuditTests(StandaloneWorld, TestCase):
             self.rows(since=today.isoformat(), until=today.isoformat()), [self.login]
         )
 
+    def test_the_calendars_ends_leave_the_filter_open(self):
+        self.log_in(self.admin)
+        everything = [self.login, self.own, self.other]
+        self.assertEqual(self.rows(until="9999-12-31"), everything)
+        self.assertEqual(self.rows(until="9999-12-30"), everything)
+        self.assertEqual(self.rows(since="0001-01-01"), everything)
+        self.assertEqual(self.rows(since="0001-01-02", until="9999-12-31"), everything)
+
     def test_a_bad_filter_shows_its_error_and_no_rows(self):
         self.log_in(self.admin)
         response = self.client.get(

@@ -4,7 +4,9 @@ The core caches what it resolved of a source (``TABLE_SOURCE_CACHE_SECONDS``),
 and these calls tell it of a change sooner:
 
 - ``values_changed``: health or condition changed, so every token of the
-  character gets them (``api.sync_source``).
+  character gets them (``api.sync_source``). ``values_changed_on_commit``
+  does it after the change's transaction, for a change made under the
+  character's lock, and reads the values under the tables' locks.
 - ``shown_changed``: the name, the picture or the owner changed, so every
   token is sent again (``api.object_changed``), and the GM's NPC marks follow.
 - ``removed``: the character is gone, its tokens keep their last data
@@ -38,6 +40,43 @@ def values_changed(character):
     return api.sync_source(character.ref, mirrored(character))
 
 
+def values_changed_on_commit(character_id):
+    """Health or condition of the character ``character_id`` changed in this
+    transaction: its tokens follow once it commits (``sync_stored``).
+
+    After the commit, because a change from the table holds the tables'
+    locks and then locks the character: syncing under the character's lock
+    would take them the other way round and could deadlock with it."""
+    after_commit(lambda: sync_stored(character_id))
+
+
+def sync_stored(character_id):
+    """Every token of the character ``character_id`` gets the values stored
+    now. The row is read under the locks of the tables ``api.sync_source``
+    writes, taken first and in its order, so of two changes that commit
+    close together the sync that writes last has read the later values. A
+    plain read, no row lock, so a change from the table (table locks, then
+    the character's row) never waits for it the other way round."""
+    ref = Character(pk=character_id).ref
+    with transaction.atomic():
+        tables = Table.objects.filter(
+            pk__in=api.objects_with_source(ref).values("table_id")
+        ).order_by("pk")
+        for table in tables:
+            api.table_lock(table)
+        character = Character.objects.filter(pk=character_id).first()
+        if character is not None:
+            values_changed(character)
+
+
+def after_commit(send):
+    """Run ``send`` once the transaction commits. The change is saved by
+    then, so a failing sync is logged (``robust``) and the request answers
+    as usual: the row is the truth, and the tokens catch up with the next
+    change of the character."""
+    transaction.on_commit(send, robust=True)
+
+
 def shown_changed(character):
     """The name, picture or owner changed: the tokens are sent again, and the
     tables' NPC sets are read afresh."""
@@ -68,7 +107,7 @@ def owner_deleted(sender, instance, **kwargs):
             character.owner = None
             shown_changed(character)
 
-    transaction.on_commit(send)
+    after_commit(send)
 
 
 # -- the GM's NPC marks (design-ex §4.1) -----------------------------------------
@@ -101,4 +140,4 @@ def forget_npcs(game_id):
     keys = [npc_key(pk) for pk in api.tables([game_id]).values_list("pk", flat=True)]
     if keys:
         cache.delete_many(keys)
-        transaction.on_commit(lambda: cache.delete_many(keys))
+        after_commit(lambda: cache.delete_many(keys))

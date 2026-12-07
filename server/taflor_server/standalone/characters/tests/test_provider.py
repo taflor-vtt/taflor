@@ -161,7 +161,7 @@ class WriteBackTests(CharactersWorld, TestCase):
             token, {"data": {"health": {"value": True}, "condition": 5}}
         )
         self.assertEqual(
-            patch["data"], {"health": {"value": 4, "max": 12}, "condition": ""}
+            patch["data"], {"health": {"value": 4, "max": 12}, "condition": None}
         )
 
     def test_other_patches_pass(self):

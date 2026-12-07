@@ -12,7 +12,6 @@ Each method shows one part of the seam, and each costs at most one query:
   condition from players.
 """
 
-from django.db import transaction
 from django.db.models import Subquery
 from django.db.models.functions import Lower
 from django.utils.translation import gettext as _
@@ -213,9 +212,10 @@ class CharacterProvider:
             condition = data["condition"]
             character.condition = condition if isinstance(condition, str) else ""
             character.clamp()
-            kept["condition"] = character.condition
+            # Cleared is None, as ``sync.mirrored`` sends it to the other tokens.
+            kept["condition"] = character.condition or None
         character.save(update_fields=["health", "condition"])
-        transaction.on_commit(lambda: sync.values_changed(character))
+        sync.values_changed_on_commit(character.pk)
         return {**patch, "data": kept}
 
     def policies(self):
