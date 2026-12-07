@@ -229,6 +229,29 @@ GM to this one without a loop. A host that checks more of its URL (that the tabl
 plot in it) subclasses the view and overrides `get_table()`, which returns the table or raises
 `Http404`.
 
+## The management pages { #manage }
+
+The management pages (SPEC §11) are the package `taflor_server.manage`, views without models. A
+host mounts them under a path of its choice, as the standalone host does at `manage/`:
+
+```python
+path("manage/", include("taflor_server.manage.urls")),
+```
+
+They need an instance admin (a superuser or the permission `table.manage_instance`), or a GM for
+the pages §11.1 opens to GMs. They send a strict Content Security Policy of their own and load
+neither the table client nor a plugin. Two `DefaultHost` methods, outside `TableHost`, feed them:
+
+| method | contract | default |
+|---|---|---|
+| `led_game_ids(user) -> list[int]` | the games `user` leads as GM, for the audit log a GM sees | `[]`: only instance admins open the pages |
+| `health_checks() -> list` | the dashboard's checks, callables without arguments that return an object with `name`, `status` (`ok`, `warn` or `fail`), `detail` and `hint` | the core's: the database, the migrations, the cache and the channel layer |
+
+`taflor_server.manage.sections.register(Section(...))` adds a page of the host's own to their
+navigation, from its `AppConfig.ready`. The audit log keeps rows until the core command
+`taflor_audit_prune` deletes them (`--days`, 365 by default). A host runs it from its own
+scheduler. All of this is new and not stable yet.
+
 ## The API a host calls { #api }
 
 [Server API](api.md) lists `taflor_server.api`: the operations that change tables and objects,

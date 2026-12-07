@@ -78,6 +78,15 @@ path = [
 SPDX-FileCopyrightText = "2010-2024 three.js authors"
 SPDX-License-Identifier = "MIT"
 
+# The management UI's htmx (static/taflor_manage/vendor/README.md).
+[[annotations]]
+path = [
+    "server/taflor_server/static/taflor_manage/vendor/htmx-*.js",
+    "server/taflor_server/static/taflor_manage/vendor/LICENSE-htmx.txt",
+]
+SPDX-FileCopyrightText = "htmx authors"
+SPDX-License-Identifier = "0BSD"
+
 [[annotations]]
 path = [
     "server/taflor_server/static/table/js/vendor/cannon-es-*.js",

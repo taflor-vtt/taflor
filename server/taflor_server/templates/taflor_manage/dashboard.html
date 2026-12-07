@@ -1,0 +1,44 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Dashboard" %}{% endblock %}
+{% block heading %}{% translate "Dashboard" %}{% endblock %}
+{% block content %}
+  {% if safe_mode %}
+    <p class="manage-banner" role="status">{% translate "Safe mode is on: tables load no installed plugin, only the bundled ones." %}</p>
+  {% endif %}
+  <section class="manage-card" aria-labelledby="instance-title">
+    <h2 id="instance-title">{% translate "Instance" %}</h2>
+    <dl class="manage-facts">
+      <dt>Taflor</dt><dd>{{ versions.taflor }}</dd>
+      <dt>{% translate "Plugin API" %}</dt><dd>{{ versions.api }}</dd>
+      <dt>{% translate "Table protocol" %}</dt><dd>{{ versions.protocol }}</dd>
+      <dt>{% translate "Processes" %}</dt>
+      <dd>{% if process.shared %}{% blocktranslate with layer=process.channel_layer %}Several processes can serve tables: they share the channel layer {{ layer }}.{% endblocktranslate %}{% else %}{% blocktranslate with layer=process.channel_layer %}One process serves every table ({{ layer }}).{% endblocktranslate %}{% endif %}</dd>
+      <dt>{% translate "Cache" %}</dt><dd>{{ process.cache }}</dd>
+      <dt>{% translate "Safe mode" %}</dt><dd>{% if safe_mode %}{% translate "on" %}{% else %}{% translate "off" %}{% endif %}</dd>
+    </dl>
+  </section>
+  {% include "taflor_manage/_health.html" %}
+  <section class="manage-card" aria-labelledby="errors-title">
+    <h2 id="errors-title">{% translate "Recent plugin errors" %}</h2>
+    {% if plugin_errors %}
+      <p>{% translate "Errors that plugins' guards caught in players' browsers, the newest first. The server log has all of them." %}</p>
+      <table class="manage-table">
+        <thead><tr><th scope="col">{% translate "When" %}</th><th scope="col">{% translate "Plugin" %}</th><th scope="col">{% translate "Where" %}</th><th scope="col">{% translate "Message" %}</th><th scope="col">{% translate "Table" %}</th></tr></thead>
+        <tbody>
+          {% for error in plugin_errors %}
+            <tr>
+              <td>{{ error.at|date:"Y-m-d H:i" }}</td>
+              <td>{{ error.plugin }} {{ error.version }}</td>
+              <td>{{ error.where }}{% if error.count > 1 %} ({% blocktranslate count counter=error.count %}{{ counter }} time{% plural %}{{ counter }} times{% endblocktranslate %}){% endif %}</td>
+              <td><code>{{ error.message }}</code></td>
+              <td>{{ error.table_id }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p>{% translate "No plugin has reported an error in the last seven days." %}</p>
+    {% endif %}
+  </section>
+{% endblock %}

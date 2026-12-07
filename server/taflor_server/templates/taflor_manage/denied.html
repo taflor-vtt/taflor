@@ -1,0 +1,8 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "No access" %}{% endblock %}
+{% block heading %}{% translate "No access" %}{% endblock %}
+{% block content %}
+  <p>{% translate "These pages are for the administrators of this instance, and some of them for the game masters of their own games." %}</p>
+  <p><a href="/">{% translate "Back to the start page" %}</a></p>
+{% endblock %}
