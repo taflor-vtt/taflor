@@ -65,7 +65,7 @@
           <div class="modes">
             <div>
               <h3>Auf deinem eigenen Server, ab 0.8.0</h3>
-              <p>Ein Container-Image und PostgreSQL. Ein Einrichtungsassistent legt den Administrator an, dazu das erste Spiel mit seinem Tisch und einen Einladungslink für die Spieler. Seit 0.9.0 haben die Spiele einfache Charaktere und NSCs, die der Tisch als Spielfiguren anbietet, und eine Verwaltungsoberfläche für Plugins, Spiele und Benutzer. Ganze Spielsysteme kommen mit M3.</p>
+              <p>Ein Container-Image und PostgreSQL. Ein Einrichtungsassistent legt den Administrator an, dazu das erste Spiel mit seinem Tisch und einen Einladungslink für die Spieler. Seit 0.9.0 haben die Spiele einfache Charaktere und NSCs, die der Tisch als Spielfiguren anbietet, und der Server hat eine Verwaltungsoberfläche für Plugins, Spiele und Benutzer. Ganze Spielsysteme kommen mit M3.</p>
             </div>
             <div>
               <h3>Innerhalb eines Hosts</h3>
@@ -86,7 +86,7 @@
           </div>
           <div>
             <dt>Plugins liegen auf deinem Server</dt>
-            <dd>Die mitgelieferten Plugins kommen von deinem Server, und der Browser prüft jedes Plugin-Modul gegen seinen Hash. Kein Plugin-Code lädt von einem fremden Server. Ab M2 installierst du eigene Plugins genauso, und jedes Spiel legt ihre Version fest.</dd>
+            <dd>Die mitgelieferten Plugins kommen von deinem Server, und der Browser prüft jedes Plugin-Modul gegen seinen Hash. Kein Plugin-Code lädt von einem fremden Server. Seit 0.9.0 installierst du eigene Plugins genauso, und jedes Spiel legt ihre Version fest.</dd>
           </div>
           <div>
             <dt>Spielsysteme</dt>
@@ -94,7 +94,7 @@
           </div>
           <div>
             <dt>Fremder Code läuft in einer Sandbox</dt>
-            <dd>Geplant für M2: Code aus ungeprüften Quellen läuft in abgeschotteten Frames, und Code, der direkt in der Seite läuft, muss ein Admin installieren.</dd>
+            <dd>Seit 0.9.0 läuft Code aus ungeprüften Quellen in abgeschotteten Frames, und Code, der direkt in der Seite läuft, muss ein Admin installieren.</dd>
           </div>
           <div>
             <dt>Versionierte Schnittstellen</dt>
@@ -117,13 +117,13 @@
               <h3>Erledigt mit 0.8.0, M1: eigenständiger Host</h3>
               <p>Eine Spielleitung startet das Image, durchläuft den Einrichtungsassistenten, lädt zwei Spieler ein und spielt mit den Basis-Plugins an einem Tisch.</p>
             </li>
-            <li class="now">
-              <h3>Als Nächstes, M2: Plugins</h3>
-              <p>Ein Plugin von Dritten und ein Charakterbogen-Plugin in einer Sandbox lassen sich installieren, auf eine Version festlegen, aktualisieren und zurückrollen.</p>
+            <li class="done">
+              <h3>Erledigt mit 0.9.0, M2: Plugins</h3>
+              <p>Plugins lassen sich aus einem Ordner, einem Zip, einem Release, über eine Manifest-URL oder aus einem Katalog installieren, und jedes Spiel legt ihre Version fest, aktualisiert sie und rollt sie zurück. Die Verwaltungsseiten zeigen Plugins, Spiele, Benutzer und das Audit-Log.</p>
             </li>
-            <li>
-              <h3>M3: Systeme</h3>
-              <p>Ein Beispielsystem mit einer Charakterart, einem Bogen und einem Wurf funktioniert durchgängig.</p>
+            <li class="now">
+              <h3>Als Nächstes, M3: Systeme</h3>
+              <p>Ein Beispielsystem mit einer Charakterart, einem Bogen und einem Wurf funktioniert durchgängig, ebenso ein Plugin von Dritten und ein Charakterbogen-Plugin in einer Sandbox.</p>
             </li>
             <li>
               <h3>M4: Erweiterungen und Doku</h3>

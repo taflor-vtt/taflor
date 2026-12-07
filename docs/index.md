@@ -14,8 +14,9 @@ and is now a project of its own.
 
 !!! note "Pre-release"
     Taflor is in its `0.x` releases, before 1.0. The plugin system is built and the core's own
-    features run on it, and from 0.8.0 Taflor runs standalone (M1). Installing plugins of your
-    own, the management screens and full game systems follow with the milestones M2 to M4. Pages
+    features run on it, and from 0.8.0 Taflor runs standalone (M1). Since 0.9.0 (M2) it installs
+    plugins of your own and has management screens. Full game systems and server extensions follow
+    with the milestones M3 and M4. Pages
     for parts that aren't built yet say so. The design specification describes the whole system.
     It is [SPEC.md](https://lorebase.eu/taflor/taflor/src/branch/main/SPEC.md) in the repository,
     and the section numbers (§) on these pages refer to it.
@@ -36,7 +37,7 @@ and is now a project of its own.
 |---|---|---|
 | [Getting started](tutorials/index.md) | game masters who want to run a table | [Your first table](tutorials/first-table.md) on a standalone instance, with 0.8.0 |
 | [Concepts](explanation/index.md) | everyone: the words the rest of the docs use, and [how plugins fit in](explanation/plugins.md) | current |
-| [Writing a plugin](how-to/plugins.md) and [testing it](how-to/testing.md) | people who write effects, skins, menus, tools or dice add-ons | current (0.3.0); installing comes with M2 |
+| [Writing a plugin](how-to/plugins.md) and [testing it](how-to/testing.md) | people who write effects, skins, menus, tools or dice add-ons | current, and [installing](how-to/installing-plugins.md) since 0.9.0 |
 | [Systems and dice](how-to/systems.md) | people who bring a game's dice to Taflor | dice: current; full systems with M3 |
 | [Server extensions](how-to/extensions.md) | Python developers extending the server | placeholder, M4 |
 | [Self-hosting](how-to/operations.md) and the [standalone image](reference/standalone.md) | admins running an instance | current (0.8.0) |

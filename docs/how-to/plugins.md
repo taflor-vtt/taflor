@@ -13,11 +13,12 @@ and a tool, and `ink-cobalt`, a skin that adds an ink without any code. Both are
 repository under `docs/examples/plugins/`, and a test starts them through the real loader
 (`server/taflor_server/tests/js/test_docs_examples.mjs`), so what you read here runs.
 
-!!! note "Installing comes with M2"
-    Taflor 0.3.0 loads only its [bundled plugins](../reference/bundled-plugins.md). Installing
-    your own (folder, zip, release, catalogue) comes with milestone M2. You can write and test a
-    plugin now: [Testing a plugin](testing.md) runs it against the same loader, `ctx` and
-    registries the table page uses.
+!!! note "Installing your plugin"
+    Since 0.9.0 an instance admin installs plugins from a folder, a zip, a release, a manifest
+    URL or a catalogue, and a game's GM installs content packs and skins into their own game where
+    the instance allows it ([Installing plugins](installing-plugins.md)). Before that,
+    [Testing a plugin](testing.md) runs yours against the same loader, `ctx` and registries the
+    table page uses.
 
 [How plugins fit in](../explanation/plugins.md) explains kinds, tiers, namespaces and loading;
 this page is the hands-on part.
@@ -154,8 +155,9 @@ plugins) are in it like yours.
 
 **Key conflicts.** If your binding takes a key that another owner's binding takes, yours stays
 off: the core keeps its keys, and of two plugins neither gets it. The conflict is reported to
-each plugin in it (`plugin.error`) and in the console. A management screen where the GM resolves
-conflicts comes with M2; until then, pick keys the core doesn't use, or `alt+` combinations.
+each plugin in it (`plugin.error`) and in the console. A game's page in the management screens
+lists the conflicts its tables reported but doesn't resolve them, so pick keys the core doesn't use,
+or `alt+` combinations.
 
 ## Hooks { #hooks }
 

@@ -34,7 +34,8 @@ they are one set:
   host plugin may require one of Taflor's, `dice` for example.
 - Their ids are stored as `<plugin>:<name>`, mount entries and tools included, as every plugin's.
   A bare id is the core's.
-- All of them are on for every table until game locks exist (milestone M2).
+- All of them are on in every game until its lock switches them off (the game's page in the
+  management screens), except those the operator's policy requires.
 - The client trusts them as it trusts Taflor's: kind hooks such as `attach`, and the core's labels
   as a fallback for their own.
 
