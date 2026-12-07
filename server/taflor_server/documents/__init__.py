@@ -27,6 +27,9 @@ from taflor_server.documents.store import (
     update,
 )
 
+# The socket fan-out listens to every committed change (``store.on_change``).
+from taflor_server.documents import fanout  # noqa: E402, F401  isort: skip
+
 __all__ = [
     "ACCESS",
     "DELETED",

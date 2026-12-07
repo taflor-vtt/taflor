@@ -9794,6 +9794,32 @@ msgstr "ein Patch ändert nur name und data"
 msgid "data holds a number JSON can't hold exactly (NaN, an infinity or a whole number past %(max)s)"
 msgstr "data enthält eine Zahl, die JSON nicht genau speichern kann (NaN, unendlich oder eine ganze Zahl über %(max)s)"
 
+#, python-format
+msgid "invalid %(type)s"
+msgstr "ungültige Nachricht %(type)s"
+
+msgid "this cursor belongs to no open subscription"
+msgstr "dieser Cursor gehört zu keinem offenen Abonnement"
+
+msgid "invalid cursor"
+msgstr "ungültiger Cursor"
+
+#, python-format
+msgid "a socket holds at most %(max)s subscriptions"
+msgstr "eine Verbindung hält höchstens %(max)s Abonnements"
+
+msgid "too many document changes, slow down"
+msgstr "zu viele Änderungen an Dokumenten, bitte langsamer"
+
+msgid "This table keeps no documents."
+msgstr "Dieser Spieltisch führt keine Dokumente."
+
+msgid "A change needs If-Match with the document's revision."
+msgstr "Eine Änderung braucht If-Match mit der Revision des Dokuments."
+
+msgid "too many document reads, slow down"
+msgstr "zu viele Lesezugriffe auf Dokumente, bitte langsamer"
+
 #: consumers.py
 msgid "invalid roll context"
 msgstr "Der Kontext dieses Wurfs ist ungültig."

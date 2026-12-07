@@ -75,6 +75,27 @@ class StandaloneHostTests(StandaloneWorld, TestCase):
         self.assertTrue(issubclass(import_string(settings.TABLE_HOST), StandaloneHost))
         self.assertIsInstance(self.host, StandaloneHost)
 
+    def test_docs_only_for_a_system_that_declares_types(self):
+        from taflor_server.documents.tests.helpers import CLOCKS, PBTA, member
+        from taflor_server.locks import Lock
+
+        def capabilities(system, *manifests):
+            self.game.system = system
+            lock = Lock(
+                members=[member(manifest, None) for manifest in manifests],
+                game_pk=self.game.pk,
+            )
+            with mock.patch("taflor_server.locks.resolve", return_value=lock):
+                return self.host.table_capabilities(self.table)
+
+        self.assertIn("docs", capabilities("pbta", PBTA, CLOCKS))
+        # Only plugin state, a system that isn't in the lock, no system at all.
+        state_only = {**PBTA, "types": {"plugin-state": PBTA["types"]["plugin-state"]}}
+        self.assertNotIn("docs", capabilities("pbta", state_only))
+        self.assertNotIn("docs", capabilities("pbta", CLOCKS))
+        self.assertNotIn("docs", capabilities("clocks", CLOCKS))
+        self.assertNotIn("docs", capabilities("", PBTA))
+
     def test_roles_come_from_membership(self):
         for user, role in (
             (self.gm, "gm"),
