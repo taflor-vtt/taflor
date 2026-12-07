@@ -2,6 +2,7 @@
 # tools and the client's dev harness (see [tool.setuptools.*] in pyproject.toml).
 prune taflor_server/tests
 prune taflor_server/standalone/tests
+prune taflor_server/standalone/characters/tests
 prune taflor_server/testing/tests
 prune taflor_server/testing/standin
 prune taflor_server/tools

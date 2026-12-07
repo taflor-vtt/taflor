@@ -1,6 +1,6 @@
 // @ts-check
 import { effectEnabled, effectsReduced, EFFECTS_EVENT, onMotionReducedChange } from "../effectSettings.js";
-import { t as coreT } from "../i18n.js";
+import { t as coreT, setPluginLabels } from "../i18n.js";
 import { ERROR, refusal } from "../errorCodes.js";
 import { withKindSpec } from "../objects/kind.js";
 import { Hooks } from "./hooks.js";
@@ -136,6 +136,8 @@ export function createContext(entry, services) {
     cleanups.push(once);
     return once;
   };
+  // The plugin's own labels for the label keys of its registry defs (`labelFrom`), while it runs.
+  if (labels) tracked(setPluginLabels(id, labels));
 
   const pluginHooks = hooks.forPlugin({ id });
 

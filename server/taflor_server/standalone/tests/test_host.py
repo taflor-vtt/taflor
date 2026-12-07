@@ -62,10 +62,17 @@ class StandaloneHostTests(StandaloneWorld, TestCase):
     def setUp(self):
         self.host = get_host()
 
-    def test_it_is_the_standalone_default(self):
+    def test_the_standalone_default_builds_on_it(self):
+        from django.utils.module_loading import import_string
+
         from taflor_server.standalone import settings
 
-        self.assertEqual(settings.TABLE_HOST, HOST)
+        # The default is the characters host (design-ex), a StandaloneHost.
+        self.assertEqual(
+            settings.TABLE_HOST,
+            "taflor_server.standalone.characters.host.CharactersHost",
+        )
+        self.assertTrue(issubclass(import_string(settings.TABLE_HOST), StandaloneHost))
         self.assertIsInstance(self.host, StandaloneHost)
 
     def test_roles_come_from_membership(self):

@@ -1,0 +1,37 @@
+"""The example uses only what an integrator may use (design-ex §2)."""
+
+import ast
+from pathlib import Path
+
+from django.test import SimpleTestCase
+
+import taflor_server.standalone.characters as app
+
+#: Of the core: the API, the host interface and the models as foreign key
+#: targets. Of the standalone host: anything, an integrator has their own.
+ALLOWED = ("taflor_server.api", "taflor_server.host", "taflor_server.models")
+
+
+class ImportTests(SimpleTestCase):
+    def test_only_the_public_surface_of_the_core(self):
+        root = Path(app.__file__).parent
+        for path in sorted(root.glob("*.py")):
+            tree = ast.parse(path.read_text())
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ImportFrom) and node.module:
+                    names = [node.module]
+                    if node.module == "taflor_server":
+                        names = [f"taflor_server.{alias.name}" for alias in node.names]
+                elif isinstance(node, ast.Import):
+                    names = [alias.name for alias in node.names]
+                else:
+                    continue
+                for name in names:
+                    if not name.startswith("taflor_server"):
+                        continue
+                    with self.subTest(file=path.name, module=name):
+                        self.assertTrue(
+                            name in ALLOWED
+                            or name.startswith("taflor_server.standalone"),
+                            name,
+                        )

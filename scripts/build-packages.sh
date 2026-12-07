@@ -6,7 +6,7 @@
 #
 #   scripts/build-packages.sh DIST
 #
-# Writes plugins/<id>/_bundle/ into the checkout it runs in, so run it on a clean checkout: the
+# Writes plugins/<id>/_bundle/ (and the standalone host's plugins' _bundle/) into the checkout it runs in, so run it on a clean checkout: the
 # release job's, or the copy of what git tracks that the check's package unit makes
 # (scripts/check.sh tracked-copy). Needs node, npm and uv.
 set -euo pipefail
@@ -21,6 +21,10 @@ echo "== plugin bundles"
 (cd "$root/scripts/bundle" && npm ci --ignore-scripts --prefer-offline --no-audit --no-fund --silent)
 node "$root/scripts/bundle/bundle-plugins.mjs"
 node "$root/scripts/bundle/bundle-plugins.mjs" --check
+# The standalone host's own plugins (its TABLE_HOST_PLUGIN_DIRS), shipped in the same package.
+host_plugins="$root/server/taflor_server/standalone/characters/table_plugins"
+node "$root/scripts/bundle/bundle-plugins.mjs" --plugins "$host_plugins"
+node "$root/scripts/bundle/bundle-plugins.mjs" --plugins "$host_plugins" --check
 
 echo "== Python packages"
 # taflor-server requires taflor-protocol==<version>, so the protocol package comes first. uv builds

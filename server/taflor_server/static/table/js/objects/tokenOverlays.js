@@ -2,7 +2,7 @@
 import { frozenCopy, hooks } from "../plugins/hooks.js";
 import { cssId } from "../plugins/ids.js";
 import { CORE_OWNER, registries, RegistryError } from "../plugins/registry.js";
-import { t, tOr } from "../i18n.js";
+import { labelFrom, t } from "../i18n.js";
 
 /**
  * Token overlays (SPEC §7.6, since 0.8.0): what a system draws on a token besides its picture,
@@ -48,7 +48,8 @@ const DATA_KEY_RE = /^[a-z][a-z0-9_]{0,63}$/;
 
 /**
  * @typedef {Object} TokenOverlayDef
- * @property {string} label  a label key, the overlay's name inside a sentence ("Players see <label>")
+ * @property {string} label  a label key, the overlay's name inside a sentence ("Players see <label>"):
+ *   a key of the owning plugin's own labels, else of the core's, else plain text (`overlayLabel`)
  * @property {(token: any, element: HTMLElement) => void} render
  * @property {"above" | "right" | "left"} [slot]
  * @property {string} [key]
@@ -129,6 +130,7 @@ export function activeOverlays() {
  * @property {string} key  the GM switch, a `data` key (the overlays' `hiddenBy`)
  * @property {string[]} keys  the `data` keys of its overlays
  * @property {string} label  the label key of its first overlay
+ * @property {string} owner  that overlay's owner, whose labels the key is read in first
  */
 
 /**
@@ -140,10 +142,11 @@ export function hideSwitches() {
   if (!switches) {
     /** @type {Map<string, HideSwitch>} */
     const byKey = new Map();
-    for (const { def } of activeOverlays()) {
+    for (const overlay of activeOverlays()) {
+      const { def } = overlay;
       if (!def.key || !def.hiddenBy) continue;
       const known = byKey.get(def.hiddenBy);
-      if (!known) byKey.set(def.hiddenBy, { key: def.hiddenBy, keys: [def.key], label: def.label });
+      if (!known) byKey.set(def.hiddenBy, { key: def.hiddenBy, keys: [def.key], label: def.label, owner: overlay.owner });
       else if (!known.keys.includes(def.key)) known.keys.push(def.key);
     }
     switches = [...byKey.values()];
@@ -157,7 +160,16 @@ export function hideSwitches() {
  * @param {HideSwitch} hideSwitch
  */
 export function hideSwitchLabel(hideSwitch) {
-  return t("menu.playersSee", { label: tOr(hideSwitch.label, hideSwitch.label) });
+  return t("menu.playersSee", { label: overlayLabel(hideSwitch) });
+}
+
+/**
+ * The text of an overlay's label (`{label, owner}`, an `ActiveOverlay`'s `info` with its owner or a
+ * `HideSwitch`): a key of the owning plugin's own labels, else of the core's, else the text as it is.
+ * @param {{label: string, owner: string}} overlay
+ */
+export function overlayLabel(overlay) {
+  return labelFrom(overlay.owner, overlay.label);
 }
 
 /** What every switch says on hover: it keeps the data from players only by the host's policy. */

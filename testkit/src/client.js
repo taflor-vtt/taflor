@@ -35,6 +35,17 @@ export {
   REGISTRY_NAMES,
 } from "../../server/taflor_server/static/table/js/plugins/registry.js";
 
+// The page's registries, where the core's token overlays and `TokenOverlays` look for defs: a
+// plugin mounted on them (`mountPlugin(manifest, {registries: pageRegistries})`) draws on tokens.
+export { pageRegistries };
+export {
+  hideSwitchLabel,
+  hideSwitches,
+  overlayLabel,
+  TokenOverlays,
+} from "../../server/taflor_server/static/table/js/objects/tokenOverlays.js";
+import "../../server/taflor_server/static/table/js/objects/builtinOverlays.js";
+
 export { FrameScheduler, FRAME_BUDGET_MS } from "../../server/taflor_server/static/table/js/plugins/frame.js";
 export { Access } from "../../server/taflor_server/static/table/js/access.js";
 export { ErrorReporter, PluginLoader } from "../../server/taflor_server/static/table/js/plugins/loader.js";

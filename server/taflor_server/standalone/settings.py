@@ -23,7 +23,8 @@ Everything an operator sets comes from the environment:
 - ``TABLE_DATA_DIR``: the data directory (SPEC §2.3), default ``.data`` next to ``manage.py``;
   uploads go to its ``media/``.
 - ``TABLE_HOST``: the dotted path of the ``TableHost`` implementation (SPEC §5.8), default the
-  standalone host (``taflor_server.standalone.host.StandaloneHost``).
+  standalone host with characters (``taflor_server.standalone.characters.host.CharactersHost``,
+  built on ``taflor_server.standalone.host.StandaloneHost``).
 - The table page's Content Security Policy (SPEC §10.9, ``taflor_server.csp``): ``TABLE_CSP`` is
   ``report-only`` (the default: browsers report violations, nothing is blocked), ``enforce``
   (violations are blocked and reported) or ``false`` (no policy). ``true`` means ``report-only``.
@@ -131,6 +132,8 @@ INSTALLED_APPS = [
     # The standalone host's own models (app label "taflor_standalone"): memberships, invites,
     # game accounts, instance settings. A preconfigured host installs only the core.
     "taflor_server.standalone",
+    # The example of every host seam: characters as token sources (CharactersHost).
+    "taflor_server.standalone.characters",
 ]
 
 MIDDLEWARE = [
@@ -206,8 +209,15 @@ else:
 
 # The TableHost implementation (SPEC §5.8): the standalone host, roles from game membership.
 TABLE_HOST = (
-    os.environ.get("TABLE_HOST") or "taflor_server.standalone.host.StandaloneHost"
+    os.environ.get("TABLE_HOST")
+    or "taflor_server.standalone.characters.host.CharactersHost"
 )
+
+# The characters app's host plugin, its token overlays (standalone/characters/table_plugins/,
+# docs/how-to/host-plugins.md).
+TABLE_HOST_PLUGIN_DIRS = [
+    Path(__file__).resolve().parent / "characters" / "table_plugins"
+]
 
 AUTH_PASSWORD_VALIDATORS = [
     {
