@@ -12,6 +12,7 @@ from django.core.files.base import ContentFile
 from django.test import override_settings
 from PIL import Image
 
+from taflor_server import protocol
 from taflor_server.documents.tests.helpers import GM, DocumentsMixin, character
 from taflor_server.locks import Lock
 from taflor_server.models import Combat, Combatant, PluginRecord, TableObject
@@ -103,7 +104,7 @@ class GameMixin(DocumentsMixin):
             name="Harbour",
             background_color="#123456",
             settings={"cursors": False},
-            start_view={"x": 1, "y": 2, "zoom": 1.5},
+            start_view={"x": 1, "y": 2, "scale": 1.5},
         )
         save_file(table.cloth_image, "cloth.png", ContentFile(png((0, 0, 200))))
         battlemap = make_object(
@@ -141,7 +142,13 @@ class GameMixin(DocumentsMixin):
             table,
             kind=TableObject.KIND_MARKER,
             layer=TableObject.LAYER_TOKENS,
-            data={"color": "#ff0000"},
+            width=protocol.MARKER_SIZE,
+            height=protocol.MARKER_SIZE,
+            data={
+                "group": "position",
+                "style": protocol.marker_styles()["position"][0],
+                "color": "#ff0000",
+            },
             created_by=self.bob,
         )
         combat = Combat.objects.create(table=table, round=2, started=True)

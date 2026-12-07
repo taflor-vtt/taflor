@@ -16,10 +16,12 @@ It checks everything before it writes anything:
    data and render as fallbacks). An archive with documents of a plugin the instance hasn't
    installed, or only at versions that don't declare their ``(type, subtype)`` at their
    ``schema_version`` or later, is refused, naming ``id@version``;
-3. every document: the core limits, its plugin's quota in the game, and the schema of its
+3. every table's settings and every object as a create checks them, under the new game's lock
+   (``transfer.cleaning``); the write stores what these checks return;
+4. every document: the core limits, its plugin's quota in the game, and the schema of its
    type when it is at the installed ``schemaVersion`` (older ones are checked after their
    migration);
-4. every media file as an upload (§5.6): an image through ``uploads.prepare_image``, audio and
+5. every media file as an upload (§5.6): an image through ``uploads.prepare_image``, audio and
    video by their first bytes, each at most ``TABLE_MAX_UPLOAD_MB``. The checked files wait
    in a folder of ``export.work_dir``.
 
@@ -64,8 +66,13 @@ from taflor_server.models import (
     Table,
     TableObject,
 )
-from taflor_server.protocol import MAX_DATA_BYTES, MAX_DATA_DEPTH, PROTOCOL_VERSION
-from taflor_server.transfer import export
+from taflor_server.protocol import (
+    MAX_DATA_BYTES,
+    MAX_DATA_DEPTH,
+    PROTOCOL_VERSION,
+    ProtocolError,
+)
+from taflor_server.transfer import cleaning, export
 from taflor_server.transfer.archive import EXPORT_JSON, Archive, ImportRefused
 from taflor_server.uploads import (
     MEDIA_EXTENSIONS,
@@ -525,6 +532,36 @@ def _resolved_lock(plan):
     return game
 
 
+def _check_table_data(archive, plan, game):
+    """Every table's settings and every object's data as a create checks them
+    (``transfer.cleaning``), under the new game's lock."""
+    problems = []
+    with locks.using(plan.lock):
+        for part in plan.meta["tables"]:
+            found = archive.json(part)
+            table = Table(game=game, settings={})
+            try:
+                cleaning.clean_table(table, found["table"])
+            except ProtocolError as error:
+                problems.append(f"{part} table: {error}")
+            for item in found["objects"]:
+                try:
+                    cleaning.clean_object(table, item)
+                except ProtocolError as error:
+                    problems.append(f"{part} object {item['id']}: {error}")
+                if len(problems) >= 50:
+                    break
+            if len(problems) >= 50:
+                break
+    if problems:
+        message = _("Objects of the archive don't pass the table's checks.")
+        if plan.report.missing:
+            message += " " + _(
+                "Some may need plugins this instance hasn't installed: %(plugins)s."
+            ) % {"plugins": ", ".join(plan.report.missing)}
+        _refuse(message, problems)
+
+
 def _check_document_schemas(archive, plan, game):
     """Every document at the installed ``schemaVersion`` against its type's schema."""
     found_limits = document_limits()
@@ -616,13 +653,11 @@ def _write_tables(archive, plan, game, user, files, documents):
     for part in plan.meta["tables"]:
         found = archive.json(part)
         record = found["table"]
-        table = Table(
-            game=game,
-            name=record["name"],
-            background_color=record["background_color"],
-            settings=record["settings"],
-            start_view=record["start_view"],
-        )
+        table = Table(game=game, name=record["name"], settings={})
+        cleaned = cleaning.clean_table(table, record)
+        table.background_color = cleaned["background_color"]
+        table.start_view = cleaned["start_view"]
+        table.settings = cleaned["settings"]
         files.save(table.cloth_image, record["cloth"])
         table.save()
         ids, objects = {}, []
@@ -638,17 +673,7 @@ def _write_tables(archive, plan, game, user, files, documents):
                 id=uuid.uuid4(),
                 table=table,
                 kind=item["kind"],
-                name=item["name"],
-                x=item["x"],
-                y=item["y"],
-                width=item["width"],
-                height=item["height"],
-                rotation=item["rotation"],
-                z=item["z"],
-                layer=item["layer"],
-                hidden=item["hidden"],
-                locked=item["locked"],
-                data=item["data"],
+                **cleaning.clean_object(table, item),
                 source=source,
                 fog_explored=base64.b64decode(item["fog_explored"])
                 if item["fog_explored"]
@@ -758,6 +783,7 @@ def import_game(
         levels = _check_documents(archive, plan)
         _plan_lock(plan, levels)
         unsaved = _resolved_lock(plan)
+        _check_table_data(archive, plan, unsaved)
         _check_document_schemas(archive, plan, unsaved)
         with tempfile.TemporaryDirectory(dir=export.work_dir()) as folder:
             files = _Files(_check_media(archive, plan, folder), plan.report)
@@ -772,7 +798,8 @@ def import_game(
                 game.save()
                 get_host().game_imported(game, user)
                 documents = _write_documents(archive, plan, game, user, files)
-                _write_tables(archive, plan, game, user, files, documents)
+                with locks.using(plan.lock):
+                    _write_tables(archive, plan, game, user, files, documents)
                 _migrate(plan, game, command)
     plan.report.game = game
     return plan.report

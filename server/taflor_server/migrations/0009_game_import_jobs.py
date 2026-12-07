@@ -103,7 +103,12 @@ class Migration(migrations.Migration):
                             ("status__in", ("queued", "running", "done", "failed"))
                         ),
                         name="taflor_import_job_status",
-                    )
+                    ),
+                    models.UniqueConstraint(
+                        condition=models.Q(("status__in", ("queued", "running"))),
+                        fields=("actor",),
+                        name="taflor_import_job_one_running",
+                    ),
                 ],
             },
         ),

@@ -17,9 +17,11 @@
 - Export (§11.4): the game as ``<key>.taflor.zip`` for its GMs and the admins, when the host
   offers it (``TableHost.game_transfer``).
 - Import (§11.4): on the list, for whoever the host lets import (``may_import_game``), when it
-  offers import. The upload streams into the data directory and stops at the import limit
-  (``transfer.uploads``), then the import runs as a ``GameImportJob`` whose page polls it, one
-  per user at a time.
+  offers import, also a user who leads no game yet (``manage_view(importer=True)``, as for
+  "New game"). Nothing reads the upload before the user, a running import of theirs and the
+  declared length are checked. Then it streams into the data directory and stops at the
+  import limit (``transfer.uploads``), the CSRF check runs, and the import runs as a
+  ``GameImportJob`` whose page polls it, one per user at a time.
 - Its documents (Q12): the top-level documents of the game with their owner and access,
   where the GM sets the owner, ``default_access`` and a level per member of the game
   through ``documents.set_access``, the path ``doc.access`` takes. Embedded documents have
@@ -69,6 +71,7 @@ from taflor_server.transfer import export as transfer_export
 from taflor_server.transfer import jobs as transfer_jobs
 from taflor_server.transfer.limits import import_limits
 from taflor_server.transfer.uploads import ArchiveUploadHandler
+from taflor_server.views import MULTIPART_OVERHEAD_BYTES
 
 SECTION = "games"
 #: The audit actions of this screen. The plugin changes write the services' own.
@@ -164,13 +167,13 @@ def render_list(
 
 
 @require_safe
-@manage_view(gm=True)
+@manage_view(gm=True, importer=True)
 def games(request):
     return render_list(request)
 
 
 @require_POST
-@manage_view(gm=True)
+@manage_view(gm=True, importer=True)
 def new_game(request):
     """Create a game through the host (``manage_create_game``), which decides who may."""
     host = get_host()
@@ -196,47 +199,68 @@ def offers_import(request):
     return host.offers_import() and host.may_import_game(request.user)
 
 
+def _import_refused(request, message, status):
+    return render_list(request, refused={"message": message}, status=status)
+
+
+def _too_large(request):
+    message = _("The archive is larger than the %(limit)s MB an import may have.") % {
+        "limit": import_limits()["max_archive_mb"]
+    }
+    return _import_refused(request, message, 413)
+
+
+def _busy(request):
+    message = _("An import of yours is running. Wait until it is done.")
+    return _import_refused(request, message, 409)
+
+
 @csrf_exempt
 @require_POST
+@manage_view(gm=True, importer=True)
 def import_game(request):
-    """The upload of an archive to import: the capped handler first, before anything reads
-    the body, then the CSRF check and the screen's access (``_import_game``). An archive the
+    """The upload of an archive to import. Before anything reads the body: the user
+    (``manage_view``), whether the host lets them import, a running import of theirs and the
+    declared ``Content-Length``, as the table's uploads do. Only then the capped handler takes
+    the upload and the CSRF check runs (``csrf_protect`` on ``_upload_archive``). An archive the
     view doesn't hand to a job is removed, also when the CSRF check refuses the request."""
-    handler = ArchiveUploadHandler(
-        request, import_limits()["max_archive_mb"] * 1024 * 1024
-    )
+    if not offers_import(request):
+        raise Http404
+    if transfer_jobs.busy(request.user):
+        return _busy(request)
+    limit = import_limits()["max_archive_mb"] * 1024 * 1024
+    try:
+        declared = int(request.META.get("CONTENT_LENGTH") or 0)
+    except ValueError:
+        declared = 0
+    if declared > limit + MULTIPART_OVERHEAD_BYTES:
+        return _too_large(request)
+    handler = ArchiveUploadHandler(request, limit)
     request.upload_handlers = [handler]
     request.import_handler = handler
     request.import_kept = None
     try:
-        return _import_game(request)
+        return csrf_protect(_upload_archive)(request)
     finally:
         for path in handler.paths:
             if path != request.import_kept:
                 Path(path).unlink(missing_ok=True)
 
 
-@csrf_protect
-@manage_view(gm=True)
-def _import_game(request):
-    if not offers_import(request):
-        raise Http404
-    handler = request.import_handler
+def _upload_archive(request):
     form = forms.ImportForm(request.POST, request.FILES)
-    if handler.too_large:
-        message = _(
-            "The archive is larger than the %(limit)s MB an import may have."
-        ) % {"limit": import_limits()["max_archive_mb"]}
-        return render_list(request, refused={"message": message}, status=413)
+    if request.import_handler.too_large:
+        return _too_large(request)
     if not form.is_valid():
         return render_list(request, import_form=form, status=400)
-    if transfer_jobs.busy(request.user):
-        form.add_error(None, _("An import of yours is running. Wait until it is done."))
-        return render_list(request, import_form=form, status=409)
     uploaded = form.cleaned_data["archive"]
-    request.import_kept = uploaded.temporary_file_path()
+    path = uploaded.temporary_file_path()
     uploaded.close()
-    job = transfer_jobs.start(request.import_kept, uploaded.name, actor=request.user)
+    try:
+        job = transfer_jobs.start(path, uploaded.name, actor=request.user)
+    except transfer_jobs.Busy:
+        return _busy(request)
+    request.import_kept = path
     return redirect("manage:game_import_job", job.pk)
 
 
@@ -258,14 +282,14 @@ def _import_context(job):
 
 
 @require_safe
-@manage_view(gm=True)
+@manage_view(gm=True, importer=True)
 def import_job(request, job_id):
     job = _import_job(request, job_id)
     return render_page(request, "taflor_manage/import_job.html", _import_context(job))
 
 
 @require_safe
-@manage_view(gm=True)
+@manage_view(gm=True, importer=True)
 def import_job_status(request, job_id):
     """The job's status alone, which the page polls. Once it has an outcome, htmx loads the
     whole page again (``HX-Refresh``)."""

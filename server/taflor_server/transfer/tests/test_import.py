@@ -450,3 +450,164 @@ class PluginsTest(ImportMixin, TestCase):
         report = self.run_import(data)
         self.assertEqual(report.moved, [("pbta", "1.0.0", "1.1.0")])
         self.assertEqual(report.game.settings["plugins"]["pins"]["pbta"], "1.1.0")
+
+
+CLOCK = "clocks:clock"
+
+
+def clock_kinds():
+    from taflor_server import plugin_kinds
+
+    schema = {
+        "type": "object",
+        "properties": {"segments": {"type": "integer", "minimum": 2}},
+        "required": ["segments"],
+    }
+    spec = {"layer": "objects", "defaults": {"data": {"segments": 4}}}
+    return {CLOCK: plugin_kinds.KindSpec(CLOCK, "clocks", spec, schema)}
+
+
+class ObjectChecksTest(ImportMixin, TestCase):
+    """An archive's objects and table settings go through the checks a create runs
+    (``transfer.cleaning``)."""
+
+    def setUp(self):
+        super().setUp()
+        self.files = read_archive(self.archive_bytes())
+        from taflor_server.locks import Lock
+
+        self.enterContext(mock.patch.object(Lock, "kinds", side_effect=clock_kinds))
+
+    def with_objects(self, *objects, table=None):
+        """The archive with ``objects`` (``(kind, data, extra fields)``) added to its table,
+        and ``table`` changes to its table record."""
+        found = parts(self.files)
+        part = found["tables/1.json"]
+        base = next(item for item in part["objects"] if item["kind"] == "map")
+        for number, (kind, data, extra) in enumerate(objects):
+            part["objects"].append(
+                {
+                    **base,
+                    "id": f"00000000-0000-4000-8000-{number:012d}",
+                    "kind": kind,
+                    "name": kind,
+                    "layer": "objects",
+                    "file": None,
+                    "source": None,
+                    "fog_explored": None,
+                    "data": data,
+                    **extra,
+                }
+            )
+        part["table"].update(table or {})
+        files = dict(self.files)
+        files["tables/1.json"] = json.dumps(part).encode()
+        return zip_of(files)
+
+    def imported(self, report, kind):
+        return TableObject.objects.get(table__game=report.game, kind=kind)
+
+    def test_valid_objects_of_every_kind(self):
+        path = {"nodes": [{"x": 0, "y": 0}, {"x": 10.123, "y": 5}]}
+        report = self.run_import(
+            self.with_objects(
+                (
+                    TableObject.KIND_NOTE,
+                    {"text": "Hi", "style": "label", "color": "#aabbcc"},
+                    {},
+                ),
+                (TableObject.KIND_PATH, path, {}),
+                (TableObject.KIND_MEASURE, {"shape": "cone"}, {}),
+                (TableObject.KIND_PROP, {"prop": "barrel", "light": False}, {}),
+                (
+                    TableObject.KIND_GMINFO,
+                    {"text": "Trap", "icon": "danger"},
+                    {"hidden": True},
+                ),
+                (TableObject.KIND_DIE, {"sides": 6, "value": 3}, {}),
+                (CLOCK, {"segments": 6}, {}),
+                ("weather:cloud", {"anything": [1, 2]}, {"layer": "map"}),
+                table={
+                    "settings": {
+                        "cursors": True,
+                        "pattern": {"key": "image", "opacity": 0.5},
+                        "junk": 1,
+                    }
+                },
+            )
+        )
+        note = self.imported(report, TableObject.KIND_NOTE)
+        self.assertEqual(note.data["color"], "#aabbcc")
+        stored = self.imported(report, TableObject.KIND_PATH).data
+        self.assertEqual(stored["nodes"][1]["x"], 10.12)
+        self.assertIn("style", stored)
+        self.assertEqual(
+            self.imported(report, TableObject.KIND_MEASURE).data["angle"], 60
+        )
+        self.assertEqual(
+            self.imported(report, TableObject.KIND_PROP).data,
+            {"prop": "barrel", "light": False},
+        )
+        gminfo = self.imported(report, TableObject.KIND_GMINFO)
+        self.assertEqual((gminfo.hidden, gminfo.width), (True, 32))
+        self.assertEqual(gminfo.data["section"], False)
+        self.assertEqual(self.imported(report, TableObject.KIND_DIE).data["value"], 3)
+        self.assertEqual(self.imported(report, CLOCK).data, {"segments": 6})
+        # A kind of a plugin the instance lacks keeps its data, for a fallback.
+        self.assertEqual(
+            self.imported(report, "weather:cloud").data, {"anything": [1, 2]}
+        )
+        table = report.game.tables.get()
+        self.assertEqual(table.settings["cursors"], True)
+        self.assertEqual(table.settings["pattern"], {"key": "image", "opacity": 0.5})
+        self.assertNotIn("junk", table.settings)
+
+    def test_what_a_create_refuses(self):
+        cases = {
+            "note colour": (TableObject.KIND_NOTE, {"color": "red"}, {}),
+            "marker style": (
+                TableObject.KIND_MARKER,
+                {"group": "position", "style": "nope"},
+                {"layer": "tokens"},
+            ),
+            "path": (TableObject.KIND_PATH, {"nodes": [{"x": 0, "y": 0}]}, {}),
+            "measure": (TableObject.KIND_MEASURE, {"shape": "hexagon"}, {}),
+            "measure layer": (TableObject.KIND_MEASURE, {}, {"layer": "map"}),
+            "prop": (TableObject.KIND_PROP, {"prop": "barrel", "glow": True}, {}),
+            "gminfo": (TableObject.KIND_GMINFO, {"icon": "skull"}, {"hidden": True}),
+            "die": (TableObject.KIND_DIE, {"sides": 7, "value": 1}, {}),
+            "plugin kind": (CLOCK, {"segments": 1}, {}),
+            "plugin layer": (CLOCK, {"segments": 4}, {"layer": "map"}),
+            "unknown kind": ("marker", {}, {}),
+            "kind of a loaded plugin": ("clocks:dial", {}, {}),
+            "ext": (TableObject.KIND_NOTE, {"ext": {"Not An Id": 1}}, {}),
+        }
+        for name, item in cases.items():
+            with self.subTest(name):
+                refused = self.assertRefused(
+                    self.with_objects(item), "pass the table's checks"
+                )
+                self.assertIn("00000000-0000-4000-8000-000000000000", str(refused))
+
+    def test_table_settings_a_create_refuses(self):
+        cases = {
+            "pattern": {"settings": {"pattern": {"key": "nope"}}},
+            "cursors": {"settings": {"cursors": "yes"}},
+            "permissions": {"settings": {"player_permissions": "all"}},
+            "ext": {"settings": {"ext": {"clocks": [1]}}},
+            "background": {"background_color": "red"},
+        }
+        for name, table in cases.items():
+            with self.subTest(name):
+                self.assertRefused(self.with_objects(table=table), "table:")
+
+    def test_a_missing_plugin_is_named(self):
+        files = read_archive(
+            self.with_objects((TableObject.KIND_NOTE, {"style": "pirate"}, {}))
+        )
+        found = parts(files)
+        found["export.json"]["lock"].append(
+            {"id": "weather", "version": "1.0.0", "sha256": None, "scope": "instance"}
+        )
+        files["export.json"] = json.dumps(found["export.json"]).encode()
+        self.assertRefused(zip_of(files), "weather@1.0.0")

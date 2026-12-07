@@ -10417,3 +10417,12 @@ msgstr "Die Migration der Dokumente von %(plugin)s aus dem Archiv dauert länger
 #: transfer/jobs.py
 msgid "The import failed. The server log has the details."
 msgstr "Der Import ist fehlgeschlagen. Die Einzelheiten stehen im Server-Log."
+
+#: transfer/importer.py
+msgid "Objects of the archive don't pass the table's checks."
+msgstr "Objekte des Archivs bestehen die Prüfungen des Spieltischs nicht."
+
+#: transfer/importer.py
+#, python-format
+msgid "Some may need plugins this instance hasn't installed: %(plugins)s."
+msgstr "Manche brauchen vielleicht Plugins, die diese Instanz nicht installiert hat: %(plugins)s."

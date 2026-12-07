@@ -88,7 +88,7 @@ class ExportTest(GameMixin, TestCase):
                 "background_color": "#123456",
                 "cloth": table["table"]["cloth"],
                 "settings": {"cursors": False},
-                "start_view": {"x": 1, "y": 2, "zoom": 1.5},
+                "start_view": {"x": 1, "y": 2, "scale": 1.5},
             },
         )
         objects = {item["id"]: item for item in table["objects"]}

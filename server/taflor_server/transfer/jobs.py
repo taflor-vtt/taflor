@@ -3,10 +3,14 @@ minutes, so the page starts a ``GameImportJob`` and polls it, as the plugin inst
 
 - ``start`` writes the job for an archive the upload left in ``export.work_dir`` and runs
   ``importer.import_game`` in a thread of this process, with a page's migration budget
-  (``migrations.shared_budget``). One import per user runs at a time (``busy``).
+  (``migrations.shared_budget``). One import per user runs at a time: ``busy`` asks before
+  the upload, and a unique index on the running jobs (``taflor_import_job_one_running``)
+  refuses a second one that started meanwhile (``Busy``).
 - The job removes the archive when it ends, whatever the outcome.
-- A job that runs longer than ``STALE_AFTER`` counts as failed: the process that ran it is
-  gone. ``start`` ends such jobs as failed and removes their archives.
+- While it runs, a heartbeat touches the job's ``updated_at`` every ``HEARTBEAT`` from a
+  thread of its own (the import's transaction would hide the change). A job not touched for
+  ``STALE_AFTER`` counts as failed: the process that ran it is gone. ``start`` ends such
+  jobs as failed and removes their archives.
 
 ``TABLE_IMPORT_JOBS_INLINE = True`` runs the job in the request instead of a thread, for tests,
 whose transaction a thread wouldn't see.
@@ -18,7 +22,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
-from django.db import close_old_connections, transaction
+from django.db import IntegrityError, close_old_connections, connection, transaction
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
@@ -30,8 +34,10 @@ from taflor_server.transfer.archive import ImportRefused
 
 logger = logging.getLogger(__name__)
 
-#: How long an import may run before it counts as interrupted.
+#: How long a running import's heartbeat may be silent before it counts as interrupted.
 STALE_AFTER = timedelta(minutes=30)
+#: How often a running import touches its job, in seconds.
+HEARTBEAT = 60
 GAME_IMPORT = "game.import"
 RUNNING = (GameImportJob.QUEUED, GameImportJob.RUNNING)
 
@@ -56,6 +62,10 @@ def end_abandoned():
         job.save(update_fields=["status", "path", "updated_at"])
 
 
+class Busy(Exception):
+    """An import of the user's runs already."""
+
+
 def busy(user):
     """Whether an import of ``user``'s runs."""
     end_abandoned()
@@ -64,8 +74,15 @@ def busy(user):
 
 def start(path, file_name, *, actor):
     """A new job that imports the archive at ``path`` for ``actor``. Runs it in a thread, or
-    inline."""
-    job = GameImportJob.objects.create(actor=actor, path=str(path), file_name=file_name)
+    inline. ``Busy`` when one of ``actor``'s runs."""
+    end_abandoned()
+    try:
+        with transaction.atomic():
+            job = GameImportJob.objects.create(
+                actor=actor, path=str(path), file_name=file_name
+            )
+    except IntegrityError:
+        raise Busy from None
     if getattr(settings, "TABLE_IMPORT_JOBS_INLINE", False):
         run(job.pk)
         job.refresh_from_db()
@@ -92,13 +109,45 @@ def _run_in_thread(job_id, language=None):
         close_old_connections()
 
 
+class _heartbeat:
+    """Touch the job ``job_id`` every ``HEARTBEAT`` seconds while the block runs, from a
+    thread with its own database connection."""
+
+    def __init__(self, job_id):
+        self.job_id = job_id
+        self.stop = threading.Event()
+        self.thread = threading.Thread(
+            target=self.beat, name=f"taflor-import-beat-{job_id}", daemon=True
+        )
+
+    def __enter__(self):
+        self.thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self.stop.set()
+        self.thread.join()
+        return False
+
+    def beat(self):
+        try:
+            while not self.stop.wait(HEARTBEAT):
+                GameImportJob.objects.filter(
+                    pk=self.job_id, status=GameImportJob.RUNNING
+                ).update(updated_at=timezone.now())
+        except Exception:  # noqa: BLE001 - a missed beat only makes the job look stale
+            logger.exception("Import job %s: the heartbeat stopped", self.job_id)
+        finally:
+            connection.close()
+
+
 def run(job_id):
     """Import the job's archive and keep the outcome on it; the archive goes either way."""
     job = GameImportJob.objects.select_related("actor").get(pk=job_id)
     job.status = GameImportJob.RUNNING
     job.save(update_fields=["status", "updated_at"])
     try:
-        with migrations.shared_budget():
+        with migrations.shared_budget(), _heartbeat(job.pk):
             report = importer.import_game(job.path, job.actor)
         job.status = GameImportJob.DONE
         job.game = report.game

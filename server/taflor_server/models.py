@@ -1157,6 +1157,12 @@ class GameImportJob(models.Model):
                 condition=Q(status__in=IMPORT_JOB_STATUSES),
                 name="taflor_import_job_status",
             ),
+            # One running import per user (``transfer.jobs.start``).
+            models.UniqueConstraint(
+                fields=["actor"],
+                condition=models.Q(status__in=("queued", "running")),
+                name="taflor_import_job_one_running",
+            ),
         ]
 
     def __str__(self):

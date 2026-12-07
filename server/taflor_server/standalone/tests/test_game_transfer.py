@@ -245,8 +245,9 @@ class ImportViewTest(StandaloneWorld, TestCase):
     def test_an_upload_stops_at_the_limit(self):
         self.log_in(self.gm)
         with override_settings(TABLE_IMPORT={"max_archive_mb": 1}):
+            # Declared within the limit and its margin, but more file than the limit.
             response = self.client.post(
-                IMPORT, {"archive": upload(b"x" * (2 * 1024 * 1024))}
+                IMPORT, {"archive": upload(b"x" * (1024 * 1024 + 20 * 1024))}
             )
         self.assertContains(response, "larger than the 1 MB", status_code=413)
         self.assertEqual(self.left_behind(), [])
@@ -278,18 +279,85 @@ class ImportViewTest(StandaloneWorld, TestCase):
         self.assertEqual(response.status_code, 404)
         self.assertEqual(self.left_behind(), [])
 
-    def test_only_who_may_create_games(self):
-        self.log_in(self.gm)
-        with mock.patch(
-            "taflor_server.standalone.games.views.may_create_games", return_value=False
-        ):
-            response = self.client.post(IMPORT, {"archive": upload(b"x")})
-        self.assertEqual(response.status_code, 404)
-        self.log_in(self.player)
-        self.assertEqual(
-            self.client.post(IMPORT, {"archive": upload(b"x")}).status_code, 403
+    def test_a_creator_who_leads_no_game_imports(self):
+        from taflor_server.models import GameImportJob
+        from taflor_server.standalone.models import Membership
+
+        self.log_in(self.stranger)
+        listing = self.client.get(reverse("manage:games"))
+        self.assertContains(listing, IMPORT)
+        self.assertNotContains(listing, reverse("manage:game", args=["nordlicht"]))
+        self.client.post(IMPORT, {"archive": upload(archive_of(self.game))})
+        job = GameImportJob.objects.get(actor=self.stranger)
+        self.assertEqual(job.status, GameImportJob.DONE, job.message)
+        self.assertTrue(
+            Membership.objects.filter(
+                game=job.game, user=self.stranger, role="gm"
+            ).exists()
         )
+
+    def test_nothing_reads_the_body_before_the_checks(self):
+        """The handler gets no byte of a request the checks refuse."""
+        from django.http.multipartparser import MultiPartParser
+
+        from taflor_server.models import GameImportJob
+
+        def post():
+            # A new file each time: the client reads it to its end.
+            return self.client.post(
+                IMPORT, {"archive": upload(b"x" * (2 * 1024 * 1024))}
+            )
+
+        no_creators = mock.patch(
+            "taflor_server.standalone.games.views.may_create_games", return_value=False
+        )
+        with (
+            mock.patch.object(
+                MultiPartParser, "parse", side_effect=AssertionError("body read")
+            ),
+            override_settings(TABLE_IMPORT={"max_archive_mb": 1}),
+        ):
+            # Anonymous, with any CSRF cookie: to the login.
+            self.client.cookies["csrftoken"] = "a" * 32
+            self.assertEqual(post().status_code, 302)
+            # Neither admin, GM nor allowed to create games.
+            self.log_in(self.stranger)
+            with no_creators:
+                self.assertEqual(post().status_code, 403)
+            # A GM the host doesn't let import.
+            self.log_in(self.gm)
+            with no_creators:
+                self.assertEqual(post().status_code, 404)
+            # The upload declares more than the limit.
+            self.assertContains(post(), "larger than the 1 MB", status_code=413)
+            # An import of theirs runs.
+            GameImportJob.objects.create(actor=self.gm, status=GameImportJob.RUNNING)
+            self.assertEqual(post().status_code, 409)
         self.assertEqual(self.left_behind(), [])
+
+    def test_a_second_import_that_started_meanwhile(self):
+        from taflor_server.models import GameImportJob
+        from taflor_server.transfer import jobs
+
+        GameImportJob.objects.create(actor=self.gm, status=GameImportJob.RUNNING)
+        with self.assertRaises(jobs.Busy):
+            jobs.start("/nowhere.zip", "nowhere.zip", actor=self.gm)
+        self.assertEqual(GameImportJob.objects.filter(actor=self.gm).count(), 1)
+
+    def test_a_running_import_keeps_its_job_fresh(self):
+        import time
+
+        from taflor_server.models import GameImportJob
+        from taflor_server.transfer import jobs
+
+        with (
+            mock.patch.object(jobs, "HEARTBEAT", 0.01),
+            mock.patch.object(GameImportJob.objects, "filter") as found,
+            jobs._heartbeat("some-job"),
+        ):
+            time.sleep(0.1)
+        found.assert_called_with(pk="some-job", status=GameImportJob.RUNNING)
+        found.return_value.update.assert_called()
 
 
 @override_settings(TABLE_HOST=HOST)
