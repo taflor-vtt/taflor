@@ -1,16 +1,18 @@
 """The docs against the server: the tables website/docs_hooks.py generates
 (the bundled plugins the docs list are the ones the server bundles, the
-registries it checks are the server's), and the dice system example of
-docs/how-to/systems.md rolls through the core."""
+registries it checks are the server's), and the dice system example and the
+example system plugin of docs/how-to/systems.md roll through the core."""
 
 import importlib.util
+import json
 import random
 from pathlib import Path
 from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
-from taflor_server import bundled, dice, host, manifests
+from taflor_server import bundled, dice, dice_spec, host, manifests
+from taflor_server.documents import tokens
 
 ROOT = Path(__file__).resolve().parents[3]
 HOOKS = ROOT / "website" / "docs_hooks.py"
@@ -83,3 +85,43 @@ class DocsDiceSystemTests(SimpleTestCase):
     def test_anything_else_is_refused(self):
         with self.assertRaises(ValueError):
             self.roll("3d6")
+
+
+class DocsExampleSystemTests(SimpleTestCase):
+    """The example system plugin of docs/how-to/systems.md (docs/examples/plugins/
+    pbta-system): its dice spec rolls through the core's interpreter with the
+    classes the guide names, and its token mapping reads health and initiative
+    from a character."""
+
+    def setUp(self):
+        folder = ROOT / "docs" / "examples" / "plugins" / "pbta-system"
+        self.manifest = json.loads((folder / "table-plugin.json").read_text())
+        self.system = dice_spec.system_of(
+            "pbta-system", self.manifest["version"], self.manifest["dice"]
+        )
+
+    def test_2d6_plus_a_stat_misses_hits_weakly_or_hits_strongly(self):
+        seen = set()
+        for seed in range(60):
+            plan = self.system.parse("2d6+1")
+            result = self.system.evaluate(plan, {}, random.Random(seed))
+            self.assertEqual(result.total, sum(face.value for face in result.dice) + 1)
+            band = (
+                "success"
+                if result.total >= 10
+                else "weak-hit"
+                if result.total >= 7
+                else "fail"
+            )
+            self.assertEqual(result.classes, [band])
+            seen.add(band)
+        self.assertEqual(seen, {"fail", "weak-hit", "success"})
+
+    def test_the_token_mapping_reads_harm_and_cool(self):
+        mapping = tokens.Mapping(
+            "pbta-system", "character", self.manifest["types"]["actor"]["character"]
+        )
+        data = {"stats": {"cool": 2, "hard": 0, "hot": 0, "sharp": 0}}
+        data["harm"] = {"left": 4, "max": 6}
+        self.assertEqual(mapping.health_of(data), {"value": 4, "max": 6})
+        self.assertEqual(dice_spec.actor_expression(mapping.initiative, data), "2d6+2")

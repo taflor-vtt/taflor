@@ -885,6 +885,9 @@ class ShippedPluginTests(SimpleTestCase):
             "ink-cobalt": "skin",
             "lantern": "module",
             "pbta-moves": "module",
+            # A system whose only code is its sheet page: T2. Its release archive leaves
+            # its tests out, which would be module code outside the frames (T3).
+            "pbta-system": "iframe",
         }
         self.assertEqual(
             sorted(folder.name for folder in EXAMPLES.iterdir()), sorted(expected)
@@ -892,6 +895,12 @@ class ShippedPluginTests(SimpleTestCase):
         for name, tier in expected.items():
             with self.subTest(name):
                 files = validate.read_folder(EXAMPLES / name)
+                if name == "pbta-system":
+                    files = {
+                        path: data
+                        for path, data in files.items()
+                        if not path.startswith("tests/")
+                    }
                 self.assertEqual(validate.check(files, folder_name=name).tier, tier)
                 data = zipped(files, top=f"{name}-1.0.0")
                 checked = validate.check(

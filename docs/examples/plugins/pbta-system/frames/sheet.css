@@ -1,0 +1,35 @@
+/* The sheet wears the table's skin: the table sends its --table-* custom properties in hello
+   and theme, sheet.js sets them on the root, and these fall back to a plain look without them. */
+:root {
+  color-scheme: light dark;
+  --ink: var(--table-panel-text, #1f2328);
+  --paper: var(--table-panel-bg, #f6f4ef);
+  --accent: var(--table-accent, #7a4b1e);
+  --line: var(--table-panel-border, #c9c2b4);
+}
+body {
+  margin: 0;
+  font: 15px/1.4 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+main { padding: 12px 14px; }
+h1 { font-size: 1.3em; margin: 0 0 4px; }
+h2 { font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.06em; margin: 14px 0 6px; }
+#look { margin: 0; font-style: italic; }
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.stats button {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px;
+  background: transparent; color: inherit; font: inherit; cursor: pointer;
+}
+.stats button:hover, .stats button:focus-visible { border-color: var(--accent); }
+.stats .value { font-weight: 700; font-variant-numeric: tabular-nums; }
+.harm { display: flex; gap: 4px; flex-wrap: wrap; }
+.harm button {
+  width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 50%;
+  background: transparent; cursor: pointer;
+}
+.harm button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+.harm button:disabled { cursor: default; opacity: 0.6; }
+.result { min-height: 1.4em; margin: 14px 0 0; font-weight: 600; }
