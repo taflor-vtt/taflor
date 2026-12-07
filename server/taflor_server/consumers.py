@@ -38,6 +38,7 @@ from taflor_server import (
     table_settings,
     uploads,
 )
+from taflor_server.documents import socket as doc_socket
 from taflor_server.host import ROLE_DENIED, SourceRef, get_host
 from taflor_server.manage import plugin_errors
 from taflor_server.models import Table, TableObject
@@ -120,8 +121,8 @@ ROLL_THROTTLED = protocol.RATE_LIMITED
 PLUGIN_ERROR_LIMIT = 10
 PLUGIN_ERROR_WINDOW = 60
 PLUGIN_ERROR_MAX_MESSAGE = 500
-# What viewers, who change nothing, may still send.
-VIEWER_MESSAGES = ("presence.ping", "plugin.error")
+# What viewers, who change nothing, may still send: reading documents too (§6.6).
+VIEWER_MESSAGES = ("presence.ping", "plugin.error", *doc_socket.READS)
 
 
 def request_of(content):
@@ -179,6 +180,7 @@ class TableConsumer(WebsocketConsumer):
         self.language = self.get_language()
         self.table = None
         self.plugin_lock = None
+        self.docs = None
         user = self.scope.get("user")
         table = (
             Table.objects.select_related("game")
@@ -248,6 +250,11 @@ class TableConsumer(WebsocketConsumer):
             async_to_sync(self.channel_layer.group_add)(
                 self.views_group, self.channel_name
             )
+        # Documents (§6.6): only a table with ``docs`` joins its game's document group.
+        self.docs = None
+        if "docs" in self.capabilities:
+            self.docs = doc_socket.DocSocket(self)
+            self.docs.join()
         # Who is at the table: this socket joins the list everyone else hears.
         self.presence = presence.entry_for(user, role)
         self.presence_at = None
@@ -277,6 +284,8 @@ class TableConsumer(WebsocketConsumer):
             async_to_sync(self.channel_layer.group_discard)(
                 self.views_group, self.channel_name
             )
+        if self.table is not None and self.docs is not None:
+            self.docs.leave()
 
     def send_json(self, content):
         self.send(text_data=json.dumps(content))
@@ -320,14 +329,17 @@ class TableConsumer(WebsocketConsumer):
             }
         )
 
-    def send_error(self, message, code, object_id=None, request=None):
+    def send_error(self, message, code, object_id=None, request=None, fields=None):
         """Refuse a message (SPEC §6.3): every error carries a code, the
-        object it is about and the request it answers where there are."""
+        object it is about and the request it answers where there are.
+        ``fields``: more of the refusal (a document's ``path`` or ``revision``)."""
         error = {"type": "error", "code": code, "message": message}
         if object_id is not None:
             error["id"] = object_id
         if request is not None:
             error["request"] = request
+        if fields:
+            error.update(fields)
         self.send_json(error)
 
     handlers = {
@@ -364,6 +376,7 @@ class TableConsumer(WebsocketConsumer):
         "combat.prev": "previous_turn",
         "combat.activate": "activate_combatant",
         "combat.end": "end_combat",
+        **dict.fromkeys(doc_socket.HANDLERS, "handle_doc"),
     }
 
     def is_still_member(self):
@@ -475,7 +488,13 @@ class TableConsumer(WebsocketConsumer):
         try:
             getattr(self, self.handlers[message_type])(content)
         except ProtocolError as error:
-            self.send_error(str(error), error.code, object_id, request)
+            self.send_error(
+                str(error),
+                error.code,
+                object_id,
+                request,
+                getattr(error, "fields", None),
+            )
         except Exception:
             # A malformed message must never take the socket down.
             logger.exception(
@@ -1416,6 +1435,18 @@ class TableConsumer(WebsocketConsumer):
 
     def end_combat(self, content):
         combat.end(self.table, self.is_gm)
+
+    # -- documents (§6.6): the handlers are in documents/socket.py ----------------------
+
+    def handle_doc(self, content):
+        self.docs.handle(content)
+
+    def doc_event(self, event):
+        """A change of the game's documents (``documents.fanout``)."""
+        if self.docs is None or not self.is_still_member():
+            return
+        with translation.override(self.language), locks.using(self.plugin_lock):
+            self.docs.event(event)
 
     def table_archived(self, event):
         """The game was archived (``archived.close_tables``): access ends."""

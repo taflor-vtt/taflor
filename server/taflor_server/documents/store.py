@@ -51,7 +51,7 @@ UPSERTED = "upserted"
 DELETED = "deleted"
 ACCESS = "access"
 #: The most documents ``query`` returns at once.
-QUERY_MAX = 200
+QUERY_MAX = 500
 #: Leave ``owner`` to the store's rule (``create``).
 DEFAULT = object()
 
@@ -60,12 +60,14 @@ DEFAULT = object()
 class Change:
     """One committed change, for the listeners: ``action`` is ``UPSERTED`` (created or
     changed), ``DELETED`` (``deleted`` holds the ids of it and its embedded documents) or
-    ``ACCESS`` (``access`` is the ``access.AccessChange``)."""
+    ``ACCESS`` (``access`` is the ``access.AccessChange``). ``limited_keys``: what a limited
+    reader sees of its data, where the write resolved its type (None: not resolved)."""
 
     action: str
     document: Document
     deleted: list = field(default_factory=list)
     access: object = None
+    limited_keys: frozenset = None
 
 
 _listeners = []
@@ -363,7 +365,7 @@ def create(
             default_access=default_access,
             size=size,
         )
-        notify(Change(UPSERTED, document))
+        notify(Change(UPSERTED, document, limited_keys=entry.limited_keys))
     return document
 
 
@@ -425,7 +427,7 @@ def update(game, user, role, document_id, *, base, operations):
         document.size = size
         document.revision += 1
         document.save(update_fields=["name", "data", "size", "revision", "modified_at"])
-        notify(Change(UPSERTED, document))
+        notify(Change(UPSERTED, document, limited_keys=entry.limited_keys))
     return document
 
 
@@ -529,13 +531,17 @@ def query(
     type=None,
     subtype=None,
     parent=DEFAULT,
+    ids=None,
     after=None,
     limit=QUERY_MAX,
 ):
     """``[(document, level)]`` of the documents of ``game`` the user reads, filtered by
-    ``system``, ``type``, ``subtype`` and ``parent`` (an id, or None for top-level ones),
-    ordered by id, at most ``limit`` (up to ``QUERY_MAX``), after the id ``after``."""
+    ``system``, ``type``, ``subtype``, ``parent`` (an id, or None for top-level ones) and
+    ``ids``, ordered by id, at most ``limit`` (up to ``QUERY_MAX``), after the id ``after``.
+    """
     documents = Document.objects.filter(game=game).select_related("parent")
+    if ids is not None:
+        documents = documents.filter(pk__in=[_uuid(pk) for pk in ids])
     for name, value in (("system", system), ("type", type), ("subtype", subtype)):
         if value is not None:
             documents = documents.filter(**{name: value})

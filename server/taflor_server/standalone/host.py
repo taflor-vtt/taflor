@@ -9,6 +9,7 @@ games they belong to.
 from django.urls import reverse
 from django.utils.translation import gettext as _
 
+from taflor_server import bundled, locks
 from taflor_server.host import (
     ROLE_DENIED,
     ROLE_GM,
@@ -26,6 +27,25 @@ def member_name(user):
     """The name people see: a game account's own username, else the user's."""
     account = getattr(user, "game_account", None)
     return account.username if account is not None else user.get_username()
+
+
+def system_declares_documents(game):
+    """Whether ``game``'s system is a plugin in its lock that declares document types."""
+    if not game.system:
+        return False
+    lock = locks.current()
+    if lock is None or lock.game_pk != game.pk:
+        lock = locks.resolve(game)
+    members = lock.members
+    if members is None:
+        members = [plugin for plugin in bundled.plugins() if plugin.id == game.system]
+    for member in members:
+        if member.id == game.system and member.kind == "system":
+            types = member.manifest.get("types")
+            return isinstance(types, dict) and any(
+                name != "plugin-state" for name in types
+            )
+    return False
 
 
 class StandaloneHost(DefaultHost):
@@ -60,6 +80,15 @@ class StandaloneHost(DefaultHost):
         order = {ROLE_GM: 0, ROLE_PLAYER: 1, ROLE_VIEWER: 2}
         members = [Member(m.user_id, member_name(m.user), m.role) for m in memberships]
         return sorted(members, key=lambda m: (order[m.role], m.name.lower(), m.user_id))
+
+    def table_capabilities(self, table):
+        """The default ones, and ``docs`` for a game whose system declares document types
+        (SPEC §5.5): a plugin of kind ``system`` in the game's lock, named by
+        ``Game.system``, with ``types`` other than ``plugin-state``."""
+        capabilities = super().table_capabilities(table)
+        if system_declares_documents(table.game):
+            capabilities.add("docs")
+        return capabilities
 
     def page_config(self, request, table):
         """The way back: a member to the table's game page, a visitor who

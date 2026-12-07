@@ -1,6 +1,7 @@
 from django.urls import path, re_path
 
 from taflor_server import csp, views
+from taflor_server.documents import views as document_views
 from taflor_server.installs import serve
 from taflor_server.installs.serve import GAME, PATH, PLUGIN_ID, VERSION
 
@@ -28,6 +29,27 @@ urlpatterns = [
         "api/v2/tables/<int:pk>/library/<str:provider>/<str:action>/",
         views.TableLibraryView.as_view(),
         name="library_action",
+    ),
+    # Documents (§6.9).
+    path(
+        "api/v2/tables/<int:pk>/docs/",
+        document_views.DocListView.as_view(),
+        name="docs",
+    ),
+    path(
+        "api/v2/tables/<int:pk>/docs/<uuid:doc>/",
+        document_views.DocView.as_view(),
+        name="doc",
+    ),
+    path(
+        "api/v2/tables/<int:pk>/docs/<uuid:doc>/access/",
+        document_views.DocAccessView.as_view(),
+        name="doc_access",
+    ),
+    path(
+        "api/v2/tables/<int:pk>/docs/<uuid:doc>/image/",
+        document_views.DocImageView.as_view(),
+        name="doc_image",
     ),
     path("dice-preferences/", views.DicePreferencesView.as_view(), name="dice_prefs"),
     path("preferences/", views.TablePreferencesView.as_view(), name="prefs"),
