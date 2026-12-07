@@ -48,6 +48,24 @@ class StagingTests(SimpleTestCase):
             now=NOW,
         )
 
+    def test_sweep_removes_old_folders_nobody_holds(self):
+        self.assertEqual(
+            staging.sweep(self.root, keep=set(), before=NOW), []
+        )  # no .staging/ yet
+        old, held, young = self.stage(), self.stage(), self.stage()
+        stray = self.root / staging.STAGING_DIR / "stray-file"
+        stray.write_text("x")
+        before = datetime.datetime.now(datetime.UTC) - datetime.timedelta(days=1)
+        long_ago = (before - datetime.timedelta(hours=1)).timestamp()
+        for path in (old.path, held.path, stray):
+            os.utime(path, (long_ago, long_ago))
+        removed = staging.sweep(self.root, keep={held.path.name}, before=before)
+        self.assertEqual(removed, sorted([old.path.name, stray.name]))
+        self.assertFalse(old.path.exists())
+        self.assertFalse(stray.exists())
+        self.assertTrue(held.path.is_dir())
+        self.assertTrue(young.path.is_dir())
+
     def test_stage_writes_read_only_files_and_the_record(self):
         staged = self.stage()
         self.assertEqual(staged.path.parent, self.root / ".staging")

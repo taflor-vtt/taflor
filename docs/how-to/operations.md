@@ -235,7 +235,7 @@ docker compose exec taflor taflor backup
 
 It prints the archive's name, `/data/backups/taflor-<time>.tar`, readable only by Taflor's user.
 The archive holds the database (`database.pgdump`, `pg_dump`'s custom format) and the uploads
-(`media/`), not the earlier backups. The dump is consistent while the instance runs. Uploads that
+(`media/`, empty while nobody has uploaded anything), not the earlier backups. The dump is consistent while the instance runs. Uploads that
 arrive during the backup may be missing from it, so take backups at a quiet time.
 
 The archive lies in the `data` volume, on the same disk as the instance. Copy it off the machine,
@@ -245,11 +245,12 @@ with the name `taflor backup` printed:
 docker compose cp taflor:/data/backups/taflor-20261207-004208.tar .
 ```
 
-`taflor backup` never deletes old archives, and once they fill the disk the instance turns
-unhealthy. This keeps the seven newest and deletes the rest:
+Without `--keep`, `taflor backup` deletes no old archives, and once they fill the disk the
+instance turns unhealthy. With `--keep 7` it keeps the seven newest after writing the new one and
+deletes the older ones. It only deletes files named `taflor-<time>.tar` in that folder:
 
 ```sh
-docker compose exec taflor sh -c 'ls -1t /data/backups/taflor-*.tar | tail -n +8 | xargs -r rm --'
+docker compose exec taflor taflor backup --keep 7
 ```
 
 To restore, into the same release or a newer one, put the archive next to `compose.yaml`.
@@ -320,7 +321,7 @@ The image's command line tool is `taflor`. Inside the container it runs as
 | `setup reset` | reopens the setup wizard with a new token ([The first account](#first-account)) |
 | `setup status` | says whether setup is open or when it was completed |
 | `doctor` | checks the database, the migrations, the data directory, the disk and Redis, and says how to fix what fails. It names the operator file and the mail server, and `--send-test-mail <address>` sends a test mail |
-| `backup` | writes a backup archive ([Back up and restore](#backup)) |
+| `backup` | writes a backup archive. `--keep N` then deletes all but the N newest ([Back up and restore](#backup)) |
 | `manage <command>` | runs any Django management command, such as `manage changepassword <user>` |
 | `manage taflor_audit_prune --days N` | deletes the audit log's rows older than N days. `serve` runs it with 365 days at every start |
 

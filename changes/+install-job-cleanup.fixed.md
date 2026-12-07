@@ -1,0 +1,1 @@
+A review submitted twice installs the plugin once and the job stays "committed". Two commits into the same game no longer both pass the game's quota. When the next install starts, jobs whose server process died end as failed, and staging folders that no job holds are removed after a day.

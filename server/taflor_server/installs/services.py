@@ -36,7 +36,7 @@ again replaces the record and moves the games that pinned the old one.
 
 import hashlib
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from django.conf import settings
@@ -60,6 +60,7 @@ from taflor_server.installs.policy import (
 )
 from taflor_server.installs.storage import plugins_root
 from taflor_server.models import (
+    Game,
     PluginRecord,
     RemovedPluginVersion,
     Table,
@@ -320,8 +321,10 @@ def commit(staged, *, actor, trust_code=False, note=None):
     (§10.6).
 
     The policy and the actor are checked again, as they are now: a staged plugin the policy no
-    longer allows is refused and discarded. ``Refused("trust")`` for a module (T3) plugin
-    without ``trust_code``, which keeps it staged. The same ``id@version`` in the same namespace
+    longer allows is refused and discarded. A game-scoped commit holds a lock on the game's row
+    while it checks the game's rules and quota (``game_scope.check_staged``) and moves the
+    files, so commits into one game run one after the other. ``Refused("trust")`` for a module
+    (T3) plugin without ``trust_code``, which keeps it staged. The same ``id@version`` in the same namespace
     is refused (§10.2 immutability). ``note`` goes into the audit row's detail
     (``"preinstalled"``).
 
@@ -343,7 +346,6 @@ def commit(staged, *, actor, trust_code=False, note=None):
             game_gm=game_gm,
             dev=dev,
         )
-        game_scope.check_staged(staged)
     except Refused:
         _discard(staged)
         raise
@@ -357,6 +359,17 @@ def commit(staged, *, actor, trust_code=False, note=None):
     target = None
     try:
         with transaction.atomic():
+            checking = staged
+            if game is not None:
+                # One commit into a game at a time, so two can't both pass the quota below,
+                # and the check reads the game's pins as they are under the lock.
+                locked = Game.objects.select_for_update().get(pk=game.pk)
+                checking = replace(staged, game=locked)
+            try:
+                game_scope.check_staged(checking)
+            except Refused:
+                _discard(staged)
+                raise
             replaced = []
             if dev:
                 replaced = list(
