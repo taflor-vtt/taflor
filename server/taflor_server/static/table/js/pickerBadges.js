@@ -1,5 +1,4 @@
 // @ts-check
-import { foeBadges } from "./foeBadges.js";
 import { t } from "./i18n.js";
 
 /** @typedef {import("./types.js").TokenSource} TokenSource */
@@ -80,12 +79,12 @@ export function pickerBadge(badge) {
 
 /**
  * A picker line's badges (`SourceEntry.badges`, since 0.8.0) in the host's order, or null without
- * any. An entry without `badges` falls back to its deprecated `role` and `tier` (`foeBadges`).
+ * any.
  * @param {TokenSource} source
  * @returns {HTMLElement | null}
  */
 export function pickerBadges(source) {
-  if (!Array.isArray(source.badges) || !source.badges.length) return foeBadges(source);
+  if (!Array.isArray(source.badges) || !source.badges.length) return null;
   const badges = document.createElement("span");
   badges.className = "table-picker-badges";
   for (const badge of source.badges) {

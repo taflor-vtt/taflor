@@ -82,14 +82,12 @@ class PickerTests(SourcesTestMixin, TestCase):
             },
         )
         wolf = next(e for e in listing["sources"] if e["name"] == "Wolf")
-        line = ("provider", "kind", "id", "role", "tier", "badges", "health")
-        # The role and the tier as badges (since 0.8.0), not the deprecated fields.
+        line = ("provider", "kind", "id", "badges", "health")
+        # The role and the tier as badges.
         self.assertEqual(
             {k: wolf[k] for k in line},
             {
                 **ref(self.foe),
-                "role": None,
-                "tier": None,
                 "badges": [
                     {"label": "Skirmisher", "title": "", "meter": None},
                     {

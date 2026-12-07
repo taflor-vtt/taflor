@@ -2776,37 +2776,10 @@ msgctxt "table"
 msgid "Health {value} / {max}"
 msgstr "Lebenspunkte {value} / {max}"
 
-#: labels.py:613
-#, python-brace-format
-msgctxt "table"
-msgid "Civic score {score} ({stars} of 5 stars)"
-msgstr "Bürgerwert {score} ({stars} von 5 Sternen)"
-
-#: labels.py:614
-msgctxt "table"
-msgid "Civic score: unrated"
-msgstr "Bürgerwert: unbewertet"
-
-#: labels.py:622
-msgctxt "table"
-msgid "civic stars"
-msgstr "Bürgerwert-Sterne"
-
 #: labels.py:615
 msgctxt "table"
 msgid "hidden from players"
 msgstr "für Spieler verborgen"
-
-#: labels.py:616
-#, python-brace-format
-msgctxt "table"
-msgid "{count} more status effects"
-msgstr "{count} weitere Statuseffekte"
-
-#: labels.py:625
-msgctxt "table"
-msgid "status effects"
-msgstr "Statuseffekte"
 
 #: labels.py:626
 #, python-brace-format
@@ -3133,18 +3106,6 @@ msgstr "Dieser Spieltisch bietet nicht an, was dieser Eintrag hinzufügt."
 msgctxt "table"
 msgid "A file of this entry is larger than this table takes."
 msgstr "Eine Datei dieses Eintrags ist größer, als dieser Spieltisch annimmt."
-
-#: labels.py:697
-#, python-brace-format
-msgctxt "table"
-msgid "Tier {tier}"
-msgstr "Stufe {tier}"
-
-#: labels.py:698
-#, python-brace-format
-msgctxt "table"
-msgid "Tier {tier} of {max}"
-msgstr "Stufe {tier} von {max}"
 
 #: labels.py
 #, python-brace-format

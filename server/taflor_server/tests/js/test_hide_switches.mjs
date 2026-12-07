@@ -1,6 +1,6 @@
 // The GM's "Players see …" switches (D2): one per `hiddenBy` of the token overlays, in the
-// inspector and the context menu, on the tokens that have the overlays' data. The core's two
-// overlays give today's two switches; a plugin's overlay adds its own or takes the core's place.
+// inspector and the context menu, on the tokens that have the overlays' data. Since 0.9.0 the core
+// has no overlays of its own (D4), so without plugins there are no switches.
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -9,7 +9,6 @@ import { Element } from "./dom.mjs";
 const { hideSwitches, hideSwitchHint, hideSwitchLabel, hideSwitchTokens, TOKEN_OVERLAYS } = await import(
   "../../static/table/js/objects/tokenOverlays.js"
 );
-await import("../../static/table/js/objects/builtinOverlays.js");
 const { Inspector } = await import("../../static/table/js/Inspector.js");
 const { TableMenu } = await import("../../static/table/js/TableMenu.js");
 
@@ -23,6 +22,16 @@ const render = () => {};
  */
 function plugin(t, id, def) {
   t.after(TOKEN_OVERLAYS.register(id, { label: id, render, ...def }, "demo"));
+}
+
+/**
+ * Two plugin overlays a host might register: a character's conditions down the right edge and its
+ * renown above the head, each with a GM switch.
+ * @param {import("node:test").TestContext} t
+ */
+function marks(t) {
+  plugin(t, "demo:conditions", { label: "conditions", key: "conditions", hiddenBy: "hide_conditions", slot: "right" });
+  plugin(t, "demo:renown", { label: "renown", key: "renown", hiddenBy: "hide_renown" });
 }
 
 /** What `setTokenHide` was called with. */
@@ -51,12 +60,15 @@ function inspectorFields(objects, part = null) {
   return { calls, inspector, shown };
 }
 
-test("the core's overlays give today's two switches, status effects first", () => {
+test("without plugin overlays there are no switches, with them one per hiddenBy in their order", (t) => {
+  assert.deepEqual(hideSwitches(), []);
+  assert.deepEqual(menuItems([object("a", "token", { conditions: [] })]).items, []);
+  marks(t);
   assert.deepEqual(
     hideSwitches().map((hideSwitch) => [hideSwitch.key, hideSwitch.keys, hideSwitchLabel(hideSwitch)]),
     [
-      ["hide_status", ["status_effects"], "Players see status effects"],
-      ["hide_civic", ["civic"], "Players see civic stars"],
+      ["hide_conditions", ["conditions"], "Players see conditions"],
+      ["hide_renown", ["renown"], "Players see renown"],
     ],
   );
   assert.equal(
@@ -65,39 +77,35 @@ test("the core's overlays give today's two switches, status effects first", () =
   );
 });
 
-test("a switch is for the tokens with its data, set or still empty", () => {
-  const [status] = hideSwitches();
+test("a switch is for the tokens with its data, set or still empty", (t) => {
+  marks(t);
+  const [conditions] = hideSwitches();
   const objects = [
-    object("pc", "token", { status_effects: [] }),
-    object("foe", "token", { status_effects: [{ icon: "fas fa-tint" }] }),
+    object("pc", "token", { conditions: [] }),
+    object("foe", "token", { conditions: ["prone"] }),
     object("plain", "token", {}),
-    object("note", "note", { status_effects: [] }),
+    object("note", "note", { conditions: [] }),
   ];
-  assert.deepEqual(hideSwitchTokens(status, objects).map((one) => one.id), ["pc", "foe"]);
+  assert.deepEqual(hideSwitchTokens(conditions, objects).map((one) => one.id), ["pc", "foe"]);
 });
 
-test("the menu offers each switch where a token has its data, and flips it on all of them", () => {
-  const objects = [object("a", "token", { civic: { score: 1, stars: 1 }, hide_civic: true }), object("b", "token", { civic: { score: 0, stars: 0 } })];
+test("the menu offers each switch where a token has its data, and flips it on all of them", (t) => {
+  marks(t);
+  const objects = [object("a", "token", { renown: 1, hide_renown: true }), object("b", "token", { renown: 0 })];
   const { calls, items } = menuItems(objects);
-  assert.deepEqual(items.map((item) => [item.label, item.checked]), [["Players see civic stars", false]]);
+  assert.deepEqual(items.map((item) => [item.label, item.checked]), [["Players see renown", false]]);
   assert.equal(items[0].title, hideSwitchHint());
   items[0].action();
-  assert.deepEqual(calls, [[["a", "b"], "hide_civic", false]], "not all see it: a click shows it on all");
+  assert.deepEqual(calls, [[["a", "b"], "hide_renown", false]], "not all see it: a click shows it on all");
 });
 
-test("a plugin's overlay with hiddenBy brings its own switch, and one for the same key takes the core's", (t) => {
+test("overlays that share a hiddenBy share one switch, labelled by the first; none without hiddenBy", (t) => {
   plugin(t, "demo:wounds", { label: "wounds", key: "wounds", hiddenBy: "hide_wounds", slot: "left" });
-  plugin(t, "demo:rank", { label: "rank", key: "civic", hiddenBy: "hide_civic" });
   plugin(t, "demo:scars", { label: "scars", key: "scars", hiddenBy: "hide_wounds" });
   plugin(t, "demo:mood", { label: "mood", key: "mood" });
   assert.deepEqual(
     hideSwitches().map((hideSwitch) => [hideSwitch.key, hideSwitch.keys, hideSwitchLabel(hideSwitch)]),
-    [
-      ["hide_status", ["status_effects"], "Players see status effects"],
-      ["hide_wounds", ["wounds", "scars"], "Players see wounds"],
-      ["hide_civic", ["civic"], "Players see rank"],
-    ],
-    "one switch per hiddenBy, labelled by its first overlay; none without hiddenBy",
+    [["hide_wounds", ["wounds", "scars"], "Players see wounds"]],
   );
   const { calls, items } = menuItems([object("a", "token", { scars: 2, hide_wounds: true }), object("b", "token", { wounds: 1 })]);
   assert.deepEqual(items.map((item) => [item.label, item.checked]), [["Players see wounds", false]]);
@@ -106,35 +114,37 @@ test("a plugin's overlay with hiddenBy brings its own switch, and one for the sa
 });
 
 test("the inspector shows the same switches and writes the switch of its box", (t) => {
-  const tokens = [object("a", "token", { status_effects: [], civic: { score: 1, stars: 1 }, hide_civic: true }), object("b", "token", { civic: null })];
+  marks(t);
+  const tokens = [object("a", "token", { conditions: [], renown: 1, hide_renown: true }), object("b", "token", { renown: null })];
   const { calls, inspector, shown } = inspectorFields(tokens);
   assert.deepEqual(shown, [
-    ["Players see status effects", true, false],
-    ["Players see civic stars", false, false],
+    ["Players see conditions", true, false],
+    ["Players see renown", false, false],
   ]);
   const fields = inspector.playerViewFields.map(({ field }) => field);
   assert.ok(fields.every((field) => field.classList.contains("table-inspector__gm") && field.title === hideSwitchHint()));
   assert.deepEqual(inspector.playerView.children, fields);
-  const civic = inspector.playerViewFields[1].box;
-  civic.checked = true;
-  civic.listeners.change[0]();
-  assert.deepEqual(calls, [[["a"], "hide_civic", false]]);
+  const renown = inspector.playerViewFields[1].box;
+  renown.checked = true;
+  renown.listeners.change[0]();
+  assert.deepEqual(calls, [[["a"], "hide_renown", false]]);
 
-  // A plugin's switch joins once the overlays change; the fields are built again only then.
+  // Another plugin's switch joins once the overlays change; the fields are built again only then.
   const before = inspector.playerViewFields;
   inspectorFields(tokens, inspector);
   assert.equal(inspector.playerViewFields, before, "nothing changed, nothing rebuilt");
   plugin(t, "demo:wounds", { label: "wounds", key: "wounds", hiddenBy: "hide_wounds" });
   const withWounds = [...tokens, object("c", "token", { wounds: 3 })];
   assert.deepEqual(inspectorFields(withWounds, inspector).shown, [
-    ["Players see status effects", true, false],
-    ["Players see civic stars", false, false],
+    ["Players see conditions", true, false],
+    ["Players see renown", false, false],
     ["Players see wounds", true, false],
   ]);
   assert.equal(inspector.playerView.children.length, 3);
 });
 
-test("mixed states show as indeterminate in the inspector", () => {
-  const tokens = [object("a", "token", { status_effects: [], hide_status: true }), object("b", "token", { status_effects: [] })];
-  assert.deepEqual(inspectorFields(tokens).shown, [["Players see status effects", false, true]]);
+test("mixed states show as indeterminate in the inspector", (t) => {
+  marks(t);
+  const tokens = [object("a", "token", { conditions: [], hide_conditions: true }), object("b", "token", { conditions: [] })];
+  assert.deepEqual(inspectorFields(tokens).shown, [["Players see conditions", false, true]]);
 });

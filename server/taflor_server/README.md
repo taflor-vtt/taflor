@@ -103,7 +103,7 @@ The object shape of the protocol (SPEC §6.5) is the only shape a client ever se
   PhaseSix, an image kept as a plot item arrives as `meta.phasesix.plot_item`, GM only). A host
   that changes what it adds calls `api.object_changed(obj)`, which sends the object again.
 - `data` is the whole `data` for the GM; players get it without the keys the host's data-key
-  policies keep from them (see "Token status effects and what the GM hides from players").
+  policies keep from them (see "Data the GM hides from players").
 - A map-layer object (and any object with explored fog) also carries `fog`: its explored fog of
   war or null (see "Fog of war"). A marker carries `created_by_id`.
 
@@ -762,12 +762,10 @@ its kinds and, with the request's `?q=` (search, at most 100 characters), `?kind
 kind's filters as `?filter.<id>=`, for its sources (`TokenSourceProvider.list`), at most 200:
 
 - `kinds`: `[{provider, kind, label, group, filters: [{id, label, choices: [[value, label]]}]}]`;
-- `sources`: `[{provider, kind, id, name, image_url, group, detail, type, badges, role,
-  role_display, tier, health}]`, each entry the reference's fields flat with what the picker
-  shows (`SourceEntry`): `type` and `detail` as text, `badges` as `[{label, title, meter}]` with
-  `meter` `{value, max}` or null, `health` as `{value, max}` or null. `role` (with its label
-  `role_display`) and `tier` are deprecated since 0.8.0: the picker draws them only for an entry
-  without badges (`pickerBadges.js`). The client sends `provider`, `kind` and
+- `sources`: `[{provider, kind, id, name, image_url, group, detail, type, badges, health}]`,
+  each entry the reference's fields flat with what the picker shows (`SourceEntry`): `type` and
+  `detail` as text, `badges` as `[{label, title, meter}]` with `meter` `{value, max}` or null,
+  `health` as `{value, max}` or null. The client sends `provider`, `kind` and
   `id` back unchanged as the new token's `source`. A picker kind (`SourceKind.id`) need not be
   the kind of the references it lists (PhaseSix's world foes are kind `foe`), so the client
   infers nothing from it.
@@ -798,7 +796,7 @@ its own) is the token's own, changed on the table through `data`.
   read-modify-write of `data`, so neither loses the other's write. A copy (`object.duplicate`)
   takes the mirrored keys fresh from the record.
 
-## Token status effects and what the GM hides from players
+## Data the GM hides from players
 
 The host's token source providers declare who writes and who sees each key of a token's `data`
 (`TokenSourceProvider.policies()`, `host.DataKeyPolicy`, SPEC §5.3): `writable_by` (`server`,
@@ -808,21 +806,21 @@ GM switch key in the same `data` that hides the key from players while it is `tr
 wins; keys without a policy are visible.
 
 - **Writing** (`protocol.apply_data_policies`, on create and update): keys for the server (kept
-  in step with the source, such as status effects) are dropped from every client's patch, so
+  in step with the source, such as a character's conditions) are dropped from every client's patch, so
   the stored value stays; keys for the GM are dropped from a player's patch, even while players
   edit everything; a `hidden_by` switch must be a boolean. The other keys go through the usual
   permission checks.
 - **Reading** (`host.visible_data`, through the object shape): players don't get keys a policy
-  keeps for the GM, nor keys whose switch is on. So a GM switch such as `hide_status` (a GM key
-  only the GM sees) keeps `status_effects` from players: neither the key nor the switch reaches
+  keeps for the GM, nor keys whose switch is on. So a GM switch such as `hide_conditions` (a GM
+  key only the GM sees) keeps `conditions` from players: neither the key nor the switch reaches
   them in `state` or any upsert. The GM gets everything.
 
-The client draws status effects (`data.status_effects`, the token overlay `status` in
-`objects/builtinOverlays.js`: up to four small discs down the token's right edge, a fifth place
-counting the rest) and PhaseSix's civic stars (`data.civic`, the overlay `civic`), and shows what
-the GM hides (`hide_status`, `hide_civic`) dimmed in a dashed outline for the GM. A plugin's
-token overlay for the same key takes their place (`tokenOverlays`, since 0.8.0). What a host
-mirrors into those keys is its own.
+The core draws none of these keys itself (since 0.9.0). A host or a system draws them with its
+own token overlays (`tokenOverlays`, SPEC §7.6): an overlay with a `hiddenBy` gives the GM a
+"Players see <label>" switch in the inspector and the context menu, and the GM sees the overlay
+dimmed while the switch is on. What a host mirrors into its keys, and how it draws them, is its
+own. The stand-in host's test plugin (`testing/standin/table_plugins/standin-marks`) is an
+example with two of them.
 
 ## Token protection
 
@@ -2852,7 +2850,8 @@ everything again.
   search are a select of the kinds and, once one is chosen, its filters (a select of the
   choices, a text field for a filter without choices). The search (after 250 ms without a key),
   the kind and the filters ask the provider again, and only the newest answer counts. A line
-  shows the entry's type and detail, its role and tier as badges (`foeBadges`) and its health.
+  shows the entry's type and detail, its badges (`SourceEntry.badges`, `pickerBadges.js`) and its
+  health.
   Offline pages have no provider kinds: there the sources stay under the fallback groups
   (characters, pregens on master tables, pets, vehicles, NPCs, foes, plot foes) and the search
   narrows the sync's sources. A source dragged onto the table, or clicked to place it at the
@@ -3224,8 +3223,8 @@ stranger and one table; `add_source`, `seat` and `make_public` add to it, and
   update, delete or copy, even with `edit_all`. Converting notes to GM info and back: the rules,
   `object.convert` (GM only, all or nothing, `object.deleted` for players who saw the note).
   `gminfo_client.mjs` keeps the client's size and icons in step with the protocol.
-- `test_token_status.py`: status effects on linked tokens and the GM's `hide_status`: the
-  data-key policies decide who writes and who sees them.
+- `test_token_status.py`: a character's conditions on linked tokens and the GM's
+  `hide_conditions`: the data-key policies decide who writes and who sees them.
 - `test_showcase.py`: the showcase of a token source's whole picture.
 - `test_gather_tokens.py`: the GM's gathering of the players' tokens (tokens of owned sources).
 - `tests/js/test_scene_foes.mjs`: place N and the role and tier filters in `OfflineSync`, the

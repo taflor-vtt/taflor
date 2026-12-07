@@ -185,14 +185,16 @@ class TableObjectTests(TestCase):
                 visible_to="gm",
                 when={"source.kind": "foe"},
             ),
-            DataKeyPolicy("token", "status_effects", hidden_by="hide_status"),
-            DataKeyPolicy("token", "hide_status", writable_by="gm", visible_to="gm"),
+            DataKeyPolicy("token", "conditions", hidden_by="hide_conditions"),
+            DataKeyPolicy(
+                "token", "hide_conditions", writable_by="gm", visible_to="gm"
+            ),
         ]
         data = {
             "health": 4,
             "protection_used": 2,
-            "status_effects": ["bleeding"],
-            "hide_status": True,
+            "conditions": ["bleeding"],
+            "hide_conditions": True,
         }
         foe = make_object(self.table, kind="token", source=FOE, data=dict(data))
         self.assertEqual(foe.as_dict(policies=policies)["data"], {"health": 4})
@@ -201,11 +203,11 @@ class TableObjectTests(TestCase):
             self.table,
             kind="token",
             source=SourceRef("fake", "pet", "1"),
-            data={**data, "hide_status": False},
+            data={**data, "hide_conditions": False},
         )
         self.assertEqual(
             pet.as_dict(policies=policies)["data"],
-            {"health": 4, "protection_used": 2, "status_effects": ["bleeding"]},
+            {"health": 4, "protection_used": 2, "conditions": ["bleeding"]},
         )
 
 

@@ -651,9 +651,6 @@ class TableSourcesView(JsonRefusalsMixin, View):
                         "group": entry.group,
                         "detail": entry.detail,
                         "type": entry.type,
-                        "role": entry.role,
-                        "role_display": entry.role_display,
-                        "tier": entry.tier,
                         "badges": source_badges(provider, entry),
                         "health": (
                             {"value": entry.health[0], "max": entry.health[1]}

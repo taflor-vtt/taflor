@@ -17,7 +17,7 @@ export { memorySync } from "./src/sync.js";
 export { assertValidManifest, MANIFEST_FILE, manifestProblems, readManifest } from "./src/manifest.js";
 export { assertOwnNamespace, assertRegisteredAsDeclared, declaredIds, ownedIds } from "./src/assertions.js";
 export { perfProbe } from "./src/perf.js";
-export { Element, installDom } from "./src/dom.js";
+export { Element, installDom, Text } from "./src/dom.js";
 export { drawOverlays } from "./src/overlays.js";
 export { hideSwitchLabel, hideSwitches, overlayLabel, pageRegistries } from "./src/client.js";
 export { fakeCamera, fakeStore, fakeTable, inert, TABLE_FIELDS } from "./src/table.js";
