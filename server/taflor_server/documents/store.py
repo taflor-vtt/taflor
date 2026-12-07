@@ -52,6 +52,9 @@ DELETED = "deleted"
 ACCESS = "access"
 #: The most documents ``query`` returns at once.
 QUERY_MAX = 500
+#: The most stored bytes of the documents of one ``page`` (past its first document): a
+#: ``doc.subscribed`` or an HTTP list page is cut there and goes on with its cursor (§6.6).
+PAGE_BYTES = 4 * 1024 * 1024
 #: Leave ``owner`` to the store's rule (``create``).
 DEFAULT = object()
 
@@ -522,7 +525,7 @@ def _readable(documents, user, role):
     )
 
 
-def query(
+def _matching(
     game,
     user,
     role,
@@ -533,13 +536,9 @@ def query(
     parent=DEFAULT,
     ids=None,
     after=None,
-    limit=QUERY_MAX,
 ):
-    """``[(document, level)]`` of the documents of ``game`` the user reads, filtered by
-    ``system``, ``type``, ``subtype``, ``parent`` (an id, or None for top-level ones) and
-    ``ids``, ordered by id, at most ``limit`` (up to ``QUERY_MAX``), after the id ``after``.
-    """
-    documents = Document.objects.filter(game=game).select_related("parent")
+    """The documents of ``query`` the user reads, as a queryset."""
+    documents = Document.objects.filter(game=game)
     if ids is not None:
         documents = documents.filter(pk__in=[_uuid(pk) for pk in ids])
     for name, value in (("system", system), ("type", type), ("subtype", subtype)):
@@ -551,8 +550,10 @@ def query(
         documents = documents.filter(parent_id=_uuid(parent))
     if after is not None:
         documents = documents.filter(pk__gt=_uuid(after))
-    limit = max(1, min(int(limit), QUERY_MAX))
-    found = list(_readable(documents, user, role).order_by("pk")[:limit])
+    return _readable(documents, user, role)
+
+
+def _with_levels(found, user, role):
     rows = {}
     pk = access._user_pk(user)
     if role != ROLE_GM and pk is not None and found:
@@ -563,6 +564,42 @@ def query(
             )
         )
     return [(document, access.level(document, user, role, rows)) for document in found]
+
+
+def query(game, user, role, *, limit=QUERY_MAX, **filters):
+    """``[(document, level)]`` of the documents of ``game`` the user reads, filtered by
+    ``system``, ``type``, ``subtype``, ``parent`` (an id, or None for top-level ones) and
+    ``ids``, ordered by id, at most ``limit`` (up to ``QUERY_MAX``), after the id ``after``.
+    """
+    limit = max(1, min(int(limit), QUERY_MAX))
+    documents = _matching(game, user, role, **filters).select_related("parent")
+    return _with_levels(list(documents.order_by("pk")[:limit]), user, role)
+
+
+def page(game, user, role, *, limit=QUERY_MAX, max_bytes=None, **filters):
+    """One page of ``query``: ``([(document, level)], cursor)``. A page holds at most
+    ``limit`` documents and, past its first, at most ``max_bytes`` of their stored size,
+    (``PAGE_BYTES`` by default), which is counted before any of their data is read.
+    ``cursor`` is the id of the page's last document when more follow (``after`` for the
+    next page), else None."""
+    limit = max(1, min(int(limit), QUERY_MAX))
+    if max_bytes is None:
+        max_bytes = PAGE_BYTES
+    documents = _matching(game, user, role, **filters)
+    sized = list(documents.order_by("pk").values_list("pk", "size")[: limit + 1])
+    chosen, total = [], 0
+    for pk, size in sized[:limit]:
+        if chosen and total + size > max_bytes:
+            break
+        chosen.append(pk)
+        total += size
+    if not chosen:
+        return [], None
+    found = list(
+        Document.objects.filter(pk__in=chosen).select_related("parent").order_by("pk")
+    )
+    cursor = str(chosen[-1]) if len(chosen) < len(sized) else None
+    return _with_levels(found, user, role), cursor
 
 
 # -- the plugin's documents at an uninstall ----------------------------------------------

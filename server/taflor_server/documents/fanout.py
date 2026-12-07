@@ -126,6 +126,7 @@ def upsert_event(document, keys=None, exclude=None):
         "type": EVENT,
         "kind": UPSERT,
         "id": str(document.pk),
+        "revision": document.revision,
         "exclude": exclude,
         "place": place(document),
         "access": access_of(document),
@@ -217,13 +218,14 @@ def broadcast(change):
                 "type": EVENT,
                 "kind": ACCESS,
                 "id": str(document.pk),
+                "revision": document.revision,
                 "place": place(document),
                 "access": access_of(document),
                 # Its embedded documents, whose access is its own.
                 "children": [
-                    [str(child.pk), place(child)]
+                    [str(child.pk), place(child), child.revision]
                     for child in Document.objects.filter(parent_id=document.pk).only(
-                        "pk", "system", "type", "subtype", "parent_id"
+                        "pk", "system", "type", "subtype", "parent_id", "revision"
                     )
                 ],
             },

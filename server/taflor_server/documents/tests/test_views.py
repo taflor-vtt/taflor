@@ -5,13 +5,14 @@ import shutil
 import tempfile
 import uuid
 from pathlib import Path
+from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from taflor_protocol import validator
 
 from taflor_server import protocol
-from taflor_server.documents import access, errors
+from taflor_server.documents import access, errors, store
 from taflor_server.documents.tests.helpers import (
     GM,
     PLAYER,
@@ -121,6 +122,24 @@ class DocViewsTest(DocumentsMixin, TableSocketTestMixin, TestCase):
         )
         self.assertEqual(gm.delete(self.url(doc_id)).status_code, 204)
         self.assertRefusal(gm.get(self.url(doc_id)), protocol.OBJECT_UNKNOWN, 404)
+
+    def test_a_list_page_is_cut_by_bytes(self):
+        created = [
+            self.create(name=f"N{i}", data=character(notes="n" * 20_000))
+            for i in range(3)
+        ]
+        gm = self.as_user(self.gm)
+        ids, cursor = [], None
+        with mock.patch.object(store, "PAGE_BYTES", created[0].size + 10):
+            while True:
+                page = gm.get(self.url(), {"cursor": cursor} if cursor else {}).json()
+                self.assertEqual(list(PAGE.iter_errors(page)), [])
+                self.assertEqual(len(page["docs"]), 1)
+                ids += [d["id"] for d in page["docs"]]
+                cursor = page["cursor"]
+                if cursor is None:
+                    break
+        self.assertEqual(ids, sorted(str(d.pk) for d in created))
 
     def test_a_patch_needs_if_match(self):
         sheet = self.create()

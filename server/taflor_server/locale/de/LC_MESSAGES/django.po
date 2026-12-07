@@ -9816,3 +9816,6 @@ msgstr "Dieser Spieltisch führt keine Dokumente."
 
 msgid "A change needs If-Match with the document's revision."
 msgstr "Eine Änderung braucht If-Match mit der Revision des Dokuments."
+
+msgid "too many document reads, slow down"
+msgstr "zu viele Lesezugriffe auf Dokumente, bitte langsamer"

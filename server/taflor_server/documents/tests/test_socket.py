@@ -2,14 +2,16 @@
 fan-out of changes to the sockets of every table of the game, per reader's level."""
 
 import uuid
+from collections import deque
 from unittest import mock
 
+from asgiref.sync import async_to_sync
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 
 from taflor_server import protocol
-from taflor_server.documents import access, errors, fanout, socket
+from taflor_server.documents import access, errors, fanout, socket, store
 from taflor_server.documents.tests.helpers import (
     GM,
     PLAYER,
@@ -156,6 +158,8 @@ class SubscribeTest(DocSocketTestCase):
 
     def test_at_most_twenty_subscriptions(self):
         gm = self.join(self.gm)
+        gm.consumer.docs.read_times = deque(maxlen=100)
+        self.enterContext(mock.patch.object(socket, "READ_LIMIT", 100))
         for _ in range(socket.MAX_SUBSCRIPTIONS):
             self.assertEqual(self.subscribe(gm)["type"], "doc.subscribed")
         self.assertEqual(self.subscribe(gm)["code"], protocol.PAYLOAD_INVALID)
@@ -183,6 +187,134 @@ class SubscribeTest(DocSocketTestCase):
         self.assertEqual(
             (got["doc"]["access"], got["doc"]["data"]), (1, {"look": "pale"})
         )
+
+
+class BoundedReadsTest(DocSocketTestCase):
+    def test_reads_are_rate_limited_together(self):
+        sheet = self.create()
+        gm = self.join(self.gm)
+        codes = []
+        for i in range(socket.READ_LIMIT + 1):
+            if i % 2:
+                answer = self.subscribe(gm)
+            else:
+                answer = self.ask(gm, {"type": "doc.get", "id": str(sheet.pk)})
+            codes.append(answer.get("code"))
+        self.assertEqual(codes, [None] * socket.READ_LIMIT + [protocol.RATE_LIMITED])
+        # A cursor continuation is a read like any other.
+        gm.consumer.docs.read_times.clear()
+        self.assertEqual(self.subscribe(gm)["type"], "doc.subscribed")
+
+    def test_a_page_is_cut_by_bytes_and_goes_on_with_its_cursor(self):
+        notes = "n" * 30_000
+        created = [
+            self.create(name=f"N{i}", data=character(notes=notes)) for i in range(5)
+        ]
+        gm = self.join(self.gm)
+        with mock.patch.object(store, "PAGE_BYTES", 2 * created[0].size + 10):
+            first = self.subscribe(gm)
+            ids = [d["id"] for d in first["docs"]]
+            self.assertEqual(len(ids), 2)
+            cursor = first["cursor"]
+            while cursor:
+                gm.send_json_to(
+                    {
+                        "type": "doc.subscribe",
+                        "request": first["request"],
+                        "query": {},
+                        "cursor": cursor,
+                    }
+                )
+                page = gm.receive_json_from()
+                self.assertLessEqual(len(page["docs"]), 2)
+                ids += [d["id"] for d in page["docs"]]
+                cursor = page["cursor"]
+        self.assertEqual(ids, sorted(str(d.pk) for d in created))
+
+    def test_a_document_larger_than_a_page_still_comes(self):
+        sheet = self.create(data=character(notes="n" * 5000))
+        with mock.patch.object(store, "PAGE_BYTES", 10):
+            answer = self.subscribe(self.join(self.gm))
+        self.assertEqual([d["id"] for d in answer["docs"]], [str(sheet.pk)])
+        self.assertIsNone(answer["cursor"])
+
+
+class LateEventsTest(DocSocketTestCase):
+    """Upserts that arrive after a newer change of their document are dropped."""
+
+    def send_late(self, event):
+        async_to_sync(self.sockets.layer.group_send)(fanout.group(self.game.pk), event)
+        self.sockets.deliver()
+
+    def test_an_access_change_gives_new_revisions(self):
+        sheet = self.create()
+        child = self.create(type="item", subtype="move", data={}, parent=sheet.pk)
+        change = self.set_access(self.gm, GM, sheet.pk, default_access=access.OBSERVER)
+        self.assertEqual(change.document.revision, 2)
+        child.refresh_from_db()
+        self.assertEqual(child.revision, 2)
+        answer = self.ask(
+            self.join(self.gm),
+            {
+                "type": "doc.update",
+                "id": str(sheet.pk),
+                "base": 1,
+                "patch": [{"op": "replace", "path": "/data/harm", "value": 1}],
+            },
+        )
+        self.assertEqual((answer["code"], answer["revision"]), (errors.DOC_CONFLICT, 2))
+
+    def test_an_upsert_shaped_before_a_revocation_is_dropped(self):
+        sheet = self.create(data=character(notes="secret"))
+        self.set_access(self.gm, GM, sheet.pk, default_access=access.OBSERVER)
+        alice = self.join(self.alice)
+        self.subscribe(alice)
+        sheet.refresh_from_db()
+        late = fanout.upsert_event(sheet)
+        self.set_access(self.gm, GM, sheet.pk, default_access=access.NONE)
+        self.assertEqual(
+            self.pushed(alice), [{"type": "doc.deleted", "id": str(sheet.pk)}]
+        )
+        self.send_late(late)
+        self.assertEqual(self.pushed(alice), [])
+
+    def test_an_upsert_after_a_delete_is_dropped(self):
+        sheet = self.create()
+        gm = self.join(self.gm)
+        self.subscribe(gm)
+        late = fanout.upsert_event(sheet)
+        self.ask(self.join(self.gm), {"type": "doc.delete", "id": str(sheet.pk)})
+        self.assertEqual([m["type"] for m in self.pushed(gm)], ["doc.deleted"])
+        self.send_late(late)
+        self.assertEqual(self.pushed(gm), [])
+
+    def test_a_repeated_or_older_upsert_is_dropped_and_a_newer_one_passes(self):
+        sheet = self.create()
+        gm = self.join(self.gm)
+        self.subscribe(gm)
+        old = fanout.upsert_event(sheet)
+        self.ask(
+            self.join(self.gm),
+            {
+                "type": "doc.update",
+                "id": str(sheet.pk),
+                "base": 1,
+                "patch": [{"op": "replace", "path": "/data/harm", "value": 1}],
+            },
+        )
+        self.assertEqual([m["doc"]["revision"] for m in self.pushed(gm)], [2])
+        self.send_late(old)
+        self.assertEqual(self.pushed(gm), [])
+        sheet.refresh_from_db()
+        self.send_late(fanout.upsert_event(sheet))
+        self.assertEqual(self.pushed(gm), [])
+
+    def test_seen_revisions_are_bounded(self):
+        live = self.join(self.gm).consumer.docs
+        with mock.patch.object(socket, "SEEN_MAX", 3):
+            for i in range(5):
+                live.note(f"d{i}", 1)
+        self.assertEqual(list(live.seen), ["d2", "d3", "d4"])
 
 
 class WriteTest(DocSocketTestCase):
@@ -365,7 +497,7 @@ class FanOutTest(DocSocketTestCase):
             {
                 "type": "doc.update",
                 "id": str(sheet.pk),
-                "base": 1,
+                "base": 2,
                 "patch": [{"op": "replace", "path": "/data/notes", "value": "more"}],
             },
         )

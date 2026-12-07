@@ -16,15 +16,28 @@ documents its subscriptions match. So a reader who loses access gets ``doc.delet
 one whose level changes gets the document again in the new shape. A document it never sent
 isn't deleted for it.
 
+Events of different writes may arrive in another order than their commits: an upsert
+shaped under the old access can come after the access change that took the reader's access
+away, or after the delete. Every change gives the document a new revision (an access change
+too, ``access.set_access``), so the socket keeps the last revision it saw of each document
+(``seen``, a deleted one forever) and drops an upsert that isn't newer. ``seen`` keeps the
+``SEEN_MAX`` documents seen last: a late event is late by milliseconds, not by thousands of
+other documents.
+
+Reads are bounded too: a ``doc.subscribed`` page holds at most ``PAGE`` documents and
+``store.PAGE_BYTES`` of them, and ``doc.subscribe`` and ``doc.get`` together are limited to
+``READ_LIMIT`` per ``READ_WINDOW`` seconds per socket, like ``doc.update`` (§6.7).
+
 Writes go through ``store`` and ``access.set_access``. The writer's socket gets its answer
 (``doc.upserted`` or ``doc.deleted`` with ``request``) at once, and the other sockets get
 the change through the group (``fanout``). ``doc.update`` is limited to
 ``UPDATE_LIMIT`` per ``UPDATE_WINDOW`` seconds per socket (§6.7).
 """
 
+import math
 import time
 import uuid
-from collections import deque
+from collections import OrderedDict, deque
 
 from asgiref.sync import async_to_sync
 from django.utils.translation import gettext as _
@@ -56,6 +69,13 @@ PAGE = store.QUERY_MAX
 #: ``doc.update`` per socket: at most this many in ``UPDATE_WINDOW`` seconds (§6.7).
 UPDATE_LIMIT = 10
 UPDATE_WINDOW = 1.0
+#: ``doc.subscribe`` and ``doc.get`` per socket, together (§6.7).
+READ_LIMIT = 10
+READ_WINDOW = 1.0
+#: How many documents' last revisions a socket keeps.
+SEEN_MAX = 4096
+#: The revision of a deleted document: no upsert of it is newer.
+GONE = math.inf
 _PLACE_KEYS = ("system", "type", "subtype", "parent")
 
 
@@ -76,6 +96,9 @@ class DocSocket:
         #: document id -> (level sent, place)
         self.known = {}
         self.update_times = deque(maxlen=UPDATE_LIMIT)
+        self.read_times = deque(maxlen=READ_LIMIT)
+        #: document id -> the last revision this socket saw of it
+        self.seen = OrderedDict()
         #: (system, type, subtype) -> the data keys a limited reader sees, in ``_keys_of``
         self._keys = {}
         self._keys_of = None
@@ -134,8 +157,28 @@ class DocSocket:
     def remember(self, document, level):
         """Note what the socket sent of ``document``, if a subscription covers it."""
         document_id, place = str(document.pk), fanout.place(document)
+        self.note(document_id, document.revision)
         if self.matches(document_id, place):
             self.known[document_id] = (level, place)
+
+    def note(self, document_id, revision):
+        """Whether ``revision`` is newer than the last one seen of the document; it is
+        noted if so."""
+        last = self.seen.get(document_id)
+        if last is not None and last >= revision:
+            return False
+        self.seen[document_id] = revision
+        self.seen.move_to_end(document_id)
+        if len(self.seen) > SEEN_MAX:
+            self.seen.popitem(last=False)
+        return True
+
+    @staticmethod
+    def throttle(times, limit, window, message):
+        now = time.monotonic()
+        if len(times) >= limit and now - times[-limit] < window:
+            raise ProtocolError(message, code=protocol.RATE_LIMITED)
+        times.append(now)
 
     def level_from(self, found):
         """The reader's level from a document's access as an event carries it."""
@@ -160,7 +203,16 @@ class DocSocket:
             raise ProtocolError(_("invalid %(type)s") % {"type": message_type})
         getattr(self, HANDLERS[message_type])(content)
 
+    def reading(self):
+        self.throttle(
+            self.read_times,
+            READ_LIMIT,
+            READ_WINDOW,
+            _("too many document reads, slow down"),
+        )
+
     def subscribe(self, content):
+        self.reading()
         request, query = content["request"], content["query"]
         cursor = content.get("cursor")
         after = None
@@ -183,7 +235,7 @@ class DocSocket:
         self.subscriptions[request] = query
         if replaced:
             self.forget_unmatched()
-        found = store.query(
+        found, cursor = store.page(
             self.game,
             self.user,
             self.role,
@@ -204,7 +256,7 @@ class DocSocket:
                 "type": "doc.subscribed",
                 "request": request,
                 "docs": docs,
-                "cursor": str(found[-1][0].pk) if len(found) == PAGE else None,
+                "cursor": cursor,
             }
         )
 
@@ -221,7 +273,9 @@ class DocSocket:
         }
 
     def get(self, content):
+        self.reading()
         document, level = store.get(self.game, self.user, self.role, content["id"])
+        self.note(str(document.pk), document.revision)
         self.send(
             {
                 "type": "doc.got",
@@ -266,15 +320,12 @@ class DocSocket:
         self.answer(content["request"], document)
 
     def update(self, content):
-        now = time.monotonic()
-        if (
-            len(self.update_times) == UPDATE_LIMIT
-            and now - self.update_times[0] < UPDATE_WINDOW
-        ):
-            raise ProtocolError(
-                _("too many document changes, slow down"), code=protocol.RATE_LIMITED
-            )
-        self.update_times.append(now)
+        self.throttle(
+            self.update_times,
+            UPDATE_LIMIT,
+            UPDATE_WINDOW,
+            _("too many document changes, slow down"),
+        )
         token = self.writing()
         try:
             document = store.update(
@@ -293,6 +344,7 @@ class DocSocket:
         deleted = store.delete(self.game, self.user, self.role, content["id"])
         for document_id in deleted:
             self.known.pop(str(document_id), None)
+            self.note(str(document_id), GONE)
         self.send(
             {
                 "type": "doc.deleted",
@@ -322,6 +374,7 @@ class DocSocket:
         kind = event["kind"]
         if kind == fanout.DELETE:
             for document_id in event["ids"]:
+                self.note(document_id, GONE)
                 if self.known.pop(document_id, None) is not None:
                     self.send({"type": "doc.deleted", "id": document_id})
         elif kind == fanout.UPSERT:
@@ -339,6 +392,8 @@ class DocSocket:
         document_id, place = event["id"], event["place"]
         if not self.matches(document_id, place):
             return
+        if not self.note(document_id, event["revision"]):
+            return  # shaped before a change the socket already got: stale
         level = self.level_from(event["access"])
         if level == access.NONE:
             self.lost(document_id)
@@ -350,14 +405,19 @@ class DocSocket:
     def access_changed(self, event):
         """A document's access changed: its readers' levels, and those of its embedded
         documents, are worked out again. Those that changed are read and sent again."""
+        candidates = [(event["id"], event["place"], event["revision"])]
+        candidates += [tuple(child) for child in event["children"]]
+        # Older events of these documents are stale from now on, a GM's too.
+        fresh = {
+            document_id: self.note(document_id, revision)
+            for document_id, _place, revision in candidates
+        }
         if self.role == ROLE_GM:
             return
         level = self.level_from(event["access"])
-        candidates = [(event["id"], event["place"])]
-        candidates += [(child_id, place) for child_id, place in event["children"]]
         resend = []
-        for document_id, place in candidates:
-            if not self.matches(document_id, place):
+        for document_id, place, _revision in candidates:
+            if not fresh[document_id] or not self.matches(document_id, place):
                 continue
             if level == access.NONE:
                 self.lost(document_id)

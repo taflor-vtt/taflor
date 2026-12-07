@@ -105,7 +105,7 @@ class DocListView(DocsApiView):
                         protocol.PAYLOAD_INVALID, _("Invalid request."), 400
                     ) from None
         with locks.using_game(self.game):
-            found = store.query(
+            found, next_cursor = store.page(
                 self.game,
                 self.user,
                 self.role,
@@ -115,12 +115,7 @@ class DocListView(DocsApiView):
                 **filters,
             )
             docs = [self.shaped(document, level) for document, level in found]
-        return JsonResponse(
-            {
-                "docs": docs,
-                "cursor": str(found[-1][0].pk) if len(found) == PAGE else None,
-            }
-        )
+        return JsonResponse({"docs": docs, "cursor": next_cursor})
 
     def post(self, request, pk):
         self.setup_table(pk)

@@ -24,6 +24,7 @@ per-user levels, and only to the game's members. A patch never reaches them
 from dataclasses import dataclass, field
 
 from django.db import transaction
+from django.db.models import F
 from django.utils.translation import gettext as _
 
 from taflor_server.documents import errors
@@ -224,7 +225,15 @@ def set_access(
             document.default_access = default_access
         if owner is not UNCHANGED:
             document.owner_id = owner
-        document.save(update_fields=["default_access", "owner", "modified_at"])
+        # A new revision for the document and its embedded ones: a reader's socket drops
+        # an upsert it gets later that was shaped under the old access (socket.DocSocket).
+        document.revision += 1
+        document.save(
+            update_fields=["default_access", "owner", "revision", "modified_at"]
+        )
+        Document.objects.filter(parent_id=document.pk).update(
+            revision=F("revision") + 1
+        )
         for pk, value in levels.items():
             if value == NONE:
                 DocumentAccess.objects.filter(document=document, user_id=pk).delete()
