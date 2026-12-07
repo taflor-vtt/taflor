@@ -1,6 +1,7 @@
 """The document store's rules (SPEC §5.5): validation, limits, revisions, access, shaping,
 quotas, embedded documents and the listeners."""
 
+import time
 from unittest import mock
 
 from django.test import override_settings
@@ -8,13 +9,17 @@ from django.test import override_settings
 from taflor_server.documents import access, schemas, store
 from taflor_server.documents.errors import DOC_CONFLICT, DOC_FORBIDDEN, DOC_INVALID
 from taflor_server.documents.tests.helpers import (
+    CHARACTER,
     GM,
+    OPEN,
+    PBTA,
     PLAYER,
     VIEWER,
     DocumentTestCase,
     character,
+    write_plugin,
 )
-from taflor_server.models import Document, DocumentAccess
+from taflor_server.models import Document, DocumentAccess, Game
 from taflor_server.protocol import OBJECT_UNKNOWN, PAYLOAD_TOO_LARGE
 from taflor_server.testing.fixtures import make_user
 
@@ -73,7 +78,7 @@ class CreateTest(DocumentTestCase):
         self.assertRefused(DOC_INVALID, self.create)
 
     def test_only_the_games_system_declares_types(self):
-        self.game.system = "other"
+        Game.objects.filter(pk=self.game.pk).update(system="other")
         self.assertRefused(DOC_INVALID, self.create)
         # Its plugin state still works: the plugin is on in the game.
         store.create(
@@ -180,6 +185,66 @@ class CreateTest(DocumentTestCase):
         )
 
 
+class FreshGameTest(DocumentTestCase):
+    """A write resolves the type from the game as it is under its row lock, not from the
+    caller's object: a write that waited for M3-5's runner sees the new version."""
+
+    def setUp(self):
+        super().setUp()
+        moved = {
+            **PBTA,
+            "version": "1.1.0",
+            "types": {
+                **PBTA["types"],
+                "actor": {
+                    **PBTA["types"]["actor"],
+                    "character": {
+                        **PBTA["types"]["actor"]["character"],
+                        "schemaVersion": 2,
+                    },
+                },
+            },
+        }
+        self.manifests["pbta-1.1"] = moved
+        self.folders["pbta-1.1"] = write_plugin(
+            self.root,
+            moved,
+            {"schemas/character.json": CHARACTER, "schemas/open.json": OPEN},
+        )
+        self.named_locks["moved"] = self.lock_with("pbta-1.1", "clocks")
+        self.stale = Game.objects.get(pk=self.game.pk)
+
+    def move_game(self, **fields):
+        """What M3-5's runner does while a write waits for the game's row."""
+        Game.objects.filter(pk=self.game.pk).update(**fields)
+
+    def test_a_create_takes_the_version_of_the_game_under_its_lock(self):
+        document = self.create(game=self.stale)
+        self.assertEqual(document.schema_version, 1)
+        self.move_game(settings={"test-lock": "moved"})
+        document = self.create(game=self.stale)
+        self.assertEqual(document.schema_version, 2)
+
+    def test_an_update_sees_the_moved_version(self):
+        document = self.create(game=self.stale)
+        self.move_game(settings={"test-lock": "moved"})
+        error = self.assertRefused(
+            DOC_INVALID,
+            store.update,
+            self.stale,
+            self.gm,
+            GM,
+            document.pk,
+            base=1,
+            operations=[{"op": "replace", "path": "/data/harm", "value": 1}],
+        )
+        self.assertIn("migration", str(error))
+
+    def test_a_create_sees_the_games_system_under_its_lock(self):
+        self.move_game(system="other")
+        self.assertRefused(DOC_INVALID, self.create, game=self.stale)
+
+
 class UpdateTest(DocumentTestCase):
     def setUp(self):
         super().setUp()
@@ -276,6 +341,66 @@ class UpdateTest(DocumentTestCase):
                 error = self.assertRefused(DOC_INVALID, self.update, [operation])
                 self.assertIn(error.fields["path"], ("/name", "/data", "", "/owner"))
         self.update([{"op": "test", "path": "/name", "value": "Rook"}])
+
+    def test_the_whole_data_may_be_replaced_but_stays(self):
+        document = self.update(
+            [{"op": "replace", "path": "/data", "value": character(harm=3)}]
+        )
+        self.assertEqual(document.data["harm"], 3)
+        for operation in (
+            {"op": "remove", "path": "/data"},
+            {"op": "move", "from": "/data", "path": "/data/x"},
+            {"op": "replace", "path": "/data", "value": [1]},
+        ):
+            with self.subTest(operation=operation):
+                self.assertRefused(DOC_INVALID, self.update, [operation], base=2)
+
+    def test_a_doubling_patch_is_refused_before_it_grows(self):
+        npc = self.create(subtype="npc", name="Long", data={"s": "x" * 250_000})
+        operations = [
+            {"op": "add", "path": "/data/l", "value": []},
+            {"op": "copy", "from": "/data/s", "path": "/data/l/-"},
+        ] + [{"op": "copy", "from": "/data/l", "path": "/data/l/-"}] * 15
+        started = time.perf_counter()
+        self.assertRefused(
+            PAYLOAD_TOO_LARGE,
+            store.update,
+            self.game,
+            self.gm,
+            GM,
+            npc.pk,
+            base=1,
+            operations=operations,
+        )
+        self.assertLess(time.perf_counter() - started, 1.0)
+        # A thousand references to the string, as the protocol's old cap allowed, too.
+        self.assertRefused(
+            PAYLOAD_TOO_LARGE,
+            store.update,
+            self.game,
+            self.gm,
+            GM,
+            npc.pk,
+            base=1,
+            operations=[
+                {"op": "copy", "from": "/data/s", "path": f"/data/c{i}"}
+                for i in range(100)
+            ],
+        )
+
+    def test_numbers_json_cant_hold_are_refused(self):
+        for value in (float("nan"), float("inf"), -float("inf"), 2**60):
+            with self.subTest(value=value):
+                error = self.assertRefused(
+                    DOC_INVALID,
+                    self.update,
+                    [{"op": "add", "path": "/data/tags", "value": ["a", value]}],
+                )
+                self.assertEqual(error.fields["path"], "/data/tags/1")
+        error = self.assertRefused(
+            DOC_INVALID, self.create, subtype="npc", data={"x": {"y": float("nan")}}
+        )
+        self.assertEqual(error.fields["path"], "/data/x/y")
 
     def test_a_failing_operation_names_its_path(self):
         error = self.assertRefused(
@@ -554,6 +679,36 @@ class AccessTest(DocumentTestCase):
         self.assertEqual(change.users, {self.viewer.pk: (access.LIMITED, access.NONE)})
         self.assertFalse(DocumentAccess.objects.exists())
 
+    def test_viewers_levels_leave_default_access_out(self):
+        self.set_access(self.gm, GM, self.document.pk, default_access=access.OBSERVER)
+        change = self.set_access(
+            self.gm, GM, self.document.pk, users={self.viewer.pk: access.LIMITED}
+        )
+        self.assertEqual(change.users, {self.viewer.pk: (access.NONE, access.LIMITED)})
+        self.assertEqual(change.levels(self.viewer.pk, VIEWER), (0, 1))
+        self.assertEqual(change.levels(self.viewer.pk, PLAYER), (2, 2))
+        self.set_access(
+            self.gm, GM, self.document.pk, users={self.viewer.pk: access.OBSERVER}
+        )
+        change = self.set_access(
+            self.gm, GM, self.document.pk, users={self.viewer.pk: access.NONE}
+        )
+        self.assertEqual(change.levels(self.viewer.pk, VIEWER), (2, 0))
+
+    def test_levels_for_users_not_named(self):
+        DocumentAccess.objects.create(
+            document=self.document, user=self.bob, level=access.OBSERVER
+        )
+        change = self.set_access(
+            self.gm, GM, self.document.pk, default_access=access.LIMITED
+        )
+        self.assertEqual(change.users, {})
+        self.assertEqual(change.default_access, (0, 1))
+        self.assertEqual(change.levels(self.bob.pk, PLAYER), (2, 2))
+        self.assertEqual(change.levels(self.viewer.pk, PLAYER), (0, 1))
+        self.assertEqual(change.levels(self.viewer.pk, VIEWER), (0, 0))
+        self.assertEqual(change.levels(self.alice.pk, PLAYER), (3, 3))
+
     def test_set_access_refuses_bad_values(self):
         for kwargs in (
             {"default_access": 4},
@@ -641,6 +796,13 @@ class EmbeddedTest(DocumentTestCase):
         DocumentAccess.objects.create(document=self.actor, user=self.bob, level=2)
         self.assertRefused(DOC_FORBIDDEN, self.embed, self.bob)
         self.assertEqual(access.level(move, self.bob, PLAYER), access.OBSERVER)
+
+    def test_embedded_documents_take_no_access_of_their_own(self):
+        for fields in ({"owner": self.bob.pk}, {"default_access": 2}, {"owner": None}):
+            with self.subTest(fields=fields):
+                self.assertRefused(DOC_INVALID, self.embed, self.gm, GM, **fields)
+        move = self.embed(self.gm, GM)
+        self.assertEqual((move.owner_id, move.default_access), (None, 0))
 
     def test_one_level_and_same_system(self):
         move = self.embed()

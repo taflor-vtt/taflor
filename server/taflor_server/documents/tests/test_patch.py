@@ -6,7 +6,8 @@ from django.test import SimpleTestCase
 
 from taflor_server.documents import patch
 
-MAX = 1_000
+MAX = 100
+BYTES = 256 * 1024
 
 # (document, patch, expected result, or None when the patch fails)
 RFC_EXAMPLES = [
@@ -127,10 +128,15 @@ class ApplyTest(SimpleTestCase):
             with self.subTest(patch=operations):
                 if expected is None:
                     with self.assertRaises(patch.PatchError):
-                        patch.apply(document, operations, max_operations=MAX)
+                        patch.apply(
+                            document, operations, max_operations=MAX, max_bytes=BYTES
+                        )
                 else:
                     self.assertEqual(
-                        patch.apply(document, operations, max_operations=MAX), expected
+                        patch.apply(
+                            document, operations, max_operations=MAX, max_bytes=BYTES
+                        ),
+                        expected,
                     )
 
     def test_all_or_nothing(self):
@@ -143,6 +149,7 @@ class ApplyTest(SimpleTestCase):
                     {"op": "test", "path": "/a/0", "value": 9},
                 ],
                 max_operations=MAX,
+                max_bytes=BYTES,
             )
         self.assertEqual(raised.exception.index, 1)
         self.assertEqual(document, {"a": [1]})
@@ -150,7 +157,10 @@ class ApplyTest(SimpleTestCase):
     def test_values_are_copied(self):
         value = {"x": [1]}
         result = patch.apply(
-            {}, [{"op": "add", "path": "/v", "value": value}], max_operations=MAX
+            {},
+            [{"op": "add", "path": "/v", "value": value}],
+            max_operations=MAX,
+            max_bytes=BYTES,
         )
         result["v"]["x"].append(2)
         self.assertEqual(value, {"x": [1]})
@@ -158,17 +168,38 @@ class ApplyTest(SimpleTestCase):
     def test_operation_cap(self):
         operations = [{"op": "test", "path": "", "value": {}}] * (MAX + 1)
         with self.assertRaises(patch.PatchError) as raised:
-            patch.apply({}, operations, max_operations=MAX)
+            patch.apply({}, operations, max_operations=MAX, max_bytes=BYTES)
         self.assertIsNone(raised.exception.index)
-        patch.apply({}, operations[:MAX], max_operations=MAX)
+        patch.apply({}, operations[:MAX], max_operations=MAX, max_bytes=BYTES)
 
     def test_copies_are_bounded(self):
         # Each copy doubles the document: 30 operations would make a billion values.
         operations = [{"op": "add", "path": "/a", "value": [0] * 100}]
         operations += [{"op": "copy", "from": "/a", "path": "/a/-"}] * 30
         with self.assertRaises(patch.PatchError) as raised:
-            patch.apply({}, operations, max_operations=MAX)
-        self.assertIn("copies", str(raised.exception))
+            patch.apply({}, operations, max_operations=MAX, max_bytes=BYTES)
+        self.assertTrue(raised.exception.too_large)
+
+    def test_copied_strings_count_by_their_length(self):
+        # A string counts its length, not one: 1,000 copies of 250,000 characters are
+        # refused at the second, before anything grows.
+        document = {"s": "x" * 250_000}
+        operations = [
+            {"op": "copy", "from": "/s", "path": f"/c{i}"} for i in range(100)
+        ]
+        with self.assertRaises(patch.PatchError) as raised:
+            patch.apply(document, operations, max_operations=MAX, max_bytes=BYTES)
+        self.assertEqual(raised.exception.index, 1)
+        self.assertTrue(raised.exception.too_large)
+
+    def test_added_values_count_too(self):
+        operations = [
+            {"op": "add", "path": "/a", "value": "x" * 200_000},
+            {"op": "replace", "path": "/a", "value": "y" * 200_000},
+        ]
+        with self.assertRaises(patch.PatchError) as raised:
+            patch.apply({}, operations, max_operations=MAX, max_bytes=BYTES)
+        self.assertEqual(raised.exception.index, 1)
 
     def test_deep_values_need_no_recursion(self):
         deep = []
@@ -189,6 +220,9 @@ class ApplyTest(SimpleTestCase):
         for _ in range(100_000):
             deep = [deep]
         result = patch.apply(
-            {}, [{"op": "add", "path": "/d", "value": deep}], max_operations=MAX
+            {},
+            [{"op": "add", "path": "/d", "value": deep}],
+            max_operations=MAX,
+            max_bytes=BYTES,
         )
         self.assertIsNot(result["d"], deep)

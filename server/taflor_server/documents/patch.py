@@ -4,23 +4,25 @@
 ``apply`` works on a copy and returns it, so a patch changes all or nothing. It is the
 core's own code rather than a package's (user decision Q6), and it bounds its work: at most
 ``max_operations`` operations (``MAX_OPERATIONS`` for a document, the protocol's
-``jsonPatch.maxItems``), and ``copy`` may duplicate at most ``MAX_COPIED_VALUES``
-values in one patch, so a few operations can't grow a document a thousandfold before the size
-limit is checked. Values compare as JSON does: ``1`` equals ``1.0``, ``true`` doesn't equal
+``jsonPatch.maxItems``), and the values that ``add``, ``replace`` and ``copy`` bring in
+may together be at most ``max_bytes`` large, counted without encoding them
+(``sizes.measure``). So a few ``copy`` operations can't grow a document a thousandfold
+before the store checks its size. Values compare as JSON does: ``1`` equals ``1.0``, ``true`` doesn't equal
 ``1``. Nothing here recurses, so deeply nested values can't exhaust the stack.
 
-A refused patch raises ``PatchError`` with the index of the operation.
+A refused patch raises ``PatchError`` with the index of the operation, and ``too_large``
+when it brings in more than ``max_bytes``.
 """
 
 import re
 
 from django.utils.translation import gettext as _
 
+from taflor_server.documents.sizes import measure
+
 OPERATIONS = ("add", "remove", "replace", "move", "copy", "test")
 #: The most operations of one document patch: ``common.json#/$defs/jsonPatch`` (maxItems).
 MAX_OPERATIONS = 100
-#: The most values the ``copy`` operations of one patch may duplicate together.
-MAX_COPIED_VALUES = 100_000
 _INDEX_RE = re.compile(r"^(0|[1-9][0-9]*)$")
 _MISSING = object()
 
@@ -29,9 +31,10 @@ class PatchError(Exception):
     """A refused patch: the text for people and the index of the operation (None for the
     patch as a whole)."""
 
-    def __init__(self, message, index=None):
+    def __init__(self, message, index=None, too_large=False):
         super().__init__(message)
         self.index = index
+        self.too_large = too_large
 
 
 def parse_pointer(pointer):
@@ -81,20 +84,6 @@ def equal(left, right):
         elif a != b:
             return False
     return True
-
-
-def _count(value):
-    """The number of values in ``value``, itself included."""
-    count = 0
-    stack = [value]
-    while stack:
-        node = stack.pop()
-        count += 1
-        if isinstance(node, dict):
-            stack.extend(node.values())
-        elif isinstance(node, list):
-            stack.extend(node)
-    return count
 
 
 def _index(container, token, *, adding=False):
@@ -213,24 +202,39 @@ def _checked(operations, max_operations):
     return checked
 
 
-def apply(document, operations, *, max_operations):
+def apply(document, operations, *, max_operations, max_bytes):
     """``document`` (a JSON value) after the RFC 6902 patch ``operations``, as a new value;
     ``document`` stays as it was. ``PatchError`` when an operation fails, a ``test`` doesn't
-    hold or the patch is past its limits."""
+    hold or the patch is past its limits: ``max_operations`` operations, and ``max_bytes``
+    for the values its ``add``, ``replace`` and ``copy`` operations bring in together."""
     checked = _checked(operations, max_operations)
     result = _clone(document)
-    copied = 0
+    brought = 0
+
+    def bring(value):
+        """``value``, charged against ``max_bytes`` before it is copied."""
+        nonlocal brought
+        size = measure(value, limit=max_bytes - brought, numbers=False)
+        if size is None:
+            raise PatchError(
+                _("the patch brings in more than %(size)s KB")
+                % {"size": max_bytes // 1024},
+                too_large=True,
+            )
+        brought += size
+        return _clone(value)
+
     for index, (op, path, source, value) in enumerate(checked):
         try:
             if op == "add":
-                result = _add(result, path, _clone(value))
+                result = _add(result, path, bring(value))
             elif op == "remove":
                 _remove(result, path)
             elif op == "replace":
                 _get(result, path)
                 if path:
                     _remove(result, path)
-                result = _add(result, path, _clone(value))
+                result = _add(result, path, bring(value))
             elif op == "move":
                 if source == path:
                     _get(result, source)
@@ -241,16 +245,9 @@ def apply(document, operations, *, max_operations):
                 _remove(result, source)
                 result = _add(result, path, moved)
             elif op == "copy":
-                value = _get(result, source)
-                copied += _count(value)
-                if copied > MAX_COPIED_VALUES:
-                    raise PatchError(
-                        _("the patch copies more than %(max)s values")
-                        % {"max": MAX_COPIED_VALUES}
-                    )
-                result = _add(result, path, _clone(value))
+                result = _add(result, path, bring(_get(result, source)))
             elif not equal(_get(result, path), value):
                 raise PatchError(_("the test failed"))
         except PatchError as error:
-            raise PatchError(str(error), index) from None
+            raise PatchError(str(error), index, error.too_large) from None
     return result

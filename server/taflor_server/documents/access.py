@@ -48,6 +48,20 @@ def _top(document):
     return document.parent if document.parent_id else document
 
 
+def combine(own, default_access, role):
+    """A reader's level from their ``own`` level on a document (their ``DocumentAccess`` row,
+    or ``owner`` for its owner), its ``default_access`` and their ``role``: the game master
+    3, a player the higher of ``own`` and ``default_access``, a viewer ``own`` up to
+    ``observer``, anyone else nothing."""
+    if role == ROLE_GM:
+        return OWNER
+    if role == ROLE_PLAYER:
+        return max(own, default_access)
+    if role == ROLE_VIEWER:
+        return min(own, OBSERVER)
+    return NONE
+
+
 def level(document, user, role, rows=None):
     """``user``'s level on ``document`` with ``role`` on the table the request names.
     ``rows``: ``{document id: level}`` of the user's ``DocumentAccess`` rows, read when None."""
@@ -58,7 +72,7 @@ def level(document, user, role, rows=None):
         return NONE
     top = _top(document)
     if top.owner_id == pk:
-        found = OWNER
+        own = OWNER
     else:
         if rows is None:
             row = (
@@ -68,12 +82,8 @@ def level(document, user, role, rows=None):
             )
         else:
             row = rows.get(top.pk)
-        found = row or NONE
-    if role == ROLE_PLAYER:
-        found = max(found, top.default_access)
-    if role == ROLE_VIEWER:
-        found = min(found, OBSERVER)
-    return found
+        own = row or NONE
+    return combine(own, top.default_access, role)
 
 
 def may_write(level_, role):
@@ -110,12 +120,26 @@ def shape(document, level_, limited_keys=frozenset()):
 @dataclass
 class AccessChange:
     """What ``set_access`` changed: the document's ``default_access`` before and after, and
-    the users whose own level changed, ``{user id: (before, after)}``. A reader whose level
-    rose from 0 now reads the document, one whose level fell to 0 no longer does."""
+    the users whose own level changed (their row, or ``owner`` for the owner), ``{user id:
+    (before, after)}``. ``own`` has the same pair for every user with an own level before or
+    after. Neither is a reader's level yet: that depends on the reader's role at the table,
+    which ``levels`` combines it with. A change of ``default_access`` changes the level of
+    every player whose own level is below it, in ``users`` or not."""
 
     document: Document
     default_access: tuple
     users: dict = field(default_factory=dict)
+    own: dict = field(default_factory=dict)
+
+    def levels(self, user_id, role):
+        """``(before, after)``: the level of the user ``user_id`` with ``role``. A reader
+        whose level rose from 0 now reads the document, one whose level fell to 0 no longer
+        does."""
+        own = self.own.get(user_id, (NONE, NONE))
+        return (
+            combine(own[0], self.default_access[0], role),
+            combine(own[1], self.default_access[1], role),
+        )
 
 
 def _clean_level(value):
@@ -182,7 +206,8 @@ def set_access(
                 "user_id", "level"
             )
         )
-        affected = set(levels) | {document.owner_id}
+        # Everyone with an own level before or after: the rows, the owners and the named.
+        affected = set(rows) | set(levels) | {document.owner_id}
         if owner is not UNCHANGED:
             affected.add(owner)
         affected.discard(None)
@@ -214,14 +239,11 @@ def set_access(
             document=document,
             default_access=(before_default, document.default_access),
             users={
-                pk: (
-                    max(before[pk], before_default),
-                    max(after[pk], document.default_access),
-                )
+                pk: (before[pk], after[pk])
                 for pk in affected
-                if max(before[pk], before_default)
-                != max(after[pk], document.default_access)
+                if before[pk] != after[pk]
             },
+            own={pk: (before[pk], after[pk]) for pk in affected},
         )
         store.notify(store.Change(store.ACCESS, document, access=change))
     return change

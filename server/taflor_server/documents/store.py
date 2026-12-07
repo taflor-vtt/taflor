@@ -3,16 +3,18 @@
 Each function takes the game, the user and the user's role on the table the request names
 (``host.ROLE_*``): access follows that role (``access.level``). A write:
 
-1. locks the game's row, then the document's. Every write of a game's documents takes the
-   game's lock first, so quotas are counted without a race, and a write that waits for a
-   migration of the game's documents (M3-5, which holds the same lock) sees them at the new
-   version;
+1. locks the game's row and reads it again, then locks the document's. Every write of a
+   game's documents takes the game's lock first, so quotas are counted without a race, and
+   a write that waits for a migration of the game's documents (M3-5, which holds the same
+   lock) sees the game's new plugin lock and system and resolves the type from them. What
+   the write resolves before it takes the lock only compiles the schema ahead;
 2. checks the user's level and role before it reads the patch, so a ``test`` operation is no
    oracle for someone who may not write;
 3. checks ``base`` against the revision (``doc.conflict``);
 4. resolves the type in the game's lock (``schemas.entry``): a plugin the game doesn't have,
    or a document whose ``schema_version`` lags behind its system's, takes no writes;
-5. checks the core limits (``limits``) and the schema, then the quota, and saves;
+5. checks the core limits (``limits``: size counted without encoding, depth, numbers JSON
+   holds exactly) and the schema, then the quota, and saves;
 6. hands a ``Change`` to the listeners (``on_change``) after the commit: the socket's
    broadcast and the token sync register there.
 
@@ -36,7 +38,7 @@ from django.db.models import Count, Exists, OuterRef, Q, Sum
 from django.utils.translation import gettext as _
 
 from taflor_server import locks, plugin_kinds
-from taflor_server.documents import access, errors, patch, schemas
+from taflor_server.documents import access, errors, patch, schemas, sizes
 from taflor_server.documents.limits import limits
 from taflor_server.host import ROLE_GM, ROLE_PLAYER, ROLE_VIEWER
 from taflor_server.models import Document, DocumentAccess, Game
@@ -127,19 +129,18 @@ def locked(game, document_id):
 
 
 def _lock_game(game):
-    Game.objects.select_for_update().only("pk").get(pk=game.pk)
+    """``game``'s row, locked and read again: its plugin lock (``settings``) and ``system``
+    as they are now, not as the caller's object had them."""
+    return Game.objects.select_for_update().get(pk=game.pk)
 
 
-def _lock_of(game, lock):
-    return lock if lock is not None else locks.resolve(game)
-
-
-def _compile_ahead(game, lock, system, type_, subtype):
+def _compile_ahead(game, system, type_, subtype):
     """Compile the schema of ``(system, type, subtype)`` before the game's lock is taken:
     a large schema takes seconds to check once per plugin version, and the game's other
-    writes shouldn't wait for it. Refusals come again under the lock."""
+    writes shouldn't wait for it. Nothing resolved here is used for the write: it resolves
+    again under the lock, and refuses there."""
     try:
-        schemas.entry(game, lock, system, type_, subtype)
+        schemas.entry(game, locks.resolve(game), system, type_, subtype)
     except errors.DocumentError:
         pass
 
@@ -151,16 +152,34 @@ def _clean_name(name):
 
 
 def _check_core(name, data, found_limits):
-    """The core limits (§5.5): the name, ``data`` an object, its depth and size; the size."""
+    """The core limits (§5.5): the name, ``data`` an object, its depth, its numbers and its
+    size, counted first without encoding (``sizes.measure``) and then exactly. Returns the
+    size."""
     _clean_name(name)
     if not isinstance(data, dict):
         raise errors.invalid(_("data must be an object"), path="/data")
-    if plugin_kinds._depth(data, found_limits["max_depth"]):
+    try:
+        counted = sizes.measure(
+            data,
+            limit=found_limits["max_bytes"],
+            max_depth=found_limits["max_depth"],
+        )
+    except sizes.TooDeep:
         raise errors.too_large(
             _("data nests deeper than %(depth)s") % {"depth": found_limits["max_depth"]}
-        )
-    size = size_of(name, data)
-    if size > found_limits["max_bytes"]:
+        ) from None
+    except sizes.BadNumber as error:
+        path = patch.pointer_of(["data", *error.tokens])[: schemas.PATH_MAX_CHARS]
+        raise errors.invalid(
+            _(
+                "data holds a number JSON can't hold exactly (NaN, an infinity or a "
+                "whole number past %(max)s)"
+            )
+            % {"max": plugin_kinds.MAX_SAFE_INTEGER},
+            path=path,
+        ) from None
+    size = None if counted is None else size_of(name, data)
+    if size is None or size > found_limits["max_bytes"]:
         raise errors.too_large(
             _("a document is at most %(size)s KB")
             % {"size": found_limits["max_bytes"] // 1024}
@@ -191,8 +210,9 @@ def _check_quota(game, system, found_limits, *, documents=0, size=0, without=Non
 
 def _check_paths(operations):
     """Refuse a patch that reaches past ``/name`` and ``data`` (``common.json#/$defs/
-    jsonPatch``): ``path`` and ``from`` are ``/name`` or below ``/data``, and only ``replace``
-    and ``test`` touch ``/name``. Malformed operations are left to ``patch.apply``."""
+    jsonPatch``): ``path`` and ``from`` are ``/name``, ``/data`` or below it, only
+    ``replace`` and ``test`` touch ``/name``, and ``/data`` itself isn't removed or moved.
+    Malformed operations are left to ``patch.apply``."""
     if not isinstance(operations, list):
         return
     for operation in operations:
@@ -202,8 +222,13 @@ def _check_paths(operations):
             pointer = operation.get(key)
             if not isinstance(pointer, str):
                 continue
+            op = operation.get("op")
             if pointer == "/name":
-                if key == "path" and operation.get("op") in ("replace", "test"):
+                if key == "path" and op in ("replace", "test"):
+                    continue
+            elif pointer == "/data":
+                # The whole data: it may be replaced or copied, but stays.
+                if op != "remove" and not (key == "from" and op == "move"):
                     continue
             elif pointer.startswith("/data/"):
                 continue
@@ -245,7 +270,14 @@ def _writable(document, user, role):
 def _creator_rules(entry, user, role, owner, default_access, parent):
     """``(owner id, default_access)`` of a new document, after who may create what (Q2)."""
     user_pk = access._user_pk(user)
+    if parent is not None and (owner is not DEFAULT or default_access is not None):
+        raise errors.invalid(
+            _("an embedded document has its parent's access: set it there")
+        )
     if role == ROLE_GM:
+        if parent is not None:
+            # The parent's access counts: the new document has no access of its own.
+            return None, access.NONE
         if owner is DEFAULT:
             owner = None
         elif owner is not None:
@@ -285,7 +317,6 @@ def create(
     parent=None,
     owner=DEFAULT,
     default_access=None,
-    lock=None,
 ):
     """A new document of ``game``, as ``user`` with ``role``, at the schema version the
     game's system has now. ``parent``: the id of a top-level document of the same system
@@ -295,13 +326,12 @@ def create(
     found_limits = limits()
     if parent is not None:
         parent = _uuid(parent)
-    lock = _lock_of(game, lock)
-    _compile_ahead(game, lock, system, type, subtype)
+    _compile_ahead(game, system, type, subtype)
     with transaction.atomic():
-        _lock_game(game)
-        # The type and its schema version only now, under the game's lock (M3-5's
-        # migration runner holds it while it moves the game to a new version).
-        entry = schemas.entry(game, lock, system, type, subtype)
+        game = _lock_game(game)
+        # The type and its schema version only now, from the game as it is under its lock
+        # (M3-5's migration runner holds it while it moves the game to a new version).
+        entry = schemas.entry(game, locks.resolve(game), system, type, subtype)
         parent_document = None
         if parent is not None:
             parent_document = locked(game, parent)
@@ -337,21 +367,20 @@ def create(
     return document
 
 
-def update(game, user, role, document_id, *, base, operations, lock=None):
+def update(game, user, role, document_id, *, base, operations):
     """Apply the RFC 6902 patch ``operations`` to ``{name, data}`` of a document the user
     may write, based on its revision ``base``. Returns the saved document."""
     _require_writer(role)
     found_limits = limits()
-    lock = _lock_of(game, lock)
     declared = (
         Document.objects.filter(game=game, pk=_uuid(document_id))
         .values_list("system", "type", "subtype")
         .first()
     )
     if declared is not None:
-        _compile_ahead(game, lock, *declared)
+        _compile_ahead(game, *declared)
     with transaction.atomic():
-        _lock_game(game)
+        game = _lock_game(game)
         document = locked(game, document_id)
         _writable(document, user, role)
         if isinstance(base, bool) or not isinstance(base, int):
@@ -359,7 +388,7 @@ def update(game, user, role, document_id, *, base, operations, lock=None):
         if base != document.revision:
             raise errors.conflict(document.revision)
         entry = schemas.entry(
-            game, lock, document.system, document.type, document.subtype
+            game, locks.resolve(game), document.system, document.type, document.subtype
         )
         if entry.schema_version != document.schema_version:
             raise errors.invalid(
@@ -374,12 +403,17 @@ def update(game, user, role, document_id, *, base, operations, lock=None):
                 {"name": document.name, "data": document.data},
                 operations,
                 max_operations=patch.MAX_OPERATIONS,
+                max_bytes=found_limits["max_bytes"],
             )
         except patch.PatchError as error:
+            if error.too_large:
+                raise errors.too_large(str(error)) from None
             path = _operation_path(operations, error.index)
             if path is None:
                 raise errors.invalid(str(error)) from None
             raise errors.invalid(str(error), path=path) from None
+        if not isinstance(result, dict) or set(result) != {"name", "data"}:
+            raise errors.invalid(_("a patch changes name and data only"))
         size = _check_core(result["name"], result["data"], found_limits)
         schemas.validate(entry, result["data"], found_limits["max_depth"])
         if size > document.size:

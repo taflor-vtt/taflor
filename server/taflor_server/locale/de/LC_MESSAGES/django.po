@@ -9641,8 +9641,8 @@ msgid "a value can't be moved into itself"
 msgstr "ein Wert kann nicht in sich selbst verschoben werden"
 
 #, python-format
-msgid "the patch copies more than %(max)s values"
-msgstr "der Patch kopiert mehr als %(max)s Werte"
+msgid "the patch brings in more than %(size)s KB"
+msgstr "der Patch bringt mehr als %(size)s KB ein"
 
 msgid "the test failed"
 msgstr "der Test ist fehlgeschlagen"
@@ -9786,3 +9786,10 @@ msgstr "Dokumentmigrationen"
 
 msgid "Documents"
 msgstr "Dokumente"
+
+msgid "a patch changes name and data only"
+msgstr "ein Patch ändert nur name und data"
+
+#, python-format
+msgid "data holds a number JSON can't hold exactly (NaN, an infinity or a whole number past %(max)s)"
+msgstr "data enthält eine Zahl, die JSON nicht genau speichern kann (NaN, unendlich oder eine ganze Zahl über %(max)s)"

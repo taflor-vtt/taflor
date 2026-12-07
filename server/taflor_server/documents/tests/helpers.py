@@ -127,13 +127,17 @@ class DocumentsMixin:
         }
         schemas.forget()
         self.addCleanup(schemas.forget)
-        patcher = mock.patch.object(
-            locks,
-            "resolve",
-            side_effect=lambda game: self.locks.get(game.pk, Lock(game_pk=game.pk)),
-        )
+        #: Locks a game's ``settings["test-lock"]`` names, as a stored lock would.
+        self.named_locks = {}
+        patcher = mock.patch.object(locks, "resolve", side_effect=self.resolve)
         patcher.start()
         self.addCleanup(patcher.stop)
+
+    def resolve(self, game):
+        named = (game.settings or {}).get("test-lock")
+        if named is not None:
+            return self.named_locks[named]
+        return self.locks.get(game.pk, Lock(game_pk=game.pk))
 
     def lock_with(self, *plugin_ids):
         return Lock(
