@@ -14,7 +14,7 @@ from PIL import Image
 
 from taflor_server.documents.tests.helpers import GM, DocumentsMixin, character
 from taflor_server.locks import Lock
-from taflor_server.models import Combat, Combatant, TableObject
+from taflor_server.models import Combat, Combatant, PluginRecord, TableObject
 from taflor_server.testing.fixtures import make_object
 from taflor_server.uploads import save_file
 
@@ -57,17 +57,33 @@ class GameMixin(DocumentsMixin):
         super().setUp()
         media = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, media, True)
+        self.media_root = media
         self.enterContext(override_settings(MEDIA_ROOT=media))
         # Installed plugins carry a real sha256.
         self.locks[self.game.pk] = Lock(
             members=[replace(m, sha256=SHA) for m in self.locks[self.game.pk].members],
             game_pk=self.game.pk,
         )
+        self.named_locks["main"] = self.locks[self.game.pk]
+
+    def install_records(self):
+        """``PluginRecord`` rows for ``pbta`` and ``clocks``, as installed for the instance, and
+        their lock under the name ``main`` (``settings["test-lock"]``)."""
+        for plugin_id, manifest in self.manifests.items():
+            PluginRecord.objects.create(
+                plugin_id=plugin_id,
+                version=manifest["version"],
+                kind=manifest["kind"],
+                tier="iframe",
+                sha256=SHA,
+                manifest=manifest,
+                source={"type": "zip"},
+            )
 
     def build(self):
         """The game's content; the records by name."""
         game = self.game
-        game.settings = {"plugins": {"clocks": {"size": 6}}}
+        game.settings = {"clock-size": 6, "test-lock": "main"}
         game.public_view = True
         game.save()
         rook = self.create(name="Rook", data=character(harm=2, look="pale"))

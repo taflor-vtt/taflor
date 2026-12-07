@@ -16,6 +16,10 @@
   is and stays until someone picks another.
 - Export (§11.4): the game as ``<key>.taflor.zip`` for its GMs and the admins, when the host
   offers it (``TableHost.game_transfer``).
+- Import (§11.4): on the list, for whoever the host lets import (``may_import_game``), when it
+  offers import. The upload streams into the data directory and stops at the import limit
+  (``transfer.uploads``), then the import runs as a ``GameImportJob`` whose page polls it, one
+  per user at a time.
 - Its documents (Q12): the top-level documents of the game with their owner and access,
   where the GM sets the owner, ``default_access`` and a level per member of the game
   through ``documents.set_access``, the path ``doc.access`` takes. Embedded documents have
@@ -29,6 +33,7 @@ user may see.
 import json
 import tempfile
 from datetime import datetime
+from pathlib import Path
 from urllib.parse import urlencode
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -40,6 +45,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.views.decorators.csrf import csrf_exempt, csrf_protect
 from django.views.decorators.http import require_POST, require_safe
 
 from taflor_server import api, bundled, locks
@@ -52,8 +58,17 @@ from taflor_server.manage import plugin_errors
 from taflor_server.manage.access import manage_view
 from taflor_server.manage.games import forms
 from taflor_server.manage.views import render_page
-from taflor_server.models import Document, DocumentAccess, Game, PluginRecord
+from taflor_server.models import (
+    Document,
+    DocumentAccess,
+    Game,
+    GameImportJob,
+    PluginRecord,
+)
 from taflor_server.transfer import export as transfer_export
+from taflor_server.transfer import jobs as transfer_jobs
+from taflor_server.transfer.limits import import_limits
+from taflor_server.transfer.uploads import ArchiveUploadHandler
 
 SECTION = "games"
 #: The audit actions of this screen. The plugin changes write the services' own.
@@ -63,6 +78,8 @@ GAME_RESTORE = "game.restore"
 GAME_EXPORT = "game.export"
 SETTING_CHANGE = "setting.change"
 DOCUMENT_ACCESS = "document.access"
+#: How often the import job's page asks for news, in seconds.
+POLL_SECONDS = 2
 #: Documents per page of the documents list.
 DOCUMENTS_PAGE = 50
 #: Where a ``plugin.error`` of a key conflict comes from (the client's tool chain, §7.8).
@@ -115,7 +132,14 @@ def _version_key(version):
 
 
 def render_list(
-    request, *, new_form=None, update_form=None, result=None, refused=None, status=200
+    request,
+    *,
+    new_form=None,
+    update_form=None,
+    import_form=None,
+    result=None,
+    refused=None,
+    status=200,
 ):
     access = request.manage
     games = list(visible_games(access))
@@ -129,6 +153,9 @@ def render_list(
     }
     if creates_games(host):
         context["new_form"] = new_form or forms.NewGameForm()
+    if offers_import(request):
+        context["import_form"] = import_form or forms.ImportForm()
+        context["import_limit"] = import_limits()["max_archive_mb"]
     if access.is_admin:
         context["update_form"] = update_form or forms.UpdateAllForm(
             targets=update_targets()
@@ -162,6 +189,93 @@ def new_game(request):
         return render_list(request, new_form=form, status=400)
     audit.record(GAME_CREATE, actor=request.user, target=game.key, game=game)
     return redirect("manage:game", game.key)
+
+
+def offers_import(request):
+    host = get_host()
+    return host.offers_import() and host.may_import_game(request.user)
+
+
+@csrf_exempt
+@require_POST
+def import_game(request):
+    """The upload of an archive to import: the capped handler first, before anything reads
+    the body, then the CSRF check and the screen's access (``_import_game``). An archive the
+    view doesn't hand to a job is removed, also when the CSRF check refuses the request."""
+    handler = ArchiveUploadHandler(
+        request, import_limits()["max_archive_mb"] * 1024 * 1024
+    )
+    request.upload_handlers = [handler]
+    request.import_handler = handler
+    request.import_kept = None
+    try:
+        return _import_game(request)
+    finally:
+        for path in handler.paths:
+            if path != request.import_kept:
+                Path(path).unlink(missing_ok=True)
+
+
+@csrf_protect
+@manage_view(gm=True)
+def _import_game(request):
+    if not offers_import(request):
+        raise Http404
+    handler = request.import_handler
+    form = forms.ImportForm(request.POST, request.FILES)
+    if handler.too_large:
+        message = _(
+            "The archive is larger than the %(limit)s MB an import may have."
+        ) % {"limit": import_limits()["max_archive_mb"]}
+        return render_list(request, refused={"message": message}, status=413)
+    if not form.is_valid():
+        return render_list(request, import_form=form, status=400)
+    if transfer_jobs.busy(request.user):
+        form.add_error(None, _("An import of yours is running. Wait until it is done."))
+        return render_list(request, import_form=form, status=409)
+    uploaded = form.cleaned_data["archive"]
+    request.import_kept = uploaded.temporary_file_path()
+    uploaded.close()
+    job = transfer_jobs.start(request.import_kept, uploaded.name, actor=request.user)
+    return redirect("manage:game_import_job", job.pk)
+
+
+def _import_job(request, job_id):
+    job = get_object_or_404(GameImportJob.objects.select_related("game"), pk=job_id)
+    if job.actor_id != request.user.pk:
+        raise Http404
+    return job
+
+
+def _import_context(job):
+    return {
+        "section": SECTION,
+        "job": job,
+        "stale": transfer_jobs.is_stale(job),
+        "poll": POLL_SECONDS,
+        "report": job.report or {},
+    }
+
+
+@require_safe
+@manage_view(gm=True)
+def import_job(request, job_id):
+    job = _import_job(request, job_id)
+    return render_page(request, "taflor_manage/import_job.html", _import_context(job))
+
+
+@require_safe
+@manage_view(gm=True)
+def import_job_status(request, job_id):
+    """The job's status alone, which the page polls. Once it has an outcome, htmx loads the
+    whole page again (``HX-Refresh``)."""
+    job = _import_job(request, job_id)
+    response = render_page(
+        request, "taflor_manage/_import_status.html", _import_context(job)
+    )
+    if job.status not in transfer_jobs.RUNNING or transfer_jobs.is_stale(job):
+        response["HX-Refresh"] = "true"
+    return response
 
 
 @require_POST

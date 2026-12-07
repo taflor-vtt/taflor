@@ -72,6 +72,8 @@ changed.
 | `table_page_redirect(request, table, role) -> str \| None` | where the core's address of the table page (`table:detail`) sends `role` instead: a URL, or None to show the page there. Asked on every request of that address, never at the host's own address of the page, see [The table page at a host address](#host-address) | `None` |
 | `table_props(table, props)` | the 3D props `table` offers: a subset of `props`, a queryset of the active props | `props` |
 | `table_created(table, user) -> None` | called by the core when it creates a table, inside that transaction: the place for a starting layout | nothing |
+| `may_import_game(user) -> bool` | whether `user` may import a game, asked only when `game_transfer` offers import. The standalone hosts let whoever may create games | `False` |
+| `game_imported(game, user) -> None` | called inside the import's transaction for the new game: the place to link the host's own records and to make `user` its GM | nothing |
 | `game_transfer() -> str` | which of game export and import (§11.4) the management screens and the CLI offer: `"none"`, `"export"`, `"import"` or `"both"` (the constants `TRANSFER_*` in `taflor_server.host`). The standalone hosts answer `"both"`. A host whose games link to its own records answers `"none"`, because an imported game would have none of those links | `"none"` |
 
 ### Token sources { #token-sources }

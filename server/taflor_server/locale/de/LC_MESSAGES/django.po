@@ -10072,3 +10072,298 @@ msgstr "Dieses Spiel wird schon exportiert. Versuche es wieder, wenn das fertig 
 #, python-format
 msgid "This game is too large to export here. Export it on the server: taflor game export %(key)s"
 msgstr "Dieses Spiel ist zu groß für einen Export hier. Exportiere es auf dem Server: taflor game export %(key)s"
+
+#: manage/games/forms.py
+msgid "Archive (.taflor.zip)"
+msgstr "Archiv (.taflor.zip)"
+
+#: manage/games/views.py
+msgid "An import of yours is running. Wait until it is done."
+msgstr "Ein Import von dir läuft gerade. Warte, bis er fertig ist."
+
+#: manage/games/views.py
+#, python-format
+msgid "The archive is larger than the %(limit)s MB an import may have."
+msgstr "Das Archiv ist größer als die %(limit)s MB, die ein Import haben darf."
+
+#: models.py
+msgid "path"
+msgstr "Pfad"
+
+#: models.py
+msgid "file name"
+msgstr "Dateiname"
+
+#: models.py
+msgid "report"
+msgstr "Bericht"
+
+#: models.py
+msgid "game import job"
+msgstr "Spiel-Import"
+
+#: models.py
+msgid "game import jobs"
+msgstr "Spiel-Importe"
+
+#: templates/taflor_manage/_import_status.html
+msgid "The import stopped: the server restarted while it ran. Start it again."
+msgstr "Der Import wurde abgebrochen, weil der Server währenddessen neu gestartet ist. Starte ihn noch einmal."
+
+#: templates/taflor_manage/_import_status.html
+msgid "Back to the games"
+msgstr "Zurück zu den Spielen"
+
+#: templates/taflor_manage/_import_status.html
+msgid "Checking the archive and importing the game. This page updates by itself."
+msgstr "Das Archiv wird geprüft und das Spiel importiert. Diese Seite aktualisiert sich von selbst."
+
+#: templates/taflor_manage/_import_status.html
+msgid "Nothing was imported."
+msgstr "Es wurde nichts importiert."
+
+#: templates/taflor_manage/_import_status.html
+#, python-format
+msgid "Imported with %(counter)s table and %(documents)s documents."
+msgid_plural "Imported with %(counter)s tables and %(documents)s documents."
+msgstr[0] "Importiert mit %(counter)s Tisch und %(documents)s Dokumenten."
+msgstr[1] "Importiert mit %(counter)s Tischen und %(documents)s Dokumenten."
+
+#: templates/taflor_manage/_import_status.html
+msgid "These plugins aren't installed here. Their objects keep their data and show as placeholders until you install them:"
+msgstr "Diese Plugins sind hier nicht installiert. Ihre Objekte behalten ihre Daten und erscheinen als Platzhalter, bis du sie installierst:"
+
+#: templates/taflor_manage/_import_status.html
+#, python-format
+msgid "%(plugin)s: %(used)s instead of %(wanted)s"
+msgstr "%(plugin)s: %(used)s statt %(wanted)s"
+
+#: templates/taflor_manage/_import_status.html
+#, python-format
+msgid "%(counter)s token lost its link to a character of the old instance and keeps its values."
+msgid_plural "%(counter)s tokens lost their link to characters of the old instance and keep their values."
+msgstr[0] "%(counter)s Token hat die Verbindung zu einem Charakter der alten Instanz verloren und behält seine Werte."
+msgstr[1] "%(counter)s Tokens haben die Verbindung zu Charakteren der alten Instanz verloren und behalten ihre Werte."
+
+#: templates/taflor_manage/_import_status.html
+msgid "Open the game"
+msgstr "Spiel öffnen"
+
+#: templates/taflor_manage/games.html
+msgid "Import a game"
+msgstr "Spiel importieren"
+
+#: templates/taflor_manage/games.html
+#, python-format
+msgid "Upload a game exported from Taflor as .taflor.zip, at most %(limit)s MB. It becomes a new game that you lead. Its players aren't in it: invite them again."
+msgstr "Lade ein aus Taflor exportiertes Spiel als .taflor.zip hoch, höchstens %(limit)s MB. Daraus wird ein neues Spiel, das du leitest. Die Spieler sind nicht dabei, lade sie wieder ein."
+
+#: transfer/archive.py
+#, python-format
+msgid "The archive has %(size)s, more than the %(limit)s allowed."
+msgstr "Das Archiv hat %(size)s, mehr als die erlaubten %(limit)s."
+
+#: transfer/archive.py
+msgid "The file is no zip archive."
+msgstr "Die Datei ist kein Zip-Archiv."
+
+#: transfer/archive.py
+#, python-format
+msgid "The archive has %(count)s entries, more than the %(limit)s allowed."
+msgstr "Das Archiv hat %(count)s Einträge, mehr als die erlaubten %(limit)s."
+
+#: transfer/archive.py
+msgid "no entry of a game archive"
+msgstr "kein Eintrag eines Spiel-Archivs"
+
+#: transfer/archive.py
+msgid "in the archive twice"
+msgstr "doppelt im Archiv"
+
+#: transfer/archive.py
+#, python-format
+msgid "larger than the %(limit)s a JSON file may have"
+msgstr "größer als die %(limit)s, die eine JSON-Datei haben darf"
+
+#: transfer/archive.py
+#, python-format
+msgid "The archive unpacks to %(size)s, more than the %(limit)s allowed."
+msgstr "Das Archiv wird entpackt %(size)s groß, mehr als die erlaubten %(limit)s."
+
+#: transfer/archive.py
+msgid "export.json is missing: this is no game archive."
+msgstr "export.json fehlt, das ist kein Spiel-Archiv."
+
+#: transfer/archive.py
+msgid "The archive can't be imported."
+msgstr "Das Archiv kann nicht importiert werden."
+
+#: transfer/archive.py
+#, python-format
+msgid "The archive lists %(name)s, which it doesn't have."
+msgstr "Das Archiv nennt %(name)s, enthält es aber nicht."
+
+#: transfer/archive.py
+#, python-format
+msgid "%(name)s can't be unpacked: %(error)s"
+msgstr "%(name)s lässt sich nicht entpacken: %(error)s"
+
+#: transfer/archive.py
+#, python-format
+msgid "%(name)s holds other than the size it declares."
+msgstr "%(name)s ist nicht so groß, wie der Eintrag angibt."
+
+#: transfer/archive.py
+#, python-format
+msgid "%(name)s is no valid JSON: %(error)s"
+msgstr "%(name)s ist kein gültiges JSON: %(error)s"
+
+#: transfer/importer.py
+#, python-format
+msgid "%(name)s doesn't fit the game archive format."
+msgstr "%(name)s passt nicht zum Format eines Spiel-Archivs."
+
+#: transfer/importer.py
+#, python-format
+msgid "The archive comes from a newer Taflor (%(version)s, protocol %(protocol)s). Update this instance first."
+msgstr "Das Archiv stammt aus einem neueren Taflor (%(version)s, Protokoll %(protocol)s). Aktualisiere zuerst diese Instanz."
+
+#: transfer/importer.py
+msgid "a part is listed twice"
+msgstr "ein Teil steht doppelt in der Liste"
+
+#: transfer/importer.py
+#, python-format
+msgid "%(part)s is listed as a part of %(folder)s"
+msgstr "%(part)s steht als Teil von %(folder)s in der Liste"
+
+#: transfer/importer.py
+#, python-format
+msgid "%(part)s is missing"
+msgstr "%(part)s fehlt"
+
+#: transfer/importer.py
+msgid "The archive's parts don't match export.json."
+msgstr "Die Teile des Archivs passen nicht zu export.json."
+
+#: transfer/importer.py
+msgid "The game's settings are too large."
+msgstr "Die Einstellungen des Spiels sind zu groß."
+
+#: transfer/importer.py
+#, python-format
+msgid "A game has the key %(key)s already."
+msgstr "Ein Spiel hat schon den Schlüssel %(key)s."
+
+#: transfer/importer.py
+msgid "The game can't be imported."
+msgstr "Das Spiel kann nicht importiert werden."
+
+#: transfer/importer.py
+#, python-format
+msgid "%(where)s: %(name)s is no %(kind)s file"
+msgstr "%(where)s: %(name)s ist keine %(kind)s-Datei"
+
+#: transfer/importer.py
+#, python-format
+msgid "%(name)s is used as two kinds of file"
+msgstr "%(name)s wird als zwei verschiedene Dateiarten verwendet"
+
+#: transfer/importer.py
+#, python-format
+msgid "%(where)s: the id is used twice"
+msgstr "%(where)s: Die ID kommt zweimal vor"
+
+#: transfer/importer.py
+#, python-format
+msgid "%(where)s: its settings are too large"
+msgstr "%(where)s: Die Einstellungen sind zu groß"
+
+#: transfer/importer.py
+#, python-format
+msgid "%(part)s: a combatant is no token of its table, or twice"
+msgstr "%(part)s: Ein Kampfteilnehmer ist kein Token seines Tischs oder kommt zweimal vor"
+
+#: transfer/importer.py
+#, python-format
+msgid "%(part)s: the active combatant isn't in the combat"
+msgstr "%(part)s: Der aktive Kampfteilnehmer ist nicht im Kampf"
+
+#: transfer/importer.py
+msgid "The archive's tables can't be imported."
+msgstr "Die Tische des Archivs können nicht importiert werden."
+
+#: transfer/importer.py
+#, python-format
+msgid "%(where)s: its data is larger or deeper than an object's may be"
+msgstr "%(where)s: Die Daten sind größer oder tiefer verschachtelt, als es bei einem Objekt erlaubt ist"
+
+#: transfer/importer.py
+#, python-format
+msgid "%(where)s: its fog is no base64"
+msgstr "%(where)s: Der Nebel ist kein Base64"
+
+#: transfer/importer.py
+#, python-format
+msgid "%(where)s: only tokens have a source"
+msgstr "%(where)s: Nur Tokens haben eine Quelle"
+
+#: transfer/importer.py
+#, python-format
+msgid "%(where)s: its parent is no top-level document of its system before it"
+msgstr "%(where)s: Das übergeordnete Dokument ist kein Dokument der obersten Ebene seines Systems, das vorher kommt"
+
+#: transfer/importer.py
+#, python-format
+msgid "%(system)s: %(count)s documents of %(size)s MB, more than a game may have"
+msgstr "%(system)s: %(count)s Dokumente mit %(size)s MB, mehr als ein Spiel haben darf"
+
+#: transfer/importer.py
+msgid "The archive's documents can't be imported."
+msgstr "Die Dokumente des Archivs können nicht importiert werden."
+
+#: transfer/importer.py
+#, python-format
+msgid "The archive has documents of plugins this instance hasn't installed at a version that takes them: %(plugins)s."
+msgstr "Das Archiv hat Dokumente von Plugins, die diese Instanz in keiner passenden Version installiert hat: %(plugins)s."
+
+#: transfer/importer.py
+#, python-format
+msgid "%(plugin)s@%(version)s can't be used in the game: %(reason)s"
+msgstr "%(plugin)s@%(version)s kann im Spiel nicht verwendet werden: %(reason)s"
+
+#: transfer/importer.py
+msgid "it is left out"
+msgstr "es bleibt außen vor"
+
+#: transfer/importer.py
+msgid "Documents of the archive don't fit their schemas."
+msgstr "Dokumente des Archivs passen nicht zu ihren Schemas."
+
+#: transfer/importer.py
+#, python-format
+msgid "%(name)s is missing"
+msgstr "%(name)s fehlt"
+
+#: transfer/importer.py
+#, python-format
+msgid "%(name)s is larger than the %(limit)s MB an upload may have"
+msgstr "%(name)s ist größer als die %(limit)s MB, die ein Upload haben darf"
+
+#: transfer/importer.py
+#, python-format
+msgid "The file is no %(kind)s."
+msgstr "Die Datei ist kein %(kind)s."
+
+#: transfer/importer.py
+msgid "Files of the archive can't be imported."
+msgstr "Dateien des Archivs können nicht importiert werden."
+
+#: transfer/importer.py
+#, python-format
+msgid "Migrating the archive's documents of %(plugin)s takes longer than a page may. Import it on the server: %(command)s"
+msgstr "Die Migration der Dokumente von %(plugin)s aus dem Archiv dauert länger, als eine Seite darf. Importiere es auf dem Server: %(command)s"
+
+#: transfer/jobs.py
+msgid "The import failed. The server log has the details."
+msgstr "Der Import ist fehlgeschlagen. Die Einzelheiten stehen im Server-Log."

@@ -169,6 +169,17 @@ class StandaloneHost(DefaultHost):
             Membership.objects.create(game=game, user=user, role=ROLE_GM)
         return game
 
+    def may_import_game(self, user):
+        """Who may create games here (``manage_create_game``) may import one."""
+        from taflor_server.installs.policy import is_instance_admin
+        from taflor_server.standalone.games.views import may_create_games
+
+        return is_instance_admin(user) or may_create_games(user)
+
+    def game_imported(self, game, user):
+        """The importing user leads the new game."""
+        Membership.objects.create(game=game, user=user, role=ROLE_GM)
+
     def health_checks(self):
         """The standalone checks of the setup wizard and ``taflor doctor`` (database,
         migrations, data directory, disk, Redis), and the core's channel layer check."""

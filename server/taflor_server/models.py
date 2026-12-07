@@ -1099,6 +1099,70 @@ class PluginInstallJob(models.Model):
         return f"{self.source.get('type', '?')} {self.status}"
 
 
+#: The states of a ``GameImportJob``.
+IMPORT_JOB_STATUSES = ("queued", "running", "done", "failed")
+
+
+class GameImportJob(models.Model):
+    """One game import from the management UI (SPEC §11.4): the uploaded archive waits in
+    ``path`` (in the data directory) while the import runs in the background and the page polls
+    this row. ``transfer.jobs`` writes it and removes the archive when the job ends."""
+
+    QUEUED = "queued"
+    RUNNING = "running"
+    DONE = "done"
+    FAILED = "failed"
+    STATUSES = IMPORT_JOB_STATUSES
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    created_at = models.DateTimeField(
+        _("created at"), default=timezone.now, db_index=True
+    )
+    updated_at = models.DateTimeField(_("updated at"), auto_now=True)
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_("actor"),
+        on_delete=models.CASCADE,
+        related_name="+",
+    )
+    status = models.CharField(
+        _("status"),
+        max_length=16,
+        choices=[(status, status) for status in STATUSES],
+        default=QUEUED,
+    )
+    #: The uploaded archive's file name, as the user's browser sent it.
+    file_name = models.CharField(_("file name"), max_length=255, blank=True)
+    #: Where the uploaded archive waits, until the job ends.
+    path = models.CharField(_("path"), max_length=1024, blank=True)
+    game = models.ForeignKey(
+        Game,
+        verbose_name=_("game"),
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    message = models.TextField(_("message"), blank=True)
+    errors = models.JSONField(_("errors"), default=list, blank=True)
+    #: What ``transfer.importer.Report.as_dict`` says.
+    report = models.JSONField(_("report"), null=True, blank=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+        verbose_name = _("game import job")
+        verbose_name_plural = _("game import jobs")
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(status__in=IMPORT_JOB_STATUSES),
+                name="taflor_import_job_status",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.file_name} {self.status}"
+
+
 class AuditEntry(models.Model):
     """One change the management UI or the CLI made, or a login (SPEC §11.1): who, when, what,
     which hash.

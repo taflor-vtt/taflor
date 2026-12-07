@@ -302,6 +302,35 @@ The page writes the archive into the `data` volume before the download starts, a
 of a game runs at a time. A game whose archive would be larger than 512 MiB is exported with
 the CLI only, and the page says so.
 
+## Import a game { #game-import }
+
+An archive from "Export a game" becomes a new game on this instance. The administrators, and the
+GMs who may create games (`games.creators`), find "Import a game" on Manage → Games. The CLI does
+the same and names the account that leads the new game:
+
+```sh
+docker compose cp nordlicht.taflor.zip taflor:/data/backups/
+docker compose exec taflor taflor game import /data/backups/nordlicht.taflor.zip --gm anna
+```
+
+An import never replaces a game. The new game gets the archive's key, or the key with `-2` when
+that is taken (`--key` sets another), and its importer leads it and owns its documents. Invite
+the players again and give them their tokens and documents. A token that was linked to a
+character of the old instance keeps its values without the link.
+
+The archive's plugins are pinned at their version where this instance has it installed, and at
+another installed version where it hasn't. Plugins it lacks are listed afterwards, and their
+objects keep their data and show as placeholders until you install them. An archive with
+documents of a game system the instance hasn't installed, or only in a version that doesn't
+take them, is refused, naming `id@version`: install it first. Documents of an older version of
+the system are migrated. When that is more than a page may do, the page names the CLI command,
+which has no such limit.
+
+Taflor checks the whole archive before it writes anything: its size, its entries, every record
+and every file, which it checks as an upload. A refused archive leaves nothing behind. The page
+takes archives up to 2,000 MB, and `taflor.toml`'s `[import]` changes the limits
+([the standalone reference](../reference/standalone.md)).
+
 ## Upgrade { #upgrade }
 
 1. Read the [changelog](../changelog.md) between your release and the new one. An entry that an
@@ -345,6 +374,7 @@ The image's command line tool is `taflor`. Inside the container it runs as
 | `doctor` | checks the database, the migrations, the data directory, the disk and Redis, and says how to fix what fails. It names the operator file and the mail server, and `--send-test-mail <address>` sends a test mail |
 | `backup` | writes a backup archive. `--keep N` then deletes all but the N newest ([Back up and restore](#backup)) |
 | `game export <key>` | writes the game as `<key>.taflor.zip` ([Export a game](#game-export)) |
+| `game import <file> --gm <user>` | makes a new game of an archive, led by `<user>` ([Import a game](#game-import)) |
 | `manage <command>` | runs any Django management command, such as `manage changepassword <user>` |
 | `manage taflor_audit_prune --days N` | deletes the audit log's rows older than N days. `serve` runs it with 365 days at every start |
 
