@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Every code plugin in taflor-server's wheel and sdist in DIST has a fresh bundle.
+"""Every code plugin in taflor-server's wheel and sdist in DIST has a fresh bundle: Taflor's
+bundled plugins and the standalone host's own (``HOST_PLUGIN_DIRS``).
 
     scripts/check-package-bundles.py DIST
 
@@ -17,25 +18,35 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+#: The standalone host's plugin directories (its ``TABLE_HOST_PLUGIN_DIRS``), inside the package.
+HOST_PLUGIN_DIRS = ("standalone/characters/table_plugins",)
+
 
 def unpack(package, into):
-    """``package`` (a wheel or an sdist) unpacked into ``into``; its plugins folder."""
+    """``package`` (a wheel or an sdist) unpacked into ``into``; its ``taflor_server`` folder."""
     if package.suffix == ".whl":
         with zipfile.ZipFile(package) as archive:
             archive.extractall(into)
-        return into / "taflor_server" / "plugins"
+        return into / "taflor_server"
     with tarfile.open(package) as archive:
         archive.extractall(into, filter="data")
     (top,) = into.iterdir()
-    return top / "taflor_server" / "plugins"
+    return top / "taflor_server"
 
 
-def problems(name, plugins_dir, bundled):
-    """``(lines, count)``: what keeps a code plugin of ``plugins_dir`` from its
-    bundle, and how many code plugins have a fresh one."""
-    if not plugins_dir.is_dir():
-        return [f"{name}: no taflor_server/plugins/"], 0
-    found = bundled.discover(plugins_dir)
+def problems(name, package_dir, bundled):
+    """``(lines, count)``: what keeps a code plugin of ``package_dir`` (Taflor's
+    and the standalone host's) from its bundle, and how many code plugins have a
+    fresh one."""
+    folders = [package_dir / "plugins", *(package_dir / d for d in HOST_PLUGIN_DIRS)]
+    missing = [
+        f"{name}: no taflor_server/{folder.relative_to(package_dir)}/"
+        for folder in folders
+        if not folder.is_dir()
+    ]
+    if missing:
+        return missing, 0
+    found = bundled.discover(*folders)
     lines, fresh = [], 0
     for plugin in found.plugins:
         if not plugin.entry:

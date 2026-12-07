@@ -18,6 +18,9 @@ ALLOWED_HOSTS = ["testserver", "localhost", "127.0.0.1"]
 # Tests run against ``FakeHost`` (SPEC §13.3): seats, capabilities and token
 # sources in memory, filled by ``testing.fixtures.make_table``.
 TABLE_HOST = "taflor_server.testing.fakehost.FakeHost"
+# Without the standalone's host plugins, so the core's tests see the plugins a preconfigured host
+# sees. The characters app's tests switch them on with ``override_settings``.
+TABLE_HOST_PLUGIN_DIRS = []
 
 # Tests run on an instance that is set up: the setup tests switch the wizard's middleware on
 # with ``override_settings``.
