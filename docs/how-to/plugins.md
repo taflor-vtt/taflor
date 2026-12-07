@@ -257,8 +257,9 @@ read through JSDoc.
 ## Object kinds { #object-kinds }
 
 An object kind has two halves: what the server enforces is declared in the manifest
-(`contributes.objectKinds`: `layer`, `snap`, sizes, `carriedByMaps`, `defaults`, `playerFields`,
-and a JSON Schema for `data`), and the browser half is registered in code
+(`contributes.objectKinds`: `layer`, sizes, `carriedByMaps`, `defaults`, `playerFields`, and a
+JSON Schema for `data`, plus `snap`, which only the browser applies), and the browser half is
+registered in code
 (`ctx.registry.objectKinds.register(name, {Class, label, ...})`, with a class that extends
 `TableObject`). The loader merges the two; a code def that repeats a manifest field with a
 different value throws. The bundled `measure`, `paths`, `markers`, `gminfo`, `dice` and `media`
@@ -269,13 +270,16 @@ The fields that reach into the table itself (`attach`, `container`, `doubleClick
 refused.
 
 The server takes a kind on the tables of a game that has its plugin on, bundled or installed, and
-checks every change against the manifest half. An object keeps the declared `layer`. Sizes are
+checks every change against the manifest half, except `snap`. The table aligns an object with
+the grid when someone places or moves it there, and the server stores the position it receives
+without checking it. An object keeps the declared `layer`. Sizes are
 clamped to `minSize` and `maxSize`, counted in grid cells with `"unit": "cell"`, and a
 `fixedSize` kind keeps its default size. `data` must match the `dataSchema`, with `data.ext` left
 out, so a schema with `"additionalProperties": false` must also allow the keys a host or a server
 extension declares for the kind. A player creates objects of the kind only with
 `"playerFields": {"create": true}` and changes only the fields and `data` paths that
-`playerFields.update` names, so list `x` and `y` there if players should move them. `hidden`,
+`playerFields.update` names. The list counts literally: `x` and `y` aren't implied, so players
+move the objects only when it names both. `hidden`,
 `locked`, `layer` and `controlled_by` stay with the GM even when the list names them. An object
 whose plugin is off or gone stays on the table and is sent unchanged, and every change to it is
 refused with `kind.unavailable`.

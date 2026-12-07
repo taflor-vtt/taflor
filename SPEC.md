@@ -942,7 +942,7 @@ top-level fields named `x-<name>` (lower case letters, digits and `-`), which th
 | `styles` | `[path]` | CSS files loaded with the plugin; makes the plugin at least T1 (§10.4) |
 | `labels` | `{lang: path}` | flat JSON catalogs (§7.13) |
 | `contributes` | object | per registry, the **short names** the plugin registers (§7.6), declared up front, as `[name]` or `{names?, data?}` with a data file for content. Unknown registry names are refused; a new registry comes with a new API minor. Short names match `^[a-z0-9][a-z0-9-]{0,31}$`. The persisted id and a kind's wire id are `<id>:<name>`, and the core adds the prefix (§7.11) |
-| `contributes.objectKinds` | `{<name>: KindSpec}` | the server half of each object kind (§7.7): `dataSchema`, `playerFields`, `layer`, `snap`, `minSize`, `maxSize`, `fixedSize`, `carriedByMaps` (`true` like a token, `{"keepsSize": true}` like a measure), `unit`, `defaults`. The server enforces these; the JS registration MUST match them (it MAY add client-only carry rules) |
+| `contributes.objectKinds` | `{<name>: KindSpec}` | the server half of each object kind (§7.7): `dataSchema`, `playerFields`, `layer`, `snap`, `minSize`, `maxSize`, `fixedSize`, `carriedByMaps` (`true` like a token, `{"keepsSize": true}` like a measure), `unit`, `defaults`. The server enforces these except `snap`, which only the client applies (§7.7). The JS registration MUST match them (it MAY add client-only carry rules) |
 | `settings` | path | JSON Schema of the plugin's settings, with a `scope` and a `visibility` per key (§7.12) |
 | `permissions` | `[{name, reason}]` | what the plugin asks to do; shown on install with `reason` as the author wrote it (SAS3 L-C12). Names come from the **permission catalogue** `permissions.json` in `@taflor/protocol` (name, what it unlocks, the API version that added it): `objects.write`, `messages`, `sound`, `network`. Named `permissions` so it does not clash with table **capabilities** (§6.4) |
 | `needs` | `[capability]` | table capabilities the plugin requires (§6.4), e.g. `["combat"]`; the client does not activate it on tables without them |
@@ -1167,7 +1167,7 @@ without `paint`, patterns, props, papers by CSS tokens, icons, translations).
 ### 7.7 Object kinds
 
 A kind has two halves. What the server enforces is declared in the manifest, because the server
-never reads plugin JS (§3.6):
+never reads plugin JS (§3.6). The manifest also declares `snap`, which only the client applies:
 
 ```json
 "contributes": {
@@ -1177,7 +1177,7 @@ never reads plugin JS (§3.6):
       "carriedByMaps": true, "unit": "px",
       "minSize": 32, "maxSize": null, "fixedSize": false,
       "defaults": {"width": 240, "height": 180, "data": {}},
-      "playerFields": {"create": true, "update": ["data.text"]},
+      "playerFields": {"create": true, "update": ["x", "y", "data.text"]},
       "dataSchema": "data/handout-card.schema.json"
     }
   }
@@ -1186,13 +1186,18 @@ never reads plugin JS (§3.6):
 
 - `layer` is one of the core layers `map`, `objects` (default) or `tokens`; plugins add no layers
   in API 1.0.
-- `snap` is `cell` (default; on a battlemap with a grid, objects about a cell or larger align
-  their edges with grid lines, smaller ones are centred in a cell) or `none`.
+- `snap` is `cell` (default: on a battlemap with a grid, objects about a cell or larger align
+  their edges with grid lines, smaller ones are centred in a cell) or `none`. Only the client
+  snaps, when an object is placed or moved. The server stores the position it receives and
+  doesn't check it against `snap`.
 - `unit` is `px` (default) or `cell`: the unit of `minSize`, `maxSize` and the default size.
   The core kinds are all `px`; the client's `KindDef` takes `unit` with the plugin kinds (S4-E8),
   until then it has no such field.
-- `dataSchema` is REQUIRED; `playerFields.update` names top-level fields or dotted paths into
-  `data`. The core kinds' data schemas come with their base plugins (§7.16).
+- `dataSchema` is REQUIRED. The core kinds' data schemas come with their base plugins (§7.16).
+- `playerFields.update` names top-level fields or dotted paths into `data`, and the server takes
+  the list literally. `x` and `y` are fields like any other: a player moves an object of the
+  kind only when the list names both. Unlike the core kinds, a plugin kind gives a controlling
+  player no transform fields of its own accord.
 
 What only the browser needs is registered in JS:
 
