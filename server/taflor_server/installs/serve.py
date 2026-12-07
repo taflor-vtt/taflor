@@ -37,8 +37,10 @@ from django.views.decorators.http import require_safe
 from django.views.static import was_modified_since
 
 from taflor_server.host import ROLE_DENIED, get_host
+from taflor_server.installs.policy import is_instance_admin
 from taflor_server.installs.staging import target_of
 from taflor_server.installs.storage import plugins_root
+from taflor_server.installs.validate import frames_prefix
 from taflor_server.models import PluginRecord, Table
 
 #: The URL patterns' parts: a plugin id (§7.3), a version (semver, with its
@@ -118,15 +120,14 @@ def _folder(record):
 
 def frames_dir(record):
     """The plugin's ``frames`` directory as a path prefix (``frames/``), or
-    None for a plugin without frame pages."""
+    None for a plugin without frame pages: the same reading as validation's.
+    A ``frames`` value that names no directory never passes validation, so
+    such a record serves nothing (Http404) rather than guess."""
     manifest = record.manifest if isinstance(record.manifest, dict) else {}
-    frames = manifest.get("frames")
-    if not isinstance(frames, str):
-        return None
-    frames = frames.strip().removeprefix("./").strip("/")
-    if not frames or frames.startswith(".") or "\\" in frames:
-        return None
-    return frames + "/"
+    prefix = frames_prefix(manifest)
+    if prefix is None and manifest.get("frames"):
+        raise Http404("No such plugin version.")
+    return prefix
 
 
 def _file(folder, path):
@@ -184,8 +185,15 @@ def _serve(request, record, path, *, frames, private=False):
 
 
 def may_open_game(game, user):
-    """Whether ``user`` may open a table of ``game``: a member, or anyone
-    when the host lets them view it (§10.5)."""
+    """Whether ``user`` may see ``game``'s plugin files: an instance admin,
+    or whoever may open one of its tables, a member or anyone the host lets
+    view it (§10.5).
+
+    Roles are the host's, per table (``role_for``), and the core knows no
+    game membership without a table. A game without tables has no page that
+    loads its plugins, so only the admin sees them there."""
+    if is_instance_admin(user):
+        return True
     host = get_host()
     for table in Table.objects.filter(game=game).select_related("game"):
         if host.role_for(table, user) != ROLE_DENIED:

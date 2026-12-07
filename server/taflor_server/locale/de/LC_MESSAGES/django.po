@@ -7366,3 +7366,8 @@ msgstr "Einen Charakter kann nur ein Spieler dieses Spiels spielen."
 #: taflor_server/standalone/characters
 msgid "Only a game master can give a character away."
 msgstr "Einen Charakter weitergeben kann nur die Spielleitung."
+
+#: installs/fetch.py
+#, python-format
+msgid "%(url)s sent a compressed answer (%(encoding)s)."
+msgstr "%(url)s hat eine komprimierte Antwort geschickt (%(encoding)s)."

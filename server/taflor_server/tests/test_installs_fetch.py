@@ -67,6 +67,8 @@ class FetchChecksTests(SimpleTestCase):
             "64:ff9b::a00:1",
             "64:ff9b:1::a00:1",
             "fec0::1",
+            "::127.0.0.1",
+            "::a9fe:a9fe",
         ):
             self.web.addresses["cdn.example"] = answer
             with (
@@ -193,6 +195,17 @@ class FetchChecksTests(SimpleTestCase):
         headers = self.web.calls[0][1]
         self.assertEqual(headers["User-Agent"], "Taflor (https://taflor.org)")
         self.assertEqual(headers["Accept-Encoding"], "identity")
+
+    def test_a_compressed_answer_is_refused(self):
+        self.web.pages[URL] = FakeResponse(
+            b"x" * 10, headers={"Content-Encoding": "gzip"}
+        )
+        with self.assertRaisesMessage(fetch.FetchError, "compressed answer (gzip)"):
+            fetch.fetch(URL, max_bytes=100)
+        self.web.pages[URL] = FakeResponse(
+            b"x" * 10, headers={"Content-Encoding": "identity"}
+        )
+        self.assertEqual(fetch.fetch(URL, max_bytes=100), b"x" * 10)
 
     def test_json_that_isnt(self):
         with self.assertRaisesMessage(fetch.FetchError, "no valid JSON"):

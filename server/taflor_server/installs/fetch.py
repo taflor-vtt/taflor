@@ -57,6 +57,7 @@ NAT64 = (
     ipaddress.ip_network("64:ff9b::/96"),
     ipaddress.ip_network("64:ff9b:1::/48"),
 )
+IPV4_COMPATIBLE = ipaddress.ip_network("::/96")
 #: What a broken connection raises, from urllib3, http.client or the socket.
 NETWORK_ERRORS = (urllib3.exceptions.HTTPError, http.client.HTTPException, OSError)
 
@@ -120,6 +121,9 @@ def is_public(address):
     if address.version == 6:
         if address.ipv4_mapped is not None:
             return is_public(address.ipv4_mapped)
+        if address in IPV4_COMPATIBLE:
+            # The deprecated IPv4-compatible form (::a.b.c.d), as the mapped one.
+            return is_public(ipaddress.IPv4Address(int(address) & 0xFFFFFFFF))
         if any(address in network for network in NAT64):
             embedded = ipaddress.IPv4Address(int(address) & 0xFFFFFFFF)
             return address in NAT64[0] and is_public(embedded)
@@ -283,6 +287,9 @@ def _open(target, headers, deadline):
             preload_content=False,
             assert_same_host=False,
             release_conn=False,
+            # The bytes as sent: a body decoded here could grow far past the
+            # cap within one read. A compressed answer is refused below.
+            decode_content=False,
         )
     except NETWORK_ERRORS as error:
         watchdog.close()
@@ -349,6 +356,13 @@ def fetch(
                     _("%(url)s answered with status %(status)s.")
                     % {"url": url, "status": response.status},
                     status=response.status,
+                )
+            encoding = response.headers.get("Content-Encoding", "").strip().lower()
+            if encoding not in ("", "identity"):
+                # Asked for identity: a compressed body would be stored as it came.
+                raise FetchError(
+                    _("%(url)s sent a compressed answer (%(encoding)s).")
+                    % {"url": url, "encoding": encoding}
                 )
             return _read(response, url, max_bytes, deadline)
         finally:

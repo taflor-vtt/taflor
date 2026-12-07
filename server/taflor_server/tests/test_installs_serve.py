@@ -201,6 +201,28 @@ class ServeTests(TestCase):
                 self.assertEqual(response["Access-Control-Allow-Origin"], "*")
                 self.assertIn("immutable", response["Cache-Control"])
 
+    def test_frames_spelled_differently_is_the_same_directory(self):
+        """Serving reads ``frames`` as validation does (``frames_prefix``)."""
+        for value in ("frames/./", "./frames/.", "frames"):
+            self.record.manifest = {"id": "lantern", "frames": value}
+            self.record.save()
+            with self.subTest(value=value):
+                for path in ("frames/sheet.js", "frames/sheet.html"):
+                    self.assertEqual(self.client.get(self.url(path)).status_code, 404)
+                    response = self.client.get(self.url(path, name="plugin_frame"))
+                    self.assertEqual(response.status_code, 200)
+                self.assertEqual(self.client.get(self.url("main.js")).status_code, 200)
+
+    def test_frames_that_name_no_directory_serve_nothing(self):
+        for value in ("frames ", "../frames", "."):
+            self.record.manifest = {"id": "lantern", "frames": value}
+            self.record.save()
+            with self.subTest(value=value):
+                for path in ("frames/sheet.js", "main.js"):
+                    self.assertEqual(self.client.get(self.url(path)).status_code, 404)
+                    response = self.client.get(self.url(path, name="plugin_frame"))
+                    self.assertEqual(response.status_code, 404)
+
     def test_a_plugin_without_frames_has_no_frame_pages(self):
         self.record.manifest = {"id": "lantern"}
         self.record.save()
@@ -258,6 +280,15 @@ class GameScopedTests(TestCase):
         self.assertEqual(self.client.get(self.path).status_code, 404)
         self.client.logout()
         self.assertEqual(self.client.get(self.path).status_code, 404)
+
+    def test_the_instance_admin_sees_them_without_a_table(self):
+        self.table.delete()
+        self.client.force_login(self.player)
+        self.assertEqual(self.client.get(self.path).status_code, 404)
+        self.stranger.is_superuser = True
+        self.stranger.save()
+        self.client.force_login(self.stranger)
+        self.assertEqual(self.client.get(self.path).status_code, 200)
 
     def test_a_public_game_serves_its_viewers(self):
         self.game.public_view = True
