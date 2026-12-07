@@ -414,11 +414,11 @@ def broadcast_table(table):
 
 
 def enabled_plugins(table):
-    """The plugin ids the table's game has enabled (its plugin lock, SPEC §7.2).
+    """The plugin ids the table's game loads (its plugin lock, SPEC §7.2,
+    ``locks.resolve``)."""
+    from taflor_server import locks
 
-    Until the game locks of M2 every bundled plugin is on (D2): their ids.
-    """
-    return frozenset(bundled.plugin_ids())
+    return frozenset(locks.resolve(table.game).ids())
 
 
 def set_ext(table, plugin, value, is_gm):

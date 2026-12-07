@@ -51,8 +51,18 @@
             "pattern": "^sha(256|384|512)-[A-Za-z0-9+/]+={0,2}$",
             "description": "Subresource integrity of the entry module; null exactly when url is null."
           },
-          "settings": {"type": "object"}
+          "settings": {"type": "object"},
+          "scope": {
+            "enum": ["instance", "game"],
+            "description": "Only for an installed plugin: installed for the whole instance or into this game alone (SPEC §10.5). A bundled plugin's entry has no scope."
+          },
+          "base": {
+            "type": "string",
+            "pattern": "/$",
+            "description": "Only for an installed plugin: the URL of its folder, /plugins/<id>/<version>/ or /plugins/g/<game>/<id>/<version>/ under the host's table prefix (SPEC §10.8). Its files are found below it. A bundled plugin's entry has none: its folder is the client's table/plugins/<id>/."
+          }
         },
+        "dependentRequired": {"scope": ["base"], "base": ["scope"]},
         "anyOf": [
           {"properties": {"url": {"type": "string"}, "integrity": {"type": "string"}}},
           {"properties": {"url": {"type": "null"}, "integrity": {"type": "null"}}}

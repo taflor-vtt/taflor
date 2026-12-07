@@ -18,12 +18,12 @@ from django.utils.translation import pgettext
 from taflor_protocol import validator
 
 from taflor_server import (
-    bundled,
     capabilities,
     combat,
     convert,
     dice,
     fog,
+    locks,
     operations,
     permissions,
     preferences,
@@ -272,9 +272,8 @@ class TableConsumer(WebsocketConsumer):
                 },
                 "table": self.table.as_dict(),
                 "capabilities": sorted(self.capabilities),
-                # The plugin lock and the server extensions (§6.4, §7.2):
-                # empty until the plugin loader (M2).
-                "plugins": bundled.lock(),
+                # The game's plugin lock and the server extensions (§6.4, §7.2).
+                "plugins": locks.resolve(self.table.game).entries(),
                 "extensions": {},
                 "objects": [self.shaper.shape(obj, self.is_gm) for obj in objects],
                 "showcase": protocol.get_showcase(self.table),
