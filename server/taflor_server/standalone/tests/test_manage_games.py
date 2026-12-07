@@ -111,7 +111,7 @@ class AccessTests(GamesTestCase):
         other = self.other_game
         self.assertEqual(self.client.get(page(other)).status_code, 404)
         self.assertEqual(self.change(other, "disable", "pings").status_code, 404)
-        for name in ("manage:game_skin", "manage:game_archive"):
+        for name in ("manage:game_skin", "manage:game_archive", "manage:game_remove"):
             url = reverse(name, args=[other.key])
             self.assertEqual(self.client.post(url, {}).status_code, 404)
         # The same answer as for a game that doesn't exist.
@@ -375,3 +375,82 @@ class TablePageLinkTests(GamesTestCase):
         self.assertEqual(config["host"]["manage"], {"url": page(self.game)})
         self.log_in(self.player)
         self.assertNotIn("manage", self.client.get(url).context["config"]["host"])
+
+
+class OwnInstallTests(GamesTestCase):
+    """A game's own installs (§10.5) on its page: only its own, with the quota and "Remove"."""
+
+    def setUp(self):
+        super().setUp()
+        self.install(plugin({"a.json": {}}), game=self.game)
+        self.install(plugin({"a.json": {}}, version="1.1.0"), game=self.game)
+        self.install(plugin({"b.json": {}}, id="secret-pack"), game=self.other_game)
+
+    def remove(self, game, version, plugin_id="moss"):
+        return self.client.post(
+            reverse("manage:game_remove", args=[game.key]),
+            {"plugin": plugin_id, "version": version},
+        )
+
+    def test_the_page_lists_the_games_own_installs_only(self):
+        self.log_in(self.gm)
+        response = self.client.get(page(self.game))
+        self.assertEqual(
+            [(r.plugin_id, r.version) for r in response.context["own"]],
+            [("moss", "1.1.0"), ("moss", "1.0.0")],
+        )
+        self.assertGreater(response.context["quota"]["used"], 0)
+        self.assertEqual(response.context["quota"]["total"], 100 * 1024 * 1024)
+        self.assertNotContains(response, "secret-pack")
+        self.assertContains(response, "<td>1.1.0</td>", html=False)
+
+    def test_the_gm_removes_a_version_and_the_screen_says_why_not(self):
+        self.log_in(self.gm)
+        self.change(self.game, "enable", "moss", "1.1.0")
+        response = self.remove(self.game, "1.1.0")
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.context["refused"]["code"], "enabled")
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.remove(self.game, "1.0.0")
+        self.assertRedirects(
+            response, f"{page(self.game)}?saved=remove", fetch_redirect_response=False
+        )
+        self.assertEqual(
+            list(
+                PluginRecord.objects.filter(game=self.game).values_list(
+                    "version", flat=True
+                )
+            ),
+            ["1.1.0"],
+        )
+        row = AuditEntry.objects.get(action="plugin.remove")
+        self.assertEqual((row.game, row.target), (self.game, "moss@1.0.0"))
+
+    def test_another_games_install_is_out_of_reach(self):
+        self.log_in(self.gm)
+        # Through the GM's own game it is simply missing, and its id names nothing more.
+        response = self.remove(self.game, "1.0.0", plugin_id="secret-pack")
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.context["refused"]["code"], "missing")
+        self.assertNotContains(response, self.other_game.name, status_code=409)
+        self.assertEqual(
+            self.remove(self.other_game, "1.0.0", "secret-pack").status_code, 404
+        )
+        self.assertTrue(PluginRecord.objects.filter(plugin_id="secret-pack").exists())
+
+    def test_a_bad_form_is_refused(self):
+        self.log_in(self.gm)
+        self.assertEqual(self.remove(self.game, "", plugin_id="../x").status_code, 400)
+
+    def test_the_install_link_names_the_game_where_the_user_may_install(self):
+        expected = f"{reverse('manage:plugin_install')}?game={self.game.key}"
+        self.log_in(self.gm)
+        response = self.client.get(page(self.game))
+        self.assertEqual(response.context["install_url"], expected)
+        self.assertContains(response, expected)
+        no_gm_installs = {"plugins": {**INSTALLS["plugins"], "gm_may_install": []}}
+        with override_settings(TABLE_PLUGINS=no_gm_installs):
+            self.assertIsNone(self.client.get(page(self.game)).context["install_url"])
+            self.log_in(self.admin)
+            response = self.client.get(page(self.game))
+            self.assertEqual(response.context["install_url"], expected)

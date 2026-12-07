@@ -28,6 +28,13 @@ class PluginForm(forms.Form):
     confirm = forms.BooleanField(required=False)
 
 
+class RemoveForm(forms.Form):
+    """Remove one version of the game's own install (§10.5)."""
+
+    plugin = forms.RegexField(regex=r"^[a-z0-9][a-z0-9-]{1,31}$", max_length=32)
+    version = forms.CharField(max_length=100)
+
+
 class SkinForm(forms.Form):
     skin = forms.ChoiceField(label=_("Skin"), required=False)
 
