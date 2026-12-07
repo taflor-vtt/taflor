@@ -7308,8 +7308,8 @@ msgstr "%(plugin)s ist noch eingeschaltet in %(games)s. Schalte es dort zuerst a
 
 #: installs/services.py
 #, python-format
-msgid "Other versions of %(plugin)s stay installed, so its data stays too."
-msgstr "Andere Versionen von %(plugin)s bleiben installiert, also bleiben auch seine Daten."
+msgid "Other installs of %(plugin)s stay, so its data stays too."
+msgstr "Andere Installationen von %(plugin)s bleiben, also bleiben auch seine Daten."
 
 #: installs/services.py
 msgid "Back up the instance before deleting a plugin's data."

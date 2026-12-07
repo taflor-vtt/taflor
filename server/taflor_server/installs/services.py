@@ -293,7 +293,11 @@ def commit(staged, *, actor, trust_code=False, note=None):
     longer allows is refused and discarded. ``Refused("trust")`` for a module (T3) plugin
     without ``trust_code``, which keeps it staged. The same ``id@version`` in the same namespace
     is refused (§10.2 immutability). ``note`` goes into the audit row's detail
-    (``"preinstalled"``)."""
+    (``"preinstalled"``).
+
+    ``staged.tier`` and ``staged.source`` are trusted as ``install`` found them, so a screen that
+    spans two requests keeps the ``Staged`` on the server and never rebuilds it from form data.
+    """
     pol = policy()
     admin = is_admin(actor)
     game = staged.game
@@ -374,7 +378,7 @@ def commit(staged, *, actor, trust_code=False, note=None):
             if replaced:
                 _replace_dev_links(replaced, record, actor)
             else:
-                _prune(staged.plugin_id, game, actor)
+                _prune(staged.plugin_id, game, actor, installed=record)
     except BaseException:
         if target is not None:
             staging.uninstall(root, staged.plugin_id, staged.version, game_key)
@@ -398,9 +402,11 @@ def _replace_dev_links(replaced, record, actor):
         old.delete()
 
 
-def _prune(plugin_id, game, actor):
-    """Keep the ``KEEP_VERSIONS`` newest versions of ``plugin_id`` in the namespace and every
-    version a game pins, and remove the others (§10.6), after the transaction commits."""
+def _prune(plugin_id, game, actor, *, installed):
+    """Keep the ``KEEP_VERSIONS`` newest versions of ``plugin_id`` in the namespace, every
+    version a game pins and ``installed``, the record the commit just wrote, and remove the
+    others (§10.6), their files after the transaction commits. An older version installed
+    again stays until the next install, so a game can pin it first."""
     from taflor_server import locks
 
     # In Python: a JSON lookup on a missing "dev" key is NULL, which ``exclude`` drops too.
@@ -413,7 +419,7 @@ def _prune(plugin_id, game, actor):
         return
     pinned = locks.pinned_versions(plugin_id)
     for record in records[:-KEEP_VERSIONS]:
-        if record.version in pinned:
+        if record.pk == installed.pk or record.version in pinned:
             continue
         audit.record(
             audit.PLUGIN_REMOVE,
@@ -428,12 +434,22 @@ def _prune(plugin_id, game, actor):
 
 
 def _remove_files_on_commit(record):
+    """Remove ``record``'s files once the transaction commits, and make ``locks`` read the
+    installed files again: it keeps what it read per folder, and the same version may come
+    back."""
     if _is_dev(record.source):
         return
     root = plugins_root()
     game_key = record.game.key if record.game_id else None
     plugin_id, version = record.plugin_id, record.version
-    transaction.on_commit(lambda: staging.uninstall(root, plugin_id, version, game_key))
+
+    def remove_files():
+        from taflor_server import locks
+
+        staging.uninstall(root, plugin_id, version, game_key)
+        locks.forget_installed_assets()
+
+    transaction.on_commit(remove_files)
 
 
 # -- installed plugins ---------------------------------------------------------------------
@@ -591,10 +607,14 @@ def remove(
         )
     data = data_left(plugin_id, game=game)
     if delete_data:
-        if _records(plugin_id, game=game).exclude(pk__in=records.values("pk")).exists():
+        # Any namespace: the instance's data includes the games that have their own install.
+        others = PluginRecord.objects.filter(
+            plugin_id=plugin_id, bundled=False
+        ).exclude(pk__in=records.values("pk"))
+        if others.exists():
             raise Refused(
                 "data",
-                _("Other versions of %(plugin)s stay installed, so its data stays too.")
+                _("Other installs of %(plugin)s stay, so its data stays too.")
                 % {"plugin": plugin_id},
             )
         if not backup_done:

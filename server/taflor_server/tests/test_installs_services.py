@@ -60,6 +60,7 @@ class FakeLocks(types.ModuleType):
     def __init__(self):
         super().__init__("taflor_server.locks")
         self.pins = {}  # game pk -> {plugin id: version}
+        self.forgotten = 0
         self.refuse = None
 
     def _game_pins(self, game):
@@ -78,6 +79,9 @@ class FakeLocks(types.ModuleType):
         ]
         games = Game.objects.filter(pk__in=keys)
         return games.filter(pk=game.pk) if game is not None else games
+
+    def forget_installed_assets(self):
+        self.forgotten += 1
 
     def pinned_versions(self, plugin_id):
         return {pins[plugin_id] for pins in self.pins.values() if plugin_id in pins}
@@ -442,11 +446,26 @@ class ReviewAndVersionTests(ServiceTestCase):
             AuditEntry.objects.filter(action="plugin.remove").get().detail["note"],
             "pruned",
         )
-        self.locks.pins[game.pk] = {"lantern": "1.1.0"}
+        # The oldest again, to get back to it: it stays with its files.
+        AuditEntry.objects.all().delete()
+        record = self.installed(module("1.0.0"))
+        self.assertTrue(PluginRecord.objects.filter(pk=record.pk).exists())
+        self.assertTrue((self.root / "lantern" / "1.0.0" / "main.js").is_file())
+        self.assertEqual(
+            list(AuditEntry.objects.values_list("action", "target")),
+            [("plugin.install", "lantern@1.0.0")],
+        )
+        # The next install prunes it, unless a game pins it by then.
         self.installed(module("1.3.0"))
         self.assertEqual(
             sorted(PluginRecord.objects.values_list("version", flat=True)),
-            ["1.1.0", "1.2.0", "1.3.0"],
+            ["1.2.0", "1.3.0"],
+        )
+        self.locks.pins[game.pk] = {"lantern": "1.2.0"}
+        self.installed(module("1.4.0"))
+        self.assertEqual(
+            sorted(PluginRecord.objects.values_list("version", flat=True)),
+            ["1.2.0", "1.3.0", "1.4.0"],
         )
 
 
@@ -486,6 +505,8 @@ class RemoveTests(ServiceTestCase):
         )
         self.assertFalse(PluginRecord.objects.exists())
         self.assertFalse((self.root / "moss" / "1.0.0").exists())
+        # locks reads the installed files again: the same version may come back.
+        self.assertEqual(self.locks.forgotten, 1)
         self.assertTrue(TableObject.objects.filter(kind="moss:stone").exists())
         row = AuditEntry.objects.filter(action="plugin.remove").get()
         self.assertEqual(row.detail["data"], "kept")
@@ -501,6 +522,15 @@ class RemoveTests(ServiceTestCase):
         self.fixture.table.refresh_from_db()
         self.assertEqual(self.fixture.table.settings["ext"], {})
         self.assertEqual(UserPrefs.objects.get().values, {"core.x": 1})
+
+    def test_delete_keeps_data_while_a_game_has_its_own_install(self):
+        self.installed(plugin({"a.json": {}}), game=self.fixture.game)
+        with self.assertRaises(Refused) as refused:
+            services.remove(
+                "moss", actor=self.admin, delete_data=True, backup_done=True
+            )
+        self.assertEqual(refused.exception.code, "data")
+        self.assertTrue(TableObject.objects.filter(kind="moss:stone").exists())
 
     def test_only_the_admin_removes(self):
         with self.assertRaises(Refused) as refused:
