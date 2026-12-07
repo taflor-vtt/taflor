@@ -5474,6 +5474,83 @@ msgstr "%(field)s muss wahr oder falsch sein."
 msgid "player_permissions must be an object"
 msgstr "player_permissions muss ein Objekt sein"
 
+#: plugin_kinds.py:165
+#, python-format
+msgid "it is larger than %(size)s KB"
+msgstr "es ist größer als %(size)s KB"
+
+#: plugin_kinds.py:167
+#, python-format
+msgid "it nests deeper than %(depth)s"
+msgstr "es ist tiefer als %(depth)s Ebenen verschachtelt"
+
+#: plugin_kinds.py:175
+msgid "it is no draft 2020-12 schema"
+msgstr "es ist kein Schema nach Draft 2020-12"
+
+#: plugin_kinds.py:190
+#, python-format
+msgid "the keyword %(keyword)s is not allowed"
+msgstr "das Schlüsselwort %(keyword)s ist nicht erlaubt"
+
+#: plugin_kinds.py:202
+#, python-format
+msgid "%(keyword)s may hold strings, numbers, booleans and null only"
+msgstr ""
+"%(keyword)s darf nur Zeichenketten, Zahlen, Wahrheitswerte und null "
+"enthalten"
+
+#: plugin_kinds.py:210
+#, python-format
+msgid "uniqueItems needs maxItems of at most %(max)s"
+msgstr "uniqueItems braucht maxItems von höchstens %(max)s"
+
+#: plugin_kinds.py:228
+#, python-format
+msgid "$ref %(ref)s points outside the schema's $defs"
+msgstr "$ref %(ref)s zeigt aus den $defs des Schemas hinaus"
+
+#: plugin_kinds.py:237
+#, python-format
+msgid ""
+"it has more than %(max)s subschemas, counting each $ref, or a $ref cycle"
+msgstr ""
+"es hat mehr als %(max)s Teilschemas, jede $ref mitgezählt, oder einen "
+"$ref-Zyklus"
+
+#: plugin_kinds.py:360
+#, python-format
+msgid "data holds a whole number outside -%(max)s to %(max)s"
+msgstr "data enthält eine ganze Zahl außerhalb von -%(max)s bis %(max)s."
+
+#: plugin_kinds.py:534
+msgid "its dataSchema is missing"
+msgstr "sein dataSchema fehlt"
+
+#: plugin_kinds.py:540
+msgid "its dataSchema is no JSON"
+msgstr "sein dataSchema ist kein JSON"
+
+#: plugin_kinds.py:612
+#, python-format
+msgid "data of the kind %(kind)s is too large to check"
+msgstr "data der Art %(kind)s ist zu groß für die Prüfung."
+
+#: plugin_kinds.py:622
+#, python-format
+msgid "data doesn't match the kind %(kind)s at %(path)s"
+msgstr "data passt bei %(path)s nicht zur Art %(kind)s."
+
+#: plugin_kinds.py:633
+#, python-format
+msgid "objects of the kind %(kind)s lie on the %(layer)s layer"
+msgstr "Objekte der Art %(kind)s liegen auf der Ebene %(layer)s."
+
+#: plugin_kinds.py:676
+#, python-format
+msgid "objects of the kind %(kind)s keep their size"
+msgstr "Objekte der Art %(kind)s behalten ihre Größe."
+
 #: preferences.py:214
 msgid "Too many preferences."
 msgstr "Zu viele Einstellungen."

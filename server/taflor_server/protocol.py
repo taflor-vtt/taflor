@@ -180,19 +180,42 @@ def register_object_kind(kind):
 
 def kind_available(kind):
     """Whether objects of ``kind`` may be created and changed: the core's
-    kinds, the bundled base plugins' and the registered ones. Objects of other
-    kinds (a plugin that is gone) are kept and sent unchanged (§5.2)."""
+    kinds, the bundled base plugins', the registered ones and the plugin
+    kinds of the current game's lock (``locks.kinds``, §7.7). Objects of
+    other kinds (a plugin that is gone or off) are kept and sent unchanged
+    (§5.2)."""
     return (
         kind in TableObject.CORE_KINDS
         or kind in TableObject.BUNDLED_KINDS
         or kind in _extra_kinds
+        or kind_spec(kind) is not None
     )
 
 
 def kind_creatable(kind):
     """Whether ``object.create`` makes objects of ``kind``: the core kinds
-    but images and maps (uploaded) and the registered ones."""
-    return kind in CREATE_KINDS or (isinstance(kind, str) and kind in _extra_kinds)
+    but images and maps (uploaded), the registered ones and the plugin
+    kinds of the current game's lock."""
+    return kind in CREATE_KINDS or (
+        isinstance(kind, str) and (kind in _extra_kinds or kind_spec(kind) is not None)
+    )
+
+
+def kind_spec(kind):
+    """The ``plugin_kinds.KindSpec`` of the plugin kind ``kind`` in the
+    current game's lock, or None (a core, base or extension kind, or one the
+    game doesn't have). The core, base and extension kinds don't read the
+    lock."""
+    if (
+        not isinstance(kind, str)
+        or kind in TableObject.CORE_KINDS
+        or kind in TableObject.BUNDLED_KINDS
+        or kind in _extra_kinds
+    ):
+        return None
+    from taflor_server import locks
+
+    return locks.kinds().get(kind)
 
 
 def check_kind_available(kind):
@@ -243,6 +266,9 @@ def apply_data_policies(table, kind, source, patch, is_gm, *, as_server=False):
     off for players (``hidden_by``) must be a boolean. ``controller`` and
     ``player-permission`` keys are left to the caller's checks (whether the
     user may change the object at all; ``permissions.check_update``).
+    A plugin kind's keys without a policy belong to its ``dataSchema``, and
+    its ``playerFields`` say which ones a player may change (§7.7): they
+    pass here like ``controller`` keys.
     """
     data = patch.get("data")
     if not isinstance(data, dict) or not data:
@@ -250,15 +276,20 @@ def apply_data_policies(table, kind, source, patch, is_gm, *, as_server=False):
     policies = data_policies(table, kind, source)
     switches = {policy.hidden_by for policy in policies.values() if policy.hidden_by}
     kept = {}
+    plugin_kind = None
     for key, value in data.items():
         policy = policies.get(key)
         if policy is None:
-            if key != policy_registry.EXT:
-                raise ProtocolError(
-                    _("no data key %(key)s on this kind of object") % {"key": key},
-                    code=PAYLOAD_INVALID,
-                )
-            value = clean_ext(value)
+            if key == policy_registry.EXT:
+                value = clean_ext(value)
+            else:
+                if plugin_kind is None:
+                    plugin_kind = kind_spec(kind) is not None
+                if not plugin_kind:
+                    raise ProtocolError(
+                        _("no data key %(key)s on this kind of object") % {"key": key},
+                        code=PAYLOAD_INVALID,
+                    )
         elif policy.writable_by == "server" and not as_server:
             continue
         elif policy.writable_by == "gm" and not is_gm:
@@ -1581,6 +1612,14 @@ def carry_tokens_on(battlemap, before, include_hidden=True):
     table = battlemap.table
     box_changed = _box(before) != _box(battlemap)
     maps = [before if obj.pk == battlemap.pk else obj for obj in _battlemaps(table)]
+    # Plugin kinds with carriedByMaps (§7.7): "token" ones as tokens,
+    # "measure" ones as measures.
+    from taflor_server import locks
+
+    carried_kinds = {
+        kind: spec.carried for kind, spec in locks.kinds().items() if spec.carried
+    }
+    as_tokens = tuple(kind for kind, how in carried_kinds.items() if how == "token")
     sizes = {battlemap.pk: _grid_size(before) or _grid_size(battlemap)}
     tokens = (
         TableObject.objects.select_for_update(of=("self",))
@@ -1588,9 +1627,14 @@ def carry_tokens_on(battlemap, before, include_hidden=True):
         .filter(
             # A grid-only change rescales unlocked tokens; a box change
             # carries every token, measure and prop on the map.
-            kind__in=(TableObject.KIND_TOKEN, TableObject.KIND_MARKER, *METRIC_KINDS)
+            kind__in=(
+                TableObject.KIND_TOKEN,
+                TableObject.KIND_MARKER,
+                *METRIC_KINDS,
+                *carried_kinds,
+            )
             if box_changed
-            else (TableObject.KIND_TOKEN,)
+            else (TableObject.KIND_TOKEN, *as_tokens)
         )
         .filter(**({} if include_hidden else {"hidden": False}))
         .filter(**({} if box_changed else {"locked": False}))
@@ -1620,7 +1664,9 @@ def carry_tokens_on(battlemap, before, include_hidden=True):
             before,
             battlemap,
             locked=token.locked or position,
-            measure=token.kind in METRIC_KINDS or token.kind == TableObject.KIND_MARKER,
+            measure=token.kind in METRIC_KINDS
+            or token.kind == TableObject.KIND_MARKER
+            or carried_kinds.get(token.kind) == "measure",
             turn=not position,
         )
         if effect and (box[2], box[3]) != (

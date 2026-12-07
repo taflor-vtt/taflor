@@ -567,6 +567,10 @@ class TableConsumer(WebsocketConsumer):
                 return protocol.PLAYER_MARKER_FIELDS
             if permissions.edits_all(allowed):
                 return protocol.PLAYER_EDIT_FIELDS
+            spec = protocol.kind_spec(obj.kind)
+            if spec is not None:
+                # A plugin kind's playerFields.update (§7.7).
+                return spec.player_object_fields
             return {
                 TableObject.KIND_MEASURE: protocol.PLAYER_MEASURE_FIELDS,
                 TableObject.KIND_PATH: protocol.PLAYER_PATH_FIELDS,

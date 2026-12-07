@@ -266,8 +266,36 @@ plugins are the worked examples.
 
 The fields that reach into the table itself (`attach`, `container`, `doubleClick`,
 `accessChanged`, `ownMenu`) are for bundled plugins only; a plugin's kind with one of them is
-refused. Third-party object kinds need the install pipeline (M2) for the server to accept them on
-a table.
+refused.
+
+The server takes a kind on the tables of a game that has its plugin on, bundled or installed, and
+checks every change against the manifest half. An object keeps the declared `layer`. Sizes are
+clamped to `minSize` and `maxSize`, counted in grid cells with `"unit": "cell"`, and a
+`fixedSize` kind keeps its default size. `data` must match the `dataSchema`, with `data.ext` left
+out. A player creates objects of the kind only with `"playerFields": {"create": true}` and changes
+only the fields and `data` paths that `playerFields.update` names, so list `x` and `y` there if
+players should move them. An object whose plugin is off or gone stays on the table and is sent
+unchanged, and every change to it is refused with `kind.unavailable`.
+
+The `dataSchema` runs on every change, so it has limits, and the install refuses a schema outside
+them:
+
+- draft 2020-12, at most 16 KB and 16 levels deep
+- no `pattern`, `patternProperties`, `unevaluatedItems`, `unevaluatedProperties`, `$id`,
+  `$dynamicRef` or keywords outside the specification
+- `$ref` only to `#` or `#/$defs/<name>`, without cycles, and at most 512 subschemas when each
+  `$ref` counts as the schema it points to
+- `enum` and `const` with strings, numbers, booleans and null only, `uniqueItems` only with
+  `maxItems` of at most 256.
+
+One check also has a budget of work, about 50 ms on a slow server. Data that would take longer is
+refused with `payload.too_large`. A hundred objects with a dozen checked fields each stay below
+it. Whole numbers in `data` must lie between -9007199254740991 and 9007199254740991
+(`Number.MAX_SAFE_INTEGER`), the range a browser holds exactly.
+
+The table documents a host serves (the object list on PhaseSix, for example) create only the core
+and bundled kinds. They list an object of a plugin kind under "Other", with the fields every
+object has.
 
 
 ## Shipping one module { #bundling }
