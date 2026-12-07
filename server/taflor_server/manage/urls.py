@@ -24,6 +24,7 @@ urlpatterns = [
     path("games/g/<slug:key>/skin/", games.skin, name="game_skin"),
     path("games/g/<slug:key>/remove/", games.remove, name="game_remove"),
     path("games/g/<slug:key>/archive/", games.archive, name="game_archive"),
+    path("games/g/<slug:key>/export/", games.export_game, name="game_export"),
     path("games/g/<slug:key>/system/", games.system, name="game_system"),
     path("games/g/<slug:key>/documents/", games.documents, name="game_documents"),
     path(

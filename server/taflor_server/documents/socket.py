@@ -68,6 +68,8 @@ MAX_SUBSCRIPTIONS = 20
 PAGE = store.QUERY_MAX
 #: ``doc.update`` per socket: at most this many in ``UPDATE_WINDOW`` seconds (§6.7).
 UPDATE_LIMIT = 10
+#: The rate limits' clock, which tests set.
+clock = time.monotonic
 UPDATE_WINDOW = 1.0
 #: ``doc.subscribe`` and ``doc.get`` per socket, together (§6.7).
 READ_LIMIT = 10
@@ -175,7 +177,7 @@ class DocSocket:
 
     @staticmethod
     def throttle(times, limit, window, message):
-        now = time.monotonic()
+        now = clock()
         if len(times) >= limit and now - times[-limit] < window:
             raise ProtocolError(message, code=protocol.RATE_LIMITED)
         times.append(now)
