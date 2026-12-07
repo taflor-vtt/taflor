@@ -81,6 +81,7 @@ from taflor_server import (
     dice,
     fog,
     placement,
+    plugin_kinds,
     props,
     protocol,
     shaping,
@@ -477,6 +478,9 @@ def _clean_new(table, kind, values, fields, as_gm, as_server=False, participants
     if source is not None and kind != TableObject.KIND_TOKEN:
         raise ProtocolError(_("only tokens link a token source"))
     protocol.apply_data_policies(table, kind, source, patch, as_gm, as_server=as_server)
+    spec = protocol.kind_spec(kind)
+    if spec is not None:
+        patch = plugin_kinds.clean_new(spec, patch)
     return patch
 
 
@@ -500,6 +504,9 @@ def _complete_new(table, user, kind, patch, die_skin, records=None, maps=None):
         patch = gminfo_patch(patch)
     if kind == TableObject.KIND_DIE:
         patch = die_patch(patch, die_skin or dice.die_skin(user))
+    spec = protocol.kind_spec(kind)
+    if spec is not None:
+        patch = plugin_kinds.complete_new(table, spec, patch, maps)
     return patch
 
 
@@ -814,6 +821,9 @@ def update_object(
         protocol.apply_data_policies(
             table, obj.kind, obj.source, patch, as_gm, as_server=as_server
         )
+        spec = protocol.kind_spec(obj.kind)
+        if spec is not None:
+            patch = plugin_kinds.check_update(table, spec, obj, patch)
         if check is not None:
             check(obj, patch)
         patch = write_back(obj, patch)

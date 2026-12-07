@@ -81,7 +81,7 @@ from django.utils.translation import ngettext
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
 
-from taflor_server import bundled, manifests, protocol
+from taflor_server import bundled, manifests, plugin_kinds, protocol
 from taflor_server.installs import semver
 
 #: The trust tiers (§10.4) from T0 to T3, by the words of the ``allow_tiers``
@@ -876,9 +876,18 @@ def _data_problems(manifest, files):
             errors.append(_no_json(label, error))
             return None
 
-    def schema(label, path):
+    def schema(label, path, bounded=False):
         data = load(label, path)
         if data is None:
+            return
+        if bounded:
+            # The server checks every change of the kind's objects with it
+            # (``plugin_kinds``); a base kind's own code checks its objects.
+            size = len(files[posixpath.normpath(path)])
+            errors.extend(
+                _line(label, problem)
+                for problem in plugin_kinds.schema_problems(data, size=size)
+            )
             return
         try:
             Draft202012Validator.check_schema(data)
@@ -894,6 +903,7 @@ def _data_problems(manifest, files):
                     _("the dataSchema of %(kind)s %(path)s")
                     % {"path": repr(spec["dataSchema"]), "kind": kind},
                     spec["dataSchema"],
+                    bounded=not plugin_kinds.is_base_kind(f"{manifest['id']}:{kind}"),
                 )
             continue
         if not isinstance(contribution, dict) or not contribution.get("data"):

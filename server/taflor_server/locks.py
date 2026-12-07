@@ -66,7 +66,7 @@ from django.db.models import Q
 from django.urls import NoReverseMatch, reverse
 from django.utils.translation import gettext as _
 
-from taflor_server import bundled, manifests, protocol
+from taflor_server import bundled, manifests, plugin_kinds, protocol
 from taflor_server.installs import semver, sources, staging, validate
 from taflor_server.installs.policy import policy
 from taflor_server.installs.storage import plugins_root, plugins_storage
@@ -204,6 +204,7 @@ class Lock:
         self.drops = tuple(drops)
         self._ids = {}
         self._data = {}
+        self._kinds = None
 
     @property
     def is_default(self):
@@ -286,6 +287,28 @@ class Lock:
                     )
             self._data[registry] = found
         return found
+
+    def kinds(self):
+        """``{kind: KindSpec}`` of the plugin object kinds a table of the
+        game takes (§7.7): those of the bundled plugins the game has on and
+        of its installed plugins, the base kinds left out
+        (``plugin_kinds``)."""
+        if self.members is None:
+            return plugin_kinds.bundled_kinds()
+        if self._kinds is None:
+            every_bundled = plugin_kinds.bundled_kinds()
+            found = {}
+            for member in self.members:
+                if member.bundled:
+                    found.update(
+                        (kind, spec)
+                        for kind, spec in every_bundled.items()
+                        if spec.plugin == member.id
+                    )
+                else:
+                    found.update(member_files(member).kinds)
+            self._kinds = found
+        return self._kinds
 
     @cached_property
     def installed(self):
@@ -729,14 +752,33 @@ def using_game(game):
 
 
 def for_table(function):
-    """Run ``function(table, ...)`` with ``using_game(table.game)``."""
+    """Run ``function(table, ...)`` with ``using_game(table.game)``. The
+    current lock of the table's game is taken by ``game_id``, without
+    reading the game. Otherwise the lock is resolved from the game, so a
+    caller whose ``table`` doesn't have its game loaded
+    (``select_related("game")``) pays one query more for it."""
 
     @functools.wraps(function)
     def wrapper(table, *args, **kwargs):
+        lock = _current.get()
+        if (
+            lock is not None
+            and lock.game_pk is not None
+            and lock.game_pk == table.game_id
+        ):
+            return function(table, *args, **kwargs)
         with using_game(table.game):
             return function(table, *args, **kwargs)
 
     return wrapper
+
+
+def kinds():
+    """``{kind: KindSpec}`` of the plugin object kinds of the current game's
+    lock (``Lock.kinds``), else the bundled plugins' (all of them, none
+    installed)."""
+    lock = _current.get()
+    return plugin_kinds.bundled_kinds() if lock is None else lock.kinds()
 
 
 def ids(registry):
@@ -817,7 +859,8 @@ class InstalledFiles:
     the entry loads (``preloads``, paths, the entry left out), the data files
     (``data``, paths), whether the entry graph imports ``@taflor/api``, the
     declared names by registry (``names``, ``{registry: (name, ...)}``) and
-    the data files' defs by registry (``defs``, ``{registry: {name: def}}``).
+    the data files' defs by registry (``defs``, ``{registry: {name: def}}``)
+    and the object kinds (``kinds``, ``{kind: KindSpec}``).
     Nothing in it depends on a request or the URL the files are served at."""
 
     problems: tuple
@@ -827,6 +870,7 @@ class InstalledFiles:
     data: tuple = ()
     imports_api: bool = False
     defs: dict = field(default_factory=dict)
+    kinds: dict = field(default_factory=dict)
 
     @property
     def entry_integrity(self):
@@ -1044,6 +1088,7 @@ def _files_of(contents):
         data=tuple(data),
         imports_api=imports_api,
         defs=defs,
+        kinds=plugin_kinds.from_manifest(manifest["id"], manifest, contents.get),
     )
 
 

@@ -149,7 +149,12 @@ def discard(staged):
 def sweep(root, *, keep, before):
     """Remove the entries of ``<root>/.staging/`` last changed before ``before`` (an aware
     datetime) whose names aren't in ``keep``: staged plugins whose review or job is gone. The
-    names removed, sorted."""
+    names removed, sorted.
+
+    A CLI ``taflor plugin install`` holds its staged folder without a job, so ``keep`` doesn't
+    name it. Left at its [y/N] prompt for longer than the cutoff (``jobs.KEEP_STAGED``, a day),
+    it loses the folder to the sweep, and the answer then fails. Running the install again is
+    the fix."""
     staging = Path(root) / STAGING_DIR
     if not staging.is_dir():
         return []

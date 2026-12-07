@@ -30,6 +30,7 @@ allowed) for up to ``consumers.PREVIEW_CACHE_SECONDS`` after the GM changed it.
 from django.utils.translation import gettext as _
 from django.utils.translation import pgettext_lazy
 
+from taflor_server import plugin_kinds, protocol
 from taflor_server.models import TableObject
 from taflor_server.protocol import (
     MEASURE_DEFAULTS,
@@ -276,7 +277,13 @@ def edits_all(permissions):
 
 
 def may_create(permissions, kind):
-    return kind == MARKER or (kind in KINDS and permissions[kind]["create"])
+    """Whether a player may create an object of ``kind``: a marker, one of
+    ``KINDS`` whose ``create`` switch is on, or a plugin kind whose
+    ``playerFields.create`` says so (§7.7)."""
+    if kind == MARKER or (kind in KINDS and permissions[kind]["create"]):
+        return True
+    spec = protocol.kind_spec(kind)
+    return spec is not None and spec.player_create
 
 
 def check_die_change(permissions):
@@ -320,6 +327,9 @@ def check_create(permissions, kind, name, data, defaults=None):
     """
     if not may_create(permissions, kind):
         raise ProtocolError(_("only the game master may do this"), code=ROLE_DENIED)
+    if kind not in KINDS:
+        # A plugin kind: its dataSchema bounds what a player chooses.
+        return
     defaults = CREATE_DEFAULTS[kind] if defaults is None else defaults
     before = ("", dict(defaults))
     after = (name, {**defaults, **data})
@@ -331,6 +341,11 @@ def check_update(permissions, obj, name, data):
 
     ``name`` and ``data`` are the object's values after the change.
     """
+    spec = protocol.kind_spec(obj.kind)
+    if spec is not None:
+        # The fields it names were checked with the patch (``fields``).
+        plugin_kinds.check_player_data(spec, obj.data or {}, data)
+        return
     if obj.kind not in KINDS:
         if name != obj.name or data != obj.data:
             raise ProtocolError(_("only the game master may do this"), code=ROLE_DENIED)
