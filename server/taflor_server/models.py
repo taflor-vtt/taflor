@@ -13,14 +13,17 @@ from django.db import models
 from django.db.models import F, Func, Q
 from django.db.models.lookups import Exact
 from django.urls import reverse
-from django.utils import translation
+from django.utils import timezone, translation
 from django.utils.translation import gettext_lazy as _
 
 from taflor_server import host
 from taflor_server.host import SourceRef, visible_data
+from taflor_server.installs.policy import GM_TIERS, TIERS
 
 #: A plugin id (SPEC §7.3): what ``Game.system`` names.
 PLUGIN_ID_RE = r"^[a-z0-9][a-z0-9-]{1,31}$"
+#: An audit action: lower-case dotted words (``plugin.install``, ``login``).
+AUDIT_ACTION_RE = r"^[a-z][a-z_]*(\.[a-z][a-z_]*)*$"
 
 
 class TimestampedModel(models.Model):
@@ -866,3 +869,151 @@ class TableProp(TimestampedModel):
             "license": str(self.get_license_display()),
             "license_url": self.license_url,
         }
+
+
+#: The plugin kinds of the manifest (``protocol/schemas/manifest/v2.json``).
+PLUGIN_KINDS = ("content", "skin", "client", "system")
+SHA256_RE = r"^[0-9a-f]{64}$"
+
+
+class PluginRecord(models.Model):
+    """One installed plugin version, ``plugin_id@version`` (SPEC §10.2).
+
+    ``tier`` is computed from the contents (§10.4), never taken from the manifest. ``source``
+    says where it came from, with its ``type`` from ``installs.policy.SOURCES``
+    (``{"type": "github", "repo": …, "tag": …, "commit": …}``). ``verified``: the archive's
+    ``sha256`` matched a catalogue or manifest value, else it was trusted on first use.
+    ``manifest`` is the validated manifest, for the review and diff screens. ``game`` is set for
+    a game-scoped install (§10.5), which is content or a skin only.
+
+    One ``id@version`` per namespace: the instance (``game`` empty) or one game. Its files never
+    change (§10.2 immutability), so a new upload of the same version is refused, not stored.
+
+    Rows are written only by the install services (``taflor_server.installs.services``), never
+    by the admin, which shows them read-only (§11.2).
+    """
+
+    plugin_id = models.CharField(
+        _("plugin id"), max_length=32, validators=[RegexValidator(PLUGIN_ID_RE)]
+    )
+    version = models.CharField(_("version"), max_length=100)
+    kind = models.CharField(
+        _("kind"), max_length=16, choices=[(kind, kind) for kind in PLUGIN_KINDS]
+    )
+    tier = models.CharField(
+        _("tier"), max_length=16, choices=[(tier, tier) for tier in TIERS]
+    )
+    source = models.JSONField(_("source"), default=dict)
+    sha256 = models.CharField(_("SHA-256"), max_length=64, blank=True)
+    verified = models.BooleanField(_("verified"), default=False)
+    manifest = models.JSONField(_("manifest"), default=dict)
+    game = models.ForeignKey(
+        Game,
+        verbose_name=_("game"),
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="plugin_records",
+    )
+    installed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_("installed by"),
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    installed_at = models.DateTimeField(_("installed at"), default=timezone.now)
+    bundled = models.BooleanField(_("bundled"), default=False)
+
+    class Meta:
+        ordering = ("plugin_id", "installed_at", "pk")
+        verbose_name = _("plugin record")
+        verbose_name_plural = _("plugin records")
+        # The instance role admin (SPEC §4.3, §11.1), for whoever isn't a superuser.
+        permissions = [("manage_instance", _("Can manage the instance"))]
+        constraints = [
+            # One id@version per namespace: the instance's NULL game counts as one game.
+            models.UniqueConstraint(
+                fields=("plugin_id", "version", "game"),
+                nulls_distinct=False,
+                name="taflor_plugin_record_unique_version",
+            ),
+            models.CheckConstraint(
+                condition=Q(plugin_id__regex=PLUGIN_ID_RE),
+                name="taflor_plugin_record_id",
+            ),
+            models.CheckConstraint(
+                condition=Q(kind__in=PLUGIN_KINDS),
+                name="taflor_plugin_record_kind",
+            ),
+            models.CheckConstraint(
+                condition=Q(tier__in=TIERS), name="taflor_plugin_record_tier"
+            ),
+            # Every installed archive has its hash. A bundled plugin comes with the package.
+            models.CheckConstraint(
+                condition=Q(sha256__regex=SHA256_RE) | Q(bundled=True, sha256=""),
+                name="taflor_plugin_record_sha256",
+            ),
+            # Game-scoped installs are content or a skin, never bundled (§10.5).
+            models.CheckConstraint(
+                condition=Q(game__isnull=True) | Q(tier__in=GM_TIERS, bundled=False),
+                name="taflor_plugin_record_game_scope",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.plugin_id}@{self.version}"
+
+
+class AuditEntry(models.Model):
+    """One change the management UI or the CLI made, or a login (SPEC §11.1): who, when, what,
+    which hash.
+
+    ``action`` is a dotted word such as ``plugin.install`` (``installs.audit.ACTIONS``).
+    ``target`` names what changed (``lantern@1.2.0``, a setting's key, a user). ``game`` is the
+    game it concerns, for the GM's audit log. ``actor_name`` keeps the name when the account is
+    deleted later. Write rows with ``installs.audit.record``.
+    """
+
+    at = models.DateTimeField(_("at"), default=timezone.now, db_index=True)
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_("actor"),
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    actor_name = models.CharField(_("actor name"), max_length=150, blank=True)
+    action = models.CharField(_("action"), max_length=64)
+    target = models.CharField(_("target"), max_length=200, blank=True)
+    game = models.ForeignKey(
+        Game,
+        verbose_name=_("game"),
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    detail = models.JSONField(_("detail"), default=dict, blank=True)
+    sha256 = models.CharField(_("SHA-256"), max_length=64, blank=True)
+
+    class Meta:
+        ordering = ("-at", "-pk")
+        verbose_name = _("audit entry")
+        verbose_name_plural = _("audit entries")
+        indexes = [models.Index(fields=("game", "-at"), name="taflor_audit_game_at")]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(action__regex=AUDIT_ACTION_RE),
+                name="taflor_audit_action_dotted",
+            ),
+            models.CheckConstraint(
+                condition=Q(sha256="") | Q(sha256__regex=SHA256_RE),
+                name="taflor_audit_sha256",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.action} {self.target}".strip()

@@ -2205,6 +2205,10 @@ safe_mode = false
 
 Defaults for standalone are as shown. The `hosted` preset MUST default to `sources = ["bundled",
 "catalog"]`, `allow_tiers = ["content", "skin", "iframe"]`, `plugin_csp = "deny"`.
+A preconfigured host sets these keys in its Django settings (`TABLE_PLUGINS`, a dict in this file's
+shape, or a callable returning one). Keys it leaves out default to `sources = ["bundled"]`,
+`allow_tiers = ["content", "skin", "iframe"]` and `gm_may_install = []`, so a host that sets nothing
+installs no plugins and never a module plugin.
 
 ### 10.11 Instance safe mode
 
@@ -2255,7 +2259,7 @@ Every change MUST be a POST with CSRF protection and MUST write an audit row.
   v1 supports: string, number, integer, boolean, enum, colour, and arrays of enum. The same schema
   validates on save.
 - Every screen action MUST call the same service functions as the CLI
-  (`taflor_server.plugins.services.*`), so the UI, the CLI and a future API share one validation
+  (`taflor_server.installs.services.*`), so the UI, the CLI and a future API share one validation
   path.
 - GMs SHOULD also reach their game's plugin screen from the table's settings dialog, through a
   link or an embedded page.
