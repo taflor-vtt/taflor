@@ -191,6 +191,8 @@ class SubscribeTest(DocSocketTestCase):
 
 class BoundedReadsTest(DocSocketTestCase):
     def test_reads_are_rate_limited_together(self):
+        # A standing clock: slow reads under load mustn't leave the window.
+        self.enterContext(mock.patch.object(socket, "clock", return_value=100.0))
         sheet = self.create()
         gm = self.join(self.gm)
         codes = []
@@ -392,6 +394,9 @@ class WriteTest(DocSocketTestCase):
                 self.assertEqual(answer["code"], protocol.ROLE_VIEWER)
 
     def test_updates_are_rate_limited(self):
+        clock = self.enterContext(
+            mock.patch.object(socket, "clock", return_value=100.0)
+        )
         sheet = self.create()
         gm = self.join(self.gm)
         codes = []
@@ -409,6 +414,19 @@ class WriteTest(DocSocketTestCase):
             )
             codes.append(answer.get("code"))
         self.assertEqual(codes, [None] * socket.UPDATE_LIMIT + [protocol.RATE_LIMITED])
+        # A window later the socket may write again.
+        clock.return_value = 100.0 + socket.UPDATE_WINDOW
+        sheet.refresh_from_db()
+        answer = self.ask(
+            gm,
+            {
+                "type": "doc.update",
+                "id": str(sheet.pk),
+                "base": sheet.revision,
+                "patch": [{"op": "replace", "path": "/data/harm", "value": 1}],
+            },
+        )
+        self.assertEqual(answer["type"], "doc.upserted", answer)
 
     def test_the_gm_sets_access_on_the_socket(self):
         sheet = self.create()

@@ -281,6 +281,23 @@ state. Restore into a release older than the backup only from a backup taken wit
 a newer release's migrations may have changed the database. In a script, give the `exec` lines
 `</dev/null`, because `docker compose exec` reads the script's input otherwise.
 
+## Export a game { #game-export }
+
+A backup holds the whole instance. To move a single game to another instance, or keep a copy of
+it, export it as `<key>.taflor.zip`: its tables with their objects, fog and combat, its
+documents and the files they use. The game's GMs and the administrators find "Export this game"
+on the game's page under Manage, and the CLI does the same:
+
+```sh
+docker compose exec taflor taflor game export nordlicht --output /data/backups
+docker compose cp taflor:/data/backups/nordlicht.taflor.zip .
+```
+
+The archive holds no users: no accounts, memberships, invites, saved views or rolls, and no
+owner of a token or a document. The plugins are named with their version, not included, so the
+other instance needs them installed. `--output` takes a folder or a file name, and an existing
+file is only replaced with `--force`.
+
 ## Upgrade { #upgrade }
 
 1. Read the [changelog](../changelog.md) between your release and the new one. An entry that an
@@ -323,6 +340,7 @@ The image's command line tool is `taflor`. Inside the container it runs as
 | `setup status` | says whether setup is open or when it was completed |
 | `doctor` | checks the database, the migrations, the data directory, the disk and Redis, and says how to fix what fails. It names the operator file and the mail server, and `--send-test-mail <address>` sends a test mail |
 | `backup` | writes a backup archive. `--keep N` then deletes all but the N newest ([Back up and restore](#backup)) |
+| `game export <key>` | writes the game as `<key>.taflor.zip` ([Export a game](#game-export)) |
 | `manage <command>` | runs any Django management command, such as `manage changepassword <user>` |
 | `manage taflor_audit_prune --days N` | deletes the audit log's rows older than N days. `serve` runs it with 365 days at every start |
 

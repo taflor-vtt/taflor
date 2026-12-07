@@ -15,6 +15,7 @@ from taflor_server.host import (
     ROLE_GM,
     ROLE_PLAYER,
     ROLE_VIEWER,
+    TRANSFER_BOTH,
     DefaultHost,
     Member,
 )
@@ -119,6 +120,10 @@ class StandaloneHost(DefaultHost):
     def denied_links(self, request, table):
         """Back to the visitor's own games, without naming this one."""
         return {"backUrl": reverse("games:home"), "backLabel": _("Your games")}
+
+    def game_transfer(self):
+        """Export and import both (§11.4): a standalone game has no links of a host's own."""
+        return TRANSFER_BOTH
 
     def roll_log(self, table):
         """The core's roll log (``api.rolls.record_log``): every roll of the

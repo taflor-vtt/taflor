@@ -10041,3 +10041,25 @@ msgstr "Wurf"
 #: models.py
 msgid "rolls"
 msgstr "Würfe"
+
+#: templates/taflor_manage/game.html
+msgid "Export"
+msgstr "Export"
+
+#: templates/taflor_manage/game.html
+msgid "Download the game with its tables, documents and files as one archive, to move it to another instance or keep a copy. Players, members and the roll log stay here, and the plugins are named, not included."
+msgstr "Lade das Spiel mit seinen Tischen, Dokumenten und Dateien als ein Archiv herunter, um es auf eine andere Instanz zu bringen oder eine Kopie aufzuheben. Spieler, Mitglieder und das Würfelprotokoll bleiben hier, und die Plugins werden nur genannt, nicht mitgeliefert."
+
+#: templates/taflor_manage/game.html
+msgid "Export this game"
+msgstr "Dieses Spiel exportieren"
+
+#: transfer/export.py
+#, python-format
+msgid "%(what)s is larger than the %(limit)s MiB an export part may have."
+msgstr "%(what)s ist größer als die %(limit)s MiB, die ein Teil des Exports haben darf."
+
+#: transfer/export.py
+#, python-format
+msgid "The table %(name)s"
+msgstr "Der Tisch %(name)s"

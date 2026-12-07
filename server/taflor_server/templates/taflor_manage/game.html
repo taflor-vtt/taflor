@@ -144,6 +144,14 @@
     {% endif %}
   </section>
 
+  {% if offers_export %}
+    <section class="manage-card" aria-labelledby="export-title">
+      <h2 id="export-title">{% translate "Export" %}</h2>
+      <p>{% translate "Download the game with its tables, documents and files as one archive, to move it to another instance or keep a copy. Players, members and the roll log stay here, and the plugins are named, not included." %}</p>
+      <form class="manage-inline" method="post" action="{% url 'manage:game_export' game.key %}">{% csrf_token %}<button class="manage-button" type="submit">{% translate "Export this game" %}</button></form>
+    </section>
+  {% endif %}
+
   {% if not game.archived_at %}
     <section class="manage-card" aria-labelledby="archive-title">
       <h2 id="archive-title">{% translate "Archiving" %}</h2>

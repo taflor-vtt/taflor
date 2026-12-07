@@ -14,6 +14,8 @@
 - The game's system (§8.1, Q9): chosen from ``services.system_choices``, changed only while
   the game has no documents of the current one. A host's own value (``phasesix``) shows as it
   is and stays until someone picks another.
+- Export (§11.4): the game as ``<key>.taflor.zip`` for its GMs and the admins, when the host
+  offers it (``TableHost.game_transfer``).
 - Its documents (Q12): the top-level documents of the game with their owner and access,
   where the GM sets the owner, ``default_access`` and a level per member of the game
   through ``documents.set_access``, the path ``doc.access`` takes. Embedded documents have
@@ -25,6 +27,7 @@ user may see.
 """
 
 import json
+import tempfile
 from datetime import datetime
 from urllib.parse import urlencode
 
@@ -32,7 +35,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Q
-from django.http import Http404
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
@@ -50,12 +53,14 @@ from taflor_server.manage.access import manage_view
 from taflor_server.manage.games import forms
 from taflor_server.manage.views import render_page
 from taflor_server.models import Document, DocumentAccess, Game, PluginRecord
+from taflor_server.transfer import export as transfer_export
 
 SECTION = "games"
 #: The audit actions of this screen. The plugin changes write the services' own.
 GAME_CREATE = "game.create"
 GAME_ARCHIVE = "game.archive"
 GAME_RESTORE = "game.restore"
+GAME_EXPORT = "game.export"
 SETTING_CHANGE = "setting.change"
 DOCUMENT_ACCESS = "document.access"
 #: Documents per page of the documents list.
@@ -379,6 +384,7 @@ def render_game(
                 "total": game_scope.quota_bytes(),
             },
             "install_url": install_url(request, game, pol),
+            "offers_export": get_host().offers_export(),
             "refused": refused,
             "retry": retry,
             "saved": request.GET.get("saved", ""),
@@ -635,6 +641,34 @@ def document_access(request, key, document_id):
     page = request.GET.get("page")
     query = f"?saved=access&page={page}" if page else "?saved=access"
     return redirect(f"{reverse('manage:game_documents', args=[game.key])}{query}")
+
+
+@require_POST
+@manage_view(gm=True)
+def export_game(request, key):
+    """The game as ``<key>.taflor.zip`` (§11.4), for its GMs and the admins, when the host
+    offers export. The archive is written to a temporary file first, which the download
+    streams and which is gone once the response is closed."""
+    if not get_host().offers_export():
+        raise Http404
+    game = game_or_404(request, key)
+    out = tempfile.TemporaryFile()
+    try:
+        transfer_export.export_game(game, out)
+    except transfer_export.ExportError as error:
+        out.close()
+        return render_game(request, game, refused={"message": str(error)}, status=409)
+    except BaseException:
+        out.close()
+        raise
+    out.seek(0)
+    audit.record(GAME_EXPORT, actor=request.user, target=game.key, game=game)
+    return FileResponse(
+        out,
+        as_attachment=True,
+        filename=transfer_export.file_name(game),
+        content_type="application/zip",
+    )
 
 
 @require_POST

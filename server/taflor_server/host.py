@@ -109,6 +109,14 @@ class SourceRef:
         return {"provider": self.provider, "kind": self.kind, "id": self.id}
 
 
+#: What ``TableHost.game_transfer`` answers (SPEC §11.4): which of game
+#: export and import the screens and the CLI offer.
+TRANSFER_NONE = "none"
+TRANSFER_EXPORT = "export"
+TRANSFER_IMPORT = "import"
+TRANSFER_BOTH = "both"
+GAME_TRANSFER = (TRANSFER_NONE, TRANSFER_EXPORT, TRANSFER_IMPORT, TRANSFER_BOTH)
+
 #: Which rolls a game's players make with real dice and enter by hand
 #: (``Game.settings["manual_rolls"]``, ``DefaultHost.manual_rolls``, SPEC
 #: §8.5), from none to every roll.
@@ -739,6 +747,12 @@ class TableHost(Protocol):
         transaction: the place for a starting layout."""
         ...
 
+    def game_transfer(self) -> str:
+        """Which of game export and import (§11.4) the host offers, one of
+        ``GAME_TRANSFER``. Optional since 0.11.0: ``DefaultHost`` answers
+        ``"none"``, since an imported game has none of a host's own links."""
+        ...
+
 
 class DefaultHost:
     """The core's defaults for every host method. Stable since 0.5: a
@@ -848,6 +862,19 @@ class DefaultHost:
 
     def table_created(self, table, user):
         """An empty table: the core lays out nothing."""
+
+    def game_transfer(self):
+        """Neither export nor import (§11.4): an imported game would have
+        none of the host's own links."""
+        return TRANSFER_NONE
+
+    def offers_export(self):
+        """Whether the screens and the CLI offer game export."""
+        return self.game_transfer() in (TRANSFER_EXPORT, TRANSFER_BOTH)
+
+    def offers_import(self):
+        """Whether the screens and the CLI offer game import."""
+        return self.game_transfer() in (TRANSFER_IMPORT, TRANSFER_BOTH)
 
     # The management UI (§11). Not part of ``TableHost``: a host adds them when it has them.
 
