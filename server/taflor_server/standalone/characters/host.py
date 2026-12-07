@@ -7,8 +7,10 @@ It is the example of a host for integrators: it subclasses ``StandaloneHost``
 - ``token_providers``: the game's characters (``provider.py``).
 - ``extend_object``: the GM's NPC mark under ``meta.standalone``, players get
   nothing, at no query per token (design-ex §4.1).
-- ``dice_system``: ``D20System`` (``dice.py``).
-- ``roll_log``: every roll of a game, kept (``rolls.py``).
+- ``dice_system``: ``D20System`` (``dice.py``) for a game without a system
+  or with ``standard``, a system plugin's declarative dice for any other.
+- ``roll_log``: none of its own: ``StandaloneHost`` keeps every roll in the
+  core's log (``api.rolls.record_log``).
 - ``library_providers``: the game's NPCs, and "Keep as character" for a
   picture on the table (``library.py``).
 - ``page_config``: the user's own characters (``myActors``), the link to the
@@ -27,10 +29,8 @@ from taflor_server.standalone.characters.dice import DICE
 from taflor_server.standalone.characters.library import LIBRARY
 from taflor_server.standalone.characters.models import PROVIDER_ID, Character
 from taflor_server.standalone.characters.provider import PROVIDER
-from taflor_server.standalone.characters.rolls import CharacterRollLog
 from taflor_server.standalone.host import StandaloneHost
 
-ROLL_LOG = CharacterRollLog()
 #: The gap between the tokens ``table_created`` lays out, in table pixels.
 TOKEN_SPACING = 120
 #: The side of a new token, the core's default for one grid cell.
@@ -43,10 +43,11 @@ class CharactersHost(StandaloneHost):
         return [PROVIDER]
 
     def dice_system(self, table):
-        return DICE
-
-    def roll_log(self, table):
-        return ROLL_LOG
+        # The app's d20 rules stand for "no system" and the plain standard;
+        # a game of another system rolls by that plugin's spec.
+        if table.game.system in ("", "standard"):
+            return DICE
+        return super().dice_system(table) or DICE
 
     def library_providers(self, table):
         return [LIBRARY]

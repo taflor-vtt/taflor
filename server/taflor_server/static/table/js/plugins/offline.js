@@ -15,12 +15,13 @@
  */
 
 /**
- * The bundled plugins the offline pages load, in the server's load order (`bundled.py`: client
- * plugins, then skins, then content ones, each by id). The code plugins import `@taflor/api`, so a
- * page that loads them maps that name in an import map (`dev.html`, the demo's
+ * The bundled plugins the offline pages load, in the server's load order (`bundled.py`: system
+ * plugins, then client ones, then skins, then content ones, each by id). The code plugins import
+ * `@taflor/api`, so a page that loads them maps that name in an import map (`dev.html`, the demo's
  * `index.html`). `test_bundled` holds the list to the server's order.
  */
 export const OFFLINE_PLUGIN_IDS = Object.freeze([
+  "standard",
   "cursors",
   "dice",
   "dice-effects",
@@ -39,7 +40,6 @@ export const OFFLINE_PLUGIN_IDS = Object.freeze([
   "pings",
   "props-basic",
   "sea-pack",
-  "standard",
   "token-frames",
   "papers",
   "trails",

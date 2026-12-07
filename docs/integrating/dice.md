@@ -16,8 +16,9 @@ a system can add without a client plugin.
 
 ## What standalone games notice { #changes }
 
-The characters host is the standalone default, so every standalone game rolls with this system,
-and two things differ from the core's own dice:
+The characters host is the standalone default, so every standalone game without a system, or
+with `standard`, rolls with this system. A game of another system plugin rolls by that plugin's
+declarative dice (`super().dice_system(table)`). Two things differ from the core's own dice:
 
 - A single d20 that shows 20 is marked as a critical in the dice tray and the dice log, one that
   shows 1 as a failure. That holds in games where a low roll is good (roll-under) too.

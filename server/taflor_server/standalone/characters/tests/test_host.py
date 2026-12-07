@@ -10,10 +10,10 @@ from django.urls import reverse
 
 from taflor_server import api
 from taflor_server.host import get_host
-from taflor_server.models import Combatant, TableObject
+from taflor_server.models import Combatant, RollRecord, TableObject
 from taflor_server.standalone.characters.dice import DICE
 from taflor_server.standalone.characters.host import CharactersHost
-from taflor_server.standalone.characters.models import Character, CharacterRoll
+from taflor_server.standalone.characters.models import Character
 from taflor_server.standalone.characters.provider import PROVIDER
 from taflor_server.standalone.characters.tests.world import (
     CharactersWorld,
@@ -233,7 +233,7 @@ class DiceAtTheTableTests(CharactersWorld, TableSocketTestMixin, TestCase):
         (rolled,) = [m for m in messages if m["type"] == "dice.rolled"]
         self.assertEqual(rolled["total"], 23)
         self.assertEqual(rolled["classes"], ["crit"])
-        (kept,) = CharacterRoll.objects.filter(game=self.game)
+        (kept,) = RollRecord.objects.filter(game=self.game)
         self.assertEqual(kept.user, self.player)
         self.assertEqual(kept.entry["roll_id"], rolled["roll_id"])
         history = get_host().roll_log(self.table).history(self.game, self.gm, None, 10)
@@ -272,4 +272,4 @@ class DiceAtTheTableTests(CharactersWorld, TableSocketTestMixin, TestCase):
         gm.send_json_to({"type": "combat.roll", "who": "npcs"})
         messages = receive_until(gm, has_message("error", code="combat.manual"))
         self.assertFalse([m for m in messages if m["type"] == "dice.rolled"])
-        self.assertFalse(CharacterRoll.objects.exists())
+        self.assertFalse(RollRecord.objects.exists())

@@ -10012,3 +10012,32 @@ msgid "Migrating %(count)s document of %(system)s takes longer than a page may h
 msgid_plural "Migrating %(count)s documents of %(system)s takes longer than a page may hold the game. Run it on the server: taflor plugin update %(system)s --version %(version)s --game %(game)s"
 msgstr[0] "Die Migration von %(count)s Dokument aus %(system)s dauert länger, als eine Seite das Spiel sperren darf. Führe sie auf dem Server aus: taflor plugin update %(system)s --version %(version)s --game %(game)s"
 msgstr[1] "Die Migration von %(count)s Dokumenten aus %(system)s dauert länger, als eine Seite das Spiel sperren darf. Führe sie auf dem Server aus: taflor plugin update %(system)s --version %(version)s --game %(game)s"
+
+#: consumers.py
+msgid "invalid roll context"
+msgstr "Der Kontext dieses Wurfs ist ungültig."
+
+#: dice_spec.py
+#, python-format
+msgid "Initiative (%(expression)s)"
+msgstr "Initiative (%(expression)s)"
+
+#: models.py
+msgid "roll id"
+msgstr "Wurf-ID"
+
+#: models.py
+msgid "entry"
+msgstr "Eintrag"
+
+#: models.py
+msgid "visibility"
+msgstr "Sichtbarkeit"
+
+#: models.py
+msgid "roll"
+msgstr "Wurf"
+
+#: models.py
+msgid "rolls"
+msgstr "Würfe"

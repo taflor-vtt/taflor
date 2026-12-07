@@ -4,7 +4,6 @@ A ``Character`` belongs to a game. With an ``owner`` it is a player character,
 without one an NPC the game master plays. Its reference as a token source is
 ``SourceRef("characters", "character", str(pk))`` (``ref``).
 
-``CharacterRoll`` keeps a game's rolls for ``CharacterRollLog`` (``rolls.py``).
 """
 
 import uuid
@@ -119,22 +118,3 @@ class Character(models.Model):
         """Health within 0 and the maximum, the condition at most its length."""
         self.health = max(0, min(self.health, self.health_max))
         self.condition = self.condition.strip()[:CONDITION_MAX_LENGTH]
-
-
-class CharacterRoll(models.Model):
-    """A roll of a game, kept for the dice log (``CharacterRollLog``):
-    ``entry`` is the core's log entry as given (SPEC §8.5)."""
-
-    game = models.ForeignKey("table.Game", on_delete=models.CASCADE, related_name="+")
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name="+",
-    )
-    at = models.DateTimeField(auto_now_add=True)
-    entry = models.JSONField()
-
-    class Meta:
-        indexes = [models.Index(fields=["game", "-id"])]

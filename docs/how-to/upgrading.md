@@ -1,6 +1,6 @@
 ---
 id: upgrading
-summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7, from 0.7 to 0.8 and from 0.8 to 0.9.
+summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7, from 0.7 to 0.8, from 0.8 to 0.9 and from 0.10 to 0.11.
 kind: how-to
 since: 0.6.0
 applies_to: pre-release
@@ -13,6 +13,24 @@ Moving the pin always takes the same steps: read the changelog sections between 
 bump the pin, run `manage.py migrate` and `manage.py collectstatic`. This page adds what a host
 checks for each minor release. In the changelog, the entries a host has to look at start with
 "Hosts upgrading from X.Y:".
+
+## From 0.10 to 0.11 { #from-0-10 }
+
+### Dice from system plugins and the core's roll log { #declarative-dice }
+
+`manage.py migrate` adds `RollRecord` (migration `table.0008`), the core's roll log. The core
+writes there only when your `roll_log` returns `api.rolls.record_log()`. A host with its own log,
+or one whose `roll_log` returns None, gets no rows and no extra query per roll.
+
+`DefaultHost.dice_system` used to return None. It now returns the declarative dice of the game's
+system plugin when `Game.system` is the id of a plugin of kind `system` in the game's lock. For
+any other value it still returns None, also when a client plugin has that id. A host that
+overrides `dice_system` keeps its own dice. If you store your own system's id in `Game.system`,
+nothing changes for you.
+
+The core cuts a `description` longer than 2,000 characters that you pass to
+`api.broadcast_roll` or `api.broadcast_game_roll`, so a long text field from a sheet no longer
+breaks the `dice.rolled` schema.
 
 ## From 0.8 to 0.9 { #from-0-8 }
 

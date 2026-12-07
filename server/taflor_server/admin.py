@@ -19,6 +19,7 @@ from taflor_server.models import (
     DocumentMigration,
     Game,
     PluginRecord,
+    RollRecord,
     Table,
     TableObject,
     TableObjectController,
@@ -322,6 +323,16 @@ class PluginRecordAdmin(ReadOnlyAdmin):
     )
     list_filter = ("tier", "kind", "verified", "bundled")
     list_select_related = ("game",)
+
+
+@admin.register(RollRecord)
+class RollRecordAdmin(ReadOnlyAdmin):
+    """The core's roll log, read only: the dice tray writes it."""
+
+    search_fields = ("roll_id",)
+    list_display = ("created_at", "game", "table", "user", "roll_id", "visibility")
+    list_select_related = ("game", "table", "user")
+    date_hierarchy = "created_at"
 
 
 @admin.register(AuditEntry)
