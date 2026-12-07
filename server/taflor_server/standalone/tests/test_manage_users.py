@@ -9,7 +9,7 @@ from unittest import mock
 
 from django.conf import settings
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from taflor_server.installs.policy import policy
@@ -24,6 +24,7 @@ from taflor_server.standalone.models import (
     instance_setting,
 )
 from taflor_server.standalone.tests.test_host import HOST, StandaloneWorld
+from taflor_server.testing.sockets import TableSocketTestMixin
 
 USERS = reverse("standalone_users:list")
 AUTH = reverse("standalone_users:auth")
@@ -158,6 +159,129 @@ class EndSessionsTests(UsersWorld, TestCase):
         page = self.client.get(USERS)
         self.assertContains(page, "can't be ended here")
         self.assertEqual(self.client.post(end_url(self.player)).status_code, 404)
+
+
+CACHE_SESSIONS = "django.contrib.sessions.backends.cache"
+GAME_PASSWORD = "a-new-long-password-2"
+
+
+@override_settings(TABLE_HOST=HOST)
+class EndEverySessionTests(UsersWorld, TableSocketTestMixin, TestCase):
+    """Sessions the index doesn't list: a password change gives the session a new key, and
+    sessions from before the index have no row."""
+
+    def setUp(self):
+        super().setUp()
+        self.gm.set_password(PASSWORD)
+        self.gm.save()
+
+    def admin_client(self):
+        # Logged in inside the test, under the test's own session backend.
+        client = Client()
+        client.force_login(self.admin)
+        return client
+
+    def end(self, user):
+        response = self.admin_client().post(end_url(user))
+        self.assertRedirects(response, f"{USERS}?ended={user.pk}")
+
+    def assert_logged_out(self, client, url):
+        response = client.get(url)
+        self.assertEqual(response.status_code, 302, url)
+        self.assertIn("login", response["Location"])
+
+    def change_the_gms_password(self):
+        self.client.post(reverse("login"), {"username": "gm", "password": PASSWORD})
+        old = self.client.session.session_key
+        response = self.client.post(
+            reverse("password_change"),
+            {
+                "old_password": PASSWORD,
+                "new_password1": GAME_PASSWORD,
+                "new_password2": GAME_PASSWORD,
+            },
+        )
+        self.assertRedirects(response, reverse("password_change_done"))
+        self.assertNotEqual(self.client.session.session_key, old)
+        self.assertEqual(self.client.get(reverse("password_change")).status_code, 200)
+
+    def test_a_session_without_an_index_row_is_ended(self):
+        # As from before the index: logged in, but no UserSession row.
+        self.log_in(self.gm)
+        UserSession.objects.all().delete()
+        self.end(self.gm)
+        self.assert_logged_out(self.client, reverse("password_change"))
+        self.assertEqual(
+            AuditEntry.objects.get(action="sessions.end").detail, {"sessions": 1}
+        )
+
+    def test_a_password_change_then_end_all_sessions(self):
+        self.change_the_gms_password()
+        self.end(self.gm)
+        self.assert_logged_out(self.client, reverse("password_change"))
+
+    @override_settings(SESSION_ENGINE=CACHE_SESSIONS)
+    def test_the_new_key_is_indexed_for_a_backend_without_a_list(self):
+        self.change_the_gms_password()
+        self.assertTrue(
+            UserSession.objects.filter(
+                user=self.gm, session_key=self.client.session.session_key
+            ).exists()
+        )
+        self.end(self.gm)
+        self.assert_logged_out(self.client, reverse("password_change"))
+
+    @override_settings(SESSION_ENGINE=CACHE_SESSIONS)
+    def test_a_game_accounts_password_change_is_indexed_too(self):
+        game = self.game.key
+        self.client.post(
+            f"/g/{game}/login/", {"username": "anna", "password": PASSWORD}
+        )
+        response = self.client.post(
+            f"/g/{game}/password/",
+            {
+                "old_password": PASSWORD,
+                "new_password1": GAME_PASSWORD,
+                "new_password2": GAME_PASSWORD,
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(
+            UserSession.objects.filter(
+                session_key=self.client.session.session_key
+            ).exists()
+        )
+        self.end(self.account.user)
+        self.assert_logged_out(self.client, f"/g/{game}/password/")
+
+    @override_settings(SESSION_ENGINE=CACHE_SESSIONS)
+    def test_the_screen_says_what_a_backend_without_a_list_ends(self):
+        self.assertContains(
+            self.admin_client().get(USERS), "keeps its sessions outside the database"
+        )
+
+    def test_the_screen_says_nothing_for_the_database_backend(self):
+        self.assertNotContains(
+            self.admin_client().get(USERS), "keeps its sessions outside the database"
+        )
+
+    def test_the_socket_of_a_session_without_an_index_row_closes(self):
+        self.log_in(self.gm)
+        UserSession.objects.all().delete()
+        session = import_module(settings.SESSION_ENGINE).SessionStore(
+            session_key=self.client.session.session_key
+        )
+        socket = self.sockets.open(self.table, self.gm, b"en")
+        socket.scope["session"] = session
+        self.assertTrue(socket.connect()[0])
+        self.assertEqual(socket.receive_json_from()["type"], "state")
+        self.end(self.gm)
+        with mock.patch("taflor_server.consumers.MEMBERSHIP_CHECK_SECONDS", 0):
+            socket.send_json_to({"type": "ping", "x": 0, "y": 0})
+            self.assertEqual(socket.receive_json_from()["code"], "role.denied")
+            self.assertEqual(
+                socket.receive_output(), {"type": "websocket.close", "code": 4403}
+            )
 
 
 @override_settings(TABLE_HOST=HOST)

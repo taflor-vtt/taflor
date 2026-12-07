@@ -7922,11 +7922,14 @@ msgstr "Instanz-Admin"
 msgid "never"
 msgstr "nie"
 
-#, python-format
-msgid "%(counter)s session"
-msgid_plural "%(counter)s sessions"
-msgstr[0] "%(counter)s Sitzung"
-msgstr[1] "%(counter)s Sitzungen"
+msgid ""
+"This instance keeps its sessions outside the database. Ending sessions here "
+"ends the ones started with a login or a password change since this screen "
+"came in, not older ones."
+msgstr ""
+"Diese Instanz hält ihre Sitzungen außerhalb der Datenbank. Hier beenden "
+"lassen sich nur Sitzungen, die seit Einführung dieser Seite mit einer "
+"Anmeldung oder einer Passwortänderung begonnen haben, ältere nicht."
 
 #, python-format
 msgid "End all sessions of %(name)s"

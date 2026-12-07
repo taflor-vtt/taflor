@@ -26,6 +26,7 @@
     <section class="manage-card" aria-labelledby="accounts-title">
       <h2 id="accounts-title">{% blocktranslate count counter=page.paginator.count %}{{ counter }} account{% plural %}{{ counter }} accounts{% endblocktranslate %}</h2>
       {% if not sessions_kept %}<p class="manage-hint">{% translate "This instance keeps its sessions in signed cookies, so they can't be ended here. They end when they expire." %}</p>{% endif %}
+      {% if sessions_kept and not sessions_listed %}<p class="manage-hint">{% translate "This instance keeps its sessions outside the database. Ending sessions here ends the ones started with a login or a password change since this screen came in, not older ones." %}</p>{% endif %}
       <table class="manage-table">
         <thead><tr><th scope="col">{% translate "Account" %}</th><th scope="col">{% translate "Roles" %}</th><th scope="col">{% translate "Last login" %}</th>{% if sessions_kept %}<th scope="col">{% translate "Sessions" %}</th>{% endif %}</tr></thead>
         <tbody>
@@ -41,12 +42,7 @@
               </td>
               <td>{{ person.last_login|date:"Y-m-d H:i"|default:_("never") }}</td>
               {% if sessions_kept %}
-                <td>
-                  {% blocktranslate count counter=person.manage_sessions %}{{ counter }} session{% plural %}{{ counter }} sessions{% endblocktranslate %}
-                  {% if person.manage_sessions %}
-                    <form class="manage-inline" method="post" action="{% url 'standalone_users:end_sessions' person.pk %}">{% csrf_token %}<button class="manage-button manage-button--quiet" type="submit" aria-label="{% blocktranslate with name=person.get_username %}End all sessions of {{ name }}{% endblocktranslate %}">{% translate "End all sessions" %}</button></form>
-                  {% endif %}
-                </td>
+                <td><form class="manage-inline" method="post" action="{% url 'standalone_users:end_sessions' person.pk %}">{% csrf_token %}<button class="manage-button manage-button--quiet" type="submit" aria-label="{% blocktranslate with name=person.get_username %}End all sessions of {{ name }}{% endblocktranslate %}">{% translate "End all sessions" %}</button></form></td>
               {% endif %}
             </tr>
           {% endfor %}

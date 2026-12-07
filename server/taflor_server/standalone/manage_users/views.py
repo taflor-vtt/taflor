@@ -14,7 +14,7 @@ close at their next recheck.
 
 from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
-from django.db.models import Count, Prefetch, Q
+from django.db.models import Prefetch, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -32,7 +32,6 @@ from taflor_server.standalone.models import (
     InstanceSetting,
     Invite,
     Membership,
-    UserSession,
     instance_setting,
     instance_setting_lock,
 )
@@ -62,8 +61,8 @@ def admin_ids(user_ids):
 
 
 def users_page(request):
-    """The admin's page of accounts, each with its memberships, its game account, whether
-    it is an instance admin and its indexed sessions."""
+    """The admin's page of accounts, each with its memberships, its game account and whether
+    it is an instance admin."""
     users = (
         get_user_model()
         .objects.select_related("game_account__game")
@@ -80,15 +79,8 @@ def users_page(request):
     page = Paginator(users, USERS_PAGE_SIZE).get_page(request.GET.get("page"))
     ids = [user.pk for user in page.object_list]
     admins = admin_ids(ids)
-    counts = dict(
-        UserSession.objects.filter(user_id__in=ids)
-        .values("user_id")
-        .annotate(n=Count("pk"))
-        .values_list("user_id", "n")
-    )
     for user in page.object_list:
         user.manage_admin = user.pk in admins
-        user.manage_sessions = counts.get(user.pk, 0)
         user.manage_account = getattr(user, "game_account", None)
     return page
 
@@ -130,6 +122,7 @@ def render_users(request, form=None, status=200):
         "section": "users",
         "games": games_with_people(access),
         "sessions_kept": sessions.sessions_kept(),
+        "sessions_listed": sessions.sessions_listed(),
         "ended": request.GET.get("ended", ""),
         "saved": request.GET.get("saved") == "1",
     }
