@@ -15,6 +15,7 @@ The tracked effects benchmark from PhaseSix stays one level up: `../effects_perf
 | `perf.mjs` | t24 | Chrome over CDP on the GPU through ANGLE (`--angle` or `$CHROME_ANGLE`; headless on a host without a display the default may find none, `gl-egl` or `vulkan` then do; the reports name the WebGL renderer). Phases load, idle, pan, drag, wheel, roll, cursors, census (S4 added load, roll, cursors, census). Page specs `key~effect+effect=url` switch effects off through localStorage `table.effectsOff`. `--cookies host=KEY,...` gives each host its session. `--trace` adds per-thread busy time (sum of `ThreadControllerImpl::RunTask`) |
 | `ffperf.mjs` | t24 | the same in headless Firefox over WebDriver BiDi (Firefox no longer speaks CDP), phases load, idle, pan, drag, wheel. With `--xvfb` headful on a private Xvfb, with WebGL (see below) |
 | `xvfb.mjs` | S5 | the private X server of `ffperf.mjs --xvfb`: Xvfb on a display number it picks itself, a random cookie in the browser's temp dir, no TCP and no socket file. Stopped with the tool, its lock file in /tmp included. Tests: `tests/js/test_perf_xvfb.mjs` |
+| `csp-run.mjs` | M2-9 | the CSP violation run: this checkout served as production with `TABLE_CSP = "enforce"`, the T24 seed, the `lantern` example and a probe plugin installed and enabled (the probe's manifest names an origin for `img-src` and `connect-src`, which must be in the policy, and its code loads from there). It loads the table pages (GM, player, a visitor without a seat) and the dev harness (`dev.html` in its modes, preview among them, and `js/dev/*.html`, served with the table page's policy) in Chromium and Firefox, records `securitypolicyviolation` events from document start and counts the server's `CSP report` lines. A canary (an inline script, an image from another origin) checks that the recorder and the reports work. Exits 1 on any violation or report: `node server/taflor_server/tools/perf/csp-run.mjs [--browsers chrome,firefox] [--seconds 8] [--plugin <folder>] [--keep] [--no-canary]` |
 | `check.mjs` | t24 | evaluates an awaited expression on a page after it settles, optionally with a screenshot |
 | `census.mjs` | t24 | prints the running animations of each page (`getAnimations()`), grouped by target class and name, to find hidden loops (t25 has the same script on another port) |
 | `static.mjs` | S4 | the front server of an A/B side with `ab.mjs --static prod` or `prod-h2`. It serves /static/ (the side's `collectstatic` dir) and /media/ from disk as nginx does: Content-Type, ETag and Last-Modified with 304, byte ranges and `nosniff`. Versioned URLs (`?v`) get `public, max-age=31536000, immutable`, the rest of /static/table/ gets `no-cache` as PhaseSix sends it. Everything else, websockets included, goes to daphne. Without `--tls` it speaks HTTP/1.1 without TLS. With `--tls` it speaks HTTP/2 over TLS only, carries websockets by extended CONNECT (RFC 8441) as an HTTP/1.1 upgrade to daphne and gives the app Host and nginx's `X-Forwarded-Proto`, `-Host` and `-For`. Tests: `tests/js/test_perf_static.mjs` |
@@ -35,7 +36,8 @@ The tracked effects benchmark from PhaseSix stays one level up: `../effects_perf
     node server/taflor_server/tools/perf/ab.mjs [<rev>] [--b <rev>] [--rounds 3] [--seconds 5]
         [--loads 5] [--browsers chrome,firefox] [--phases load,idle,pan,drag,roll,cursors,census]
         [--patterns <keys>|all] [--tables <keys>] [--out report.md] [--keep] [--partial]
-        [--ports <A>,<B>]
+        [--ports <A>,<B>] [--static prod|prod-h2|debug] [--bundles auto|on|off[,...]] [--xvfb]
+        [--mixed-modes]
 
 `<rev>` defaults to the merge base with `main`. Side A is the whole `server/` tree of `<rev>`
 (`git archive`: Python, templates, `static/` and the bundled plugins in `plugins/`), side B this
@@ -82,9 +84,13 @@ frames, a drag without a token or a server that died counts as a missing measure
 SIGINT, SIGTERM (`timeout`) and SIGHUP (a dropped ssh session) stop the servers and browsers by
 process group, drop the databases and remove the work dir.
 
-`--static` says how static files are served. `debug` is the default and the mode of every gate
-up to the 0.3.0 release gate. DEBUG is on there, daphne answers each module request through
-Django's static view, and the bundle recomputes its asset versions where DEBUG asks for it.
+`--static` says how static files are served. `prod` is the default since PERF-1 (2026-12-07), with
+`--bundles on`: the page as a release serves it. `debug` was the default before and is the mode of
+most gates up to 0.8.0. DEBUG is on there, daphne answers each module request through Django's
+static view, the plugins run their source modules, and the bundle recomputes its asset versions
+where DEBUG asks for it. A debug load takes about five times as long as a prod load of the same
+revision (0.6.0 and main: about 1.1-1.2 s against 220 ms in Chrome, report-PERF-1.md), so a debug
+number is never a baseline for a prod number, or the other way round.
 
 `prod` serves them as a production host does. DEBUG is off, with a secret key made per run and
 cookies without the Secure flag, as the gate speaks plain HTTP. Each side runs `collectstatic`, and
@@ -108,16 +114,23 @@ The report lists the protocol each browser loaded its modules over (`nextHopProt
 back to HTTP/1.1 would show. Compare numbers only between runs of the same mode.
 
 `--bundles` sets each side's `TAFLOR_PLUGIN_BUNDLES`: one value for both or `A,B`, each `auto`, `on`
-or `off`. The default `auto` does what production does, so `prod` and `prod-h2` run the plugins'
-bundles and `debug` runs their sources. When a side's mode means bundles and its revision has the
+or `off`. The default is `on` with `prod` and `prod-h2`, and `auto` with `debug`, which runs the
+sources there. A side with the standalone host's own plugins (`standalone/characters/table_plugins`)
+gets those bundled too, as a release does. When a side's mode means bundles and its revision has the
 bundler (`scripts/bundle`), the gate builds them before `collectstatic`: `npm ci --ignore-scripts`
 with the npm cache in the work dir, then `bundle-plugins.mjs`. Such a side then has to run every
 bundle. `manage.py check` must not warn with `taflor_server.W001`, and the import map of the served
 page must list `_bundle/` modules, or the run stops. A side without bundles must list none. The
 report says per side which code was served. Revisions before the bundler (0.2.0, 0.3.0) always run
-their sources, and the report says so. B from the working tree (no `--b`) is not built into, so
-its bundles must exist there already. To see what bundling gives, compare one revision with
-itself: `--b <rev> <rev> --static prod --bundles off,auto`.
+their sources. B from the working tree (no `--b`) is not built into, so its bundles must exist
+there already.
+
+The report's header starts with the mode: how the static files were served and whether the
+plugins ran their bundles or their sources. Both sides must run in the same mode, else the run
+stops before measuring: a revision before the bundler against a later one needs `--static debug`
+on both. `--mixed-modes` allows different modes on purpose, to measure the mode itself, and the
+header then says "mixed". To see what bundling gives, compare one revision with itself:
+`--b <rev> <rev> --bundles off,on --mixed-modes`.
 
 Headless Firefox gets no WebGL on a host without a GPU display, so the table turns its 3D layer
 off there, and a gate measures Firefox without it. `--xvfb` runs Firefox headful on a private Xvfb

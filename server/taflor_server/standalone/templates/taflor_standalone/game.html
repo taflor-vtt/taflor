@@ -17,6 +17,11 @@
     {% if is_gm %}
       <p><a class="taflor-button" href="{% url 'games:new_table' game.key %}">{% translate "New table" %}</a></p>
     {% endif %}
+    {# The characters app's list, where its URLs are mounted. Viewers have no characters. #}
+    {% url 'characters:list' game.key as characters_url %}
+    {% if characters_url and membership.role != "viewer" %}
+      <p><a href="{{ characters_url }}">{% translate "Characters" %}</a></p>
+    {% endif %}
   </section>
   <section class="taflor-section" aria-labelledby="members-heading">
     <h2 id="members-heading">{% translate "Members" %}</h2>

@@ -9,14 +9,21 @@ from unittest import mock
 from django.conf import settings
 from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured
+from django.db import connection
 from django.test import Client, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from taflor_server import csp
+from taflor_server import csp, locks
+from taflor_server.host import ROLE_GM
+from taflor_server.installs.tests.archives import plugin
+from taflor_server.models import Game
+from taflor_server.testing.fixtures import make_table
+from taflor_server.tests.test_locks import EVERY_TIER, LockTestCase, code_plugin
 from taflor_server.tests.utils import create_table_world, make_public
 
-HEADER = "Content-Security-Policy-Report-Only"
-ENFORCING = "Content-Security-Policy"
+HEADER = "Content-Security-Policy"
+REPORT_ONLY = "Content-Security-Policy-Report-Only"
 
 
 def directives(response, header=HEADER):
@@ -44,9 +51,9 @@ class TablePagePolicyTests(TestCase):
             self.client.force_login(user)
         return self.client.get(self.url, **extra)
 
-    def test_the_page_sends_the_baseline_as_report_only_with_its_nonce(self):
+    def test_the_page_enforces_the_baseline_with_its_nonce(self):
         response = self.get(self.gm)
-        self.assertNotIn("Content-Security-Policy", response.headers)
+        self.assertNotIn(REPORT_ONLY, response.headers)
         policy = directives(response)
         nonce = re.fullmatch(r"'nonce-(.+)'", policy["script-src"][-1]).group(1)
         # The import map and the entry script carry the same nonce.
@@ -152,44 +159,44 @@ class TablePagePolicyTests(TestCase):
             ["http://testserver/plugin-frames/"],
         )
 
-    def test_without_the_setting_the_policy_is_report_only(self):
+    def test_without_the_setting_the_policy_is_enforced(self):
         with self.settings():
             del settings.TABLE_CSP
             response = self.get(self.gm)
         self.assertIn(HEADER, response.headers)
-        self.assertNotIn(ENFORCING, response.headers)
+        self.assertNotIn(REPORT_ONLY, response.headers)
 
-    @override_settings(TABLE_CSP="enforce")
-    def test_enforced_the_page_sends_the_same_policy_and_still_reports(self):
+    @override_settings(TABLE_CSP="report-only")
+    def test_report_only_sends_the_same_policy_and_blocks_nothing(self):
         response = self.get(self.gm)
         self.assertNotIn(HEADER, response.headers)
-        policy = directives(response, ENFORCING)
+        policy = directives(response, REPORT_ONLY)
         nonce = re.fullmatch(r"'nonce-(.+)'", policy["script-src"][-1]).group(1)
         self.assertEqual(set(page_nonces(response)), {nonce})
         self.assertEqual(policy["report-uri"], [reverse("table:csp_report")])
-        with self.settings(TABLE_CSP="report-only"):
-            reported = directives(self.get(self.gm))
-        # Only the nonce differs from the Report-Only policy.
-        reported["script-src"][-1] = policy["script-src"][-1]
-        self.assertEqual(policy, reported)
+        with self.settings(TABLE_CSP="enforce"):
+            enforced = directives(self.get(self.gm))
+        # Only the nonce differs from the enforced policy.
+        enforced["script-src"][-1] = policy["script-src"][-1]
+        self.assertEqual(policy, enforced)
 
-    @override_settings(TABLE_CSP="enforce")
-    def test_enforced_denied_users_get_the_policy_too(self):
+    @override_settings(TABLE_CSP="report-only")
+    def test_report_only_denied_users_get_the_policy_too(self):
         response = self.get()
         self.assertEqual(response.status_code, 403)
-        self.assertIn("'nonce-", response.headers[ENFORCING])
+        self.assertIn("'nonce-", response.headers[REPORT_ONLY])
 
     @override_settings(TABLE_CSP=True)
     def test_true_the_value_of_earlier_versions_is_report_only(self):
         response = self.get(self.gm)
-        self.assertIn(HEADER, response.headers)
-        self.assertNotIn(ENFORCING, response.headers)
+        self.assertIn(REPORT_ONLY, response.headers)
+        self.assertNotIn(HEADER, response.headers)
 
     @override_settings(TABLE_CSP=False)
     def test_the_policy_can_be_switched_off(self):
         response = self.get(self.gm)
         self.assertNotIn(HEADER, response.headers)
-        self.assertNotIn(ENFORCING, response.headers)
+        self.assertNotIn(REPORT_ONLY, response.headers)
 
     def test_any_other_value_fails_loudly(self):
         for value in ("enforced", "Enforce", "", "true", None, 1, ["enforce"]):
@@ -221,18 +228,47 @@ class TablePagePolicyTests(TestCase):
             "django.middleware.csp.ContentSecurityPolicyMiddleware",
         ]
         site_policy = {"default-src": [CSP.NONE], "script-src": [CSP.NONCE]}
-        with self.settings(MIDDLEWARE=middleware, SECURE_CSP_REPORT_ONLY=site_policy):
+        with self.settings(
+            MIDDLEWARE=middleware,
+            SECURE_CSP_REPORT_ONLY=site_policy,
+            TABLE_CSP="report-only",
+        ):
             response = self.get(self.gm)
-            policy = directives(response)
+            policy = directives(response, REPORT_ONLY)
             self.assertEqual(policy["default-src"], ["'self'"])
             nonce = policy["script-src"][-1][len("'nonce-") : -1]
             self.assertIn(nonce, page_nonces(response))
             # Other pages keep the site's policy.
             other = self.client.get(reverse("table:prefs"))
             self.assertEqual(
-                other.headers.get(HEADER, "default-src 'none'").split(";")[0],
-                "default-src 'none'",
+                other.headers[REPORT_ONLY].split(";")[0], "default-src 'none'"
             )
+
+    def test_the_sites_policy_of_the_other_kind_stays_off_the_page(self):
+        from django.utils.csp import CSP
+
+        middleware = [
+            *settings.MIDDLEWARE,
+            "django.middleware.csp.ContentSecurityPolicyMiddleware",
+        ]
+        site_policy = {"default-src": [CSP.NONE]}
+        for mode, ours, theirs in (
+            ("enforce", HEADER, REPORT_ONLY),
+            ("report-only", REPORT_ONLY, HEADER),
+        ):
+            setting = "SECURE_CSP" if theirs == HEADER else "SECURE_CSP_REPORT_ONLY"
+            with (
+                self.subTest(mode=mode),
+                self.settings(
+                    MIDDLEWARE=middleware, TABLE_CSP=mode, **{setting: site_policy}
+                ),
+            ):
+                response = self.get(self.gm)
+                self.assertEqual(directives(response, ours)["default-src"], ["'self'"])
+                self.assertNotIn(theirs, response.headers)
+                # Other pages still get the site's policy.
+                other = self.client.get(reverse("table:prefs"))
+                self.assertEqual(other.headers[theirs], "default-src 'none'")
 
     def test_enforced_with_djangos_middleware_the_page_keeps_its_policy(self):
         from django.utils.csp import CSP
@@ -246,14 +282,235 @@ class TablePagePolicyTests(TestCase):
             MIDDLEWARE=middleware, SECURE_CSP=site_policy, TABLE_CSP="enforce"
         ):
             response = self.get(self.gm)
-            policy = directives(response, ENFORCING)
+            policy = directives(response)
             self.assertEqual(policy["default-src"], ["'self'"])
             nonce = policy["script-src"][-1][len("'nonce-") : -1]
             self.assertEqual(set(page_nonces(response)), {nonce})
             other = self.client.get(reverse("table:prefs"))
-            self.assertEqual(
-                other.headers[ENFORCING].split(";")[0], "default-src 'none'"
+            self.assertEqual(other.headers[HEADER].split(";")[0], "default-src 'none'")
+
+
+class StaticOriginTests(TestCase):
+    """The static files' origin from ``STATIC_URL`` (§10.9 ``<static-origin>``): PhaseSix
+    serves them from another origin with CORS, and its stylesheets, fonts and modules must
+    load under enforce."""
+
+    def setUp(self):
+        create_table_world(self)
+        self.url = reverse("table:detail", kwargs={"pk": self.table.pk})
+        self.client.force_login(self.gm)
+
+    def policy(self, **extra):
+        return directives(self.client.get(self.url, **extra))
+
+    @override_settings(
+        STATIC_URL="https://public.phasesix.org/static/",
+        MEDIA_URL="/media/",
+        TABLE_STATIC_ORIGIN="",
+        TABLE_MEDIA_ORIGIN="",
+    )
+    def test_a_cross_origin_static_url_names_its_origin(self):
+        policy = self.policy(secure=True)
+        static = "https://public.phasesix.org"
+        for directive in (
+            "script-src",
+            "style-src",
+            "img-src",
+            "font-src",
+            "connect-src",
+        ):
+            with self.subTest(directive=directive):
+                self.assertIn(static, policy[directive])
+        # Only the origin: CSP source paths would also match the whole host's files below.
+        self.assertNotIn(f"{static}/static/", " ".join(sum(policy.values(), [])))
+        self.assertEqual(policy["media-src"], ["'self'", "blob:"])
+        self.assertEqual(policy["font-src"], ["'self'", static])
+
+    @override_settings(
+        STATIC_URL="//public.phasesix.org:8443/static/",
+        TABLE_STATIC_ORIGIN="",
+    )
+    def test_a_scheme_relative_static_url_takes_the_pages_scheme(self):
+        self.assertEqual(
+            self.policy(secure=True)["font-src"],
+            ["'self'", "https://public.phasesix.org:8443"],
+        )
+        self.assertEqual(
+            self.policy()["font-src"], ["'self'", "http://public.phasesix.org:8443"]
+        )
+
+    @override_settings(STATIC_URL="/static/", TABLE_STATIC_ORIGIN="")
+    def test_a_static_path_adds_no_origin(self):
+        self.assertEqual(self.policy()["font-src"], ["'self'"])
+
+    @override_settings(
+        STATIC_URL="https://public.phasesix.org/static/",
+        TABLE_STATIC_ORIGIN="https://cdn.example.org",
+    )
+    def test_the_setting_wins_over_static_url(self):
+        self.assertEqual(
+            self.policy()["style-src"],
+            ["'self'", "https://cdn.example.org", "'unsafe-inline'"],
+        )
+
+
+class PluginOriginTests(LockTestCase):
+    """A game's plugins add their manifest ``csp`` origins (§7.3) to its tables' policy, in
+    the directives their tier allows (§10.9)."""
+
+    ORIGINS = {
+        "connect-src": ["https://api.radio.example"],
+        "img-src": ["https://img.radio.example"],
+        "media-src": ["https://media.radio.example"],
+        "font-src": ["https://fonts.radio.example"],
+        "frame-src": ["https://sheets.radio.example"],
+    }
+
+    def setUp(self):
+        super().setUp()
+        create_table_world(self)
+        self.install(code_plugin("radio", csp=self.ORIGINS))
+        self.install(
+            plugin(
+                {"frames/sheet.html": "<p>"},
+                id="sheetbox",
+                kind="client",
+                api="^1.0",
+                frames="frames/",
+                sheets=[{"kind": "character", "url": "frames/sheet.html"}],
+                csp={"frame-src": ["https://box.example"]},
             )
+        )
+        locks.enable(self.game, "radio")
+        locks.enable(self.game, "sheetbox")
+        self.client.force_login(self.gm)
+
+    def policy(self, table=None):
+        url = reverse("table:detail", kwargs={"pk": (table or self.table).pk})
+        return directives(self.client.get(url))
+
+    def test_the_games_plugins_add_their_origins(self):
+        policy = self.policy()
+        for directive, origins in self.ORIGINS.items():
+            with self.subTest(directive=directive):
+                self.assertIn(origins[0], policy[directive])
+        self.assertIn("https://box.example", policy["frame-src"])
+        for directive in ("script-src", "style-src", "default-src", "worker-src"):
+            with self.subTest(directive=directive):
+                self.assertFalse(
+                    [source for source in policy[directive] if "example" in source]
+                )
+
+    def test_only_the_tables_of_games_that_enable_them(self):
+        other = make_table({self.gm: ROLE_GM}, host=self.host).table
+        policy = self.policy(other)
+        for origin in (*sum(self.ORIGINS.values(), []), "https://box.example"):
+            with self.subTest(origin=origin):
+                self.assertNotIn(origin, " ".join(sum(policy.values(), [])))
+        locks.disable(self.game, "radio")
+        policy = self.policy()
+        self.assertNotIn("https://api.radio.example", policy["connect-src"])
+        self.assertIn("https://box.example", policy["frame-src"])
+
+    def test_deny_skips_them(self):
+        with self.settings(
+            TABLE_PLUGINS={"plugins": {**EVERY_TIER["plugins"], "plugin_csp": "deny"}}
+        ):
+            policy = self.policy()
+        self.assertEqual(policy["connect-src"], ["'self'", "ws://testserver", "blob:"])
+        self.assertEqual(policy["frame-src"], ["http://testserver/plugin-frames/"])
+
+    def test_each_tier_adds_only_its_directives(self):
+        def member(tier, **origins):
+            return locks.Member(
+                f"p-{tier}", "1.0.0", "client", {"csp": origins}, "instance", tier
+            )
+
+        frame = {"frame-src": ["https://f.example"]}
+        rest = {"connect-src": ["https://c.example"], "img-src": ["https://i.example"]}
+        lock = locks.Lock(
+            [
+                member("content", **frame, **rest),
+                member("skin", **frame, **rest),
+                member("iframe", **frame, **rest),
+            ]
+        )
+        self.assertEqual(csp.plugin_sources(lock), {"frame-src": ["https://f.example"]})
+        lock = locks.Lock([member("module", **frame, **rest)])
+        self.assertEqual(csp.plugin_sources(lock), {**frame, **rest})
+
+    def test_what_is_no_origin_stays_out_of_the_header(self):
+        bad = [
+            "https://a.example; script-src *",
+            "https://a.example/path",
+            "'unsafe-eval'",
+            "*",
+            "https://*.example",
+            "data:",
+            7,
+        ]
+        lock = locks.Lock(
+            [
+                locks.Member(
+                    "odd",
+                    "1.0.0",
+                    "client",
+                    {"csp": {"connect-src": [*bad, "https://ok.example:8443"]}},
+                    "instance",
+                    "module",
+                )
+            ]
+        )
+        self.assertEqual(
+            csp.plugin_sources(lock), {"connect-src": ["https://ok.example:8443"]}
+        )
+
+    def test_a_bundled_plugins_tier_comes_from_its_files(self):
+        folder = self.data_dir / "bundled-radio"
+        (folder / "frames").mkdir(parents=True)
+        (folder / "frames" / "sheet.html").write_text("<p>")
+        origins = {"frame-src": ["https://f.example"], "img-src": ["https://i.example"]}
+        manifest = {"id": "bradio", "frames": "frames/", "csp": origins}
+        fake = mock.Mock(id="bradio", manifest=manifest, folder=folder)
+        with (
+            mock.patch.object(csp.bundled, "plugins", return_value=[fake]),
+            mock.patch.object(csp.bundled, "derived", lambda key, compute: compute()),
+        ):
+            # A frame page only: T2, so only its frame-src.
+            self.assertEqual(
+                csp.plugin_sources(locks.Lock()), {"frame-src": ["https://f.example"]}
+            )
+            (folder / "main.js").write_text("export default {};")
+            manifest["entry"] = "main.js"
+            self.assertEqual(csp.plugin_sources(locks.Lock()), origins)
+
+    def test_a_game_without_origins_reads_no_policy(self):
+        Game.objects.filter(pk=self.game.pk).update(settings={})
+        self.game.refresh_from_db()
+        with (
+            mock.patch.object(csp, "install_policy") as read,
+            self.assertNumQueries(0),
+        ):
+            self.assertEqual(csp.plugin_sources(locks.resolve(self.game)), {})
+            # An installed plugin without csp neither.
+            lock = locks.Lock(
+                [locks.Member("glow", "1.0.0", "client", {}, "instance", "module")]
+            )
+            self.assertEqual(csp.plugin_sources(lock), {})
+        read.assert_not_called()
+
+    def test_the_policy_costs_no_query_on_a_game_without_installs(self):
+        Game.objects.filter(pk=self.game.pk).update(settings={})
+        url = reverse("table:detail", kwargs={"pk": self.table.pk})
+        self.client.get(url)
+        with CaptureQueriesContext(connection) as enforced:
+            self.client.get(url)
+        with (
+            self.settings(TABLE_CSP=False),
+            CaptureQueriesContext(connection) as without,
+        ):
+            self.client.get(url)
+        self.assertEqual(len(enforced), len(without))
 
 
 class StandaloneSettingTests(TestCase):
@@ -268,8 +525,8 @@ class StandaloneSettingTests(TestCase):
 
     def test_the_modes(self):
         for value, mode in [
-            (None, "report-only"),
-            ("", "report-only"),
+            (None, "enforce"),
+            ("", "enforce"),
             ("report-only", "report-only"),
             ("Report-Only", "report-only"),
             ("enforce", "enforce"),

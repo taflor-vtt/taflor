@@ -48,4 +48,9 @@ def visible(access):
 
 
 register(Section("dashboard", _("Dashboard"), "manage:dashboard", order=10))
+register(Section("plugins", _("Plugins"), "manage:plugins", gm=True, order=20))
+register(
+    Section("plugins_install", _("Install"), "manage:plugin_install", gm=True, order=30)
+)
+register(Section("security", _("Security"), "manage:security", order=70))
 register(Section("audit", _("Audit log"), "manage:audit", gm=True, order=90))

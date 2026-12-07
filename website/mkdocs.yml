@@ -34,6 +34,16 @@ nav:
   - Preview and sandbox pages: how-to/offline-pages.md
   - Upgrading a host: how-to/upgrading.md
   - Server extensions: how-to/extensions.md
+  - Integrating Taflor:
+      - Overview: integrating/index.md
+      - The host class: integrating/host-class.md
+      - Token sources: integrating/token-sources.md
+      - Token data: integrating/table-data.md
+      - Token overlays: integrating/overlays.md
+      - Sheets and rolls: integrating/sheets-and-rolls.md
+      - A dice system: integrating/dice.md
+      - Libraries: integrating/libraries.md
+      - Checklist: integrating/checklist.md
   - Self-hosting: how-to/operations.md
   - Releases and versioning: explanation/releases.md
   - Changelog: changelog.md
@@ -89,8 +99,8 @@ plugins:
         packages are on PyPI (taflor-server, taflor-protocol), its JSON Schemas at
         https://taflor.org/schemas/. The server installs with `pip install taflor-server` on
         Python 3.14 and runs as a Django app in a host project. From 0.8.0 it also runs on a
-        server of its own, from the container image lorebase.eu/sven/taflor. A self-hosted table
-        has no characters or NPCs to place as tokens until the game systems of M3. The source is at
+        server of its own, from the container image lorebase.eu/sven/taflor. Its standalone server
+        has a small characters app, the example host for integrators. The source is at
         https://lorebase.eu/taflor/taflor (issues and changes go there), with a read-only mirror at
         https://github.com/taflor-vtt/taflor.
       sections:
@@ -109,6 +119,16 @@ plugins:
           - how-to/offline-pages.md: The markup of a host's preview and sandbox pages, around api.preview_config and api.offline_config
           - how-to/extensions.md: Extending the server with Django apps (placeholder until M4)
           - how-to/operations.md: Running a standalone instance with Docker Compose - the .env, a reverse proxy, backup, restore and upgrades
+        Integrating Taflor:
+          - integrating/index.md: A walkthrough of a host, with the standalone characters app as the example - what it is, how to run it, the map of seams
+          - integrating/host-class.md: The host class - subclassing StandaloneHost or DefaultHost, TABLE_HOST, page_config with myActors, links and sheets, table_created
+          - integrating/token-sources.md: The token source provider - kinds, list and badges, resolve, initial_data, initiative, image, the cache
+          - integrating/table-data.md: Token data - data-key policies, mirrored keys, apply_token_patch, sync_source after the commit, object_changed, source_removed
+          - integrating/overlays.md: The host plugin with token overlays - a data key with hiddenBy and its policy, extend_object and meta
+          - integrating/sheets-and-rolls.md: The sheet page in the table's panel, panel_embed.js, rolls with broadcast_game_roll and the roll log
+          - integrating/dice.md: A host's dice system - D20System, parse, evaluate with rng, classes, initiative after the provider
+          - integrating/libraries.md: A LibraryProvider - browse and add with count, keep_kinds, keep_as, kept
+          - integrating/checklist.md: What an integrator replaces, the defaults the example keeps and why, testing a host, what PhaseSix does differently
         Reference:
           - reference/index.md: Where the reference lives - schemas, catalogues, typed API
           - reference/registries.md: Every registry a plugin can fill, and which take data files
@@ -130,7 +150,10 @@ markdown_extensions:
   - toc:
       permalink: true
   - pymdownx.superfences
-  # The example plugins (docs/examples/) are included from their files, which a test runs.
+  # The example plugins (docs/examples/) are included from their files, which a test runs. The
+  # walkthrough "Integrating Taflor" includes the characters app's code by its marked sections
+  # (`# --8<-- [start:<name>]`), so a renamed or deleted section fails the strict build.
   - pymdownx.snippets:
-      base_path: [docs/examples]
+      base_path: [docs/examples, server/taflor_server/standalone/characters]
       check_paths: true
+      dedent_subsections: true

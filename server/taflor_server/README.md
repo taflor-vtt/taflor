@@ -709,8 +709,8 @@ More of the page is the host's:
   (not asked there: an `href` can name what a stranger may not know), after the core's
   stylesheets: `[{rel, href, type?, sizes?}]`, `rel` being `stylesheet`, `icon` or
   `apple-touch-icon` (an icon font, a favicon). Anything else is `ImproperlyConfigured`. The
-  page's CSP allows stylesheets and fonts only from the site and `STATIC_URL`. Enforced it blocks
-  others, under the default Report-Only it only reports them.
+  page's CSP allows stylesheets and fonts only from the site and `STATIC_URL`'s origin. Under
+  the default `TABLE_CSP = "enforce"` it blocks others, with `"report-only"` it only reports them.
 - `backUrl`, the `links`' `url` and the head links' `href` are a path or an http(s) URL. A
   `javascript:` or `data:` URL is `ImproperlyConfigured`.
 - `table_page_redirect(request, table, role)` sends the core's address of the page

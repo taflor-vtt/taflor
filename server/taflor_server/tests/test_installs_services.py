@@ -22,7 +22,13 @@ from taflor_server.installs.fetch import FetchError
 from taflor_server.installs.policy import STANDALONE_DEFAULTS
 from taflor_server.installs.services import OPERATOR, Refused
 from taflor_server.installs.tests.archives import plugin, zipped
-from taflor_server.models import AuditEntry, PluginRecord, TableObject, UserPrefs
+from taflor_server.models import (
+    AuditEntry,
+    PluginRecord,
+    RemovedPluginVersion,
+    TableObject,
+    UserPrefs,
+)
 from taflor_server.testing.fixtures import make_game, make_table, make_user
 
 CATALOG = "https://plugins.example.org/index.json"
@@ -279,6 +285,65 @@ class InstallTests(ServiceTestCase):
             self.upload(plugin({"a.json": {}}))
         self.assertEqual(refused.exception.code, "installed")
         self.assertEqual(os.listdir(self.root / ".staging"), [])
+
+    def test_a_removed_version_comes_back_only_with_the_same_bytes(self):
+        game = make_game()
+        first = self.installed(plugin({"a.json": {}}))
+        with self.captureOnCommitCallbacks(execute=True):
+            services.remove("moss", actor=self.admin)
+        tombstone = RemovedPluginVersion.objects.get()
+        self.assertEqual(
+            (tombstone.plugin_id, tombstone.version, tombstone.game, tombstone.sha256),
+            ("moss", "1.0.0", None, first.sha256),
+        )
+        with self.assertRaises(Refused) as refused:
+            self.upload(plugin({"a.json": {"other": 1}}))
+        self.assertEqual(refused.exception.code, "invalid")
+        self.assertIn("a new build needs a new version", refused.exception.message)
+        self.assertEqual(os.listdir(self.root / ".staging"), [])
+        # Another namespace has its own immutability (§10.5).
+        self.installed(plugin({"a.json": {"other": 1}}), game=game)
+        # The same bytes come back, and a new version is fine.
+        self.assertEqual(self.installed(plugin({"a.json": {}})).sha256, first.sha256)
+        self.installed(plugin({"a.json": {"other": 1}}, version="1.0.1"))
+
+    def test_a_pruned_version_leaves_a_tombstone(self):
+        for version in ("1.0.0", "1.1.0", "1.2.0"):
+            self.installed(module(version))
+        self.assertEqual(
+            list(RemovedPluginVersion.objects.values_list("version", flat=True)),
+            ["1.0.0"],
+        )
+        rebuilt = module()
+        rebuilt["main.js"] += b" // rebuilt"
+        with self.assertRaises(Refused) as refused:
+            self.upload(rebuilt)
+        self.assertIn("a new build needs a new version", refused.exception.message)
+
+    def test_a_gm_never_installs_from_a_folder_on_the_server(self):
+        game = make_game()
+        folder = self.data_dir / "src"
+        folder.mkdir()
+        for path, content in plugin({"a.json": {}}).items():
+            (folder / path).write_bytes(content)
+        with (
+            mock.patch.object(services, "_is_game_gm", return_value=True),
+            mock.patch.object(services, "_fetch") as fetch,
+            self.assertRaises(Refused) as refused,
+        ):
+            services.install(
+                {"type": "folder", "path": str(folder)}, actor=self.someone, game=game
+            )
+        self.assertEqual(refused.exception.code, "permission")
+        fetch.assert_not_called()
+        self.assertEqual(
+            services.install_options(self.someone, game=game)["sources"], []
+        )
+        with mock.patch.object(services, "_is_game_gm", return_value=True):
+            options = services.install_options(self.someone, game=game)
+        self.assertNotIn("folder", options["sources"])
+        self.assertEqual(options["tiers"], ["content"])
+        self.assertEqual(services.install_options(self.someone)["sources"], [])
 
     def test_validation_errors_come_line_by_line(self):
         with self.assertRaises(Refused) as refused:

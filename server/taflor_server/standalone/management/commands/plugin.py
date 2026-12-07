@@ -85,7 +85,9 @@ def review_lines(info):
         if info.get(key):
             lines.append(
                 f"  {key + ':':<12} "
-                + ", ".join(f"{name} {wanted}" for name, wanted in info[key].items())
+                + ", ".join(
+                    f"{item['id']} {item['version']}".strip() for item in info[key]
+                )
             )
     for registry, entries in info["contributes"].items():
         shown = ", ".join(entries) if isinstance(entries, list) else entries

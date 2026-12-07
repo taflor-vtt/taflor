@@ -13,6 +13,7 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
 
 from taflor_server.models import Game
+from taflor_server.standalone.accounts import sessions
 from taflor_server.standalone.accounts.backends import is_game_account
 from taflor_server.standalone.accounts.forms import GameLoginForm
 from taflor_server.standalone.models import instance_setting
@@ -76,6 +77,8 @@ def password_change_view(request, game):
     if request.method == "POST" and form.is_valid():
         form.save()
         update_session_auth_hash(request, form.user)
+        # A new session key: indexed, so "end all sessions" finds it.
+        sessions.index(request, form.user)
         messages.success(request, _("Your password is changed."))
         return redirect(game_page(game))
     return render(

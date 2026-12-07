@@ -715,9 +715,9 @@ class TableHost(Protocol):
         ``stylesheet``, ``icon`` and ``apple-touch-icon`` (the host's icon
         font, its favicon), ``href`` a path or an http(s) URL. Rendered after
         the core's stylesheets. The page's Content Security Policy allows
-        stylesheets and fonts only from the site and ``STATIC_URL`` (blocked
-        when ``TABLE_CSP`` enforces it, reported under the default
-        Report-Only). Any other key, ``rel`` or scheme raises
+        stylesheets and fonts only from the site and ``STATIC_URL``'s origin
+        (blocked under the default ``TABLE_CSP = "enforce"``, only reported
+        with ``"report-only"``). Any other key, ``rel`` or scheme raises
         ``ImproperlyConfigured``."""
         ...
 
@@ -860,6 +860,12 @@ class DefaultHost:
         from taflor_server.manage import health
 
         return list(health.CORE_CHECKS)
+
+    def backup(self):
+        """Back up the instance before the management UI deletes a plugin's data (§10.7), and
+        return a text that says where the backup went. None here: the host owns its backups,
+        and the screen asks whether one was made. Raise to stop the delete."""
+        return None
 
     # Helpers on top of the interface, for the core.
 

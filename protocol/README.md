@@ -18,6 +18,7 @@ published before, and no new ones follow. The schemas are served at their `$id`,
 | `schemas/protocol/v3/` | protocol version 3 (SPEC §6): `envelope`, `error`, `state`, `object`, one schema per message in `client/` and `server/`, the dispatchers `client-message.json` and `server-message.json`, shared `common.json`, and the schema of the capability catalogue |
 | `schemas/manifest/v2.json` | the plugin manifest `table-plugin.json`, `manifestVersion` 2 (SPEC §7.3) |
 | `schemas/extension/v1.json` | the server extension descriptor (SPEC §9.2) |
+| `schemas/content/v1/<registry>.json` | the data files of the seven registries that take one (`markerStyles`, `notePapers`, `noteFonts`, `noteInks`, `clothPatterns`, `trails`, `skins`), which an install checks (SPEC §7.6, §10.2) |
 | `schemas/sheet/v1/message.json` | the sheet and panel protocol v1, postMessage (SPEC §7.14) |
 | `schemas/page-config/v1.json` | the table page's configuration `#table-config`, which the client builds its `ClientHost` from (SPEC §3.5, §5.8) |
 | `schemas/conformance/v3/scenario.json` | the conformance scenario format (SPEC §13.2) |

@@ -7368,7 +7368,7 @@ msgstr "maximale Lebenspunkte"
 
 #: taflor_server/standalone/characters
 msgid "initiative bonus"
-msgstr "Initiativebonus"
+msgstr "Initiativbonus"
 
 #: taflor_server/standalone/characters
 msgid "condition"
@@ -7420,7 +7420,7 @@ msgstr "Ini %(bonus)s"
 #: taflor_server/standalone/characters
 #, python-format
 msgid "Initiative bonus %(bonus)s"
-msgstr "Initiativebonus %(bonus)s"
+msgstr "Initiativbonus %(bonus)s"
 
 #: taflor_server/standalone/characters
 msgid "You can only create your own characters."
@@ -7437,6 +7437,132 @@ msgstr "Einen Charakter kann nur ein Spieler dieses Spiels spielen."
 #: taflor_server/standalone/characters
 msgid "Only a game master can give a character away."
 msgstr "Einen Charakter weitergeben kann nur die Spielleitung."
+
+#: taflor_server/standalone/characters
+msgid "The game master (NPC)"
+msgstr "Die Spielleitung (NSC)"
+
+#: taflor_server/standalone/characters
+msgid "Give the character a name."
+msgstr "Gib dem Charakter einen Namen."
+
+#: taflor_server/standalone/characters
+#, python-format
+msgid "The picture is too large: at most %(megabytes)s MB."
+msgstr "Das Bild ist zu groß, erlaubt sind höchstens %(megabytes)s MB."
+
+#: taflor_server/standalone/characters
+msgid "Condition"
+msgstr "Zustand"
+
+#: taflor_server/standalone/characters
+#, python-format
+msgid "Delete %(name)s?"
+msgstr "%(name)s löschen?"
+
+#: taflor_server/standalone/characters
+msgid "Its tokens stay on the tables as they are, without a character behind them."
+msgstr "Seine Spielfiguren bleiben so auf den Spieltischen, wie sie sind, nur ohne Charakter dahinter."
+
+#: taflor_server/standalone/characters
+msgid "Delete"
+msgstr "Löschen"
+
+#: taflor_server/standalone/characters
+msgid "New character"
+msgstr "Neuer Charakter"
+
+#: taflor_server/standalone/characters
+msgctxt "characters"
+msgid "Save"
+msgstr "Speichern"
+
+#: taflor_server/standalone/characters
+msgid "Create character"
+msgstr "Charakter anlegen"
+
+#: taflor_server/standalone/characters
+msgid "Delete this character"
+msgstr "Diesen Charakter löschen"
+
+#: taflor_server/standalone/characters
+msgid "Your character"
+msgstr "Dein Charakter"
+
+#: taflor_server/standalone/characters
+msgid "Sheet"
+msgstr "Bogen"
+
+#: taflor_server/standalone/characters
+msgid "Edit"
+msgstr "Bearbeiten"
+
+#: taflor_server/standalone/characters
+msgid "No characters yet."
+msgstr "Noch keine Charaktere."
+
+#: taflor_server/standalone/characters
+msgid "New character or NPC"
+msgstr "Neuer Charakter oder NSC"
+
+#: taflor_server/standalone/characters
+msgctxt "characters"
+msgid "Health"
+msgstr "Lebenspunkte"
+
+#: taflor_server/standalone/characters
+msgid "Health -1"
+msgstr "Lebenspunkte -1"
+
+#: taflor_server/standalone/characters
+#, python-format
+msgid "%(value)s / %(most)s"
+msgstr "%(value)s / %(most)s"
+
+#: taflor_server/standalone/characters
+msgid "Health +1"
+msgstr "Lebenspunkte +1"
+
+#: taflor_server/standalone/characters
+msgid "for example Poisoned"
+msgstr "zum Beispiel Vergiftet"
+
+#: taflor_server/standalone/characters
+msgid "Rolls"
+msgstr "Würfe"
+
+#: taflor_server/standalone/characters
+#, python-format
+msgid "Roll 1d20%(bonus)s"
+msgstr "1W20%(bonus)s würfeln"
+
+#: taflor_server/standalone/characters
+#, python-format
+msgid "1d20%(bonus)s"
+msgstr "1W20%(bonus)s"
+
+#: taflor_server/standalone/characters
+msgid "Edit character"
+msgstr "Charakter bearbeiten"
+
+#: taflor_server/standalone/characters
+#, python-format
+msgid "%(name)s is ready."
+msgstr "%(name)s ist angelegt."
+
+#: taflor_server/standalone/characters
+msgid "Saved."
+msgstr "Gespeichert."
+
+#: taflor_server/standalone/characters
+#, python-format
+msgid "%(name)s is deleted."
+msgstr "%(name)s ist gelöscht."
+
+#: taflor_server/standalone/characters
+#, python-format
+msgid "%(roll)s: %(total)s"
+msgstr "%(roll)s: %(total)s"
 
 #: installs/fetch.py
 #, python-format
@@ -7643,6 +7769,220 @@ msgstr "Das Bild ließ sich nicht lesen."
 msgid "This file can't be used as a character's picture."
 msgstr "Diese Datei taugt nicht als Bild eines Charakters."
 
+msgid "your session has ended, please log in again"
+msgstr "deine Sitzung ist beendet, bitte melde dich neu an"
+
+msgid "Bundled with Taflor"
+msgstr "Mit Taflor mitgeliefert"
+
+msgid "A folder on the server"
+msgstr "Ein Ordner auf dem Server"
+
+msgid "An uploaded zip file"
+msgstr "Eine hochgeladene Zip-Datei"
+
+msgid "A GitHub release"
+msgstr "Ein GitHub-Release"
+
+msgid "A manifest URL"
+msgstr "Eine Manifest-URL"
+
+msgid "A catalogue"
+msgstr "Ein Katalog"
+
+msgid "Content (T0): data and pictures"
+msgstr "Inhalte (T0): Daten und Bilder"
+
+msgid "Skins (T1): stylesheets and fonts"
+msgstr "Skins (T1): Stylesheets und Schriften"
+
+msgid "Frames (T2): pages in a sandbox"
+msgstr "Frames (T2): Seiten in einer Sandbox"
+
+msgid "Modules (T3): code in the table page"
+msgstr "Module (T3): Code in der Spieltisch-Seite"
+
+msgid "Where plugins may come from"
+msgstr "Woher Plugins kommen dürfen"
+
+msgid "Which plugins may be installed"
+msgstr "Welche Plugins installiert werden dürfen"
+
+msgid ""
+"Modules run in the table page with every player's rights. Allow them only "
+"for plugins you trust."
+msgstr "Module laufen in der Spieltisch-Seite mit den Rechten jedes Spielers. Erlaube sie nur für Plugins, denen du vertraust."
+
+msgid "What game masters may install into their games"
+msgstr "Was die Spielleitung in ihre Spiele installieren darf"
+
+msgid "Catalogues"
+msgstr "Kataloge"
+
+msgid "One https address per line."
+msgstr "Eine https-Adresse pro Zeile."
+
+msgid "Origins that plugins add to the page's security policy"
+msgstr "Origins, die Plugins zur Sicherheitsrichtlinie der Seite hinzufügen"
+
+msgid "Allowed, as each plugin's manifest names them"
+msgstr "Erlaubt, so wie das Manifest des Plugins sie nennt"
+
+msgid "Refused: plugins reach only this server"
+msgstr "Abgelehnt: Plugins erreichen nur diesen Server"
+
+msgid "Origin of the plugin frames"
+msgstr "Origin der Plugin-Frames"
+
+msgid ""
+"Empty: the frames come from this server, in a sandbox. Or an https origin "
+"such as https://frames.example.net."
+msgstr "Leer: Die Frames kommen von diesem Server, in einer Sandbox. Oder ein https-Origin wie https://frames.example.net."
+
+msgid "Safe mode: switch off every plugin that isn't bundled"
+msgstr "Abgesicherter Modus: alle Plugins abschalten, die nicht mitgeliefert sind"
+
+msgid "the host's settings (TABLE_PLUGINS)"
+msgstr "die Einstellungen des Hosts (TABLE_PLUGINS)"
+
+msgid "Security"
+msgstr "Sicherheit"
+
+msgid ""
+"Game accounts: a game master makes accounts that log in to one game only"
+msgstr "Spielkonten: Die Spielleitung legt Konten an, die sich nur bei einem Spiel anmelden"
+
+msgid "Users"
+msgstr "Benutzer"
+
+msgid "session key"
+msgstr "Sitzungsschlüssel"
+
+msgid "user session"
+msgstr "Benutzersitzung"
+
+msgid "user sessions"
+msgstr "Benutzersitzungen"
+
+msgid ""
+"Which plugins this instance takes, from where, and what they may load. A "
+"setting the operator made in the environment or in taflor.toml can't be "
+"changed here."
+msgstr "Welche Plugins diese Instanz annimmt, woher, und was sie laden dürfen. Was der Betreiber in der Umgebung oder in taflor.toml eingestellt hat, lässt sich hier nicht ändern."
+
+msgid "Safe mode is on: only bundled plugins run, on every table."
+msgstr "Der abgesicherte Modus ist an: Auf allen Spieltischen laufen nur die mitgelieferten Plugins."
+
+#, python-format
+msgid "Set by the operator: %(who)s"
+msgstr "Vom Betreiber festgelegt: %(who)s"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "The sessions are ended. Open tables close within a few seconds."
+msgstr "Die Sitzungen sind beendet. Offene Spieltische schließen sich innerhalb weniger Sekunden."
+
+msgid "Instance accounts always log in with their password."
+msgstr "Instanzkonten melden sich immer mit ihrem Passwort an."
+
+#, python-format
+msgid "%(counter)s account"
+msgid_plural "%(counter)s accounts"
+msgstr[0] "%(counter)s Konto"
+msgstr[1] "%(counter)s Konten"
+
+msgid ""
+"This instance keeps its sessions in signed cookies, so they can't be ended "
+"here. They end when they expire."
+msgstr "Diese Instanz hält ihre Sitzungen in signierten Cookies, deshalb lassen sie sich hier nicht beenden. Sie enden, wenn sie ablaufen."
+
+msgid "Account"
+msgstr "Konto"
+
+msgid "Roles"
+msgstr "Rollen"
+
+msgid "Last login"
+msgstr "Letzte Anmeldung"
+
+msgid "Sessions"
+msgstr "Sitzungen"
+
+#, python-format
+msgid "game account of %(game)s"
+msgstr "Spielkonto von %(game)s"
+
+msgid "inactive"
+msgstr "inaktiv"
+
+msgid "instance admin"
+msgstr "Instanz-Admin"
+
+msgid "never"
+msgstr "nie"
+
+msgid ""
+"This instance keeps its sessions outside the database. Ending sessions here "
+"ends the ones started with a login or a password change since this screen "
+"came in, not older ones."
+msgstr ""
+"Diese Instanz hält ihre Sitzungen außerhalb der Datenbank. Hier beenden "
+"lassen sich nur Sitzungen, die seit Einführung dieser Seite mit einer "
+"Anmeldung oder einer Passwortänderung begonnen haben, ältere nicht."
+
+#, python-format
+msgid "End all sessions of %(name)s"
+msgstr "Alle Sitzungen von %(name)s beenden"
+
+msgid "End all sessions"
+msgstr "Alle Sitzungen beenden"
+
+msgid "Pages of the accounts"
+msgstr "Seiten der Kontenliste"
+
+msgid "Previous"
+msgstr "Zurück"
+
+msgid "Next"
+msgstr "Weiter"
+
+msgid "Game accounts and invites of every game"
+msgstr "Spielkonten und Einladungen aller Spiele"
+
+msgid "Game accounts and invites of your games"
+msgstr "Spielkonten und Einladungen deiner Spiele"
+
+msgid "Make accounts and invites on the game page"
+msgstr "Konten und Einladungen legst du auf der Seite des Spiels an"
+
+msgid "Made"
+msgstr "Angelegt"
+
+msgid "No game accounts."
+msgstr "Keine Spielkonten."
+
+msgid "Joins as"
+msgstr "Tritt bei als"
+
+msgid "Expires"
+msgstr "Läuft ab"
+
+msgid "State"
+msgstr "Zustand"
+
+msgid "works"
+msgstr "gültig"
+
+msgid "used up or expired"
+msgstr "aufgebraucht oder abgelaufen"
+
+msgid "No open invites."
+msgstr "Keine offenen Einladungen."
+
+msgid "No games yet."
+msgstr "Noch keine Spiele."
+
 #: taflor_server/locks.py
 msgid "%(id)s is the id of a bundled plugin."
 msgstr "%(id)s ist die ID eines mitgelieferten Plugins."
@@ -7726,3 +8066,1222 @@ msgstr "Dann fiele %(other)s heraus. %(reason)s"
 #: taflor_server/locks.py
 msgid "%(plugin)s is a dev link, which works only with DEBUG on."
 msgstr "%(plugin)s ist ein Entwicklungslink, und der funktioniert nur mit DEBUG."
+
+#: installs/jobs.py:116
+msgid "Only the instance admin updates plugins."
+msgstr "Plugins aktualisiert nur, wer die Instanz verwaltet."
+
+#: installs/jobs.py:135
+msgid "The install failed. The server log has the details."
+msgstr ""
+"Die Installation ist fehlgeschlagen. Die Einzelheiten stehen im Server-Log."
+
+#: installs/services.py:169
+msgid "Only the instance admin installs from a folder on the server."
+msgstr ""
+"Aus einem Ordner auf dem Server installiert nur, wer die Instanz verwaltet."
+
+#: installs/services.py:1382
+#, python-format
+msgid ""
+"%(plugin)s was installed before with other bytes. Browsers and the server "
+"keep a version's files, so a new build needs a new version."
+msgstr ""
+"%(plugin)s war schon einmal mit anderem Inhalt installiert. Browser und "
+"Server behalten die Dateien einer Version, ein neuer Build braucht also eine"
+" neue Version."
+
+#: manage/plugins/forms.py:25
+msgid "The whole instance"
+msgstr "Die ganze Instanz"
+
+#: manage/plugins/forms.py:26
+msgid "Into one game only: content and skins."
+msgstr "Nur in ein Spiel: Inhalte und Optiken."
+
+#: manage/plugins/forms.py:37
+msgid "Content and skins, into a game you lead."
+msgstr "Inhalte und Optiken, in ein Spiel, das du leitest."
+
+#: manage/plugins/forms.py:49
+msgid "Folder"
+msgstr "Ordner"
+
+#: manage/plugins/forms.py:52
+msgid ""
+"The absolute path of the plugin's folder, with table-plugin.json in it."
+msgstr "Der absolute Pfad des Plugin-Ordners, in dem table-plugin.json liegt."
+
+#: manage/plugins/forms.py:61
+msgid "Give the folder's absolute path."
+msgstr "Gib den absoluten Pfad des Ordners an."
+
+#: manage/plugins/forms.py:70
+msgid "A zip archive"
+msgstr "Ein Zip-Archiv"
+
+#: manage/plugins/forms.py:73
+msgid "Archive"
+msgstr "Archiv"
+
+#: manage/plugins/forms.py:73
+msgid "A .zip file of the plugin."
+msgstr "Eine .zip-Datei des Plugins."
+
+#: manage/plugins/forms.py:98
+msgid "A GitHub repository"
+msgstr "Ein GitHub-Repository"
+
+#: manage/plugins/forms.py:101
+msgid "Repository"
+msgstr "Repository"
+
+#: manage/plugins/forms.py:103
+msgid "owner/repo for its latest release, or owner/repo@tag."
+msgstr "owner/repo für das neueste Release oder owner/repo@tag."
+
+#: manage/plugins/forms.py:111
+msgid "Write owner/repo or owner/repo@tag."
+msgstr "Schreib owner/repo oder owner/repo@tag."
+
+#: manage/plugins/forms.py:127
+msgid "Manifest URL"
+msgstr "Manifest-URL"
+
+#: manage/plugins/forms.py:130
+msgid "The https address of the plugin's table-plugin.json."
+msgstr "Die https-Adresse der table-plugin.json des Plugins."
+
+#: manage/plugins/forms.py:138
+msgid "Only https addresses."
+msgstr "Nur https-Adressen."
+
+#: manage/plugins/forms.py:150
+msgid "From a catalogue"
+msgstr "Aus einem Katalog"
+
+#: manage/plugins/forms.py:177
+msgid "Kind"
+msgstr "Art"
+
+#: manage/plugins/forms.py:180
+msgid "All kinds"
+msgstr "Alle Arten"
+
+#: manage/plugins/forms.py:181
+msgid "Content"
+msgstr "Inhalt"
+
+#: manage/plugins/forms.py:182
+msgid "Skin"
+msgstr "Optik"
+
+#: manage/plugins/forms.py:183
+msgid "Client"
+msgstr "Client"
+
+#: manage/plugins/forms.py:184
+msgid "System"
+msgstr "System"
+
+#: manage/plugins/forms.py:188 templates/taflor_manage/plugins/_growth.html:3
+#: templates/taflor_manage/plugins/_plugins_table.html:3
+#: templates/taflor_manage/plugins/_review.html:18
+#: templates/taflor_manage/plugins/detail.html:11
+msgid "Tier"
+msgstr "Stufe"
+
+#: manage/plugins/forms.py:191
+msgid "All tiers"
+msgstr "Alle Stufen"
+
+#: manage/plugins/forms.py:192 templates/taflor_manage/plugins/_tier.html:1
+msgid "T0 content"
+msgstr "T0 Inhalt"
+
+#: manage/plugins/forms.py:193 templates/taflor_manage/plugins/_tier.html:1
+msgid "T1 skin"
+msgstr "T1 Optik"
+
+#: manage/plugins/forms.py:194 templates/taflor_manage/plugins/_tier.html:1
+msgid "T2 frame"
+msgstr "T2 Rahmen"
+
+#: manage/plugins/forms.py:195 templates/taflor_manage/plugins/_tier.html:1
+msgid "T3 code"
+msgstr "T3 Code"
+
+#: manage/plugins/forms.py:207
+msgid ""
+"I trust this code. It runs in the table page with the rights of everyone who"
+" opens it."
+msgstr ""
+"Ich vertraue diesem Code. Er läuft in der Seite des Spieltischs, mit den "
+"Rechten aller, die sie öffnen."
+
+#: manage/plugins/forms.py:212 manage/plugins/forms.py:233
+msgid "I accept what this version asks for in addition."
+msgstr "Ich erlaube, was diese Version zusätzlich verlangt."
+
+#: manage/plugins/forms.py:215
+msgid "Move every game that uses the plugin to this version."
+msgstr "Alle Spiele, die das Plugin nutzen, auf diese Version umstellen."
+
+#: manage/plugins/forms.py:244
+msgid "Its data"
+msgstr "Seine Daten"
+
+#: manage/plugins/forms.py:249
+msgid "Keep it: the table shows fallbacks, and a re-install brings it back."
+msgstr ""
+"Behalten: Der Spieltisch zeigt Ersatzdarstellungen, und eine neue "
+"Installation bringt sie zurück."
+
+#: manage/plugins/forms.py:252
+msgid "Delete it, in one go."
+msgstr "Löschen, alles auf einmal."
+
+#: manage/plugins/forms.py:258
+msgid "I have a current backup of the instance."
+msgstr "Ich habe eine aktuelle Sicherung der Instanz."
+
+#: manage/plugins/forms.py:274
+msgid "Back up the instance before deleting data."
+msgstr "Sichere die Instanz, bevor du Daten löschst."
+
+#: manage/plugins/views.py:284
+#, python-format
+msgid "The backup failed, so nothing was removed: %(error)s"
+msgstr ""
+"Die Sicherung ist fehlgeschlagen, deshalb wurde nichts entfernt: %(error)s"
+
+#: manage/plugins/views.py:381
+msgid "This instance doesn't install plugins from there."
+msgstr "Von dort installiert diese Instanz keine Plugins."
+
+#: manage/sections.py:53 templates/taflor_manage/plugins/job.html:3
+#: templates/taflor_manage/plugins/job.html:9
+#: templates/taflor_manage/plugins/job.html:14
+msgid "Install"
+msgstr "Installieren"
+
+#: models.py:989
+msgid "removed at"
+msgstr "entfernt am"
+
+#: models.py:992
+msgid "removed plugin version"
+msgstr "entfernte Plugin-Version"
+
+#: models.py:993
+msgid "removed plugin versions"
+msgstr "entfernte Plugin-Versionen"
+
+#: models.py:1042
+msgid "updated at"
+msgstr "geändert am"
+
+#: models.py:1058
+msgid "status"
+msgstr "Status"
+
+#: models.py:1066
+msgid "message"
+msgstr "Meldung"
+
+#: models.py:1067
+msgid "errors"
+msgstr "Fehler"
+
+#: models.py:1069
+msgid "staged"
+msgstr "bereitgelegt"
+
+#: models.py:1071
+msgid "review"
+msgstr "Prüfung"
+
+#: models.py:1075
+msgid "plugin install job"
+msgstr "Plugin-Installation"
+
+#: models.py:1076
+msgid "plugin install jobs"
+msgstr "Plugin-Installationen"
+
+#: templates/taflor_manage/plugins/_catalogue.html:3
+#, python-format
+msgid "A catalogue failed: %(problem)s"
+msgstr "Ein Katalog ist fehlgeschlagen: %(problem)s"
+
+#: templates/taflor_manage/plugins/_catalogue.html:11
+#, python-format
+msgid "compatible (api %(api)s)"
+msgstr "passt (API %(api)s)"
+
+#: templates/taflor_manage/plugins/_catalogue.html:11
+#, python-format
+msgid "not compatible (api %(api)s)"
+msgstr "passt nicht (API %(api)s)"
+
+#: templates/taflor_manage/plugins/_catalogue.html:11
+msgid "no api range"
+msgstr "kein API-Bereich"
+
+#: templates/taflor_manage/plugins/_catalogue.html:14
+#, python-format
+msgid "tested with Taflor %(version)s"
+msgstr "getestet mit Taflor %(version)s"
+
+#: templates/taflor_manage/plugins/_catalogue.html:16
+msgid "installed"
+msgstr "installiert"
+
+#: templates/taflor_manage/plugins/_catalogue.html:24
+#: templates/taflor_manage/plugins/install.html:24
+msgid "Fetch and check"
+msgstr "Holen und prüfen"
+
+#: templates/taflor_manage/plugins/_catalogue.html:31
+msgid "No plugin in the catalogues matches."
+msgstr "Kein Plugin in den Katalogen passt."
+
+#: templates/taflor_manage/plugins/_growth.html:4
+msgid "New permissions"
+msgstr "Neue Berechtigungen"
+
+#: templates/taflor_manage/plugins/_growth.html:5
+#, python-format
+msgid "New origins for %(directive)s"
+msgstr "Neue Quellen für %(directive)s"
+
+#: templates/taflor_manage/plugins/_job_status.html:4
+msgid ""
+"The install stopped: the server restarted while it ran. Start it again."
+msgstr ""
+"Die Installation ist abgebrochen, weil der Server währenddessen neu "
+"gestartet ist. Starte sie noch einmal."
+
+#: templates/taflor_manage/plugins/_job_status.html:5
+#: templates/taflor_manage/plugins/_job_status.html:19
+#: templates/taflor_manage/plugins/install.html:3
+#: templates/taflor_manage/plugins/install.html:4
+#: templates/taflor_manage/plugins/installed.html:7
+#: templates/taflor_manage/plugins/job.html:4
+msgid "Install a plugin"
+msgstr "Plugin installieren"
+
+#: templates/taflor_manage/plugins/_job_status.html:7
+msgid "Fetching and checking the plugin. This page updates by itself."
+msgstr ""
+"Das Plugin wird geholt und geprüft. Diese Seite aktualisiert sich von "
+"selbst."
+
+#: templates/taflor_manage/plugins/_job_status.html:12
+msgid "Try another source"
+msgstr "Eine andere Quelle versuchen"
+
+#: templates/taflor_manage/plugins/_job_status.html:14
+#, python-format
+msgid "%(plugin)s is up to date."
+msgstr "%(plugin)s ist aktuell."
+
+#: templates/taflor_manage/plugins/_job_status.html:15
+#: templates/taflor_manage/plugins/removed.html:11
+msgid "Back to the plugin"
+msgstr "Zurück zum Plugin"
+
+#: templates/taflor_manage/plugins/_job_status.html:17
+msgid "Installed."
+msgstr "Installiert."
+
+#: templates/taflor_manage/plugins/_job_status.html:17
+#: templates/taflor_manage/plugins/detail.html:6
+#: templates/taflor_manage/plugins/installed_done.html:13
+#: templates/taflor_manage/plugins/removed.html:11
+msgid "All plugins"
+msgstr "Alle Plugins"
+
+#: templates/taflor_manage/plugins/_job_status.html:19
+msgid "Discarded. Nothing was installed."
+msgstr "Verworfen. Es wurde nichts installiert."
+
+#: templates/taflor_manage/plugins/_job_status.html:21
+msgid "Show the review"
+msgstr "Prüfung zeigen"
+
+#: templates/taflor_manage/plugins/_plugins_table.html:3
+#: templates/taflor_manage/plugins/detail.html:11
+#: templates/taflor_manage/plugins/detail.html:36
+msgid "Version"
+msgstr "Version"
+
+#: templates/taflor_manage/plugins/_plugins_table.html:3
+#: templates/taflor_manage/plugins/_review.html:29
+#: templates/taflor_manage/plugins/detail.html:11
+msgid "Source"
+msgstr "Quelle"
+
+#: templates/taflor_manage/plugins/_plugins_table.html:3
+#: templates/taflor_manage/plugins/_review.html:30
+#: templates/taflor_manage/plugins/detail.html:11
+msgid "Hash"
+msgstr "Hash"
+
+#: templates/taflor_manage/plugins/_plugins_table.html:3
+#: templates/taflor_manage/plugins/detail.html:11
+#: templates/taflor_manage/plugins/detail.html:33
+msgid "Games using it"
+msgstr "Spiele, die es nutzen"
+
+#: templates/taflor_manage/plugins/_plugins_table.html:12
+#: templates/taflor_manage/plugins/_source.html:1
+#: templates/taflor_manage/plugins/detail.html:18
+msgid "dev link"
+msgstr "Dev-Link"
+
+#: templates/taflor_manage/plugins/_plugins_table.html:12
+#: templates/taflor_manage/plugins/detail.html:18
+msgid "not verified"
+msgstr "nicht geprüft"
+
+#: templates/taflor_manage/plugins/_plugins_table.html:13
+#: templates/taflor_manage/plugins/_review.html:24
+#: templates/taflor_manage/plugins/_review.html:25
+#: templates/taflor_manage/plugins/_review.html:26
+#: templates/taflor_manage/plugins/installed.html:25
+msgctxt "plugin list"
+msgid "none"
+msgstr "keine"
+
+#: templates/taflor_manage/plugins/_review.html:4
+#, python-format
+msgid "What changed since %(version)s"
+msgstr "Was sich seit %(version)s geändert hat"
+
+#: templates/taflor_manage/plugins/_review.html:6
+msgid "This version asks for more than the installed one. Confirm it below."
+msgstr ""
+"Diese Version verlangt mehr als die installierte. Bestätige das unten."
+
+#: templates/taflor_manage/plugins/_review.html:9
+msgid "It asks for no more permissions, origins or a higher tier."
+msgstr ""
+"Sie verlangt keine weiteren Berechtigungen, Quellen oder eine höhere Stufe."
+
+#: templates/taflor_manage/plugins/_review.html:14
+msgid "What it is"
+msgstr "Was es ist"
+
+#: templates/taflor_manage/plugins/_review.html:21
+msgid "Requires"
+msgstr "Braucht"
+
+#: templates/taflor_manage/plugins/_review.html:21
+#: templates/taflor_manage/plugins/_review.html:23
+msgid "nothing"
+msgstr "nichts"
+
+#: templates/taflor_manage/plugins/_review.html:22
+msgid "Conflicts with"
+msgstr "Verträgt sich nicht mit"
+
+#: templates/taflor_manage/plugins/_review.html:23
+msgid "Contributes"
+msgstr "Bringt mit"
+
+#: templates/taflor_manage/plugins/_review.html:24
+msgid "Permissions"
+msgstr "Berechtigungen"
+
+#: templates/taflor_manage/plugins/_review.html:25
+msgid "Table capabilities"
+msgstr "Fähigkeiten des Spieltischs"
+
+#: templates/taflor_manage/plugins/_review.html:26
+msgid "Extra CSP origins"
+msgstr "Zusätzliche CSP-Quellen"
+
+#: templates/taflor_manage/plugins/_review.html:27
+msgid "Modules"
+msgstr "Module"
+
+#: templates/taflor_manage/plugins/_review.html:27
+#, python-format
+msgid "%(counter)s module"
+msgid_plural "%(counter)s modules"
+msgstr[0] "%(counter)s Modul"
+msgstr[1] "%(counter)s Module"
+
+#: templates/taflor_manage/plugins/_review.html:27
+msgid "more than 10: the table loads slower"
+msgstr "mehr als 10, der Spieltisch lädt langsamer"
+
+#: templates/taflor_manage/plugins/_review.html:28
+msgid "Size"
+msgstr "Größe"
+
+#: templates/taflor_manage/plugins/_review.html:30
+msgid "not verified: no catalogue or manifest named it"
+msgstr "nicht geprüft, weil kein Katalog und kein Manifest den Hash nennt"
+
+#: templates/taflor_manage/plugins/_review.html:32
+msgid "Warnings"
+msgstr "Warnungen"
+
+#: templates/taflor_manage/plugins/_source.html:1
+msgid "folder"
+msgstr "Ordner"
+
+#: templates/taflor_manage/plugins/_source.html:1
+msgid "zip upload"
+msgstr "Zip-Upload"
+
+#: templates/taflor_manage/plugins/_source.html:1
+msgid "manifest URL"
+msgstr "Manifest-URL"
+
+#: templates/taflor_manage/plugins/_source.html:1
+msgid "catalogue"
+msgstr "Katalog"
+
+#: templates/taflor_manage/plugins/catalogue.html:3
+#: templates/taflor_manage/plugins/catalogue.html:4
+#: templates/taflor_manage/plugins/install.html:9
+msgid "Browse the catalogues"
+msgstr "Kataloge durchsuchen"
+
+#: templates/taflor_manage/plugins/catalogue.html:6
+msgid "Other sources"
+msgstr "Andere Quellen"
+
+#: templates/taflor_manage/plugins/changed.html:3
+#: templates/taflor_manage/plugins/changed.html:4
+msgid "Games changed"
+msgstr "Spiele geändert"
+
+#: templates/taflor_manage/plugins/changed.html:8
+msgid "Changed:"
+msgstr "Geändert:"
+
+#: templates/taflor_manage/plugins/changed.html:10
+msgid "No game changed."
+msgstr "Kein Spiel hat sich geändert."
+
+#: templates/taflor_manage/plugins/changed.html:13
+#: templates/taflor_manage/plugins/installed_done.html:10
+msgid "These games stay as they are:"
+msgstr "Diese Spiele bleiben, wie sie sind:"
+
+#: templates/taflor_manage/plugins/changed.html:17
+#: templates/taflor_manage/plugins/refused.html:10
+msgid "Back"
+msgstr "Zurück"
+
+#: templates/taflor_manage/plugins/confirm.html:3
+#: templates/taflor_manage/plugins/confirm.html:4
+msgid "Confirm the update"
+msgstr "Aktualisierung bestätigen"
+
+#: templates/taflor_manage/plugins/confirm.html:12
+#: templates/taflor_manage/plugins/remove.html:33
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: templates/taflor_manage/plugins/detail.html:8
+msgid "Installed versions"
+msgstr "Installierte Versionen"
+
+#: templates/taflor_manage/plugins/detail.html:9
+msgid ""
+"The instance keeps the two newest versions and every version a game pins. "
+"Installing a version changes no game."
+msgstr ""
+"Die Instanz behält die zwei neuesten Versionen und jede Version, auf die ein"
+" Spiel festgelegt ist. Eine neue Version zu installieren ändert kein Spiel."
+
+#: templates/taflor_manage/plugins/detail.html:11
+#: templates/taflor_manage/plugins/installed_done.html:3
+#: templates/taflor_manage/plugins/installed_done.html:4
+msgid "Installed"
+msgstr "Installiert"
+
+#: templates/taflor_manage/plugins/detail.html:23
+msgid "Move every game here"
+msgstr "Alle Spiele hierher umstellen"
+
+#: templates/taflor_manage/plugins/detail.html:24
+msgid "Uninstall this version"
+msgstr "Diese Version deinstallieren"
+
+#: templates/taflor_manage/plugins/detail.html:36
+msgid "Update or roll back"
+msgstr "Aktualisieren oder zurückstellen"
+
+#: templates/taflor_manage/plugins/detail.html:46
+#, python-format
+msgid "Version for %(name)s"
+msgstr "Version für %(name)s"
+
+#: templates/taflor_manage/plugins/detail.html:48
+msgid "Switch"
+msgstr "Umstellen"
+
+#: templates/taflor_manage/plugins/detail.html:50
+msgid "Only one version is installed."
+msgstr "Nur eine Version ist installiert."
+
+#: templates/taflor_manage/plugins/detail.html:58
+msgid "No game uses it."
+msgstr "Kein Spiel nutzt es."
+
+#: templates/taflor_manage/plugins/detail.html:63
+msgid "Updates and uninstall"
+msgstr "Aktualisieren und deinstallieren"
+
+#: templates/taflor_manage/plugins/detail.html:65
+msgid "Check for an update"
+msgstr "Nach einer neuen Version sehen"
+
+#: templates/taflor_manage/plugins/detail.html:66
+#: templates/taflor_manage/plugins/remove.html:10
+msgid "Switch off in every game"
+msgstr "In allen Spielen ausschalten"
+
+#: templates/taflor_manage/plugins/detail.html:67
+msgid "Uninstall every version"
+msgstr "Alle Versionen deinstallieren"
+
+#: templates/taflor_manage/plugins/install.html:6
+msgid ""
+"You can install content, and skins where the instance allows it, into the "
+"games you lead."
+msgstr ""
+"In die Spiele, die du leitest, kannst du Inhalte installieren, und Optiken, "
+"wo die Instanz es erlaubt."
+
+#: templates/taflor_manage/plugins/install.html:12
+msgid "Show the catalogues' plugins"
+msgstr "Plugins der Kataloge zeigen"
+
+#: templates/taflor_manage/plugins/install.html:28
+msgid "This instance allows no install source for you."
+msgstr "Diese Instanz erlaubt dir keine Quelle zum Installieren."
+
+#: templates/taflor_manage/plugins/install.html:30
+msgid "Nothing is installed before you have seen the review."
+msgstr "Installiert wird erst, wenn du die Prüfung gesehen hast."
+
+#: templates/taflor_manage/plugins/installed.html:6
+msgid ""
+"The plugins installed on this instance, every version with its source and "
+"hash, and the games that use it. Open a plugin to update, roll back, switch "
+"it off everywhere or uninstall it."
+msgstr ""
+"Die Plugins dieser Instanz, jede Version mit Quelle und Hash, und die "
+"Spiele, die sie nutzen. Öffne ein Plugin, um es zu aktualisieren, "
+"zurückzustellen, überall auszuschalten oder zu deinstallieren."
+
+#: templates/taflor_manage/plugins/installed.html:6
+msgid ""
+"The plugins installed on this instance and the games you lead that use them."
+" The instance admin manages them."
+msgstr ""
+"Die Plugins dieser Instanz und welche deiner Spiele sie nutzen. Verwaltet "
+"werden sie von der Person, die die Instanz verwaltet."
+
+#: templates/taflor_manage/plugins/installed.html:9
+msgid "For the whole instance"
+msgstr "Für die ganze Instanz"
+
+#: templates/taflor_manage/plugins/installed.html:13
+msgid "No plugin is installed yet."
+msgstr "Noch ist kein Plugin installiert."
+
+#: templates/taflor_manage/plugins/installed.html:18
+#, python-format
+msgid "Only in %(name)s"
+msgstr "Nur in %(name)s"
+
+#: templates/taflor_manage/plugins/installed.html:24
+msgid ""
+"They come with Taflor and update with it. A game can only switch them off."
+msgstr ""
+"Sie kommen mit Taflor und werden mit Taflor aktualisiert. Ein Spiel kann sie"
+" nur ausschalten."
+
+#: templates/taflor_manage/plugins/installed_done.html:7
+#, python-format
+msgid "%(plugin)s %(version)s is installed."
+msgstr "%(plugin)s %(version)s ist installiert."
+
+#: templates/taflor_manage/plugins/installed_done.html:7
+msgid ""
+"No game uses this version yet: games switch to it in their settings or here "
+"on the plugin's page."
+msgstr ""
+"Noch nutzt kein Spiel diese Version. Spiele stellen in ihren Einstellungen "
+"darauf um oder hier auf der Seite des Plugins."
+
+#: templates/taflor_manage/plugins/installed_done.html:9
+msgid "Moved to it:"
+msgstr "Umgestellt:"
+
+#: templates/taflor_manage/plugins/installed_done.html:13
+msgid "To the plugin"
+msgstr "Zum Plugin"
+
+#: templates/taflor_manage/plugins/job.html:3
+msgid "Review"
+msgstr "Prüfung"
+
+#: templates/taflor_manage/plugins/job.html:4
+#, python-format
+msgid "Review %(id)s %(version)s"
+msgstr "%(id)s %(version)s prüfen"
+
+#: templates/taflor_manage/plugins/job.html:11
+msgid ""
+"This plugin brings code that runs in the table page, for everyone at the "
+"table. Install it only if you trust whoever wrote it."
+msgstr ""
+"Dieses Plugin bringt Code mit, der in der Seite des Spieltischs läuft, bei "
+"allen am Tisch. Installiere es nur, wenn du der Person vertraust, die es "
+"geschrieben hat."
+
+#: templates/taflor_manage/plugins/job.html:16
+msgid "Discard it"
+msgstr "Verwerfen"
+
+#: templates/taflor_manage/plugins/refused.html:3
+#: templates/taflor_manage/plugins/refused.html:4
+msgid "Not done"
+msgstr "Nicht erledigt"
+
+#: templates/taflor_manage/plugins/remove.html:3
+#: templates/taflor_manage/plugins/remove.html:33
+msgid "Uninstall"
+msgstr "Deinstallieren"
+
+#: templates/taflor_manage/plugins/remove.html:4
+#, python-format
+msgid "Uninstall %(title)s %(version)s"
+msgstr "%(title)s %(version)s deinstallieren"
+
+#: templates/taflor_manage/plugins/remove.html:4
+#, python-format
+msgid "Uninstall %(title)s"
+msgstr "%(title)s deinstallieren"
+
+#: templates/taflor_manage/plugins/remove.html:8
+msgid ""
+"These games still use it. Switch it off there first, or in every game at "
+"once:"
+msgstr ""
+"Diese Spiele nutzen es noch. Schalte es dort zuerst aus oder in allen "
+"Spielen auf einmal:"
+
+#: templates/taflor_manage/plugins/remove.html:16
+msgid "Data left behind"
+msgstr "Daten, die zurückbleiben"
+
+#: templates/taflor_manage/plugins/remove.html:18
+msgid "Objects of its kinds"
+msgstr "Objekte seiner Arten"
+
+#: templates/taflor_manage/plugins/remove.html:19
+msgid "Objects with its data"
+msgstr "Objekte mit seinen Daten"
+
+#: templates/taflor_manage/plugins/remove.html:20
+msgid "Tables with its data"
+msgstr "Spieltische mit seinen Daten"
+
+#: templates/taflor_manage/plugins/remove.html:21
+msgid "User preferences"
+msgstr "Benutzereinstellungen"
+
+#: templates/taflor_manage/plugins/remove.html:28
+msgid "Before deleting, the server makes a backup of the instance."
+msgstr "Vor dem Löschen sichert der Server die Instanz."
+
+#: templates/taflor_manage/plugins/remove.html:31
+msgid "Other versions stay installed, and so does the plugin's data."
+msgstr ""
+"Die anderen Versionen bleiben installiert und die Daten des Plugins auch."
+
+#: templates/taflor_manage/plugins/removed.html:3
+#: templates/taflor_manage/plugins/removed.html:4
+msgid "Uninstalled"
+msgstr "Deinstalliert"
+
+#: templates/taflor_manage/plugins/removed.html:7
+#, python-format
+msgid "Removed %(plugin)s %(versions)s."
+msgstr "%(plugin)s %(versions)s entfernt."
+
+#: templates/taflor_manage/plugins/removed.html:8
+msgid "Its data is deleted."
+msgstr "Seine Daten sind gelöscht."
+
+#: templates/taflor_manage/plugins/removed.html:8
+msgid ""
+"Its data stays: the table shows fallbacks, and a re-install brings it back."
+msgstr ""
+"Seine Daten bleiben. Der Spieltisch zeigt Ersatzdarstellungen, und eine neue"
+" Installation bringt sie zurück."
+
+#: installs/validate.py:166
+#, python-format
+msgid "and %(count)s more"
+msgid_plural "and %(count)s more"
+msgstr[0] "und %(count)s weitere"
+msgstr[1] "und %(count)s weitere"
+
+#: installs/validate.py:229
+#, python-format
+msgid "the archive has %(size)s, more than the %(limit)s allowed"
+msgstr "das Archiv hat %(size)s, mehr als die erlaubten %(limit)s"
+
+#: installs/validate.py:238
+#, python-format
+msgid "the archive is no zip file (%(error)s)"
+msgstr "das Archiv ist keine Zip-Datei (%(error)s)"
+
+#: installs/validate.py:243
+#, python-format
+msgid "the archive has %(count)s entries, more than the %(limit)s allowed"
+msgstr "das Archiv hat %(count)s Einträge, mehr als die erlaubten %(limit)s"
+
+#: installs/validate.py:260
+#, python-format
+msgid "the archive unpacks to %(size)s, more than the %(limit)s allowed"
+msgstr ""
+"das Archiv entpackt sich zu %(size)s, mehr als die erlaubten %(limit)s"
+
+#: installs/validate.py:278
+#, python-format
+msgid "the archive unpacks to more than %(limit)s"
+msgstr "das Archiv entpackt sich zu mehr als %(limit)s"
+
+#: installs/validate.py:294
+#, python-format
+msgid "%(folder)s is no folder"
+msgstr "%(folder)s ist kein Ordner"
+
+#: installs/validate.py:304
+#, python-format
+msgid "%(path)s: can't be read (%(error)s)"
+msgstr "%(path)s: lässt sich nicht lesen (%(error)s)"
+
+#: installs/validate.py:313
+#, python-format
+msgid "the folder has more than the %(limit)s entries allowed"
+msgstr "der Ordner hat mehr als die erlaubten %(limit)s Einträge"
+
+#: installs/validate.py:322 installs/validate.py:375
+msgid "a symlink"
+msgstr "ein symbolischer Link"
+
+#: installs/validate.py:328 installs/validate.py:377
+msgid "a device or other special file"
+msgstr "ein Gerät oder eine andere Spezialdatei"
+
+#: installs/validate.py:330
+msgid "a hardlink"
+msgstr "ein Hardlink"
+
+#: installs/validate.py:338
+#, python-format
+msgid "the folder holds more than %(limit)s"
+msgstr "der Ordner enthält mehr als %(limit)s"
+
+#: installs/validate.py:351
+msgid "an empty path"
+msgstr "ein leerer Pfad"
+
+#: installs/validate.py:353
+msgid "a NUL or control character in the path"
+msgstr "ein NUL- oder Steuerzeichen im Pfad"
+
+#: installs/validate.py:355
+msgid "a path that is no UTF-8"
+msgstr "ein Pfad, der kein UTF-8 ist"
+
+#: installs/validate.py:357
+msgid "a backslash in the path"
+msgstr "ein Backslash im Pfad"
+
+#: installs/validate.py:359
+msgid "an absolute path"
+msgstr "ein absoluter Pfad"
+
+#: installs/validate.py:361
+msgid "a drive letter in the path"
+msgstr "ein Laufwerksbuchstabe im Pfad"
+
+#: installs/validate.py:364
+msgid "'..' in the path"
+msgstr "'..' im Pfad"
+
+#: installs/validate.py:366
+msgid "an empty or '.' part in the path"
+msgstr "ein leerer Teil oder '.' im Pfad"
+
+#: installs/validate.py:379
+msgid "an encrypted entry"
+msgstr "ein verschlüsselter Eintrag"
+
+#: installs/validate.py:381
+msgid "a compression other than stored or deflate"
+msgstr "eine andere Kompression als stored oder deflate"
+
+#: installs/validate.py:386
+#, python-format
+msgid ""
+"unpacks %(ratio)s times its packed size, more than the %(limit)s allowed"
+msgstr ""
+"entpackt sich auf das %(ratio)s-Fache seiner gepackten Größe, mehr als das "
+"erlaubte %(limit)s-Fache"
+
+#: installs/validate.py:402
+#, python-format
+msgid "%(path)s: can't be unpacked (%(error)s)"
+msgstr "%(path)s: lässt sich nicht entpacken (%(error)s)"
+
+#: installs/validate.py:408
+#, python-format
+msgid "%(path)s: holds other than the size it declares"
+msgstr "%(path)s: enthält nicht so viel, wie es angibt"
+
+#: installs/validate.py:426
+#, python-format
+msgid "%(path)s: in the archive %(count)s times"
+msgstr "%(path)s: %(count)s-mal im Archiv"
+
+#: installs/validate.py:443
+#, python-format
+msgid "paths that differ only in case: %(paths)s"
+msgstr ""
+"Pfade, die sich nur in Groß- und Kleinschreibung unterscheiden: %(paths)s"
+
+#: installs/validate.py:451
+#, python-format
+msgid "%(path)s: both a file and a folder"
+msgstr "%(path)s: zugleich Datei und Ordner"
+
+#: installs/validate.py:479
+#, python-format
+msgid "%(size)s MB"
+msgstr "%(size)s MB"
+
+#: installs/validate.py:480
+#, python-format
+msgid "%(count)s byte"
+msgid_plural "%(count)s bytes"
+msgstr[0] "%(count)s Byte"
+msgstr[1] "%(count)s Bytes"
+
+#: installs/validate.py:485
+#, python-format
+msgid "%(where)s: %(problem)s"
+msgstr "%(where)s: %(problem)s"
+
+#: installs/validate.py:490 manifests.py:149
+#, python-format
+msgid "%(field)s in %(file)s: %(problem)s"
+msgstr "%(field)s in %(file)s: %(problem)s"
+
+#: installs/validate.py:531
+#, python-format
+msgid "%(id)s is not the folder's name %(folder)s"
+msgstr "%(id)s ist nicht der Name des Ordners %(folder)s"
+
+#: installs/validate.py:543
+#, python-format
+msgid ""
+"%(version)s has build metadata (+…), which installs refuse: give a new build"
+" a new version"
+msgstr ""
+"%(version)s hat Build-Metadaten (+…), die eine Installation ablehnt: Gib "
+"einem neuen Build eine neue Version"
+
+#: installs/validate.py:561
+#, python-format
+msgid "this instance doesn't allow %(tier)s plugins (tier %(label)s)"
+msgstr "diese Instanz erlaubt keine Plugins der Stufe %(tier)s (%(label)s)"
+
+#: installs/validate.py:569
+#, python-format
+msgid "the sha256 is %(sha256)s, not the %(expected)s the source names"
+msgstr "der sha256 ist %(sha256)s, nicht %(expected)s, wie die Quelle angibt"
+
+#: installs/validate.py:579
+#, python-format
+msgid ""
+"%(plugin)s is installed already with other bytes: a new build needs a new "
+"version"
+msgstr ""
+"%(plugin)s ist schon mit anderem Inhalt installiert: Ein neuer Build braucht"
+" eine neue Version"
+
+#: installs/validate.py:592
+#, python-format
+msgid ""
+"the entry loads %(count)s modules, more than %(limit)s: each is one more "
+"request on every table load (bundle it into one)"
+msgstr ""
+"der Einstieg lädt %(count)s Module, mehr als %(limit)s: Jedes ist eine "
+"Anfrage mehr, wenn ein Spieltisch lädt (bündle sie zu einem)"
+
+#: installs/validate.py:613
+#, python-format
+msgid "no %(file)s at the plugin's root (no other name is taken)"
+msgstr ""
+"keine %(file)s im obersten Ordner des Plugins (ein anderer Name gilt nicht)"
+
+#: installs/validate.py:622
+#, python-format
+msgid "%(file)s is no JSON (%(error)s)"
+msgstr "%(file)s ist kein JSON (%(error)s)"
+
+#: installs/validate.py:643
+#, python-format
+msgid "%(range)s doesn't take this server's plugin API %(api)s"
+msgstr "%(range)s schließt die Plugin-API %(api)s dieses Servers nicht ein"
+
+#: installs/validate.py:655
+#, python-format
+msgid "%(versions)s lacks this server's protocol %(protocol)s"
+msgstr "%(versions)s fehlt das Protokoll %(protocol)s dieses Servers"
+
+#: installs/validate.py:666
+#, python-format
+msgid "%(range)s is no version range this server reads"
+msgstr "%(range)s ist kein Versionsbereich, den dieser Server liest"
+
+#: installs/validate.py:733
+msgid "Python files are refused (server code is a server extension)"
+msgstr ""
+"Python-Dateien werden abgelehnt (Servercode ist eine Servererweiterung)"
+
+#: installs/validate.py:739
+msgid "an html file outside the frames directory"
+msgstr "eine HTML-Datei außerhalb des Frames-Ordners"
+
+#: installs/validate.py:746
+#, python-format
+msgid "no file type a %(tier)s plugin may have in its frames directory"
+msgstr ""
+"kein Dateityp, den ein Plugin der Stufe %(tier)s in seinem Frames-Ordner "
+"haben darf"
+
+#: installs/validate.py:748
+#, python-format
+msgid "no file type a %(tier)s plugin may have"
+msgstr "kein Dateityp, den ein Plugin der Stufe %(tier)s haben darf"
+
+#: installs/validate.py:767
+#, python-format
+msgid "%(path)s is no file of the plugin"
+msgstr "%(path)s ist keine Datei des Plugins"
+
+#: installs/validate.py:776
+#, python-format
+msgid "%(path)s is no %(types)s file"
+msgstr "%(path)s ist keine %(types)s-Datei"
+
+#: installs/validate.py:782
+#, python-format
+msgid "%(path)s must be inside the frames directory"
+msgstr "%(path)s muss im Frames-Ordner liegen"
+
+#: installs/validate.py:784
+#, python-format
+msgid "%(path)s must be outside the frames directory"
+msgstr "%(path)s muss außerhalb des Frames-Ordners liegen"
+
+#: installs/validate.py:810
+msgid "sheets need a frames directory"
+msgstr "sheets brauchen einen Frames-Ordner"
+
+#: installs/validate.py:816
+#, python-format
+msgid "%(path)s holds no file of the plugin"
+msgstr "%(path)s enthält keine Datei des Plugins"
+
+#: installs/validate.py:838
+#, python-format
+msgid "a %(tier)s plugin (tier %(label)s) may name no CSP origins"
+msgstr ""
+"ein Plugin der Stufe %(tier)s (%(label)s) darf keine CSP-Quellen nennen"
+
+#: installs/validate.py:846
+#, python-format
+msgid "needs a module plugin (T3), this one is %(label)s"
+msgstr "braucht ein Modul-Plugin (T3), dieses ist %(label)s"
+
+#: installs/validate.py:868
+#, python-format
+msgid "%(size)s, more than the %(limit)s a data file may have"
+msgstr "%(size)s, mehr als die %(limit)s, die eine Datendatei haben darf"
+
+#: installs/validate.py:887
+#, python-format
+msgid "no JSON Schema (%(error)s)"
+msgstr "kein JSON Schema (%(error)s)"
+
+#: installs/validate.py:894
+#, python-format
+msgid "the dataSchema of %(kind)s %(path)s"
+msgstr "dataSchema von %(kind)s %(path)s"
+
+#: installs/validate.py:901
+#, python-format
+msgid "the %(registry)s data %(path)s"
+msgstr "%(registry)s-Daten %(path)s"
+
+#: installs/validate.py:909
+msgid "no JSON object of defs by name"
+msgstr "kein JSON-Objekt mit Definitionen nach Namen"
+
+#: installs/validate.py:916
+#, python-format
+msgid "%(names)s are no short names (a-z, 0-9 and -)"
+msgstr "%(names)s sind keine Kurznamen (a-z, 0-9 und -)"
+
+#: installs/validate.py:928
+#, python-format
+msgid "names %(names)s it doesn't declare"
+msgstr "nennt %(names)s, ohne sie anzugeben"
+
+#: installs/validate.py:934
+#, python-format
+msgid "the settings schema %(path)s"
+msgstr "Einstellungsschema %(path)s"
+
+#: installs/validate.py:939
+#, python-format
+msgid "the schema of message %(name)s %(path)s"
+msgstr "Schema der Nachricht %(name)s %(path)s"
+
+#: installs/validate.py:944
+#, python-format
+msgid "the %(lang)s labels %(path)s"
+msgstr "Beschriftungen %(lang)s %(path)s"
+
+#: installs/validate.py:950
+msgid "no flat JSON object of texts"
+msgstr "kein flaches JSON-Objekt mit Texten"
+
+#: installs/validate.py:965
+#, python-format
+msgid "no JSON (%(error)s)"
+msgstr "kein JSON (%(error)s)"
+
+#: installs/validate.py:982
+#, python-format
+msgid "%(name)s is no JSON number"
+msgstr "%(name)s ist keine JSON-Zahl"
+
+#: installs/validate.py:989
+#, python-format
+msgid "%(text)s... is too large for a number"
+msgstr "%(text)s... ist zu groß für eine Zahl"
+
+#: installs/validate.py:1024
+msgid "no UTF-8"
+msgstr "kein UTF-8"
+
+#: installs/validate.py:1027
+msgid "a DOCTYPE or entity declaration"
+msgstr "eine DOCTYPE- oder Entity-Deklaration"
+
+#: installs/validate.py:1032
+msgid "a processing instruction (such as xml-stylesheet)"
+msgstr "eine Processing Instruction (etwa xml-stylesheet)"
+
+#: installs/validate.py:1036
+#, python-format
+msgid "no well-formed XML (%(error)s)"
+msgstr "kein wohlgeformtes XML (%(error)s)"
+
+#: installs/validate.py:1040
+#, python-format
+msgid "its root is <%(tag)s>, not <svg>"
+msgstr "seine Wurzel ist <%(tag)s>, nicht <svg>"
+
+#: installs/validate.py:1045
+#, python-format
+msgid "a <%(tag)s> element"
+msgstr "ein <%(tag)s>-Element"
+
+#: installs/validate.py:1050
+#, python-format
+msgid "an event handler attribute %(attribute)s on <%(tag)s>"
+msgstr "ein Event-Handler-Attribut %(attribute)s an <%(tag)s>"
+
+#: installs/validate.py:1057
+#, python-format
+msgid "a javascript: URL in %(attribute)s on <%(tag)s>"
+msgstr "eine javascript:-URL in %(attribute)s an <%(tag)s>"
+
+#: installs/validate.py:1071
+#, python-format
+msgid "a reference outside the file in %(attribute)s on <%(tag)s>"
+msgstr "ein Verweis aus der Datei hinaus in %(attribute)s an <%(tag)s>"
+
+#: manifests.py:69
+#, python-format
+msgid "%(id)s is reserved for the core"
+msgstr "%(id)s ist für den Kern reserviert"
+
+#: manifests.py:87
+#, python-format
+msgid ""
+"%(registry)s takes no data file, its defs come from the plugin's code only"
+msgstr ""
+"%(registry)s nimmt keine Datendatei, seine Definitionen kommen nur aus dem "
+"Code des Plugins"
+
+#: manifests.py:171
+msgid "the top level"
+msgstr "oberste Ebene"
+
+#: manifests.py:180
+#, python-format
+msgid "%(value)s is not valid: %(description)s"
+msgstr "%(value)s ist ungültig: %(description)s"
+
+#: manifests.py:186
+#, python-format
+msgid "%(value)s does not have the expected form"
+msgstr "%(value)s hat nicht die erwartete Form"
+
+#: manifests.py:198
+#, python-format
+msgid "not allowed here: %(fields)s"
+msgstr "hier nicht erlaubt: %(fields)s"
+
+#: manifests.py:203
+#, python-format
+msgid "%(message)s (%(rule)s)"
+msgstr "%(message)s (%(rule)s)"
+
+#: manifests.py:245
+#, python-format
+msgid "unknown field '%(field)s' in %(file)s (did you mean '%(hint)s'?)"
+msgstr "unbekanntes Feld '%(field)s' in %(file)s (meintest du '%(hint)s'?)"
+
+#: manifests.py:252
+#, python-format
+msgid ""
+"unknown field '%(field)s' in %(file)s (extras go in fields named x-<name>)"
+msgstr ""
+"unbekanntes Feld '%(field)s' in %(file)s (Zusätzliches gehört in Felder "
+"namens x-<name>)"
+
+#: manifests.py:256
+#, python-format
+msgid "unknown field '%(field)s' in %(file)s"
+msgstr "unbekanntes Feld '%(field)s' in %(file)s"

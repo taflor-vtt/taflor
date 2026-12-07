@@ -92,6 +92,17 @@ class StandaloneHost(DefaultHost):
             )
         )
 
+    def backup(self):
+        """``taflor backup``: the database and the uploads in one archive. Its output says
+        where it went; a failure raises ``CommandError``."""
+        import io
+
+        from django.core.management import call_command
+
+        out = io.StringIO()
+        call_command("backup", stdout=out)
+        return out.getvalue().strip()
+
     def health_checks(self):
         """The standalone checks of the setup wizard and ``taflor doctor`` (database,
         migrations, data directory, disk, Redis), and the core's channel layer check."""

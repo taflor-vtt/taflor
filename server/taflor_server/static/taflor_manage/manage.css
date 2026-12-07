@@ -201,3 +201,129 @@
   gap: 1.5rem;
   margin: 1rem 0 0;
 }
+/* The plugin screens (manage.plugins). */
+.manage-id {
+  font-size: 1rem;
+  font-weight: 400;
+}
+.manage-tier {
+  display: inline-block;
+  padding: 0 0.4rem;
+  border-radius: 4px;
+  white-space: nowrap;
+  background: #eaeef2;
+}
+.manage-tier--iframe {
+  color: #7d4e00;
+  background: #fff8c5;
+}
+.manage-tier--module {
+  color: #82071e;
+  background: #ffebe9;
+}
+.manage-row-actions form,
+.manage-row-actions a {
+  display: block;
+  margin: 0 0 0.25rem;
+}
+.manage-link-button {
+  padding: 0;
+  color: #0550ae;
+  font: inherit;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.manage-pin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.manage-pin select {
+  padding: 0.3rem 0.4rem;
+  font: inherit;
+  border: 1px solid #6e7781;
+  border-radius: 4px;
+  background: #fff;
+}
+.manage-pin button,
+.manage-filter button,
+.manage-actions button:not(.manage-button):not(.manage-link-button) {
+  font: inherit;
+}
+.manage-button--danger {
+  background: #a40e26;
+}
+.manage-catalogue {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.manage-entry {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #d0d7de;
+}
+.manage-entry p {
+  margin: 0.25rem 0;
+}
+.manage-entry-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.6rem;
+}
+.manage-problems {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+  color: #82071e;
+}
+.manage-table th .manage-hint {
+  display: block;
+  font-weight: 400;
+}
+/* Forms of the Users and Security screens. */
+.manage-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.manage-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.manage-form legend {
+  margin: 0 0 0.2rem;
+  padding: 0;
+  font-weight: 600;
+}
+.manage-form fieldset div div,
+.manage-form fieldset label {
+  font-weight: normal;
+}
+.manage-field textarea {
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+  border: 1px solid #6e7781;
+  border-radius: 4px;
+}
+.manage-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.manage-field.is-locked {
+  color: #59636e;
+}
+.manage-inline {
+  display: inline;
+}
+.manage-button--quiet {
+  color: #1f2328;
+  background: #eaeef2;
+}
+.manage .manage-button--quiet {
+  color: #1f2328;
+}

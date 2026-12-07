@@ -319,10 +319,10 @@ class TableDetailView(TemplateView):
     user's actors, sheets, the theme). Denied users get the page with a 403
     status and no table details: the client shows why.
 
-    The page sends its Content Security Policy (``csp``, §10.9), as
-    Report-Only unless ``TABLE_CSP`` says otherwise: the import map and the
-    entry script carry ``csp_nonce``, and the sheet pages it frames are
-    allowed in ``frame-src``.
+    The page sends its Content Security Policy (``csp``, §10.9), enforced
+    unless ``TABLE_CSP`` says otherwise: the import map and the entry script
+    carry ``csp_nonce``, the sheet pages it frames are allowed in
+    ``frame-src``, and the game's plugins add their origins.
 
     A host serves the page at an address of its own with
     ``TableDetailView.as_view(table_kwarg=..., host_redirect=False)`` in its
@@ -369,6 +369,7 @@ class TableDetailView(TemplateView):
         response.csp_frame_sources = sheet_frame_sources(
             context["config"].get("host", {}).get("sheets")
         )
+        response.csp_plugin_lock = context.get("plugin_lock")
         return response
 
     def get_context_data(self, **kwargs):

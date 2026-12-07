@@ -1,0 +1,1 @@
+{% load i18n %}<span class="manage-tier manage-tier--{{ tier }}">{% if tier == "content" %}{% translate "T0 content" %}{% elif tier == "skin" %}{% translate "T1 skin" %}{% elif tier == "iframe" %}{% translate "T2 frame" %}{% elif tier == "module" %}{% translate "T3 code" %}{% else %}{{ tier }}{% endif %}</span>

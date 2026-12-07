@@ -78,9 +78,10 @@ class AccessTests(StrictPolicyMixin, StandaloneWorld, TestCase):
         self.log_in(self.stranger)
         self.assertEqual(self.client.get(DASHBOARD).status_code, 200)
 
-    def test_a_gm_opens_the_audit_log_only(self):
+    def test_a_gm_opens_the_plugins_the_users_and_the_audit_log_only(self):
         self.log_in(self.gm)
-        self.assertRedirects(self.client.get(INDEX), AUDIT)
+        # The first screen a GM sees is the plugins list (M2-10), before the users.
+        self.assertRedirects(self.client.get(INDEX), reverse("manage:plugins"))
         self.assertEqual(self.client.get(AUDIT).status_code, 200)
         for url in (DASHBOARD, HEALTH):
             with self.subTest(url=url):
@@ -115,6 +116,11 @@ class AccessTests(StrictPolicyMixin, StandaloneWorld, TestCase):
 
 @override_settings(TABLE_HOST=HOST)
 class AuditTests(StandaloneWorld, TestCase):
+    def log_in(self, user):
+        # Without the login's own audit row: these tests count the rows they made.
+        super().log_in(user)
+        AuditEntry.objects.filter(action="login").exclude(pk=self.login.pk).delete()
+
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
@@ -182,6 +188,14 @@ class AuditTests(StandaloneWorld, TestCase):
         self.assertEqual(
             self.rows(since=today.isoformat(), until=today.isoformat()), [self.login]
         )
+
+    def test_the_calendars_ends_leave_the_filter_open(self):
+        self.log_in(self.admin)
+        everything = [self.login, self.own, self.other]
+        self.assertEqual(self.rows(until="9999-12-31"), everything)
+        self.assertEqual(self.rows(until="9999-12-30"), everything)
+        self.assertEqual(self.rows(since="0001-01-01"), everything)
+        self.assertEqual(self.rows(since="0001-01-02", until="9999-12-31"), everything)
 
     def test_a_bad_filter_shows_its_error_and_no_rows(self):
         self.log_in(self.admin)

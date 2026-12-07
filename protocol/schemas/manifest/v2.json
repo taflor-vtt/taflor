@@ -373,7 +373,7 @@
             "create": {"type": "boolean"},
             "update": {
               "type": "array",
-              "items": {"type": "string", "pattern": "^[a-z_][A-Za-z0-9_]*(\\.[A-Za-z0-9_-]+)*$"},
+              "items": {"type": "string", "pattern": "^[a-z_][A-Za-z0-9_]*(\\.[A-Za-z0-9_-]+)*$(?![\\s\\S])"},
               "uniqueItems": true
             }
           }
@@ -422,7 +422,7 @@
         },
         "rate": {
           "type": "string",
-          "pattern": "^[1-9][0-9]{0,5}/(s|m)$",
+          "pattern": "^[1-9][0-9]{0,5}/(s|m)$(?![\\s\\S])",
           "description": "At most n per second or per minute and socket, e.g. '20/s'; without it the server's default ceiling applies (SPEC §6.6)."
         }
       },
@@ -445,7 +445,7 @@
         "writable_by": {
           "default": "controller",
           "type": "string",
-          "pattern": "^(server|gm|controller|player-permission:[a-z0-9_-]+)$"
+          "pattern": "^(server|gm|controller|player-permission:[a-z0-9_-]+)$(?![\\s\\S])"
         },
         "visible_to": {"default": "all", "enum": ["all", "gm"]},
         "hidden_by": {"type": "string", "minLength": 1},

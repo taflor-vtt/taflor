@@ -6,15 +6,21 @@ A manifest (``table-plugin.json``) and a descriptor (an extension's
 the field by its path (``authors[0].twitter``). Unknown fields are errors:
 extras go only in top-level ``x-<name>`` fields. The install pipeline (M2,
 SPEC §10.2) reads manifests through ``check_manifest``, the extension
-registry descriptors through ``check_extension_descriptor``.
+registry descriptors through ``check_extension_descriptor``, and the data
+files of the registries in ``DATA_REGISTRIES`` through ``check_content_data``
+(the protocol's ``content/v1/<registry>.json``).
 
-The lines are for plugin authors and admins, in English like the schemas.
+The lines are for plugin authors and admins, in the active language
+(gettext). What JSON Schema says inside them, and a schema's descriptions,
+stay in English like the schemas.
 """
 
 import difflib
 import re
+from functools import cache
 
 import taflor_protocol
+from django.utils.translation import gettext as _
 from jsonschema.exceptions import best_match
 
 MANIFEST_FILE = "table-plugin.json"
@@ -39,6 +45,8 @@ DATA_REGISTRIES = frozenset(
     }
 )
 DESCRIPTOR_NAME = "the extension descriptor"
+#: The longest value an error line repeats, as its repr.
+MAX_SHOWN = 80
 
 _MANIFEST = taflor_protocol.validator("manifest/v2.json")
 _DESCRIPTOR = taflor_protocol.validator("extension/v1.json")
@@ -49,12 +57,18 @@ _ORIGIN_RE = re.compile(
 
 def check_manifest(data):
     """The errors of a plugin manifest, one line each; empty if it is valid."""
-    errors = _errors(_MANIFEST, data, MANIFEST_FILE)
     plugin_id = data.get("id") if isinstance(data, dict) else None
-    if plugin_id in RESERVED_PLUGIN_IDS:
-        # The schema's "not" says it less clearly.
-        errors = [line for line in errors if not line.startswith("id in ")]
-        errors.append(f"id in {MANIFEST_FILE}: {plugin_id!r} is reserved for the core")
+    reserved = plugin_id in RESERVED_PLUGIN_IDS
+    # The schema's "not" says it less clearly.
+    errors = _errors(_MANIFEST, data, MANIFEST_FILE, skip=("id",) if reserved else ())
+    if reserved:
+        errors.append(
+            _field_line(
+                "id",
+                MANIFEST_FILE,
+                _("%(id)s is reserved for the core") % {"id": repr(plugin_id)},
+            )
+        )
     contributes = data.get("contributes") if isinstance(data, dict) else None
     for registry, contribution in (
         contributes.items() if isinstance(contributes, dict) else ()
@@ -66,10 +80,32 @@ def check_manifest(data):
             and registry not in DATA_REGISTRIES
         ):
             errors.append(
-                f"contributes.{registry}.data in {MANIFEST_FILE}: {registry} "
-                "takes no data file, its defs come from the plugin's code only"
+                _field_line(
+                    f"contributes.{registry}.data",
+                    MANIFEST_FILE,
+                    _(
+                        "%(registry)s takes no data file, its defs come from the plugin's code only"
+                    )
+                    % {"registry": registry},
+                )
             )
     return errors
+
+
+def check_content_data(registry, data, name):
+    """The errors of the data file ``name`` of ``registry`` (one of
+    ``DATA_REGISTRIES``), one line each, which names the entry and its field
+    (``pin.parts[0][1]``); empty if every def is valid. ``data`` is the file's
+    JSON object of defs by short name: the caller reports a file that is no
+    object or a name that is no short name, and leaves those names out."""
+    return _errors(_content_validator(registry), data, name)
+
+
+@cache
+def _content_validator(registry):
+    if registry not in DATA_REGISTRIES:
+        raise ValueError(f"{registry} takes no data file")
+    return taflor_protocol.validator(f"content/v1/{registry}.json")
 
 
 def check_extension_descriptor(data):
@@ -97,11 +133,24 @@ def check_origins(origins):
     return origins
 
 
-def _errors(validator, data, name):
+def _errors(validator, data, name, skip=()):
+    """The lines of every error, without those at the top-level fields ``skip``."""
     lines = []
     for error in sorted(validator.iter_errors(data), key=_sort_key):
+        path = list(error.absolute_path)
+        if path and path[0] in skip:
+            continue
         lines += _lines(_leaf(error), name, validator.schema)
     return lines
+
+
+def _field_line(where, name, message):
+    """One line: where in the file ``name`` (a field's path), and what is wrong."""
+    return _("%(field)s in %(file)s: %(problem)s") % {
+        "field": where,
+        "file": name,
+        "problem": message,
+    }
 
 
 def _leaf(error):
@@ -119,14 +168,23 @@ def _lines(error, name, root):
             for key in error.instance
             if _is_unknown(key, error.schema)
         ]
-    where = _path(error.absolute_path) or "the top level"
+    where = _path(error.absolute_path) or _("the top level")
     message = error.message
+    shown = repr(error.instance)
+    if len(shown) > MAX_SHOWN:
+        # A long path or a whole def would bury the reason.
+        message = message.replace(shown, shown[: MAX_SHOWN - 5] + "...", 1)
     if error.validator == "pattern":
         # The pattern itself tells an author little; its description does.
-        message = f"{error.instance!r} " + (
-            f"is not valid: {error.schema['description']}"
+        message = (
+            _("%(value)s is not valid: %(description)s")
+            % {
+                "value": _shown(error.instance),
+                "description": error.schema["description"],
+            }
             if "description" in error.schema
-            else "does not have the expected form"
+            else _("%(value)s does not have the expected form")
+            % {"value": _shown(error.instance)}
         )
     if error.validator == "not" and isinstance(error.instance, dict):
         # A rule that forbids fields (a content or skin plugin runs no code): name them.
@@ -137,11 +195,18 @@ def _lines(error, name, root):
             if field in error.instance
         ]
         if forbidden:
-            message = "not allowed here: " + ", ".join(forbidden)
+            message = _("not allowed here: %(fields)s") % {
+                "fields": ", ".join(forbidden)
+            }
     rule = _rule(root, error.absolute_schema_path)
     if rule:
-        message += f" ({rule})"
-    return [f"{where} in {name}: {message}"]
+        message = _("%(message)s (%(rule)s)") % {"message": message, "rule": rule}
+    return [_field_line(where, name, message)]
+
+
+def _shown(value):
+    shown = repr(value)
+    return shown if len(shown) <= MAX_SHOWN else shown[: MAX_SHOWN - 5] + "..."
 
 
 def _rule(root, schema_path):
@@ -173,14 +238,22 @@ def _is_unknown(key, schema):
 
 def _unknown(path, key, schema, name):
     field = _path([*path, key])
-    line = f"unknown field '{field}' in {name}"
     known = [str(other) for other in schema.get("properties", {})]
     hint = difflib.get_close_matches(str(key), known, n=1)
+    values = {"field": field, "file": name}
     if hint:
-        line += f" (did you mean '{hint[0]}'?)"
-    elif not path:
-        line += " (extras go in fields named x-<name>)"
-    return line
+        return _("unknown field '%(field)s' in %(file)s (did you mean '%(hint)s'?)") % {
+            **values,
+            "hint": hint[0],
+        }
+    if not path:
+        return (
+            _(
+                "unknown field '%(field)s' in %(file)s (extras go in fields named x-<name>)"
+            )
+            % values
+        )
+    return _("unknown field '%(field)s' in %(file)s") % values
 
 
 def _path(parts):

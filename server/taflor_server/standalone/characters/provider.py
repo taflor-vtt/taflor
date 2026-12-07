@@ -12,7 +12,6 @@ Each method shows one part of the seam, and each costs at most one query:
   condition from players.
 """
 
-from django.db import transaction
 from django.db.models import Subquery
 from django.db.models.functions import Lower
 from django.utils.translation import gettext as _
@@ -41,6 +40,7 @@ LIST_LIMIT = 200
 #: Initiative bonuses that the picker draws as a meter.
 METER_MAX = 5
 
+# --8<-- [start:policies]
 _OURS = {"source.provider": PROVIDER_ID}
 POLICIES = (
     DataKeyPolicy("token", "health", writable_by="controller", when=_OURS),
@@ -55,12 +55,14 @@ POLICIES = (
         "token", HIDE_CONDITION, writable_by="gm", visible_to="gm", when=_OURS
     ),
 )
+# --8<-- [end:policies]
 
 
 def _short(text):
     return text if len(text) <= BADGE_TEXT_MAX else text[: BADGE_TEXT_MAX - 1] + "…"
 
 
+# --8<-- [start:initiative_spec]
 def initiative_spec(character):
     """1d20 plus the character's bonus, which also breaks ties."""
     bonus = character.initiative_bonus
@@ -71,6 +73,10 @@ def initiative_spec(character):
     )
 
 
+# --8<-- [end:initiative_spec]
+
+
+# --8<-- [start:list]
 class CharacterProvider:
     id = PROVIDER_ID
 
@@ -133,6 +139,8 @@ class CharacterProvider:
             badges=tuple(badges),
         )
 
+    # --8<-- [end:list]
+
     def character(self, table, ref, *, lock=False):
         """The character of ``ref`` in ``table``'s game, LookupError without
         one. One query."""
@@ -152,6 +160,7 @@ class CharacterProvider:
             raise LookupError(f"no character {ref}")
         return character
 
+    # --8<-- [start:resolve]
     def resolve(self, table, ref):
         character = self.character(table, ref)
         owners = (character.owner_id,) if character.owner_id is not None else ()
@@ -164,13 +173,22 @@ class CharacterProvider:
             frame_user_id=character.owner_id,
         )
 
+    # --8<-- [end:resolve]
+
+    # --8<-- [start:initial_data]
     def initial_data(self, table, ref):
         values = sync.mirrored(self.character(table, ref))
         return {key: value for key, value in values.items() if value is not None}
 
+    # --8<-- [end:initial_data]
+
+    # --8<-- [start:initiative]
     def initiative(self, table, ref):
         return initiative_spec(self.character(table, ref))
 
+    # --8<-- [end:initiative]
+
+    # --8<-- [start:image]
     def image(self, table, ref, user, size):
         """The picture for anyone who sees the token. It is under MEDIA_URL
         like every table upload. A private portrait would need a view of the
@@ -180,6 +198,9 @@ class CharacterProvider:
         except LookupError:
             return None
 
+    # --8<-- [end:image]
+
+    # --8<-- [start:apply_token_patch]
     def apply_token_patch(self, token, patch):
         """Health and condition from the table go back to the character,
         clamped, and are stored as clamped. The character's other tokens
@@ -213,13 +234,19 @@ class CharacterProvider:
             condition = data["condition"]
             character.condition = condition if isinstance(condition, str) else ""
             character.clamp()
-            kept["condition"] = character.condition
+            # Cleared is None, as ``sync.mirrored`` sends it to the other tokens.
+            kept["condition"] = character.condition or None
         character.save(update_fields=["health", "condition"])
-        transaction.on_commit(lambda: sync.values_changed(character))
+        sync.values_changed_on_commit(character.pk)
         return {**patch, "data": kept}
 
+    # --8<-- [end:apply_token_patch]
+
+    # --8<-- [start:policies_method]
     def policies(self):
         return list(POLICIES)
+
+    # --8<-- [end:policies_method]
 
 
 #: The one instance the host hands out.

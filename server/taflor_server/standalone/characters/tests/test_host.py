@@ -123,7 +123,14 @@ class HostTests(CharactersWorld, TestCase):
         self.assertNotIn("myActors", self.page_config(self.viewer).get("identity", {}))
 
     def test_the_table_page_takes_the_config(self):
-        for user in (self.player, self.account.user, self.gm, self.viewer):
+        characters = reverse("characters:list", args=[self.game.key])
+        link = {"url": characters, "label": "Characters"}
+        sheets = {"character": characters + "{id}/sheet/", "origins": []}
+        for user, own in (
+            (self.player, self.anna),
+            (self.account.user, self.bert),
+            (self.gm, self.goblin),
+        ):
             with self.subTest(user=user):
                 self.log_in(user)
                 response = self.client.get(
@@ -132,8 +139,23 @@ class HostTests(CharactersWorld, TestCase):
                 self.assertEqual(response.status_code, 200)
                 # Checked against page-config/v1.json.
                 config = page_config(response)
-        # The viewer's page has no characters.
+                self.assertEqual(config["identity"]["links"], [link])
+                self.assertEqual(config["host"]["sheets"], sheets)
+                # The sheet's URL opens it, and the table may frame it.
+                self.assertRegex(
+                    response["Content-Security-Policy"],
+                    r"frame-src [^;]*'self'",
+                )
+                url = sheets["character"].replace("{id}", str(own.pk))
+                self.assertEqual(self.client.get(url).status_code, 200)
+        # The viewer's page has no characters, no sheets, no link to them.
+        self.log_in(self.viewer)
+        config = page_config(
+            self.client.get(reverse("table:detail", args=[self.table.pk]))
+        )
         self.assertEqual(config["identity"]["myActors"], [])
+        self.assertNotIn("links", config["identity"])
+        self.assertNotIn("sheets", config.get("host", {}))
 
     def test_a_new_table_starts_with_the_players_characters(self):
         table = api.create_table(self.game, "Cellar", self.gm)
