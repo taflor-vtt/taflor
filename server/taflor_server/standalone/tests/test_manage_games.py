@@ -177,33 +177,32 @@ class PluginTests(GamesTestCase):
         self.assertContains(response, "spark", status_code=409)
         self.assertEqual(self.pins(self.game), {})
 
-    def test_a_locked_version_isnt_moved_here(self):
+    def test_a_locked_plugin_is_read_only_here(self):
         self.install(plugin(version="1.0.0"))
         self.install(plugin(version="1.1.0"))
         self.log_in(self.gm)
         self.change(self.game, "enable", "moss", "1.0.0")
-        locked = {"plugins": {**INSTALLS["plugins"], "locked": ["moss"]}}
+        locked = {"plugins": {**INSTALLS["plugins"], "locked": ["moss", "pings"]}}
         with override_settings(TABLE_PLUGINS=locked):
-            self.assertContains(
-                self.client.get(page(self.game)), "Version set by the operator"
-            )
-            response = self.change(self.game, "pin", "moss", "1.1.0")
-            self.assertEqual(response.status_code, 409)
-            self.assertEqual(response.context["refused"]["code"], "locked")
-            self.assertEqual(self.pins(self.game), {"moss": "1.0.0"})
-            # Enable with another version is no way around it (review M2-11a).
-            response = self.change(self.game, "enable", "moss", "1.1.0")
-            self.assertEqual(response.status_code, 409)
-            self.assertEqual(response.context["refused"]["code"], "locked")
-            self.assertEqual(self.pins(self.game), {"moss": "1.0.0"})
-            # Off and on again: the newest, with no choice of version offered.
-            self.change(self.game, "disable", "moss")
-            self.assertEqual(self.pins(self.game), {})
-            self.assertNotContains(self.client.get(page(self.game)), 'id="enable-moss"')
-            response = self.change(self.game, "enable", "moss", "1.0.0")
-            self.assertEqual(response.status_code, 409)
-            self.change(self.game, "enable", "moss")
-            self.assertEqual(self.pins(self.game), {"moss": "1.1.0"})
+            response = self.client.get(page(self.game))
+            self.assertContains(response, "Set by the operator", count=2)
+            for form in ('id="pin-moss"', 'value="moss"', 'value="pings"'):
+                self.assertNotContains(response, form)
+            # No POST gets past it either (review M2-11a): another version, the newest,
+            # off and on again, and a bundled plugin.
+            for change in (
+                ("pin", "moss", "1.1.0"),
+                ("enable", "moss", "1.1.0"),
+                ("enable", "moss", ""),
+                ("disable", "moss", ""),
+                ("disable", "pings", ""),
+            ):
+                with self.subTest(change=change):
+                    response = self.change(self.game, *change)
+                    self.assertEqual(response.status_code, 409)
+                    self.assertEqual(response.context["refused"]["code"], "locked")
+        self.assertEqual(self.pins(self.game), {"moss": "1.0.0"})
+        self.assertNotIn("pings", locks.stored(self.game)["off"])
 
     def test_a_crafted_change_is_refused(self):
         self.log_in(self.gm)

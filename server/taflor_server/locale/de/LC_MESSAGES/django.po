@@ -8082,8 +8082,8 @@ msgid "Choose a version."
 msgstr "Wähle eine Version."
 
 #, python-format
-msgid "The operator fixed the version of %(id)s."
-msgstr "Der Betreiber hat die Version von %(id)s festgelegt."
+msgid "%(id)s is set by the operator and can't be changed here."
+msgstr "%(id)s hat der Betreiber festgelegt, hier lässt es sich nicht ändern."
 
 msgid "Games"
 msgstr "Spiele"
@@ -8173,8 +8173,8 @@ msgstr "%(id)s abschalten"
 msgid "Switch off"
 msgstr "Abschalten"
 
-msgid "Version set by the operator"
-msgstr "Version vom Betreiber festgelegt"
+msgid "Set by the operator"
+msgstr "Vom Betreiber festgelegt"
 
 msgid "Use this version"
 msgstr "Diese Version nutzen"

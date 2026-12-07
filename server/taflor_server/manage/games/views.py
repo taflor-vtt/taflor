@@ -201,6 +201,7 @@ def plugin_rows(game, lock, pol):
                 "on": plugin.id in on,
                 "switched_on": plugin.id not in off or plugin.id in pol.required,
                 "required": plugin.id in pol.required,
+                "locked": plugin.id in pol.locked,
                 "drop": drops.get(plugin.id),
                 "versions": (),
             }

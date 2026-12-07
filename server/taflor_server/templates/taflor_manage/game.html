@@ -40,24 +40,23 @@
               {% if row.required %} <span class="manage-hint">{% translate "required by the operator" %}</span>{% endif %}
             </td>
             <td>
-              {% if row.switched_on %}
+              {% if row.locked %}<span class="manage-hint">{% translate "Set by the operator" %}</span>
+              {% elif row.switched_on %}
                 {% if not row.required %}
                   <form class="manage-inline" method="post" action="{% url 'manage:game_plugin' game.key %}">{% csrf_token %}<input type="hidden" name="action" value="disable"><input type="hidden" name="plugin" value="{{ row.id }}"><button class="manage-button manage-button--quiet" type="submit" aria-label="{% blocktranslate with id=row.id %}Switch {{ id }} off{% endblocktranslate %}">{% translate "Switch off" %}</button></form>
                 {% endif %}
                 {% if row.versions|length > 1 %}
-                  {% if row.locked %}<span class="manage-hint">{% translate "Version set by the operator" %}</span>{% else %}
                     <form class="manage-inline" method="post" action="{% url 'manage:game_plugin' game.key %}">
                       {% csrf_token %}<input type="hidden" name="action" value="pin"><input type="hidden" name="plugin" value="{{ row.id }}">
                       <label class="manage-hint" for="pin-{{ row.id }}">{% translate "Version" %}</label>
                       <select id="pin-{{ row.id }}" name="version">{% for item in row.versions %}<option value="{{ item.version }}"{% if item.version == row.version %} selected{% endif %}>{{ item.version }}{% if item.scope == "game" %} ({% translate "this game's own" %}){% endif %}</option>{% endfor %}</select>
                       <button class="manage-button manage-button--quiet" type="submit">{% translate "Use this version" %}</button>
                     </form>
-                  {% endif %}
                 {% endif %}
               {% else %}
                 <form class="manage-inline" method="post" action="{% url 'manage:game_plugin' game.key %}">
                   {% csrf_token %}<input type="hidden" name="action" value="enable"><input type="hidden" name="plugin" value="{{ row.id }}">
-                  {% if row.versions|length > 1 and not row.locked %}
+                  {% if row.versions|length > 1 %}
                     <label class="manage-hint" for="enable-{{ row.id }}">{% translate "Version" %}</label>
                     <select id="enable-{{ row.id }}" name="version"><option value="">{% translate "the newest" %}</option>{% for item in row.versions %}<option value="{{ item.version }}">{{ item.version }}{% if item.scope == "game" %} ({% translate "this game's own" %}){% endif %}</option>{% endfor %}</select>
                   {% endif %}
