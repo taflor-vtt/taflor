@@ -87,15 +87,16 @@ plugins:
         Taflor is a self-hosted virtual tabletop for role-playing games in which effects, skins,
         dice and tools are plugins, and game systems are to follow. It is in development. Its
         packages are on PyPI (taflor-server, taflor-protocol), its JSON Schemas at
-        https://taflor.org/schemas/. The
-        server installs with `pip install taflor-server` on Python 3.14 and runs as a Django app
-        in a host project. The standalone host comes with M1. The source is at
+        https://taflor.org/schemas/. The server installs with `pip install taflor-server` on
+        Python 3.14 and runs as a Django app in a host project. From 0.8.0 it also runs on a
+        server of its own, from the container image lorebase.eu/sven/taflor. A self-hosted table
+        has no characters or NPCs to place as tokens until the game systems of M3. The source is at
         https://lorebase.eu/taflor/taflor (issues and changes go there), with a read-only mirror at
         https://github.com/taflor-vtt/taflor.
       sections:
         Start:
           - index.md: What the documentation covers and how far it is
-          - tutorials/index.md: How to start a first table (placeholder until M1)
+          - tutorials/index.md: How to start a first table on a standalone instance
           - explanation/index.md: The terms used throughout Taflor
           - explanation/plugins.md: How plugins fit into Taflor - kinds, tiers, loading, isolation, performance
           - explanation/releases.md: How Taflor is versioned and released, and what a pinned version guarantees
@@ -107,7 +108,7 @@ plugins:
           - how-to/host-plugins.md: Shipping a host's own plugins with TABLE_HOST_PLUGIN_DIRS
           - how-to/offline-pages.md: The markup of a host's preview and sandbox pages, around api.preview_config and api.offline_config
           - how-to/extensions.md: Extending the server with Django apps (placeholder until M4)
-          - how-to/operations.md: Running an instance (placeholder until M1)
+          - how-to/operations.md: Running a standalone instance with Docker Compose - the .env, a reverse proxy, backup, restore and upgrades
         Reference:
           - reference/index.md: Where the reference lives - schemas, catalogues, typed API
           - reference/registries.md: Every registry a plugin can fill, and which take data files
