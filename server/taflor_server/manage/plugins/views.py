@@ -325,10 +325,19 @@ def _host_backs_up():
 # -- browse and install ---------------------------------------------------------------------
 
 
+def _chosen_game(request, games):
+    """The game ``?game=<key>`` names among ``games`` (the Games screen links here with it),
+    or None."""
+    key = request.GET.get("game")
+    return next((game for game in games if game.key == key), None) if key else None
+
+
 def _install_forms(request, data=None, files=None):
     """The source forms ``request.user`` may use, by source type, in the order of
-    ``SOURCE_FORMS``. A GM's forms take one of their games."""
+    ``SOURCE_FORMS``. A GM's forms take one of their games. Unbound, they preselect the
+    game ``?game=<key>`` names."""
     access = request.manage
+    chosen = None if data is not None else _chosen_game(request, _games(access))
     if access.is_admin:
         options = services.install_options(request.user)
         allowed = set(options["sources"])
@@ -346,6 +355,8 @@ def _install_forms(request, data=None, files=None):
         kwargs = {"games": _games(access), "game_required": not access.is_admin}
         if source_type == "zip":
             kwargs["max_bytes"] = max_mb * 1024 * 1024
+        if chosen is not None:
+            kwargs["initial"] = {"game": chosen.pk}
         forms_[source_type] = form_class(data, files, **kwargs)
     return forms_, allowed
 
@@ -403,6 +414,7 @@ def install(request):
             "filters": filters,
             "query": request.GET.urlencode(),
             "games": list(_games(access)) if not access.is_admin else [],
+            "game": _chosen_game(request, _games(access)),
         },
         status=400 if bound else 200,
     )
@@ -415,13 +427,14 @@ def catalogue(request):
     access = request.manage
     filters = CatalogueFilterForm(request.GET or None)
     data = filters.cleaned_data if filters.is_valid() else {}
-    game = None
     games = list(_games(access))
-    if not access.is_admin:
-        key = request.GET.get("game")
-        game = next((g for g in games if g.key == key), games[0] if games else None)
-        if game is None:
+    # An admin browses for the whole instance, or for the game ?game=<key> names. A GM
+    # always for one of their games, the first unless named.
+    game = _chosen_game(request, games)
+    if game is None and not access.is_admin:
+        if not games:
             raise Http404
+        game = games[0]
     found = services.catalogue(
         query=data.get("q", ""),
         kind=data.get("kind", ""),

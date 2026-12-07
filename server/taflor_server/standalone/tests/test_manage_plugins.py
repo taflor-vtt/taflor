@@ -565,6 +565,17 @@ class CatalogueBrowserTests(ScreenTestCase):
         self.assertNotContains(response, "Lantern")
         self.assertContains(response, f'name="catalog-game" value="{self.game.pk}"')
 
+    def test_an_admin_browses_for_one_game(self):
+        self.log_in(self.admin)
+        response = self.client.get(CATALOGUE, {"game": self.game.key})
+        self.assertContains(response, "Moss")
+        # Into a game: content and skins only.
+        self.assertNotContains(response, "Lantern")
+        self.assertContains(response, f'name="catalog-game" value="{self.game.pk}"')
+        self.assertContains(
+            response, f'type="hidden" name="game" value="{self.game.key}"'
+        )
+
     def test_a_failing_catalogue_is_named(self):
         self.network.answers.pop(CATALOG)
         self.log_in(self.admin)
@@ -594,6 +605,25 @@ class GmInstallTests(ScreenTestCase):
         self.assertEqual(record.game, self.game)
         listing = self.client.get(PLUGINS)
         self.assertContains(listing, "Only in Nordlicht")
+
+    def test_the_games_screen_preselects_a_game(self):
+        self.log_in(self.admin)
+        response = self.client.get(INSTALL, {"game": self.game.key})
+        self.assertContains(
+            response,
+            f'<option value="{self.game.pk}" selected>Nordlicht</option>',
+            html=True,
+        )
+        self.assertNotContains(
+            response,
+            f'<option value="{self.other_game.pk}" selected>Südwind</option>',
+            html=True,
+        )
+        # A game the user doesn't lead is no choice: a GM's first game stays unselected.
+        self.log_in(self.gm)
+        response = self.client.get(INSTALL, {"game": self.other_game.key})
+        self.assertNotContains(response, "Südwind")
+        self.assertNotContains(response, " selected>")
 
     def test_not_into_another_game_or_the_instance(self):
         self.post_zip(plugin({"a.json": {}}), game=self.other_game, expect=400)

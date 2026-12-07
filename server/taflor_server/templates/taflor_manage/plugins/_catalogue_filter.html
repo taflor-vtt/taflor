@@ -3,6 +3,8 @@
   {% for field in filters %}{% include "taflor_manage/plugins/_field.html" %}{% endfor %}
   {% if games %}
     <div class="manage-field"><label for="catalogue-game">{% translate "Game" %}</label><select id="catalogue-game" name="game">{% for choice in games %}<option value="{{ choice.key }}"{% if game and choice.key == game.key %} selected{% endif %}>{{ choice.name }}</option>{% endfor %}</select></div>
+  {% elif game %}
+    <input type="hidden" name="game" value="{{ game.key }}">
   {% endif %}
   <div class="manage-actions"><button type="submit">{% translate "Search" %}</button></div>
 </form>
