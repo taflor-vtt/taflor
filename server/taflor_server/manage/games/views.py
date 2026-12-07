@@ -1,0 +1,420 @@
+"""The Games screen (SPEC §11.1): the games, each game's plugin lock and skin.
+
+- The list: an instance admin sees every game, a GM the games they lead. Archived games are
+  listed apart, with "Restore". "New game" shows when the host creates games from here
+  (``manage_create_game``, a host hook the core's ``DefaultHost`` leaves out). The admin's
+  "update all games" moves every game that enables an instance plugin to one version.
+- A game: its plugins, bundled and installed, with their versions, what the lock left out and
+  why (``locks``), the skin of its table pages, archive and restore, and the key conflicts its
+  tables reported (§7.8). The conflicts are listed, not resolved. The game of someone who
+  may not see it answers 404, so its key says nothing.
+
+Every change is a POST that calls the install services (``installs.services``), the same as
+the CLI, or writes its own audit row. A refusal shows its message, which names only what the
+user may see. The default system waits for the systems (M3).
+"""
+
+import json
+from datetime import datetime
+
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+from django.db.models import Count, Q
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST, require_safe
+
+from taflor_server import api, bundled, locks
+from taflor_server.host import get_host
+from taflor_server.installs import audit, semver, services
+from taflor_server.installs.policy import policy
+from taflor_server.manage import plugin_errors
+from taflor_server.manage.access import manage_view
+from taflor_server.manage.games import forms
+from taflor_server.manage.views import render_page
+from taflor_server.models import Game, PluginRecord
+
+SECTION = "games"
+#: The audit actions of this screen. The plugin changes write the services' own.
+GAME_CREATE = "game.create"
+GAME_ARCHIVE = "game.archive"
+GAME_RESTORE = "game.restore"
+SETTING_CHANGE = "setting.change"
+#: Where a ``plugin.error`` of a key conflict comes from (the client's tool chain, §7.8).
+KEY_CONFLICT_WHERE = "tool"
+SCOPE_BUNDLED = "bundled"
+SCOPE_INSTANCE = "instance"
+SCOPE_GAME = "game"
+
+
+def creates_games(host):
+    return callable(getattr(host, "manage_create_game", None))
+
+
+def visible_games(access):
+    games = Game.objects.annotate(table_count=Count("tables")).order_by("name", "pk")
+    if not access.is_admin:
+        games = games.filter(pk__in=access.led_game_ids)
+    return games
+
+
+def game_or_404(request, key):
+    """The game ``key``, 404 unless the user may see it: a stranger learns nothing of it."""
+    game = get_object_or_404(Game, key=key)
+    if not request.manage.sees_game(game.pk):
+        raise Http404
+    return game
+
+
+# -- the list ----------------------------------------------------------------------------------
+
+
+def update_targets():
+    """The choices of "update all games": every version of every instance plugin."""
+    records = PluginRecord.objects.filter(game=None, bundled=False)
+    targets = sorted(
+        {(record.plugin_id, record.version) for record in records},
+        key=lambda item: (item[0], _version_key(item[1])),
+    )
+    return [
+        (f"{plugin_id}@{version}", f"{plugin_id} {version}")
+        for plugin_id, version in targets
+    ]
+
+
+def _version_key(version):
+    try:
+        return (1, semver.Version.parse(version))
+    except ValueError:
+        return (0, version)
+
+
+def render_list(
+    request, *, new_form=None, update_form=None, result=None, refused=None, status=200
+):
+    access = request.manage
+    games = list(visible_games(access))
+    host = get_host()
+    context = {
+        "section": SECTION,
+        "games": [game for game in games if game.archived_at is None],
+        "archived": [game for game in games if game.archived_at is not None],
+        "result": result,
+        "refused": refused,
+    }
+    if creates_games(host):
+        context["new_form"] = new_form or forms.NewGameForm()
+    if access.is_admin:
+        context["update_form"] = update_form or forms.UpdateAllForm(
+            targets=update_targets()
+        )
+    return render_page(request, "taflor_manage/games.html", context, status=status)
+
+
+@require_safe
+@manage_view(gm=True)
+def games(request):
+    return render_list(request)
+
+
+@require_POST
+@manage_view(gm=True)
+def new_game(request):
+    """Create a game through the host (``manage_create_game``), which decides who may."""
+    host = get_host()
+    if not creates_games(host):
+        raise Http404
+    form = forms.NewGameForm(request.POST)
+    if not form.is_valid():
+        return render_list(request, new_form=form, status=400)
+    try:
+        game = host.manage_create_game(request, form.cleaned_data["name"])
+    except PermissionDenied:
+        form.add_error(None, _("You may not create games on this instance."))
+        return render_list(request, new_form=form, status=403)
+    except ValidationError as error:
+        form.add_error(None, error.messages)
+        return render_list(request, new_form=form, status=400)
+    audit.record(GAME_CREATE, actor=request.user, target=game.key, game=game)
+    return redirect("manage:game", game.key)
+
+
+@require_POST
+@manage_view()
+def update_all(request):
+    """The admin's "update all games" (§10.6)."""
+    form = forms.UpdateAllForm(request.POST, targets=update_targets())
+    if not form.is_valid():
+        return render_list(request, update_form=form, status=400)
+    plugin_id, _at, version = form.cleaned_data["target"].partition("@")
+    try:
+        moved, left = services.update_all_games(
+            plugin_id,
+            version,
+            actor=request.user,
+            confirm_growth=form.cleaned_data["confirm"],
+        )
+    except services.Refused as error:
+        return render_list(
+            request, update_form=form, refused=refusal(error), status=409
+        )
+    result = {
+        "plugin": plugin_id,
+        "version": version,
+        "moved": moved,
+        "left": [(game, error.message) for game, error in left],
+    }
+    return render_list(request, result=result)
+
+
+# -- one game --------------------------------------------------------------------------------
+
+
+def refusal(error):
+    """What the page shows of a ``services.Refused``."""
+    detail = error.detail if isinstance(error.detail, dict) else {}
+    return {
+        "code": error.code,
+        "message": error.message,
+        "errors": error.errors,
+        "growth": detail if error.code == "confirm" else None,
+    }
+
+
+def plugin_rows(game, lock, pol):
+    """The game's plugins: every bundled one, then every installed one the game may pin (the
+    instance's and its own), each with whether it is on, what the lock left out and why."""
+    value = locks.stored(game)
+    off, pins = set(value["off"]), value["pins"]
+    on = set(lock.ids())
+    drops = {drop.plugin_id: drop for drop in lock.drops}
+    rows = []
+    for plugin in bundled.plugins():
+        rows.append(
+            {
+                "id": plugin.id,
+                "version": plugin.version,
+                "scope": SCOPE_BUNDLED,
+                "on": plugin.id in on,
+                "switched_on": plugin.id not in off or plugin.id in pol.required,
+                "required": plugin.id in pol.required,
+                "locked": plugin.id in pol.locked,
+                "drop": drops.get(plugin.id),
+                "versions": (),
+            }
+        )
+    versions = {}
+    for record in PluginRecord.objects.filter(
+        Q(game=None) | Q(game=game), bundled=False
+    ):
+        scope = SCOPE_GAME if record.game_id else SCOPE_INSTANCE
+        versions.setdefault(record.plugin_id, {})
+        # A game's own install of a version wins over the instance's (``locks``).
+        if versions[record.plugin_id].get(record.version) != SCOPE_GAME:
+            versions[record.plugin_id][record.version] = scope
+    for plugin_id in sorted(set(versions) | set(pins)):
+        known = versions.get(plugin_id, {})
+        pinned = pins.get(plugin_id)
+        rows.append(
+            {
+                "id": plugin_id,
+                "version": pinned,
+                "scope": known.get(pinned) if pinned else None,
+                "on": plugin_id in on,
+                "switched_on": pinned is not None,
+                "required": plugin_id in pol.required,
+                "locked": plugin_id in pol.locked,
+                "drop": drops.get(plugin_id),
+                "versions": [
+                    {"version": version, "scope": known[version]}
+                    for version in sorted(known, key=_version_key)
+                ],
+            }
+        )
+    return rows
+
+
+def _names(manifest, registry, folder):
+    """The short names ``manifest`` contributes to ``registry``: its list, or its ``names``,
+    else the keys of its data file in ``folder``."""
+    contribution = (manifest.get("contributes") or {}).get(registry)
+    if isinstance(contribution, list):
+        return [name for name in contribution if isinstance(name, str)]
+    if not isinstance(contribution, dict):
+        return []
+    names = contribution.get("names")
+    if isinstance(names, list):
+        return [name for name in names if isinstance(name, str)]
+    path = contribution.get("data")
+    if folder is None or not isinstance(path, str):
+        return []
+    try:
+        data = json.loads((folder / path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return (
+        [name for name in data if isinstance(name, str)]
+        if isinstance(data, dict)
+        else []
+    )
+
+
+def skin_choices(lock):
+    """The skins the plugins of ``lock`` register (§7.6), as ``(id, label)``."""
+    by_id = {plugin.id: plugin for plugin in bundled.plugins()}
+    members = lock.members
+    if members is None:
+        sources = [
+            (plugin.id, plugin.manifest, plugin.folder) for plugin in by_id.values()
+        ]
+    else:
+        sources = [
+            (
+                member.id,
+                member.manifest,
+                by_id[member.id].folder if member.bundled else member.folder,
+            )
+            for member in members
+        ]
+    choices = []
+    for plugin_id, manifest, folder in sources:
+        for name in _names(manifest, "skins", folder):
+            choices.append((f"{plugin_id}:{name}", f"{name} ({plugin_id})"))
+    return choices
+
+
+def key_conflicts(game):
+    """The key conflicts the game's tables reported (``plugin.error`` from the tool chain,
+    §7.8), the newest first."""
+    tables = dict(game.tables.values_list("pk", "name"))
+    zone = timezone.get_current_timezone()
+    return [
+        {
+            **entry,
+            "table": tables[entry["table_id"]],
+            "at": datetime.fromtimestamp(entry["at"], tz=zone),
+        }
+        for entry in plugin_errors.recent()
+        if entry.get("where") == KEY_CONFLICT_WHERE and entry.get("table_id") in tables
+    ]
+
+
+def render_game(request, game, *, refused=None, retry=None, skin_form=None, status=200):
+    pol = policy()
+    lock = locks.resolve(game)
+    skins = skin_choices(lock)
+    return render_page(
+        request,
+        "taflor_manage/game.html",
+        {
+            "section": SECTION,
+            "game": game,
+            "rows": plugin_rows(game, lock, pol),
+            "safe_mode": locks.safe_mode(pol),
+            "skin_form": skin_form
+            or forms.SkinForm(initial={"skin": game.skin}, skins=skins),
+            "skin": game.skin,
+            "skin_known": game.skin in {choice for choice, _label in skins},
+            "conflicts": key_conflicts(game),
+            "refused": refused,
+            "retry": retry,
+            "saved": request.GET.get("saved", ""),
+        },
+        status=status,
+    )
+
+
+@require_safe
+@manage_view(gm=True)
+def game(request, key):
+    return render_game(request, game_or_404(request, key))
+
+
+@require_POST
+@manage_view(gm=True)
+def plugin(request, key):
+    """Switch a plugin on or off in the game, or pin another version (§10.6)."""
+    game = game_or_404(request, key)
+    form = forms.PluginForm(request.POST)
+    if not form.is_valid():
+        return render_game(
+            request,
+            game,
+            refused={"message": _("That change isn't one this screen makes.")},
+            status=400,
+        )
+    data = form.cleaned_data
+    action, plugin_id, version = data["action"], data["plugin"], data["version"] or None
+    try:
+        if action == forms.ENABLE:
+            services.enable(game, plugin_id, actor=request.user, version=version)
+        elif action == forms.DISABLE:
+            services.disable(game, plugin_id, actor=request.user)
+        else:
+            if version is None:
+                raise services.Refused("missing", _("Choose a version."))
+            services.update(
+                game,
+                plugin_id,
+                version,
+                actor=request.user,
+                confirm_growth=data["confirm"],
+            )
+    except services.Refused as error:
+        retry = None
+        if error.code == "confirm":
+            retry = {"action": action, "plugin": plugin_id, "version": version or ""}
+        return render_game(
+            request, game, refused=refusal(error), retry=retry, status=409
+        )
+    return redirect(f"{reverse('manage:game', args=[game.key])}?saved={action}")
+
+
+@require_POST
+@manage_view(gm=True)
+def skin(request, key):
+    """The skin of the game's table pages (§7.6): one a plugin of its lock registers."""
+    game = game_or_404(request, key)
+    form = forms.SkinForm(request.POST, skins=skin_choices(locks.resolve(game)))
+    if not form.is_valid():
+        return render_game(request, game, skin_form=form, status=400)
+    new = form.cleaned_data["skin"]
+    with transaction.atomic():
+        # Under the row lock, as ``locks`` writes: a concurrent lock change survives.
+        row = Game.objects.select_for_update().get(pk=game.pk)
+        settings = dict(row.settings) if isinstance(row.settings, dict) else {}
+        old = row.skin
+        if old != new:
+            if new:
+                settings[Game.SKIN_KEY] = new
+            else:
+                settings.pop(Game.SKIN_KEY, None)
+            row.settings = settings
+            row.save(update_fields=["settings", "modified_at"])
+            audit.record(
+                SETTING_CHANGE,
+                actor=request.user,
+                target=Game.SKIN_KEY,
+                game=row,
+                detail={"from": old, "to": new},
+            )
+    return redirect(f"{reverse('manage:game', args=[game.key])}?saved=skin")
+
+
+@require_POST
+@manage_view(gm=True)
+def archive(request, key):
+    """Archive the game or restore it (``api.archive_game``, ``api.restore_game``)."""
+    game = game_or_404(request, key)
+    if request.POST.get("action") == "restore":
+        if game.archived_at is not None:
+            api.restore_game(game)
+            audit.record(GAME_RESTORE, actor=request.user, target=game.key, game=game)
+        return redirect(f"{reverse('manage:game', args=[game.key])}?saved=restore")
+    if game.archived_at is None:
+        api.archive_game(game)
+        audit.record(GAME_ARCHIVE, actor=request.user, target=game.key, game=game)
+    return redirect(f"{reverse('manage:game', args=[game.key])}?saved=archive")

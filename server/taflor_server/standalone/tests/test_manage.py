@@ -78,10 +78,11 @@ class AccessTests(StrictPolicyMixin, StandaloneWorld, TestCase):
         self.log_in(self.stranger)
         self.assertEqual(self.client.get(DASHBOARD).status_code, 200)
 
-    def test_a_gm_opens_the_plugins_the_users_and_the_audit_log_only(self):
+    def test_a_gm_opens_the_plugins_games_users_and_audit_log_only(self):
         self.log_in(self.gm)
         # The first screen a GM sees is the plugins list (M2-10), before the users.
         self.assertRedirects(self.client.get(INDEX), reverse("manage:plugins"))
+        self.assertEqual(self.client.get(reverse("manage:games")).status_code, 200)
         self.assertEqual(self.client.get(AUDIT).status_code, 200)
         for url in (DASHBOARD, HEALTH):
             with self.subTest(url=url):

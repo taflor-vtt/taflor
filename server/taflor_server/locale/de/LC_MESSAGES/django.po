@@ -8067,6 +8067,189 @@ msgstr "Dann fiele %(other)s heraus. %(reason)s"
 msgid "%(plugin)s is a dev link, which works only with DEBUG on."
 msgstr "%(plugin)s ist ein Entwicklungslink, und der funktioniert nur mit DEBUG."
 
+msgid "Skin"
+msgstr "Optik"
+
+msgid "Taflor's own look"
+msgstr "Taflors eigene Optik"
+
+msgid "Plugin version"
+msgstr "Plugin-Version"
+
+msgid "You may not create games on this instance."
+msgstr "Auf dieser Instanz darfst du keine Spiele anlegen."
+
+msgid "That change isn't one this screen makes."
+msgstr "Diese Änderung macht diese Seite nicht."
+
+msgid "Choose a version."
+msgstr "Wähle eine Version."
+
+#, python-format
+msgid "%(id)s is set by the operator and can't be changed here."
+msgstr "%(id)s hat der Betreiber festgelegt, hier lässt es sich nicht ändern."
+
+msgid "Games"
+msgstr "Spiele"
+
+msgid "archived at"
+msgstr "archiviert am"
+
+msgctxt "table"
+msgid "Game"
+msgstr "Spiel"
+
+msgctxt "table"
+msgid "Plugins and skin of this game"
+msgstr "Plugins und Optik dieses Spiels"
+
+msgctxt "table"
+msgid "Opens the game's page of the management screens in a new tab."
+msgstr "Öffnet die Seite des Spiels in der Verwaltung in einem neuen Tab."
+
+#, python-format
+msgid "%(counter)s game now uses %(plugin)s %(version)s."
+msgid_plural "%(counter)s games now use %(plugin)s %(version)s."
+msgstr[0] "%(counter)s Spiel nutzt jetzt %(plugin)s %(version)s."
+msgstr[1] "%(counter)s Spiele nutzen jetzt %(plugin)s %(version)s."
+
+msgid "These games stay as they are:"
+msgstr "Diese Spiele bleiben, wie sie sind:"
+
+msgid "Key"
+msgstr "Schlüssel"
+
+msgid "Update all games"
+msgstr "Alle Spiele aktualisieren"
+
+msgid ""
+"Moves every game that uses the plugin to this version, where its other "
+"plugins still fit. Games with their own install of the plugin keep it."
+msgstr "Stellt jedes Spiel, das das Plugin nutzt, auf diese Version um, sofern seine anderen Plugins noch dazu passen. Spiele mit einer eigenen Installation des Plugins behalten diese."
+
+msgid "I checked what this version asks for more"
+msgstr "Ich habe geprüft, was diese Version zusätzlich verlangt"
+
+msgid "No plugin is installed for the whole instance."
+msgstr "Für die ganze Instanz ist kein Plugin installiert."
+
+msgid "Archived"
+msgstr "Archiviert"
+
+#, python-format
+msgid "Restore %(name)s"
+msgstr "%(name)s wiederherstellen"
+
+msgid "Restore"
+msgstr "Wiederherstellen"
+
+#, python-format
+msgid "Update %(plugin)s to %(version)s anyway"
+msgstr "%(plugin)s trotzdem auf %(version)s aktualisieren"
+
+#, python-format
+msgid "Archived on %(day)s. Its tables don't open until you restore it."
+msgstr "Archiviert am %(day)s. Seine Spieltische öffnen sich erst wieder, wenn du es wiederherstellst."
+
+msgid ""
+"Safe mode is on: the tables load no installed plugin, only the bundled ones."
+msgstr "Der abgesicherte Modus ist an: Die Spieltische laden keine installierten Plugins, nur die mitgelieferten."
+
+msgid "Version"
+msgstr "Version"
+
+msgid "Change"
+msgstr "Ändern"
+
+msgid "this game's own"
+msgstr "eigene Installation des Spiels"
+
+msgid "left out"
+msgstr "ausgelassen"
+
+msgid "required by the operator"
+msgstr "vom Betreiber vorgeschrieben"
+
+#, python-format
+msgid "Switch %(id)s off"
+msgstr "%(id)s abschalten"
+
+msgid "Switch off"
+msgstr "Abschalten"
+
+msgid "Set by the operator"
+msgstr "Vom Betreiber festgelegt"
+
+msgid "Use this version"
+msgstr "Diese Version nutzen"
+
+msgid "the newest"
+msgstr "die neueste"
+
+#, python-format
+msgid "Switch %(id)s on"
+msgstr "%(id)s einschalten"
+
+msgid "Switch on"
+msgstr "Einschalten"
+
+msgid ""
+"How the game's tables look. The skins come from the plugins switched on "
+"above."
+msgstr "So sehen die Spieltische des Spiels aus. Die Optiken kommen von den Plugins, die oben eingeschaltet sind."
+
+#, python-format
+msgid ""
+"The skin %(skin)s is chosen, but no plugin of this game registers it, so the "
+"tables keep Taflor's own look."
+msgstr "Die Optik %(skin)s ist gewählt, aber kein Plugin dieses Spiels bringt sie mit. Die Spieltische behalten deshalb Taflors eigene Optik."
+
+msgid "Key conflicts"
+msgstr "Tastenkonflikte"
+
+msgid ""
+"Two plugins of this game want the same key. Neither gets it until you switch "
+"one of them off."
+msgstr "Zwei Plugins dieses Spiels wollen dieselbe Taste. Keines bekommt sie, bis du eines davon abschaltest."
+
+msgid "Reported"
+msgstr "Gemeldet"
+
+msgid "No table of this game reported a key conflict lately."
+msgstr "Kein Spieltisch dieses Spiels hat in letzter Zeit einen Tastenkonflikt gemeldet."
+
+msgid "Archiving"
+msgstr "Archivieren"
+
+msgid ""
+"An archived game keeps its tables, plugins and data, but its tables don't "
+"open until it is restored."
+msgstr "Ein archiviertes Spiel behält seine Spieltische, Plugins und Daten. Seine Spieltische öffnen sich aber erst wieder, wenn es wiederhergestellt ist."
+
+msgid "Archive this game"
+msgstr "Dieses Spiel archivieren"
+
+msgid "More permissions:"
+msgstr "Mehr Berechtigungen:"
+
+#, python-format
+msgid "More origins for %(directive)s:"
+msgstr "Mehr Origins für %(directive)s:"
+
+#, python-format
+msgid "A higher tier: %(old)s becomes %(new)s"
+msgstr "Eine höhere Stufe: aus %(old)s wird %(new)s"
+
+msgid "This game is archived"
+msgstr "Dieses Spiel ist archiviert"
+
+msgid ""
+"Its tables don't open until a game master or the instance admin restores it."
+msgstr "Seine Spieltische öffnen sich erst wieder, wenn die Spielleitung oder der Instanz-Admin es wiederherstellt."
+
+msgid "Back"
+msgstr "Zurück"
+
 #: installs/jobs.py:116
 msgid "Only the instance admin updates plugins."
 msgstr "Plugins aktualisiert nur, wer die Instanz verwaltet."
@@ -8171,10 +8354,6 @@ msgstr "Alle Arten"
 #: manage/plugins/forms.py:181
 msgid "Content"
 msgstr "Inhalt"
-
-#: manage/plugins/forms.py:182
-msgid "Skin"
-msgstr "Optik"
 
 #: manage/plugins/forms.py:183
 msgid "Client"
@@ -8411,12 +8590,6 @@ msgid "Show the review"
 msgstr "Prüfung zeigen"
 
 #: templates/taflor_manage/plugins/_plugins_table.html:3
-#: templates/taflor_manage/plugins/detail.html:11
-#: templates/taflor_manage/plugins/detail.html:36
-msgid "Version"
-msgstr "Version"
-
-#: templates/taflor_manage/plugins/_plugins_table.html:3
 #: templates/taflor_manage/plugins/_review.html:29
 #: templates/taflor_manage/plugins/detail.html:11
 msgid "Source"
@@ -8567,16 +8740,6 @@ msgstr "Geändert:"
 #: templates/taflor_manage/plugins/changed.html:10
 msgid "No game changed."
 msgstr "Kein Spiel hat sich geändert."
-
-#: templates/taflor_manage/plugins/changed.html:13
-#: templates/taflor_manage/plugins/installed_done.html:10
-msgid "These games stay as they are:"
-msgstr "Diese Spiele bleiben, wie sie sind:"
-
-#: templates/taflor_manage/plugins/changed.html:17
-#: templates/taflor_manage/plugins/refused.html:10
-msgid "Back"
-msgstr "Zurück"
 
 #: templates/taflor_manage/plugins/confirm.html:3
 #: templates/taflor_manage/plugins/confirm.html:4
@@ -9285,3 +9448,6 @@ msgstr ""
 #, python-format
 msgid "unknown field '%(field)s' in %(file)s"
 msgstr "unbekanntes Feld '%(field)s' in %(file)s"
+
+msgid "this game is archived"
+msgstr "dieses Spiel ist archiviert"

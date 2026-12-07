@@ -49,6 +49,7 @@ lists are stable for reading. Hosts write through the functions here.
 """
 
 import copy
+import functools
 import posixpath
 from collections.abc import Mapping
 
@@ -61,6 +62,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from taflor_server import (
+    archived,
     bundled,
     capabilities,
     combat,
@@ -106,6 +108,7 @@ __all__ = [
     "SourceRef",
     "UploadError",
     "add_combatant",
+    "archive_game",
     "broadcast_game_roll",
     "broadcast_roll",
     "change_die",
@@ -133,6 +136,7 @@ __all__ = [
     "remove_battlemap",
     "remove_combatant",
     "remove_files_on_error",
+    "restore_game",
     "repoint_sources",
     "require_gm",
     "reset_fog",
@@ -1006,6 +1010,25 @@ def update_game(game, *, name=None, public_view=None):
             setattr(game, field, value)
         raise
     game.save(update_fields=[*changes, "modified_at"])
+    return game
+
+
+def archive_game(game):
+    """Archive ``game``: its table pages show that it is archived, its tables' requests are
+    refused, and its open sockets close once the transaction commits (``archived``). Its lock,
+    tables and documents stay. Returns the game. Archiving an archived game changes nothing."""
+    if game.archived_at is None:
+        game.archived_at = timezone.now()
+        game.save(update_fields=["archived_at", "modified_at"])
+        transaction.on_commit(functools.partial(archived.close_tables, game))
+    return game
+
+
+def restore_game(game):
+    """Bring an archived ``game`` back: its tables open again. Returns the game."""
+    if game.archived_at is not None:
+        game.archived_at = None
+        game.save(update_fields=["archived_at", "modified_at"])
     return game
 
 

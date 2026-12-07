@@ -1,0 +1,113 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n %}
+{% block title %}{{ game.name }}{% endblock %}
+{% block heading %}{{ game.name }}{% endblock %}
+{% block content %}
+  <p><a href="{% url 'manage:games' %}">{% translate "All games" %}</a></p>
+  {% if saved %}<p class="manage-summary manage-status--ok" role="status">{% translate "Saved." %}</p>{% endif %}
+  {% if refused %}{% include "taflor_manage/_refused.html" %}{% endif %}
+  {% if retry %}
+    <form class="manage-form" method="post" action="{% url 'manage:game_plugin' game.key %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="{{ retry.action }}">
+      <input type="hidden" name="plugin" value="{{ retry.plugin }}">
+      <input type="hidden" name="version" value="{{ retry.version }}">
+      <input type="hidden" name="confirm" value="on">
+      <div class="manage-actions"><button class="manage-button" type="submit">{% blocktranslate with plugin=retry.plugin version=retry.version %}Update {{ plugin }} to {{ version }} anyway{% endblocktranslate %}</button></div>
+    </form>
+  {% endif %}
+  {% if game.archived_at %}
+    <section class="manage-summary manage-status--warn" role="status">
+      <p>{% blocktranslate with day=game.archived_at|date:"Y-m-d" %}Archived on {{ day }}. Its tables don't open until you restore it.{% endblocktranslate %}</p>
+      <form class="manage-inline" method="post" action="{% url 'manage:game_archive' game.key %}">{% csrf_token %}<input type="hidden" name="action" value="restore"><button class="manage-button" type="submit">{% translate "Restore" %}</button></form>
+    </section>
+  {% endif %}
+  {% if safe_mode %}<p class="manage-summary manage-status--warn" role="status">{% translate "Safe mode is on: the tables load no installed plugin, only the bundled ones." %}</p>{% endif %}
+
+  <section class="manage-card" aria-labelledby="plugins-title">
+    <h2 id="plugins-title">{% translate "Plugins" %}</h2>
+    <table class="manage-table">
+      <thead><tr><th scope="col">{% translate "Plugin" %}</th><th scope="col">{% translate "Version" %}</th><th scope="col">{% translate "State" %}</th><th scope="col">{% translate "Change" %}</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <th scope="row"><code>{{ row.id }}</code>{% if row.scope == "bundled" %} <span class="manage-hint">{% translate "bundled" %}</span>{% elif row.scope == "game" %} <span class="manage-hint">{% translate "this game's own" %}</span>{% endif %}</th>
+            <td>{{ row.version|default:"" }}</td>
+            <td>
+              {% if row.on %}<span class="manage-status manage-status--ok">{% translate "on" %}</span>
+              {% elif row.drop %}<span class="manage-status manage-status--fail">{% translate "left out" %}</span> <span class="manage-detail">{{ row.drop.message }}</span>
+              {% else %}<span class="manage-status">{% translate "off" %}</span>{% endif %}
+              {% if row.required %} <span class="manage-hint">{% translate "required by the operator" %}</span>{% endif %}
+            </td>
+            <td>
+              {% if row.locked %}<span class="manage-hint">{% translate "Set by the operator" %}</span>
+              {% elif row.switched_on %}
+                {% if not row.required %}
+                  <form class="manage-inline" method="post" action="{% url 'manage:game_plugin' game.key %}">{% csrf_token %}<input type="hidden" name="action" value="disable"><input type="hidden" name="plugin" value="{{ row.id }}"><button class="manage-button manage-button--quiet" type="submit" aria-label="{% blocktranslate with id=row.id %}Switch {{ id }} off{% endblocktranslate %}">{% translate "Switch off" %}</button></form>
+                {% endif %}
+                {% if row.versions|length > 1 %}
+                    <form class="manage-inline" method="post" action="{% url 'manage:game_plugin' game.key %}">
+                      {% csrf_token %}<input type="hidden" name="action" value="pin"><input type="hidden" name="plugin" value="{{ row.id }}">
+                      <label class="manage-hint" for="pin-{{ row.id }}">{% translate "Version" %}</label>
+                      <select id="pin-{{ row.id }}" name="version">{% for item in row.versions %}<option value="{{ item.version }}"{% if item.version == row.version %} selected{% endif %}>{{ item.version }}{% if item.scope == "game" %} ({% translate "this game's own" %}){% endif %}</option>{% endfor %}</select>
+                      <button class="manage-button manage-button--quiet" type="submit">{% translate "Use this version" %}</button>
+                    </form>
+                {% endif %}
+              {% else %}
+                <form class="manage-inline" method="post" action="{% url 'manage:game_plugin' game.key %}">
+                  {% csrf_token %}<input type="hidden" name="action" value="enable"><input type="hidden" name="plugin" value="{{ row.id }}">
+                  {% if row.versions|length > 1 %}
+                    <label class="manage-hint" for="enable-{{ row.id }}">{% translate "Version" %}</label>
+                    <select id="enable-{{ row.id }}" name="version"><option value="">{% translate "the newest" %}</option>{% for item in row.versions %}<option value="{{ item.version }}">{{ item.version }}{% if item.scope == "game" %} ({% translate "this game's own" %}){% endif %}</option>{% endfor %}</select>
+                  {% endif %}
+                  <button class="manage-button manage-button--quiet" type="submit" aria-label="{% blocktranslate with id=row.id %}Switch {{ id }} on{% endblocktranslate %}">{% translate "Switch on" %}</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="manage-card" aria-labelledby="skin-title">
+    <h2 id="skin-title">{% translate "Skin" %}</h2>
+    <p>{% translate "How the game's tables look. The skins come from the plugins switched on above." %}</p>
+    {% if skin and not skin_known %}<p class="manage-hint">{% blocktranslate %}The skin {{ skin }} is chosen, but no plugin of this game registers it, so the tables keep Taflor's own look.{% endblocktranslate %}</p>{% endif %}
+    <form class="manage-form" method="post" action="{% url 'manage:game_skin' game.key %}">
+      {% csrf_token %}
+      {% with field=skin_form.skin %}
+        <div class="manage-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label> {{ field }}
+          {% for error in field.errors %}<span class="manage-error">{{ error }}</span>{% endfor %}
+        </div>
+      {% endwith %}
+      <div class="manage-actions"><button class="manage-button" type="submit">{% translate "Save" %}</button></div>
+    </form>
+  </section>
+
+  <section class="manage-card" aria-labelledby="conflicts-title">
+    <h2 id="conflicts-title">{% translate "Key conflicts" %}</h2>
+    {% if conflicts %}
+      <p>{% translate "Two plugins of this game want the same key. Neither gets it until you switch one of them off." %}</p>
+      <table class="manage-table">
+        <thead><tr><th scope="col">{% translate "Plugin" %}</th><th scope="col">{% translate "Table" %}</th><th scope="col">{% translate "Reported" %}</th><th scope="col">{% translate "Message" %}</th></tr></thead>
+        <tbody>
+          {% for conflict in conflicts %}
+            <tr><td><code>{{ conflict.plugin }}</code> {{ conflict.version }}</td><td>{{ conflict.table }}</td><td>{{ conflict.at|date:"Y-m-d H:i" }}</td><td>{{ conflict.message }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="manage-hint">{% translate "No table of this game reported a key conflict lately." %}</p>
+    {% endif %}
+  </section>
+
+  {% if not game.archived_at %}
+    <section class="manage-card" aria-labelledby="archive-title">
+      <h2 id="archive-title">{% translate "Archiving" %}</h2>
+      <p>{% translate "An archived game keeps its tables, plugins and data, but its tables don't open until it is restored." %}</p>
+      <form class="manage-inline" method="post" action="{% url 'manage:game_archive' game.key %}">{% csrf_token %}<input type="hidden" name="action" value="archive"><button class="manage-button manage-button--quiet" type="submit">{% translate "Archive this game" %}</button></form>
+    </section>
+  {% endif %}
+{% endblock %}

@@ -116,8 +116,9 @@ def home(request):
     if account is not None:
         # A game account belongs to one game.
         return redirect("games:game", account.game.key)
+    # An archived game drops out here. Its page and the games screen still have it.
     memberships = (
-        Membership.objects.filter(user=request.user)
+        Membership.objects.filter(user=request.user, game__archived_at=None)
         .select_related("game")
         .order_by("game__name", "game__key")
     )

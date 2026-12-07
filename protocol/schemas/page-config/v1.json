@@ -242,6 +242,15 @@
               "properties": {
                 "lang": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/lang"}
               }
+            },
+            "manage": {
+              "description": "Optional (since 0.9.0): the game's page of the management screens (SPEC §11.2), for the GM. Missing: no link.",
+              "type": "object",
+              "required": ["url"],
+              "additionalProperties": false,
+              "properties": {
+                "url": {"type": "string"}
+              }
             }
           }
         },

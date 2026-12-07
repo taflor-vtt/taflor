@@ -669,6 +669,7 @@ export class Table {
       dicePanel: this.dicePanel,
       looksPanel: this.looksPanel,
       files: host.files,
+      manageUrl: host.manage?.url ?? "",
       notify: (message) => this.hud.notify(message, "error"),
       isMaster: () => this.store.isMaster,
       mounts: this.mounts,

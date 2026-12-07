@@ -20,8 +20,8 @@ from django.core.exceptions import ImproperlyConfigured, PermissionDenied
 from django.db import transaction
 from django.http import Http404, JsonResponse
 from django.middleware.csrf import get_token
-from django.shortcuts import get_object_or_404, redirect, resolve_url
-from django.urls import reverse
+from django.shortcuts import get_object_or_404, redirect, render, resolve_url
+from django.urls import NoReverseMatch, reverse
 from django.utils.decorators import method_decorator
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
@@ -30,6 +30,7 @@ from django.views.decorators.csrf import csrf_exempt, csrf_protect
 from django.views.generic import TemplateView, View
 
 from taflor_server import (
+    archived,
     bundled,
     conf,
     csp,
@@ -74,7 +75,8 @@ def get_table(pk):
 
 
 def role_at(table, user):
-    return get_host().role_for(table, user)
+    """The role every table endpoint goes by (``archived.role_at``)."""
+    return archived.role_at(table, user)
 
 
 def require_gm(table, user):
@@ -306,6 +308,30 @@ def host_page_head(host, request, table):
     return links
 
 
+def manage_link(table, role):
+    """``host.manage`` for the GM: the game's page of the management screens (§11.2), where
+    the host mounts them (``taflor_server.manage.urls`` under ``manage``)."""
+    if role != ROLE_GM:
+        return {}
+    try:
+        url = reverse("manage:game", args=[table.game.key])
+    except NoReverseMatch:
+        return {}
+    return {"manage": {"url": url}}
+
+
+def archived_page(request, host, table):
+    """The page of a table whose game is archived (``api.archive_game``): no table, only the
+    way back. It names neither the table nor the game, as the denied page doesn't."""
+    links = host.denied_links(request, table) or {}
+    return render(
+        request,
+        "table/archived.html",
+        {"back_url": links.get("backUrl"), "back_label": links.get("backLabel")},
+        status=410,
+    )
+
+
 @method_decorator(csp.table_page_policy, name="dispatch")
 # The page holds the CSRF token, the user's page config and the CSP nonce.
 @method_decorator(never_cache, name="dispatch")
@@ -351,6 +377,9 @@ class TableDetailView(TemplateView):
             self.table = self.get_table()
             self.host = get_host()
             self.role = self.host.role_for(self.table, request.user)
+            # Only someone the host lets in learns that the game is archived.
+            if self.role != ROLE_DENIED and archived.is_archived(self.table):
+                return archived_page(request, self.host, self.table)
             if self.host_redirect:
                 elsewhere = self.host.table_page_redirect(
                     request, self.table, self.role
@@ -492,8 +521,10 @@ class TableDetailView(TemplateView):
                     "clothUrl": reverse("table:cloth", kwargs={"pk": table.pk}),
                     "maxUploadMb": conf.setting("TABLE_MAX_UPLOAD_MB"),
                 },
-                "theme": {"skin": ""},
+                # The game's skin (the Games screen), unless the host names one.
+                "theme": {"skin": table.game.skin},
                 "i18n": {"lang": get_language() or settings.LANGUAGE_CODE},
+                **manage_link(table, self.role),
                 **fragment.get("host", {}),
             },
             # The game's plugin lock (§7.4, §10.6) as ``state.plugins`` has
@@ -578,7 +609,7 @@ class TablePortraitView(JsonRefusalsMixin, View):
     def get(self, request, pk, object_id):
         table = get_table(pk)
         host = get_host()
-        role = host.role_for(table, request.user)
+        role = archived.role_at(table, request.user, host)
         if role == ROLE_DENIED:
             raise Refusal.for_role(role)
         tokens = table.tableobject_set.filter(
@@ -613,7 +644,7 @@ class TableSourcesView(JsonRefusalsMixin, View):
     def get(self, request, pk):
         table = get_table(pk)
         host = get_host()
-        role = host.role_for(table, request.user)
+        role = archived.role_at(table, request.user, host)
         if role != ROLE_GM:
             raise Refusal.for_role(role)
         query = request.GET.get("q", "")[:100]
@@ -1112,7 +1143,7 @@ class TableLibraryView(View):
             if table is None:
                 raise LibraryError(UNKNOWN_CODE, _("No such table."), 404)
             host = get_host()
-            role = host.role_for(table, request.user)
+            role = archived.role_at(table, request.user, host)
             if role != ROLE_GM:
                 raise LibraryError(
                     ROLE_VIEWER_CODE if role == ROLE_VIEWER else ROLE_DENIED_CODE,

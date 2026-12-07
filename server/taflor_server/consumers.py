@@ -19,6 +19,7 @@ from django.utils.translation import pgettext
 from taflor_protocol import validator
 
 from taflor_server import (
+    archived,
     capabilities,
     combat,
     convert,
@@ -185,7 +186,7 @@ class TableConsumer(WebsocketConsumer):
             .first()
         )
         host = get_host()
-        role = host.role_for(table, user) if table is not None else ROLE_DENIED
+        role = archived.role_at(table, user, host) if table is not None else ROLE_DENIED
         if role == Table.ROLE_DENIED:
             # Accept first, so the browser sees the close code and stops reconnecting.
             self.accept()
@@ -401,16 +402,17 @@ class TableConsumer(WebsocketConsumer):
             return False
         return self.deny()
 
-    def deny(self, session_ended=False):
+    def deny(self, session_ended=False, game_archived=False):
         """End the socket's access: the ``role.denied`` error, then 4403, so the client stops
         reconnecting. Returns False, for ``is_still_member``."""
         self.removed = True
         with translation.override(self.language):
-            message = (
-                _("your session has ended, please log in again")
-                if session_ended
-                else _("not a member of this table")
-            )
+            if game_archived:
+                message = _("this game is archived")
+            elif session_ended:
+                message = _("your session has ended, please log in again")
+            else:
+                message = _("not a member of this table")
             self.send_error(message, protocol.ROLE_DENIED)
         self.close(code=CLOSE_DENIED)
         return False
@@ -1410,6 +1412,11 @@ class TableConsumer(WebsocketConsumer):
 
     def end_combat(self, content):
         combat.end(self.table, self.is_gm)
+
+    def table_archived(self, event):
+        """The game was archived (``archived.close_tables``): access ends."""
+        if not self.removed:
+            self.deny(game_archived=True)
 
     def table_message(self, event):
         if event.get("exclude") == self.channel_name:

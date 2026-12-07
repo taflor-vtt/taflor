@@ -152,6 +152,30 @@ class PluginCliTests(ServiceTestCase):
         with self.assertRaises(CommandError):
             self.cli("enable", "lantern", "--game", "nope")
 
+    def test_a_locked_plugin_is_the_operators_on_the_command_line(self):
+        from taflor_server.testing.fixtures import make_game
+
+        game = make_game()
+        for version in ("1.0.0", "1.1.0"):
+            archive = self.data_dir / f"moss-{version}.zip"
+            archive.write_bytes(zipped(plugin({"a.json": {}}, version=version)))
+            self.cli("install", str(archive), "--yes")
+        self.cli("enable", "moss", "--game", game.key, "--version", "1.0.0")
+        with override_settings(TABLE_PLUGINS=standalone(locked=["moss"])):
+            for args in (
+                ("enable", "moss", "--game", game.key),
+                ("enable", "moss", "--game", game.key, "--version", "1.1.0"),
+                ("disable", "moss", "--game", game.key),
+                ("disable", "moss", "--everywhere"),
+            ):
+                with (
+                    self.subTest(args=args),
+                    self.assertRaises(CommandError) as refused,
+                ):
+                    self.cli(*args)
+                self.assertIn("moss is set by the operator", str(refused.exception))
+        self.assertEqual(self.locks.pins[game.pk], {"moss": "1.0.0"})
+
 
 class SafeModeTests(ServiceTestCase):
     policy = "taflor_server.standalone.operator.plugin_policy"

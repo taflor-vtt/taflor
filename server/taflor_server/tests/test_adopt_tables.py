@@ -52,8 +52,11 @@ def sql(statement):
 
 class AdoptTablesTests(TestCase):
     def adoptable(self):
-        """A previous app's database: its 38 migrations recorded, none of Taflor's."""
+        """A previous app's database: its 38 migrations recorded, none of Taflor's, and the
+        schema of ``0001_taflor_initial``: the columns later migrations added are gone."""
         record_only(PREVIOUS)
+        # 0006_game_archived_at
+        sql("ALTER TABLE table_game DROP COLUMN archived_at")
 
     def assertRefused(self, *parts, **settings):
         with self.assertRaises(CommandError) as raised:
@@ -122,6 +125,7 @@ class AdoptTablesTests(TestCase):
                 )
 
     def test_the_schema_matches_its_initial_migration(self):
+        self.adoptable()
         self.assertEqual(command.column_differences(connection), [])
 
     def test_column_differences_are_refused_and_named(self):

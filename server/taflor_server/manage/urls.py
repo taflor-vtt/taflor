@@ -4,6 +4,7 @@
 from django.urls import path
 
 from taflor_server.manage import views
+from taflor_server.manage.games import views as games
 from taflor_server.manage.plugins import views as plugins
 from taflor_server.manage.security import views as security
 
@@ -14,6 +15,13 @@ urlpatterns = [
     path("dashboard/", views.dashboard, name="dashboard"),
     path("dashboard/health/", views.health_part, name="health"),
     path("audit/", views.audit, name="audit"),
+    path("games/", games.games, name="games"),
+    path("games/new/", games.new_game, name="new_game"),
+    path("games/update-all/", games.update_all, name="update_all"),
+    path("games/g/<slug:key>/", games.game, name="game"),
+    path("games/g/<slug:key>/plugins/", games.plugin, name="game_plugin"),
+    path("games/g/<slug:key>/skin/", games.skin, name="game_skin"),
+    path("games/g/<slug:key>/archive/", games.archive, name="game_archive"),
     path("plugins/", plugins.installed, name="plugins"),
     path("plugins/install/", plugins.install, name="plugin_install"),
     path("plugins/install/catalogue/", plugins.catalogue, name="plugin_catalogue"),

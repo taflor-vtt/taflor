@@ -97,7 +97,8 @@ class Refused(Exception):
     - ``fetch`` (the source failed), ``invalid`` (validation, with one line per reason in
       ``errors``), ``installed`` (that version is there already), ``missing`` (it isn't);
     - ``bundled``, ``enabled`` (a game still enables it), ``data``, ``backup`` (``remove``);
-    - ``confirm`` (an update grows permissions, CSP origins or the tier, in ``detail``);
+    - ``confirm`` (an update grows permissions, CSP origins or the tier, in ``detail``),
+      ``locked`` (``plugins.locked``: only the operator changes the plugin);
     - the codes of ``taflor_server.locks.LockRefused`` for a lock change."""
 
     def __init__(self, code, message, *, errors=(), detail=None):
@@ -929,8 +930,21 @@ def _check_growth(game, plugin_id, record, confirm_growth):
     return current, change
 
 
+def _refuse_locked(plugin_id):
+    """A ``plugins.locked`` plugin is the operator's (§10.10): no screen and no command switches
+    it on or off, or moves its version, in one game or in all. The operator changes it in the
+    policy (``taflor.toml``)."""
+    if plugin_id in policy().locked:
+        raise Refused(
+            "locked",
+            _("%(id)s is set by the operator and can't be changed here.")
+            % {"id": plugin_id},
+        )
+
+
 def _repin(action, game, plugin_id, version, actor, confirm_growth):
     _may_manage(game, actor)
+    _refuse_locked(plugin_id)
     record = _visible_record(game, plugin_id, version)
     with transaction.atomic():
         current, change = _check_growth(game, plugin_id, record, confirm_growth)
@@ -989,6 +1003,7 @@ def update_all_games(plugin_id, version, *, actor, confirm_growth=False):
 
     if not is_admin(actor):
         raise Refused("permission", _("Only the instance admin updates every game."))
+    _refuse_locked(plugin_id)
     record = PluginRecord.objects.filter(
         plugin_id=plugin_id, version=version, bundled=False, game=None
     ).first()
@@ -1022,6 +1037,7 @@ def enable(game, plugin_id, *, actor, version=None):
     from taflor_server import locks
 
     _may_manage(game, actor)
+    _refuse_locked(plugin_id)
     with transaction.atomic():
         lock = _lock(locks.enable, game, plugin_id, version)
         audit.record(
@@ -1040,6 +1056,7 @@ def disable(game, plugin_id, *, actor):
     from taflor_server import locks
 
     _may_manage(game, actor)
+    _refuse_locked(plugin_id)
     with transaction.atomic():
         lock = _lock(locks.disable, game, plugin_id)
         audit.record(audit.PLUGIN_DISABLE, actor=actor, target=plugin_id, game=game)
@@ -1056,6 +1073,7 @@ def disable_everywhere(plugin_id, *, actor):
         raise Refused(
             "permission", _("Only the instance admin disables a plugin everywhere.")
         )
+    _refuse_locked(plugin_id)
     with transaction.atomic():
         games, left = _lock(locks.disable_everywhere, plugin_id)
         for game in games:

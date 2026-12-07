@@ -1,0 +1,9 @@
+{% extends "table/base.html" %}
+{% load i18n %}
+{# A table of an archived game (api.archive_game). It names neither the table nor the game. #}
+{% block title %}{% translate "Archived" %}{% endblock %}
+{% block in_page_title %}{% translate "This game is archived" %}{% endblock %}
+{% block content %}
+  <p>{% translate "Its tables don't open until a game master or the instance admin restores it." %}</p>
+  {% if back_url %}<p><a href="{{ back_url }}">&larr; {{ back_label|default:_("Back") }}</a></p>{% endif %}
+{% endblock %}

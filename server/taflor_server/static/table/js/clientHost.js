@@ -228,6 +228,7 @@ export function readClientHost(config, { readOnly = () => false } = {}) {
       },
     };
   }
+  if (isObject(host.manage) && text(host.manage.url)) clientHost.manage = { url: text(host.manage.url) };
   if (isObject(host.prefs) && text(host.prefs.url)) {
     const dice = isObject(host.prefs.dice) && text(host.prefs.dice.url) ? host.prefs.dice : null;
     clientHost.prefs = {
