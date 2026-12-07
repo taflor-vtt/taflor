@@ -55,7 +55,7 @@ def patterns(node):
 
 
 #: The schemas an install checks a plugin against (SPEC §10.2).
-INSTALL_SCHEMAS = ("common/v1.json", "manifest/v2.json", "content/")
+INSTALL_SCHEMAS = ("common/v1.json", "manifest/v2.json", "content/", "dice/")
 END = "$(?![\\s\\S])"
 
 
@@ -290,13 +290,13 @@ class Schemas(unittest.TestCase):
             "table.update saved_views.set fog.reset battlemap.remove ruler cursor cursor.leave "
             "combat.add combat.remove combat.roll combat.set_initiative combat.begin combat.next "
             "combat.prev combat.activate combat.end plugin.error roll table.ext "
-            "doc.subscribe doc.unsubscribe doc.create doc.update doc.delete"
+            "doc.subscribe doc.unsubscribe doc.get doc.create doc.update doc.delete doc.access"
         ).split()
         server = (
             "state protocol error object.upserted object.deleted object.preview object.created "
             "object.duplicated object.converted tokens.gathered presence presence.pong cursor "
             "cursor.leave ping ruler view.pull showcase table.updated saved_views.updated looks "
-            "combat dice.rolled doc.subscribed doc.upserted doc.deleted"
+            "combat dice.rolled doc.subscribed doc.got doc.upserted doc.deleted"
         ).split()
         for direction, types in (("client", client), ("server", server)):
             listed = tp.schema(f"protocol/v3/{direction}-message.json")["properties"][

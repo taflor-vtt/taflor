@@ -114,8 +114,7 @@ pairs, for a runner (SPEC §13.2, `conformance/FORMAT.md`). It reads YAML: insta
 - **v1 limits.** Where SPEC names a message without its fields, the fields and limits come from
   protocol v1 (`server/taflor_server/protocol.py` and friends), since v3 keeps v1's message set
   (SPEC §6.6).
-- **Open points.** Where SPEC is silent or ambiguous, or a part is a working draft (the document
-  messages until M3), the schema says so in an `"x-taflor-open"` annotation instead of guessing quietly. Validators ignore it; ajv needs it
+- **Open points.** Where SPEC is silent or ambiguous, or a part is a working draft, the schema says so in an `"x-taflor-open"` annotation instead of guessing quietly. Validators ignore it; ajv needs it
   registered as a keyword (see above).
 
 ## Tests

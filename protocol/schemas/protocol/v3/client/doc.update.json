@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://taflor.org/schemas/protocol/v3/client/doc.update.json",
   "title": "doc.update (client → server)",
-  "description": "Patch a document with RFC 6902 JSON Patch, based on a revision (SPEC §5.5).",
+  "description": "Patch a document's name and data (SPEC §5.5, §6.6), based on the revision 'base'. A stale base is refused with doc.conflict and the current revision. Answered by doc.upserted echoing 'request'.",
   "type": "object",
   "required": [
     "type",

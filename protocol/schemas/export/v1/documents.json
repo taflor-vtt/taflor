@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/export/v1/documents.json",
+  "title": "Game export, a documents part (SPEC §11.4)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "documents"
+  ],
+  "properties": {
+    "documents": {
+      "type": "array",
+      "maxItems": 5000,
+      "items": {
+        "$ref": "#/$defs/document"
+      }
+    }
+  },
+  "$defs": {
+    "document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "system",
+        "type",
+        "subtype",
+        "schema_version",
+        "name",
+        "data",
+        "parent",
+        "image",
+        "default_access"
+      ],
+      "description": "A document without owner and access rows: the import makes the importing user its owner (SPEC §11.4).",
+      "properties": {
+        "id": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/docId"
+        },
+        "system": {
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"
+        },
+        "type": {
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"
+        },
+        "subtype": {
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"
+        },
+        "schema_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "data": {
+          "type": "object"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/docId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "image": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 300,
+              "pattern": "^media/[A-Za-z0-9][A-Za-z0-9._-]{0,199}$(?![\\s\\S])",
+              "description": "A file of the archive's media/ folder."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "default_access": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/docLevel"
+        }
+      }
+    }
+  },
+  "description": "documents/<n>.json of a game export: up to 5000 documents, a document's parent in the same or an earlier part, at most 32 MiB."
+}

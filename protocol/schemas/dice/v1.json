@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/dice/v1.json",
+  "title": "Declarative dice spec (SPEC §8.5, OD-23)",
+  "description": "A system's dice, inline in its manifest's 'dice' (SPEC §7.3). The server and the client interpret it alike. An expression is one dice term (no spaces inside it, a single space allowed around the parts) and any number of whole-number modifiers: '[N]dS' (N 1 to 100, default 1, S 2 to 9999, 'w' and 'W' for 'd' as in German), then optionally '!' (a die showing S rolls again and adds, at most 10 extra rolls per die), 'khK' or 'klK' (keep the K highest or lowest dice, a die counting with its explosions), '>=T' (count the faces at or above T, each exploded face on its own: the count is the result), and '+M' or '-M'. The modifiers add to the sum or to the count. 'explode' and 'success' apply to every roll that doesn't say otherwise. A sheet or the tray may also roll '@<name>' with modifiers: the named roll's expression.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "explode": {
+      "type": "boolean",
+      "description": "Every roll explodes, as if written with '!'. Default false."
+    },
+    "success": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9999,
+      "description": "Every roll counts the faces at or above this value, as if written with '>=T'."
+    },
+    "classes": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "$ref": "#/$defs/class"
+      },
+      "description": "Classes of a roll by its result. Every class whose range holds goes into the roll's classes, in this order. The first one with a label is the line under the total (the declarative dice.summary)."
+    },
+    "rolls": {
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": {
+        "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/namedRoll"
+      }
+    },
+    "initiative": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/expression"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How a token rolls initiative when its source names no expression of its own; null or absent: entered by hand (SPEC §8.5)."
+    }
+  },
+  "$defs": {
+    "expression": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^(100|[1-9][0-9]?)?[dDwW]([2-9]|[1-9][0-9]{1,3})(!)?( ?k[hl][1-9][0-9]{0,2})?( ?>=[1-9][0-9]{0,3})?( ?[+-] ?[0-9]{1,4})*$(?![\\s\\S])",
+      "description": "A dice expression without references."
+    },
+    "actorExpression": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^(100|[1-9][0-9]?)?[dDwW]([2-9]|[1-9][0-9]{1,3})(!)?( ?k[hl][1-9][0-9]{0,2})?( ?>=[1-9][0-9]{0,3})?( ?[+-] ?([0-9]{1,4}|@\\{(/([^~/{}]|~[01])*)+\\}))*$(?![\\s\\S])",
+      "description": "A dice expression whose modifiers may also name a number in the actor's data by JSON Pointer, '@{/abilities/dex}' (SPEC §8.4). A pointer to nothing or to a value that isn't a whole number counts 0."
+    },
+    "range": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "type": "integer"
+        },
+        "max": {
+          "type": "integer"
+        }
+      }
+    },
+    "class": {
+      "type": "object",
+      "required": [
+        "name",
+        "total"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,31}$(?![\\s\\S])",
+          "description": "The class name; the tray and the log mark megacrit, crit, success and fail (SPEC §8.5)."
+        },
+        "label": {
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/localizedText"
+        },
+        "total": {
+          "$ref": "#/$defs/range",
+          "description": "The range of the roll's result (the sum, or the count with success counting), both ends included."
+        }
+      }
+    },
+    "namedRoll": {
+      "type": "object",
+      "required": [
+        "expression"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "expression": {
+          "$ref": "#/$defs/expression"
+        },
+        "label": {
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/localizedText"
+        }
+      }
+    }
+  }
+}

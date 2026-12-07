@@ -1,0 +1,276 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/export/v1/table.json",
+  "title": "Game export, a table part (SPEC §11.4)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "table",
+    "objects",
+    "combat"
+  ],
+  "description": "tables/<n>.json of a game export: one table with its objects and its combat, at most 32 MiB.",
+  "properties": {
+    "table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "background_color",
+        "cloth",
+        "settings",
+        "start_view"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "background_color": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "cloth": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 300,
+              "pattern": "^media/[A-Za-z0-9][A-Za-z0-9._-]{0,199}$(?![\\s\\S])",
+              "description": "A file of the archive's media/ folder."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "settings": {
+          "type": "object"
+        },
+        "start_view": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "$ref": "#/$defs/object"
+      }
+    },
+    "combat": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/combat"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "object": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "x",
+        "y",
+        "width",
+        "height",
+        "rotation",
+        "z",
+        "layer",
+        "hidden",
+        "locked",
+        "file",
+        "data",
+        "source",
+        "fog_explored",
+        "fogged"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId"
+        },
+        "kind": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "x": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "y": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "width": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "height": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "rotation": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "z": {
+          "type": "integer"
+        },
+        "layer": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "hidden": {
+          "type": "boolean"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "file": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 300,
+              "pattern": "^media/[A-Za-z0-9][A-Za-z0-9._-]{0,199}$(?![\\s\\S])",
+              "description": "A file of the archive's media/ folder."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "data": {
+          "type": "object",
+          "description": "With the object's owner data removed (SPEC §11.4)."
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/sourceRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fog_explored": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 4000000,
+              "contentEncoding": "base64"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The explored fog bits, base64."
+        },
+        "fogged": {
+          "type": "boolean"
+        }
+      }
+    },
+    "combat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "round",
+        "started",
+        "active",
+        "combatants"
+      ],
+      "properties": {
+        "round": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "started": {
+          "type": "boolean"
+        },
+        "active": {
+          "anyOf": [
+            {
+              "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The token whose turn it is."
+        },
+        "combatants": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "token",
+              "initiative",
+              "tiebreak",
+              "joined_round"
+            ],
+            "properties": {
+              "token": {
+                "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId"
+              },
+              "initiative": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "tiebreak": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "joined_round": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

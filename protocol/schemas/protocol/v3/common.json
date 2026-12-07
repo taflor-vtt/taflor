@@ -325,38 +325,65 @@
     },
     "doc": {
       "type": "object",
-      "required": ["id", "revision", "access"],
+      "required": ["id", "revision", "access", "system", "type", "subtype", "schema_version", "name", "data", "parent", "image_url"],
       "properties": {
         "id": {"$ref": "#/$defs/docId"},
         "revision": {"type": "integer", "minimum": 0},
-        "access": {"type": "integer", "minimum": 1, "maximum": 3, "description": "The reader's level: 1 limited, 2 observer, 3 owner."},
+        "access": {"$ref": "#/$defs/docLevel", "minimum": 1, "description": "The reader's level: 1 limited, 2 observer, 3 owner."},
         "system": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"},
-        "type": {"type": "string"},
-        "subtype": {"type": "string"},
+        "type": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"},
+        "subtype": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"},
         "schema_version": {"type": "integer", "minimum": 1},
-        "name": {"type": "string", "maxLength": 200},
+        "name": {"type": "string", "minLength": 1, "maxLength": 200},
         "data": {"type": "object"},
-        "parent": {"anyOf": [{"$ref": "#/$defs/docId"}, {"type": "null"}]}
+        "parent": {"anyOf": [{"$ref": "#/$defs/docId"}, {"type": "null"}]},
+        "image_url": {"anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}], "description": "The document's picture (SPEC §5.5), or null."}
       },
-      "description": "A document shaped for the reader (SPEC §5.5): {id, revision, access, system, type, subtype, schema_version, name, data, parent}, without owner and timestamps. A reader with access 'limited' gets the name and the data keys the system's schema marks as limited.",
-      "x-taflor-open": "Working draft: confirmed or changed when M3 (documents) starts."
+      "description": "A document shaped for the reader (SPEC §5.5, §6.6): {id, revision, access, system, type, subtype, schema_version, name, data, parent, image_url}, without owner, access rows and timestamps. A reader with access 1 (limited) gets the name, the picture and only the data keys the system's schema marks with x-taflor-limited."
+    },
+    "docLevel": {
+      "description": "An access level of the document store (SPEC §5.5): 0 none, 1 limited, 2 observer, 3 owner.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+    },
+    "docQuery": {
+      "description": "Which documents of the game a subscription or a listing covers (SPEC §6.6). Every given field must match, and ids alone names documents directly.",
+      "type": "object",
+      "properties": {
+        "system": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"},
+        "type": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"},
+        "subtype": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"},
+        "parent": {"$ref": "#/$defs/docId"},
+        "ids": {"type": "array", "items": {"$ref": "#/$defs/docId"}, "minItems": 1, "maxItems": 200, "uniqueItems": true}
+      },
+      "additionalProperties": false
+    },
+    "docCursor": {
+      "description": "Where the next page of a cut answer starts: the server's own text (SPEC §6.6).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
     },
     "jsonPatch": {
-      "description": "An RFC 6902 JSON Patch.",
+      "description": "A document patch (SPEC §5.5, §6.6): RFC 6902 JSON Patch on the object {name, data}. 'path' and 'from' are '/name' or below '/data', and '/name' takes only replace and test. Owner, access, system, type, subtype, parent, schema_version and revision are never patchable. At most 100 operations.",
       "type": "array",
       "minItems": 1,
+      "maxItems": 100,
       "items": {
         "type": "object",
         "required": ["op", "path"],
+        "additionalProperties": false,
         "properties": {
           "op": {"enum": ["add", "remove", "replace", "move", "copy", "test"]},
-          "path": {"type": "string", "pattern": "^(/([^~/]|~[01])*)*$"},
-          "from": {"type": "string", "pattern": "^(/([^~/]|~[01])*)*$"},
+          "path": {"type": "string", "pattern": "^(/name|/data(/([^~/]|~[01])*)*)$"},
+          "from": {"type": "string", "pattern": "^/data(/([^~/]|~[01])*)*$"},
           "value": true
         },
         "allOf": [
           {"if": {"properties": {"op": {"enum": ["add", "replace", "test"]}}}, "then": {"required": ["value"]}},
-          {"if": {"properties": {"op": {"enum": ["move", "copy"]}}}, "then": {"required": ["from"]}}
+          {"if": {"properties": {"op": {"enum": ["move", "copy"]}}}, "then": {"required": ["from"]}, "else": {"not": {"required": ["from"]}}},
+          {"if": {"properties": {"path": {"const": "/name"}}, "required": ["path"]}, "then": {"properties": {"op": {"enum": ["replace", "test"]}, "value": {"type": "string", "minLength": 1, "maxLength": 200}}}}
         ]
       }
     }

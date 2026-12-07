@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/doc-access.json",
+  "title": "A document's access (HTTP, SPEC §6.9)",
+  "description": "GET /api/v2/tables/<id>/docs/<doc>/access/ (GM only): who owns the document, the default level and the per-user levels, and the game's members to choose from. The in-table access control and the documents list of the games screen read it (SPEC §5.5).",
+  "type": "object",
+  "required": [
+    "id",
+    "owner",
+    "default_access",
+    "users",
+    "members"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/docId"
+    },
+    "owner": {
+      "anyOf": [
+        {
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/userId"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "default_access": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/docLevel"
+    },
+    "users": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "user_id",
+          "level"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "user_id": {
+            "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/userId"
+          },
+          "level": {
+            "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/docLevel",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "user_id",
+          "name",
+          "role"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "user_id": {
+            "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/userId"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "role": {
+            "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/role"
+          }
+        }
+      }
+    }
+  }
+}

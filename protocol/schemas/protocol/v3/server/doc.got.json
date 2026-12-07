@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/server/doc.got.json",
+  "title": "doc.got (server → client)",
+  "description": "Answer to doc.get: the document, shaped for the reader (SPEC §6.6).",
+  "type": "object",
+  "required": [
+    "type",
+    "request",
+    "doc"
+  ],
+  "properties": {
+    "type": {
+      "const": "doc.got"
+    },
+    "request": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"
+    },
+    "doc": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/doc"
+    }
+  }
+}

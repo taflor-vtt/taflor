@@ -26,8 +26,10 @@
             "cursor.leave",
             "die.roll",
             "die.set",
+            "doc.access",
             "doc.create",
             "doc.delete",
+            "doc.get",
             "doc.subscribe",
             "doc.unsubscribe",
             "doc.update",
@@ -273,6 +275,21 @@
       "if": {
         "properties": {
           "type": {
+            "const": "doc.access"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/doc.access.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
             "const": "doc.create"
           }
         },
@@ -297,6 +314,21 @@
       },
       "then": {
         "$ref": "https://taflor.org/schemas/protocol/v3/client/doc.delete.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "doc.get"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/client/doc.get.json"
       }
     },
     {

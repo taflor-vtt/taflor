@@ -1965,12 +1965,15 @@
      "system": "dnd5e",
      "type": "actor",
      "subtype": "npc",
+     "schema_version": 1,
      "name": "Goblin",
      "data": {
       "hp": {
        "value": 7
       }
-     }
+     },
+     "parent": null,
+     "image_url": null
     }
    },
    {
@@ -1979,7 +1982,14 @@
      "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
      "revision": 13,
      "access": 1,
-     "name": "Goblin"
+     "system": "dnd5e",
+     "type": "actor",
+     "subtype": "npc",
+     "schema_version": 1,
+     "name": "Goblin",
+     "data": {},
+     "parent": null,
+     "image_url": "/media/docs/3/goblin.webp"
     },
     "request": "r2"
    }
@@ -1996,12 +2006,15 @@
       "system": "dnd5e",
       "type": "actor",
       "subtype": "npc",
+      "schema_version": 1,
       "name": "Goblin",
       "data": {
        "hp": {
         "value": 7
        }
-      }
+      },
+      "parent": null,
+      "image_url": null
      }
     }
    },
@@ -2015,12 +2028,27 @@
       "system": "dnd5e",
       "type": "actor",
       "subtype": "npc",
+      "schema_version": 1,
       "name": "Goblin",
       "data": {
        "hp": {
         "value": 7
        }
-      }
+      },
+      "parent": null,
+      "image_url": null
+     }
+    }
+   },
+   {
+    "why": "a limited shape without the full field set (the old draft)",
+    "data": {
+     "type": "doc.upserted",
+     "doc": {
+      "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+      "revision": 1,
+      "access": 1,
+      "name": "Goblin"
      }
     }
    }
@@ -2060,14 +2088,17 @@
       "schema_version": 1,
       "name": "Goblin",
       "data": {},
-      "parent": null
+      "parent": null,
+      "image_url": null
      }
-    ]
+    ],
+    "cursor": null
    },
    {
     "type": "doc.subscribed",
     "request": "r1",
-    "docs": []
+    "docs": [],
+    "cursor": "500"
    }
   ],
   "invalid": [
@@ -2075,7 +2106,8 @@
     "why": "no request",
     "data": {
      "type": "doc.subscribed",
-     "docs": []
+     "docs": [],
+     "cursor": null
     }
    },
    {
@@ -2093,9 +2125,69 @@
        "schema_version": 1,
        "name": "Goblin",
        "data": {},
-       "parent": null
+       "parent": null,
+       "image_url": null
       }
-     ]
+     ],
+     "cursor": null
+    }
+   },
+   {
+    "why": "cursor missing",
+    "data": {
+     "type": "doc.subscribed",
+     "request": "r1",
+     "docs": []
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/server/doc.got.json",
+  "valid": [
+   {
+    "type": "doc.got",
+    "request": "g1",
+    "doc": {
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "revision": 3,
+     "access": 2,
+     "system": "dnd5e",
+     "type": "actor",
+     "subtype": "npc",
+     "schema_version": 1,
+     "name": "Goblin",
+     "data": {},
+     "parent": null,
+     "image_url": null
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "doc missing",
+    "data": {
+     "type": "doc.got",
+     "request": "g1"
+    }
+   },
+   {
+    "why": "request missing",
+    "data": {
+     "type": "doc.got",
+     "doc": {
+      "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+      "revision": 3,
+      "access": 2,
+      "system": "dnd5e",
+      "type": "actor",
+      "subtype": "npc",
+      "schema_version": 1,
+      "name": "Goblin",
+      "data": {},
+      "parent": null,
+      "image_url": null
+     }
     }
    }
   ]

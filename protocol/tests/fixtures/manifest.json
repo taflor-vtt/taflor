@@ -83,8 +83,14 @@
     "api": "^1.0",
     "types": {
      "actor": {
-      "character": "schemas/character.json",
-      "npc": "schemas/npc.json"
+      "character": {
+       "schema": "schemas/character.json",
+       "schemaVersion": 1
+      },
+      "npc": {
+       "schema": "schemas/npc.json",
+       "schemaVersion": 1
+      }
      }
     },
     "sheets": [
@@ -95,8 +101,14 @@
     ],
     "frames": "frames/",
     "dice": {
-     "faces": [
-      20
+     "success": 5,
+     "classes": [
+      {
+       "name": "crit",
+       "total": {
+        "min": 3
+       }
+      }
      ]
     },
     "extends": {
@@ -277,8 +289,14 @@
     "api": "^1.0",
     "types": {
      "actor": {
-      "character": "schemas/character.json",
-      "npc": "schemas/npc.json"
+      "character": {
+       "schema": "schemas/character.json",
+       "schemaVersion": 1
+      },
+      "npc": {
+       "schema": "schemas/npc.json",
+       "schemaVersion": 1
+      }
      }
     },
     "sheets": [
@@ -289,8 +307,14 @@
     ],
     "frames": "frames/",
     "dice": {
-     "faces": [
-      20
+     "success": 5,
+     "classes": [
+      {
+       "name": "crit",
+       "total": {
+        "min": 3
+       }
+      }
      ]
     },
     "extends": {
@@ -567,8 +591,14 @@
     "api": "^1.0",
     "types": {
      "actor": {
-      "character": "schemas/character.json",
-      "npc": "schemas/npc.json"
+      "character": {
+       "schema": "schemas/character.json",
+       "schemaVersion": 1
+      },
+      "npc": {
+       "schema": "schemas/npc.json",
+       "schemaVersion": 1
+      }
      }
     },
     "sheets": [
@@ -579,8 +609,14 @@
     ],
     "frames": "frames/",
     "dice": {
-     "faces": [
-      20
+     "success": 5,
+     "classes": [
+      {
+       "name": "crit",
+       "total": {
+        "min": 3
+       }
+      }
      ]
     },
     "extends": {
@@ -642,8 +678,14 @@
     "api": "^1.0",
     "types": {
      "actor": {
-      "character": "schemas/character.json",
-      "npc": "schemas/npc.json"
+      "character": {
+       "schema": "schemas/character.json",
+       "schemaVersion": 1
+      },
+      "npc": {
+       "schema": "schemas/npc.json",
+       "schemaVersion": 1
+      }
      }
     },
     "sheets": [
@@ -654,8 +696,14 @@
     ],
     "frames": "frames/",
     "dice": {
-     "faces": [
-      20
+     "success": 5,
+     "classes": [
+      {
+       "name": "crit",
+       "total": {
+        "min": 3
+       }
+      }
      ]
     },
     "extends": {
@@ -715,8 +763,14 @@
     "api": "^1.0",
     "types": {
      "actor": {
-      "character": "schemas/character.json",
-      "npc": "schemas/npc.json"
+      "character": {
+       "schema": "schemas/character.json",
+       "schemaVersion": 1
+      },
+      "npc": {
+       "schema": "schemas/npc.json",
+       "schemaVersion": 1
+      }
      }
     },
     "sheets": [
@@ -727,8 +781,14 @@
     ],
     "frames": "frames/",
     "dice": {
-     "faces": [
-      20
+     "success": 5,
+     "classes": [
+      {
+       "name": "crit",
+       "total": {
+        "min": 3
+       }
+      }
      ]
     },
     "extends": {
@@ -895,8 +955,14 @@
     "api": "^1.0",
     "types": {
      "actor": {
-      "character": "schemas/character.json",
-      "npc": "schemas/npc.json"
+      "character": {
+       "schema": "schemas/character.json",
+       "schemaVersion": 1
+      },
+      "npc": {
+       "schema": "schemas/npc.json",
+       "schemaVersion": 1
+      }
      }
     },
     "sheets": [
@@ -907,8 +973,14 @@
     ],
     "frames": "frames/",
     "dice": {
-     "faces": [
-      20
+     "success": 5,
+     "classes": [
+      {
+       "name": "crit",
+       "total": {
+        "min": 3
+       }
+      }
      ]
     },
     "extends": {
@@ -945,6 +1017,188 @@
     "protocol": [
      2
     ]
+   },
+   {
+    "manifestVersion": 2,
+    "id": "dnd5e",
+    "version": "0.1.0",
+    "kind": "system",
+    "title": {
+     "en": "D&D 5e"
+    },
+    "api": "^1.0",
+    "types": {
+     "actor": {
+      "character": {
+       "schema": "schemas/character.json",
+       "schemaVersion": 2,
+       "playerCreatable": true,
+       "token": {
+        "health": {
+         "value": "/harm/value",
+         "max": "/harm/max"
+        },
+        "initiative": "1d20+@{/abilities/dex}"
+       }
+      },
+      "npc": {
+       "schema": "schemas/npc.json",
+       "schemaVersion": 1
+      }
+     },
+     "item": {
+      "weapon": {
+       "schema": "schemas/weapon.json",
+       "schemaVersion": 1
+      }
+     },
+     "plugin-state": {
+      "notes": {
+       "schema": "schemas/notes.json",
+       "schemaVersion": 1
+      }
+     }
+    },
+    "sheets": [
+     {
+      "kind": "actor",
+      "url": "frames/sheet.html"
+     }
+    ],
+    "frames": "frames/",
+    "dice": {
+     "explode": true,
+     "classes": [
+      {
+       "name": "miss",
+       "total": {
+        "max": 6
+       },
+       "label": {
+        "en": "Miss"
+       }
+      },
+      {
+       "name": "weak",
+       "total": {
+        "min": 7,
+        "max": 9
+       }
+      },
+      {
+       "name": "strong",
+       "total": {
+        "min": 10
+       }
+      }
+     ],
+     "rolls": {
+      "act": {
+       "expression": "2d6",
+       "label": {
+        "en": "Act under pressure",
+        "de": "Unter Druck handeln"
+       }
+      }
+     },
+     "initiative": "1d6"
+    },
+    "extends": {
+     "id": "standard",
+     "version": "^1.0"
+    },
+    "migrations": [
+     {
+      "type": "actor",
+      "subtype": "character",
+      "to": 2,
+      "steps": [
+       {
+        "op": "rename",
+        "path": "/hp",
+        "name": "harm"
+       },
+       {
+        "op": "move",
+        "from": "/a/b",
+        "path": "/c"
+       },
+       {
+        "op": "delete",
+        "path": "/old"
+       },
+       {
+        "op": "default",
+        "path": "/xp",
+        "value": 0
+       },
+       {
+        "op": "map",
+        "path": "/size",
+        "values": [
+         {
+          "from": "small",
+          "to": "s"
+         },
+         {
+          "from": null,
+          "to": "m"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "dataPolicies": [
+     {
+      "kind": "token",
+      "key": "conditions",
+      "writable_by": "controller",
+      "visible_to": "all"
+     }
+    ],
+    "csp": {
+     "frame-src": [
+      "https://sheets.example.org"
+     ]
+    },
+    "needs": [
+     "docs"
+    ],
+    "messages": [
+     {
+      "name": "move",
+      "mode": "relay",
+      "to": "gm",
+      "roles": [
+       "gm",
+       "player"
+      ],
+      "schema": "schemas/move.json"
+     }
+    ],
+    "protocol": [
+     2
+    ]
+   },
+   {
+    "manifestVersion": 2,
+    "id": "notepad",
+    "version": "1.0.0",
+    "kind": "client",
+    "title": {
+     "en": "Notepad"
+    },
+    "api": "^1.0",
+    "entry": "main.js",
+    "types": {
+     "plugin-state": {
+      "page": {
+       "schema": "schemas/page.json",
+       "schemaVersion": 1
+      }
+     }
+    }
    }
   ],
   "invalid": [
@@ -1470,8 +1724,14 @@
      "api": "^1.0",
      "types": {
       "actor": {
-       "character": "schemas/character.json",
-       "npc": "schemas/npc.json"
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 1
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
       }
      },
      "sheets": [
@@ -1482,9 +1742,7 @@
      ],
      "frames": "frames/",
      "dice": {
-      "faces": [
-       20
-      ]
+      "success": 5
      },
      "extends": {
       "id": "standard",
@@ -1594,7 +1852,10 @@
      "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
      "types": {
       "actor": {
-       "npc": "s.json"
+       "npc": {
+        "schema": "s.json",
+        "schemaVersion": 1
+       }
       }
      }
     }
@@ -1662,8 +1923,14 @@
      "api": "^1.0",
      "types": {
       "actor": {
-       "character": "schemas/character.json",
-       "npc": "schemas/npc.json"
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 1
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
       }
      },
      "sheets": [
@@ -1674,9 +1941,7 @@
      ],
      "frames": "frames/",
      "dice": {
-      "faces": [
-       20
-      ]
+      "success": 5
      },
      "extends": {
       "id": "standard",
@@ -2363,8 +2628,14 @@
      "api": "^1.0",
      "types": {
       "actor": {
-       "character": "schemas/character.json",
-       "npc": "schemas/npc.json"
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 1
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
       }
      },
      "sheets": [
@@ -2375,9 +2646,7 @@
      ],
      "frames": "frames/",
      "dice": {
-      "faces": [
-       20
-      ]
+      "success": 5
      },
      "extends": {
       "id": "standard",
@@ -2826,8 +3095,14 @@
      "api": "^1.0",
      "types": {
       "actor": {
-       "character": "schemas/character.json",
-       "npc": "schemas/npc.json"
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 1
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
       }
      },
      "sheets": [
@@ -2838,9 +3113,7 @@
      ],
      "frames": "frames/",
      "dice": {
-      "faces": [
-       20
-      ]
+      "success": 5
      },
      "extends": {
       "id": "standard",
@@ -2893,8 +3166,14 @@
      "api": "^1.0",
      "types": {
       "actor": {
-       "character": "schemas/character.json",
-       "npc": "schemas/npc.json"
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 1
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
       }
      },
      "sheets": [
@@ -2905,9 +3184,7 @@
      ],
      "frames": "frames/",
      "dice": {
-      "faces": [
-       20
-      ]
+      "success": 5
      },
      "extends": {
       "id": "standard",
@@ -3338,8 +3615,14 @@
      "api": "^1.0",
      "types": {
       "actor": {
-       "character": "schemas/character.json",
-       "npc": "schemas/npc.json"
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 1
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
       }
      },
      "sheets": [
@@ -3350,9 +3633,7 @@
      ],
      "frames": "frames/",
      "dice": {
-      "faces": [
-       20
-      ]
+      "success": 5
      },
      "extends": {
       "id": "standard",
@@ -3410,8 +3691,14 @@
      "api": "^1.0",
      "types": {
       "actor": {
-       "character": "schemas/character.json",
-       "npc": "schemas/npc.json"
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 1
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
       }
      },
      "sheets": [
@@ -3422,9 +3709,7 @@
      ],
      "frames": "frames/",
      "dice": {
-      "faces": [
-       20
-      ]
+      "success": 5
      },
      "extends": {
       "id": "standard",
@@ -3552,8 +3837,14 @@
      "api": "^1.0",
      "types": {
       "actor": {
-       "character": "schemas/character.json",
-       "npc": "schemas/npc.json"
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 1
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
       }
      },
      "sheets": [
@@ -3564,9 +3855,7 @@
      ],
      "frames": "frames/",
      "dice": {
-      "faces": [
-       20
-      ]
+      "success": 5
      },
      "extends": {
       "id": "standard",
@@ -3618,8 +3907,14 @@
      "api": "^1.0",
      "types": {
       "actor": {
-       "character": "schemas/character.json",
-       "npc": "schemas/npc.json"
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 1
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
       }
      },
      "sheets": [
@@ -3630,9 +3925,7 @@
      ],
      "frames": "frames/",
      "dice": {
-      "faces": [
-       20
-      ]
+      "success": 5
      },
      "extends": {
       "id": "standard",
@@ -3684,8 +3977,14 @@
      "api": "^1.0",
      "types": {
       "actor": {
-       "character": "schemas/character.json",
-       "npc": "schemas/npc.json"
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 1
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
       }
      },
      "sheets": [
@@ -3696,9 +3995,7 @@
      ],
      "frames": "frames/",
      "dice": {
-      "faces": [
-       20
-      ]
+      "success": 5
      },
      "extends": {
       "id": "standard",
@@ -3750,8 +4047,14 @@
      "api": "^1.0",
      "types": {
       "actor": {
-       "character": "schemas/character.json",
-       "npc": "schemas/npc.json"
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 1
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
       }
      },
      "sheets": [
@@ -3762,9 +4065,7 @@
      ],
      "frames": "frames/",
      "dice": {
-      "faces": [
-       20
-      ]
+      "success": 5
      },
      "extends": {
       "id": "standard",
@@ -3825,8 +4126,14 @@
      "api": "^1.0",
      "types": {
       "actor": {
-       "character": "schemas/character.json",
-       "npc": "schemas/npc.json"
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 1
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
       }
      },
      "sheets": [
@@ -3837,9 +4144,7 @@
      ],
      "frames": "frames/",
      "dice": {
-      "faces": [
-       20
-      ]
+      "success": 5
      },
      "extends": {
       "id": "standard",
@@ -3900,8 +4205,14 @@
      "api": "^1.0",
      "types": {
       "actor": {
-       "character": "schemas/character.json",
-       "npc": "schemas/npc.json"
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 1
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
       }
      },
      "sheets": [
@@ -3912,9 +4223,7 @@
      ],
      "frames": "frames/",
      "dice": {
-      "faces": [
-       20
-      ]
+      "success": 5
      },
      "extends": {
       "id": "standard",
@@ -4175,8 +4484,14 @@
      "api": "^1.0",
      "types": {
       "actor": {
-       "character": "schemas/character.json",
-       "npc": "schemas/npc.json"
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 1
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
       }
      },
      "sheets": [
@@ -4187,9 +4502,7 @@
      ],
      "frames": "frames/",
      "dice": {
-      "faces": [
-       20
-      ]
+      "success": 5
      },
      "extends": {
       "id": "standard",
@@ -4225,6 +4538,2135 @@
      "protocol": [
       2
      ]
+    }
+   },
+   {
+    "why": "a subtype as a bare schema path (the old draft's form)",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "npc": "schemas/npc.json"
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "explode": true,
+      "classes": [
+       {
+        "name": "miss",
+        "total": {
+         "max": 6
+        },
+        "label": {
+         "en": "Miss"
+        }
+       },
+       {
+        "name": "weak",
+        "total": {
+         "min": 7,
+         "max": 9
+        }
+       },
+       {
+        "name": "strong",
+        "total": {
+         "min": 10
+        }
+       }
+      ],
+      "rolls": {
+       "act": {
+        "expression": "2d6",
+        "label": {
+         "en": "Act under pressure",
+         "de": "Unter Druck handeln"
+        }
+       }
+      },
+      "initiative": "1d6"
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [
+      {
+       "type": "actor",
+       "subtype": "character",
+       "to": 2,
+       "steps": [
+        {
+         "op": "rename",
+         "path": "/hp",
+         "name": "harm"
+        },
+        {
+         "op": "move",
+         "from": "/a/b",
+         "path": "/c"
+        },
+        {
+         "op": "delete",
+         "path": "/old"
+        },
+        {
+         "op": "default",
+         "path": "/xp",
+         "value": 0
+        },
+        {
+         "op": "map",
+         "path": "/size",
+         "values": [
+          {
+           "from": "small",
+           "to": "s"
+          },
+          {
+           "from": null,
+           "to": "m"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   },
+   {
+    "why": "schemaVersion missing",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "npc": {
+        "schema": "s.json"
+       }
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "explode": true,
+      "classes": [
+       {
+        "name": "miss",
+        "total": {
+         "max": 6
+        },
+        "label": {
+         "en": "Miss"
+        }
+       },
+       {
+        "name": "weak",
+        "total": {
+         "min": 7,
+         "max": 9
+        }
+       },
+       {
+        "name": "strong",
+        "total": {
+         "min": 10
+        }
+       }
+      ],
+      "rolls": {
+       "act": {
+        "expression": "2d6",
+        "label": {
+         "en": "Act under pressure",
+         "de": "Unter Druck handeln"
+        }
+       }
+      },
+      "initiative": "1d6"
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [
+      {
+       "type": "actor",
+       "subtype": "character",
+       "to": 2,
+       "steps": [
+        {
+         "op": "rename",
+         "path": "/hp",
+         "name": "harm"
+        },
+        {
+         "op": "move",
+         "from": "/a/b",
+         "path": "/c"
+        },
+        {
+         "op": "delete",
+         "path": "/old"
+        },
+        {
+         "op": "default",
+         "path": "/xp",
+         "value": 0
+        },
+        {
+         "op": "map",
+         "path": "/size",
+         "values": [
+          {
+           "from": "small",
+           "to": "s"
+          },
+          {
+           "from": null,
+           "to": "m"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   },
+   {
+    "why": "schemaVersion 0",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "npc": {
+        "schema": "s.json",
+        "schemaVersion": 0
+       }
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "explode": true,
+      "classes": [
+       {
+        "name": "miss",
+        "total": {
+         "max": 6
+        },
+        "label": {
+         "en": "Miss"
+        }
+       },
+       {
+        "name": "weak",
+        "total": {
+         "min": 7,
+         "max": 9
+        }
+       },
+       {
+        "name": "strong",
+        "total": {
+         "min": 10
+        }
+       }
+      ],
+      "rolls": {
+       "act": {
+        "expression": "2d6",
+        "label": {
+         "en": "Act under pressure",
+         "de": "Unter Druck handeln"
+        }
+       }
+      },
+      "initiative": "1d6"
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [
+      {
+       "type": "actor",
+       "subtype": "character",
+       "to": 2,
+       "steps": [
+        {
+         "op": "rename",
+         "path": "/hp",
+         "name": "harm"
+        },
+        {
+         "op": "move",
+         "from": "/a/b",
+         "path": "/c"
+        },
+        {
+         "op": "delete",
+         "path": "/old"
+        },
+        {
+         "op": "default",
+         "path": "/xp",
+         "value": 0
+        },
+        {
+         "op": "map",
+         "path": "/size",
+         "values": [
+          {
+           "from": "small",
+           "to": "s"
+          },
+          {
+           "from": null,
+           "to": "m"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   },
+   {
+    "why": "a token block outside actor",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "item": {
+       "weapon": {
+        "schema": "s.json",
+        "schemaVersion": 1,
+        "token": {}
+       }
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "explode": true,
+      "classes": [
+       {
+        "name": "miss",
+        "total": {
+         "max": 6
+        },
+        "label": {
+         "en": "Miss"
+        }
+       },
+       {
+        "name": "weak",
+        "total": {
+         "min": 7,
+         "max": 9
+        }
+       },
+       {
+        "name": "strong",
+        "total": {
+         "min": 10
+        }
+       }
+      ],
+      "rolls": {
+       "act": {
+        "expression": "2d6",
+        "label": {
+         "en": "Act under pressure",
+         "de": "Unter Druck handeln"
+        }
+       }
+      },
+      "initiative": "1d6"
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [
+      {
+       "type": "actor",
+       "subtype": "character",
+       "to": 2,
+       "steps": [
+        {
+         "op": "rename",
+         "path": "/hp",
+         "name": "harm"
+        },
+        {
+         "op": "move",
+         "from": "/a/b",
+         "path": "/c"
+        },
+        {
+         "op": "delete",
+         "path": "/old"
+        },
+        {
+         "op": "default",
+         "path": "/xp",
+         "value": 0
+        },
+        {
+         "op": "map",
+         "path": "/size",
+         "values": [
+          {
+           "from": "small",
+           "to": "s"
+          },
+          {
+           "from": null,
+           "to": "m"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   },
+   {
+    "why": "health pointing at the document's root",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "npc": {
+        "schema": "s.json",
+        "schemaVersion": 1,
+        "token": {
+         "health": {
+          "value": "",
+          "max": "/m"
+         }
+        }
+       }
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "explode": true,
+      "classes": [
+       {
+        "name": "miss",
+        "total": {
+         "max": 6
+        },
+        "label": {
+         "en": "Miss"
+        }
+       },
+       {
+        "name": "weak",
+        "total": {
+         "min": 7,
+         "max": 9
+        }
+       },
+       {
+        "name": "strong",
+        "total": {
+         "min": 10
+        }
+       }
+      ],
+      "rolls": {
+       "act": {
+        "expression": "2d6",
+        "label": {
+         "en": "Act under pressure",
+         "de": "Unter Druck handeln"
+        }
+       }
+      },
+      "initiative": "1d6"
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [
+      {
+       "type": "actor",
+       "subtype": "character",
+       "to": 2,
+       "steps": [
+        {
+         "op": "rename",
+         "path": "/hp",
+         "name": "harm"
+        },
+        {
+         "op": "move",
+         "from": "/a/b",
+         "path": "/c"
+        },
+        {
+         "op": "delete",
+         "path": "/old"
+        },
+        {
+         "op": "default",
+         "path": "/xp",
+         "value": 0
+        },
+        {
+         "op": "map",
+         "path": "/size",
+         "values": [
+          {
+           "from": "small",
+           "to": "s"
+          },
+          {
+           "from": null,
+           "to": "m"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   },
+   {
+    "why": "an initiative pointer without braces",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "npc": {
+        "schema": "s.json",
+        "schemaVersion": 1,
+        "token": {
+         "initiative": "1d20+@/dex"
+        }
+       }
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "explode": true,
+      "classes": [
+       {
+        "name": "miss",
+        "total": {
+         "max": 6
+        },
+        "label": {
+         "en": "Miss"
+        }
+       },
+       {
+        "name": "weak",
+        "total": {
+         "min": 7,
+         "max": 9
+        }
+       },
+       {
+        "name": "strong",
+        "total": {
+         "min": 10
+        }
+       }
+      ],
+      "rolls": {
+       "act": {
+        "expression": "2d6",
+        "label": {
+         "en": "Act under pressure",
+         "de": "Unter Druck handeln"
+        }
+       }
+      },
+      "initiative": "1d6"
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [
+      {
+       "type": "actor",
+       "subtype": "character",
+       "to": 2,
+       "steps": [
+        {
+         "op": "rename",
+         "path": "/hp",
+         "name": "harm"
+        },
+        {
+         "op": "move",
+         "from": "/a/b",
+         "path": "/c"
+        },
+        {
+         "op": "delete",
+         "path": "/old"
+        },
+        {
+         "op": "default",
+         "path": "/xp",
+         "value": 0
+        },
+        {
+         "op": "map",
+         "path": "/size",
+         "values": [
+          {
+           "from": "small",
+           "to": "s"
+          },
+          {
+           "from": null,
+           "to": "m"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   },
+   {
+    "why": "a type without subtypes",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {}
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "explode": true,
+      "classes": [
+       {
+        "name": "miss",
+        "total": {
+         "max": 6
+        },
+        "label": {
+         "en": "Miss"
+        }
+       },
+       {
+        "name": "weak",
+        "total": {
+         "min": 7,
+         "max": 9
+        }
+       },
+       {
+        "name": "strong",
+        "total": {
+         "min": 10
+        }
+       }
+      ],
+      "rolls": {
+       "act": {
+        "expression": "2d6",
+        "label": {
+         "en": "Act under pressure",
+         "de": "Unter Druck handeln"
+        }
+       }
+      },
+      "initiative": "1d6"
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [
+      {
+       "type": "actor",
+       "subtype": "character",
+       "to": 2,
+       "steps": [
+        {
+         "op": "rename",
+         "path": "/hp",
+         "name": "harm"
+        },
+        {
+         "op": "move",
+         "from": "/a/b",
+         "path": "/c"
+        },
+        {
+         "op": "delete",
+         "path": "/old"
+        },
+        {
+         "op": "default",
+         "path": "/xp",
+         "value": 0
+        },
+        {
+         "op": "map",
+         "path": "/size",
+         "values": [
+          {
+           "from": "small",
+           "to": "s"
+          },
+          {
+           "from": null,
+           "to": "m"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   },
+   {
+    "why": "dice as a path",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 2,
+        "playerCreatable": true,
+        "token": {
+         "health": {
+          "value": "/harm/value",
+          "max": "/harm/max"
+         },
+         "initiative": "1d20+@{/abilities/dex}"
+        }
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
+      },
+      "item": {
+       "weapon": {
+        "schema": "schemas/weapon.json",
+        "schemaVersion": 1
+       }
+      },
+      "plugin-state": {
+       "notes": {
+        "schema": "schemas/notes.json",
+        "schemaVersion": 1
+       }
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": "dice.json",
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [
+      {
+       "type": "actor",
+       "subtype": "character",
+       "to": 2,
+       "steps": [
+        {
+         "op": "rename",
+         "path": "/hp",
+         "name": "harm"
+        },
+        {
+         "op": "move",
+         "from": "/a/b",
+         "path": "/c"
+        },
+        {
+         "op": "delete",
+         "path": "/old"
+        },
+        {
+         "op": "default",
+         "path": "/xp",
+         "value": 0
+        },
+        {
+         "op": "map",
+         "path": "/size",
+         "values": [
+          {
+           "from": "small",
+           "to": "s"
+          },
+          {
+           "from": null,
+           "to": "m"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   },
+   {
+    "why": "a dice class without a range",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 2,
+        "playerCreatable": true,
+        "token": {
+         "health": {
+          "value": "/harm/value",
+          "max": "/harm/max"
+         },
+         "initiative": "1d20+@{/abilities/dex}"
+        }
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
+      },
+      "item": {
+       "weapon": {
+        "schema": "schemas/weapon.json",
+        "schemaVersion": 1
+       }
+      },
+      "plugin-state": {
+       "notes": {
+        "schema": "schemas/notes.json",
+        "schemaVersion": 1
+       }
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "classes": [
+       {
+        "name": "crit"
+       }
+      ]
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [
+      {
+       "type": "actor",
+       "subtype": "character",
+       "to": 2,
+       "steps": [
+        {
+         "op": "rename",
+         "path": "/hp",
+         "name": "harm"
+        },
+        {
+         "op": "move",
+         "from": "/a/b",
+         "path": "/c"
+        },
+        {
+         "op": "delete",
+         "path": "/old"
+        },
+        {
+         "op": "default",
+         "path": "/xp",
+         "value": 0
+        },
+        {
+         "op": "map",
+         "path": "/size",
+         "values": [
+          {
+           "from": "small",
+           "to": "s"
+          },
+          {
+           "from": null,
+           "to": "m"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   },
+   {
+    "why": "a named roll with two dice terms",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 2,
+        "playerCreatable": true,
+        "token": {
+         "health": {
+          "value": "/harm/value",
+          "max": "/harm/max"
+         },
+         "initiative": "1d20+@{/abilities/dex}"
+        }
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
+      },
+      "item": {
+       "weapon": {
+        "schema": "schemas/weapon.json",
+        "schemaVersion": 1
+       }
+      },
+      "plugin-state": {
+       "notes": {
+        "schema": "schemas/notes.json",
+        "schemaVersion": 1
+       }
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "rolls": {
+       "hit": {
+        "expression": "1d20+1d4"
+       }
+      }
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [
+      {
+       "type": "actor",
+       "subtype": "character",
+       "to": 2,
+       "steps": [
+        {
+         "op": "rename",
+         "path": "/hp",
+         "name": "harm"
+        },
+        {
+         "op": "move",
+         "from": "/a/b",
+         "path": "/c"
+        },
+        {
+         "op": "delete",
+         "path": "/old"
+        },
+        {
+         "op": "default",
+         "path": "/xp",
+         "value": 0
+        },
+        {
+         "op": "map",
+         "path": "/size",
+         "values": [
+          {
+           "from": "small",
+           "to": "s"
+          },
+          {
+           "from": null,
+           "to": "m"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   },
+   {
+    "why": "an unknown dice option",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 2,
+        "playerCreatable": true,
+        "token": {
+         "health": {
+          "value": "/harm/value",
+          "max": "/harm/max"
+         },
+         "initiative": "1d20+@{/abilities/dex}"
+        }
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
+      },
+      "item": {
+       "weapon": {
+        "schema": "schemas/weapon.json",
+        "schemaVersion": 1
+       }
+      },
+      "plugin-state": {
+       "notes": {
+        "schema": "schemas/notes.json",
+        "schemaVersion": 1
+       }
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "faces": [
+       20
+      ]
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [
+      {
+       "type": "actor",
+       "subtype": "character",
+       "to": 2,
+       "steps": [
+        {
+         "op": "rename",
+         "path": "/hp",
+         "name": "harm"
+        },
+        {
+         "op": "move",
+         "from": "/a/b",
+         "path": "/c"
+        },
+        {
+         "op": "delete",
+         "path": "/old"
+        },
+        {
+         "op": "default",
+         "path": "/xp",
+         "value": 0
+        },
+        {
+         "op": "map",
+         "path": "/size",
+         "values": [
+          {
+           "from": "small",
+           "to": "s"
+          },
+          {
+           "from": null,
+           "to": "m"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   },
+   {
+    "why": "migrations as a path",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 2,
+        "playerCreatable": true,
+        "token": {
+         "health": {
+          "value": "/harm/value",
+          "max": "/harm/max"
+         },
+         "initiative": "1d20+@{/abilities/dex}"
+        }
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
+      },
+      "item": {
+       "weapon": {
+        "schema": "schemas/weapon.json",
+        "schemaVersion": 1
+       }
+      },
+      "plugin-state": {
+       "notes": {
+        "schema": "schemas/notes.json",
+        "schemaVersion": 1
+       }
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "explode": true,
+      "classes": [
+       {
+        "name": "miss",
+        "total": {
+         "max": 6
+        },
+        "label": {
+         "en": "Miss"
+        }
+       },
+       {
+        "name": "weak",
+        "total": {
+         "min": 7,
+         "max": 9
+        }
+       },
+       {
+        "name": "strong",
+        "total": {
+         "min": 10
+        }
+       }
+      ],
+      "rolls": {
+       "act": {
+        "expression": "2d6",
+        "label": {
+         "en": "Act under pressure",
+         "de": "Unter Druck handeln"
+        }
+       }
+      },
+      "initiative": "1d6"
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": "migrations.json",
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   },
+   {
+    "why": "a migration to version 1",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 2,
+        "playerCreatable": true,
+        "token": {
+         "health": {
+          "value": "/harm/value",
+          "max": "/harm/max"
+         },
+         "initiative": "1d20+@{/abilities/dex}"
+        }
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
+      },
+      "item": {
+       "weapon": {
+        "schema": "schemas/weapon.json",
+        "schemaVersion": 1
+       }
+      },
+      "plugin-state": {
+       "notes": {
+        "schema": "schemas/notes.json",
+        "schemaVersion": 1
+       }
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "explode": true,
+      "classes": [
+       {
+        "name": "miss",
+        "total": {
+         "max": 6
+        },
+        "label": {
+         "en": "Miss"
+        }
+       },
+       {
+        "name": "weak",
+        "total": {
+         "min": 7,
+         "max": 9
+        }
+       },
+       {
+        "name": "strong",
+        "total": {
+         "min": 10
+        }
+       }
+      ],
+      "rolls": {
+       "act": {
+        "expression": "2d6",
+        "label": {
+         "en": "Act under pressure",
+         "de": "Unter Druck handeln"
+        }
+       }
+      },
+      "initiative": "1d6"
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [
+      {
+       "type": "actor",
+       "subtype": "npc",
+       "to": 1,
+       "steps": []
+      }
+     ],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   },
+   {
+    "why": "an unknown migration step",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 2,
+        "playerCreatable": true,
+        "token": {
+         "health": {
+          "value": "/harm/value",
+          "max": "/harm/max"
+         },
+         "initiative": "1d20+@{/abilities/dex}"
+        }
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
+      },
+      "item": {
+       "weapon": {
+        "schema": "schemas/weapon.json",
+        "schemaVersion": 1
+       }
+      },
+      "plugin-state": {
+       "notes": {
+        "schema": "schemas/notes.json",
+        "schemaVersion": 1
+       }
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "explode": true,
+      "classes": [
+       {
+        "name": "miss",
+        "total": {
+         "max": 6
+        },
+        "label": {
+         "en": "Miss"
+        }
+       },
+       {
+        "name": "weak",
+        "total": {
+         "min": 7,
+         "max": 9
+        }
+       },
+       {
+        "name": "strong",
+        "total": {
+         "min": 10
+        }
+       }
+      ],
+      "rolls": {
+       "act": {
+        "expression": "2d6",
+        "label": {
+         "en": "Act under pressure",
+         "de": "Unter Druck handeln"
+        }
+       }
+      },
+      "initiative": "1d6"
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [
+      {
+       "type": "actor",
+       "subtype": "npc",
+       "to": 2,
+       "steps": [
+        {
+         "op": "copy",
+         "from": "/a",
+         "path": "/b"
+        }
+       ]
+      }
+     ],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   },
+   {
+    "why": "a rename without a name",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 2,
+        "playerCreatable": true,
+        "token": {
+         "health": {
+          "value": "/harm/value",
+          "max": "/harm/max"
+         },
+         "initiative": "1d20+@{/abilities/dex}"
+        }
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
+      },
+      "item": {
+       "weapon": {
+        "schema": "schemas/weapon.json",
+        "schemaVersion": 1
+       }
+      },
+      "plugin-state": {
+       "notes": {
+        "schema": "schemas/notes.json",
+        "schemaVersion": 1
+       }
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "explode": true,
+      "classes": [
+       {
+        "name": "miss",
+        "total": {
+         "max": 6
+        },
+        "label": {
+         "en": "Miss"
+        }
+       },
+       {
+        "name": "weak",
+        "total": {
+         "min": 7,
+         "max": 9
+        }
+       },
+       {
+        "name": "strong",
+        "total": {
+         "min": 10
+        }
+       }
+      ],
+      "rolls": {
+       "act": {
+        "expression": "2d6",
+        "label": {
+         "en": "Act under pressure",
+         "de": "Unter Druck handeln"
+        }
+       }
+      },
+      "initiative": "1d6"
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [
+      {
+       "type": "actor",
+       "subtype": "npc",
+       "to": 2,
+       "steps": [
+        {
+         "op": "rename",
+         "path": "/a"
+        }
+       ]
+      }
+     ],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   },
+   {
+    "why": "a client plugin with actor types",
+    "data": {
+     "manifestVersion": 2,
+     "id": "notepad",
+     "version": "1.0.0",
+     "kind": "client",
+     "title": {
+      "en": "Notepad"
+     },
+     "api": "^1.0",
+     "entry": "main.js",
+     "types": {
+      "actor": {
+       "npc": {
+        "schema": "s.json",
+        "schemaVersion": 1
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "plugin-state types on a content plugin",
+    "data": {
+     "manifestVersion": 2,
+     "id": "notepad",
+     "version": "1.0.0",
+     "kind": "content",
+     "title": {
+      "en": "Notepad"
+     },
+     "api": "^1.0",
+     "types": {
+      "plugin-state": {
+       "page": {
+        "schema": "schemas/page.json",
+        "schemaVersion": 1
+       }
+      }
+     }
+    }
+   },
+   {
+    "why": "migrations on a client plugin",
+    "data": {
+     "manifestVersion": 2,
+     "id": "notepad",
+     "version": "1.0.0",
+     "kind": "client",
+     "title": {
+      "en": "Notepad"
+     },
+     "api": "^1.0",
+     "entry": "main.js",
+     "types": {
+      "plugin-state": {
+       "page": {
+        "schema": "schemas/page.json",
+        "schemaVersion": 1
+       }
+      }
+     },
+     "migrations": []
     }
    }
   ]

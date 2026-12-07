@@ -135,7 +135,7 @@
     "patch": [
      {
       "op": "replace",
-      "path": "/hp",
+      "path": "/data/hp",
       "value": 5
      }
     ]
@@ -155,7 +155,8 @@
      "schema_version": 1,
      "name": "Goblin",
      "data": {},
-     "parent": null
+     "parent": null,
+     "image_url": null
     }
    },
    {
@@ -173,7 +174,8 @@
      "schema_version": 1,
      "name": "Goblin",
      "data": {},
-     "parent": null
+     "parent": null,
+     "image_url": null
     }
    },
    {
@@ -229,6 +231,44 @@
     "type": "error",
     "code": "doc.conflict",
     "message": "Changed meanwhile"
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "type": "hello",
+    "versions": [
+     1
+    ],
+    "origin": "https://table.example.org",
+    "lang": "de",
+    "theme": {
+     "skin": "default",
+     "tokens": {}
+    },
+    "ref": {
+     "provider": "docs",
+     "kind": "actor",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+    },
+    "token": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01"
+   },
+   {
+    "proto": "taflor-sheet",
+    "v": 1,
+    "id": "q1",
+    "type": "roll.request",
+    "spec": "1d20+5",
+    "label": "Attack",
+    "actorRef": {
+     "provider": "phasesix",
+     "kind": "character",
+     "id": "12"
+    },
+    "description": "+Cool",
+    "token": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "context": {
+     "can_crit": true
+    }
    }
   ],
   "invalid": [
@@ -334,7 +374,7 @@
      "patch": [
       {
        "op": "remove",
-       "path": "/a"
+       "path": "/data/a"
       }
      ],
      "doc": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
@@ -452,7 +492,8 @@
       "schema_version": 1,
       "name": "Goblin",
       "data": {},
-      "parent": null
+      "parent": null,
+      "image_url": null
      }
     }
    },
@@ -478,6 +519,66 @@
        "op": "replace",
        "path": "/x",
        "value": 3
+      }
+     ]
+    }
+   },
+   {
+    "why": "hello token not an id",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "type": "hello",
+     "versions": [
+      1
+     ],
+     "origin": "https://table.example.org",
+     "lang": "de",
+     "theme": {
+      "skin": "default",
+      "tokens": {}
+     },
+     "ref": {
+      "provider": "docs",
+      "kind": "actor",
+      "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
+     },
+     "token": 7
+    }
+   },
+   {
+    "why": "roll.request context not an object",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "id": "q1",
+     "type": "roll.request",
+     "spec": "1d20+5",
+     "label": "Attack",
+     "actorRef": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "context": [
+      1
+     ]
+    }
+   },
+   {
+    "why": "doc.update with a path outside name and data",
+    "data": {
+     "proto": "taflor-sheet",
+     "v": 1,
+     "id": "q3",
+     "type": "doc.update",
+     "doc": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "base": 3,
+     "patch": [
+      {
+       "op": "replace",
+       "path": "/hp",
+       "value": 5
       }
      ]
     }

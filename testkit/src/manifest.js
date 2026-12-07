@@ -102,8 +102,8 @@ function namedFiles(manifest) {
     }
   }
   for (const [type, subtypes] of Object.entries(manifest.types ?? {})) {
-    for (const [subtype, path] of Object.entries(subtypes ?? {})) {
-      if (typeof path === "string") files.push([`/types/${type}/${subtype}`, path, true]);
+    for (const [subtype, entry] of Object.entries(subtypes ?? {})) {
+      if (typeof entry?.schema === "string") files.push([`/types/${type}/${subtype}/schema`, entry.schema, true]);
     }
   }
   return files;

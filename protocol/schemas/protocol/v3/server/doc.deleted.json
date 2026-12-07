@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://taflor.org/schemas/protocol/v3/server/doc.deleted.json",
   "title": "doc.deleted (server → client)",
-  "description": "A document was deleted.",
+  "description": "A document was deleted, or the reader may no longer read it (SPEC §6.6). It echoes 'request' to the sender of the delete.",
   "type": "object",
   "required": [
     "type",

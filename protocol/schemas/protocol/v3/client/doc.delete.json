@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://taflor.org/schemas/protocol/v3/client/doc.delete.json",
   "title": "doc.delete (client → server)",
-  "description": "Delete a document.",
+  "description": "Delete a document and the documents embedded in it (SPEC §5.5). Needs owner access. Answered by doc.deleted echoing 'request'.",
   "type": "object",
   "required": [
     "type",

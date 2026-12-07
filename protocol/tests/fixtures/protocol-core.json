@@ -3364,5 +3364,121 @@
     }
    }
   ]
+ },
+ {
+  "schema": "protocol/v3/doc-access.json",
+  "valid": [
+   {
+    "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+    "owner": 5,
+    "default_access": 1,
+    "users": [
+     {
+      "user_id": 7,
+      "level": 2
+     }
+    ],
+    "members": [
+     {
+      "user_id": 5,
+      "name": "Mira",
+      "role": "player"
+     },
+     {
+      "user_id": 1,
+      "name": "Sven",
+      "role": "gm"
+     }
+    ]
+   },
+   {
+    "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+    "owner": null,
+    "default_access": 0,
+    "users": [],
+    "members": []
+   }
+  ],
+  "invalid": [
+   {
+    "why": "a user row at level 0 (removed rows aren't listed)",
+    "data": {
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "owner": null,
+     "default_access": 0,
+     "users": [
+      {
+       "user_id": 7,
+       "level": 0
+      }
+     ],
+     "members": []
+    }
+   },
+   {
+    "why": "members missing",
+    "data": {
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "owner": null,
+     "default_access": 0,
+     "users": []
+    }
+   }
+  ]
+ },
+ {
+  "schema": "protocol/v3/docs-page.json",
+  "valid": [
+   {
+    "docs": [
+     {
+      "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+      "revision": 3,
+      "access": 2,
+      "system": "dnd5e",
+      "type": "actor",
+      "subtype": "npc",
+      "schema_version": 1,
+      "name": "Goblin",
+      "data": {},
+      "parent": null,
+      "image_url": null
+     }
+    ],
+    "cursor": null
+   },
+   {
+    "docs": [],
+    "cursor": "abc"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "cursor missing",
+    "data": {
+     "docs": []
+    }
+   },
+   {
+    "why": "a document without access",
+    "data": {
+     "docs": [
+      {
+       "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+       "revision": 3,
+       "system": "dnd5e",
+       "type": "actor",
+       "subtype": "npc",
+       "schema_version": 1,
+       "name": "Goblin",
+       "data": {},
+       "parent": null,
+       "image_url": null
+      }
+     ],
+     "cursor": null
+    }
+   }
+  ]
  }
 ]

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/client/doc.get.json",
+  "title": "doc.get (client → server)",
+  "description": "Read one document once, without a subscription, e.g. for a sheet's doc.get (SPEC §6.6, §7.14). Answered by doc.got. A document that doesn't exist, can't be read by the sender or belongs to another game is refused alike with object.unknown.",
+  "type": "object",
+  "required": [
+    "type",
+    "request",
+    "id"
+  ],
+  "properties": {
+    "type": {
+      "const": "doc.get"
+    },
+    "request": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"
+    },
+    "id": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/docId"
+    }
+  }
+}
