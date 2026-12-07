@@ -8,6 +8,7 @@ from urllib.parse import quote
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from taflor_server import locks
 from taflor_server.models import Game, Table
 from taflor_server.standalone.games import views
 from taflor_server.standalone.models import Membership
@@ -143,6 +144,15 @@ class NewGameTests(StandaloneWorld, TestCase):
         self.client.post(reverse("games:new_game"), {"name": "!!!"})
         self.assertTrue(Game.objects.filter(key="die-hexe-von-odland-2").exists())
         self.assertTrue(Game.objects.filter(key="game").exists())
+
+    def test_a_new_game_gets_the_same_plugin_lock_as_an_old_one(self):
+        self.log_in(self.stranger)
+        self.client.post(reverse("games:new_game"), {"name": "Harbour"})
+        game = Game.objects.get(name="Harbour")
+        self.assertNotIn("plugins", game.settings)
+        self.assertEqual(
+            locks.resolve(game).entries(), locks.resolve(self.game).entries()
+        )
 
     def test_a_key_taken_meanwhile_is_looked_for_again(self):
         Game.objects.create(key="harbour", name="Harbour")

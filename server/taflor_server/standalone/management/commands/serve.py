@@ -85,6 +85,7 @@ class Command(BaseCommand):
                 f"  {token}\n"
                 f"(also in {state.token_path()}; `taflor setup reset` makes a new one)"
             )
+        self.preinstall()
         command = [
             sys.executable,
             "-m",
@@ -97,6 +98,16 @@ class Command(BaseCommand):
         ]
         self.stdout.flush()
         self.exec(command)
+
+    def preinstall(self):
+        """Install the policy's ``preinstalled`` plugins that aren't there yet (SPEC §10.10).
+        A failure is logged and the start goes on."""
+        try:
+            call_command(
+                "taflor_plugins_preinstall", stdout=self.stdout, stderr=self.stderr
+            )
+        except Exception as error:  # noqa: BLE001 - the start must not stop here
+            self.stderr.write(f"Preinstalling plugins failed: {error}")
 
     def exec(self, command):
         """Replace this process with ``command`` (a test replaces this)."""

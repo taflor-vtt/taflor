@@ -1,6 +1,6 @@
-"""Status effect icons on linked tokens and the GM's switch that hides them
-from players (``hide_status``): the data-key policies of the source's
-provider decide who writes and who sees them (§5.3)."""
+"""A character's conditions mirrored onto its tokens, and the GM's switch
+that hides them from players (``hide_conditions``): the data-key policies of
+the source's provider decide who writes and who sees them (§5.3)."""
 
 from unittest import mock
 
@@ -32,14 +32,14 @@ class StatusTestCase(TestCase):
     def setUp(self):
         super().setUp()
         create_table_world(self)
-        # A character whose status effects the host mirrors onto its tokens.
+        # A character whose conditions the host mirrors onto its tokens.
         self.hero = add_source(
             self,
             "character",
             "Hero",
             owner_user_ids=(self.player.pk,),
             frame_user_id=self.player.pk,
-            mirrored_keys=("status_effects",),
+            mirrored_keys=("conditions",),
         )
 
     def token(self, source=None, table=None, **data):
@@ -60,8 +60,8 @@ class StatusTestCase(TestCase):
 
 
 class TokenStatusEffectTests(StatusTestCase):
-    def test_a_token_starts_with_the_characters_status_effects(self):
-        self.host.provider.update(self.hero, status_effects=[BLEEDING])
+    def test_a_token_starts_with_the_characters_conditions(self):
+        self.host.provider.update(self.hero, conditions=[BLEEDING])
         with mock.patch("taflor_server.protocol.group_send"):
             new = operations.create_object(
                 self.table,
@@ -69,7 +69,7 @@ class TokenStatusEffectTests(StatusTestCase):
                 TableObject.KIND_TOKEN,
                 {"source": self.hero.as_dict()},
             )
-        self.assertEqual(new.data["status_effects"], [BLEEDING])
+        self.assertEqual(new.data["conditions"], [BLEEDING])
 
         # Sources that mirror nothing give a token nothing.
         with mock.patch("taflor_server.protocol.group_send"):
@@ -79,65 +79,63 @@ class TokenStatusEffectTests(StatusTestCase):
                 TableObject.KIND_TOKEN,
                 {"source": self.other_character.as_dict()},
             )
-        self.assertNotIn("status_effects", other.data)
+        self.assertNotIn("conditions", other.data)
 
     def test_status_changes_follow_live_and_a_last_one_removes_the_key(self):
         token = self.token()
         sent = self.committed(
             lambda: self.host.provider.update(
-                self.hero, status_effects=[{**BLEEDING, "value": 1}]
+                self.hero, conditions=[{**BLEEDING, "value": 1}]
             )
         )
         token.refresh_from_db()
-        self.assertEqual(token.data["status_effects"], [{**BLEEDING, "value": 1}])
+        self.assertEqual(token.data["conditions"], [{**BLEEDING, "value": 1}])
         self.assertEqual(
             [group for group, _message in sent],
             [self.table.gm_group, self.table.players_group],
         )
 
         self.committed(
-            lambda: self.host.provider.update(self.hero, status_effects=[BLEEDING])
+            lambda: self.host.provider.update(self.hero, conditions=[BLEEDING])
         )
         token.refresh_from_db()
-        self.assertEqual(token.data["status_effects"], [BLEEDING])
+        self.assertEqual(token.data["conditions"], [BLEEDING])
 
-        self.committed(
-            lambda: self.host.provider.update(self.hero, status_effects=None)
-        )
+        self.committed(lambda: self.host.provider.update(self.hero, conditions=None))
         token.refresh_from_db()
-        self.assertNotIn("status_effects", token.data)
+        self.assertNotIn("conditions", token.data)
         self.assertEqual(token.data["health"], {"value": 6, "max": 6})
 
-    def test_no_client_patch_writes_the_status_effects(self):
-        token = self.token(status_effects=[BLEEDING])
+    def test_no_client_patch_writes_the_conditions(self):
+        token = self.token(conditions=[BLEEDING])
         operations.update_object(
-            self.table, str(token.pk), {"data": {"status_effects": []}}
+            self.table, str(token.pk), {"data": {"conditions": []}}
         )
         token.refresh_from_db()
-        self.assertEqual(token.data["status_effects"], [BLEEDING])
+        self.assertEqual(token.data["conditions"], [BLEEDING])
 
 
 class HideFromPlayersTests(TableSocketTestMixin, StatusTestCase):
     def setUp(self):
         super().setUp()
-        self.host.provider.update(self.hero, status_effects=[BLEEDING])
-        self.hidden = self.token(status_effects=[BLEEDING], hide_status=True)
+        self.host.provider.update(self.hero, conditions=[BLEEDING])
+        self.hidden = self.token(conditions=[BLEEDING], hide_conditions=True)
 
     def test_players_get_neither_the_hidden_data_nor_the_switches(self):
         player = shape(self.hidden, False)["data"]
-        self.assertNotIn("status_effects", player)
-        self.assertNotIn("hide_status", player)
+        self.assertNotIn("conditions", player)
+        self.assertNotIn("hide_conditions", player)
         self.assertEqual(player["health"], {"value": 6, "max": 6})
 
         gm = shape(self.hidden, True)["data"]
-        self.assertEqual(gm["status_effects"], [BLEEDING])
-        self.assertIs(gm["hide_status"], True)
+        self.assertEqual(gm["conditions"], [BLEEDING])
+        self.assertIs(gm["hide_conditions"], True)
 
         # Switched off, players see the effects but still not the switch.
-        self.hidden.data = {**self.hidden.data, "hide_status": False}
+        self.hidden.data = {**self.hidden.data, "hide_conditions": False}
         player = shape(self.hidden, False)["data"]
-        self.assertEqual(player["status_effects"], [BLEEDING])
-        self.assertNotIn("hide_status", player)
+        self.assertEqual(player["conditions"], [BLEEDING])
+        self.assertNotIn("hide_conditions", player)
 
     def test_the_gm_switches_and_players_hear_it_without_the_data(self):
         gm = self.join(self.gm)
@@ -146,31 +144,31 @@ class HideFromPlayersTests(TableSocketTestMixin, StatusTestCase):
             {
                 "type": "object.update",
                 "id": str(self.hidden.pk),
-                "patch": {"data": {"hide_status": False}},
+                "patch": {"data": {"hide_conditions": False}},
             }
         )
         messages = receive_until(player, has_message("object.upserted"))
         (upserted,) = [m for m in messages if m["type"] == "object.upserted"]
-        self.assertEqual(upserted["object"]["data"]["status_effects"], [BLEEDING])
-        self.assertNotIn("hide_status", upserted["object"]["data"])
+        self.assertEqual(upserted["object"]["data"]["conditions"], [BLEEDING])
+        self.assertNotIn("hide_conditions", upserted["object"]["data"])
         self.hidden.refresh_from_db()
-        self.assertIs(self.hidden.data["hide_status"], False)
+        self.assertIs(self.hidden.data["hide_conditions"], False)
 
-    def test_the_gm_switches_the_civic_stars_too(self):
+    def test_the_gm_switches_the_renown_too(self):
         gm = self.join(self.gm)
         player = self.join(self.player)
         gm.send_json_to(
             {
                 "type": "object.update",
                 "id": str(self.hidden.pk),
-                "patch": {"data": {"hide_civic": True}},
+                "patch": {"data": {"hide_renown": True}},
             }
         )
         messages = receive_until(player, has_message("object.upserted"))
         (upserted,) = [m for m in messages if m["type"] == "object.upserted"]
-        self.assertNotIn("hide_civic", upserted["object"]["data"])
+        self.assertNotIn("hide_renown", upserted["object"]["data"])
         self.hidden.refresh_from_db()
-        self.assertIs(self.hidden.data["hide_civic"], True)
+        self.assertIs(self.hidden.data["hide_renown"], True)
 
     def test_players_never_write_the_switches(self):
         allow(self.table, {"edit_all": True})
@@ -182,8 +180,8 @@ class HideFromPlayersTests(TableSocketTestMixin, StatusTestCase):
                 "id": str(self.hidden.pk),
                 "patch": {
                     "data": {
-                        "hide_status": False,
-                        "hide_civic": True,
+                        "hide_conditions": False,
+                        "hide_renown": True,
                         "shape": "square",
                     }
                 },
@@ -191,8 +189,8 @@ class HideFromPlayersTests(TableSocketTestMixin, StatusTestCase):
         )
         receive_until(player, has_message("object.upserted"))
         self.hidden.refresh_from_db()
-        self.assertIs(self.hidden.data["hide_status"], True)
-        self.assertNotIn("hide_civic", self.hidden.data)
+        self.assertIs(self.hidden.data["hide_conditions"], True)
+        self.assertNotIn("hide_renown", self.hidden.data)
         self.assertEqual(self.hidden.data["shape"], "square")
 
     def test_a_players_new_object_never_carries_the_switches(self):
@@ -205,13 +203,13 @@ class HideFromPlayersTests(TableSocketTestMixin, StatusTestCase):
                 "request": "r1",
                 "x": 10.0,
                 "y": 10.0,
-                "data": {"hide_status": True, "shape": "square"},
+                "data": {"hide_conditions": True, "shape": "square"},
             }
         )
         messages = receive_until(player, has_message("object.created"))
         (reply,) = [m for m in messages if m["type"] == "object.created"]
         new = TableObject.objects.get(pk=reply["id"])
-        self.assertNotIn("hide_status", new.data)
+        self.assertNotIn("hide_conditions", new.data)
         self.assertEqual(new.data["shape"], "square")
 
     def test_switches_are_booleans(self):
@@ -220,7 +218,7 @@ class HideFromPlayersTests(TableSocketTestMixin, StatusTestCase):
                 self.table,
                 TableObject.KIND_TOKEN,
                 self.hero.as_dict(),
-                {"data": {"hide_status": "yes"}},
+                {"data": {"hide_conditions": "yes"}},
                 True,
             )
 
@@ -239,6 +237,6 @@ class HideFromPlayersTests(TableSocketTestMixin, StatusTestCase):
         messages = receive_until(gm, has_message("object.duplicated"))
         (reply,) = [m for m in messages if m["type"] == "object.duplicated"]
         copy = TableObject.objects.get(pk=reply["ids"][0])
-        self.assertIs(copy.data["hide_status"], True)
-        # The character has no status effect any more.
-        self.assertNotIn("status_effects", copy.data)
+        self.assertIs(copy.data["hide_conditions"], True)
+        # The character has no condition any more.
+        self.assertNotIn("conditions", copy.data)

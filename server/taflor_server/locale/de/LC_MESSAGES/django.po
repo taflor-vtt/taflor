@@ -2776,37 +2776,10 @@ msgctxt "table"
 msgid "Health {value} / {max}"
 msgstr "Lebenspunkte {value} / {max}"
 
-#: labels.py:613
-#, python-brace-format
-msgctxt "table"
-msgid "Civic score {score} ({stars} of 5 stars)"
-msgstr "Bürgerwert {score} ({stars} von 5 Sternen)"
-
-#: labels.py:614
-msgctxt "table"
-msgid "Civic score: unrated"
-msgstr "Bürgerwert: unbewertet"
-
-#: labels.py:622
-msgctxt "table"
-msgid "civic stars"
-msgstr "Bürgerwert-Sterne"
-
 #: labels.py:615
 msgctxt "table"
 msgid "hidden from players"
 msgstr "für Spieler verborgen"
-
-#: labels.py:616
-#, python-brace-format
-msgctxt "table"
-msgid "{count} more status effects"
-msgstr "{count} weitere Statuseffekte"
-
-#: labels.py:625
-msgctxt "table"
-msgid "status effects"
-msgstr "Statuseffekte"
 
 #: labels.py:626
 #, python-brace-format
@@ -3133,18 +3106,6 @@ msgstr "Dieser Spieltisch bietet nicht an, was dieser Eintrag hinzufügt."
 msgctxt "table"
 msgid "A file of this entry is larger than this table takes."
 msgstr "Eine Datei dieses Eintrags ist größer, als dieser Spieltisch annimmt."
-
-#: labels.py:697
-#, python-brace-format
-msgctxt "table"
-msgid "Tier {tier}"
-msgstr "Stufe {tier}"
-
-#: labels.py:698
-#, python-brace-format
-msgctxt "table"
-msgid "Tier {tier} of {max}"
-msgstr "Stufe {tier} von {max}"
 
 #: labels.py
 #, python-brace-format
@@ -7275,6 +7236,116 @@ msgstr "Initiative (1W20)"
 msgid "The catalogue has no %(id)s."
 msgstr "Der Katalog hat kein %(id)s."
 
+#: installs/services.py
+msgid "A dev link is for the whole instance, not one game."
+msgstr "Ein Dev-Link gilt für die ganze Instanz, nicht für ein Spiel."
+
+#: installs/services.py
+msgid "Bundled plugins come with Taflor. They are never installed, only switched on or off per game."
+msgstr "Mitgelieferte Plugins kommen mit Taflor. Sie werden nie installiert, nur pro Spiel ein- oder ausgeschaltet."
+
+#: installs/services.py
+#, python-format
+msgid "%(plugin)s is installed already."
+msgstr "%(plugin)s ist schon installiert."
+
+#: installs/services.py
+msgid "Only the instance admin removes plugins."
+msgstr "Plugins entfernt nur, wer die Instanz verwaltet."
+
+#: installs/services.py
+msgid "You may not remove plugins from this game."
+msgstr "Aus diesem Spiel darfst du keine Plugins entfernen."
+
+#: installs/services.py
+#, python-format
+msgid "%(plugin)s comes with Taflor. It can only be switched off per game."
+msgstr "%(plugin)s kommt mit Taflor. Du kannst es nur pro Spiel ausschalten."
+
+#: installs/services.py
+#, python-format
+msgid "%(plugin)s is not installed."
+msgstr "%(plugin)s ist nicht installiert."
+
+#: installs/services.py
+#, python-format
+msgid "%(plugin)s is still enabled in %(games)s. Disable it there first."
+msgstr "%(plugin)s ist noch eingeschaltet in %(games)s. Schalte es dort zuerst aus."
+
+#: installs/services.py
+#, python-format
+msgid "Other installs of %(plugin)s stay, so its data stays too."
+msgstr "Andere Installationen von %(plugin)s bleiben, also bleiben auch seine Daten."
+
+#: installs/services.py
+msgid "Back up the instance before deleting a plugin's data."
+msgstr "Sichere die Instanz, bevor du die Daten eines Plugins löschst."
+
+#: installs/services.py
+#, python-format
+msgid "%(plugin)s came from %(source)s, which has no update check. Install the new version from its source."
+msgstr "%(plugin)s kam aus der Quelle %(source)s, und die prüft keine Updates. Installiere die neue Version aus ihrer Quelle."
+
+#: installs/services.py
+#, python-format
+msgid "Preinstalling %(plugin)s needs a catalogue in plugins.catalogs."
+msgstr "Um %(plugin)s vorab zu installieren, braucht plugins.catalogs einen Katalog."
+
+#: installs/services.py
+#, python-format
+msgid "No catalogue has %(plugin)s in %(range)s."
+msgstr "Kein Katalog hat %(plugin)s in %(range)s."
+
+#: installs/services.py
+msgid "Only the game's GM or the instance admin may do that."
+msgstr "Das darf nur die Spielleitung oder wer die Instanz verwaltet."
+
+#: installs/services.py
+#, python-format
+msgid "%(plugin)s %(version)s asks for more than %(current)s. Confirm the update."
+msgstr "%(plugin)s %(version)s verlangt mehr als %(current)s. Bestätige das Update."
+
+#: installs/services.py
+#, python-format
+msgid "%(plugin)s is not enabled in this game."
+msgstr "%(plugin)s ist in diesem Spiel nicht eingeschaltet."
+
+#: installs/services.py
+#, python-format
+msgid "No version of %(plugin)s older than %(version)s is installed."
+msgstr "Keine Version von %(plugin)s, die älter als %(version)s ist, ist installiert."
+
+#: installs/services.py
+msgid "Only the instance admin updates every game."
+msgstr "Alle Spiele aktualisiert nur, wer die Instanz verwaltet."
+
+#: installs/services.py
+msgid "Only the instance admin disables a plugin everywhere."
+msgstr "Ein Plugin überall ausschalten darf nur, wer die Instanz verwaltet."
+
+#: installs/services.py
+#, python-format
+msgid "The %(source)s source needs %(field)s."
+msgstr "Die Quelle %(source)s braucht %(field)s."
+
+#: installs/services.py
+#, python-format
+msgid "%(catalog)s is not one of this instance's catalogues."
+msgstr "%(catalog)s ist keiner der Kataloge dieser Instanz."
+
+#: installs/services.py
+msgid "This instance has no catalogue (plugins.catalogs)."
+msgstr "Diese Instanz hat keinen Katalog (plugins.catalogs)."
+
+#: installs/services.py
+msgid "The plugin can't be installed."
+msgstr "Das Plugin lässt sich nicht installieren."
+
+#: installs/services.py
+#, python-format
+msgid "The source names version %(named)s, but the plugin says %(version)s."
+msgstr "Die Quelle nennt die Version %(named)s, das Plugin aber %(version)s."
+
 #: taflor_server/standalone/characters
 msgid "Characters"
 msgstr "Charaktere"
@@ -7697,3 +7768,83 @@ msgstr "Das Bild ließ sich nicht lesen."
 #: standalone/characters/library.py
 msgid "This file can't be used as a character's picture."
 msgstr "Diese Datei taugt nicht als Bild eines Charakters."
+
+#: taflor_server/locks.py
+msgid "%(id)s is the id of a bundled plugin."
+msgstr "%(id)s ist die ID eines mitgelieferten Plugins."
+
+#: taflor_server/locks.py
+msgid "Safe mode is on."
+msgstr "Der abgesicherte Modus ist an."
+
+#: taflor_server/locks.py
+msgid "%(id)s %(version)s is not installed."
+msgstr "%(id)s %(version)s ist nicht installiert."
+
+#: taflor_server/locks.py
+msgid "The files of %(plugin)s changed since they were installed: %(problem)s"
+msgstr "Die Dateien von %(plugin)s haben sich seit der Installation geändert: %(problem)s"
+
+#: taflor_server/locks.py
+msgid "%(plugin)s is a %(tier)s plugin, which this instance doesn't allow."
+msgstr "%(plugin)s ist ein Plugin der Stufe %(tier)s, und die erlaubt diese Instanz nicht."
+
+#: taflor_server/locks.py
+msgid "%(plugin)s needs the plugin API %(range)s, and this server has %(version)s."
+msgstr "%(plugin)s braucht die Plugin-API %(range)s, dieser Server hat %(version)s."
+
+#: taflor_server/locks.py
+msgid ""
+"%(plugin)s speaks the protocol versions %(versions)s, and this server speaks "
+"%(version)s."
+msgstr ""
+"%(plugin)s spricht die Protokollversionen %(versions)s, dieser Server spricht "
+"%(version)s."
+
+#: taflor_server/locks.py
+msgid "The requires and loadAfter of %(cycle)s form a cycle."
+msgstr "requires und loadAfter von %(cycle)s bilden einen Zyklus."
+
+#: taflor_server/locks.py
+msgid "%(plugin)s needs the server extension %(id)s."
+msgstr "%(plugin)s braucht die Server-Erweiterung %(id)s."
+
+#: taflor_server/locks.py
+msgid "%(plugin)s needs %(id)s, which this game doesn't load."
+msgstr "%(plugin)s braucht %(id)s, und das lädt dieses Spiel nicht."
+
+#: taflor_server/locks.py
+msgid "%(plugin)s needs %(id)s %(range)s, and this game loads %(version)s."
+msgstr "%(plugin)s braucht %(id)s %(range)s, dieses Spiel lädt %(version)s."
+
+#: taflor_server/locks.py
+msgid "%(plugin)s conflicts with %(id)s %(version)s."
+msgstr "%(plugin)s verträgt sich nicht mit %(id)s %(version)s."
+
+#: taflor_server/locks.py
+msgid "%(id)s conflicts with %(plugin)s."
+msgstr "%(id)s verträgt sich nicht mit %(plugin)s."
+
+#: taflor_server/locks.py
+msgid "%(id)s is bundled at %(version)s only."
+msgstr "%(id)s wird nur in Version %(version)s mitgeliefert."
+
+#: taflor_server/locks.py
+msgid "%(id)s is not enabled in this game."
+msgstr "%(id)s ist in diesem Spiel nicht eingeschaltet."
+
+#: taflor_server/locks.py
+msgid "%(id)s is required on this instance."
+msgstr "%(id)s ist auf dieser Instanz Pflicht."
+
+#: taflor_server/locks.py
+msgid "%(id)s is not installed."
+msgstr "%(id)s ist nicht installiert."
+
+#: taflor_server/locks.py
+msgid "Other plugins of this game need %(id)s: %(needing)s."
+msgstr "Andere Plugins dieses Spiels brauchen %(id)s: %(needing)s."
+
+#: taflor_server/locks.py
+msgid "This would leave out %(other)s. %(reason)s"
+msgstr "Dann fiele %(other)s heraus. %(reason)s"

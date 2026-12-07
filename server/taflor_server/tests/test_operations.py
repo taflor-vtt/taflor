@@ -273,15 +273,15 @@ class ObjectOperationsTest(TestCase):
             self.game,
             "pet",
             "Hound",
-            data={"health": {"value": 6, "max": 6}, "civic": 2},
-            mirrored_keys=("health", "civic"),
+            data={"health": {"value": 6, "max": 6}, "renown": 2},
+            mirrored_keys=("health", "renown"),
             write_back=("health",),
         )
         token = TableObject.objects.create(
             table=self.table,
             kind=TableObject.KIND_TOKEN,
             source=pet.as_dict(),
-            data={"health": {"value": 6, "max": 6}, "civic": 2},
+            data={"health": {"value": 6, "max": 6}, "renown": 2},
         )
         self.host.calls.clear()
         with self.captureOnCommitCallbacks(execute=True):
@@ -291,16 +291,16 @@ class ObjectOperationsTest(TestCase):
                 {
                     "data": {
                         "health": {"value": 4, "max": 6},
-                        "civic": 5,
+                        "renown": 5,
                         "ext": {"sticky-notes": {"mark": 1}},
                     }
                 },
             )
         token.refresh_from_db()
-        # Health goes to the source; civic is the source's alone and stays.
+        # Health goes to the source; renown is the source's alone and stays.
         self.assertEqual(self.host.provider.sources[pet].data["health"]["value"], 4)
         self.assertEqual(token.data["health"]["value"], 4)
-        self.assertEqual(token.data["civic"], 2)
+        self.assertEqual(token.data["renown"], 2)
         self.assertEqual(token.data["ext"], {"sticky-notes": {"mark": 1}})
         # A move doesn't ask the provider (P-7).
         self.host.calls.clear()

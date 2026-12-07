@@ -207,11 +207,13 @@ def _comparator(token, whole):
         if operator in (None, "="):
             return ((">=", low), ("<", high))
         if operator == ">":
-            return ((">=", high),)
+            # As node-semver: ">1" is ">=2.0.0", without 2.0.0's pre-releases.
+            return ((">=", Version(*high.release)),)
         if operator == ">=":
             return ((">=", low),)
         if operator == "<":
-            return (("<", low),)
+            # As node-semver: "<2" is "<2.0.0-0", below 2.0.0's pre-releases.
+            return (("<", Version(*low.release, (0,))),)
         return (("<", high),)  # "<="
     return ((operator or "=", Version(major, minor, patch, pre)),)
 

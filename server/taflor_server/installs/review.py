@@ -1,0 +1,98 @@
+"""What the review screen and ``taflor plugin install`` show before a commit (SPEC §10.5), and
+what grew between two versions of a plugin (SAS3 L-C12).
+
+``summary`` describes one plugin from its manifest and, for a staged one, its validated files.
+``growth`` compares two manifests and tiers: the permissions, the CSP origins per directive and
+the tier a newer version adds. An update that grows any of them needs confirming again.
+"""
+
+from taflor_server.installs.policy import TIERS
+from taflor_server.installs.validate import MODULE_WARNING
+
+
+def _permissions(manifest):
+    return {
+        item["name"]: item.get("reason", "")
+        for item in manifest.get("permissions") or ()
+        if isinstance(item, dict) and isinstance(item.get("name"), str)
+    }
+
+
+def _csp(manifest):
+    csp = manifest.get("csp") or {}
+    return {
+        directive: tuple(origins)
+        for directive, origins in csp.items()
+        if isinstance(origins, list)
+    }
+
+
+def _sheet_origins(manifest):
+    origins = set()
+    for sheet in manifest.get("sheets") or ():
+        if isinstance(sheet, dict):
+            origins.update(sheet.get("origins") or ())
+    return origins
+
+
+def growth(old_manifest, old_tier, new_manifest, new_tier):
+    """What ``new`` adds over ``old``: ``{"permissions": [names], "csp": {directive:
+    [origins]}, "tier": [old, new] or None}``, each empty when nothing grew."""
+    old_permissions = _permissions(old_manifest)
+    added = sorted(set(_permissions(new_manifest)) - set(old_permissions))
+    old_csp = _csp(old_manifest)
+    csp = {}
+    for directive, origins in sorted(_csp(new_manifest).items()):
+        new_origins = sorted(set(origins) - set(old_csp.get(directive, ())))
+        if new_origins:
+            csp[directive] = new_origins
+    sheet_origins = sorted(_sheet_origins(new_manifest) - _sheet_origins(old_manifest))
+    if sheet_origins:
+        csp["sheets"] = sheet_origins
+    tier = None
+    if TIERS.index(new_tier) > TIERS.index(old_tier):
+        tier = [old_tier, new_tier]
+    return {"permissions": added, "csp": csp, "tier": tier}
+
+
+def grew(change):
+    """Whether ``growth`` found anything that needs confirming again."""
+    return bool(change["permissions"] or change["csp"] or change["tier"])
+
+
+def summary(
+    manifest, *, tier, source, sha256, verified, size=None, modules=(), warnings=()
+):
+    """The review of one plugin (§10.5) as a dict of plain values, for a screen or the CLI."""
+    contributes = manifest.get("contributes") or {}
+    return {
+        "id": manifest.get("id"),
+        "version": manifest.get("version"),
+        "kind": manifest.get("kind"),
+        "title": manifest.get("title") or {},
+        "tier": tier,
+        "api": manifest.get("api", ""),
+        "protocol": list(manifest.get("protocol") or ()),
+        "requires": dict(manifest.get("requires") or {}),
+        "conflicts": dict(manifest.get("conflicts") or {}),
+        "contributes": {
+            registry: sorted(entries) if isinstance(entries, dict) else entries
+            for registry, entries in sorted(contributes.items())
+        },
+        "permissions": [
+            {"name": name, "reason": reason}
+            for name, reason in sorted(_permissions(manifest).items())
+        ],
+        "needs": list(manifest.get("needs") or ()),
+        "csp": {
+            directive: list(origins)
+            for directive, origins in sorted(_csp(manifest).items())
+        },
+        "modules": len(modules),
+        "too_many_modules": len(modules) > MODULE_WARNING,
+        "size": size,
+        "source": dict(source),
+        "sha256": sha256,
+        "verified": verified,
+        "warnings": list(warnings),
+    }

@@ -215,20 +215,20 @@ class FakeHostTests(TestCase):
             self.fixture.game,
             "pet",
             "Rex",
-            data={"health": 5, "civic": 1},
-            mirrored_keys=("health", "civic"),
+            data={"health": 5, "renown": 1},
+            mirrored_keys=("health", "renown"),
             write_back=("health",),
         )
         token = make_object(self.table, kind="token", source=pet)
         patch = provider.apply_token_patch(
-            token, {"x": 3, "data": {"health": 2, "civic": 4, "mood": "ok"}}
+            token, {"x": 3, "data": {"health": 2, "renown": 4, "mood": "ok"}}
         )
         self.assertEqual(patch, {"x": 3, "data": {"health": 2, "mood": "ok"}})
-        self.assertEqual(provider.sources[pet].data, {"health": 2, "civic": 1})
+        self.assertEqual(provider.sources[pet].data, {"health": 2, "renown": 1})
         plain = make_object(self.table, kind="token")
         self.assertEqual(
-            provider.apply_token_patch(plain, {"data": {"civic": 1}}),
-            {"data": {"civic": 1}},
+            provider.apply_token_patch(plain, {"data": {"renown": 1}}),
+            {"data": {"renown": 1}},
         )
 
 
@@ -243,7 +243,7 @@ class SyncSourceTests(TestCase):
             "character",
             "Mira",
             data={"health": 5},
-            mirrored_keys=("health", "civic"),
+            mirrored_keys=("health", "renown"),
         )
         other_table = make_table(game=self.fixture.game).table
         self.tokens = [
@@ -308,12 +308,12 @@ class SyncSourceTests(TestCase):
         broadcast.assert_not_called()
 
     def test_none_removes_the_key(self):
-        api.sync_source(self.ref, {"civic": 3})
+        api.sync_source(self.ref, {"renown": 3})
         with (
             self.captureOnCommitCallbacks(),
             mock.patch.object(api, "_broadcast_upserted"),
         ):
-            api.sync_source(self.ref, {"civic": None})
+            api.sync_source(self.ref, {"renown": None})
         self.tokens[0].refresh_from_db()
         self.assertEqual(self.tokens[0].data, {"health": 5, "mood": "ok"})
 
@@ -331,15 +331,19 @@ class SyncSourceTests(TestCase):
         return [token.data for token in self.tokens]
 
     def test_keys_limit_the_write_but_a_missing_key_is_filled(self):
-        changed, sent = self.sync(self.ref, {"health": 2, "civic": 3}, keys=("civic",))
+        changed, sent = self.sync(
+            self.ref, {"health": 2, "renown": 3}, keys=("renown",)
+        )
         self.assertCountEqual(changed, self.tokens)
         self.assertCountEqual(sent, self.tokens)
         self.assertEqual(
             self.stored(),
-            [{"health": 5, "mood": "ok", "civic": 3}, {"health": 5, "civic": 3}],
+            [{"health": 5, "mood": "ok", "renown": 3}, {"health": 5, "renown": 3}],
         )
-        # Every token has both keys now: only civic is written.
-        changed, _sent = self.sync(self.ref, {"health": 1, "civic": 3}, keys=["civic"])
+        # Every token has both keys now: only renown is written.
+        changed, _sent = self.sync(
+            self.ref, {"health": 1, "renown": 3}, keys=["renown"]
+        )
         self.assertEqual(changed, [])
         # A key no token has is filled even when ``keys`` leaves it out.
         self.sync(self.ref, {"health": 1, "status": ["prone"]}, keys=())
@@ -355,22 +359,22 @@ class SyncSourceTests(TestCase):
         def for_table(table, values):
             asked.append(table)
             if table == second:
-                # This table keeps its own health and shows no civic score.
+                # This table keeps its own health and shows no renown score.
                 return {
                     **{k: v for k, v in values.items() if k != "health"},
-                    "civic": None,
+                    "renown": None,
                 }
             return values
 
-        api.sync_source(self.ref, {"civic": 4})
+        api.sync_source(self.ref, {"renown": 4})
         changed, _sent = self.sync(
-            self.ref, {"health": 2, "civic": 3}, for_table=for_table
+            self.ref, {"health": 2, "renown": 3}, for_table=for_table
         )
         self.assertCountEqual(changed, self.tokens)
         self.assertCountEqual(asked, [first, second])
         self.assertEqual(
             self.stored(),
-            [{"health": 2, "mood": "ok", "civic": 3}, {"health": 5}],
+            [{"health": 2, "mood": "ok", "renown": 3}, {"health": 5}],
         )
 
     def test_a_dry_run_only_finds_the_tokens(self):

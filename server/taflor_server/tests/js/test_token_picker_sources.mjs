@@ -18,13 +18,13 @@ const KINDS = [
   { provider: "p", kind: "plot_foe", label: "Plot foes", group: "foes", filters: [LEVEL] },
 ];
 const SOURCES = [
-  { provider: "p", kind: "foe", group: "world_foe", id: "7", name: "Ghoul", type: "Undead", role: "bruiser", role_display: "Bruiser", tier: 3, health: { value: 12, max: 15 } },
+  { provider: "p", kind: "foe", group: "world_foe", id: "7", name: "Ghoul", type: "Undead", health: { value: 12, max: 15 } },
   { provider: "p", kind: "character", id: "1", name: "Mira", detail: "Ann's" },
   { provider: "p", kind: "character", group: "npc", id: "2", name: "Innkeeper" },
   { provider: "q", kind: "beast", id: "9", name: "Owl" },
-  // Badges of the host (SourceEntry.badges) win over the deprecated role and tier.
+  // Badges of the host (SourceEntry.badges).
   {
-    provider: "p", kind: "foe", group: "world_foe", id: "8", name: "Wight", role: "skulk", tier: 4,
+    provider: "p", kind: "foe", group: "world_foe", id: "8", name: "Wight",
     badges: [
       { label: "<b>Lurker</b>", title: "Hides in shadows", meter: null },
       { label: "Tier 2", title: "", meter: { value: 2, max: 4 } },
@@ -113,26 +113,22 @@ test("the search, the kind and its filters go to the provider", async () => {
   assert.deepEqual(asked.at(-1), { q: "ghoul", kind: "npc", filters: {} });
 });
 
-test("a row shows the source's type and detail, its deprecated role and tier as badges, and its health", async () => {
+test("a row shows the source's type and detail and its health, and no badges without any", async () => {
   const { picker: tokens } = picker();
   await tokens.load();
   assert.deepEqual(texts(tokens.list, "table-token-picker__about"), ["Ann's", "Undead"]);
   const ghoul = tokens.list.querySelectorAll(".table-token-picker__item").find((item) => item.dataset.sourceId === "7");
-  assert.deepEqual(texts(ghoul, "table-foe-badge").length, 2);
-  assert.equal(ghoul.querySelector(".table-foe-badge").textContent, "Bruiser");
-  assert.ok(ghoul.querySelector(".table-foe-tier").classList.contains("is-tier-3"));
   assert.equal(ghoul.querySelector(".table-token-picker__health").textContent, "12/15");
-  // A character without role or tier has no badges.
+  // No badges without SourceEntry.badges: the core draws no roles or tiers of its own (0.9.0).
+  assert.equal(ghoul.querySelector(".table-picker-badges"), null);
   const mira = tokens.list.querySelectorAll(".table-token-picker__item").find((item) => item.dataset.sourceId === "1");
-  assert.equal(mira.querySelector(".table-foe-badges"), null);
+  assert.equal(mira.querySelector(".table-picker-badges"), null);
 });
 
 test("an entry with badges shows exactly those, labels as text, a meter as 'N of M'", async () => {
   const { picker: tokens } = picker();
   await tokens.load();
   const wight = tokens.list.querySelectorAll(".table-token-picker__item").find((item) => item.dataset.sourceId === "8");
-  // Not the role and tier it also sent.
-  assert.equal(wight.querySelector(".table-foe-badges"), null);
   const badges = wight.querySelectorAll(".table-picker-badge");
   // The badge without a label is left out; the one whose meter doesn't fit keeps its label.
   assert.equal(badges.length, 3);
@@ -171,9 +167,7 @@ test("a badge with a meter and a title is read by its title alone", async () => 
 test("badges that draw nothing leave no empty row of badges", async () => {
   const { pickerBadges } = await import("../../static/table/js/pickerBadges.js");
   assert.equal(pickerBadges({ provider: "p", kind: "foe", id: "1", name: "X", image_url: null, owner_user_id: null, health: null, badges: [{ label: " " }] }), null);
-  // An empty list falls back to the deprecated fields, as an entry of a host before 0.8.0.
-  const fallback = pickerBadges({ provider: "p", kind: "foe", id: "1", name: "X", image_url: null, owner_user_id: null, health: null, badges: [], role: "solo" });
-  assert.ok(fallback?.classList.contains("table-foe-badges"));
+  assert.equal(pickerBadges({ provider: "p", kind: "foe", id: "1", name: "X", image_url: null, owner_user_id: null, health: null, badges: [] }), null);
 });
 
 test("an answer that arrives after a newer request is dropped", async () => {

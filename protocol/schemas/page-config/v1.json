@@ -295,7 +295,7 @@
       "allOf": [{"$ref": "https://taflor.org/schemas/protocol/v3/state.json#/properties/plugins/items"}],
       "properties": {
         "asset_version": {
-          "description": "The ?v of the plugin's files: a hash over all of them, so a changed file gets a new URL without a version bump (SPEC §6.4). The loader puts it on the URLs it builds (labels, data files, styles, ctx.plugin.assetUrl); the lock's url already carries it.",
+          "description": "The ?v of the plugin's files: a hash over all of them, so a changed file gets a new URL without a version bump (SPEC §6.4). An installed plugin's files never change, and its asset version is the start of its archive's sha256. The loader puts it on the URLs it builds (labels, data files, styles, ctx.plugin.assetUrl); a bundled plugin's lock url already carries it.",
           "type": "string",
           "pattern": "^[0-9a-f]{12}$"
         },

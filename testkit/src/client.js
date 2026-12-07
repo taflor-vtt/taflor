@@ -44,7 +44,6 @@ export {
   overlayLabel,
   TokenOverlays,
 } from "../../server/taflor_server/static/table/js/objects/tokenOverlays.js";
-import "../../server/taflor_server/static/table/js/objects/builtinOverlays.js";
 
 export { FrameScheduler, FRAME_BUDGET_MS } from "../../server/taflor_server/static/table/js/plugins/frame.js";
 export { Access } from "../../server/taflor_server/static/table/js/access.js";

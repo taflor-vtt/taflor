@@ -46,13 +46,13 @@ POLICIES = (
     ),
     DataKeyPolicy("token", "protection_used", writable_by="server"),
     DataKeyPolicy(
-        "token", "status_effects", writable_by="server", hidden_by="hide_status"
+        "token", "conditions", writable_by="server", hidden_by="hide_conditions"
     ),
-    DataKeyPolicy("token", "hide_status", writable_by="gm", visible_to="gm"),
+    DataKeyPolicy("token", "hide_conditions", writable_by="gm", visible_to="gm"),
     # The GM's other switch (GmActions.setTokenHide): whether players see
-    # the civic stars.
-    DataKeyPolicy("token", "civic", writable_by="server", hidden_by="hide_civic"),
-    DataKeyPolicy("token", "hide_civic", writable_by="gm", visible_to="gm"),
+    # a renown score.
+    DataKeyPolicy("token", "renown", writable_by="server", hidden_by="hide_renown"),
+    DataKeyPolicy("token", "hide_renown", writable_by="gm", visible_to="gm"),
 )
 
 KINDS = (
@@ -97,8 +97,7 @@ class FakeSource:
     #: ``SourceRecord.reveals_fog``.
     reveals_fog: bool = True
     #: What the picker's line shows besides the name: ``SourceEntry``'s
-    #: ``detail``, ``type``, ``badges``, ``health`` and the deprecated ``role``,
-    #: ``role_display`` and ``tier``.
+    #: ``detail``, ``type``, ``badges`` and ``health``.
     entry: dict = field(default_factory=dict)
 
 

@@ -138,7 +138,7 @@
     "id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
     "patch": {
      "data": {
-      "hide_status": true
+      "hide_conditions": true
      }
     }
    },
