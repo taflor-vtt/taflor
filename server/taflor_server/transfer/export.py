@@ -10,8 +10,14 @@ after the other, so it holds at most one part in memory:
 - ``documents/<n>.json``: at most ``DOCUMENTS_PER_PART`` documents and ``PART_BYTES``, the
   top-level documents first, so a document's parent is in the same or an earlier part;
 - ``media/<n>.<ext>``: the files the records name (a table's cloth, an object's file, a
-  document's picture), copied from the storage in chunks. A file the storage has lost is left
+  document's picture), copied from the storage in chunks and stored as they are, not
+  deflated: they are compressed formats already. A file the storage has lost is left
   out and its reference is null, logged.
+
+One export of a game runs at a time (``ExportBusy`` for a second one), and the screens write
+the archive into ``work_dir()`` in the data directory, never into the system's temporary
+folder. ``estimate(game)`` says about how large it gets: a page refuses above ``PAGE_LIMIT``
+and names the CLI.
 
 Records keep their ids, so the import can remap references. Nothing of a user goes out: no
 owners, ``created_by``, ``controlled_by``, document access rows, memberships, saved views or
@@ -25,8 +31,14 @@ import posixpath
 import re
 import shutil
 import zipfile
+import zlib
+from pathlib import Path
 
+from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.db import connection, transaction
+from django.db.models import Sum
+from django.db.models.functions import Length
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -43,8 +55,18 @@ EXPORT_JSON = "export.json"
 PART_BYTES = 32 * 1024 * 1024
 #: The most documents of one part (``export/v1/documents.json``).
 DOCUMENTS_PER_PART = 5000
+#: A JSON part that deflates more than this is stored as it is: an import refuses entries
+#: that unpack more than 100 times their packed size (the zip-bomb rule of §10.2), and a fog
+#: of one value deflates far more than that.
+MAX_RATIO = 80
 #: Documents read from the database at once.
 CHUNK = 500
+#: The largest archive (by ``estimate``) a page writes. Larger ones are the CLI's.
+PAGE_LIMIT = 512 * 1024 * 1024
+#: What an object's record takes in an archive at most, about, without its fog.
+OBJECT_BYTES = 2048
+#: The first key of a game's export lock; the second is the game's pk.
+LOCK_NAMESPACE = 0x544658
 _SAFE = re.compile(r"[^A-Za-z0-9]")
 
 
@@ -52,9 +74,69 @@ class ExportError(Exception):
     """A game that can't be written as an archive, with the reason for people."""
 
 
+class ExportBusy(ExportError):
+    """Another export of the game is running."""
+
+
+def work_dir():
+    """``transfer/`` in the data directory (``TABLE_DATA_DIR``), created readable only by
+    Taflor's user: where the screens write archives. Not the system's temporary folder,
+    which may be memory. ``ImproperlyConfigured`` without a data directory."""
+    data_dir = getattr(settings, "TABLE_DATA_DIR", None)
+    if not data_dir:
+        raise ImproperlyConfigured("Game export and import need TABLE_DATA_DIR.")
+    folder = Path(data_dir) / "transfer"
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return folder
+
+
+def _file_size(field_file):
+    try:
+        return field_file.storage.size(field_file.name)
+    except (OSError, NotImplementedError):
+        return 0
+
+
+def estimate(game):
+    """About how many bytes ``game``'s archive takes at most: its files as stored, its
+    documents' sizes, its fog as base64 and ``OBJECT_BYTES`` per object."""
+    total = 0
+    for table in Table.objects.filter(game=game).exclude(cloth_image=""):
+        total += _file_size(table.cloth_image)
+    objects = TableObject.objects.filter(table__game=game)
+    for obj in objects.exclude(file="").only("file").iterator(CHUNK):
+        total += _file_size(obj.file)
+    found = objects.aggregate(fog=Sum(Length("fog_explored")))
+    total += objects.count() * OBJECT_BYTES + (found["fog"] or 0) * 4 // 3
+    documents = Document.objects.filter(game=game)
+    for document in documents.exclude(image="").only("image").iterator(CHUNK):
+        total += _file_size(document.image)
+    total += documents.aggregate(size=Sum("size"))["size"] or 0
+    return total
+
+
+def _take_lock(game):
+    """The game's export lock until the transaction ends, or ``ExportBusy``."""
+    if connection.vendor != "postgresql":
+        return
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT pg_try_advisory_xact_lock(%s::integer, %s::integer)",
+            [LOCK_NAMESPACE, game.pk],
+        )
+        if not cursor.fetchone()[0]:
+            raise ExportBusy(
+                _("This game is being exported already. Try again when that is done.")
+            )
+
+
 def file_name(game):
     """The archive's name: ``<game key>.taflor.zip``."""
     return f"{game.key}.taflor.zip"
+
+
+def _now_tuple():
+    return timezone.now().timetuple()[:6]
 
 
 def _iso(moment):
@@ -77,7 +159,13 @@ class _Writer:
                 _("%(what)s is larger than the %(limit)s MiB an export part may have.")
                 % {"what": what, "limit": PART_BYTES // (1024 * 1024)}
             )
-        self.zip.writestr(name, content)
+        packed = len(zlib.compress(content, 6))
+        compression = (
+            zipfile.ZIP_STORED
+            if len(content) > MAX_RATIO * max(packed, 1)
+            else zipfile.ZIP_DEFLATED
+        )
+        self.zip.writestr(name, content, compress_type=compression)
         return len(content)
 
     def file(self, field_file, where):
@@ -92,7 +180,7 @@ class _Writer:
         try:
             with (
                 field_file.storage.open(field_file.name, "rb") as source,
-                self.zip.open(name, "w", force_zip64=True) as target,
+                self.zip.open(self._stored(name), "w", force_zip64=True) as target,
             ):
                 shutil.copyfileobj(source, target, 1024 * 1024)
         except OSError as error:
@@ -104,6 +192,12 @@ class _Writer:
             )
             return None
         return name
+
+    @staticmethod
+    def _stored(name):
+        info = zipfile.ZipInfo(name, date_time=_now_tuple())
+        info.compress_type = zipfile.ZIP_STORED
+        return info
 
     def close(self):
         self.zip.close()
@@ -264,8 +358,8 @@ def export_game(game, out):
     """Write ``game`` as a ``.taflor.zip`` into the binary file ``out``, from one snapshot of
     the database (REPEATABLE READ on PostgreSQL, when no transaction is open yet), so a change
     while it runs can't leave a combatant without its token or a child without its parent.
-    ``ExportError`` for a part larger than ``PART_BYTES``: what ``out`` holds then is no
-    archive."""
+    ``ExportBusy`` while another export of the game runs, ``ExportError`` for a part larger
+    than ``PART_BYTES``: what ``out`` holds then is no archive."""
     snapshot = connection.vendor == "postgresql" and not connection.in_atomic_block
     with transaction.atomic():
         if snapshot:
@@ -273,6 +367,7 @@ def export_game(game, out):
                 cursor.execute(
                     "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
                 )
+        _take_lock(game)
         _export(game, out)
 
 

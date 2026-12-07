@@ -647,12 +647,20 @@ def document_access(request, key, document_id):
 @manage_view(gm=True)
 def export_game(request, key):
     """The game as ``<key>.taflor.zip`` (§11.4), for its GMs and the admins, when the host
-    offers export. The archive is written to a temporary file first, which the download
-    streams and which is gone once the response is closed."""
+    offers export. The archive is written to a nameless file in the data directory
+    (``export.work_dir``), which the download streams and which is gone once the response is
+    closed. A game whose archive would be larger than ``export.PAGE_LIMIT`` is the CLI's,
+    and one export of a game runs at a time."""
     if not get_host().offers_export():
         raise Http404
     game = game_or_404(request, key)
-    out = tempfile.TemporaryFile()
+    if transfer_export.estimate(game) > transfer_export.PAGE_LIMIT:
+        message = _(
+            "This game is too large to export here. Export it on the server: "
+            "taflor game export %(key)s"
+        ) % {"key": game.key}
+        return render_game(request, game, refused={"message": message}, status=413)
+    out = tempfile.TemporaryFile(dir=transfer_export.work_dir())
     try:
         transfer_export.export_game(game, out)
     except transfer_export.ExportError as error:

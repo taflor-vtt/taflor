@@ -298,6 +298,10 @@ owner of a token or a document. The plugins are named with their version, not in
 other instance needs them installed. `--output` takes a folder or a file name, and an existing
 file is only replaced with `--force`.
 
+The page writes the archive into the `data` volume before the download starts, and one export
+of a game runs at a time. A game whose archive would be larger than 512 MiB is exported with
+the CLI only, and the page says so.
+
 ## Upgrade { #upgrade }
 
 1. Read the [changelog](../changelog.md) between your release and the new one. An entry that an

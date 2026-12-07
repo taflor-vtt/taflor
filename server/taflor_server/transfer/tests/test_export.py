@@ -5,8 +5,10 @@ the parts capped, and a lost file left out."""
 import base64
 import io
 import json
+import zipfile
 from unittest import mock
 
+from django.db import connections
 from django.test import TestCase
 from taflor_protocol import validator
 
@@ -211,3 +213,46 @@ class ExportTest(GameMixin, TestCase):
             [(plugin.id, "bundled") for plugin in bundled.plugins()],
         )
         self.assertTrue(all(entry["sha256"] is None for entry in meta["lock"]))
+
+    def test_no_entry_unpacks_more_than_an_import_takes(self):
+        # A fog of one value deflates about 1,000 times.
+        battlemap = self.records["map"]
+        battlemap.fog_explored = b"\xff" * 400_000
+        battlemap.save()
+        out = io.BytesIO()
+        export.export_game(self.game, out)
+        with zipfile.ZipFile(io.BytesIO(out.getvalue())) as archive:
+            infos = {info.filename: info for info in archive.infolist()}
+        for name, info in infos.items():
+            with self.subTest(name):
+                self.assertLessEqual(info.file_size, 100 * max(info.compress_size, 1))
+        self.assertEqual(infos["tables/1.json"].compress_type, zipfile.ZIP_STORED)
+        self.assertEqual(infos["export.json"].compress_type, zipfile.ZIP_DEFLATED)
+        media = [info for name, info in infos.items() if name.startswith("media/")]
+        self.assertTrue(media)
+        self.assertTrue(all(i.compress_type == zipfile.ZIP_STORED for i in media))
+
+    def test_one_export_of_a_game_at_a_time(self):
+        other = connections.create_connection("default")
+        self.addCleanup(other.close)
+        with other.cursor() as cursor:
+            cursor.execute(
+                "SELECT pg_advisory_lock(%s::integer, %s::integer)",
+                [export.LOCK_NAMESPACE, self.game.pk],
+            )
+        with self.assertRaises(export.ExportBusy):
+            exported(self.game)
+        # Another game isn't held up.
+        self.locks[self.other_game.pk] = Lock(game_pk=self.other_game.pk)
+        self.assertIn("export.json", exported(self.other_game))
+        with other.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_unlock_all()")
+        self.assertIn("export.json", exported(self.game))
+
+    def test_the_estimate_covers_the_archive(self):
+        out = io.BytesIO()
+        export.export_game(self.game, out)
+        size = len(out.getvalue())
+        guess = export.estimate(self.game)
+        self.assertGreaterEqual(guess, size)
+        self.assertLess(guess, 20 * size)

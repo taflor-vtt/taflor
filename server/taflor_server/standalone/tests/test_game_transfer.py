@@ -17,6 +17,7 @@ from taflor_server.host import TRANSFER_NONE, DefaultHost
 from taflor_server.models import AuditEntry
 from taflor_server.standalone.host import StandaloneHost
 from taflor_server.standalone.tests.test_host import HOST, StandaloneWorld
+from taflor_server.transfer import export
 
 
 def export_url(game):
@@ -45,7 +46,11 @@ class ExportViewTest(StandaloneWorld, TestCase):
         super().setUp()
         media = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, media, True)
-        self.enterContext(override_settings(MEDIA_ROOT=media))
+        self.data_dir = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.data_dir, True)
+        self.enterContext(
+            override_settings(MEDIA_ROOT=media, TABLE_DATA_DIR=str(self.data_dir))
+        )
 
     def download(self, user):
         self.log_in(user)
@@ -68,6 +73,37 @@ class ExportViewTest(StandaloneWorld, TestCase):
         self.assertEqual(
             AuditEntry.objects.filter(action="game.export", game=self.game).count(), 2
         )
+
+    def test_the_archive_is_written_in_the_data_directory(self):
+        made = []
+        real = tempfile.TemporaryFile
+
+        def temporary(*args, **kwargs):
+            made.append(kwargs.get("dir"))
+            return real(*args, **kwargs)
+
+        with mock.patch.object(tempfile, "TemporaryFile", temporary):
+            response = self.download(self.gm)
+            b"".join(response.streaming_content)
+        self.assertEqual(made, [self.data_dir / "transfer"])
+        self.assertEqual(
+            oct((self.data_dir / "transfer").stat().st_mode & 0o777), "0o700"
+        )
+        # Nameless: nothing is left in the folder.
+        self.assertEqual(list((self.data_dir / "transfer").iterdir()), [])
+
+    def test_a_large_game_is_the_clis(self):
+        with mock.patch.object(export, "estimate", return_value=export.PAGE_LIMIT + 1):
+            response = self.download(self.gm)
+        self.assertContains(response, "taflor game export nordlicht", status_code=413)
+        self.assertFalse(AuditEntry.objects.filter(action="game.export").exists())
+
+    def test_a_second_export_of_the_game_waits(self):
+        busy = export.ExportBusy("This game is being exported already.")
+        with mock.patch.object(export, "_take_lock", side_effect=busy):
+            response = self.download(self.gm)
+        self.assertContains(response, "being exported already", status_code=409)
+        self.assertFalse(AuditEntry.objects.filter(action="game.export").exists())
 
     def test_others_get_nothing(self):
         for user in (self.player, self.viewer, self.stranger, self.other_gm):

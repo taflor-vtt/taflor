@@ -10063,3 +10063,12 @@ msgstr "%(what)s ist größer als die %(limit)s MiB, die ein Teil des Exports ha
 #, python-format
 msgid "The table %(name)s"
 msgstr "Der Tisch %(name)s"
+
+#: transfer/export.py
+msgid "This game is being exported already. Try again when that is done."
+msgstr "Dieses Spiel wird schon exportiert. Versuche es wieder, wenn das fertig ist."
+
+#: manage/games/views.py
+#, python-format
+msgid "This game is too large to export here. Export it on the server: taflor game export %(key)s"
+msgstr "Dieses Spiel ist zu groß für einen Export hier. Exportiere es auf dem Server: taflor game export %(key)s"
