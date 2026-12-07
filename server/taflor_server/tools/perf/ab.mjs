@@ -177,6 +177,9 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"
 CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
 INSTALLED_APPS = [*INSTALLED_APPS, "taflor_server.testing.standin"]  # noqa: F405
 TABLE_HOST = "taflor_server.testing.standin.host.StandInHost"
+# The seed doesn't run the standalone setup wizard (M1-7), whose middleware would send every page
+# to /setup/.
+MIDDLEWARE = [entry for entry in MIDDLEWARE if not entry.endswith(".SetupMiddleware")]  # noqa: F405
 if not DEBUG:
     # The tools reach the client through #table-root.tableClient, which the page only sets with
     # its config's "debug" (settings.DEBUG); ab_expose.py sets that flag alone (outermost).

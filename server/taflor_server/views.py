@@ -34,6 +34,7 @@ from taflor_server import (
     conf,
     csp,
     dice,
+    locks,
     operations,
     preferences,
     props,
@@ -379,6 +380,7 @@ class TableDetailView(TemplateView):
         context["config"] = (
             self.denied_config() if self.role == ROLE_DENIED else self.page_config()
         )
+        context["plugin_lock"] = getattr(self, "plugin_lock", None)
         identity = context["config"]["identity"]
         context["back_url"] = identity.get("backUrl")
         context["back_label"] = identity.get("backLabel")
@@ -409,6 +411,8 @@ class TableDetailView(TemplateView):
 
     def page_config(self):
         table, host, user = self.table, self.host, self.request.user
+        # The game's lock, which the import map and the preloads read too.
+        self.plugin_lock = locks.resolve(table.game)
         participant = self.role in (ROLE_GM, ROLE_PLAYER)
         members = host.members(table) if participant else []
         fragment = host_page_config(host, self.request, table, participant)
@@ -491,9 +495,9 @@ class TableDetailView(TemplateView):
                 "i18n": {"lang": get_language() or settings.LANGUAGE_CODE},
                 **fragment.get("host", {}),
             },
-            # The plugin lock (§7.4, §10.6) as ``state.plugins`` has it, with
-            # the manifest fields the client's loader needs.
-            "plugins": bundled.page_entries(),
+            # The game's plugin lock (§7.4, §10.6) as ``state.plugins`` has
+            # it, with the manifest fields the client's loader needs.
+            "plugins": self.plugin_lock.page_entries(),
         }
 
     def identity_base(self, members):

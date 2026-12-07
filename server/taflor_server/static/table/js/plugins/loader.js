@@ -164,19 +164,19 @@ export function safeMode(search, isGm, out = console) {
 
 /**
  * Whether a lock entry is a bundled plugin (the core's labels, the core-only kind hooks). Only the
- * server decides it, never the plugin's manifest: until game locks exist (M2, D2) the lock is the
- * server's list of bundled plugins, so every entry is one.
- * TODO(M2): the page config names the bundled ones once a lock holds installed plugins too.
- * @param {PluginLockEntry} _entry
+ * server decides it, never the plugin's manifest: the game's lock gives an installed plugin's
+ * entry its `scope` ("instance" or "game", SPEC §10.5) and a bundled one's none.
+ * @param {PluginLockEntry} entry
  */
-export function everyEntryBundled(_entry) {
-  return true;
+export function isBundledEntry(entry) {
+  return entry.scope === undefined || entry.scope === null;
 }
 
 /**
  * @typedef {Object} LoaderServices  the context services, plus what the loader itself needs
  * @property {(url: string) => Promise<any>} [importModule]
- * @property {(id: string) => string} [base]  the URL of the plugin's folder, ending in "/"
+ * @property {(id: string) => string} [base]  the URL of a bundled plugin's folder, ending in "/"
+ *   (an installed plugin's entry names its own, `base`)
  * @property {(entry: PluginLockEntry) => boolean} [isBundled]  from the server's list (the lock)
  * @property {number} [timeoutMs]
  * @property {{errors: number, windowMs: number}} [budget]
@@ -217,10 +217,10 @@ export class PluginLoader {
     this._later = services.setTimeout ?? ((run, ms) => globalThis.setTimeout(run, ms));
     this._clear = services.clearTimeout ?? ((handle) => globalThis.clearTimeout(handle));
     this._import = services.importModule ?? ((url) => import(url));
-    // The bundled plugins' folder, table/plugins/, next to the core's table/js/ (D1).
-    // TODO(M2): installed plugins have their own URLs; the page config will carry them.
+    // A bundled plugin's folder, table/plugins/<id>/, next to the core's table/js/ (D1). An
+    // installed plugin's entry names its folder (`base`, /plugins/<id>/<version>/, SPEC §10.8).
     this._base = services.base ?? ((id) => new URL(`../../plugins/${id}/`, import.meta.url).href);
-    this._isBundled = services.isBundled ?? everyEntryBundled;
+    this._isBundled = services.isBundled ?? isBundledEntry;
     this._session = services.sessionStorage === undefined ? safeSessionStorage() : services.sessionStorage;
     this._document = services.document === undefined ? (typeof document === "undefined" ? null : document) : services.document;
     /** @type {EventTarget | null} for `pagehide` */
@@ -753,7 +753,7 @@ export class PluginLoader {
   _baseOf(entry) {
     let base = this._bases.get(entry.id);
     if (base === undefined) {
-      base = this._base(entry.id);
+      base = typeof entry.base === "string" && entry.base ? entry.base : this._base(entry.id);
       this._bases.set(entry.id, base);
     }
     return base;

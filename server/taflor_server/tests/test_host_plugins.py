@@ -7,6 +7,7 @@ import json
 import shutil
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 from django.contrib.staticfiles import finders
 from django.test import SimpleTestCase, TestCase, override_settings
@@ -80,7 +81,12 @@ class HostPluginDirsTests(SimpleTestCase):
             self.assertNotIn("felt", bundled.ids("clothPatterns"))
             self.assertIn("host-lantern:glow", bundled.ids("tableEffects"))
             self.assertIn("host-cloth:felt", table_settings.pattern_keys())
-            self.assertIn("host-lantern", table_settings.enabled_plugins(None))
+            self.assertIn(
+                "host-lantern",
+                table_settings.enabled_plugins(
+                    SimpleNamespace(game=SimpleNamespace(settings={}))
+                ),
+            )
 
     def test_their_files_are_served_as_bundled_plugins_files(self):
         with bundled.using(load(self.root)):

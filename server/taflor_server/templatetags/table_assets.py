@@ -17,11 +17,13 @@ def _nonce(context):
 
 @register.simple_tag(takes_context=True)
 def table_import_map(context):
-    """The import map; must come before the first module script of the page."""
+    """The import map, with the installed plugins of the page's lock
+    (``plugin_lock``); must come before the first module script of the
+    page."""
     return format_html(
         '<script type="importmap"{}>{}</script>',
         _nonce(context),
-        mark_safe(importmap.import_map_json()),
+        mark_safe(importmap.import_map_json(context.get("plugin_lock"))),
     )
 
 
@@ -29,7 +31,8 @@ def table_import_map(context):
 def table_plugin_preloads(context):
     """``modulepreload`` links with integrity for the page config's plugins
     (SPEC §10.8): each entry, then every module it imports from its folder
-    (``bundled.page_preloads``), so the browser fetches the plugins' whole
+    (``bundled.page_preloads``, and an installed plugin's from the page's
+    lock, ``locks.InstalledAssets``), so the browser fetches the plugins' whole
     module graphs at once and in parallel with the table's modules, not one
     import level after the other. Also for browsers without import map
     integrity. Then the core modules the plugins reach through ``@taflor/api``
@@ -39,6 +42,22 @@ def table_plugin_preloads(context):
     """
     config = context.get("config") or {}
     preloads = bundled.page_preloads()
+    lock = context.get("plugin_lock")
+    installed = {member.id: assets for member, assets in lock.installed} if lock else {}
+    if installed:
+        # An installed plugin's files never change: its URLs carry no ?v.
+        preloads = {
+            "modules": {
+                **preloads["modules"],
+                **{plugin_id: a.preloads for plugin_id, a in installed.items()},
+            },
+            "data": {
+                **preloads["data"],
+                **{plugin_id: a.data for plugin_id, a in installed.items()},
+            },
+            "imports_api": preloads["imports_api"]
+            or any(a.imports_api for a in installed.values()),
+        }
     nonce = _nonce(context)
     entries = [
         entry

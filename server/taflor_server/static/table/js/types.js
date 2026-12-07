@@ -448,9 +448,12 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
 
 /**
  * An entry of the plugin lock (`state.plugins`, SPEC §6.4, §10.6). In the page config it may carry
- * the manifest fields the loader needs (`manifest`), so it fetches no `table-plugin.json`.
+ * the manifest fields the loader needs (`manifest`), so it fetches no `table-plugin.json`. An
+ * installed plugin's entry has its `scope` ("instance" or "game", §10.5) and the URL of its
+ * folder (`base`, ending in "/"); a bundled plugin's has neither.
  * @typedef {{id: string, version: string, url: string | null, integrity: string | null,
- *   settings: Record<string, any>, asset_version?: string, manifest?: {kind: "content" | "skin" | "client" | "system",
+ *   settings: Record<string, any>, scope?: "instance" | "game", base?: string,
+ *   asset_version?: string, manifest?: {kind: "content" | "skin" | "client" | "system",
  *   requires?: {id: string, version: string}[], contributes?: Record<string, any>,
  *   performance?: Record<string, any>[], styles?: string[],
  *   labels?: Record<string, string>, entry?: string}}} PluginLockEntry

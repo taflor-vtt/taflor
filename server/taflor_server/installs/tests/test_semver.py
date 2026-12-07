@@ -88,6 +88,15 @@ class RangeTests(SimpleTestCase):
             ">=2.0.0-rc.1", ["2.0.0-rc.2", "2.0.0", "3.0.0"], ["2.1.0-rc.1"]
         )
 
+    def test_x_bounds_as_node_semver(self):
+        # Compared with node-semver: ">1" leaves out 2.0.0's pre-releases,
+        # "<2" leaves out 2.0.0's pre-releases too.
+        self.assert_range(">1", ["2.0.0", "3.0.0"], ["2.0.0-beta", "1.9.9"])
+        self.assert_range(">1.2", ["1.3.0"], ["1.3.0-rc.1", "1.2.9"])
+        self.assert_range(">=2.0.0-alpha <2", [], ["2.0.0-beta", "2.0.0"])
+        self.assert_range(">=1.0.0-0 <2", ["1.0.0-0", "1.9.9"], ["2.0.0-0", "2.0.0"])
+        self.assert_range("<2", ["1.9.9"], ["2.0.0-0", "2.0.0"])
+
     def test_refused_forms(self):
         for text in (
             "~>1.2",

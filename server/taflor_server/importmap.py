@@ -161,23 +161,27 @@ API_SPECIFIER = "@taflor/api"
 API_MODULE = "table/js/api/index.js"
 
 
-def import_map():
-    """The page's import map: the core modules, ``@taflor/api`` and the bundled
-    plugins (``bundled.import_map``), with an ``integrity`` section for the
-    plugins' modules where there are any."""
+def import_map(lock=None):
+    """The page's import map: the core modules, ``@taflor/api``, the bundled
+    plugins (``bundled.import_map``) and the installed plugins of ``lock`` (a
+    game's ``locks.Lock``: their ``@plugin/<id>/<path>`` names), with an
+    ``integrity`` section for the plugins' modules where there are any."""
     from taflor_server import bundled
 
     versions = MODULES.versions()
     plugins = bundled.import_map()
-    result = {
-        "imports": {
-            **MODULES.imports(versions),
-            API_SPECIFIER: MODULES.url(API_MODULE, versions),
-            **plugins["imports"],
-        }
+    imports = {
+        **MODULES.imports(versions),
+        API_SPECIFIER: MODULES.url(API_MODULE, versions),
+        **plugins["imports"],
     }
-    if plugins["integrity"]:
-        result["integrity"] = plugins["integrity"]
+    integrity = dict(plugins["integrity"])
+    for _member, assets in lock.installed if lock is not None else ():
+        imports.update(assets.imports)
+        integrity.update(assets.integrity)
+    result = {"imports": imports}
+    if integrity:
+        result["integrity"] = integrity
     return result
 
 
@@ -260,6 +264,7 @@ def _reset_core_graphs(*, setting, **kwargs):
 _JSON_SCRIPT_ESCAPES = {ord(">"): "\\u003E", ord("<"): "\\u003C", ord("&"): "\\u0026"}
 
 
-def import_map_json():
-    """The import map as JSON for a ``<script type="importmap">`` element."""
-    return json.dumps(import_map(), sort_keys=True).translate(_JSON_SCRIPT_ESCAPES)
+def import_map_json(lock=None):
+    """The import map (with ``lock``'s installed plugins) as JSON for a
+    ``<script type="importmap">`` element."""
+    return json.dumps(import_map(lock), sort_keys=True).translate(_JSON_SCRIPT_ESCAPES)

@@ -219,6 +219,29 @@ test("without a base the plugin's files are in table/plugins/, next to the core'
   assert.match(fetched[0], /\/static\/table\/plugins\/sea\/i18n\/en\.json\?v=sea-assets$/);
 });
 
+test("an installed plugin's files are under the base its entry names; ?safe skips it, not a bundled one", async () => {
+  /** @type {string[]} */
+  const fetched = [];
+  /** @type {string[]} */
+  const urls = [];
+  const glow = {
+    ...entry("glow", { labels: { en: "i18n/en.json" } }, { activate: (/** @type {any} */ ctx) => urls.push(ctx.plugin.assetUrl("img/glow.png")) }),
+    url: "/plugins/glow/1.0.0/main.js",
+    scope: "instance",
+    base: "/plugins/glow/1.0.0/",
+    asset_version: "0123456789ab",
+  };
+  const sea = entry("sea", {}, { activate: () => {} });
+  const fetchJson = async (/** @type {string} */ url) => (fetched.push(url), {});
+  const page = services([sea, glow], { fetchJson });
+  const loader = await new PluginLoader([sea, glow], /** @type {any} */ (page)).load();
+  assert.deepEqual(loader.active, ["sea", "glow"]);
+  assert.deepEqual(fetched, ["/plugins/glow/1.0.0/i18n/en.json?v=0123456789ab"]);
+  assert.deepEqual(urls, ["/plugins/glow/1.0.0/img/glow.png?v=0123456789ab"]);
+  const safe = services([sea, glow], { fetchJson, search: "?safe" });
+  assert.deepEqual((await new PluginLoader([sea, glow], /** @type {any} */ (safe)).load()).active, ["sea"]);
+});
+
 test("registering a name the manifest doesn't declare fails the plugin (R-1)", async () => {
   const sneaky = entry("sneaky", { contributes: { tokenFrames: ["porthole"] } }, {
     activate: (/** @type {any} */ ctx) => {
