@@ -1152,6 +1152,151 @@ class AuditEntry(models.Model):
         return f"{self.action} {self.target}".strip()
 
 
+# ------------------------------------------------------------- the document store
+
+
+def document_image_path(instance, filename):
+    """Where a document's picture lies (§5.6): ``docs/<game>/<random>.<ext>``. The
+    caller names the file with ``uuid4().hex``."""
+    return posixpath.join("docs", str(instance.game_id), filename)
+
+
+class Document(TimestampedModel):
+    """A record of a system that exists only as JavaScript plus data (SPEC §5.5): an actor, an
+    item, a journal entry or a plugin's state. ``taflor_server.documents`` reads and writes
+    them, never the views or a host directly.
+
+    ``system`` is the id of the plugin whose manifest declares the schema of ``type`` and
+    ``subtype`` (``types``). ``schema_version`` is the version of that schema the data was
+    last validated with. ``parent`` embeds a document in a top-level one (an actor's items),
+    and an embedded document has the access of its parent. ``size`` is the encoded size of
+    ``name`` and ``data`` in bytes, which the quotas add up. ``revision`` counts the writes.
+    """
+
+    NONE = 0
+    LIMITED = 1
+    OBSERVER = 2
+    OWNER = 3
+    LEVELS = (NONE, LIMITED, OBSERVER, OWNER)
+    LEVEL_CHOICES = [
+        (NONE, _("none")),
+        (LIMITED, _("limited")),
+        (OBSERVER, _("observer")),
+        (OWNER, _("owner")),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    game = models.ForeignKey(
+        Game, verbose_name=_("game"), on_delete=models.CASCADE, related_name="+"
+    )
+    system = models.CharField(
+        _("system"), max_length=32, validators=[RegexValidator(PLUGIN_ID_RE)]
+    )
+    type = models.SlugField(_("type"), max_length=64)
+    subtype = models.SlugField(_("subtype"), max_length=64, blank=True)
+    schema_version = models.PositiveIntegerField(_("schema version"))
+    name = models.CharField(_("name"), max_length=200)
+    data = models.JSONField(_("data"), default=dict)
+    image = models.FileField(
+        _("picture"), upload_to=document_image_path, max_length=256, blank=True
+    )
+    parent = models.ForeignKey(
+        "self",
+        verbose_name=_("parent"),
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="children",
+    )
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_("owner"),
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    default_access = models.PositiveSmallIntegerField(
+        _("default access"), choices=LEVEL_CHOICES, default=NONE
+    )
+    revision = models.PositiveIntegerField(_("revision"), default=1)
+    size = models.PositiveIntegerField(_("size"), default=0)
+
+    class Meta:
+        verbose_name = _("document")
+        verbose_name_plural = _("documents")
+        indexes = [
+            models.Index(
+                fields=("game", "system", "type", "subtype"),
+                name="taflor_doc_game_type",
+            ),
+            models.Index(fields=("game", "owner"), name="taflor_doc_game_owner"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(default_access__lte=3), name="taflor_doc_default_access"
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class DocumentAccess(models.Model):
+    """A user's level on a top-level document (§5.5), which the game master sets. A user's
+    level is the highest of this row's, the document's ``default_access`` and the owner's."""
+
+    document = models.ForeignKey(
+        Document,
+        verbose_name=_("document"),
+        on_delete=models.CASCADE,
+        related_name="access",
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_("user"),
+        on_delete=models.CASCADE,
+        related_name="+",
+    )
+    level = models.PositiveSmallIntegerField(_("level"), choices=Document.LEVEL_CHOICES)
+
+    class Meta:
+        verbose_name = _("document access")
+        verbose_name_plural = _("document access")
+        constraints = [
+            models.UniqueConstraint(
+                fields=("document", "user"), name="taflor_doc_access_once"
+            ),
+            models.CheckConstraint(
+                condition=Q(level__gte=1, level__lte=3), name="taflor_doc_access_level"
+            ),
+        ]
+
+
+class DocumentMigration(models.Model):
+    """One run of a system's migration steps over a game's documents (§5.5): from which
+    version of the system to which, how many documents it changed, and when."""
+
+    game = models.ForeignKey(
+        Game, verbose_name=_("game"), on_delete=models.CASCADE, related_name="+"
+    )
+    system = models.CharField(
+        _("system"), max_length=32, validators=[RegexValidator(PLUGIN_ID_RE)]
+    )
+    from_version = models.CharField(_("from version"), max_length=64)
+    to_version = models.CharField(_("to version"), max_length=64)
+    documents = models.PositiveIntegerField(_("documents"), default=0)
+    ran_at = models.DateTimeField(_("ran at"), default=timezone.now)
+
+    class Meta:
+        ordering = ("-ran_at", "-pk")
+        verbose_name = _("document migration")
+        verbose_name_plural = _("document migrations")
+        indexes = [
+            models.Index(fields=("game", "system"), name="taflor_doc_migration_game"),
+        ]
+
+
 class RollRecord(models.Model):
     """A roll of a game, kept by the core's roll log (SPEC §5.1, §8.5,
     ``rolls.RecordLog``) for hosts that keep no log of their own.

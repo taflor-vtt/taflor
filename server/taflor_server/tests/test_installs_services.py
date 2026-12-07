@@ -27,6 +27,7 @@ from taflor_server.installs.services import OPERATOR, Refused
 from taflor_server.installs.tests.archives import plugin, zipped
 from taflor_server.models import (
     AuditEntry,
+    Document,
     PluginRecord,
     RemovedPluginVersion,
     TableObject,
@@ -563,6 +564,31 @@ class RemoveTests(ServiceTestCase):
         UserPrefs.objects.create(
             user=self.someone, values={"moss.size": 2, "core.x": 1}
         )
+        state = Document.objects.create(
+            game=self.fixture.game,
+            system="moss",
+            type="plugin-state",
+            subtype="garden",
+            schema_version=1,
+            name="Garden",
+        )
+        Document.objects.create(
+            game=self.fixture.game,
+            system="moss",
+            type="plugin-state",
+            subtype="garden",
+            schema_version=1,
+            name="Bed",
+            parent=state,
+        )
+        Document.objects.create(
+            game=self.fixture.game,
+            system="other",
+            type="plugin-state",
+            subtype="x",
+            schema_version=1,
+            name="Other",
+        )
 
     def test_refused_while_a_game_enables_it(self):
         self.locks.pins[self.fixture.game.pk] = {"moss": "1.0.0"}
@@ -582,7 +608,13 @@ class RemoveTests(ServiceTestCase):
         self.assertEqual(result["removed"], ["1.0.0"])
         self.assertEqual(
             result["data"],
-            {"objects": 1, "object_data": 1, "table_data": 1, "prefs": 1},
+            {
+                "objects": 1,
+                "object_data": 1,
+                "table_data": 1,
+                "prefs": 1,
+                "documents": 2,
+            },
         )
         self.assertFalse(PluginRecord.objects.exists())
         self.assertFalse((self.root / "moss" / "1.0.0").exists())
@@ -603,6 +635,9 @@ class RemoveTests(ServiceTestCase):
         self.fixture.table.refresh_from_db()
         self.assertEqual(self.fixture.table.settings["ext"], {})
         self.assertEqual(UserPrefs.objects.get().values, {"core.x": 1})
+        self.assertEqual(
+            list(Document.objects.values_list("system", flat=True)), ["other"]
+        )
 
     def test_delete_keeps_data_while_a_game_has_its_own_install(self):
         self.installed(plugin({"a.json": {}}), game=self.fixture.game)
@@ -612,6 +647,7 @@ class RemoveTests(ServiceTestCase):
             )
         self.assertEqual(refused.exception.code, "data")
         self.assertTrue(TableObject.objects.filter(kind="moss:stone").exists())
+        self.assertEqual(Document.objects.count(), 3)
 
     def test_only_the_admin_removes(self):
         with self.assertRaises(Refused) as refused:

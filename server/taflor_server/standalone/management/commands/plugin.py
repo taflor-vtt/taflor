@@ -363,8 +363,9 @@ class Command(BaseCommand):
         data = services.data_left(plugin, game=game)
         self.stdout.write(
             f"{plugin} left {data['objects']} objects of its kinds, data on "
-            f"{data['object_data']} objects and {data['table_data']} tables, and "
-            f"preferences of {data['prefs']} users and games."
+            f"{data['object_data']} objects and {data['table_data']} tables, "
+            f"preferences of {data['prefs']} users and games, and "
+            f"{data['documents']} documents."
         )
         what = "and delete its data" if delete_data else "and keep its data"
         if not self.ask(f"Remove {plugin} {version or '(every version)'} {what}?", yes):

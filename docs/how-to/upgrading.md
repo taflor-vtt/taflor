@@ -18,7 +18,7 @@ checks for each minor release. In the changelog, the entries a host has to look 
 
 ### Dice from system plugins and the core's roll log { #declarative-dice }
 
-`manage.py migrate` adds `RollRecord` (migration `table.0007`), the core's roll log. The core
+`manage.py migrate` adds `RollRecord` (migration `table.0008`), the core's roll log. The core
 writes there only when your `roll_log` returns `api.rolls.record_log()`. A host with its own log,
 or one whose `roll_log` returns None, gets no rows and no extra query per roll.
 

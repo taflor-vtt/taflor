@@ -10,7 +10,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("table", "0006_game_archived_at"),
+        ("table", "0007_documents"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

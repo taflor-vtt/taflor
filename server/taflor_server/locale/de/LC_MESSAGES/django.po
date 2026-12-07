@@ -9578,6 +9578,222 @@ msgstr "Was die Spieltische mit einer Version angelegt haben, bleibt beim Entfer
 msgid "Install a plugin into this game"
 msgstr "Ein Plugin in dieses Spiel installieren"
 
+msgid "an access level is 0, 1, 2 or 3"
+msgstr "eine Zugriffsstufe ist 0, 1, 2 oder 3"
+
+msgid "users are named by their id"
+msgstr "Nutzer werden mit ihrer ID angegeben"
+
+msgid "only the game master sets access"
+msgstr "nur die Spielleitung legt den Zugriff fest"
+
+msgid "users maps user ids to levels"
+msgstr "users ordnet Nutzer-IDs Stufen zu"
+
+msgid "access goes to the game's members only"
+msgstr "Zugriff bekommen nur Mitglieder des Spiels"
+
+msgid "an embedded document has its parent's access: set it there"
+msgstr "ein eingebettetes Dokument hat den Zugriff seines übergeordneten Dokuments, dort wird er festgelegt"
+
+msgid "unknown document"
+msgstr "unbekanntes Dokument"
+
+msgid "you may not change this document"
+msgstr "du darfst dieses Dokument nicht ändern"
+
+#, python-format
+msgid "the document changed meanwhile: it is at revision %(revision)s"
+msgstr "das Dokument wurde inzwischen geändert, es ist bei Revision %(revision)s"
+
+#, python-format
+msgid "%(token)s is no array index"
+msgstr "%(token)s ist kein Array-Index"
+
+#, python-format
+msgid "the array index %(index)s is out of range"
+msgstr "der Array-Index %(index)s liegt außerhalb des Arrays"
+
+msgid "the path doesn't exist"
+msgstr "den Pfad gibt es nicht"
+
+msgid "the whole value can't be removed"
+msgstr "der ganze Wert kann nicht entfernt werden"
+
+msgid "a patch is a non-empty list of operations"
+msgstr "ein Patch ist eine nicht leere Liste von Operationen"
+
+#, python-format
+msgid "a patch has at most %(max)s operations"
+msgstr "ein Patch hat höchstens %(max)s Operationen"
+
+msgid "an operation needs a known op"
+msgstr "eine Operation braucht einen bekannten op"
+
+msgid "path and from must be JSON Pointers"
+msgstr "path und from müssen JSON Pointer sein"
+
+#, python-format
+msgid "%(op)s needs a value"
+msgstr "%(op)s braucht einen value"
+
+msgid "a value can't be moved into itself"
+msgstr "ein Wert kann nicht in sich selbst verschoben werden"
+
+#, python-format
+msgid "the patch brings in more than %(size)s KB"
+msgstr "der Patch bringt mehr als %(size)s KB ein"
+
+msgid "the test failed"
+msgstr "der Test ist fehlgeschlagen"
+
+msgid "its schema is missing"
+msgstr "sein Schema fehlt"
+
+msgid "its schema is no JSON"
+msgstr "sein Schema ist kein JSON"
+
+msgid "its schemaVersion is no whole number"
+msgstr "seine schemaVersion ist keine ganze Zahl"
+
+#, python-format
+msgid "%(system)s is not on in this game"
+msgstr "%(system)s ist in diesem Spiel nicht eingeschaltet"
+
+#, python-format
+msgid "%(system)s is not this game's system"
+msgstr "%(system)s ist nicht das System dieses Spiels"
+
+#, python-format
+msgid "%(system)s declares no documents of the type %(type)s/%(subtype)s"
+msgstr "%(system)s deklariert keine Dokumente vom Typ %(type)s/%(subtype)s"
+
+#, python-format
+msgid "the schema of %(type)s/%(subtype)s in %(system)s is unusable: %(problem)s"
+msgstr "das Schema von %(type)s/%(subtype)s in %(system)s ist nicht verwendbar: %(problem)s"
+
+msgid "the document is too large to check"
+msgstr "das Dokument ist zu groß, um es zu prüfen"
+
+#, python-format
+msgid "the document doesn't match its schema at %(path)s"
+msgstr "das Dokument passt bei %(path)s nicht zu seinem Schema"
+
+msgid "a name is a text of 1 to 200 characters"
+msgstr "ein Name ist ein Text mit 1 bis 200 Zeichen"
+
+#, python-format
+msgid "data nests deeper than %(depth)s"
+msgstr "data ist tiefer als %(depth)s Ebenen verschachtelt"
+
+#, python-format
+msgid "a document is at most %(size)s KB"
+msgstr "ein Dokument hat höchstens %(size)s KB"
+
+#, python-format
+msgid "this game has the most documents of %(system)s it may have (%(max)s)"
+msgstr "dieses Spiel hat schon so viele Dokumente von %(system)s, wie es haben darf (%(max)s)"
+
+#, python-format
+msgid "the documents of %(system)s in this game would take more than %(max)s MB"
+msgstr "die Dokumente von %(system)s in diesem Spiel bräuchten mehr als %(max)s MB"
+
+msgid "viewers don't change documents"
+msgstr "Zuschauer ändern keine Dokumente"
+
+msgid "you have no role at this table"
+msgstr "du hast an diesem Tisch keine Rolle"
+
+msgid "you may not create documents"
+msgstr "du darfst keine Dokumente anlegen"
+
+#, python-format
+msgid "players may not create documents of the type %(type)s/%(subtype)s"
+msgstr "Spieler dürfen keine Dokumente vom Typ %(type)s/%(subtype)s anlegen"
+
+msgid "a document embeds in a top-level document only"
+msgstr "ein Dokument lässt sich nur in ein Dokument der obersten Ebene einbetten"
+
+msgid "a document embeds in a document of its own system"
+msgstr "ein Dokument lässt sich nur in ein Dokument seines eigenen Systems einbetten"
+
+msgid "base must be a revision"
+msgstr "base muss eine Revision sein"
+
+#, python-format
+msgid "the document waits for a migration to version %(version)s of its schema"
+msgstr "das Dokument wartet auf die Migration auf Version %(version)s seines Schemas"
+
+msgid "a patch changes /name (replace or test) and the values below /data"
+msgstr "ein Patch ändert /name (mit replace oder test) und die Werte unter /data"
+
+msgid "limited"
+msgstr "eingeschränkt"
+
+msgid "observer"
+msgstr "Beobachter"
+
+msgid "owner"
+msgstr "Besitzer"
+
+msgid "type"
+msgstr "Typ"
+
+msgid "subtype"
+msgstr "Untertyp"
+
+msgid "schema version"
+msgstr "Schemaversion"
+
+msgid "parent"
+msgstr "übergeordnetes Dokument"
+
+msgid "default access"
+msgstr "Standardzugriff"
+
+msgid "revision"
+msgstr "Revision"
+
+msgid "size"
+msgstr "Größe"
+
+msgid "document"
+msgstr "Dokument"
+
+msgid "documents"
+msgstr "Dokumente"
+
+msgid "level"
+msgstr "Stufe"
+
+msgid "document access"
+msgstr "Dokumentzugriff"
+
+msgid "from version"
+msgstr "von Version"
+
+msgid "to version"
+msgstr "auf Version"
+
+msgid "ran at"
+msgstr "gelaufen am"
+
+msgid "document migration"
+msgstr "Dokumentmigration"
+
+msgid "document migrations"
+msgstr "Dokumentmigrationen"
+
+msgid "Documents"
+msgstr "Dokumente"
+
+msgid "a patch changes name and data only"
+msgstr "ein Patch ändert nur name und data"
+
+#, python-format
+msgid "data holds a number JSON can't hold exactly (NaN, an infinity or a whole number past %(max)s)"
+msgstr "data enthält eine Zahl, die JSON nicht genau speichern kann (NaN, unendlich oder eine ganze Zahl über %(max)s)"
+
 #: consumers.py
 msgid "invalid roll context"
 msgstr "Der Kontext dieses Wurfs ist ungültig."

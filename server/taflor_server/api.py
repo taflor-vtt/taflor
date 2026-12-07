@@ -34,7 +34,8 @@ is private. docs/reference/api.md lists every name with its contract.
   for new objects (``place_free``) and store files with the core's
   rollback rules (``save_file`` inside ``remove_files_on_error``).
 - Documents: tables and their objects as Markdown for a host's MCP
-  (``docs``, with its own registries and ``DocHost``). An upload view sizes
+  (``docs``, with its own registries and ``DocHost``). The document store
+  of systems (SPEC §5.5) is ``documents``, a layer of its own. An upload view sizes
   its form with ``max_upload_bytes``, ``MAX_IMAGE_SIDE`` and ``DEFAULT_SIZES``.
 - Pages without a socket: ``offline_config`` for a sandbox and
   ``preview_config`` for a preview.
@@ -70,6 +71,7 @@ from taflor_server import (
     conf,
     dice,
     docs,
+    documents,
     locks,
     operations,
     placement,
@@ -122,6 +124,7 @@ __all__ = [
     "create_table",
     "delete_object",
     "docs",
+    "documents",
     "get_object",
     "initiative_of",
     "keep_from_table",

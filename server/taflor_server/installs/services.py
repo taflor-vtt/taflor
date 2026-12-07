@@ -564,8 +564,10 @@ def newest_record(plugin_id, *, game=None, other_than=None):
 def data_left(plugin_id, *, game=None):
     """What ``plugin_id`` left behind (§7.11, §10.7), counted per namespace: ``objects`` of its
     kinds (``<id>:<name>``), objects with ``data.ext.<id>``, tables with ``table.ext.<id>``,
-    and user preferences with ``<id>.<key>`` keys. Only ``game``'s tables and preferences for a
-    game-scoped plugin. Documents come with the document store (M3)."""
+    user preferences with ``<id>.<key>`` keys and its ``documents`` (§5.5, its ``system``).
+    Only ``game``'s for a game-scoped plugin."""
+    from taflor_server.documents import store as documents
+
     objects = TableObject.objects.all()
     tables = Table.objects.all()
     prefs = UserPrefs.objects.all()
@@ -578,6 +580,7 @@ def data_left(plugin_id, *, game=None):
         "object_data": objects.filter(data__ext__has_key=plugin_id).count(),
         "table_data": tables.filter(settings__ext__has_key=plugin_id).count(),
         "prefs": _with_prefs(prefs, plugin_id).count(),
+        "documents": documents.of_plugin(plugin_id, game).count(),
     }
 
 
@@ -598,6 +601,9 @@ def _with_prefs(prefs, plugin_id):
 
 def _delete_data(plugin_id, game):
     """Delete what ``data_left`` counts, in the caller's transaction."""
+    from taflor_server.documents import store as documents
+
+    documents.delete_of_plugin(plugin_id, game)
     objects = TableObject.objects.all()
     tables = Table.objects.all()
     prefs = UserPrefs.objects.all()

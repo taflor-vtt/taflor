@@ -53,7 +53,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("taflor_characters", "0001_characters"),
-        ("table", "0007_roll_records"),
+        ("table", "0008_roll_records"),
     ]
 
     operations = [

@@ -14,11 +14,15 @@ FOE = SourceRef("fake", "foe", "7")
 
 #: The database tables of the app: the ones PhaseSix's migration 0034 left,
 #: minus ``table_tableprop_extensions`` (props no longer belong to rules
-#: extensions), plus ``table_game`` and the install records of SPEC §10.2 and §11.1.
+#: extensions), plus ``table_game``, the install records of SPEC §10.2 and §11.1 and the
+#: document store of §5.5.
 TABLES = {
     "table_auditentry",
     "table_combat",
     "table_combatant",
+    "table_document",
+    "table_documentaccess",
+    "table_documentmigration",
     "table_game",
     "table_plugininstalljob",
     "table_pluginrecord",
