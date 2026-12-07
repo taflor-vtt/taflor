@@ -22,11 +22,10 @@ The host names the sheet in [`page_config`](host-class.md#page-config):
 --8<-- "host.py:sheets"
 ```
 
-For a token of the
-kind `character`, the table puts the source's id into `{id}` and frames the page. The sheet is on
-the table's own site, so `origins` stays empty: the core allows `'self'` in the table page's
-`frame-src` for a sheet URL without a host part, and the origin of each absolute sheet URL. A host
-that serves sheets from more origins lists them in `origins`.
+For a token of the kind `character`, the table puts the source's id into `{id}` and frames the
+page. The sheet is on the table's own site, so `origins` stays empty: the core allows `'self'` in
+the table page's `frame-src` for a sheet URL without a host part, and the origin of each absolute
+sheet URL. A host that serves sheets from more origins lists them in `origins`.
 
 ## The sheet page { #page }
 
@@ -51,9 +50,11 @@ after its own content:
 ```
 
 `panel_embed.js` connects the framed page to the table: it forwards Escape so the panel closes,
-and it shows a refused action's reason as a toast on the table. When the health of a token of the
-character changes on the table, the table posts `table-panel-refresh` to the open panel, and
-`panel_embed.js` sends the event named in `data-panel-refresh` on the document. The app's
+and it shows a refused action's reason as a toast on the table. When the health or the used
+protection (`data.health`, `data.protection_used`) of a token of the character changes on the
+table, the table posts `table-panel-refresh` to the open panel. The characters app has no
+protection, but a host whose sheet shows it gets the same refresh. `panel_embed.js` then sends the
+event named in `data-panel-refresh` on the document. The app's
 `sheet.js` reloads the sheet then, unless the condition field holds text that isn't saved yet:
 
 ```js

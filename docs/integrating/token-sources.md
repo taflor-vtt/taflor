@@ -45,8 +45,9 @@ shows and who controls it:
 ```
 
 `LookupError` means the reference isn't a character of the table's game. The core then refuses
-to create a token for it, and a token that links it gets nothing from the source. The helper `character()` checks the game in the same query, so
-a reference from one game never resolves at another game's table.
+to create a token for it, and a token that links it gets nothing from the source. The helper
+`character()` checks the game in the same query, so a reference from one game never resolves at
+another game's table.
 
 The record names the character's owner in `owner_user_ids`: they control every token of it, and
 its tokens wear their token frame (`frame_user_id`). `mirrored_keys` are the `data` keys the core

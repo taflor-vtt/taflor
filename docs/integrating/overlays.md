@@ -9,10 +9,10 @@ applies_to: pre-release
 # Token overlays { #overlays }
 
 The server decides what a token's `data` holds and who gets it. Drawing it is the client's part,
-and a host brings its own client code as a plugin. The characters app ships one, `standalone-characters`,
-with two overlays: the character's condition on the token's right edge, and for the game master a
-small "NPC" above each NPC's token. They read their content in the two ways a token can carry the
-host's information.
+and a host brings its own client code as a plugin. The characters app ships one,
+`standalone-characters`, with two overlays: the character's condition on the token's right edge,
+and for the game master a small "NPC" above each NPC's token. They read their content in the two
+ways a token can carry the host's information.
 
 ## The plugin { #plugin }
 
