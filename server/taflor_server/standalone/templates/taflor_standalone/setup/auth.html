@@ -1,0 +1,23 @@
+{% extends "taflor_standalone/setup/base.html" %}
+{% load i18n %}
+{% block content %}
+  <form method="post" class="taflor-form">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <fieldset class="taflor-fieldset">
+      <legend>{% translate "Sign-in methods" %}</legend>
+      <div class="taflor-choice">
+        <input type="checkbox" id="method-password" checked disabled aria-describedby="method-password-help">
+        <label for="method-password">{% translate "Password" %}</label>
+        <span class="taflor-muted" id="method-password-help">{% translate "Accounts of the instance sign in with their user name and password. This method is always on." %}</span>
+      </div>
+      <div class="taflor-choice">
+        {{ form.game_accounts }}
+        <label for="{{ form.game_accounts.id_for_label }}">{{ form.game_accounts.label }}</label>
+        <span class="taflor-muted" id="{{ form.game_accounts.auto_id }}_helptext">{{ form.game_accounts.help_text }}</span>
+        {{ form.game_accounts.errors }}
+      </div>
+    </fieldset>
+    <button type="submit" class="taflor-button">{% translate "Continue" %}</button>
+  </form>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "taflor_standalone/setup/base.html" %}
+{% load i18n %}
+{% block content %}
+  <form method="post" class="taflor-form">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button type="submit" class="taflor-button">{% translate "Continue" %}</button>
+  </form>
+{% endblock %}

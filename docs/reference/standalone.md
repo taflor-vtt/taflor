@@ -128,9 +128,24 @@ What the setup wizard and the admin pages store about the instance (its name, it
 sign-in methods) is kept in the database, as instance settings with dotted keys (`instance.name`).
 An environment variable overrides each of them and locks it in the interface (SPEC §2.1):
 `TAFLOR_` and the key in capitals, with `_` for each dot. So `TAFLOR_INSTANCE_NAME=Nordlicht` sets
-`instance.name`. A value that reads as JSON is taken as JSON (`true`, `25`, `["password"]`), any
-other as text.
+`instance.name`. Only the keys below read the environment, each by its type: text is taken as
+it stands (`TAFLOR_INSTANCE_NAME=2026` is the name "2026"), a list is JSON (`["password"]`) or
+separated by commas (`password,game-account`). A value that doesn't fit its type is ignored with
+a warning in the log. Other `TAFLOR_` variables, such as `TAFLOR_WORKERS` or
+`TAFLOR_PLUGIN_BUNDLES`, are settings of the process and no instance settings.
 
-<!-- TODO(M1-7): the wizard's keys -->
-!!! note "Not written yet: the keys"
-    The keys arrive with the setup wizard of milestone M1. They are listed here once it is merged.
+| key | type | set by | what it is |
+|---|---|---|---|
+| `instance.name` | text | wizard | the instance's name |
+| `instance.public_url` | text | wizard | the address players open, such as `https://table.example.org`, without a trailing `/`. Invite links from the wizard use it |
+| `instance.language` | text | wizard | the default language, `en` or `de` |
+| `instance.time_zone` | text | wizard | an IANA time zone, such as `Europe/Berlin` |
+| `auth.methods` | list | wizard | the sign-in methods: `password`, and `game-account` while game accounts are on. Default: both |
+| `games.creators` | text | admin pages | who may create games: `users` (every instance account, the default) or `admins` |
+
+The setup wizard keeps its own state in two more keys, which no environment variable sets:
+`setup.completed_at` (when the wizard finished, empty while setup is open) and
+`setup.token_digest` (the SHA-256 digest of the setup token, deleted when setup finishes).
+
+`instance.language` and `instance.time_zone` are stored, but no page uses them yet: the pages
+follow the browser's language, and times are UTC.

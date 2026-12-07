@@ -12,6 +12,7 @@
 
 import hashlib
 import json
+import logging
 import os
 import secrets
 import unicodedata
@@ -28,6 +29,8 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from taflor_server.models import TimestampedModel
+
+logger = logging.getLogger(__name__)
 
 ROLE_GM = "gm"
 ROLE_PLAYER = "player"
@@ -384,6 +387,30 @@ class InstanceSetting(models.Model):
         return self.key
 
 
+# The known instance settings (SPEC §2.1) and how an environment variable sets each: "text" as
+# it stands ("2026" stays text), "list" as JSON or comma-separated ("password,game-account"). The setup state (``setup.*``) isn't here: env never sets it.
+# Only these keys read env, so a variable of the same TAFLOR_ name space that is no setting,
+# such as TAFLOR_PLUGIN_BUNDLES or TAFLOR_WORKERS, never becomes one.
+INSTANCE_SETTINGS = {
+    "instance.name": "text",
+    "instance.public_url": "text",
+    "instance.language": "text",
+    "instance.time_zone": "text",
+    "auth.methods": "list",
+    "games.creators": "text",
+}
+#: The TAFLOR_ variables that are settings of the process, not instance settings.
+PROCESS_ENV = frozenset(
+    {
+        "TAFLOR_PLUGIN_BUNDLES",
+        "TAFLOR_WORKERS",
+        "TAFLOR_PORT",
+        "TAFLOR_BIND",
+        "TAFLOR_VERSION",
+    }
+)
+
+
 def instance_setting_env(key):
     """The environment variable that overrides ``key``: ``TAFLOR_`` and the
     key in capitals with ``_`` for each dot (``instance.name`` is
@@ -391,20 +418,46 @@ def instance_setting_env(key):
     return "TAFLOR_" + key.upper().replace(".", "_")
 
 
+assert not {instance_setting_env(key) for key in INSTANCE_SETTINGS} & PROCESS_ENV
+
+
+def _from_env(key):
+    """The value env sets for ``key`` by its type (``INSTANCE_SETTINGS``), or None. A value
+    that doesn't fit the type is ignored with a warning, as if unset."""
+    kind = INSTANCE_SETTINGS.get(key)
+    raw = os.environ.get(instance_setting_env(key)) if kind else None
+    if raw is None or raw.strip() == "":
+        return None
+    raw = raw.strip()
+    if kind == "list":
+        if raw.startswith("["):
+            try:
+                value = json.loads(raw)
+            except ValueError:
+                value = None
+            if not isinstance(value, list) or not all(
+                isinstance(v, str) for v in value
+            ):
+                logger.warning(
+                    "%s is no list of texts, ignored", instance_setting_env(key)
+                )
+                return None
+            return value
+        return [item.strip() for item in raw.split(",") if item.strip()]
+    return raw
+
+
 def instance_setting(key, default=None):
     """The instance setting ``key``: from env if set there, else the value
     stored in the database, else ``default`` (SPEC §2.1: env > operator file >
     DB > defaults; the operator file ``taflor.toml`` comes with M2).
 
-    An env value is JSON where it parses as JSON (``true``, ``25``,
-    ``["password"]``), else the text itself, so ``TAFLOR_INSTANCE_NAME=Nordlicht``
-    needs no quotes."""
-    raw = os.environ.get(instance_setting_env(key))
-    if raw is not None and raw != "":
-        try:
-            return json.loads(raw)
-        except ValueError:
-            return raw
+    Env counts only for the keys of ``INSTANCE_SETTINGS``, read by their type,
+    so ``TAFLOR_INSTANCE_NAME=Nordlicht`` needs no quotes and
+    ``TAFLOR_INSTANCE_NAME=2026`` stays text."""
+    value = _from_env(key)
+    if value is not None:
+        return value
     stored = InstanceSetting.objects.filter(key=key).values_list("value", flat=True)
     for value in stored:
         return value
@@ -413,4 +466,4 @@ def instance_setting(key, default=None):
 
 def instance_setting_locked(key):
     """Whether env sets ``key``, so the UI must show it as locked (§2.1)."""
-    return bool(os.environ.get(instance_setting_env(key)))
+    return _from_env(key) is not None

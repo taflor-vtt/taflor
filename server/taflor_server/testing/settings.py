@@ -19,6 +19,11 @@ ALLOWED_HOSTS = ["testserver", "localhost", "127.0.0.1"]
 # sources in memory, filled by ``testing.fixtures.make_table``.
 TABLE_HOST = "taflor_server.testing.fakehost.FakeHost"
 
+# Tests run on an instance that is set up: the setup tests switch the wizard's middleware on
+# with ``override_settings``.
+SETUP_MIDDLEWARE = "taflor_server.standalone.setup.middleware.SetupMiddleware"
+MIDDLEWARE = [entry for entry in MIDDLEWARE if entry != SETUP_MIDDLEWARE]  # noqa: F405
+
 # The plugins run their source modules, whether or not the checkout has bundles; the bundle
 # tests switch them on with fixtures.
 TAFLOR_PLUGIN_BUNDLES = "off"

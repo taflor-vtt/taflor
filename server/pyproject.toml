@@ -94,6 +94,8 @@ exclude = [
 # committed, so installing needs no gettext tools.
 [tool.setuptools.package-data]
 taflor_server = ["static/**/*", "templates/**/*", "plugins/**/*", "locale/*/LC_MESSAGES/*.po", "locale/*/LC_MESSAGES/*.mo"]
+# The standalone host's pages and their stylesheet.
+"taflor_server.standalone" = ["static/**/*", "templates/**/*"]
 
 # Not in the wheel: the client's dev harness (the importmap skips it). MANIFEST.in keeps it out of
 # the sdist.

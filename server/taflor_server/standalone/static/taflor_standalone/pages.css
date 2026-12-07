@@ -83,7 +83,8 @@
 }
 .taflor-button:focus-visible,
 .taflor-pages a:focus-visible,
-.taflor-pages input:focus-visible {
+.taflor-pages input:focus-visible,
+.taflor-pages select:focus-visible {
   outline: 3px solid #f0b429;
   outline-offset: 2px;
 }
@@ -107,7 +108,8 @@
   gap: 0.25rem;
   margin-bottom: 1rem;
 }
-.taflor-form input {
+.taflor-form input,
+.taflor-form select {
   max-width: 24rem;
   padding: 0.5rem;
   font: inherit;
@@ -142,4 +144,121 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* The setup wizard (setup/). */
+.taflor-pages .taflor-nav span {
+  color: #fff;
+}
+.taflor-steps ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  font-size: 0.9rem;
+  list-style: none;
+  counter-reset: step;
+}
+.taflor-step {
+  counter-increment: step;
+  color: #57606a;
+}
+.taflor-step::before {
+  content: counter(step) ". ";
+}
+.taflor-step--done,
+.taflor-step--done a {
+  color: #1a7f37;
+}
+.taflor-step [aria-current="step"] {
+  font-weight: 600;
+  color: #1f2328;
+}
+.taflor-warning {
+  padding: 0.6rem 1rem;
+  border-left: 4px solid #a33a2b;
+  background: #fff;
+}
+.taflor-code {
+  padding: 0.6rem 1rem;
+  overflow-x: auto;
+  color: #fff;
+  background: #1f2a36;
+  border-radius: 0.3rem;
+}
+.taflor-checks,
+.taflor-plugins {
+  padding: 0;
+  list-style: none;
+}
+.taflor-checks li,
+.taflor-plugins li {
+  margin-bottom: 0.5rem;
+  padding: 0.6rem 1rem;
+  background: #fff;
+  border-left: 4px solid #1a7f37;
+}
+.taflor-plugins li {
+  border-left-color: #8c959f;
+}
+.taflor-check-result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+.taflor-check-result .taflor-muted {
+  flex-basis: 100%;
+}
+.taflor-check-result--warn {
+  border-left-color: #9a6700;
+}
+.taflor-check-result--fail {
+  border-left-color: #a33a2b;
+}
+.taflor-check-status {
+  font-weight: 600;
+}
+.taflor-fieldset {
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+.taflor-fieldset legend {
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+.taflor-form .taflor-choice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.5rem;
+  align-items: center;
+}
+.taflor-choice .taflor-muted,
+.taflor-choice .errorlist {
+  grid-column: 2;
+}
+.taflor-form .taflor-actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.taflor-button--plain {
+  color: #1d5fa8;
+  background: transparent;
+  border: 1px solid currentColor;
+}
+.taflor-invite-link {
+  width: 100%;
+  max-width: 40rem;
+  padding: 0.5rem;
+  font: inherit;
+}
+.taflor-summary {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+.taflor-summary dd {
+  margin: 0;
 }

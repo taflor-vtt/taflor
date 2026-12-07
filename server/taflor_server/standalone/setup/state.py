@@ -21,6 +21,7 @@ import hmac
 import os
 import secrets
 import tempfile
+import time
 from pathlib import Path
 
 from django.conf import settings
@@ -37,6 +38,13 @@ TOKEN_BYTES = 32
 # Serializes ensure_token and reset across processes and containers (pg_advisory_xact_lock).
 # Any constant works as long as nothing else takes the same one: "taflorSU" in ASCII.
 LOCK_KEY = 0x7461666C6F725355
+# How long a process trusts that setup is complete (``is_complete_cached``) before it asks the
+# database again. ``taflor setup reset`` runs in another process: the server's wizard is back
+# within this time.
+COMPLETE_CACHE_SECONDS = 30
+
+#: ``time.monotonic()`` until which this process takes setup as complete without asking.
+_complete_until = 0.0
 
 
 def token_path():
@@ -66,6 +74,38 @@ def completed_at():
 
 def is_complete():
     return completed_at() is not None
+
+
+def is_complete_cached():
+    """``is_complete``, asked at most every ``COMPLETE_CACHE_SECONDS`` once it is true: the setup
+    middleware asks on every request. While setup is open, every call asks the database."""
+    global _complete_until
+    if time.monotonic() < _complete_until:
+        return True
+    if not is_complete():
+        return False
+    _complete_until = time.monotonic() + COMPLETE_CACHE_SECONDS
+    return True
+
+
+def forget():
+    """Drop what ``is_complete_cached`` knows (``reset``, and tests that reopen setup)."""
+    global _complete_until
+    _complete_until = 0.0
+
+
+def token_issued():
+    """Whether a setup token exists (``taflor serve`` or ``taflor setup reset`` issued one)."""
+    return isinstance(_get(TOKEN_DIGEST), str)
+
+
+def token_matches(stored_digest):
+    """Whether ``stored_digest`` (what the wizard keeps in a session that entered the token) is
+    the current token's digest. False once setup is complete or the token was replaced."""
+    current = _get(TOKEN_DIGEST)
+    if not isinstance(stored_digest, str) or not isinstance(current, str):
+        return False
+    return hmac.compare_digest(stored_digest, current)
 
 
 def check_token(token):
@@ -137,7 +177,9 @@ def reset():
     with transaction.atomic():
         _lock()
         _set(COMPLETED_AT, None)
-        return _issue()
+        token = _issue()
+    forget()
+    return token
 
 
 def complete():

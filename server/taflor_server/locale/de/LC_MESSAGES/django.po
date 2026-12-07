@@ -6759,3 +6759,236 @@ msgstr "Diese Einladung gilt nicht mehr"
 #: standalone/templates/taflor_standalone/invite_gone.html
 msgid "Ask the game master for a new link."
 msgstr "Bitte die Spielleitung um einen neuen Link."
+
+#: standalone/setup/forms.py
+#, python-format
+msgid "ALLOWED_HOSTS doesn't include %(host)s. Add it there and restart Taflor, or enter another address."
+msgstr "ALLOWED_HOSTS enthält %(host)s nicht. Trag die Adresse dort ein und starte Taflor neu, oder gib eine andere Adresse an."
+
+#: standalone/templates/taflor_standalone/setup/invite.html
+#, python-format
+msgid "An invite link lets people join %(name)s. You can create more links on the game's page later."
+msgstr "Über einen Einladungslink treten Leute %(name)s bei. Weitere Links kannst du später auf der Seite des Spiels anlegen."
+
+#: standalone/setup/forms.py
+msgid "Game masters create accounts that belong to one game, for players without an account on the instance. They sign in on their game's page."
+msgstr "Die Spielleitung legt Konten an, die zu einem Spiel gehören, für Spieler ohne Konto auf der Instanz. Sie melden sich auf der Seite ihres Spiels an."
+
+#: standalone/templates/taflor_standalone/setup/plugins.html
+msgid "These plugins come with Taflor, and every table has them. You can't switch them off in this version."
+msgstr "Diese Plugins bringt Taflor mit, jeder Spieltisch hat sie. In dieser Version lassen sie sich nicht abschalten."
+
+#: standalone/setup/middleware.py
+msgid "This instance isn't set up yet."
+msgstr "Diese Instanz ist noch nicht eingerichtet."
+
+#: standalone/setup/views.py
+msgid "This isn't the setup token."
+msgstr "Das ist nicht das Setup-Token."
+
+#: standalone/templates/taflor_standalone/setup/invite.html
+msgid "Without a game there is nobody to invite yet. Game masters invite their players on the game's page."
+msgstr "Ohne Spiel gibt es noch niemanden einzuladen. Die Spielleitung lädt ihre Spieler auf der Seite des Spiels ein."
+
+#: standalone/templates/taflor_standalone/setup/checks.html
+msgid "A check fails. Fix it as its hint says, then check again."
+msgstr "Eine Prüfung schlägt fehl. Behebe den Fehler wie im Hinweis beschrieben und prüf dann noch einmal."
+
+#: standalone/templates/taflor_standalone/setup/auth.html
+msgid "Accounts of the instance sign in with their user name and password. This method is always on."
+msgstr "Konten der Instanz melden sich mit Benutzername und Passwort an. Diese Methode ist immer aktiv."
+
+#: standalone/setup/views.py
+msgid "Administrator"
+msgstr "Administration"
+
+#: standalone/templates/taflor_standalone/setup/checks.html
+msgid "Check again"
+msgstr "Noch einmal prüfen"
+
+#: standalone/setup/views.py
+msgid "Checks"
+msgstr "Prüfungen"
+
+#: standalone/templates/taflor_standalone/setup/checks.html
+msgid "Continue"
+msgstr "Weiter"
+
+#: standalone/templates/taflor_standalone/setup/admin.html
+msgid "Create administrator"
+msgstr "Administratorkonto anlegen"
+
+#: standalone/templates/taflor_standalone/setup/game.html
+msgid "Create the first game and its first table. You lead the game as its game master. You can also skip this and create games later on the home page."
+msgstr "Leg das erste Spiel und seinen ersten Spieltisch an. Du leitest das Spiel. Du kannst den Schritt auch überspringen und Spiele später auf der Startseite anlegen."
+
+#: standalone/setup/forms.py
+msgid "Default language"
+msgstr "Standardsprache"
+
+#: standalone/setup/forms.py
+msgid "Email address"
+msgstr "E-Mail-Adresse"
+
+#: standalone/setup/forms.py
+msgid "Enter an address such as https://table.example.org."
+msgstr "Gib eine Adresse wie https://table.example.org an."
+
+#: standalone/templates/taflor_standalone/setup/checks.html
+msgid "Fails"
+msgstr "Fehler"
+
+#: standalone/templates/taflor_standalone/setup/finish.html
+msgid "Finish setup"
+msgstr "Einrichtung abschließen"
+
+#: standalone/setup/views.py
+msgid "Finish"
+msgstr "Abschluss"
+
+#: standalone/templates/taflor_standalone/setup/finish.html
+msgid "Finishing locks the wizard and deletes the setup token. To open it again, run taflor setup reset on the server."
+msgstr "Der Abschluss sperrt den Assistenten und löscht das Setup-Token. Mit taflor setup reset auf dem Server öffnest du ihn wieder."
+
+#: standalone/setup/views.py
+msgid "First game"
+msgstr "Erstes Spiel"
+
+#: standalone/setup/forms.py
+msgid "Game accounts"
+msgstr "Spielkonten"
+
+#: standalone/setup/forms.py
+msgid "Game"
+msgstr "Spiel"
+
+#: standalone/setup/forms.py
+msgid "Give the instance a name."
+msgstr "Gib der Instanz einen Namen."
+
+#: standalone/setup/forms.py
+msgid "Instance name"
+msgstr "Name der Instanz"
+
+#: standalone/setup/views.py
+msgid "Instance"
+msgstr "Instanz"
+
+#: standalone/setup/views.py
+msgid "Invite"
+msgstr "Einladung"
+
+#: standalone/templates/taflor_standalone/setup/checks.html
+msgid "OK"
+msgstr "OK"
+
+#: standalone/setup/views.py
+msgid "Plugins"
+msgstr "Plugins"
+
+#: standalone/setup/forms.py
+msgid "Public address"
+msgstr "Öffentliche Adresse"
+
+#: standalone/setup/forms.py
+#, python-format
+msgid "Set by %(variable)s."
+msgstr "Gesetzt durch %(variable)s."
+
+#: standalone/setup/views.py
+msgid "Setup is complete."
+msgstr "Die Einrichtung ist abgeschlossen."
+
+#: standalone/templates/taflor_standalone/setup/base.html
+msgid "Setup steps"
+msgstr "Schritte der Einrichtung"
+
+#: standalone/setup/forms.py
+msgid "Setup token"
+msgstr "Setup-Token"
+
+#: standalone/templates/taflor_standalone/setup/base.html
+msgid "Setup"
+msgstr "Einrichtung"
+
+#: standalone/templates/taflor_standalone/setup/admin.html
+msgid "Sign in"
+msgstr "Anmelden"
+
+#: standalone/templates/taflor_standalone/setup/auth.html
+msgid "Sign-in methods"
+msgstr "Anmeldemethoden"
+
+#: standalone/setup/views.py
+msgid "Sign-in"
+msgstr "Anmeldung"
+
+#: standalone/templates/taflor_standalone/setup/game.html
+msgid "Skip"
+msgstr "Überspringen"
+
+#: standalone/setup/forms.py
+msgid "Table"
+msgstr "Spieltisch"
+
+#: standalone/templates/taflor_standalone/setup/token.html
+msgid "Taflor printed the setup token to its log when it started and wrote it to the file setup-token in its data directory. With Docker Compose you can read it like this:"
+msgstr "Taflor hat das Setup-Token beim Start ins Log geschrieben und in der Datei setup-token im Datenverzeichnis abgelegt. Mit Docker Compose liest du es so aus:"
+
+#: standalone/setup/forms.py
+msgid "The address has no user name, query or fragment."
+msgstr "Die Adresse enthält keinen Benutzernamen, keine Query und kein Fragment."
+
+#: standalone/setup/forms.py
+msgid "The address your players open, such as https://table.example.org."
+msgstr "Die Adresse, die deine Spieler öffnen, etwa https://table.example.org."
+
+#: standalone/templates/taflor_standalone/setup/admin.html
+msgid "The administrator manages the instance under /admin/ and creates games. You sign in with this account after setup."
+msgstr "Mit dem Administratorkonto verwaltest du die Instanz unter /admin/ und legst Spiele an. Nach der Einrichtung meldest du dich damit an."
+
+#: standalone/templates/taflor_standalone/setup/token.html
+msgid "There is no setup token yet. Taflor creates one when it starts with taflor serve, or you create a new one:"
+msgstr "Es gibt noch kein Setup-Token. Taflor erzeugt eins, wenn es mit taflor serve startet, oder du erzeugst ein neues:"
+
+#: standalone/templates/taflor_standalone/setup/admin.html
+msgid "This instance already has an administrator. Sign in with that account to go on."
+msgstr "Diese Instanz hat schon ein Administratorkonto. Melde dich damit an, um weiterzumachen."
+
+#: standalone/templates/taflor_standalone/setup/token.html
+msgid "This page came over plain HTTP, but the instance sends its cookies over HTTPS only, so no form here works. Serve Taflor over HTTPS, or set TABLE_SECURE_COOKIES=false for a local network and restart it."
+msgstr "Diese Seite kam über unverschlüsseltes HTTP, die Instanz schickt ihre Cookies aber nur über HTTPS. Deshalb funktioniert hier kein Formular. Stell Taflor auf HTTPS um oder setz für ein lokales Netz TABLE_SECURE_COOKIES=false und starte Taflor neu."
+
+#: standalone/setup/forms.py
+msgid "Time zone"
+msgstr "Zeitzone"
+
+#: standalone/setup/views.py
+msgid "Too many wrong tokens. Wait a quarter of an hour and try again."
+msgstr "Zu viele falsche Tokens. Warte eine Viertelstunde und versuch es dann noch einmal."
+
+#: standalone/templates/taflor_standalone/setup/checks.html
+msgid "Warning"
+msgstr "Warnung"
+
+#: standalone/templates/taflor_standalone/setup/admin.html
+#, python-format
+msgid "You are signed in as the administrator %(name)s."
+msgstr "Du bist mit dem Administratorkonto %(name)s angemeldet."
+
+#: standalone/templates/taflor_standalone/setup/game.html
+#, python-format
+msgid "You created the game %(name)s with its first table. You lead it as its game master."
+msgstr "Du hast das Spiel %(name)s mit seinem ersten Spieltisch angelegt und leitest es."
+
+#: standalone/templates/taflor_standalone/setup/finish.html
+msgid "none"
+msgstr "keins"
+
+#: standalone/templates/taflor_standalone/setup/finish.html
+msgid "off"
+msgstr "aus"
+
+#: standalone/templates/taflor_standalone/setup/finish.html
+msgid "on"
+msgstr "an"

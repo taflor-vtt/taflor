@@ -927,6 +927,11 @@ def plugin_ids():
     return _bundle.plugin_ids()
 
 
+def plugins():
+    """The bundled plugins (``Plugin``), in load order; the host's (``host_plugin_dirs``) too."""
+    return _bundle.plugins
+
+
 def ids(registry):
     """The names the bundled plugins contribute to ``registry`` (§7.6), e.g.
     ``ids("tableEffects")``: the server's mirror of a client registry."""

@@ -1,0 +1,25 @@
+{% extends "taflor_standalone/setup/base.html" %}
+{% load i18n %}
+{% block content %}
+  {% if not game %}
+    <p>{% translate "Without a game there is nobody to invite yet. Game masters invite their players on the game's page." %}</p>
+  {% elif link %}
+    <p>{% translate "Copy the link now and send it to the people you invite. Taflor keeps only a fingerprint of it, so this page is the only place it is shown." %}</p>
+    <p><input type="text" class="taflor-invite-link" value="{{ link }}" readonly aria-label="{% translate "Invite link" %}"></p>
+    <p class="taflor-muted">{% blocktranslate with role=invite.get_role_display %}Who follows it joins as {{ role }}.{% endblocktranslate %}</p>
+  {% else %}
+    <p>{% blocktranslate with name=game.name %}An invite link lets people join {{ name }}. You can create more links on the game's page later.{% endblocktranslate %}</p>
+  {% endif %}
+  <form method="post" class="taflor-form">
+    {% csrf_token %}
+    {% if game and not link %}
+      {{ form.as_div }}
+      <div class="taflor-actions">
+        <button type="submit" name="create" value="1" class="taflor-button">{% translate "Create invite link" %}</button>
+        <button type="submit" class="taflor-button taflor-button--plain">{% translate "Skip" %}</button>
+      </div>
+    {% else %}
+      <button type="submit" class="taflor-button">{% translate "Continue" %}</button>
+    {% endif %}
+  </form>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "taflor_standalone/base.html" %}
+{% load i18n %}
+{% block title %}{{ title }} · {% translate "Setup" %} · Taflor{% endblock %}
+{% block main_nav %}<nav class="taflor-nav"><span>Taflor</span><span>{% translate "Setup" %}</span></nav>{% endblock %}
+{% block back %}
+  <nav class="taflor-steps" aria-label="{% translate 'Setup steps' %}">
+    <ol>
+      {% for item in steps %}
+        <li class="taflor-step{% if item.done %} taflor-step--done{% endif %}">
+          {% if item.current %}<span aria-current="step">{{ item.title }}</span>{% elif item.reachable %}<a href="{{ item.url }}">{{ item.title }}</a>{% else %}<span>{{ item.title }}</span>{% endif %}
+        </li>
+      {% endfor %}
+    </ol>
+  </nav>
+{% endblock %}
+{% block in_page_title %}{{ title }}{% endblock %}
