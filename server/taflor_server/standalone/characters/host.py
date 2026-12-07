@@ -37,6 +37,7 @@ TOKEN_SPACING = 120
 TOKEN_SIZE = 64
 
 
+# --8<-- [start:seams]
 class CharactersHost(StandaloneHost):
     def token_providers(self, table):
         return [PROVIDER]
@@ -50,6 +51,9 @@ class CharactersHost(StandaloneHost):
     def library_providers(self, table):
         return [LIBRARY]
 
+    # --8<-- [end:seams]
+
+    # --8<-- [start:extend_object]
     def extend_object(self, obj, for_gm):
         """``{"npc": True}`` on an NPC's token, for the GM only. Players get
         ``{}`` before any query, the GM one query per table (``npc_ids``)."""
@@ -62,6 +66,9 @@ class CharactersHost(StandaloneHost):
             return {"npc": True}
         return {}
 
+    # --8<-- [end:extend_object]
+
+    # --8<-- [start:page_config]
     def page_config(self, request, table):
         """The standalone's way back, and for the GM and players: their own
         characters, the link to the game's character list and the sheet
@@ -91,12 +98,17 @@ class CharactersHost(StandaloneHost):
         ]
         # The table puts the character's id in for {id}. Same origin, so no
         # origins: the core allows 'self' in the page's frame-src.
+        # --8<-- [start:sheets]
         config.setdefault("host", {})["sheets"] = {
             "character": characters + "{id}/sheet/",
             "origins": [],
         }
+        # --8<-- [end:sheets]
         return config
 
+    # --8<-- [end:page_config]
+
+    # --8<-- [start:table_created]
     def table_created(self, table, user):
         """A new table starts with a token of each player character, in a row
         through the middle. NPCs stay with the GM's preparation.
@@ -129,3 +141,5 @@ class CharactersHost(StandaloneHost):
                 for index, character in enumerate(characters)
             ],
         )
+
+    # --8<-- [end:table_created]

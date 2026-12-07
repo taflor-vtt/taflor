@@ -19,6 +19,7 @@ on:
       - "protocol/schemas/**"
       - "server/taflor_server/manifests.py"
       - "server/taflor_server/plugins/**"
+      - "server/taflor_server/standalone/characters/**"
       - "server/taflor_server/static/table/**"
       - "website/**"
       - ".forgejo/workflows/website.yml"

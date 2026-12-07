@@ -94,8 +94,10 @@ game's own login page, `http://localhost:8000/g/the-drowned-bell/login/`.
 All three of you open the table "Harbour" from the game's page. The HUD at the bottom right shows
 three coloured dots and "Connected".
 
-A table on a standalone instance has no characters or NPCs to place as tokens yet: they come
-with the game systems of milestone M3. Images, markers, notes and dice work already.
+A standalone game has simple characters, with a name, a picture, health, an initiative bonus and
+a condition. The game master creates them under *Characters* on the game's page, and the table
+offers them as tokens ([Integrating Taflor](../integrating/index.md) shows the app behind them).
+This tutorial uses images, markers, notes and dice.
 
 1. As the game master, choose *Add > Image, audio or video…* and pick a picture for Arno's
    character. It lands in the middle of the table, selected. In the panel on the right, tick

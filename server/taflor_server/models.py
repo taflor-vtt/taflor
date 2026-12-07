@@ -980,6 +980,125 @@ class PluginRecord(models.Model):
         return f"{self.plugin_id}@{self.version}"
 
 
+class RemovedPluginVersion(models.Model):
+    """A plugin version that was installed once and is gone (SPEC §10.2 immutability): its
+    ``sha256``, so the same ``id@version`` comes back only with the same bytes. A browser caches
+    ``/plugins/<id>/<version>/`` as immutable, and the lock reads a version's files once per
+    process, so other bytes under the same version would never reach them. One row per
+    ``id@version`` and namespace, written by ``installs.services``."""
+
+    plugin_id = models.CharField(
+        _("plugin id"), max_length=32, validators=[RegexValidator(PLUGIN_ID_RE)]
+    )
+    version = models.CharField(_("version"), max_length=100)
+    game = models.ForeignKey(
+        Game,
+        verbose_name=_("game"),
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    sha256 = models.CharField(_("SHA-256"), max_length=64)
+    removed_at = models.DateTimeField(_("removed at"), default=timezone.now)
+
+    class Meta:
+        verbose_name = _("removed plugin version")
+        verbose_name_plural = _("removed plugin versions")
+        constraints = [
+            models.UniqueConstraint(
+                fields=("plugin_id", "version", "game"),
+                nulls_distinct=False,
+                name="taflor_removed_plugin_unique_version",
+            ),
+            models.CheckConstraint(
+                condition=Q(sha256__regex=SHA256_RE),
+                name="taflor_removed_plugin_sha256",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.plugin_id}@{self.version}"
+
+
+#: The states of a ``PluginInstallJob``, in the order a job goes through them.
+INSTALL_JOB_STATUSES = (
+    "queued",
+    "running",
+    "staged",
+    "current",
+    "failed",
+    "committed",
+    "discarded",
+)
+
+
+class PluginInstallJob(models.Model):
+    """One install from the management UI (SPEC §11.1): the fetch, validation and staging run
+    in the background while the page polls this row, then the review shows ``review`` and the
+    commit takes the staged plugin from ``staged``, never from the form. ``installs.jobs``
+    writes it."""
+
+    QUEUED = "queued"
+    RUNNING = "running"
+    STAGED = "staged"
+    #: An update check found nothing newer.
+    CURRENT = "current"
+    FAILED = "failed"
+    COMMITTED = "committed"
+    DISCARDED = "discarded"
+    STATUSES = INSTALL_JOB_STATUSES
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    created_at = models.DateTimeField(
+        _("created at"), default=timezone.now, db_index=True
+    )
+    updated_at = models.DateTimeField(_("updated at"), auto_now=True)
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_("actor"),
+        on_delete=models.CASCADE,
+        related_name="+",
+    )
+    game = models.ForeignKey(
+        Game,
+        verbose_name=_("game"),
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    status = models.CharField(
+        _("status"),
+        max_length=16,
+        choices=[(status, status) for status in STATUSES],
+        default=QUEUED,
+    )
+    #: The source as ``installs.services.install`` takes it, without an upload's bytes, or
+    #: ``{"type": "update", "plugin": id}`` for an update check.
+    source = models.JSONField(_("source"), default=dict)
+    message = models.TextField(_("message"), blank=True)
+    errors = models.JSONField(_("errors"), default=list, blank=True)
+    #: The ``installs.services.Staged`` fields, with ``path`` as text and ``game`` as its id.
+    staged = models.JSONField(_("staged"), null=True, blank=True)
+    #: What ``installs.services.review`` returned.
+    review = models.JSONField(_("review"), null=True, blank=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+        verbose_name = _("plugin install job")
+        verbose_name_plural = _("plugin install jobs")
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(status__in=INSTALL_JOB_STATUSES),
+                name="taflor_install_job_status",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.source.get('type', '?')} {self.status}"
+
+
 class AuditEntry(models.Model):
     """One change the management UI or the CLI made, or a login (SPEC §11.1): who, when, what,
     which hash.

@@ -124,11 +124,15 @@ def commit(root, staged, *, game=None):
     """Move ``staged`` to its install folder (``target_of``) and make it
     read-only; the folder. ``StagingError`` when that version is installed
     already, which leaves ``staged`` as it was."""
-    target = target_of(root, staged.checked.id, staged.checked.version, game)
+    # The services' Staged names its plugin itself: a review that spans requests keeps it
+    # without validation's ``Checked``.
+    if getattr(staged, "plugin_id", None):
+        plugin_id, version = staged.plugin_id, staged.version
+    else:
+        plugin_id, version = staged.checked.id, staged.checked.version
+    target = target_of(root, plugin_id, version, game)
     if target.exists():
-        raise StagingError(
-            f"{staged.checked.id}@{staged.checked.version} is installed already"
-        )
+        raise StagingError(f"{plugin_id}@{version} is installed already")
     target.parent.mkdir(parents=True, exist_ok=True)
     # On the same file system (both below ``root``) the rename is atomic.
     os.rename(staged.path, target)

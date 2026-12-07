@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("table", "0004_plugin_records_and_audit"),
+        ("table", "0005_install_jobs_and_tombstones"),
     ]
 
     operations = [

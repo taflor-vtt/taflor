@@ -92,6 +92,17 @@ class StandaloneHost(DefaultHost):
             )
         )
 
+    def backup(self):
+        """``taflor backup``: the database and the uploads in one archive. Its output says
+        where it went; a failure raises ``CommandError``."""
+        import io
+
+        from django.core.management import call_command
+
+        out = io.StringIO()
+        call_command("backup", stdout=out)
+        return out.getvalue().strip()
+
     def manage_create_game(self, request, name):
         """ "New game" on the management UI's Games screen: for an instance admin and for whoever
         may create games on the home page (``games.creators``). The creator leads the game.

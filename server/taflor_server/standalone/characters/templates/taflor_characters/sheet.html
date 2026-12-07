@@ -6,7 +6,9 @@
 {% block header %}{% endblock %}
 {% block breadcrumbs %}{% endblock %}
 {% block content %}
+  {# --8<-- [start:panel] #}
   <div class="taflor-sheet__card" data-panel-refresh="taflor-character-refresh">
+  {# --8<-- [end:panel] #}
     <div class="taflor-character">
       {% if character.image_url %}<img src="{{ character.image_url }}" alt="" class="taflor-character__picture taflor-character__picture--large">{% else %}<span class="taflor-character__picture taflor-character__picture--large" aria-hidden="true"></span>{% endif %}
       <div>
@@ -51,7 +53,9 @@
     <p class="taflor-sheet__edit"><a href="{% url 'characters:edit' game.key character.pk %}" target="_blank" rel="noopener">{% translate "Edit character" %}</a></p>
   </div>
 {% endblock %}
+{# --8<-- [start:scripts] #}
 {% block javascript %}
   <script src="{% table_asset_url 'table/js/panel_embed.js' %}"></script>
   <script src="{% static 'taflor_characters/sheet.js' %}"></script>
 {% endblock %}
+{# --8<-- [end:scripts] #}

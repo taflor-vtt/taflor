@@ -5,6 +5,7 @@ from django.urls import path
 
 from taflor_server.manage import views
 from taflor_server.manage.games import views as games
+from taflor_server.manage.plugins import views as plugins
 from taflor_server.manage.security import views as security
 
 app_name = "manage"
@@ -21,5 +22,44 @@ urlpatterns = [
     path("games/g/<slug:key>/plugins/", games.plugin, name="game_plugin"),
     path("games/g/<slug:key>/skin/", games.skin, name="game_skin"),
     path("games/g/<slug:key>/archive/", games.archive, name="game_archive"),
+    path("plugins/", plugins.installed, name="plugins"),
+    path("plugins/install/", plugins.install, name="plugin_install"),
+    path("plugins/install/catalogue/", plugins.catalogue, name="plugin_catalogue"),
+    path("plugins/jobs/<uuid:job_id>/", plugins.job, name="plugin_job"),
+    path(
+        "plugins/jobs/<uuid:job_id>/status/",
+        plugins.job_status,
+        name="plugin_job_status",
+    ),
+    path(
+        "plugins/jobs/<uuid:job_id>/commit/",
+        plugins.job_commit,
+        name="plugin_job_commit",
+    ),
+    path(
+        "plugins/jobs/<uuid:job_id>/discard/",
+        plugins.job_discard,
+        name="plugin_job_discard",
+    ),
+    path("plugins/<slug:plugin_id>/", plugins.detail, name="plugin"),
+    path(
+        "plugins/<slug:plugin_id>/games/", plugins.move_games, name="plugin_move_games"
+    ),
+    path(
+        "plugins/<slug:plugin_id>/games/<slug:game_key>/",
+        plugins.pin_game,
+        name="plugin_pin_game",
+    ),
+    path(
+        "plugins/<slug:plugin_id>/disable/",
+        plugins.disable_everywhere,
+        name="plugin_disable_everywhere",
+    ),
+    path(
+        "plugins/<slug:plugin_id>/update/",
+        plugins.check_update,
+        name="plugin_check_update",
+    ),
+    path("plugins/<slug:plugin_id>/remove/", plugins.remove, name="plugin_remove"),
     path("security/", security.security, name="security"),
 ]

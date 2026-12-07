@@ -55,7 +55,7 @@ class AdoptTablesTests(TestCase):
         """A previous app's database: its 38 migrations recorded, none of Taflor's, and the
         schema of ``0001_taflor_initial``: the columns later migrations added are gone."""
         record_only(PREVIOUS)
-        # 0005_game_archived_at
+        # 0006_game_archived_at
         sql("ALTER TABLE table_game DROP COLUMN archived_at")
 
     def assertRefused(self, *parts, **settings):

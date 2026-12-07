@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/content/v1/notePapers.json",
+  "title": "Note papers",
+  "description": "The data file of the registry notePapers: the papers of notes, each with its own font, size and alignment for notes that name none. The file is a JSON object of defs by short name, which the manifest names in contributes.notePapers.data (SPEC §7.6, §10.2).",
+  "type": "object",
+  "propertyNames": {
+    "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"
+  },
+  "additionalProperties": {
+    "description": "A paper: its label, and the font, size and alignment a note on it has unless it names its own.",
+    "type": "object",
+    "required": [
+      "label"
+    ],
+    "properties": {
+      "label": {
+        "description": "A label key of the plugin's labels, or a text.",
+        "type": "string"
+      },
+      "font": {
+        "description": "A noteFonts id, such as 'papers:hand'.",
+        "type": "string"
+      },
+      "size": {
+        "enum": [
+          "s",
+          "m",
+          "l",
+          "xl",
+          "2xl",
+          "3xl",
+          "4xl"
+        ]
+      },
+      "align": {
+        "enum": [
+          "left",
+          "center",
+          "right",
+          "justify"
+        ]
+      }
+    },
+    "additionalProperties": false
+  }
+}

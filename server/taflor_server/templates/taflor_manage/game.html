@@ -106,7 +106,7 @@
 
   {% if not game.archived_at %}
     <section class="manage-card" aria-labelledby="archive-title">
-      <h2 id="archive-title">{% translate "Archive" %}</h2>
+      <h2 id="archive-title">{% translate "Archiving" %}</h2>
       <p>{% translate "An archived game keeps its tables, plugins and data, but its tables don't open until it is restored." %}</p>
       <form class="manage-inline" method="post" action="{% url 'manage:game_archive' game.key %}">{% csrf_token %}<input type="hidden" name="action" value="archive"><button class="manage-button manage-button--quiet" type="submit">{% translate "Archive this game" %}</button></form>
     </section>

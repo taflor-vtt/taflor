@@ -1,0 +1,3448 @@
+[
+ {
+  "schema": "content/v1/markerStyles.json",
+  "valid": [
+   {
+    "pin": {
+     "label": "marker.style.pin",
+     "group": "marker-position",
+     "order": 10,
+     "motion": "sway",
+     "parts": [
+      [
+       "mk-metal-d",
+       "M30.9 30h2.6l-1.1 26h-.5Z"
+      ],
+      [
+       "mk-metal",
+       "M30.9 30h1.4l-.6 26Z"
+      ],
+      [
+       "mk-d mk-o",
+       "M19 21a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z"
+      ],
+      [
+       "mk-m",
+       "M19.6 19.6a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z"
+      ],
+      [
+       "mk-l mk-soft",
+       "M22.200000000000003 16.4a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0Z"
+      ],
+      [
+       "mk-s",
+       "M24 14.4a2.6 1.8 0 1 0 5.2 0a2.6 1.8 0 1 0 -5.2 0Z"
+      ]
+     ]
+    },
+    "bone": {
+     "label": "marker.style.bone",
+     "group": "marker-position",
+     "order": 20,
+     "motion": "breathe",
+     "parts": [
+      [
+       "mk-bone-d mk-o",
+       "M15 19a7 7 0 1 1 6-10l22 22a7 7 0 1 1 10 6 7 7 0 1 1-10 9L21 24a7 7 0 1 1-6-5Z",
+       "matrix(1 0 0 0.62 0 21) translate(1.6 2.6)"
+      ],
+      [
+       "mk-bone",
+       "M15 19a7 7 0 1 1 6-10l22 22a7 7 0 1 1 10 6 7 7 0 1 1-10 9L21 24a7 7 0 1 1-6-5Z",
+       "matrix(1 0 0 0.62 0 21)"
+      ],
+      [
+       "mk-rim",
+       "M14 13a5 5 0 0 1 7-3l22 22",
+       "matrix(1 0 0 0.62 0 21)"
+      ],
+      [
+       "mk-s mk-soft",
+       "M11.1 13a2.4 1.6 0 1 0 4.8 0a2.4 1.6 0 1 0 -4.8 0Z",
+       "matrix(1 0 0 0.62 0 21)"
+      ]
+     ]
+    },
+    "ground-arrow": {
+     "label": "marker.style.ground-arrow",
+     "group": "marker-position",
+     "order": 30,
+     "motion": "breathe",
+     "parts": [
+      [
+       "mk-d mk-o",
+       "M32 6 13 29h10v23h18V29h10Z",
+       "matrix(1 0 0 0.62 0 21) translate(1.6 2.6)"
+      ],
+      [
+       "mk-m",
+       "M32 6 13 29h10v23h18V29h10Z",
+       "matrix(1 0 0 0.62 0 21)"
+      ],
+      [
+       "mk-l",
+       "M32 9 17 27h8v23h7Z",
+       "matrix(1 0 0 0.62 0 21)"
+      ],
+      [
+       "mk-rim",
+       "M32 6 13 29h10v23",
+       "matrix(1 0 0 0.62 0 21)"
+      ]
+     ]
+    },
+    "banner": {
+     "label": "marker.style.banner",
+     "group": "marker-position",
+     "order": 40,
+     "motion": "sway",
+     "parts": [
+      [
+       "mk-metal-d mk-o",
+       "M23 8h4v48h-4Z"
+      ],
+      [
+       "mk-metal",
+       "M23 8h1.5v48H23Z"
+      ],
+      [
+       "mk-metal mk-o",
+       "M22 7a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z"
+      ],
+      [
+       "mk-d mk-o",
+       "M27 11c9-3 18 3 27 0l-6 11 6 10c-9 3-18-3-27 0Z",
+       "translate(1.6 2.6)"
+      ],
+      [
+       "mk-m",
+       "M27 11c9-3 18 3 27 0l-6 11 6 10c-9 3-18-3-27 0Z"
+      ],
+      [
+       "mk-d mk-soft",
+       "M38 11.6c3 .6 6 .8 9 .4v20c-3 .6-6 .2-9-.4Z"
+      ],
+      [
+       "mk-l",
+       "M27 11c5-1.6 8-1.2 11 .6v4c-3-1.4-6-1.8-11-.4Z"
+      ]
+     ]
+    },
+    "footprint": {
+     "label": "marker.style.footprint",
+     "group": "marker-position",
+     "order": 50,
+     "motion": "breathe",
+     "parts": [
+      [
+       "mk-d mk-o",
+       "M11.5 52a7.5 11.5 0 1 0 15 0a7.5 11.5 0 1 0 -15 0ZM10.2 36a2.8 3.6 0 1 0 5.6 0a2.8 3.6 0 1 0 -5.6 0ZM14.600000000000001 32.5a3 3.8 0 1 0 6 0a3 3.8 0 1 0 -6 0ZM20.1 33.2a2.7 3.5 0 1 0 5.4 0a2.7 3.5 0 1 0 -5.4 0ZM24.400000000000002 36.8a2.4 3.1 0 1 0 4.8 0a2.4 3.1 0 1 0 -4.8 0Z",
+       "matrix(1 0 0 0.62 0 21) translate(1.6 2.6)"
+      ],
+      [
+       "mk-d mk-o",
+       "M37.5 32a7.5 11.5 0 1 0 15 0a7.5 11.5 0 1 0 -15 0ZM36.2 16a2.8 3.6 0 1 0 5.6 0a2.8 3.6 0 1 0 -5.6 0ZM40.6 12.5a3 3.8 0 1 0 6 0a3 3.8 0 1 0 -6 0ZM46.099999999999994 13.2a2.7 3.5 0 1 0 5.4 0a2.7 3.5 0 1 0 -5.4 0ZM50.4 16.8a2.4 3.1 0 1 0 4.8 0a2.4 3.1 0 1 0 -4.8 0Z",
+       "matrix(1 0 0 0.62 0 21) translate(1.6 2.6)"
+      ],
+      [
+       "mk-m",
+       "M11.5 52a7.5 11.5 0 1 0 15 0a7.5 11.5 0 1 0 -15 0ZM10.2 36a2.8 3.6 0 1 0 5.6 0a2.8 3.6 0 1 0 -5.6 0ZM14.600000000000001 32.5a3 3.8 0 1 0 6 0a3 3.8 0 1 0 -6 0ZM20.1 33.2a2.7 3.5 0 1 0 5.4 0a2.7 3.5 0 1 0 -5.4 0ZM24.400000000000002 36.8a2.4 3.1 0 1 0 4.8 0a2.4 3.1 0 1 0 -4.8 0Z",
+       "matrix(1 0 0 0.62 0 21)"
+      ],
+      [
+       "mk-m",
+       "M37.5 32a7.5 11.5 0 1 0 15 0a7.5 11.5 0 1 0 -15 0ZM36.2 16a2.8 3.6 0 1 0 5.6 0a2.8 3.6 0 1 0 -5.6 0ZM40.6 12.5a3 3.8 0 1 0 6 0a3 3.8 0 1 0 -6 0ZM46.099999999999994 13.2a2.7 3.5 0 1 0 5.4 0a2.7 3.5 0 1 0 -5.4 0ZM50.4 16.8a2.4 3.1 0 1 0 4.8 0a2.4 3.1 0 1 0 -4.8 0Z",
+       "matrix(1 0 0 0.62 0 21)"
+      ],
+      [
+       "mk-l mk-soft",
+       "M14 49a3 5.5 0 1 0 6 0a3 5.5 0 1 0 -6 0Z",
+       "matrix(1 0 0 0.62 0 21)"
+      ],
+      [
+       "mk-l mk-soft",
+       "M40 29a3 5.5 0 1 0 6 0a3 5.5 0 1 0 -6 0Z",
+       "matrix(1 0 0 0.62 0 21)"
+      ]
+     ]
+    },
+    "target": {
+     "label": "marker.style.target",
+     "group": "marker-position",
+     "order": 60,
+     "motion": "breathe",
+     "parts": [
+      [
+       "mk-d mk-o",
+       "M6 32a26 26 0 1 0 52 0a26 26 0 1 0 -52 0Z",
+       "matrix(1 0 0 0.62 0 21) translate(1.6 2.6)"
+      ],
+      [
+       "mk-m",
+       "M6 32a26 26 0 1 0 52 0a26 26 0 1 0 -52 0Z",
+       "matrix(1 0 0 0.62 0 21)"
+      ],
+      [
+       "mk-l",
+       "M13 32a19 19 0 1 0 38 0a19 19 0 1 0 -38 0Z",
+       "matrix(1 0 0 0.62 0 21)"
+      ],
+      [
+       "mk-m",
+       "M20 32a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z",
+       "matrix(1 0 0 0.62 0 21)"
+      ],
+      [
+       "mk-l",
+       "M27 32a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z",
+       "matrix(1 0 0 0.62 0 21)"
+      ],
+      [
+       "mk-metal-d",
+       "M31.4 41.4 41 20.6l1.4.6-9.6 20.8Z"
+      ],
+      [
+       "mk-d mk-o",
+       "M41.4 20.8 40 14l4.6 3.2Zm0 0 6.4-2-3.6 4.6Z"
+      ]
+     ]
+    },
+    "exclamation": {
+     "label": "marker.style.exclamation",
+     "group": "marker-position",
+     "order": 70,
+     "motion": "bob",
+     "parts": [
+      [
+       "mk-d mk-o",
+       "M25 6h13l-2 33h-9ZM31.5 43a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13Z",
+       "translate(1.6 2.6)"
+      ],
+      [
+       "mk-m",
+       "M25 6h13l-2 33h-9ZM31.5 43a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13Z"
+      ],
+      [
+       "mk-l",
+       "M25 6h5l-.8 33H27Z"
+      ],
+      [
+       "mk-s mk-soft",
+       "M27 47a2 1.4 0 1 0 4 0a2 1.4 0 1 0 -4 0Z"
+      ]
+     ]
+    },
+    "treasure": {
+     "label": "marker.style.treasure",
+     "group": "marker-position",
+     "order": 80,
+     "motion": "breathe",
+     "parts": [
+      [
+       "mk-d mk-o",
+       "M42 32l10-6v20l-10 6Z"
+      ],
+      [
+       "mk-m mk-o",
+       "M12 32h30v20H12Z"
+      ],
+      [
+       "mk-m mk-o",
+       "M42 32c0-8-6-13-15-13h10c9 0 15 4 15 7Z"
+      ],
+      [
+       "mk-l mk-o",
+       "M12 32c0-8 6-13 15-13s15 5 15 13Z"
+      ],
+      [
+       "mk-dd",
+       "M18 32h3v20h-3Zm15 0h3v20h-3ZM18 32c0-5 1.4-8.4 3-10.4V32Zm15 0V21.6c1.6 2 3 5.4 3 10.4Z"
+      ],
+      [
+       "mk-gold mk-o",
+       "M24.5 29h6v8h-6Z"
+      ],
+      [
+       "mk-ink",
+       "M26.3 32.4a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0Z"
+      ],
+      [
+       "mk-s",
+       "M48 13l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"
+      ]
+     ]
+    },
+    "waypoint": {
+     "label": "marker.style.waypoint",
+     "group": "marker-position",
+     "order": 90,
+     "motion": "bob",
+     "parts": [
+      [
+       "mk-l",
+       "M32 4 15 26h17Z"
+      ],
+      [
+       "mk-m",
+       "M32 4 49 26H32Z"
+      ],
+      [
+       "mk-d",
+       "M15 26h17v28Z"
+      ],
+      [
+       "mk-dd",
+       "M32 26h17L32 54Z"
+      ],
+      [
+       "mk-outline",
+       "M32 4 49 26 32 54 15 26Z"
+      ],
+      [
+       "mk-s mk-soft",
+       "M29 9 20 22h5Z"
+      ]
+     ]
+    },
+    "warning": {
+     "label": "marker.style.warning",
+     "group": "marker-position",
+     "order": 100,
+     "motion": "bob",
+     "parts": [
+      [
+       "mk-d mk-o",
+       "M32 7 56 49H8Z",
+       "translate(1.6 2.6)"
+      ],
+      [
+       "mk-m",
+       "M32 7 56 49H8Z"
+      ],
+      [
+       "mk-l mk-soft",
+       "M32 13 13.5 45h37Z"
+      ],
+      [
+       "mk-ink",
+       "M29.5 21h5l-1 14h-3ZM32 37.5a2.6 2.6 0 1 1 0 5.2 2.6 2.6 0 0 1 0-5.2Z"
+      ]
+     ]
+    },
+    "fire": {
+     "label": "marker.style.fire",
+     "group": "marker-effect",
+     "order": 10,
+     "layers": [
+      [
+       "glow",
+       1
+      ],
+      [
+       "flame",
+       5
+      ],
+      [
+       "core",
+       1
+      ],
+      [
+       "ember",
+       5
+      ]
+     ]
+    },
+    "light": {
+     "label": "marker.style.light",
+     "group": "marker-effect",
+     "order": 20,
+     "layers": [
+      [
+       "halo",
+       1
+      ],
+      [
+       "core",
+       1
+      ],
+      [
+       "mote",
+       5
+      ]
+     ]
+    },
+    "smoke": {
+     "label": "marker.style.smoke",
+     "group": "marker-effect",
+     "order": 30,
+     "layers": [
+      [
+       "haze",
+       1
+      ],
+      [
+       "puff",
+       6
+      ]
+     ]
+    },
+    "sparks": {
+     "label": "marker.style.sparks",
+     "group": "marker-effect",
+     "order": 40,
+     "layers": [
+      [
+       "flash",
+       1
+      ],
+      [
+       "spark",
+       10
+      ]
+     ]
+    },
+    "magic-circle": {
+     "label": "marker.style.magic-circle",
+     "group": "marker-effect",
+     "order": 50,
+     "layers": [
+      [
+       "glow",
+       1
+      ]
+     ],
+     "drawing": [
+      "svg",
+      {
+       "viewBox": "0 0 100 100",
+       "preserveAspectRatio": "xMidYMid meet",
+       "aria-hidden": "true",
+       "class": "table-effect__drawing"
+      },
+      [
+       [
+        "g",
+        {
+         "class": "table-effect__ring table-effect__ring--outer"
+        },
+        [
+         [
+          "circle",
+          {
+           "cx": "50",
+           "cy": "50",
+           "r": "46",
+           "class": "table-effect__line table-effect__line--thick"
+          }
+         ],
+         [
+          "circle",
+          {
+           "cx": "50",
+           "cy": "50",
+           "r": "41",
+           "class": "table-effect__line table-effect__line--runes"
+          }
+         ],
+         [
+          "circle",
+          {
+           "cx": "50",
+           "cy": "50",
+           "r": "37",
+           "class": "table-effect__line"
+          }
+         ]
+        ]
+       ],
+       [
+        "g",
+        {
+         "class": "table-effect__ring table-effect__ring--inner"
+        },
+        [
+         [
+          "polygon",
+          {
+           "points": "50.0,16.0 79.4,67.0 20.6,67.0",
+           "class": "table-effect__line"
+          }
+         ],
+         [
+          "polygon",
+          {
+           "points": "79.4,33.0 50.0,84.0 20.6,33.0",
+           "class": "table-effect__line"
+          }
+         ],
+         [
+          "circle",
+          {
+           "cx": "50",
+           "cy": "50",
+           "r": "20",
+           "class": "table-effect__line table-effect__line--runes table-effect__line--small"
+          }
+         ],
+         [
+          "circle",
+          {
+           "cx": "50",
+           "cy": "50",
+           "r": "14",
+           "class": "table-effect__line"
+          }
+         ]
+        ]
+       ]
+      ]
+     ]
+    },
+    "mist": {
+     "label": "marker.style.mist",
+     "group": "marker-effect",
+     "order": 60,
+     "layers": [
+      [
+       "veil",
+       1
+      ],
+      [
+       "band",
+       4
+      ]
+     ]
+    },
+    "poison": {
+     "label": "marker.style.poison",
+     "group": "marker-effect",
+     "order": 70,
+     "layers": [
+      [
+       "pool",
+       1
+      ],
+      [
+       "haze",
+       1
+      ],
+      [
+       "bubble",
+       6
+      ]
+     ]
+    },
+    "frost": {
+     "label": "marker.style.frost",
+     "group": "marker-effect",
+     "order": 80,
+     "layers": [
+      [
+       "field",
+       1
+      ],
+      [
+       "glint",
+       6
+      ]
+     ],
+     "drawing": [
+      "svg",
+      {
+       "viewBox": "0 0 100 100",
+       "preserveAspectRatio": "xMidYMid meet",
+       "aria-hidden": "true",
+       "class": "table-effect__drawing"
+      },
+      [
+       [
+        "g",
+        {
+         "class": "table-effect__crystals"
+        },
+        [
+         [
+          "g",
+          {
+           "class": "table-effect__flake",
+           "transform": "translate(50 50) rotate(0)"
+          },
+          [
+           [
+            "path",
+            {
+             "d": "M0 0L30.00 0.00M13.50 0.00L19.38 8.40M13.50 0.00L19.38 -8.40M21.00 0.00L25.20 6.00M21.00 0.00L25.20 -6.00M0 0L15.00 25.98M6.75 11.69L2.42 20.98M6.75 11.69L16.96 12.58M10.50 18.19L7.40 24.82M10.50 18.19L17.80 18.82M0 0L-15.00 25.98M-6.75 11.69L-16.96 12.58M-6.75 11.69L-2.42 20.98M-10.50 18.19L-17.80 18.82M-10.50 18.19L-7.40 24.82M0 0L-30.00 0.00M-13.50 0.00L-19.38 -8.40M-13.50 0.00L-19.38 8.40M-21.00 0.00L-25.20 -6.00M-21.00 0.00L-25.20 6.00M0 0L-15.00 -25.98M-6.75 -11.69L-2.42 -20.98M-6.75 -11.69L-16.96 -12.58M-10.50 -18.19L-7.40 -24.82M-10.50 -18.19L-17.80 -18.82M0 0L15.00 -25.98M6.75 -11.69L16.96 -12.58M6.75 -11.69L2.42 -20.98M10.50 -18.19L17.80 -18.82M10.50 -18.19L7.40 -24.82",
+             "class": "table-effect__flake-line"
+            }
+           ]
+          ]
+         ],
+         [
+          "g",
+          {
+           "class": "table-effect__flake",
+           "transform": "translate(24 30) rotate(15)"
+          },
+          [
+           [
+            "path",
+            {
+             "d": "M0 0L11.00 0.00M4.95 0.00L7.11 3.08M4.95 0.00L7.11 -3.08M7.70 0.00L9.24 2.20M7.70 0.00L9.24 -2.20M0 0L5.50 9.53M2.48 4.29L0.89 7.69M2.48 4.29L6.22 4.61M3.85 6.67L2.71 9.10M3.85 6.67L6.53 6.90M0 0L-5.50 9.53M-2.47 4.29L-6.22 4.61M-2.47 4.29L-0.89 7.69M-3.85 6.67L-6.53 6.90M-3.85 6.67L-2.71 9.10M0 0L-11.00 0.00M-4.95 0.00L-7.11 -3.08M-4.95 0.00L-7.11 3.08M-7.70 0.00L-9.24 -2.20M-7.70 0.00L-9.24 2.20M0 0L-5.50 -9.53M-2.48 -4.29L-0.89 -7.69M-2.48 -4.29L-6.22 -4.61M-3.85 -6.67L-2.71 -9.10M-3.85 -6.67L-6.53 -6.90M0 0L5.50 -9.53M2.48 -4.29L6.22 -4.61M2.48 -4.29L0.89 -7.69M3.85 -6.67L6.53 -6.90M3.85 -6.67L2.71 -9.10",
+             "class": "table-effect__flake-line"
+            }
+           ]
+          ]
+         ],
+         [
+          "g",
+          {
+           "class": "table-effect__flake",
+           "transform": "translate(77 34) rotate(40)"
+          },
+          [
+           [
+            "path",
+            {
+             "d": "M0 0L13.00 0.00M5.85 0.00L8.40 3.64M5.85 0.00L8.40 -3.64M9.10 0.00L10.92 2.60M9.10 0.00L10.92 -2.60M0 0L6.50 11.26M2.93 5.07L1.05 9.09M2.93 5.07L7.35 5.45M4.55 7.88L3.21 10.76M4.55 7.88L7.71 8.16M0 0L-6.50 11.26M-2.92 5.07L-7.35 5.45M-2.92 5.07L-1.05 9.09M-4.55 7.88L-7.71 8.16M-4.55 7.88L-3.21 10.76M0 0L-13.00 0.00M-5.85 0.00L-8.40 -3.64M-5.85 0.00L-8.40 3.64M-9.10 0.00L-10.92 -2.60M-9.10 0.00L-10.92 2.60M0 0L-6.50 -11.26M-2.93 -5.07L-1.05 -9.09M-2.93 -5.07L-7.35 -5.45M-4.55 -7.88L-3.21 -10.76M-4.55 -7.88L-7.71 -8.16M0 0L6.50 -11.26M2.93 -5.07L7.35 -5.45M2.93 -5.07L1.05 -9.09M4.55 -7.88L7.71 -8.16M4.55 -7.88L3.21 -10.76",
+             "class": "table-effect__flake-line"
+            }
+           ]
+          ]
+         ],
+         [
+          "g",
+          {
+           "class": "table-effect__flake",
+           "transform": "translate(30 74) rotate(25)"
+          },
+          [
+           [
+            "path",
+            {
+             "d": "M0 0L12.00 0.00M5.40 0.00L7.75 3.36M5.40 0.00L7.75 -3.36M8.40 0.00L10.08 2.40M8.40 0.00L10.08 -2.40M0 0L6.00 10.39M2.70 4.68L0.97 8.39M2.70 4.68L6.79 5.03M4.20 7.27L2.96 9.93M4.20 7.27L7.12 7.53M0 0L-6.00 10.39M-2.70 4.68L-6.79 5.03M-2.70 4.68L-0.97 8.39M-4.20 7.27L-7.12 7.53M-4.20 7.27L-2.96 9.93M0 0L-12.00 0.00M-5.40 0.00L-7.75 -3.36M-5.40 0.00L-7.75 3.36M-8.40 0.00L-10.08 -2.40M-8.40 0.00L-10.08 2.40M0 0L-6.00 -10.39M-2.70 -4.68L-0.97 -8.39M-2.70 -4.68L-6.79 -5.03M-4.20 -7.27L-2.96 -9.93M-4.20 -7.27L-7.12 -7.53M0 0L6.00 -10.39M2.70 -4.68L6.79 -5.03M2.70 -4.68L0.97 -8.39M4.20 -7.27L7.12 -7.53M4.20 -7.27L2.96 -9.93",
+             "class": "table-effect__flake-line"
+            }
+           ]
+          ]
+         ],
+         [
+          "g",
+          {
+           "class": "table-effect__flake",
+           "transform": "translate(73 72) rotate(5)"
+          },
+          [
+           [
+            "path",
+            {
+             "d": "M0 0L10.00 0.00M4.50 0.00L6.46 2.80M4.50 0.00L6.46 -2.80M7.00 0.00L8.40 2.00M7.00 0.00L8.40 -2.00M0 0L5.00 8.66M2.25 3.90L0.81 6.99M2.25 3.90L5.65 4.19M3.50 6.06L2.47 8.27M3.50 6.06L5.93 6.27M0 0L-5.00 8.66M-2.25 3.90L-5.65 4.19M-2.25 3.90L-0.81 6.99M-3.50 6.06L-5.93 6.27M-3.50 6.06L-2.47 8.27M0 0L-10.00 0.00M-4.50 0.00L-6.46 -2.80M-4.50 0.00L-6.46 2.80M-7.00 0.00L-8.40 -2.00M-7.00 0.00L-8.40 2.00M0 0L-5.00 -8.66M-2.25 -3.90L-0.81 -6.99M-2.25 -3.90L-5.65 -4.19M-3.50 -6.06L-2.47 -8.27M-3.50 -6.06L-5.93 -6.27M0 0L5.00 -8.66M2.25 -3.90L5.65 -4.19M2.25 -3.90L0.81 -6.99M3.50 -6.06L5.93 -6.27M3.50 -6.06L2.47 -8.27",
+             "class": "table-effect__flake-line"
+            }
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    },
+    "lightning": {
+     "label": "marker.style.lightning",
+     "group": "marker-effect",
+     "order": 90,
+     "layers": [
+      [
+       "storm",
+       1
+      ],
+      [
+       "flash",
+       1
+      ]
+     ],
+     "drawing": [
+      "svg",
+      {
+       "viewBox": "0 0 100 100",
+       "preserveAspectRatio": "none",
+       "aria-hidden": "true",
+       "class": "table-effect__drawing"
+      },
+      [
+       [
+        "g",
+        {
+         "class": "table-effect__bolt",
+         "--vars": {
+          "--i": "0"
+         }
+        },
+        [
+         [
+          "polyline",
+          {
+           "points": "52,2 44,30 56,34 40,62 50,66 36,98",
+           "class": "table-effect__bolt-glow"
+          }
+         ],
+         [
+          "polyline",
+          {
+           "points": "52,2 44,30 56,34 40,62 50,66 36,98",
+           "class": "table-effect__bolt-line"
+          }
+         ]
+        ]
+       ],
+       [
+        "g",
+        {
+         "class": "table-effect__bolt",
+         "--vars": {
+          "--i": "1"
+         }
+        },
+        [
+         [
+          "polyline",
+          {
+           "points": "20,8 28,30 18,36 30,58 22,64 32,90",
+           "class": "table-effect__bolt-glow"
+          }
+         ],
+         [
+          "polyline",
+          {
+           "points": "20,8 28,30 18,36 30,58 22,64 32,90",
+           "class": "table-effect__bolt-line"
+          }
+         ]
+        ]
+       ],
+       [
+        "g",
+        {
+         "class": "table-effect__bolt",
+         "--vars": {
+          "--i": "2"
+         }
+        },
+        [
+         [
+          "polyline",
+          {
+           "points": "82,6 72,28 84,34 68,56 78,62 64,94",
+           "class": "table-effect__bolt-glow"
+          }
+         ],
+         [
+          "polyline",
+          {
+           "points": "82,6 72,28 84,34 68,56 78,62 64,94",
+           "class": "table-effect__bolt-line"
+          }
+         ]
+        ]
+       ]
+      ]
+     ]
+    },
+    "portal": {
+     "label": "marker.style.portal",
+     "group": "marker-effect",
+     "order": 100,
+     "layers": [
+      [
+       "glow",
+       1
+      ],
+      [
+       "core",
+       1
+      ]
+     ],
+     "drawing": [
+      "svg",
+      {
+       "viewBox": "0 0 100 100",
+       "preserveAspectRatio": "xMidYMid meet",
+       "aria-hidden": "true",
+       "class": "table-effect__drawing"
+      },
+      [
+       [
+        "g",
+        {
+         "class": "table-effect__spiral"
+        },
+        [
+         [
+          "path",
+          {
+           "d": "M94.0 50.0L89.3 61.8L81.7 70.9L72.5 76.8L62.7 79.4L53.4 78.8L45.5 75.6L39.7 70.5L36.3 64.5L35.3 58.5L36.4 53.2L39.1 49.4L42.6 47.3",
+           "class": "table-effect__arm table-effect__arm--soft"
+          }
+         ],
+         [
+          "path",
+          {
+           "d": "M94.0 50.0L89.3 61.8L81.7 70.9L72.5 76.8L62.7 79.4L53.4 78.8L45.5 75.6L39.7 70.5L36.3 64.5L35.3 58.5L36.4 53.2L39.1 49.4L42.6 47.3",
+           "class": "table-effect__arm"
+          }
+         ],
+         [
+          "path",
+          {
+           "d": "M50.0 94.0L38.2 89.3L29.1 81.7L23.2 72.5L20.6 62.7L21.2 53.4L24.4 45.5L29.5 39.7L35.5 36.3L41.5 35.3L46.8 36.4L50.6 39.1L52.7 42.6",
+           "class": "table-effect__arm table-effect__arm--soft"
+          }
+         ],
+         [
+          "path",
+          {
+           "d": "M50.0 94.0L38.2 89.3L29.1 81.7L23.2 72.5L20.6 62.7L21.2 53.4L24.4 45.5L29.5 39.7L35.5 36.3L41.5 35.3L46.8 36.4L50.6 39.1L52.7 42.6",
+           "class": "table-effect__arm"
+          }
+         ],
+         [
+          "path",
+          {
+           "d": "M6.0 50.0L10.7 38.2L18.3 29.1L27.5 23.2L37.3 20.6L46.6 21.2L54.5 24.4L60.3 29.5L63.7 35.5L64.7 41.5L63.6 46.8L60.9 50.6L57.4 52.7",
+           "class": "table-effect__arm table-effect__arm--soft"
+          }
+         ],
+         [
+          "path",
+          {
+           "d": "M6.0 50.0L10.7 38.2L18.3 29.1L27.5 23.2L37.3 20.6L46.6 21.2L54.5 24.4L60.3 29.5L63.7 35.5L64.7 41.5L63.6 46.8L60.9 50.6L57.4 52.7",
+           "class": "table-effect__arm"
+          }
+         ],
+         [
+          "path",
+          {
+           "d": "M50.0 6.0L61.8 10.7L70.9 18.3L76.8 27.5L79.4 37.3L78.8 46.6L75.6 54.5L70.5 60.3L64.5 63.7L58.5 64.7L53.2 63.6L49.4 60.9L47.3 57.4",
+           "class": "table-effect__arm table-effect__arm--soft"
+          }
+         ],
+         [
+          "path",
+          {
+           "d": "M50.0 6.0L61.8 10.7L70.9 18.3L76.8 27.5L79.4 37.3L78.8 46.6L75.6 54.5L70.5 60.3L64.5 63.7L58.5 64.7L53.2 63.6L49.4 60.9L47.3 57.4",
+           "class": "table-effect__arm"
+          }
+         ]
+        ]
+       ],
+       [
+        "g",
+        {
+         "class": "table-effect__spiral table-effect__spiral--inner"
+        },
+        [
+         [
+          "path",
+          {
+           "d": "M78.0 50.0L75.0 57.5L70.2 63.3L64.3 67.1L58.1 68.7L52.1 68.3L47.1 66.3L43.4 63.1L41.3 59.2L40.7 55.4L41.4 52.0L43.1 49.6L45.3 48.3",
+           "class": "table-effect__arm table-effect__arm--soft"
+          }
+         ],
+         [
+          "path",
+          {
+           "d": "M78.0 50.0L75.0 57.5L70.2 63.3L64.3 67.1L58.1 68.7L52.1 68.3L47.1 66.3L43.4 63.1L41.3 59.2L40.7 55.4L41.4 52.0L43.1 49.6L45.3 48.3",
+           "class": "table-effect__arm"
+          }
+         ],
+         [
+          "path",
+          {
+           "d": "M36.0 74.2L31.0 67.9L28.4 60.8L28.1 53.9L29.8 47.6L33.1 42.7L37.3 39.4L42.0 37.8L46.4 37.8L50.0 39.2L52.5 41.5L53.8 44.2L53.9 46.8",
+           "class": "table-effect__arm table-effect__arm--soft"
+          }
+         ],
+         [
+          "path",
+          {
+           "d": "M36.0 74.2L31.0 67.9L28.4 60.8L28.1 53.9L29.8 47.6L33.1 42.7L37.3 39.4L42.0 37.8L46.4 37.8L50.0 39.2L52.5 41.5L53.8 44.2L53.9 46.8",
+           "class": "table-effect__arm"
+          }
+         ],
+         [
+          "path",
+          {
+           "d": "M36.0 25.8L44.0 24.6L51.4 25.9L57.6 29.1L62.2 33.7L64.8 39.0L65.5 44.3L64.6 49.2L62.4 52.9L59.3 55.4L56.1 56.4L53.1 56.2L50.9 55.0",
+           "class": "table-effect__arm table-effect__arm--soft"
+          }
+         ],
+         [
+          "path",
+          {
+           "d": "M36.0 25.8L44.0 24.6L51.4 25.9L57.6 29.1L62.2 33.7L64.8 39.0L65.5 44.3L64.6 49.2L62.4 52.9L59.3 55.4L56.1 56.4L53.1 56.2L50.9 55.0",
+           "class": "table-effect__arm"
+          }
+         ]
+        ]
+       ]
+      ]
+     ]
+    },
+    "clouds": {
+     "label": "marker.style.clouds",
+     "group": "marker-effect",
+     "order": 110,
+     "layers": [
+      [
+       "cloud",
+       4
+      ]
+     ]
+    }
+   },
+   {
+    "pin": {
+     "group": "marker-position",
+     "motion": "bob",
+     "parts": [
+      [
+       "mk-m",
+       "M0 0h4v4Z"
+      ]
+     ]
+    },
+    "glow": {
+     "group": "marker-effect",
+     "layers": [
+      [
+       "glow",
+       3
+      ]
+     ]
+    },
+    "rune": {
+     "group": "marker-effect",
+     "label": "Rune",
+     "order": 5,
+     "drawing": [
+      "svg",
+      {
+       "viewBox": "0 0 64 64",
+       "--vars": {
+        "--spin": "4s",
+        "--size": 1.5
+       }
+      },
+      [
+       [
+        "g",
+        {
+         "class": "fx-ring",
+         "transform": "rotate(10 32 32)"
+        },
+        [
+         [
+          "circle",
+          {
+           "cx": 32,
+           "cy": 32,
+           "r": "20"
+          }
+         ]
+        ]
+       ]
+      ]
+     ]
+    },
+    "deep": {
+     "group": "marker-effect",
+     "drawing": [
+      "svg",
+      {},
+      [
+       [
+        "g",
+        {},
+        [
+         [
+          "g",
+          {},
+          [
+           [
+            "g",
+            {},
+            [
+             [
+              "g",
+              {},
+              [
+               [
+                "g",
+                {},
+                [
+                 [
+                  "g",
+                  {},
+                  [
+                   [
+                    "g",
+                    {},
+                    [
+                     [
+                      "path",
+                      {
+                       "d": "M0 0Z"
+                      }
+                     ]
+                    ]
+                   ]
+                  ]
+                 ]
+                ]
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "a name that is no short name",
+    "data": {
+     "Pin": {
+      "label": "marker.style.pin",
+      "group": "marker-position",
+      "order": 10,
+      "motion": "sway",
+      "parts": [
+       [
+        "mk-metal-d",
+        "M30.9 30h2.6l-1.1 26h-.5Z"
+       ],
+       [
+        "mk-metal",
+        "M30.9 30h1.4l-.6 26Z"
+       ],
+       [
+        "mk-d mk-o",
+        "M19 21a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z"
+       ],
+       [
+        "mk-m",
+        "M19.6 19.6a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z"
+       ],
+       [
+        "mk-l mk-soft",
+        "M22.200000000000003 16.4a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0Z"
+       ],
+       [
+        "mk-s",
+        "M24 14.4a2.6 1.8 0 1 0 5.2 0a2.6 1.8 0 1 0 -5.2 0Z"
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "why": "no group",
+    "data": {
+     "pin": {
+      "label": "marker.style.pin",
+      "order": 10,
+      "motion": "sway",
+      "parts": [
+       [
+        "mk-metal-d",
+        "M30.9 30h2.6l-1.1 26h-.5Z"
+       ],
+       [
+        "mk-metal",
+        "M30.9 30h1.4l-.6 26Z"
+       ],
+       [
+        "mk-d mk-o",
+        "M19 21a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z"
+       ],
+       [
+        "mk-m",
+        "M19.6 19.6a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z"
+       ],
+       [
+        "mk-l mk-soft",
+        "M22.200000000000003 16.4a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0Z"
+       ],
+       [
+        "mk-s",
+        "M24 14.4a2.6 1.8 0 1 0 5.2 0a2.6 1.8 0 1 0 -5.2 0Z"
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "why": "an unknown group",
+    "data": {
+     "pin": {
+      "label": "marker.style.pin",
+      "group": "marker-sound",
+      "order": 10,
+      "motion": "sway",
+      "parts": [
+       [
+        "mk-metal-d",
+        "M30.9 30h2.6l-1.1 26h-.5Z"
+       ],
+       [
+        "mk-metal",
+        "M30.9 30h1.4l-.6 26Z"
+       ],
+       [
+        "mk-d mk-o",
+        "M19 21a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z"
+       ],
+       [
+        "mk-m",
+        "M19.6 19.6a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z"
+       ],
+       [
+        "mk-l mk-soft",
+        "M22.200000000000003 16.4a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0Z"
+       ],
+       [
+        "mk-s",
+        "M24 14.4a2.6 1.8 0 1 0 5.2 0a2.6 1.8 0 1 0 -5.2 0Z"
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "why": "a label longer than 80",
+    "data": {
+     "pin": {
+      "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "group": "marker-position",
+      "order": 10,
+      "motion": "sway",
+      "parts": [
+       [
+        "mk-metal-d",
+        "M30.9 30h2.6l-1.1 26h-.5Z"
+       ],
+       [
+        "mk-metal",
+        "M30.9 30h1.4l-.6 26Z"
+       ],
+       [
+        "mk-d mk-o",
+        "M19 21a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z"
+       ],
+       [
+        "mk-m",
+        "M19.6 19.6a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z"
+       ],
+       [
+        "mk-l mk-soft",
+        "M22.200000000000003 16.4a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0Z"
+       ],
+       [
+        "mk-s",
+        "M24 14.4a2.6 1.8 0 1 0 5.2 0a2.6 1.8 0 1 0 -5.2 0Z"
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "why": "an order that is no number",
+    "data": {
+     "pin": {
+      "label": "marker.style.pin",
+      "group": "marker-position",
+      "order": "10",
+      "motion": "sway",
+      "parts": [
+       [
+        "mk-metal-d",
+        "M30.9 30h2.6l-1.1 26h-.5Z"
+       ],
+       [
+        "mk-metal",
+        "M30.9 30h1.4l-.6 26Z"
+       ],
+       [
+        "mk-d mk-o",
+        "M19 21a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z"
+       ],
+       [
+        "mk-m",
+        "M19.6 19.6a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z"
+       ],
+       [
+        "mk-l mk-soft",
+        "M22.200000000000003 16.4a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0Z"
+       ],
+       [
+        "mk-s",
+        "M24 14.4a2.6 1.8 0 1 0 5.2 0a2.6 1.8 0 1 0 -5.2 0Z"
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "why": "a position style without a motion",
+    "data": {
+     "pin": {
+      "label": "marker.style.pin",
+      "group": "marker-position",
+      "order": 10,
+      "parts": [
+       [
+        "mk-metal-d",
+        "M30.9 30h2.6l-1.1 26h-.5Z"
+       ],
+       [
+        "mk-metal",
+        "M30.9 30h1.4l-.6 26Z"
+       ],
+       [
+        "mk-d mk-o",
+        "M19 21a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z"
+       ],
+       [
+        "mk-m",
+        "M19.6 19.6a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z"
+       ],
+       [
+        "mk-l mk-soft",
+        "M22.200000000000003 16.4a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0Z"
+       ],
+       [
+        "mk-s",
+        "M24 14.4a2.6 1.8 0 1 0 5.2 0a2.6 1.8 0 1 0 -5.2 0Z"
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "why": "an unknown motion",
+    "data": {
+     "pin": {
+      "label": "marker.style.pin",
+      "group": "marker-position",
+      "order": 10,
+      "motion": "spin",
+      "parts": [
+       [
+        "mk-metal-d",
+        "M30.9 30h2.6l-1.1 26h-.5Z"
+       ],
+       [
+        "mk-metal",
+        "M30.9 30h1.4l-.6 26Z"
+       ],
+       [
+        "mk-d mk-o",
+        "M19 21a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z"
+       ],
+       [
+        "mk-m",
+        "M19.6 19.6a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z"
+       ],
+       [
+        "mk-l mk-soft",
+        "M22.200000000000003 16.4a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0Z"
+       ],
+       [
+        "mk-s",
+        "M24 14.4a2.6 1.8 0 1 0 5.2 0a2.6 1.8 0 1 0 -5.2 0Z"
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "why": "a position style without parts",
+    "data": {
+     "pin": {
+      "label": "marker.style.pin",
+      "group": "marker-position",
+      "order": 10,
+      "motion": "sway",
+      "parts": []
+     }
+    }
+   },
+   {
+    "why": "a part with markup in its path",
+    "data": {
+     "pin": {
+      "label": "marker.style.pin",
+      "group": "marker-position",
+      "order": 10,
+      "motion": "sway",
+      "parts": [
+       [
+        "mk-m",
+        "M0 0<script>"
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "why": "a part with an upper-case class",
+    "data": {
+     "pin": {
+      "label": "marker.style.pin",
+      "group": "marker-position",
+      "order": 10,
+      "motion": "sway",
+      "parts": [
+       [
+        "Mk",
+        "M0 0Z"
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "why": "a part with one item",
+    "data": {
+     "pin": {
+      "label": "marker.style.pin",
+      "group": "marker-position",
+      "order": 10,
+      "motion": "sway",
+      "parts": [
+       [
+        "mk-m"
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "why": "a part with a quote in its transform",
+    "data": {
+     "pin": {
+      "label": "marker.style.pin",
+      "group": "marker-position",
+      "order": 10,
+      "motion": "sway",
+      "parts": [
+       [
+        "mk-m",
+        "M0 0Z",
+        "scale(1)\""
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "why": "an effect style with neither layers nor a drawing",
+    "data": {
+     "fire": {
+      "group": "marker-effect",
+      "label": "x"
+     }
+    }
+   },
+   {
+    "why": "an effect style with empty layers and no drawing",
+    "data": {
+     "fire": {
+      "group": "marker-effect",
+      "layers": []
+     }
+    }
+   },
+   {
+    "why": "a layer count of 0",
+    "data": {
+     "fire": {
+      "label": "marker.style.fire",
+      "group": "marker-effect",
+      "order": 10,
+      "layers": [
+       [
+        "flame",
+        0
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "why": "a layer count of 33",
+    "data": {
+     "fire": {
+      "label": "marker.style.fire",
+      "group": "marker-effect",
+      "order": 10,
+      "layers": [
+       [
+        "flame",
+        33
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "why": "a layer name with a capital",
+    "data": {
+     "fire": {
+      "label": "marker.style.fire",
+      "group": "marker-effect",
+      "order": 10,
+      "layers": [
+       [
+        "Flame",
+        2
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "why": "a drawing that is no svg",
+    "data": {
+     "frost": {
+      "label": "marker.style.frost",
+      "group": "marker-effect",
+      "order": 80,
+      "layers": [
+       [
+        "field",
+        1
+       ],
+       [
+        "glint",
+        6
+       ]
+      ],
+      "drawing": [
+       "g",
+       {},
+       []
+      ]
+     }
+    }
+   },
+   {
+    "why": "a drawing with a script",
+    "data": {
+     "frost": {
+      "label": "marker.style.frost",
+      "group": "marker-effect",
+      "order": 80,
+      "layers": [
+       [
+        "field",
+        1
+       ],
+       [
+        "glint",
+        6
+       ]
+      ],
+      "drawing": [
+       "svg",
+       {},
+       [
+        [
+         "script",
+         {},
+         []
+        ]
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "why": "a drawing with an image",
+    "data": {
+     "frost": {
+      "label": "marker.style.frost",
+      "group": "marker-effect",
+      "order": 80,
+      "layers": [
+       [
+        "field",
+        1
+       ],
+       [
+        "glint",
+        6
+       ]
+      ],
+      "drawing": [
+       "svg",
+       {},
+       [
+        [
+         "image",
+         {
+          "href": "x.png"
+         }
+        ]
+       ]
+      ]
+     }
+    }
+   },
+   {
+    "why": "a drawing with an event handler",
+    "data": {
+     "frost": {
+      "label": "marker.style.frost",
+      "group": "marker-effect",
+      "order": 80,
+      "layers": [
+       [
+        "field",
+        1
+       ],
+       [
+        "glint",
+        6
+       ]
+      ],
+      "drawing": [
+       "svg",
+       {
+        "onload": "alert(1)"
+       },
+       []
+      ]
+     }
+    }
+   },
+   {
+    "why": "a drawing with a style attribute",
+    "data": {
+     "frost": {
+      "label": "marker.style.frost",
+      "group": "marker-effect",
+      "order": 80,
+      "layers": [
+       [
+        "field",
+        1
+       ],
+       [
+        "glint",
+        6
+       ]
+      ],
+      "drawing": [
+       "svg",
+       {
+        "style": "fill:red"
+       },
+       []
+      ]
+     }
+    }
+   },
+   {
+    "why": "a drawing value with markup",
+    "data": {
+     "frost": {
+      "label": "marker.style.frost",
+      "group": "marker-effect",
+      "order": 80,
+      "layers": [
+       [
+        "field",
+        1
+       ],
+       [
+        "glint",
+        6
+       ]
+      ],
+      "drawing": [
+       "svg",
+       {
+        "viewBox": "0 0 1 1\"><script>"
+       },
+       []
+      ]
+     }
+    }
+   },
+   {
+    "why": "a drawing value with a control character",
+    "data": {
+     "frost": {
+      "label": "marker.style.frost",
+      "group": "marker-effect",
+      "order": 80,
+      "layers": [
+       [
+        "field",
+        1
+       ],
+       [
+        "glint",
+        6
+       ]
+      ],
+      "drawing": [
+       "svg",
+       {
+        "viewBox": "0 0\u0007"
+       },
+       []
+      ]
+     }
+    }
+   },
+   {
+    "why": "a class that is a number",
+    "data": {
+     "frost": {
+      "label": "marker.style.frost",
+      "group": "marker-effect",
+      "order": 80,
+      "layers": [
+       [
+        "field",
+        1
+       ],
+       [
+        "glint",
+        6
+       ]
+      ],
+      "drawing": [
+       "svg",
+       {
+        "class": 3
+       },
+       []
+      ]
+     }
+    }
+   },
+   {
+    "why": "a bad CSS variable name",
+    "data": {
+     "frost": {
+      "label": "marker.style.frost",
+      "group": "marker-effect",
+      "order": 80,
+      "layers": [
+       [
+        "field",
+        1
+       ],
+       [
+        "glint",
+        6
+       ]
+      ],
+      "drawing": [
+       "svg",
+       {
+        "--vars": {
+         "color": "1"
+        }
+       },
+       []
+      ]
+     }
+    }
+   },
+   {
+    "why": "a CSS variable with url()",
+    "data": {
+     "frost": {
+      "label": "marker.style.frost",
+      "group": "marker-effect",
+      "order": 80,
+      "layers": [
+       [
+        "field",
+        1
+       ],
+       [
+        "glint",
+        6
+       ]
+      ],
+      "drawing": [
+       "svg",
+       {
+        "--vars": {
+         "--bg": "url(x)"
+        }
+       },
+       []
+      ]
+     }
+    }
+   },
+   {
+    "why": "a drawing node with four items",
+    "data": {
+     "frost": {
+      "label": "marker.style.frost",
+      "group": "marker-effect",
+      "order": 80,
+      "layers": [
+       [
+        "field",
+        1
+       ],
+       [
+        "glint",
+        6
+       ]
+      ],
+      "drawing": [
+       "svg",
+       {},
+       [],
+       []
+      ]
+     }
+    }
+   },
+   {
+    "why": "a drawing 10 levels deep",
+    "data": {
+     "frost": {
+      "label": "marker.style.frost",
+      "group": "marker-effect",
+      "order": 80,
+      "layers": [
+       [
+        "field",
+        1
+       ],
+       [
+        "glint",
+        6
+       ]
+      ],
+      "drawing": [
+       "svg",
+       {},
+       [
+        [
+         "g",
+         {},
+         [
+          [
+           "g",
+           {},
+           [
+            [
+             "g",
+             {},
+             [
+              [
+               "g",
+               {},
+               [
+                [
+                 "g",
+                 {},
+                 [
+                  [
+                   "g",
+                   {},
+                   [
+                    [
+                     "g",
+                     {},
+                     [
+                      [
+                       "g",
+                       {},
+                       [
+                        [
+                         "path",
+                         {
+                          "d": "M0 0Z"
+                         }
+                        ]
+                       ]
+                      ]
+                     ]
+                    ]
+                   ]
+                  ]
+                 ]
+                ]
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     }
+    }
+   }
+  ]
+ },
+ {
+  "schema": "content/v1/notePapers.json",
+  "valid": [
+   {
+    "sticky": {
+     "label": "note.style.sticky",
+     "font": "papers:default"
+    },
+    "parchment": {
+     "label": "note.style.parchment",
+     "font": "papers:fantasy"
+    },
+    "tablet": {
+     "label": "note.style.tablet",
+     "font": "papers:sans"
+    },
+    "slate": {
+     "label": "note.style.slate",
+     "font": "papers:chalk"
+    },
+    "index": {
+     "label": "note.style.index",
+     "font": "papers:hand"
+    },
+    "letter": {
+     "label": "note.style.letter",
+     "font": "papers:hand"
+    },
+    "typewriter": {
+     "label": "note.style.typewriter",
+     "font": "papers:typewriter"
+    },
+    "hologram": {
+     "label": "note.style.hologram",
+     "font": "papers:tech"
+    }
+   },
+   {
+    "plain": {
+     "label": "Plain",
+     "size": "2xl",
+     "align": "justify"
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "no label",
+    "data": {
+     "plain": {
+      "font": "papers:hand"
+     }
+    }
+   },
+   {
+    "why": "a label that is no text",
+    "data": {
+     "plain": {
+      "label": 3
+     }
+    }
+   },
+   {
+    "why": "an unknown size",
+    "data": {
+     "plain": {
+      "label": "Plain",
+      "size": "5xl"
+     }
+    }
+   },
+   {
+    "why": "an unknown alignment",
+    "data": {
+     "plain": {
+      "label": "Plain",
+      "align": "middle"
+     }
+    }
+   },
+   {
+    "why": "CSS in a paper",
+    "data": {
+     "plain": {
+      "label": "Plain",
+      "css": "body{}"
+     }
+    }
+   },
+   {
+    "why": "a def that is no object",
+    "data": {
+     "plain": "Plain"
+    }
+   }
+  ]
+ },
+ {
+  "schema": "content/v1/noteFonts.json",
+  "valid": [
+   {
+    "default": {
+     "label": "note.font.default"
+    },
+    "hand": {
+     "label": "note.font.hand"
+    },
+    "serif": {
+     "label": "note.font.serif"
+    },
+    "fantasy": {
+     "label": "note.font.fantasy"
+    },
+    "typewriter": {
+     "label": "note.font.typewriter"
+    },
+    "chalk": {
+     "label": "note.font.chalk"
+    },
+    "sans": {
+     "label": "note.font.sans"
+    },
+    "tech": {
+     "label": "note.font.tech"
+    },
+    "oldprint": {
+     "label": "note.font.oldprint"
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "no label",
+    "data": {
+     "red": {}
+    }
+   },
+   {
+    "why": "a field besides the label",
+    "data": {
+     "red": {
+      "label": "Red",
+      "color": "#f00"
+     }
+    }
+   },
+   {
+    "why": "a def that is no object",
+    "data": {
+     "red": [
+      "Red"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "schema": "content/v1/noteInks.json",
+  "valid": [
+   {
+    "light": {
+     "label": "note.ink.light"
+    },
+    "parchment": {
+     "label": "note.ink.parchment"
+    },
+    "red": {
+     "label": "note.ink.red"
+    },
+    "blue": {
+     "label": "note.ink.blue"
+    },
+    "green": {
+     "label": "note.ink.green"
+    },
+    "black": {
+     "label": "note.ink.black"
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "no label",
+    "data": {
+     "red": {}
+    }
+   },
+   {
+    "why": "a field besides the label",
+    "data": {
+     "red": {
+      "label": "Red",
+      "color": "#f00"
+     }
+    }
+   },
+   {
+    "why": "a def that is no object",
+    "data": {
+     "red": [
+      "Red"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "schema": "content/v1/clothPatterns.json",
+  "valid": [
+   {
+    "grain": {
+     "label": "pattern.grain",
+     "tile": "tiles/grain.svg",
+     "size": [
+      200,
+      200
+     ],
+     "detail": 200,
+     "noise": 512
+    },
+    "linen": {
+     "label": "pattern.linen",
+     "tile": "tiles/linen.svg",
+     "size": [
+      64,
+      64
+     ],
+     "detail": 64
+    },
+    "marble": {
+     "label": "pattern.marble",
+     "tile": "tiles/marble.svg",
+     "size": [
+      256,
+      256
+     ],
+     "detail": 128,
+     "noise": 256
+    },
+    "planks": {
+     "label": "pattern.planks",
+     "tile": "tiles/planks.svg",
+     "size": [
+      256,
+      256
+     ],
+     "detail": 64
+    },
+    "flagstones": {
+     "label": "pattern.flagstones",
+     "tile": "tiles/flagstones.svg",
+     "size": [
+      256,
+      256
+     ],
+     "detail": 64
+    },
+    "cobbles": {
+     "label": "pattern.cobbles",
+     "tile": "tiles/cobbles.svg",
+     "size": [
+      128,
+      128
+     ],
+     "detail": 32
+    },
+    "hex": {
+     "label": "pattern.hex",
+     "tile": "tiles/hex.svg",
+     "size": [
+      60,
+      34.641
+     ],
+     "detail": 34.641
+    },
+    "argyle": {
+     "label": "pattern.argyle",
+     "tile": "tiles/argyle.svg",
+     "size": [
+      96,
+      128
+     ],
+     "detail": 64
+    },
+    "scales": {
+     "label": "pattern.scales",
+     "tile": "tiles/scales.svg",
+     "size": [
+      40,
+      24
+     ],
+     "detail": 24
+    },
+    "damask": {
+     "label": "pattern.damask",
+     "tile": "tiles/damask.svg",
+     "size": [
+      140,
+      200
+     ],
+     "detail": 100
+    },
+    "stars": {
+     "label": "pattern.stars",
+     "tile": "tiles/stars.svg",
+     "size": [
+      256,
+      256
+     ],
+     "detail": 128
+    },
+    "topo": {
+     "label": "pattern.topo",
+     "tile": "tiles/topo.svg",
+     "size": [
+      320,
+      320
+     ],
+     "detail": 160,
+     "noise": 256
+    },
+    "circuit": {
+     "label": "pattern.circuit",
+     "tile": "tiles/circuit.svg",
+     "size": [
+      192,
+      192
+     ],
+     "detail": 48
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "no tile",
+    "data": {
+     "linen": {
+      "label": "pattern.linen",
+      "size": [
+       64,
+       64
+      ],
+      "detail": 64
+     }
+    }
+   },
+   {
+    "why": "a size with one number",
+    "data": {
+     "linen": {
+      "label": "pattern.linen",
+      "tile": "tiles/linen.svg",
+      "size": [
+       8
+      ],
+      "detail": 64
+     }
+    }
+   },
+   {
+    "why": "a size of 0",
+    "data": {
+     "linen": {
+      "label": "pattern.linen",
+      "tile": "tiles/linen.svg",
+      "size": [
+       0,
+       8
+      ],
+      "detail": 64
+     }
+    }
+   },
+   {
+    "why": "a negative detail",
+    "data": {
+     "linen": {
+      "label": "pattern.linen",
+      "tile": "tiles/linen.svg",
+      "size": [
+       64,
+       64
+      ],
+      "detail": -1
+     }
+    }
+   },
+   {
+    "why": "a noise of 0",
+    "data": {
+     "linen": {
+      "label": "pattern.linen",
+      "tile": "tiles/linen.svg",
+      "size": [
+       64,
+       64
+      ],
+      "detail": 64,
+      "noise": 0
+     }
+    }
+   },
+   {
+    "why": "an unknown field",
+    "data": {
+     "linen": {
+      "label": "pattern.linen",
+      "tile": "tiles/linen.svg",
+      "size": [
+       64,
+       64
+      ],
+      "detail": 64,
+      "opacity": 0.5
+     }
+    }
+   }
+  ]
+ },
+ {
+  "schema": "content/v1/trails.json",
+  "valid": [
+   {
+    "steps": {
+     "label": "trail.steps",
+     "spacing": 24,
+     "lifetime": 1400,
+     "scatter": 0
+    },
+    "stars": {
+     "label": "trail.stars",
+     "spacing": 26,
+     "lifetime": 1000,
+     "scatter": 8
+    },
+    "sparks": {
+     "label": "trail.sparks",
+     "spacing": 9,
+     "lifetime": 800,
+     "scatter": 6
+    },
+    "rainbow": {
+     "label": "trail.rainbow",
+     "spacing": 7,
+     "lifetime": 900,
+     "scatter": 0,
+     "hue": true
+    },
+    "paws": {
+     "label": "trail.paws",
+     "spacing": 22,
+     "lifetime": 1500,
+     "scatter": 0,
+     "sparse": true
+    },
+    "hooves": {
+     "label": "trail.hooves",
+     "spacing": 26,
+     "lifetime": 1500,
+     "scatter": 0,
+     "sparse": true
+    },
+    "hearts": {
+     "label": "trail.hearts",
+     "spacing": 24,
+     "lifetime": 1300,
+     "scatter": 7,
+     "sparse": true
+    },
+    "petals": {
+     "label": "trail.petals",
+     "spacing": 18,
+     "lifetime": 1500,
+     "scatter": 8,
+     "sparse": true
+    },
+    "blood": {
+     "label": "trail.blood",
+     "spacing": 24,
+     "lifetime": 2200,
+     "scatter": 3,
+     "sparse": true
+    },
+    "ghosts": {
+     "label": "trail.ghosts",
+     "spacing": 26,
+     "lifetime": 1600,
+     "scatter": 6,
+     "sparse": true
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "no spacing",
+    "data": {
+     "steps": {
+      "label": "trail.steps",
+      "lifetime": 1400,
+      "scatter": 0
+     }
+    }
+   },
+   {
+    "why": "a lifetime of 0",
+    "data": {
+     "steps": {
+      "label": "trail.steps",
+      "spacing": 24,
+      "lifetime": 0,
+      "scatter": 0
+     }
+    }
+   },
+   {
+    "why": "a negative scatter",
+    "data": {
+     "steps": {
+      "label": "trail.steps",
+      "spacing": 24,
+      "lifetime": 1400,
+      "scatter": -1
+     }
+    }
+   },
+   {
+    "why": "a hue that is no flag",
+    "data": {
+     "steps": {
+      "label": "trail.steps",
+      "spacing": 24,
+      "lifetime": 1400,
+      "scatter": 0,
+      "hue": "yes"
+     }
+    }
+   },
+   {
+    "why": "markup in a trail",
+    "data": {
+     "steps": {
+      "label": "trail.steps",
+      "spacing": 24,
+      "lifetime": 1400,
+      "scatter": 0,
+      "markup": "<i></i>"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "schema": "content/v1/skins.json",
+  "valid": [
+   {
+    "harbour": {
+     "label": "skin.harbour",
+     "stylesheet": "harbour.css",
+     "tokens": {
+      "--table-accent": "#2f8f9d",
+      "--table-accent-rgb": "47, 143, 157",
+      "--table-panel-rgb": "16, 32, 40",
+      "--table-muted": "#c8d6dccc",
+      "--table-handle-size": "12px",
+      "--table-heading-font": "\"IM Fell English\", Georgia, serif"
+     },
+     "defaults": {
+      "frame": "classic",
+      "pattern": "cloth-patterns:linen"
+     }
+    },
+    "plain": {
+     "label": "skin.plain"
+    }
+   },
+   {
+    "good-colour-0": {
+     "label": "x",
+     "tokens": {
+      "--table-accent": "#2f8f9d"
+     }
+    },
+    "good-colour-1": {
+     "label": "x",
+     "tokens": {
+      "--table-accent": "#2F8F9D"
+     }
+    },
+    "good-colour-2": {
+     "label": "x",
+     "tokens": {
+      "--table-accent": "#2f8f9dcc"
+     }
+    }
+   },
+   {
+    "good-rgb-0": {
+     "label": "x",
+     "tokens": {
+      "--table-accent-rgb": "47, 143, 157"
+     }
+    },
+    "good-rgb-1": {
+     "label": "x",
+     "tokens": {
+      "--table-accent-rgb": "0,0,0"
+     }
+    },
+    "good-rgb-2": {
+     "label": "x",
+     "tokens": {
+      "--table-accent-rgb": "255, 255, 255"
+     }
+    },
+    "good-rgb-3": {
+     "label": "x",
+     "tokens": {
+      "--table-accent-rgb": "007, 99, 199"
+     }
+    },
+    "good-rgb-4": {
+     "label": "x",
+     "tokens": {
+      "--table-accent-rgb": "200,249,250"
+     }
+    }
+   },
+   {
+    "good-length-0": {
+     "label": "x",
+     "tokens": {
+      "--table-handle-size": "12px"
+     }
+    },
+    "good-length-1": {
+     "label": "x",
+     "tokens": {
+      "--table-handle-size": "1.5rem"
+     }
+    },
+    "good-length-2": {
+     "label": "x",
+     "tokens": {
+      "--table-handle-size": "420px"
+     }
+    },
+    "good-length-3": {
+     "label": "x",
+     "tokens": {
+      "--table-handle-size": "2em"
+     }
+    },
+    "good-length-4": {
+     "label": "x",
+     "tokens": {
+      "--table-handle-size": "2000px"
+     }
+    },
+    "good-length-5": {
+     "label": "x",
+     "tokens": {
+      "--table-handle-size": "2000.000px"
+     }
+    },
+    "good-length-6": {
+     "label": "x",
+     "tokens": {
+      "--table-handle-size": "1999.999px"
+     }
+    },
+    "good-length-7": {
+     "label": "x",
+     "tokens": {
+      "--table-handle-size": "0120rem"
+     }
+    },
+    "good-length-8": {
+     "label": "x",
+     "tokens": {
+      "--table-handle-size": "120em"
+     }
+    },
+    "good-length-9": {
+     "label": "x",
+     "tokens": {
+      "--table-handle-size": "119.999em"
+     }
+    },
+    "good-length-10": {
+     "label": "x",
+     "tokens": {
+      "--table-handle-size": "0099.5rem"
+     }
+    },
+    "good-length-11": {
+     "label": "x",
+     "tokens": {
+      "--table-handle-size": "0px"
+     }
+    }
+   },
+   {
+    "good-font-0": {
+     "label": "x",
+     "tokens": {
+      "--table-heading-font": "Georgia"
+     }
+    },
+    "good-font-1": {
+     "label": "x",
+     "tokens": {
+      "--table-heading-font": "serif"
+     }
+    },
+    "good-font-2": {
+     "label": "x",
+     "tokens": {
+      "--table-heading-font": "\"IM Fell English\", Georgia, serif"
+     }
+    },
+    "good-font-3": {
+     "label": "x",
+     "tokens": {
+      "--table-heading-font": "Times New Roman, serif"
+     }
+    },
+    "good-font-4": {
+     "label": "x",
+     "tokens": {
+      "--table-heading-font": "system-ui"
+     }
+    },
+    "good-font-5": {
+     "label": "x",
+     "tokens": {
+      "--table-heading-font": "Inherited, serif"
+     }
+    },
+    "good-font-6": {
+     "label": "x",
+     "tokens": {
+      "--table-heading-font": "a,b,c,d"
+     }
+    }
+   },
+   {
+    "styled": {
+     "label": "x",
+     "stylesheet": "skin.css"
+    }
+   },
+   {
+    "styled": {
+     "label": "x",
+     "stylesheet": "skins/dusk.v2.css"
+    }
+   },
+   {
+    "styled": {
+     "label": "x",
+     "stylesheet": "_x/a-b/c_d.css"
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "a colour value \"red\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-accent": "red"
+      }
+     }
+    }
+   },
+   {
+    "why": "a colour value \"#fff\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-accent": "#fff"
+      }
+     }
+    }
+   },
+   {
+    "why": "a colour value \"#2f8f9\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-accent": "#2f8f9"
+      }
+     }
+    }
+   },
+   {
+    "why": "a colour value \"rgb(1, 2, 3)\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-accent": "rgb(1, 2, 3)"
+      }
+     }
+    }
+   },
+   {
+    "why": "a colour value \"#2f8f9d;\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-accent": "#2f8f9d;"
+      }
+     }
+    }
+   },
+   {
+    "why": "a colour value \" #2f8f9d\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-accent": " #2f8f9d"
+      }
+     }
+    }
+   },
+   {
+    "why": "a colour value \"#2f8f9d\\n\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-accent": "#2f8f9d\n"
+      }
+     }
+    }
+   },
+   {
+    "why": "a colour value 3116957",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-accent": 3116957
+      }
+     }
+    }
+   },
+   {
+    "why": "a colour value null",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-accent": null
+      }
+     }
+    }
+   },
+   {
+    "why": "a rgb value \"256, 0, 0\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-accent-rgb": "256, 0, 0"
+      }
+     }
+    }
+   },
+   {
+    "why": "a rgb value \"1, 2\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-accent-rgb": "1, 2"
+      }
+     }
+    }
+   },
+   {
+    "why": "a rgb value \"1, 2, 3, 4\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-accent-rgb": "1, 2, 3, 4"
+      }
+     }
+    }
+   },
+   {
+    "why": "a rgb value \"-1, 2, 3\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-accent-rgb": "-1, 2, 3"
+      }
+     }
+    }
+   },
+   {
+    "why": "a rgb value \"1 2 3\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-accent-rgb": "1 2 3"
+      }
+     }
+    }
+   },
+   {
+    "why": "a rgb value \"1, 2, 3;\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-accent-rgb": "1, 2, 3;"
+      }
+     }
+    }
+   },
+   {
+    "why": "a rgb value \"rgb(1, 2, 3)\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-accent-rgb": "rgb(1, 2, 3)"
+      }
+     }
+    }
+   },
+   {
+    "why": "a rgb value \"300, 0, 0\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-accent-rgb": "300, 0, 0"
+      }
+     }
+    }
+   },
+   {
+    "why": "a rgb value \"1000, 0, 0\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-accent-rgb": "1000, 0, 0"
+      }
+     }
+    }
+   },
+   {
+    "why": "a length value \"12\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-handle-size": "12"
+      }
+     }
+    }
+   },
+   {
+    "why": "a length value \"12 px\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-handle-size": "12 px"
+      }
+     }
+    }
+   },
+   {
+    "why": "a length value \"-4px\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-handle-size": "-4px"
+      }
+     }
+    }
+   },
+   {
+    "why": "a length value \"2001px\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-handle-size": "2001px"
+      }
+     }
+    }
+   },
+   {
+    "why": "a length value \"2000.001px\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-handle-size": "2000.001px"
+      }
+     }
+    }
+   },
+   {
+    "why": "a length value \"121rem\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-handle-size": "121rem"
+      }
+     }
+    }
+   },
+   {
+    "why": "a length value \"120.5em\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-handle-size": "120.5em"
+      }
+     }
+    }
+   },
+   {
+    "why": "a length value \"0121rem\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-handle-size": "0121rem"
+      }
+     }
+    }
+   },
+   {
+    "why": "a length value \"calc(1px + 2px)\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-handle-size": "calc(1px + 2px)"
+      }
+     }
+    }
+   },
+   {
+    "why": "a length value \"1e3px\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-handle-size": "1e3px"
+      }
+     }
+    }
+   },
+   {
+    "why": "a length value \"12vw\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-handle-size": "12vw"
+      }
+     }
+    }
+   },
+   {
+    "why": "a length value \"12px;\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-handle-size": "12px;"
+      }
+     }
+    }
+   },
+   {
+    "why": "a length value \"12.1234px\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-handle-size": "12.1234px"
+      }
+     }
+    }
+   },
+   {
+    "why": "a length value \"12345px\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-handle-size": "12345px"
+      }
+     }
+    }
+   },
+   {
+    "why": "a font value \"\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-heading-font": ""
+      }
+     }
+    }
+   },
+   {
+    "why": "a font value \"Georgia;\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-heading-font": "Georgia;"
+      }
+     }
+    }
+   },
+   {
+    "why": "a font value \"\\\"Georgia\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-heading-font": "\"Georgia"
+      }
+     }
+    }
+   },
+   {
+    "why": "a font value \"'Georgia'\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-heading-font": "'Georgia'"
+      }
+     }
+    }
+   },
+   {
+    "why": "a font value \"url(x)\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-heading-font": "url(x)"
+      }
+     }
+    }
+   },
+   {
+    "why": "a font value \"Georgia\\\\,\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-heading-font": "Georgia\\,"
+      }
+     }
+    }
+   },
+   {
+    "why": "a font value \"a, b, c, d, e\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-heading-font": "a, b, c, d, e"
+      }
+     }
+    }
+   },
+   {
+    "why": "a font value \"Georgia /**/\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-heading-font": "Georgia /**/"
+      }
+     }
+    }
+   },
+   {
+    "why": "a font value \"1Font\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-heading-font": "1Font"
+      }
+     }
+    }
+   },
+   {
+    "why": "a font value \"inherit\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-heading-font": "inherit"
+      }
+     }
+    }
+   },
+   {
+    "why": "a font value \"INHERIT\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-heading-font": "INHERIT"
+      }
+     }
+    }
+   },
+   {
+    "why": "a font value \"Georgia, Revert-Layer\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-heading-font": "Georgia, Revert-Layer"
+      }
+     }
+    }
+   },
+   {
+    "why": "a font value \"var(--x)\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-heading-font": "var(--x)"
+      }
+     }
+    }
+   },
+   {
+    "why": "a font value \"Georgia\\n\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-heading-font": "Georgia\n"
+      }
+     }
+    }
+   },
+   {
+    "why": "a font value \"\\nGeorgia\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-heading-font": "\nGeorgia"
+      }
+     }
+    }
+   },
+   {
+    "why": "a font value \"Georgia,\\nserif\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-heading-font": "Georgia,\nserif"
+      }
+     }
+    }
+   },
+   {
+    "why": "a font value \"Georgia\\u2028\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-heading-font": "Georgia "
+      }
+     }
+    }
+   },
+   {
+    "why": "a font value \"\\ufeffGeorgia\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-heading-font": "﻿Georgia"
+      }
+     }
+    }
+   },
+   {
+    "why": "a font value \"Georgia,  serif\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-heading-font": "Georgia,  serif"
+      }
+     }
+    }
+   },
+   {
+    "why": "a font value \" Georgia\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-heading-font": " Georgia"
+      }
+     }
+    }
+   },
+   {
+    "why": "a font value \"Georgia ,serif\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-heading-font": "Georgia ,serif"
+      }
+     }
+    }
+   },
+   {
+    "why": "a font value \"Georgia,\\tserif\"",
+    "data": {
+     "bad": {
+      "label": "x",
+      "tokens": {
+       "--table-heading-font": "Georgia,\tserif"
+      }
+     }
+    }
+   },
+   {
+    "why": "the stylesheet \"javascript:alert(1)//.css\"",
+    "data": {
+     "styled": {
+      "label": "x",
+      "stylesheet": "javascript:alert(1)//.css"
+     }
+    }
+   },
+   {
+    "why": "the stylesheet \"data:text/css,body{}.css\"",
+    "data": {
+     "styled": {
+      "label": "x",
+      "stylesheet": "data:text/css,body{}.css"
+     }
+    }
+   },
+   {
+    "why": "the stylesheet \"skin.js\"",
+    "data": {
+     "styled": {
+      "label": "x",
+      "stylesheet": "skin.js"
+     }
+    }
+   },
+   {
+    "why": "the stylesheet \"skin.css\\\");}\"",
+    "data": {
+     "styled": {
+      "label": "x",
+      "stylesheet": "skin.css\");}"
+     }
+    }
+   },
+   {
+    "why": "the stylesheet \"skin .css\"",
+    "data": {
+     "styled": {
+      "label": "x",
+      "stylesheet": "skin .css"
+     }
+    }
+   },
+   {
+    "why": "the stylesheet \"skin.css#x\"",
+    "data": {
+     "styled": {
+      "label": "x",
+      "stylesheet": "skin.css#x"
+     }
+    }
+   },
+   {
+    "why": "the stylesheet 3",
+    "data": {
+     "styled": {
+      "label": "x",
+      "stylesheet": 3
+     }
+    }
+   },
+   {
+    "why": "the stylesheet \"//evil.example/skin.css\"",
+    "data": {
+     "styled": {
+      "label": "x",
+      "stylesheet": "//evil.example/skin.css"
+     }
+    }
+   },
+   {
+    "why": "the stylesheet \"//evil.example/skin.css?v=1\"",
+    "data": {
+     "styled": {
+      "label": "x",
+      "stylesheet": "//evil.example/skin.css?v=1"
+     }
+    }
+   },
+   {
+    "why": "the stylesheet \"https://cdn.example/x/skin.css\"",
+    "data": {
+     "styled": {
+      "label": "x",
+      "stylesheet": "https://cdn.example/x/skin.css"
+     }
+    }
+   },
+   {
+    "why": "the stylesheet \"skin.css?v=1\"",
+    "data": {
+     "styled": {
+      "label": "x",
+      "stylesheet": "skin.css?v=1"
+     }
+    }
+   },
+   {
+    "why": "the stylesheet \"/static/skin.css\"",
+    "data": {
+     "styled": {
+      "label": "x",
+      "stylesheet": "/static/skin.css"
+     }
+    }
+   },
+   {
+    "why": "the stylesheet \"../skin.css\"",
+    "data": {
+     "styled": {
+      "label": "x",
+      "stylesheet": "../skin.css"
+     }
+    }
+   },
+   {
+    "why": "the stylesheet \"a/../skin.css\"",
+    "data": {
+     "styled": {
+      "label": "x",
+      "stylesheet": "a/../skin.css"
+     }
+    }
+   },
+   {
+    "why": "an unknown token",
+    "data": {
+     "harbour": {
+      "label": "skin.harbour",
+      "stylesheet": "harbour.css",
+      "tokens": {
+       "--table-z-menu": "1"
+      },
+      "defaults": {
+       "frame": "classic",
+       "pattern": "cloth-patterns:linen"
+      }
+     }
+    }
+   },
+   {
+    "why": "a token of another framework",
+    "data": {
+     "harbour": {
+      "label": "skin.harbour",
+      "stylesheet": "harbour.css",
+      "tokens": {
+       "--bs-primary": "#ffffff"
+      },
+      "defaults": {
+       "frame": "classic",
+       "pattern": "cloth-patterns:linen"
+      }
+     }
+    }
+   },
+   {
+    "why": "tokens that are a list",
+    "data": {
+     "harbour": {
+      "label": "skin.harbour",
+      "stylesheet": "harbour.css",
+      "tokens": [
+       "#ffffff"
+      ],
+      "defaults": {
+       "frame": "classic",
+       "pattern": "cloth-patterns:linen"
+      }
+     }
+    }
+   },
+   {
+    "why": "markup in a skin",
+    "data": {
+     "harbour": {
+      "label": "skin.harbour",
+      "stylesheet": "harbour.css",
+      "tokens": {
+       "--table-accent": "#2f8f9d",
+       "--table-accent-rgb": "47, 143, 157",
+       "--table-panel-rgb": "16, 32, 40",
+       "--table-muted": "#c8d6dccc",
+       "--table-handle-size": "12px",
+       "--table-heading-font": "\"IM Fell English\", Georgia, serif"
+      },
+      "defaults": {
+       "frame": "classic",
+       "pattern": "cloth-patterns:linen"
+      },
+      "markup": "<b>x</b>"
+     }
+    }
+   },
+   {
+    "why": "a label that is no text",
+    "data": {
+     "harbour": {
+      "label": 3,
+      "stylesheet": "harbour.css",
+      "tokens": {
+       "--table-accent": "#2f8f9d",
+       "--table-accent-rgb": "47, 143, 157",
+       "--table-panel-rgb": "16, 32, 40",
+       "--table-muted": "#c8d6dccc",
+       "--table-handle-size": "12px",
+       "--table-heading-font": "\"IM Fell English\", Georgia, serif"
+      },
+      "defaults": {
+       "frame": "classic",
+       "pattern": "cloth-patterns:linen"
+      }
+     }
+    }
+   },
+   {
+    "why": "an empty label",
+    "data": {
+     "harbour": {
+      "label": "",
+      "stylesheet": "harbour.css",
+      "tokens": {
+       "--table-accent": "#2f8f9d",
+       "--table-accent-rgb": "47, 143, 157",
+       "--table-panel-rgb": "16, 32, 40",
+       "--table-muted": "#c8d6dccc",
+       "--table-handle-size": "12px",
+       "--table-heading-font": "\"IM Fell English\", Georgia, serif"
+      },
+      "defaults": {
+       "frame": "classic",
+       "pattern": "cloth-patterns:linen"
+      }
+     }
+    }
+   },
+   {
+    "why": "a default frame that is no id",
+    "data": {
+     "harbour": {
+      "label": "skin.harbour",
+      "stylesheet": "harbour.css",
+      "tokens": {
+       "--table-accent": "#2f8f9d",
+       "--table-accent-rgb": "47, 143, 157",
+       "--table-panel-rgb": "16, 32, 40",
+       "--table-muted": "#c8d6dccc",
+       "--table-handle-size": "12px",
+       "--table-heading-font": "\"IM Fell English\", Georgia, serif"
+      },
+      "defaults": {
+       "frame": "<img src=x>"
+      }
+     }
+    }
+   },
+   {
+    "why": "an unknown default",
+    "data": {
+     "harbour": {
+      "label": "skin.harbour",
+      "stylesheet": "harbour.css",
+      "tokens": {
+       "--table-accent": "#2f8f9d",
+       "--table-accent-rgb": "47, 143, 157",
+       "--table-panel-rgb": "16, 32, 40",
+       "--table-muted": "#c8d6dccc",
+       "--table-handle-size": "12px",
+       "--table-heading-font": "\"IM Fell English\", Georgia, serif"
+      },
+      "defaults": {
+       "frame": "classic",
+       "music": "jig"
+      }
+     }
+    }
+   }
+  ]
+ }
+]

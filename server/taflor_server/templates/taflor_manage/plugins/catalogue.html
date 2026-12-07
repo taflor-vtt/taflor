@@ -1,0 +1,9 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Browse the catalogues" %}{% endblock %}
+{% block heading %}{% translate "Browse the catalogues" %}{% endblock %}
+{% block content %}
+  <p><a href="{% url 'manage:plugin_install' %}">{% translate "Other sources" %}</a></p>
+  {% include "taflor_manage/plugins/_catalogue_filter.html" %}
+  {% include "taflor_manage/plugins/_catalogue.html" %}
+{% endblock %}

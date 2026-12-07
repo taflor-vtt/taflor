@@ -861,6 +861,12 @@ class DefaultHost:
 
         return list(health.CORE_CHECKS)
 
+    def backup(self):
+        """Back up the instance before the management UI deletes a plugin's data (§10.7), and
+        return a text that says where the backup went. None here: the host owns its backups,
+        and the screen asks whether one was made. Raise to stop the delete."""
+        return None
+
     # Helpers on top of the interface, for the core.
 
     def token_provider(self, table, provider_id):

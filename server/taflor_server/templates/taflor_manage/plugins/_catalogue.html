@@ -1,0 +1,33 @@
+{% load i18n %}
+<div id="catalogue-results">
+  {% for problem in problems %}<p class="manage-error">{% blocktranslate %}A catalogue failed: {{ problem }}{% endblocktranslate %}</p>{% endfor %}
+  {% if entries %}
+    <ul class="manage-catalogue">
+      {% for entry in entries %}
+        <li class="manage-entry">
+          <div class="manage-entry-head">
+            <strong>{{ entry.title }}</strong> <code>{{ entry.id }}</code> {{ entry.version }}
+            {% include "taflor_manage/plugins/_tier.html" with tier=entry.tier %}
+            {% if entry.compatible %}<span class="manage-status manage-status--ok">{% blocktranslate with api=entry.api %}compatible (api {{ api }}){% endblocktranslate %}</span>{% else %}<span class="manage-status manage-status--fail">{% if entry.api %}{% blocktranslate with api=entry.api %}not compatible (api {{ api }}){% endblocktranslate %}{% else %}{% translate "no api range" %}{% endif %}</span>{% endif %}
+          </div>
+          {% if entry.description %}<p>{{ entry.description }}</p>{% endif %}
+          <p class="manage-hint">{% if entry.kind %}{{ entry.kind }} · {% endif %}{% if entry.verified_with %}{% blocktranslate with version=entry.verified_with %}tested with Taflor {{ version }}{% endblocktranslate %} · {% endif %}{{ entry.catalog }}</p>
+          {% if entry.installed %}
+            <p><span class="manage-status manage-status--ok">{% translate "installed" %}</span></p>
+          {% elif entry.compatible %}
+            <form method="post" action="{% url 'manage:plugin_install' %}">{% csrf_token %}
+              <input type="hidden" name="source_type" value="catalog">
+              <input type="hidden" name="catalog-catalog" value="{{ entry.catalog }}">
+              <input type="hidden" name="catalog-plugin" value="{{ entry.id }}">
+              <input type="hidden" name="catalog-version" value="{{ entry.version }}">
+              {% if game %}<input type="hidden" name="catalog-game" value="{{ game.pk }}">{% endif %}
+              <button type="submit" class="manage-button">{% translate "Fetch and check" %}</button>
+            </form>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>{% translate "No plugin in the catalogues matches." %}</p>
+  {% endif %}
+</div>

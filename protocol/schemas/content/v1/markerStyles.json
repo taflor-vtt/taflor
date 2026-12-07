@@ -1,0 +1,503 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/content/v1/markerStyles.json",
+  "title": "Marker styles",
+  "description": "The data file of the registry markerStyles: map marker styles (objects/markerStyles.js checkMarkerDef). The file is a JSON object of defs by short name, which the manifest names in contributes.markerStyles.data (SPEC §7.6, §10.2).",
+  "type": "object",
+  "propertyNames": {
+    "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"
+  },
+  "additionalProperties": {
+    "description": "A marker style. A position style ('marker-position') is a pin of path parts with a motion. An effect style ('marker-effect') is CSS layers, a drawing, or both. Client limit the schema can't express: a drawing has at most 600 nodes.",
+    "type": "object",
+    "required": [
+      "group"
+    ],
+    "properties": {
+      "group": {
+        "enum": [
+          "marker-position",
+          "marker-effect"
+        ]
+      },
+      "label": {
+        "description": "A label key of the plugin's labels, or a text.",
+        "type": "string",
+        "maxLength": 80
+      },
+      "order": {
+        "type": "number"
+      },
+      "motion": {
+        "enum": [
+          "bob",
+          "sway",
+          "breathe"
+        ]
+      },
+      "parts": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 64,
+        "items": {
+          "description": "A part: [classes, path data] or [classes, path data, transform].",
+          "type": "array",
+          "prefixItems": [
+            {
+              "description": "CSS classes: a-z, 0-9, '_', '-' and spaces, 1 to 120 characters.",
+              "type": "string",
+              "pattern": "^[a-z0-9_ -]{1,120}$(?![\\s\\S])"
+            },
+            {
+              "description": "SVG path data: commands, numbers, ',' '.' '+' '-' and spaces, up to 8000 characters.",
+              "type": "string",
+              "pattern": "^[MmLlHhVvCcSsQqTtAaZz0-9.,\\s+-]{1,8000}$(?![\\s\\S])"
+            },
+            {
+              "description": "An SVG transform: letters, numbers, '(' ')' ',' '.' '+' '-' and spaces, up to 200 characters.",
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9().,\\s+-]{0,200}$(?![\\s\\S])"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 3
+        }
+      },
+      "layers": {
+        "type": "array",
+        "maxItems": 16,
+        "items": {
+          "description": "A layer: [name, count], the name a short CSS name, the count 1 to 32.",
+          "type": "array",
+          "prefixItems": [
+            {
+              "description": "A layer name: a lowercase letter, then a-z, 0-9 and '-'.",
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,31}$(?![\\s\\S])"
+            },
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "drawing": {
+        "$ref": "#/$defs/node0"
+      }
+    },
+    "additionalProperties": false,
+    "allOf": [
+      {
+        "description": "a position style needs a motion and parts",
+        "if": {
+          "properties": {
+            "group": {
+              "const": "marker-position"
+            }
+          },
+          "required": [
+            "group"
+          ]
+        },
+        "then": {
+          "required": [
+            "motion",
+            "parts"
+          ]
+        }
+      },
+      {
+        "description": "an effect style needs layers or a drawing",
+        "if": {
+          "properties": {
+            "group": {
+              "const": "marker-effect"
+            }
+          },
+          "required": [
+            "group"
+          ]
+        },
+        "then": {
+          "anyOf": [
+            {
+              "required": [
+                "drawing"
+              ]
+            },
+            {
+              "required": [
+                "layers"
+              ],
+              "properties": {
+                "layers": {
+                  "minItems": 1
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "$defs": {
+    "attributes": {
+      "description": "The node's attributes: the allowed SVG attributes, and '--vars' with CSS variables for the stylesheet.",
+      "type": "object",
+      "properties": {
+        "viewBox": {
+          "$ref": "#/$defs/value"
+        },
+        "preserveAspectRatio": {
+          "$ref": "#/$defs/value"
+        },
+        "aria-hidden": {
+          "$ref": "#/$defs/value"
+        },
+        "class": {
+          "description": "CSS classes: a-z, 0-9, '_', '-' and spaces, 1 to 120 characters.",
+          "type": "string",
+          "pattern": "^[a-z0-9_ -]{1,120}$(?![\\s\\S])"
+        },
+        "d": {
+          "$ref": "#/$defs/value"
+        },
+        "cx": {
+          "$ref": "#/$defs/value"
+        },
+        "cy": {
+          "$ref": "#/$defs/value"
+        },
+        "r": {
+          "$ref": "#/$defs/value"
+        },
+        "rx": {
+          "$ref": "#/$defs/value"
+        },
+        "ry": {
+          "$ref": "#/$defs/value"
+        },
+        "x": {
+          "$ref": "#/$defs/value"
+        },
+        "y": {
+          "$ref": "#/$defs/value"
+        },
+        "x1": {
+          "$ref": "#/$defs/value"
+        },
+        "y1": {
+          "$ref": "#/$defs/value"
+        },
+        "x2": {
+          "$ref": "#/$defs/value"
+        },
+        "y2": {
+          "$ref": "#/$defs/value"
+        },
+        "width": {
+          "$ref": "#/$defs/value"
+        },
+        "height": {
+          "$ref": "#/$defs/value"
+        },
+        "points": {
+          "$ref": "#/$defs/value"
+        },
+        "transform": {
+          "$ref": "#/$defs/value"
+        },
+        "--vars": {
+          "description": "CSS variables by name ('--' and a short name), each a number with an optional unit.",
+          "type": "object",
+          "propertyNames": {
+            "description": "A CSS variable: '--', a lowercase letter, then a-z, 0-9 and '-'.",
+            "pattern": "^--[a-z][a-z0-9-]{0,31}$(?![\\s\\S])"
+          },
+          "additionalProperties": {
+            "description": "A number with up to 6 decimals and a unit of up to 4 letters or '%', such as '12px' or '0.5'.",
+            "type": [
+              "string",
+              "number"
+            ],
+            "pattern": "^-?[0-9]{1,6}(\\.[0-9]{1,6})?[a-z%]{0,4}$(?![\\s\\S])",
+            "exclusiveMinimum": -1000000,
+            "exclusiveMaximum": 1000000
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "value": {
+      "description": "An attribute value: a number, or a text of up to 8000 characters without control characters, '<', '>', quotes, '`' or '\\'.",
+      "type": [
+        "string",
+        "number"
+      ],
+      "pattern": "^[^\\u0000-\\u001f<>\"'`\\\\]{0,8000}$(?![\\s\\S])"
+    },
+    "node0": {
+      "description": "The drawing's root: ['svg', attributes, children].",
+      "type": "array",
+      "prefixItems": [
+        {
+          "const": "svg"
+        },
+        {
+          "$ref": "#/$defs/attributes"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node1"
+          }
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 3
+    },
+    "node1": {
+      "description": "A drawing node: [tag, attributes] or [tag, attributes, children].",
+      "type": "array",
+      "prefixItems": [
+        {
+          "enum": [
+            "svg",
+            "g",
+            "path",
+            "circle",
+            "ellipse",
+            "line",
+            "polygon",
+            "polyline",
+            "rect"
+          ]
+        },
+        {
+          "$ref": "#/$defs/attributes"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node2"
+          }
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 3
+    },
+    "node2": {
+      "description": "A drawing node: [tag, attributes] or [tag, attributes, children].",
+      "type": "array",
+      "prefixItems": [
+        {
+          "enum": [
+            "svg",
+            "g",
+            "path",
+            "circle",
+            "ellipse",
+            "line",
+            "polygon",
+            "polyline",
+            "rect"
+          ]
+        },
+        {
+          "$ref": "#/$defs/attributes"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node3"
+          }
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 3
+    },
+    "node3": {
+      "description": "A drawing node: [tag, attributes] or [tag, attributes, children].",
+      "type": "array",
+      "prefixItems": [
+        {
+          "enum": [
+            "svg",
+            "g",
+            "path",
+            "circle",
+            "ellipse",
+            "line",
+            "polygon",
+            "polyline",
+            "rect"
+          ]
+        },
+        {
+          "$ref": "#/$defs/attributes"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node4"
+          }
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 3
+    },
+    "node4": {
+      "description": "A drawing node: [tag, attributes] or [tag, attributes, children].",
+      "type": "array",
+      "prefixItems": [
+        {
+          "enum": [
+            "svg",
+            "g",
+            "path",
+            "circle",
+            "ellipse",
+            "line",
+            "polygon",
+            "polyline",
+            "rect"
+          ]
+        },
+        {
+          "$ref": "#/$defs/attributes"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node5"
+          }
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 3
+    },
+    "node5": {
+      "description": "A drawing node: [tag, attributes] or [tag, attributes, children].",
+      "type": "array",
+      "prefixItems": [
+        {
+          "enum": [
+            "svg",
+            "g",
+            "path",
+            "circle",
+            "ellipse",
+            "line",
+            "polygon",
+            "polyline",
+            "rect"
+          ]
+        },
+        {
+          "$ref": "#/$defs/attributes"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node6"
+          }
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 3
+    },
+    "node6": {
+      "description": "A drawing node: [tag, attributes] or [tag, attributes, children].",
+      "type": "array",
+      "prefixItems": [
+        {
+          "enum": [
+            "svg",
+            "g",
+            "path",
+            "circle",
+            "ellipse",
+            "line",
+            "polygon",
+            "polyline",
+            "rect"
+          ]
+        },
+        {
+          "$ref": "#/$defs/attributes"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node7"
+          }
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 3
+    },
+    "node7": {
+      "description": "A drawing node: [tag, attributes] or [tag, attributes, children].",
+      "type": "array",
+      "prefixItems": [
+        {
+          "enum": [
+            "svg",
+            "g",
+            "path",
+            "circle",
+            "ellipse",
+            "line",
+            "polygon",
+            "polyline",
+            "rect"
+          ]
+        },
+        {
+          "$ref": "#/$defs/attributes"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node8"
+          }
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 3
+    },
+    "node8": {
+      "description": "A drawing node: [tag, attributes] or [tag, attributes, children].",
+      "type": "array",
+      "prefixItems": [
+        {
+          "enum": [
+            "svg",
+            "g",
+            "path",
+            "circle",
+            "ellipse",
+            "line",
+            "polygon",
+            "polyline",
+            "rect"
+          ]
+        },
+        {
+          "$ref": "#/$defs/attributes"
+        },
+        {
+          "description": "A drawing is at most 9 levels deep.",
+          "type": "array",
+          "maxItems": 0
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 3
+    }
+  }
+}

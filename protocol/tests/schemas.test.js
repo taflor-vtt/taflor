@@ -13,7 +13,9 @@ import { API_VERSION, BASE_URI, PROTOCOL_VERSION, capabilities, conformanceDir, 
 const here = dirname(fileURLToPath(import.meta.url));
 
 function makeAjv() {
-  const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false, strictRequired: false });
+  // strictTuples off: a content def's tuple may end in an optional item ([classes, path, transform?]
+  // in content/v1/markerStyles.json), which strict mode reads as a forgotten bound.
+  const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false, strictRequired: false, strictTuples: false });
   addFormats(ajv);
   // Annotations of this package: SPEC gaps (x-taflor-open), not validation keywords.
   ajv.addKeyword({ keyword: "x-taflor-open", schemaType: "string" });

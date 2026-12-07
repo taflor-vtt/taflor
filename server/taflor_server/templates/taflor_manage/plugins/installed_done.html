@@ -1,0 +1,14 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Installed" %}{% endblock %}
+{% block heading %}{% translate "Installed" %}{% endblock %}
+{% block content %}
+  <section class="manage-card" role="status">
+    <p>{% blocktranslate with plugin=record.plugin_id version=record.version %}{{ plugin }} {{ version }} is installed.{% endblocktranslate %}{% if not all_games %} {% translate "No game uses this version yet: games switch to it in their settings or here on the plugin's page." %}{% endif %}</p>
+    {% if all_games %}
+      {% if moved %}<p>{% translate "Moved to it:" %} {% for game in moved %}{{ game.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+      {% if left %}<p>{% translate "These games stay as they are:" %}</p><ul>{% for game, refusal in left %}<li>{% if game %}{{ game.name }}: {% endif %}{{ refusal.message }}</li>{% endfor %}</ul>{% endif %}
+    {% endif %}
+  </section>
+  <p>{% if record.game_id %}<a href="{% url 'manage:plugins' %}">{% translate "All plugins" %}</a>{% else %}<a href="{% url 'manage:plugin' record.plugin_id %}">{% translate "To the plugin" %}</a>{% endif %}</p>
+{% endblock %}

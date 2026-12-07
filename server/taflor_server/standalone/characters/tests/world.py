@@ -8,10 +8,12 @@ from taflor_server.standalone.characters.models import Character
 from taflor_server.standalone.models import GameAccount, Membership
 from taflor_server.testing.fixtures import make_game, make_user
 
-HOST = "taflor_server.standalone.characters.host.CharactersHost"
 GAME_BACKEND = "taflor_server.standalone.accounts.backends.GameAccountBackend"
 
+# --8<-- [start:host]
+HOST = "taflor_server.standalone.characters.host.CharactersHost"
 on_characters_host = override_settings(TABLE_HOST=HOST)
+# --8<-- [end:host]
 
 
 class CharactersWorld:

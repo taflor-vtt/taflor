@@ -4,14 +4,18 @@ one refusing test per rule, and the bundled and example plugins pass."""
 import hashlib
 import os
 import tempfile
+import time
 import unicodedata
 import warnings
 import zipfile
 from pathlib import Path
+from unittest import mock
 
+import taflor_protocol
 from django.test import SimpleTestCase
+from django.utils import translation
 
-from taflor_server import bundled
+from taflor_server import bundled, manifests
 from taflor_server.installs import validate
 from taflor_server.installs.tests.archives import (
     DEVICE,
@@ -497,7 +501,76 @@ class ManifestTests(Refusals):
         )
 
 
+class NewlineTests(Refusals):
+    def test_an_id_or_version_ending_in_a_newline(self):
+        # Python's '$' matches before a final newline: a look-alike record and a
+        # folder whose name ends in one (review N073).
+        for field, value in (("id", "moss\n"), ("version", "1.0.0\n")):
+            with self.subTest(field):
+                self.refused_check(
+                    plugin(**{field: value}), f"{field} in table-plugin.json"
+                )
+
+
 class DataTests(Refusals):
+    def test_a_long_stylesheet_is_refused_fast(self):
+        # Backtracking on '.css?' repeated held the server for minutes (review).
+        skin = {"dusk": {"label": "Dusk", "stylesheet": "a" + ".css?" * 40000 + " "}}
+        started = time.perf_counter()
+        self.refused_check(
+            plugin(
+                {"skins.json": skin},
+                kind="skin",
+                contributes={"skins": {"data": "skins.json"}},
+            ),
+            "dusk.stylesheet in the skins data 'skins.json'",
+        )
+        self.assertLess(time.perf_counter() - started, 2)
+
+    def test_a_stylesheet_is_a_file_of_the_plugin(self):
+        # In a data file the loader takes only a path inside the plugin, and an
+        # install leaves out dot folders.
+        for stylesheet in (
+            "https://cdn.example/skin.css",
+            "skin.css?v=1",
+            "/skin.css",
+            "../skin.css",
+            ".hidden/skin.css",
+            "a//skin.css",
+            "x" * 497 + ".css",
+        ):
+            with self.subTest(stylesheet[:40]):
+                skin = {"dusk": {"label": "Dusk", "stylesheet": stylesheet}}
+                self.refused_check(
+                    plugin(
+                        {"skins.json": skin},
+                        kind="skin",
+                        contributes={"skins": {"data": "skins.json"}},
+                    ),
+                    "dusk.stylesheet in the skins data 'skins.json'",
+                )
+
+    def test_numbers_json_parse_refuses(self):
+        for text in (
+            '{"steps": {"spacing": NaN}}',
+            '{"steps": {"spacing": Infinity}}',
+            '{"steps": {"spacing": 1e400}}',
+            '{"steps": {"spacing": 1%s}}' % ("0" * 400),
+        ):
+            with self.subTest(text[:40]):
+                self.refused_check(
+                    plugin(
+                        {"trails.json": text},
+                        contributes={"trails": {"data": "trails.json"}},
+                    ),
+                    "the trails data 'trails.json': no JSON",
+                )
+        self.refused_check(plugin({"notes.json": "[-Infinity]"}), "notes.json: no JSON")
+        self.assertEqual(
+            validate.read_json(b'{"a": 1e308, "b": -2, "c": 0.5}'),
+            {"a": 1e308, "b": -2, "c": 0.5},
+        )
+
     def test_contributed_data(self):
         self.refused_check(
             plugin({"inks.json": [1]}, contributes={"noteInks": {"data": "inks.json"}}),
@@ -516,6 +589,112 @@ class DataTests(Refusals):
                 contributes={"noteInks": {"names": ["blue"], "data": "inks.json"}},
             ),
             "names ['red'] it doesn't declare",
+        )
+
+    def test_every_data_registry_has_a_schema(self):
+        schemas = sorted(
+            path.stem for path in taflor_protocol.schema_dir().glob("content/v1/*.json")
+        )
+        self.assertEqual(schemas, sorted(manifests.DATA_REGISTRIES))
+
+    def test_defs_match_their_registrys_schema(self):
+        # One malformed def per registry; the protocol's fixtures have the rest.
+        pin = {"group": "marker-position", "motion": "sway", "parts": [["mk", "M0 0Z"]]}
+        cases = {
+            "markerStyles": (
+                {
+                    "pin": pin,
+                    "rune": {
+                        "group": "marker-effect",
+                        "drawing": ["svg", {}, [["script", {}]]],
+                    },
+                },
+                "rune.drawing[2][0][0] in the markerStyles data 'defs.json': 'script' is not one of",
+            ),
+            "notePapers": (
+                {"plain": {"label": "Plain", "size": "huge"}},
+                "plain.size in the notePapers data 'defs.json': 'huge' is not one of",
+            ),
+            "noteFonts": (
+                {"hand": {"label": "Hand", "family": "url(x)"}},
+                "unknown field 'hand.family' in the noteFonts data 'defs.json'",
+            ),
+            "noteInks": (
+                {"red": {}},
+                "red in the noteInks data 'defs.json': 'label' is a required property",
+            ),
+            "clothPatterns": (
+                {
+                    "linen": {
+                        "label": "Linen",
+                        "tile": "t.svg",
+                        "size": [8],
+                        "detail": 8,
+                    }
+                },
+                "linen.size in the clothPatterns data 'defs.json': [8] is too short",
+            ),
+            "trails": (
+                {
+                    "steps": {
+                        "label": "Steps",
+                        "spacing": 0,
+                        "lifetime": 900,
+                        "scatter": 0,
+                    }
+                },
+                "steps.spacing in the trails data 'defs.json': 0 is less than or equal",
+            ),
+            "skins": (
+                {
+                    "dusk": {
+                        "label": "Dusk",
+                        "tokens": {"--table-accent": "red;x:url(y)"},
+                    }
+                },
+                "dusk.tokens.--table-accent in the skins data 'defs.json': "
+                "'red;x:url(y)' is not valid: A colour: '#rrggbb' or '#rrggbbaa'.",
+            ),
+        }
+        for registry, (data, line) in cases.items():
+            with self.subTest(registry):
+                kind = "skin" if registry == "skins" else "content"
+                self.refused_check(
+                    plugin(
+                        {"defs.json": data, "t.svg": CLEAN_SVG},
+                        kind=kind,
+                        contributes={registry: {"data": "defs.json"}},
+                    ),
+                    line,
+                )
+
+    def test_a_marker_style_rule_names_itself(self):
+        self.refused_check(
+            plugin(
+                {"styles.json": {"pin": {"group": "marker-position"}}},
+                contributes={"markerStyles": {"data": "styles.json"}},
+            ),
+            "pin in the markerStyles data 'styles.json': 'motion' is a required "
+            "property (a position style needs a motion and parts)",
+        )
+
+    def test_a_long_value_is_cut_in_the_message(self):
+        errors = self.refused_check(
+            plugin(
+                {"trails.json": {"steps": {"label": "x" * 5000, "spacing": "far"}}},
+                contributes={"trails": {"data": "trails.json"}},
+            ),
+            "steps.spacing in the trails data 'trails.json': 'far' is not of type 'number'",
+        )
+        self.assertLess(max(len(line) for line in errors), 400)
+
+    def test_a_name_ending_in_a_newline_is_no_short_name(self):
+        self.refused_check(
+            plugin(
+                {"inks.json": {"red\n": {"label": "Red"}}},
+                contributes={"noteInks": {"data": "inks.json"}},
+            ),
+            "['red\\n'] are no short names",
         )
 
     def test_schemas_must_be_json_schemas(self):
@@ -680,6 +859,21 @@ class ShippedPluginTests(SimpleTestCase):
                 checked = validate.check(files, folder_name=folder.name)
                 self.assertEqual(checked.tier, self.KIND_TIERS[checked.kind])
 
+    def test_the_host_and_fixture_plugins(self):
+        # Data files of every registry kind outside the bundled set: a skin, a
+        # host's cloth pattern, and the standalone characters plugin.
+        root = Path(bundled.__file__).resolve().parent
+        folders = [
+            root / "standalone/characters/table_plugins/standalone-characters",
+            root / "tests/fixtures/plugins/fixture-skin",
+            root / "tests/fixtures/plugins/fixture-content",
+            root / "tests/fixtures/host-plugins/host-cloth",
+        ]
+        for folder in folders:
+            with self.subTest(folder.name):
+                files = dict(bundled.source_files(folder))
+                validate.check(files, folder_name=folder.name)
+
     def test_the_examples_as_archives(self):
         expected = {
             "harbour-skin": "skin",
@@ -700,3 +894,52 @@ class ShippedPluginTests(SimpleTestCase):
                     archive_sha256=hashlib.sha256(data).hexdigest(),
                 )
                 self.assertEqual((checked.id, checked.tier), (name, tier))
+
+
+class LimitAndLanguageTests(Refusals):
+    """review-N073: a data file's size is capped before it is parsed, and a refusal keeps
+    the first ``MAX_ERRORS`` lines. M2-10: every line is in the active language."""
+
+    def notes(self, data):
+        return plugin(
+            {"inks.json": data}, contributes={"noteInks": {"data": "inks.json"}}
+        )
+
+    def test_a_large_data_file_is_refused_before_it_is_parsed(self):
+        big = b'{"red": {"label": "' + b"x" * validate.MAX_DATA_FILE_BYTES + b'"}}'
+        with mock.patch.object(validate, "read_json", wraps=validate.read_json) as read:
+            errors = self.refused_check(
+                self.notes(big),
+                "the noteInks data 'inks.json': ",
+                "more than the 1.0 MB a data file may have",
+            )
+        self.assertEqual(len(errors), 1)
+        self.assertNotIn(mock.call(big), read.call_args_list)
+
+    def test_thousands_of_bad_defs_give_fifty_lines_and_a_count(self):
+        errors = self.refused_check(
+            self.notes({f"ink-{n}": {} for n in range(400)}), "and 350 more"
+        )
+        self.assertEqual(len(errors), validate.MAX_ERRORS + 1)
+        self.assertEqual(errors[-1], "and 350 more")
+
+    def test_the_lines_are_in_the_active_language(self):
+        with translation.override("de"):
+            self.refused_zip(
+                b"PK\x03\x04 not really", "das Archiv ist keine Zip-Datei ("
+            )
+            self.refused_check(
+                plugin({"a.py": "print()"}),
+                "a.py: Python-Dateien werden abgelehnt",
+            )
+            self.refused_check(
+                plugin(colour="red"),
+                "unbekanntes Feld 'colour' in table-plugin.json",
+            )
+            errors = self.refused_check(self.notes({f"ink-{n}": {} for n in range(60)}))
+            # JSON Schema's own words stay English inside the German frame.
+            self.assertIn(
+                "ink-0 in noteInks-Daten 'inks.json': 'label' is a required property",
+                errors,
+            )
+            self.assertEqual(errors[-1], "und 10 weitere")

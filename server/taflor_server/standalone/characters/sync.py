@@ -26,6 +26,7 @@ from taflor_server.models import Table
 from taflor_server.standalone.characters.models import Character
 
 
+# --8<-- [start:mirrored]
 def mirrored(character):
     """The token data the character keeps equal on every token: health,
     and the condition (None removes it, so a token without one has no key)."""
@@ -40,6 +41,10 @@ def values_changed(character):
     return api.sync_source(character.ref, mirrored(character))
 
 
+# --8<-- [end:mirrored]
+
+
+# --8<-- [start:after_commit]
 def values_changed_on_commit(character_id):
     """Health or condition of the character ``character_id`` changed in this
     transaction: its tokens follow once it commits (``sync_stored``).
@@ -77,6 +82,10 @@ def after_commit(send):
     transaction.on_commit(send, robust=True)
 
 
+# --8<-- [end:after_commit]
+
+
+# --8<-- [start:shown_changed]
 def shown_changed(character):
     """The name, picture or owner changed: the tokens are sent again, and the
     tables' NPC sets are read afresh."""
@@ -93,6 +102,9 @@ def removed(ref, game_id):
     which empties the instance's pk."""
     forget_npcs(game_id)
     api.source_removed(ref)
+
+
+# --8<-- [end:shown_changed]
 
 
 def owner_deleted(sender, instance, **kwargs):
@@ -113,6 +125,7 @@ def owner_deleted(sender, instance, **kwargs):
 # -- the GM's NPC marks (design-ex §4.1) -----------------------------------------
 
 
+# --8<-- [start:npc_ids]
 def npc_key(table_id):
     return f"taflor_characters:npcs:{table_id}"
 
@@ -132,6 +145,9 @@ def npc_ids(table_id):
         )
         cache.set(key, ids, getattr(settings, "TABLE_SOURCE_CACHE_SECONDS", 300))
     return ids
+
+
+# --8<-- [end:npc_ids]
 
 
 def forget_npcs(game_id):
