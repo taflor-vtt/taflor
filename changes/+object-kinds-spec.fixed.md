@@ -1,0 +1,1 @@
+SPEC §7.7 and the manifest reference for `contributes.objectKinds` now say what 0.10.0 does: only the client applies `snap`, the server doesn't check it, and the server takes `playerFields.update` literally, so a kind lists `x` and `y` if players should move its objects.

@@ -1194,10 +1194,14 @@ never reads plugin JS (§3.6). The manifest also declares `snap`, which only the
   The core kinds are all `px`; the client's `KindDef` takes `unit` with the plugin kinds (S4-E8),
   until then it has no such field.
 - `dataSchema` is REQUIRED. The core kinds' data schemas come with their base plugins (§7.16).
-- `playerFields.update` names top-level fields or dotted paths into `data`, and the server takes
-  the list literally. `x` and `y` are fields like any other: a player moves an object of the
-  kind only when the list names both. Unlike the core kinds, a plugin kind gives a controlling
-  player no transform fields of its own accord.
+- `playerFields.update` names top-level fields or dotted paths into `data`. While the GM doesn't
+  let players edit everything (the players tab's `edit_all`), the server takes the list
+  literally. `x` and `y` are fields like any other, so players move an object of the kind freely
+  only when the list names both. Unlike the core kinds, a plugin kind gives a controlling player
+  no transform fields of its own accord. `hidden`, `locked`, `layer` and `controlled_by` stay
+  with the GM even when the list names them. With `edit_all` on, `playerFields` doesn't bind
+  players: as on the core kinds, they create objects of the kind and change every other field
+  of any unlocked one, bounded only by `dataSchema`, the sizes and the layer.
 
 What only the browser needs is registered in JS:
 
