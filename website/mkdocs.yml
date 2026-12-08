@@ -258,6 +258,7 @@ markdown_extensions:
   - abbr
   - admonition
   - attr_list
+  - pymdownx.keys
   - tables
   - toc:
       permalink: true
