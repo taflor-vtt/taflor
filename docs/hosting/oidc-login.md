@@ -97,7 +97,8 @@ create games. Set `games.creators` to `admins` where that is too much.
 ## Connected logins { #connected }
 
 Someone who has an account here already connects the provider's login to it on *Your logins*
-(`/accounts/logins/`, linked from *Your games*). After that both work. They disconnect it there as
+(`/accounts/logins/`, linked from *Your games*). The provider asks them to log in again for that,
+so the login that gets connected is theirs. After that both work. They disconnect it there as
 well, as long as they keep a way in: their password, or another connected login at a provider
 that is on.
 

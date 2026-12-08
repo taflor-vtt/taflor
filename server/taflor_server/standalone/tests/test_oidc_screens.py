@@ -4,14 +4,18 @@ register. Against the fake provider of ``fake_idp``."""
 
 import os
 from unittest import mock
+from urllib.parse import parse_qs, urlsplit
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from taflor_server.models import AuditEntry
 from taflor_server.standalone.accounts import oidc, oidc_views, providers
+from taflor_server.standalone.manage_users.forms import extension_field
 from taflor_server.standalone.models import ExternalIdentity, InstanceSetting
 from taflor_server.standalone.tests.fake_idp import ISSUER, FakeIdP
 from taflor_server.standalone.tests.test_oidc import (
@@ -70,6 +74,25 @@ class AccountPageTests(OidcTestCase):
         self.assertNotContains(page, "Connect Example ID")
         self.assertContains(page, "Disconnect")
         self.assertContains(self.client.get("/"), LOGINS)
+
+    def test_a_connect_asks_the_provider_for_a_new_login(self):
+        connect = self.client.post(CONNECT)["Location"]
+        self.assertEqual(parse_qs(urlsplit(connect).query)["prompt"], ["login"])
+        self.client.logout()
+        login = self.client.get(START)["Location"]
+        self.assertNotIn("prompt", parse_qs(urlsplit(login).query))
+
+    def test_disconnect_locks_the_account_row(self):
+        identity = self.link(self.bert)
+        with CaptureQueriesContext(connection) as queries:
+            self.client.post(reverse("account_disconnect", args=[identity.pk]))
+        self.assertTrue(
+            any(
+                "FOR UPDATE" in query["sql"] and "auth_user" in query["sql"]
+                for query in queries
+            )
+        )
+        self.assertFalse(ExternalIdentity.objects.exists())
 
     def test_connecting_links_the_login_to_the_account(self):
         answer = self.connect(subject="bert-at-idp")
@@ -359,7 +382,12 @@ class ForumMethod:
         return f"/x/pbta/login/?next={next}"
 
     def urls(self):
-        return []
+        from django.http import HttpResponse
+        from django.urls import path
+
+        return [
+            path("login/", lambda request: HttpResponse("forum login"), name="forum")
+        ]
 
 
 class ExtensionMethodTests(TestCase):
@@ -384,7 +412,7 @@ class ExtensionMethodTests(TestCase):
         )
         self.client.post(
             reverse("standalone_users:auth"),
-            {"game_accounts": "on", "extension_0": "on"},
+            {"game_accounts": "on", extension_field("pbta:forum"): "on"},
         )
         self.assertEqual(
             InstanceSetting.objects.get(key="auth.methods").value,
@@ -406,7 +434,7 @@ class ExtensionMethodTests(TestCase):
         self.client.force_login(self.admin)
         self.client.post(
             reverse("standalone_users:auth"),
-            {"game_accounts": "on", "extension_0": "on"},
+            {"game_accounts": "on", extension_field("pbta:forum"): "on"},
         )
         self.assertFalse(AuditEntry.objects.filter(action="setting.change").exists())
 
@@ -425,3 +453,28 @@ class ExtensionMethodTests(TestCase):
         self.assertEqual(
             [method.id for method in methods.enabled_methods()], ["password"]
         )
+
+    def test_its_pages_answer_only_while_it_is_on(self):
+        import sys
+        import types
+
+        from django.test import override_settings
+        from django.urls import include, path
+
+        from taflor_server.standalone.accounts import methods
+
+        # The URLconf as the start builds it, with the method registered.
+        urlconf = types.ModuleType("taflor_test_auth_urls")
+        urlconf.urlpatterns = [path("auth/", include(methods._extension_patterns()))]
+        sys.modules[urlconf.__name__] = urlconf
+        self.addCleanup(sys.modules.pop, urlconf.__name__)
+        with override_settings(ROOT_URLCONF=urlconf.__name__):
+            self.assertEqual(reverse("forum"), "/auth/pbta:forum/login/")
+            self.assertEqual(
+                self.client.get("/auth/pbta:forum/login/").status_code, 404
+            )
+            InstanceSetting.objects.create(
+                key="auth.methods", value=["password", "pbta:forum"]
+            )
+            answer = self.client.get("/auth/pbta:forum/login/")
+            self.assertContains(answer, "forum login")

@@ -239,6 +239,10 @@ def begin(request, provider, *, redirect_uri, next="", invite=None, connect=None
         "code_challenge": create_s256_code_challenge(verifier),
         "code_challenge_method": "S256",
     }
+    if connect is not None:
+        # The person logs in at the provider again, so a session someone else planted there
+        # (a login CSRF at the provider) can't end up linked to this account.
+        query["prompt"] = "login"
     endpoint = document["authorization_endpoint"]
     return f"{endpoint}{'&' if '?' in endpoint else '?'}{urlencode(query)}", browser
 

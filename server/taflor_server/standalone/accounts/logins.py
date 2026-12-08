@@ -12,7 +12,9 @@ Game accounts have neither: the middleware refuses them on these pages.
 """
 
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
@@ -93,7 +95,20 @@ def disconnect(request, pk):
         method.provider.name: method.provider for method in methods.oidc_methods()
     }
     label = method_label(identity, by_name)
-    if not may_go(user, identity, working_issuers()):
+    with transaction.atomic():
+        # One disconnect at a time per account, on the locked user row: two at once could each
+        # see the other's login as the way that stays, and remove both.
+        locked = get_user_model().objects.select_for_update().get(pk=user.pk)
+        allowed = may_go(locked, identity, working_issuers())
+        if allowed:
+            ExternalIdentity.objects.filter(pk=identity.pk).delete()
+            audit.record(
+                IDENTITY_UNLINK,
+                actor=user,
+                target=user.get_username(),
+                detail={"method": f"oidc:{identity.provider}"},
+            )
+    if not allowed:
         messages.error(
             request,
             _(
@@ -103,13 +118,6 @@ def disconnect(request, pk):
             % {"provider": label},
         )
         return redirect(LOGINS)
-    identity.delete()
-    audit.record(
-        IDENTITY_UNLINK,
-        actor=user,
-        target=user.get_username(),
-        detail={"method": f"oidc:{identity.provider}"},
-    )
     messages.success(
         request, _("Your %(provider)s login is disconnected.") % {"provider": label}
     )

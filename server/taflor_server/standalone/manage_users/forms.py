@@ -1,5 +1,7 @@
 """The auth methods and the OIDC providers on the Users screen (SPEC §4.1, §4.2)."""
 
+import hashlib
+
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
@@ -7,6 +9,12 @@ from taflor_server.standalone.accounts import providers
 from taflor_server.standalone.accounts.methods import GAME_ACCOUNT, SETTING, switch
 
 AUTH_METHODS = SETTING
+
+
+def extension_field(method_id):
+    """The form field of an extension's method: named after its id, so a POST switches the
+    method it was shown for even when the methods changed since."""
+    return "extension_" + hashlib.sha256(method_id.encode()).hexdigest()[:16]
 
 
 class AuthMethodsForm(forms.Form):
@@ -30,8 +38,8 @@ class AuthMethodsForm(forms.Form):
         self.current = list(methods)
         self.lock = lock
         self.extension_ids = {}
-        for number, (method_id, method) in enumerate((extension_methods or {}).items()):
-            name = f"extension_{number}"
+        for method_id, method in (extension_methods or {}).items():
+            name = extension_field(method_id)
             self.extension_ids[name] = method_id
             self.fields[name] = forms.BooleanField(
                 label=_("%(label)s: a login of a server extension (%(id)s)")

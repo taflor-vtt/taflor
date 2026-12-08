@@ -200,6 +200,19 @@ class AuthMethodTests(SimpleTestCase):
         registry.auth_methods.register(method, extension="pbta")
         self.assertEqual(registry.auth_methods.methods(), {"pbta:forum": method})
 
+    def test_the_hosts_prefixes_are_reserved(self):
+        for prefix in ("oidc", "password"):
+            with self.subTest(prefix=prefix):
+                ext = add_extension(self, prefix)
+                with self.assertLogs("taflor_server.registry", "ERROR"):
+                    registry.auth_methods.register(
+                        SimpleNamespace(id=f"{prefix}:forum", label="Forum"),
+                        extension=prefix,
+                    )
+                self.assertIn("no method id of its own", ext.reasons[0])
+                self.assertEqual(registry.auth_methods.methods(), {})
+                self.doCleanups()
+
     def test_methods_are_checked(self):
         for method, reason in (
             (SimpleNamespace(id="forum", label="Forum"), "no method id of its own"),

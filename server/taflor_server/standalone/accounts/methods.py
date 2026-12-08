@@ -13,19 +13,21 @@ without it nobody could manage the instance.
 - ``<extension>:<name>``: a method an active server extension registered in
   ``api.registry.auth_methods`` (§9.3). Its ``urls()`` are mounted under ``auth/<id>/`` once, at
   the start, as the extensions' own URLs are. It is on while ``auth.methods`` lists it, which the
-  Users screen switches.
+  Users screen switches, and its pages answer 404 while it is off (``_guarded``).
 
 The login and invite pages offer the methods that are on besides the password and game accounts
 (``other_logins``).
 """
 
+import functools
 import logging
 from typing import Protocol
 from urllib.parse import urlencode
 
 from django.conf import settings
+from django.http import Http404
 from django.shortcuts import resolve_url
-from django.urls import include, path, reverse
+from django.urls import URLPattern, URLResolver, include, path, reverse
 from django.utils.translation import gettext_lazy as _
 
 from taflor_server import registry
@@ -201,9 +203,47 @@ for _method in (PasswordMethod(), GameAccountMethod()):
         urlpatterns.append(path(f"{_method.id}/", include(_method.urls())))
 
 
+def _only_while_on(view, method_id):
+    @functools.wraps(view)
+    def guarded(request, *args, **kwargs):
+        if not enabled(method_id):
+            raise Http404
+        return view(request, *args, **kwargs)
+
+    return guarded
+
+
+def _guarded(patterns, method_id):
+    """``patterns`` with every view wrapped so it answers 404 while ``method_id`` is off: an
+    extension's method that isn't switched on can't log anyone in through its own pages."""
+    guarded = []
+    for entry in patterns:
+        if isinstance(entry, URLResolver):
+            guarded.append(
+                URLResolver(
+                    entry.pattern,
+                    _guarded(entry.url_patterns, method_id),
+                    entry.default_kwargs,
+                    entry.app_name,
+                    entry.namespace,
+                )
+            )
+        else:
+            guarded.append(
+                URLPattern(
+                    entry.pattern,
+                    _only_while_on(entry.callback, method_id),
+                    entry.default_args,
+                    entry.name,
+                )
+            )
+    return guarded
+
+
 def _extension_patterns():
-    """``auth/<id>/`` of each active extension's method that has pages. A method whose
-    ``urls()`` fails takes its extension down, as a failed ``urls`` module does (§9.2)."""
+    """``auth/<id>/`` of each active extension's method that has pages, which answer only while
+    the method is on. A method whose ``urls()`` fails takes its extension down, as a failed
+    ``urls`` module does (§9.2)."""
     from taflor_server import extensions
 
     patterns = []
@@ -211,7 +251,9 @@ def _extension_patterns():
         try:
             urls = list(method.urls() or [])
             if urls:
-                patterns.append(path(f"{method_id}/", include(urls)))
+                patterns.append(
+                    path(f"{method_id}/", include(_guarded(urls, method_id)))
+                )
         except Exception as error:  # noqa: BLE001 - a third party's code
             owner = registry.auth_methods.owner(method_id)
             logger.exception("The login method %s's pages can't be mounted", method_id)
