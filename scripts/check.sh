@@ -15,7 +15,9 @@
 # scripts/build-packages.sh, with a fresh bundle for every code plugin, then installed into a fresh
 # environment and started by scripts/package-smoke.sh), types (the strict
 # `tsc --checkJs` of the table client and the bundled plugins, with scripts/types' TypeScript),
-# surface (the API surface diff against the last release, scripts/api_surface.py).
+# surface (the API surface diff against the last release, scripts/api_surface.py), browser (the
+# browser smoke in headless Chromium, scripts/browser-smoke.sh: GM, player and viewer at a table
+# of the checkout's standalone).
 # Quick checks: ruff check, ruff format --check, makemigrations --check, lint-imports, reuse lint,
 # the version copies (scripts/version.py) and the changelog fragments (changes/).
 #
@@ -93,8 +95,15 @@ units() {
             scripts/api_surface*.py | api-surface/*) set -- surface ;;
             # What builds and checks the release's packages (scripts/build-packages.sh).
             scripts/build-packages.sh | scripts/check-package-bundles.py | scripts/package-smoke.sh | \
-                .forgejo/workflows/release.yml | server/pyproject.toml | server/MANIFEST.in)
+                .forgejo/workflows/release.yml | server/MANIFEST.in)
                 set -- package server ;;
+            server/pyproject.toml | server/uv.lock) set -- package server browser ;;
+            # The browser smoke: its driver, its seed and the start it shares with the packaging
+            # smoke, and the testkit's browser helpers with its pinned playwright-core.
+            scripts/smoke-lib.sh) set -- package browser ;;
+            scripts/browser-smoke.sh | scripts/browser-smoke.mjs | scripts/browser_smoke_seed.py)
+                set -- browser ;;
+            testkit/src/browser.js | testkit/package.json | testkit/package-lock.json) set -- client browser ;;
             protocol/pyproject.toml) set -- protocol server client package surface ;;
             # Before *.md: the scenario format and the README are part of the package. The server
             # depends on taflor-protocol and reads its schemas and catalogues, so it runs too.
@@ -113,18 +122,18 @@ units() {
             # Before *.md: every file of a bundled plugin is part of its bundle's sources, and the
             # release's packages carry what the server finds fresh (bundled.py). A plugin's own
             # tests run in the client unit (through the testkit).
-            server/taflor_server/plugins/*) set -- server client package types ;;
+            server/taflor_server/plugins/*) set -- server client package types browser ;;
             server/taflor_server/bundled.py) set -- server package ;;
             *.md | LICENSES/* | REUSE.toml | .forgejo/* | .gitignore) continue ;;
             # The type check covers the table client (static/table/tsconfig.json).
-            server/taflor_server/static/*) set -- server client types surface ;;
+            server/taflor_server/static/*) set -- server client types surface browser ;;
             server/taflor_server/tests/js/* | server/taflor_server/tests/*.mjs) set -- client server ;;
             # A fixture plugin's own tests run in the client unit (through the testkit), and the
             # host's fixture plugins start there too (test_host_plugins.mjs).
             server/taflor_server/tests/fixtures/plugins/* | server/taflor_server/tests/fixtures/host-plugins/*) set -- server client ;;
             # taflor_server.api exports modules of the core (docs, registry, ...): its surface
             # may change with any of them.
-            server/*) set -- server surface ;;
+            server/*) set -- server surface browser ;;
             *) continue ;;
         esac
         for unit in "$@"; do
@@ -306,6 +315,18 @@ test_surface() {
     types_packages && python3 "$root/scripts/api_surface.py" check
 }
 
+test_browser() {
+    # Chromium from the system, TAFLOR_CHROMIUM or Playwright's cache (testkit/src/browser.js).
+    command -v node >/dev/null || { echo "node is not installed"; return 1; }
+    testkit_packages || return 1
+    if ! (cd "$root/testkit" && node --input-type=module \
+        -e 'import { findChromium } from "./src/browser.js"; process.exit(findChromium() ? 0 : 1)'); then
+        echo "no Chromium: install one or set TAFLOR_CHROMIUM"
+        return 1
+    fi
+    bash "$root/scripts/browser-smoke.sh" chromium
+}
+
 run_in_subshell() {
     ("$@")
 }
@@ -321,7 +342,8 @@ run_units() {
             package) step "package build" run_in_subshell test_package ;;
             types) step "types" test_types ;;
             surface) step "API surface" test_surface ;;
-            ALL) run_units server client website protocol package types surface ;;
+            browser) step "browser smoke" test_browser ;;
+            ALL) run_units server client website protocol package types surface browser ;;
             *) echo "unknown unit: $unit" >&2; failed+=("unknown unit $unit") ;;
         esac
     done
@@ -354,7 +376,7 @@ case "${1:-}" in
         ;;
     full)
         quick
-        run_units server client website protocol package types surface
+        run_units server client website protocol package types surface browser
         summary
         ;;
     tests)
@@ -366,7 +388,7 @@ case "${1:-}" in
         tracked_copy "${2:?usage: scripts/check.sh tracked-copy DIR}"
         ;;
     *)
-        sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+        sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
         exit 2
         ;;
 esac

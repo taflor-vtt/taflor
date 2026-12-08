@@ -58,6 +58,11 @@ Each change is either an addition or a break:
   annotation, a new required field, a new constraint, any other change to a declaration of the
   plugin API.
 
+A new `enum` value or `oneOf`/`anyOf` alternative in a schema the server sends (in
+`protocol/schemas/protocol/v3`, `server-message.json` and `server/`) passes as an addition, but a
+client that switches over the values may not know what to do with it. Reviewers check that every
+client reading it ignores what it doesn't know, or treat the change as a break.
+
 The check refuses:
 
 - an addition, unless the interface's `API_VERSION` has a new MINOR (or MAJOR) against the
