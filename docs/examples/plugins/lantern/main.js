@@ -1,4 +1,4 @@
-// The example plugin of the plugin authoring guide (docs/how-to/plugins.md): a table effect,
+// The example plugin of the plugin authoring guide (docs/extending/plugins.md): a table effect,
 // a context menu entry and a tool with a key. Its test is
 // server/taflor_server/tests/js/test_docs_examples.mjs.
 import { effects } from "@taflor/api";
