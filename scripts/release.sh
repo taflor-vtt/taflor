@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Prepare a release locally: set the version, pin the docs' install examples to it, compile the
-# changelog, commit, tag, start the next development version. Never pushes; pushing the tag starts the release job (SPEC §13.5).
+# Prepare a release locally: check the API surface, set the version, write the surface baseline,
+# pin the docs' install examples to it, compile the changelog, commit, tag, start the next
+# development version. Never pushes; pushing the tag starts the release job (SPEC §13.5).
 #
 #   scripts/release.sh X.Y.Z [NEXT]   NEXT defaults to the next minor, X.(Y+1).0.dev0
 #   scripts/release.sh notes X.Y.Z    print the changelog section of X.Y.Z (the release job uses it)
@@ -61,13 +62,20 @@ committed() {
     git diff --quiet HEAD || die "uncommitted changes after $1: $(git status --porcelain | tr '\n' ' ')"
 }
 
+# The API surface against the last release (RELEASING.md, API surface): a refused change stops
+# the release before anything is written.
+(cd scripts/types && npm ci --prefer-offline --no-audit --no-fund --silent)
+scripts/api_surface.py check || die "the API surface check refuses the release (scripts/api_surface.py check)"
+
 scripts/version.py set "$version"
+# This release's surface becomes the baseline of the next check, and reviewed.toml empties.
+scripts/api_surface.py update "$version"
 # The docs' install examples name the release (scripts/docs_pins.py has the list of pins).
 scripts/docs_pins.py set "$version"
 "${TOWNCRIER[@]}" build --yes --version "$version"
 stage_version
 git add -A -- docs
-git add -A CHANGELOG.md changes
+git add -A CHANGELOG.md changes api-surface
 git commit --quiet --signoff -m "Release $version"
 committed "the release commit"
 git tag --annotate --cleanup=verbatim "$version" --file - <<EOF

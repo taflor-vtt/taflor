@@ -4,7 +4,7 @@
 #   scripts/check.sh units           changed paths on stdin → the test units they affect
 #   scripts/check.sh run [UNIT...]   the quick checks, then the tests of the given units
 #   scripts/check.sh full            the quick checks and every unit
-#   scripts/check.sh tests [UNIT...]   the tests of the given units alone (CI jobs on other dependencies)
+#   scripts/check.sh tests [UNIT...]   the given units alone, without the quick checks (CI jobs)
 #   scripts/check.sh tracked-copy DIR   copy what git tracks, as it is in the working tree, to DIR
 #
 # Units: server (Django tests), client (node tests of the table client, the conformance scenarios
@@ -12,8 +12,10 @@
 # plugin bundler's tests: every code plugin bundled and compared with its sources), website
 # (the build, from a tracked-copy of the checkout), protocol (the schema tests of protocol/, in
 # Python and Node), package (the release's Python packages, built from a tracked-copy by
-# scripts/build-packages.sh, with a fresh bundle for every code plugin), types (the strict
-# `tsc --checkJs` of the table client and the bundled plugins, with scripts/types' TypeScript).
+# scripts/build-packages.sh, with a fresh bundle for every code plugin, then installed into a fresh
+# environment and started by scripts/package-smoke.sh), types (the strict
+# `tsc --checkJs` of the table client and the bundled plugins, with scripts/types' TypeScript),
+# surface (the API surface diff against the last release, scripts/api_surface.py).
 # Quick checks: ruff check, ruff format --check, makemigrations --check, lint-imports, reuse lint,
 # the version copies (scripts/version.py) and the changelog fragments (changes/).
 #
@@ -85,18 +87,21 @@ units() {
             # The bundler and its tests (they mount every code plugin through the testkit); the
             # release's packages carry its bundles.
             scripts/bundle/*) set -- client package ;;
-            # The pinned TypeScript of the type check.
-            scripts/types/*) set -- types ;;
+            # The pinned TypeScript of the type check, which also reads the plugin API's surface.
+            scripts/types/*) set -- types surface ;;
+            # The API surface diff, its baseline and what it accepted.
+            scripts/api_surface*.py | api-surface/*) set -- surface ;;
             # What builds and checks the release's packages (scripts/build-packages.sh).
-            scripts/build-packages.sh | scripts/check-package-bundles.py | \
+            scripts/build-packages.sh | scripts/check-package-bundles.py | scripts/package-smoke.sh | \
                 .forgejo/workflows/release.yml | server/pyproject.toml | server/MANIFEST.in)
                 set -- package server ;;
-            protocol/pyproject.toml) set -- protocol server client package ;;
+            protocol/pyproject.toml) set -- protocol server client package surface ;;
             # Before *.md: the scenario format and the README are part of the package. The server
             # depends on taflor-protocol and reads its schemas and catalogues, so it runs too.
             # The client's conformance test (tests/js/test_conformance_offline.mjs) plays the
             # package's scenarios with its runner (conformance.js), so the client runs as well.
-            protocol/*) set -- protocol server client ;;
+            # The hook catalogues and the schemas are API surface.
+            protocol/*) set -- protocol server client surface ;;
             # The docs' examples and the extending pages' inline snippets run in the client and server
             # tests (test_docs_examples.mjs, test_docs_generated.py), and so do the tables
             # website/docs_hooks.py generates.
@@ -112,12 +117,14 @@ units() {
             server/taflor_server/bundled.py) set -- server package ;;
             *.md | LICENSES/* | REUSE.toml | .forgejo/* | .gitignore) continue ;;
             # The type check covers the table client (static/table/tsconfig.json).
-            server/taflor_server/static/*) set -- server client types ;;
+            server/taflor_server/static/*) set -- server client types surface ;;
             server/taflor_server/tests/js/* | server/taflor_server/tests/*.mjs) set -- client server ;;
             # A fixture plugin's own tests run in the client unit (through the testkit), and the
             # host's fixture plugins start there too (test_host_plugins.mjs).
             server/taflor_server/tests/fixtures/plugins/* | server/taflor_server/tests/fixtures/host-plugins/*) set -- server client ;;
-            server/*) set -- server ;;
+            # taflor_server.api exports modules of the core (docs, registry, ...): its surface
+            # may change with any of them.
+            server/*) set -- server surface ;;
             *) continue ;;
         esac
         for unit in "$@"; do
@@ -268,7 +275,9 @@ test_package() {
     trap "rm -rf $(printf '%q %q' "$src" "$dist")" EXIT
     trap 'exit 130' INT
     trap 'exit 143' TERM
-    tracked_copy "$src" && bash "$src/scripts/build-packages.sh" "$dist"
+    # Then the smoke: a clean install of the wheels and a standalone start (G10).
+    tracked_copy "$src" && bash "$src/scripts/build-packages.sh" "$dist" &&
+        bash "$src/scripts/package-smoke.sh" "$dist"
 }
 
 test_protocol() {
@@ -290,6 +299,13 @@ test_types() {
         (cd "$root" && scripts/types/node_modules/.bin/tsc -p server/taflor_server/static/table --pretty false)
 }
 
+test_surface() {
+    # The surface of this checkout against api-surface/baseline.json. It fails only once the
+    # baseline is a 1.x release; before, it reports (RELEASING.md, API surface).
+    command -v node >/dev/null || { echo "node is not installed"; return 1; }
+    types_packages && python3 "$root/scripts/api_surface.py" check
+}
+
 run_in_subshell() {
     ("$@")
 }
@@ -304,7 +320,8 @@ run_units() {
             protocol) step "protocol tests" test_protocol ;;
             package) step "package build" run_in_subshell test_package ;;
             types) step "types" test_types ;;
-            ALL) run_units server client website protocol package types ;;
+            surface) step "API surface" test_surface ;;
+            ALL) run_units server client website protocol package types surface ;;
             *) echo "unknown unit: $unit" >&2; failed+=("unknown unit $unit") ;;
         esac
     done
@@ -337,7 +354,7 @@ case "${1:-}" in
         ;;
     full)
         quick
-        run_units server client website protocol package types
+        run_units server client website protocol package types surface
         summary
         ;;
     tests)
@@ -349,7 +366,7 @@ case "${1:-}" in
         tracked_copy "${2:?usage: scripts/check.sh tracked-copy DIR}"
         ;;
     *)
-        sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+        sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
         exit 2
         ;;
 esac
