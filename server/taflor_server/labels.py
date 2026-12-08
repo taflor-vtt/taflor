@@ -474,6 +474,13 @@ def table_labels() -> dict[str, str]:
         "add.group.content": pgettext("table", "Notes & media"),
         "add.group.mark": pgettext("table", "Draw & mark"),
         "add.group.sources": pgettext("table", "Sources"),
+        "add.group.documents": pgettext("table", "Documents"),
+        "docs.new": pgettext("table", "New {name}"),
+        "docs.newName": pgettext("table", "{name} (new)"),
+        "docs.createFailed": pgettext(
+            "table", "Couldn't create the document: {reason}"
+        ),
+        "docs.noAnswer": pgettext("table", "the table got no answer"),
         "dice.total": pgettext("table", "Total: {total}"),
         "dice.totalModifier": pgettext("table", "Total: {total} (incl. {modifier})"),
         "dice.crit": pgettext("table", "Critical success!"),

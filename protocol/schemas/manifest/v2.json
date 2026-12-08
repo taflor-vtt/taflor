@@ -135,7 +135,7 @@
     },
     "types": {
       "type": "object",
-      "description": "Document types (SPEC §5.5, §8.2): {type: {subtype: {schema, schemaVersion, playerCreatable?, token?}}}. Every document has a declared type and subtype. 'token' is for the subtypes of 'actor' only, the actors the docs provider offers as token sources (§8.4). A client plugin may declare only 'plugin-state' types, for its own state documents.",
+      "description": "Document types (SPEC §5.5, §8.2): {type: {subtype: {schema, schemaVersion, playerCreatable?, title?, initialData?, token?}}}. Every document has a declared type and subtype. 'token' is for the subtypes of 'actor' only, the actors the docs provider offers as token sources (§8.4). A client plugin may declare only 'plugin-state' types, for its own state documents.",
       "minProperties": 1,
       "maxProperties": 32,
       "propertyNames": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"},
@@ -334,7 +334,9 @@
       "properties": {
         "schema": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/relativePath", "description": "The JSON Schema of the documents' data, within the document-schema limits (SPEC §5.5). A property with 'x-taflor-limited': true is shown to limited readers."},
         "schemaVersion": {"type": "integer", "minimum": 1, "maximum": 10000, "description": "The version of that schema. Raising it needs a migration entry for the new version."},
-        "playerCreatable": {"type": "boolean", "default": false, "description": "Players may create documents of this subtype and own them (SPEC §5.5). Otherwise only the GM creates them."}
+        "playerCreatable": {"type": "boolean", "default": false, "description": "Players may create documents of this subtype and own them (SPEC §5.5). Otherwise only the GM creates them."},
+        "title": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/localizedText", "description": "Optional (since 0.11.0): what the table's 'New …' entry calls a document of this subtype. Without it, the subtype's name."},
+        "initialData": {"type": "object", "description": "Optional (since 0.11.0): the data a new document of this subtype starts with, under the data its creator sends (SPEC §5.5). It must fit the schema. Without it, the schema's 'default' values."}
       }
     },
     "actorType": {
@@ -345,6 +347,8 @@
         "schema": {"$ref": "#/$defs/docType/properties/schema"},
         "schemaVersion": {"$ref": "#/$defs/docType/properties/schemaVersion"},
         "playerCreatable": {"$ref": "#/$defs/docType/properties/playerCreatable"},
+        "title": {"$ref": "#/$defs/docType/properties/title"},
+        "initialData": {"$ref": "#/$defs/docType/properties/initialData"},
         "token": {
           "type": "object",
           "additionalProperties": false,

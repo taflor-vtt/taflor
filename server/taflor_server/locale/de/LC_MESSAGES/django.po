@@ -10426,3 +10426,42 @@ msgstr "Objekte des Archivs bestehen die Prüfungen des Spieltischs nicht."
 #, python-format
 msgid "Some may need plugins this instance hasn't installed: %(plugins)s."
 msgstr "Manche brauchen vielleicht Plugins, die diese Instanz nicht installiert hat: %(plugins)s."
+
+#: labels.py
+msgctxt "table"
+msgid "Documents"
+msgstr "Dokumente"
+
+#: labels.py
+msgctxt "table"
+msgid "New {name}"
+msgstr "{name} anlegen"
+
+#: labels.py
+msgctxt "table"
+msgid "{name} (new)"
+msgstr "{name} (neu)"
+
+#: labels.py
+msgctxt "table"
+msgid "Couldn't create the document: {reason}"
+msgstr "Das Dokument ließ sich nicht anlegen: {reason}"
+
+#: labels.py
+msgctxt "table"
+msgid "the table got no answer"
+msgstr "der Spieltisch hat keine Antwort bekommen"
+
+#: documents/store.py
+#, python-format
+msgid "the starting data of %(type)s/%(subtype)s in %(system)s doesn't fit its schema: %(problem)s"
+msgstr "die Startdaten von %(type)s/%(subtype)s in %(system)s passen nicht zu ihrem Schema: %(problem)s"
+
+#: installs/validate.py
+msgid "it is too large to check against the schema"
+msgstr "es ist zu groß, um es gegen das Schema zu prüfen"
+
+#: installs/validate.py
+#, python-format
+msgid "it doesn't fit the schema at %(path)s"
+msgstr "es passt an der Stelle %(path)s nicht zum Schema"

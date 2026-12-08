@@ -211,3 +211,41 @@ test("a plugin's entry without when shows to whoever may write, never on a read-
   table.mounts.applyAccess(table.access);
   assert.ok(!outline(menu).includes("weather:cloud"), "an ungated entry keeps no Add button alive on a locked table");
 });
+
+test("New … for each subtype the user may create, on tables with docs (SPEC §5.5)", async () => {
+  const creatable = [
+    { system: "pbta", type: "actor", subtype: "character", title: { en: "Character", de: "Charakter" } },
+    { system: "pbta", type: "item", subtype: "move" },
+  ];
+  const table = playerTable();
+  table.host = fakeHost({ role: "player", userId: 2, lang: "de", capabilities: ["core", "players", "docs"], host: { docs: { creatable } } });
+  assert.deepEqual(outline(menuFor(table)).slice(-4), ["---", "## Documents", "doc:actor/character", "doc:item/move"]);
+  const entries = table._coreAddEntries().filter((entry) => entry.group === "documents");
+  // The subtype's title in the page's language, else its name.
+  assert.deepEqual(entries.map((entry) => entry.text), ["New Charakter", "New move"]);
+
+  // One doc.create with no data (the server gives the starting data), then the new sheet opens.
+  const sent = [];
+  const opened = [];
+  table.sync = { request: async (message) => (sent.push(message), { type: "doc.upserted", doc: { id: "d-9", type: "actor" } }) };
+  table.openSheetRef = (ref) => opened.push(ref);
+  await table.createDocument(table.host.docs.creatable[0]);
+  assert.deepEqual(sent, [{ type: "doc.create", doc: { system: "pbta", type: "actor", subtype: "character", name: "Charakter (new)", data: {} } }]);
+  assert.deepEqual(opened, [{ provider: "docs", kind: "actor", id: "d-9" }]);
+
+  // A refusal is shown, and nothing opens.
+  const notices = [];
+  table.hud = { notify: (message, kind) => notices.push([message, kind]) };
+  table.sync = { request: async () => ({ type: "error", code: "doc.forbidden", message: "players may not create documents of the type item/move" }) };
+  await table.createDocument(table.host.docs.creatable[1]);
+  assert.deepEqual(notices, [["Couldn't create the document: players may not create documents of the type item/move", "error"]]);
+  assert.equal(opened.length, 1);
+
+  // Without docs, read-only or without a list: no entries.
+  const plain = playerTable();
+  plain.host = fakeHost({ role: "player", userId: 2, host: { docs: { creatable } } });
+  assert.ok(!outline(menuFor(plain)).includes("doc:actor/character"));
+  const none = playerTable();
+  none.host = fakeHost({ role: "player", userId: 2, capabilities: ["core", "players", "docs"] });
+  assert.ok(!outline(menuFor(none)).some((id) => id.startsWith("doc:")));
+});

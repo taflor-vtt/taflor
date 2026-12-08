@@ -17,11 +17,17 @@ subschemas with each ``$ref`` expanded) and the same keyword rules as an object 
 ``dataSchema`` (``plugin_kinds.schema_problems``), plus the marker ``x-taflor-limited: true``
 on a property of the root schema, which a reader with level ``limited`` sees.
 
+A subtype's starting data (``Entry.initial_data``) is its ``initialData``, or else what the
+schema's ``default`` values give (``schema_defaults``): a new document starts with it, under
+the data its creator sends (``store.create``). ``creatable`` lists the subtypes a role may
+create in a game, for the table's "New …" entries.
+
 ``validate`` checks a document's data within ``CHECK_BUDGET`` steps, as an object kind's data
 is checked (``plugin_kinds.first_error``), so a schema built to be slow costs at most about
 50 ms per write before it is refused with ``payload.too_large``.
 """
 
+import copy
 import json
 import logging
 import posixpath
@@ -65,6 +71,58 @@ class Entry:
     #: The keys of ``data`` a reader with level ``limited`` sees.
     limited_keys: frozenset = frozenset()
     token: dict = field(default_factory=dict)
+    #: What a new document starts with (``initialData``, else the schema's defaults).
+    initial_data: dict = field(default_factory=dict)
+    #: ``{lang: text}``: what the table calls a document of the subtype (``title``).
+    title: dict = field(default_factory=dict)
+
+
+#: How deep ``schema_defaults`` follows a schema, and how many ``$ref`` it resolves.
+DEFAULTS_DEPTH = 32
+DEFAULTS_REFS = 256
+_MISSING = object()
+
+
+def schema_defaults(schema):
+    """The data the ``default`` values of ``schema`` give: the root's ``default`` if it is an
+    object, else per property of an object schema its ``default``, or what its own
+    properties give (nested objects), following ``$ref`` within the schema. A property
+    without a default is left out; ``{}`` when nothing has one."""
+    refs = [0]
+
+    def resolve(node):
+        while isinstance(node, dict) and isinstance(node.get("$ref"), str):
+            ref = node["$ref"]
+            refs[0] += 1
+            if not ref.startswith("#/") or refs[0] > DEFAULTS_REFS:
+                return None
+            target = schema
+            for token in ref[2:].split("/"):
+                token = token.replace("~1", "/").replace("~0", "~")
+                target = target.get(token) if isinstance(target, dict) else None
+            if "default" in node:
+                return node
+            node = target
+        return node if isinstance(node, dict) else None
+
+    def walk(node, depth):
+        node = resolve(node)
+        if node is None or depth > DEFAULTS_DEPTH:
+            return _MISSING
+        if "default" in node:
+            return copy.deepcopy(node["default"])
+        properties = node.get("properties")
+        if not isinstance(properties, dict):
+            return _MISSING
+        found = {}
+        for name, child in properties.items():
+            value = walk(child, depth + 1)
+            if value is not _MISSING:
+                found[name] = value
+        return found if found else _MISSING
+
+    found = walk(schema, 0)
+    return found if isinstance(found, dict) else {}
 
 
 _compiled = {}
@@ -155,6 +213,8 @@ def _compile(key, plugin, version, folder, type_, subtype, declared):
         found = problems
     else:
         token = declared.get("token")
+        initial = declared.get("initialData")
+        title = declared.get("title")
         found = Entry(
             system=plugin,
             plugin_version=version,
@@ -165,6 +225,10 @@ def _compile(key, plugin, version, folder, type_, subtype, declared):
             validator=plugin_kinds.counted_validator(schema),
             limited_keys=limited_keys(schema),
             token=token if isinstance(token, dict) else {},
+            initial_data=initial
+            if isinstance(initial, dict)
+            else schema_defaults(schema),
+            title=title if isinstance(title, dict) else {},
         )
     with _compiled_lock:
         _compiled[cache_key] = found
@@ -217,6 +281,38 @@ def entry(game, lock, system, type_, subtype):
             }
         )
     return compiled
+
+
+def creatable(game, lock, role):
+    """The ``Entry`` of every ``(type, subtype)`` of ``game``'s system that ``role`` may
+    create (Q2): every declared one for the GM, the ``playerCreatable`` ones for a player,
+    none for anyone else. ``plugin-state`` subtypes and types whose schema is unusable are
+    left out. In the manifest's order."""
+    from taflor_server.host import ROLE_GM, ROLE_PLAYER
+
+    if role not in (ROLE_GM, ROLE_PLAYER) or not game.system:
+        return []
+    manifest = next(
+        (
+            manifest
+            for plugin, _version, kind, manifest, _folder, _key in _members(lock)
+            if plugin == game.system and kind == SYSTEM_KIND
+        ),
+        None,
+    )
+    types = manifest.get("types") if isinstance(manifest, dict) else None
+    found = []
+    for type_, subtypes in (types or {}).items():
+        if type_ == PLUGIN_STATE or not isinstance(subtypes, dict):
+            continue
+        for subtype in subtypes:
+            try:
+                compiled = entry(game, lock, game.system, type_, subtype)
+            except errors.DocumentError:
+                continue
+            if role == ROLE_GM or compiled.player_creatable:
+                found.append(compiled)
+    return found
 
 
 def validate(entry, data, max_depth, *, budget=None, spent=None):
