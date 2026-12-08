@@ -3,9 +3,9 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-AUTH_METHODS = "auth.methods"
-PASSWORD = "password"
-GAME_ACCOUNT = "game-account"
+from taflor_server.standalone.accounts.methods import GAME_ACCOUNT, SETTING, switch
+
+AUTH_METHODS = SETTING
 
 
 class AuthMethodsForm(forms.Form):
@@ -24,11 +24,11 @@ class AuthMethodsForm(forms.Form):
         super().__init__(
             *args, initial={"game_accounts": GAME_ACCOUNT in methods}, **kwargs
         )
+        self.current = list(methods)
         self.lock = lock
         if lock:
             self.fields["game_accounts"].disabled = True
 
     def methods(self):
-        return [PASSWORD] + (
-            [GAME_ACCOUNT] if self.cleaned_data["game_accounts"] else []
-        )
+        """The new ``auth.methods``: the OIDC providers' entries stay as they are."""
+        return switch(self.current, GAME_ACCOUNT, self.cleaned_data["game_accounts"])

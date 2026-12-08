@@ -263,10 +263,12 @@ AUTH_PASSWORD_VALIDATORS = [
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/"
-# Instance accounts by password; game accounts only on their game's login page (SPEC §4.2).
+# Instance accounts by password; game accounts only on their game's login page; the OIDC
+# logins through their callback (SPEC §4.2).
 AUTHENTICATION_BACKENDS = [
     "taflor_server.standalone.accounts.backends.InstanceAccountBackend",
     "taflor_server.standalone.accounts.backends.GameAccountBackend",
+    "taflor_server.standalone.accounts.backends.OidcBackend",
 ]
 
 LANGUAGE_CODE = "en"

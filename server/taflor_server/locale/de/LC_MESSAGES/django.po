@@ -10801,11 +10801,109 @@ msgstr "inkompatibel"
 msgid "No server extension is installed."
 msgstr "Es ist keine Servererweiterung installiert."
 
-#: locks.py
+#: standalone/accounts/oidc.py
 #, python-format
-msgid ""
-"%(plugin)s and %(other)s both bring a dice system with their server "
-"extensions, and a game has one."
-msgstr ""
-"%(plugin)s und %(other)s bringen beide mit ihren Servererweiterungen ein "
-"Würfelsystem mit, und ein Spiel hat nur eines."
+msgid "%(provider)s can't be reached at the moment. Try again later."
+msgstr "%(provider)s ist gerade nicht erreichbar. Versuch es später noch einmal."
+
+#: standalone/accounts/oidc.py
+#, python-format
+msgid "%(provider)s isn't set up correctly: its issuer doesn't match."
+msgstr "%(provider)s ist nicht richtig eingerichtet: Der Aussteller passt nicht."
+
+#: standalone/accounts/oidc.py
+#, python-format
+msgid "%(provider)s isn't set up correctly: it names no %(field)s."
+msgstr "%(provider)s ist nicht richtig eingerichtet: Die Angabe %(field)s fehlt."
+
+#: standalone/accounts/oidc.py
+#, python-format
+msgid "%(provider)s sent keys Taflor can't read."
+msgstr "%(provider)s hat Schlüssel geschickt, die Taflor nicht lesen kann."
+
+#: standalone/accounts/oidc.py
+msgid "This login expired or was already used. Please start again."
+msgstr "Diese Anmeldung ist abgelaufen oder wurde schon benutzt. Fang bitte noch einmal an."
+
+#: standalone/accounts/oidc.py
+#, python-format
+msgid "%(provider)s didn't accept this login. Please start again."
+msgstr "%(provider)s hat diese Anmeldung nicht angenommen. Fang bitte noch einmal an."
+
+#: standalone/accounts/oidc.py
+#, python-format
+msgid "%(provider)s sent no ID token."
+msgstr "%(provider)s hat kein ID-Token geschickt."
+
+#: standalone/accounts/oidc.py
+#, python-format
+msgid "The answer of %(provider)s didn't pass Taflor's checks."
+msgstr "Die Antwort von %(provider)s hat Taflors Prüfung nicht bestanden."
+
+#: standalone/accounts/oidc.py
+#, python-format
+msgid "%(provider)s didn't log you in."
+msgstr "%(provider)s hat dich nicht angemeldet."
+
+#: standalone/accounts/methods.py
+msgid "Game account"
+msgstr "Spielkonto"
+
+#: standalone/accounts/oidc_views.py
+msgid "Too many failed logins from here. Please wait a quarter of an hour."
+msgstr "Zu viele fehlgeschlagene Anmeldungen von hier. Warte bitte eine Viertelstunde."
+
+#: standalone/accounts/oidc_views.py
+msgid "This account can't log in here."
+msgstr "Dieses Konto kann sich hier nicht anmelden."
+
+#: standalone/accounts/oidc_views.py
+#, python-format
+msgid "No account here belongs to this %(provider)s login. Ask a game master for an invite."
+msgstr "Zu dieser Anmeldung bei %(provider)s gehört hier kein Konto. Bitte eine Spielleitung um eine Einladung."
+
+#: standalone/models.py
+msgid "issuer"
+msgstr "Aussteller"
+
+#: standalone/models.py
+msgid "subject"
+msgstr "Kennung"
+
+#: standalone/models.py
+msgid "provider"
+msgstr "Anbieter"
+
+#: standalone/models.py
+msgid "last login"
+msgstr "Letzte Anmeldung"
+
+#: standalone/models.py
+msgid "external identity"
+msgstr "externe Identität"
+
+#: standalone/models.py
+msgid "external identities"
+msgstr "externe Identitäten"
+
+#: standalone/templates/registration/login.html
+msgid "Or log in with"
+msgstr "Oder anmelden mit"
+
+#: standalone/templates/taflor_standalone/accounts/oidc_failed.html
+msgid "Login failed"
+msgstr "Anmeldung fehlgeschlagen"
+
+#: standalone/templates/taflor_standalone/accounts/oidc_failed.html
+#, python-format
+msgid "Log in with %(name)s"
+msgstr "Mit %(name)s anmelden"
+
+#: standalone/templates/taflor_standalone/invite.html
+msgid "Log in with another site"
+msgstr "Mit einer anderen Seite anmelden"
+
+#: standalone/templates/taflor_standalone/invite.html
+#, python-format
+msgid "You join %(name)s right after the login. Without an account here you get one."
+msgstr "Nach der Anmeldung trittst du %(name)s gleich bei. Ohne Konto hier bekommst du eins."

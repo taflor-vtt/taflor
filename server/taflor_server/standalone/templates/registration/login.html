@@ -11,4 +11,12 @@
     <button type="submit" class="taflor-button">{% translate "Log in" %}</button>
   </form>
   {% if password_reset_on %}<p><a href="{% url 'password_reset' %}">{% translate "Forgot your password?" %}</a></p>{% endif %}
+  {% if other_logins %}
+    <section class="taflor-section" aria-labelledby="other-logins-heading">
+      <h2 id="other-logins-heading">{% translate "Or log in with" %}</h2>
+      <p class="taflor-actions-row">
+        {% for label, url in other_logins %}<a class="taflor-button" href="{{ url }}">{{ label }}</a>{% endfor %}
+      </p>
+    </section>
+  {% endif %}
 {% endblock %}

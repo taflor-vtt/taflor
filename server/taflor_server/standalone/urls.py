@@ -13,6 +13,9 @@ urlpatterns = [
     # (the reset only with EMAIL_URL).
     path("admin/", admin.site.urls),
     path("accounts/", include("taflor_server.standalone.accounts.auth_urls")),
+    # The pages of the login methods (SPEC §4.2): auth/<id>/, the OIDC providers'
+    # auth/oidc:<name>/start/ and callback/.
+    path("auth/", include("taflor_server.standalone.accounts.methods")),
     # Health (/healthz) and the uploads under MEDIA_URL, before every section below, so no
     # pattern of theirs can shadow them.
     path("", include("taflor_server.standalone.health")),

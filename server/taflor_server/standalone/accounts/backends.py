@@ -6,6 +6,10 @@
 - ``GameAccountBackend``: the ``game-account`` method, a game's account by its
   name, only on that game's login page (``authenticate(request, game=…,
   username=…, password=…)``).
+- ``OidcBackend``: the backend an ``oidc:<name>`` login names
+  (``accounts.oidc_views``). It authenticates nothing itself: the callback
+  checked the provider's ID token. It loads the session's user and refuses
+  game accounts.
 
 Both count wrong passwords (``limits``) and refuse a login that has to wait
 with ``PermissionDenied``, which stops ``authenticate`` at once.
@@ -85,3 +89,12 @@ class GameAccountBackend(ModelBackend):
             and not user.is_staff
             and not user.is_superuser
         )
+
+
+class OidcBackend(ModelBackend):
+    def authenticate(self, request, **kwargs):
+        # Never a password: an OIDC login logs in through its callback alone.
+        return None
+
+    def user_can_authenticate(self, user):
+        return super().user_can_authenticate(user) and not is_game_account(user)

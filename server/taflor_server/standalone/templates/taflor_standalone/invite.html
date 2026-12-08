@@ -22,6 +22,15 @@
       <p><a class="taflor-button" href="{{ login_url }}">{% translate "Log in" %}</a></p>
       {% if game_login_url %}<p><a href="{{ game_login_url }}">{% blocktranslate with name=game.name %}Log in with a game account of {{ name }}{% endblocktranslate %}</a></p>{% endif %}
     </section>
+    {% if other_logins %}
+      <section class="taflor-section" aria-labelledby="other-logins-heading">
+        <h2 id="other-logins-heading">{% translate "Log in with another site" %}</h2>
+        <p class="taflor-muted">{% blocktranslate with name=game.name %}You join {{ name }} right after the login. Without an account here you get one.{% endblocktranslate %}</p>
+        <p class="taflor-actions-row">
+          {% for label, url in other_logins %}<a class="taflor-button" href="{{ url }}">{{ label }}</a>{% endfor %}
+        </p>
+      </section>
+    {% endif %}
     {% if form %}
       <section class="taflor-section" aria-labelledby="account-heading">
         <h2 id="account-heading">{% translate "Create a game account" %}</h2>
