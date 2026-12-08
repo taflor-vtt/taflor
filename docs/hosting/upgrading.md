@@ -57,7 +57,8 @@ OLD=$(sudo -u taflor /var/lib/taflor/venv/bin/python -c 'import pathlib, taflor_
 sudo mv -T "$OLD" /var/lib/taflor/data
 ```
 
-`-T` moves the folder itself to `/var/lib/taflor/data`. If that folder already exists and isn't empty, `mv` stops instead of putting the old folder inside it.
+`-T` moves the folder itself to `/var/lib/taflor/data`. If that folder already exists and isn't
+empty, `mv` stops instead of putting the old folder inside it.
 
 Then add `TABLE_DATA_DIR=/var/lib/taflor/data` to `/etc/taflor/taflor.env` and go on with step 2,
 which collects the static files into the new place. If you set `TAFLOR_CONFIG` or `MEDIA_ROOT` to

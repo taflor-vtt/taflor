@@ -38,10 +38,10 @@ built.
 
 | registry | data file | fallback | def (plugin API 1.0) |
 |---|---|---|---|
-| `tableEffects` | no | `none` | `{label, group, resolution?, fps?, tint?(intensity, layer), create() → {resize(view), frame(ctx2d, time, dt, view), still(ctx2d, view)}, perfKey}`; table and image effects |
-| `tokenFrames` | no | `classic` | `{label, group?, build(outline) → {base, anim?, motion?}, css?}`; helpers in `frames.token` |
-| `imageFrames` | no | - | `{label, placement: "inner" \| "outer", animated, render(layer, box, source)}`; helpers in `frames.image` |
-| `pathStyles` | no | `paths:solid` | `{label, group, defaults: {color, width, spacing}, animatable, stamped?, spaced?, render(pathCtx)}`; helpers in `paths.decor` |
+| `tableEffects` | no | `none` | `{label, group, resolution?, fps?, tint?(intensity, layer), create() → {resize(view), frame(ctx2d, time, dt, view), still(ctx2d, view)}, perfKey}`, table and image effects |
+| `tokenFrames` | no | `classic` | `{label, group?, build(outline) → {base, anim?, motion?}, css?}`. Helpers in `frames.token` |
+| `imageFrames` | no | - | `{label, placement: "inner" \| "outer", animated, render(layer, box, source)}`. Helpers in `frames.image` |
+| `pathStyles` | no | `paths:solid` | `{label, group, defaults: {color, width, spacing}, animatable, stamped?, spaced?, render(pathCtx)}`. Helpers in `paths.decor` |
 | `pathMotions` | no | - | `{label, scope, group?, stamp?(pathCtx, index, count, timing), path?(pathCtx, wrapper, timing)}` + CSS |
 | `pathMarkers` | no | `none` | `{label, render(pathCtx, at, dir)}` |
 | `markerStyles` | yes | - | `{label, group: "position" \| "effect" \| <group>, ...}`: a marker's glyph or effect area |
@@ -52,18 +52,18 @@ built.
 | `clothPatterns` | yes | `cloth-patterns:linen` | `{label, tile: <file>, size: [w, h], detail, noise?}` |
 | `trails` | yes | `trails:steps` | `{label, spacing, lifetime, scatter}` + CSS |
 | `cursorStyles` | no | `arrow` | `{label, svg, hotspot, trail?}` |
-| `pingStyles` | no | `ripple` | `{label, markup() → string}` + CSS; helpers in `pings` |
+| `pingStyles` | no | `ripple` | `{label, markup() → string}` + CSS. Helpers in `pings` |
 | `diceSkins` | no | `dice-skins:light` | a dice skin: colours, materials, `paint?`, `numeral?`, `pipShape?`, `family` |
 | `diceEffects` | no | - | `(effectCtx) => void`, at most 1.5 s per roll |
 | `dieModels` | no | - | `{sides, geometry()}` |
 | `props` | no | - | `{name: {lang: text}, model?: url, procedural?: (three) => {object, anchor, flicker(n)}, size?, light?, credit?}` |
-| `icons` | no | - | `{svgPath, evenOdd?}` on a 24×24 grid; path data only |
-| `skins` | yes | - | `{label, stylesheet?, tokens?: {--table-*: value}, defaults?: {frame?, pattern?}}`; [skin tokens](#skin-tokens) only |
+| `icons` | no | - | `{svgPath, evenOdd?}` on a 24×24 grid, path data only |
+| `skins` | yes | - | `{label, stylesheet?, tokens?: {--table-*: value}, defaults?: {frame?, pattern?}}`, [skin tokens](#skin-tokens) only |
 | `diceSystems` | no | - | `{label?, parse(expression), evaluate(plan, context, random) → RollResult, initiative?(record)}` ([Dice beyond the spec](../dice.md#dice-systems-registry)) |
 | `groups` | no | - | `{label, order}`: picker groups, ids `<catalogue>-<group>` (`effect-magic`) |
 | `sheetKinds` | no | - | `{kind, url, origins, provider?, sandboxed?, plugin?}`: `url` a string with `{ref}` for the URL-encoded JSON of the sheet's source reference, or a function of the reference. `provider` defaults to `docs`. The loader registers a manifest's `sheets` here as `<plugin>:<kind>`, sandboxed, below the plugin's frames folder (since 0.11) |
 | `tokenOverlays` | no | - | `{label, render(token, element), slot?, key?, hiddenBy?, when?(token)}`, drawn since 0.8.0 ([Token overlays](#token-overlays)) |
-| `objectKinds` | no | fallback object | the browser half of an object kind (`Class`, `label`, ...); the server half is `contributes.objectKinds.<name>` in the manifest ([Object kinds](../object-kinds.md)) |
+| `objectKinds` | no | fallback object | the browser half of an object kind (`Class`, `label`, ...). The server half is `contributes.objectKinds.<name>` in the manifest ([Object kinds](../object-kinds.md)) |
 
 ## Token overlays { #token-overlays }
 

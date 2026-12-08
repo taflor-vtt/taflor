@@ -34,8 +34,8 @@ Until 1.0, the first standalone release (§14.5), versions are `0.x`:
 
 | release | content |
 |---|---|
-| PATCH (`0.3.1`) | bug fixes only; never breaks anything |
-| MINOR (`0.4.0`) | a finished step or milestone; may contain breaking changes, which its changelog marks as such |
+| PATCH (`0.3.1`) | bug fixes only, never breaks anything |
+| MINOR (`0.4.0`) | a finished step or milestone. May contain breaking changes, which its changelog marks as such |
 | `1.0.0` | the first standalone release (milestones M1-M4 done) |
 
 From 1.0 on, the usual semver rules hold: MINOR adds and deprecates, only MAJOR removes or
@@ -50,9 +50,9 @@ version and of each other (§3.7):
 | interface | version | who reads it | when it changes |
 |---|---|---|---|
 | wire protocol | `PROTOCOL_VERSION`, an integer (§6.2) | the client and the server, at every socket connection | when an old client and a new server (or the reverse) no longer work together: removed or renamed fields or messages, changed meaning. Optional additions don't raise it. Plugins never raise it |
-| plugin API (`ctx`, `@taflor/api`) | `API_VERSION`, semver | client plugins, in `api: "^1.2"` of their manifest | MINOR adds, MAJOR breaks; deprecations warn with `since`/`until` for at least one minor |
-| server API (`taflor_server.api`) | semver (§9.4) | server extensions and hosts, as a PEP 440 range | the same rules; anything not exported there is private |
-| manifest format | `manifestVersion`, an integer | the plugin installer | when `table-plugin.json` changes incompatibly; the server accepts the current one only |
+| plugin API (`ctx`, `@taflor/api`) | `API_VERSION`, semver | client plugins, in `api: "^1.2"` of their manifest | MINOR adds, MAJOR breaks. Deprecations warn with `since`/`until` for at least one minor |
+| server API (`taflor_server.api`) | semver (§9.4) | server extensions and hosts, as a PEP 440 range | the same rules. Anything not exported there is private |
+| manifest format | `manifestVersion`, an integer | the plugin installer | when `table-plugin.json` changes incompatibly. The server accepts the current one only |
 | sheet protocol | `v`, an integer in the handshake (§7.14) | sheets and the table | both sides announce the versions they support |
 
 How they relate to the product version:

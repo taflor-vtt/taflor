@@ -111,9 +111,9 @@ entry back.
 | context menu | `ctx.ui.contextMenu.contribute(where, build, {group, order})` | `where`: `"table"`, `"object"`, `"selection"` (two or more objects) or a kind id. `build(target, selection, at, access)` returns items `{label, action, danger?, checked?, separator?}`. Groups in menu order: `sheet`, `dice`, `marker`, `visibility`, `arrange`, `library`, `view`, `combat`, `light`, `plugin` (default), `credits`, `showcase`, `delete`. No menu opens on a read-only table |
 | Add menu | `ctx.ui.addMenu.contribute({id, label, icon, group, when?, run(at)})` | groups: `pieces`, `content`, `mark`, `sources` |
 | HUD | `ctx.ui.hud.button({id, label, icon, group?, gate?, toggle?, run})` | groups `create`, `settings`, `panels`, `tools` (default), `find` |
-| settings dialog | `ctx.ui.settings.tab({id, label, gate?, mount(el) → teardown?})` | after the core's tabs; `mount` runs the first time the tab shows |
+| settings dialog | `ctx.ui.settings.tab({id, label, gate?, mount(el) → teardown?})` | after the core's tabs. `mount` runs the first time the tab shows |
 | appearance | `ctx.ui.looks.section({id, label, mount(el, prefs) → show?})` | the user's own looks |
-| inspector | `ctx.ui.inspector.fieldset(kindOrStar, {id, label, when?, mount(el, objects, update) → show?})` | after the core's fieldsets; `update(patch, final?)` patches the objects the user may edit |
+| inspector | `ctx.ui.inspector.fieldset(kindOrStar, {id, label, when?, mount(el, objects, update) → show?})` | after the core's fieldsets. `update(patch, final?)` patches the objects the user may edit |
 | drawer | `ctx.ui.drawer.open({id, label, gate?, mount(el) → teardown?})` | the side drawer of the pickers, one at a time |
 | modal | `ctx.ui.modal({id, isOpen})` | while `isOpen()` is true the table's keys stay off |
 | toast | `ctx.ui.notify(message, level)` | `level` `"info"` or `"error"` |

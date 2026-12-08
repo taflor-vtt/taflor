@@ -12,9 +12,9 @@ A plugin uses a hook through `ctx.hooks` in the role the catalogue gives it:
 
 | role | call | semantics |
 |---|---|---|
-| listener | `ctx.hooks.on(name, fn)` | observes; the return value is ignored; errors are caught and reported |
-| filter | `ctx.hooks.filter(name, fn, {priority})` | gets a value, returns it, changed or not; chained by ascending priority, then the core's, then by load order; a filter that throws, or returns `undefined` or a promise, is skipped |
-| provider | `ctx.hooks.provide(name, impl)` | an exclusive slot; a second provider throws, naming both plugins, and its plugin's activation is rolled back |
+| listener | `ctx.hooks.on(name, fn)` | observes. The return value is ignored, and errors are caught and reported |
+| filter | `ctx.hooks.filter(name, fn, {priority})` | gets a value and returns it, changed or not. Filters are chained by ascending priority, then the core's, then by load order. A filter that throws, or returns `undefined` or a promise, is skipped |
+| provider | `ctx.hooks.provide(name, impl)` | an exclusive slot. A second provider throws, naming both plugins, and its plugin's activation is rolled back |
 
 A name outside the catalogue, or a hook used in another role, is refused. Each call returns what
 removes the handler, and all of them go when the plugin stops. Payloads are frozen copies. No hook

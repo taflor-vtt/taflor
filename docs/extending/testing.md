@@ -46,7 +46,7 @@ module. It returns:
 | `logged`, `reports` | console lines, and the `plugin.error` reports the page would send |
 | `sync`, `messages` | the in-memory sync (`memorySync()`): what the plugin wrote and what the "server" answered |
 | `state`, `reason` | `"active"`, or why not (with `allowFailure: true` it doesn't throw) |
-| `unmount()` | stops it as the page does: `deactivate`, then the rollback; throws if `deactivate` failed |
+| `unmount()` | stops it as the page does: `deactivate`, then the rollback. Throws if `deactivate` failed |
 
 Options include `host` (a `fakeHost({...})`: role, user, capabilities, providers), `settings`,
 `timeoutMs`, and `mounts` and `tools` to inspect what the plugin contributed to menus, the HUD and
