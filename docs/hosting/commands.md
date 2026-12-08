@@ -30,6 +30,7 @@ instance's settings in the environment ([Installing without Docker](without-dock
 | `plugin remove <plugin>` | uninstalls a plugin and keeps its data, unless `--delete-data` |
 | `plugin verify` | checks the installed files against their hashes |
 | `plugin enable <plugin> --game <key>`, `plugin disable …` | switches a plugin on or off in a game |
+| `plugin recheck <plugin>` | checks the objects of the plugin in every game that uses it against the version the game uses, after you changed a version in `taflor.toml` ([Plugins](plugins.md#locked)). `--game <key>` checks one game |
 | `plugin link <folder>` | links a plugin folder for development, only with `DEBUG` ([Extending Taflor](../extending/index.md)) |
 | `safe-mode on`, `off`, `status` | switches safe mode: every table loads only the bundled plugins ([Plugins](plugins.md)) |
 | `manage <command>` | runs any Django management command |

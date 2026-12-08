@@ -897,6 +897,8 @@ class TableConsumer(WebsocketConsumer):
                     locked=source.locked,
                     source=copy.deepcopy(source.source),
                     data=data,
+                    # A copy of an object its kind refused is refused as well (§7.7).
+                    unfit=source.unfit,
                     created_by=self.user,
                 )
                 if source.file:

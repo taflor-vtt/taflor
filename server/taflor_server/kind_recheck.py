@@ -14,7 +14,8 @@ data under it matches the ``dataSchema``. An object that passes is kept, with th
 filled in where it lacked them. One that fails is marked ``unfit`` and kept as it is: the
 table shows it as a fallback object (name and kind), and nothing is deleted. A later version
 that takes it, or a change that makes its data fit, clears the mark. Objects of a kind the new
-version doesn't declare stay fallbacks without a mark, as they were.
+version doesn't declare are fallbacks as objects of an unavailable kind, and lose a mark an
+earlier version gave them.
 
 The work shares the budget of the documents' migration (``migrations.REQUEST_WORK``): a page
 refuses the change when the game has more than it may check while holding the game, and names
@@ -93,6 +94,7 @@ def recheck(game, lock, plugin_id, version):
     specs = {
         kind: spec for kind, spec in lock.kinds().items() if spec.plugin == plugin_id
     }
+    _forget_dropped(game, plugin_id, specs)
     if not specs:
         return 0, 0
     mine = TableObject.objects.filter(table__game=game, kind__in=specs)
@@ -141,6 +143,51 @@ def recheck(game, lock, plugin_id, version):
         )
         api.publish_objects(changed)
     return count, unfit
+
+
+def _forget_dropped(game, plugin_id, specs):
+    """Clear the mark of ``game``'s objects of ``plugin_id``'s kinds that the new version
+    doesn't declare: they are fallbacks as objects of an unavailable kind, and nothing of the
+    version refused them. The game page's count then holds only what the version refuses."""
+    from taflor_server import api
+
+    dropped = list(
+        TableObject.objects.filter(
+            table__game=game, kind__startswith=f"{plugin_id}:", unfit=True
+        )
+        .exclude(kind__in=specs)
+        .select_for_update(of=("self",))
+        .select_related("table")
+    )
+    if dropped:
+        for obj in dropped:
+            obj.unfit = False
+        TableObject.objects.bulk_update(dropped, ["unfit"], batch_size=500)
+        api.publish_objects(dropped)
+
+
+def recheck_games(plugin_id, games):
+    """Check the objects of ``plugin_id``'s kinds in each of ``games`` whose lock has the
+    plugin, against the version it has there, with the game's row locked: for a version that
+    changed without a lock change, such as one the operator forces in ``taflor.toml``
+    (``taflor plugin recheck``). Yields ``(game, version, checked, unfit)``. Run it within
+    ``migrations.unbounded()`` for games of any size."""
+    from django.db import transaction
+
+    from taflor_server import locks
+    from taflor_server.models import Game
+
+    for game in games:
+        with transaction.atomic():
+            game = Game.objects.select_for_update().get(pk=game.pk)
+            lock = locks.resolve(game)
+            member = next(
+                (item for item in lock.members or () if item.id == plugin_id), None
+            )
+            if member is None:
+                continue
+            checked, unfit = recheck(game, lock, plugin_id, member.version)
+        yield game, member.version, checked, unfit
 
 
 def unfit_counts(game):

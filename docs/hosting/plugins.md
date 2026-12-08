@@ -68,6 +68,12 @@ Two policy lists keep plugins out of everyone else's hands:
   the plugin on or off, moves its version or changes its settings, in one game or in all. The
   pages show it as "set by the operator". To change it, edit the policy and restart.
 
+When a game moves a plugin to another version, Taflor checks the game's objects of that plugin
+against the new version, and those it doesn't take show as placeholders
+([Managing a game](../using/managing-a-game.md#plugins)). A version that changes because you
+edited the policy and restarted skips that check. Run `taflor plugin recheck <plugin>` afterwards,
+or with `--game <key>` for one game.
+
 If a plugin breaks the tables, `taflor safe-mode on` (or `TABLE_SAFE_MODE=1`) switches off every
 plugin that isn't bundled, on every table. The management pages keep working, because they load
 no plugins.

@@ -72,6 +72,7 @@ from taflor_server import (
     dice,
     docs,
     documents,
+    kind_recheck,
     locks,
     operations,
     placement,
@@ -390,7 +391,12 @@ def clone_table(
     Without ``remap`` the references stay. ``keep(obj) -> bool`` drops other
     objects. ``object_map``, if given, is filled with ``{original pk: copy}``
     so the host can copy its own links.
+
+    An object marked ``unfit`` (``kind_recheck``) stays marked in the same
+    game. Into another game, an object of a plugin kind is checked against
+    that game's version of the plugin, as a version change checks it.
     """
+    refit = _Refit(table.game_id, to_game)
     with remove_files_on_error(), transaction.atomic():
         clone = Table.objects.create(
             game=to_game,
@@ -421,6 +427,7 @@ def clone_table(
                 and "color_user_id" not in data
             ):
                 data["color_user_id"] = original.created_by_id
+            data, unfit = refit(original, data)
             obj = TableObject(
                 table=clone,
                 kind=original.kind,
@@ -435,6 +442,7 @@ def clone_table(
                 hidden=original.hidden,
                 locked=original.locked,
                 data=data,
+                unfit=unfit,
                 source=copy.deepcopy(source),
                 created_by=created_by,
             )
@@ -445,6 +453,30 @@ def clone_table(
                 object_map[original.pk] = obj
         _refresh_fog(clone)
     return clone
+
+
+class _Refit:
+    """``(data, unfit)`` of an object's copy in ``to_game`` (``clone_table``): the
+    original's mark in its own game. In another game, an object of a kind of
+    that game's lock is checked against it (``kind_recheck.check``), and any
+    other one keeps its mark: its kind is unavailable there, and enabling the
+    plugin checks it."""
+
+    def __init__(self, from_game_id, to_game):
+        self.same = from_game_id == to_game.pk
+        self.to_game = to_game
+        self._kinds = None
+
+    def __call__(self, original, data):
+        if self.same:
+            return data, original.unfit
+        if self._kinds is None:
+            self._kinds = locks.resolve(self.to_game).kinds()
+        spec = self._kinds.get(original.kind)
+        if spec is None:
+            return data, original.unfit
+        fitting = kind_recheck.check(spec, original.layer, data)
+        return (data, True) if fitting is None else (fitting, False)
 
 
 def shape_objects(table, objects, for_gm, host=None):

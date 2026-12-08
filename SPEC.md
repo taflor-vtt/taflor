@@ -1327,7 +1327,12 @@ ctx.registry.objectKinds.register("handout-card", {
   the lock change's transaction and shares the budget of the system's document migration
   (§5.5): a page refuses a change past it and names the CLI command (`taflor plugin enable
   <id> --version <version> --game <key>`), which runs without a limit. The game's management
-  screen shows the GM how many objects of each plugin are unfit.
+  screen shows the GM how many objects of each plugin are unfit. A copy of an unfit object
+  (`object.duplicate`, `api.clone_table` within the game) is unfit too. `api.clone_table` into
+  another game checks a plugin kind's objects against that game's version. Objects of a kind the
+  new version no longer declares lose the mark, since they render as fallbacks anyway. A version
+  that changes without a lock change (one the operator forces in `taflor.toml`) is checked with
+  `taflor plugin recheck <id> [--game <key>]`.
 
 ### 7.8 Tools and input
 
