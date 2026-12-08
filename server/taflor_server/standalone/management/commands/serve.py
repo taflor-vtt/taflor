@@ -1,4 +1,5 @@
-"""``taflor serve``: serve the standalone instance with hypercorn (SPEC §2.2, §2.6)."""
+"""``taflor serve``: serve the standalone instance with hypercorn (SPEC §2.2, §2.6), under the
+supervisor that restarts it on request (``standalone.supervisor``, §9.5)."""
 
 import os
 import sys
@@ -11,6 +12,7 @@ from django.db import DatabaseError
 from taflor_server.standalone import checks
 from taflor_server.standalone.ext_install import records
 from taflor_server.standalone.setup import state
+from taflor_server.standalone.supervisor import Supervisor
 
 #: The exit code of a refused configuration (EX_USAGE), as the image's entrypoint had it.
 EXIT_CONFIG = 64
@@ -116,5 +118,11 @@ class Command(BaseCommand):
             self.stderr.write(f"Preinstalling plugins failed: {error}")
 
     def exec(self, command):
-        """Replace this process with ``command`` (a test replaces this)."""
-        os.execv(command[0], command)
+        """Run ``command`` under the supervisor until it ends, and exit with its exit code (a
+        test replaces this)."""
+        code = Supervisor(command, settings.TABLE_DATA_DIR, write=self.say).run()
+        sys.exit(code)
+
+    def say(self, line):
+        self.stdout.write(line)
+        self.stdout.flush()

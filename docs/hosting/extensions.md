@@ -24,7 +24,8 @@ docker compose restart taflor
 ```
 
 Without Docker, run `taflor extension install …` as the user the instance runs as, then restart
-`taflor serve`.
+`taflor serve`. Instead of a restart of the container or the service you can use the button of
+the "Restart required" banner ([Restarting](#restart)).
 
 The source is one of three kinds:
 
@@ -84,6 +85,29 @@ file and restart.
 `ui_install = false` in `[extensions]` will keep the management screen from installing or removing
 extensions, which leaves that to the operator. The `hosted` preset sets it. The `taflor` command
 isn't affected.
+
+## Restarting { #restart }
+
+As long as a change waits for the next start, every management screen shows an instance admin
+the banner "Restart required" with the list of changes: an extension installed, updated or
+removed, or safe mode switched on or off.
+
+`taflor serve`, which the image runs, starts hypercorn as a process of its own and watches it.
+The banner's button *Restart now* asks it to start hypercorn again, and the container keeps
+running:
+
+1. It runs `taflor extension sync` and `taflor migrate` in new processes, which load what the
+   next start loads. When the migrations fail, the server runs on as before, and the banner
+   shows the error.
+2. It closes the open connections of the tables with the close code 1012 ("service restart").
+   The tables connect again on their own once the server is back, and changes made in the
+   meantime are sent then.
+3. It stops hypercorn and starts it again. The server is gone for a few seconds.
+
+The request reaches every `taflor serve` that shares the data directory. Processes that don't
+share it, such as replicas on other hosts, and a server that runs without `taflor serve` (for
+example under another ASGI server) need a restart of their own. Their banner has no button and
+says so. The audit log records each request as `server.restart`.
 
 ## Where the files go { #files }
 

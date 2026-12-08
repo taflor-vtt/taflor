@@ -15,7 +15,7 @@ instance's settings in the environment ([Installing without Docker](without-dock
 
 | command | what it does |
 |---|---|
-| `serve` | serves the instance. `--bind host:port` (default `127.0.0.1:8000`), `--workers N`, `--migrate` to apply the migrations first. The image runs it on start |
+| `serve` | serves the instance. `--bind host:port` (default `127.0.0.1:8000`), `--workers N`, `--migrate` to apply the migrations first. It runs hypercorn as a process of its own and starts it again when the management screens ask for a restart ([Restarting](extensions.md#restart)). The image runs it on start |
 | `migrate` | applies the database migrations |
 | `createadmin <name>` | creates an administrator account and asks for its password |
 | `setup reset` | reopens the setup wizard with a new token ([The first start](first-start.md#reset)) |
