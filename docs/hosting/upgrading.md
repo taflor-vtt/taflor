@@ -1,6 +1,6 @@
 ---
 id: upgrading-standalone
-summary: Upgrading a standalone instance to a new release, and going back to the old one.
+summary: Upgrading a standalone instance to a new release, what changes from 0.12 to 1.0, and going back to the old one.
 kind: how-to
 since: 0.8.0
 applies_to: pre-release
@@ -66,6 +66,34 @@ empty, `mv` stops instead of putting the old folder inside it.
 Then add `TABLE_DATA_DIR=/var/lib/taflor/data` to `/etc/taflor/taflor.env` and go on with step 2,
 which collects the static files into the new place. If you set `TAFLOR_CONFIG` or `MEDIA_ROOT` to
 a path inside the old folder, change them too.
+
+## From 0.12 to 1.0 { #from-0-12 }
+
+1.0 brings server extensions and logins at OpenID Connect providers. The upgrade is the one above.
+Nothing in `compose.yaml`, `.env`, `taflor.toml` or `taflor.env` has to change, and an instance
+that uses neither feature runs as before.
+
+- Two new migrations, both create empty tables: `table.0014` the records of the server
+  extensions, and `taflor_standalone.0004` the logins at OIDC providers. They take a moment at the
+  first start.
+- The image now contains `uv` and `git`, which `taflor extension` uses to install server
+  extensions. Before every start it runs `taflor extension sync`, which does nothing while no
+  extension is installed. Without Docker, `taflor extension` needs `uv` in the `PATH` of the
+  `taflor` user, and `git` for git sources. You only need them once you install an extension.
+- `taflor serve` now runs hypercorn as a process of its own, so an instance admin can restart the
+  server from the management screens ([Restarting](extensions.md#restart)). The command and the
+  systemd unit stay the same.
+- New settings, all optional: `[extensions]` in `taflor.toml` names server extensions and where
+  they come from, and `extensions.ui_install` and `extensions.git_hosts` limit what the
+  management screen installs ([Server extensions](extensions.md#taflor-toml)).
+  `[auth.oidc.<name>]` sets an OIDC provider, and `auth.methods` offers it as `oidc:<name>`
+  ([OIDC login](oidc-login.md)). The preset `hosted` now also sets `extensions.ui_install = false`.
+- Safe mode also keeps out the server extensions installed with `taflor extension install`, from
+  the next start on. An extension that fails while the server loads it stops every start, and the
+  container then restarts again and again. `taflor safe-mode on` still works in that state, with
+  `docker compose run --rm taflor safe-mode on` ([Safe mode](extensions.md#safe-mode)).
+
+Nothing in 1.0 breaks an instance that runs 0.12.
 
 ## Going back { #back }
 

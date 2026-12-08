@@ -217,7 +217,7 @@ plugins:
           - hosting/plugins.md: "For instance admins: installing a plugin from the management pages, what the review screen shows, the four trust tiers, and what plugins.locked and required mean."
           - hosting/management-screens.md: "The screens under /manage/ for instance admins and game masters, and what stays in the Django admin, including 3D objects."
           - hosting/backup.md: "Backing up and restoring a whole instance, and exporting and importing single games."
-          - hosting/upgrading.md: "Upgrading a standalone instance to a new release, and going back to the old one."
+          - hosting/upgrading.md: "Upgrading a standalone instance to a new release, what changes from 0.12 to 1.0, and going back to the old one."
           - hosting/scaling.md: "Running Taflor in more than one process with Redis."
           - hosting/commands.md: "Every subcommand of the taflor command, in the container image and in the Python package."
           - hosting/settings-reference.md: "The standalone image and compose.yaml. Every environment variable, the entrypoint's commands, the volume, the health check, mail, the operator file taflor.toml with its presets, the instance settings with their TAFLOR_ variables, and the management pages."

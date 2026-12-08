@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Taflor: a virtual tabletop to host yourself, built from plugins</title>
-  <meta name="description" content="Taflor is a virtual tabletop for role-playing games, made to host yourself. Effects, skins, dice and tools are plugins, and game systems are to follow. In development, latest release <!-- release: version -->, on PyPI.">
+  <meta name="description" content="Taflor is a virtual tabletop for role-playing games, made to host yourself. Effects, skins, dice, tools and game systems are plugins, and server extensions add to the server. Latest release <!-- release: version -->, on PyPI.">
   <link rel="canonical" href="https://taflor.org/">
   <link rel="alternate" hreflang="en" href="https://taflor.org/">
   <link rel="alternate" hreflang="de" href="https://taflor.org/de/">
@@ -25,9 +25,9 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap">
         <h1 id="hero-title">A virtual tabletop to host yourself, built from plugins.</h1>
-        <p class="lead">Taflor is the virtual table of PhaseSix, turned into a project of its own. Its effects, skins, dice and tools are plugins already. Game systems and plugins of your own come with the next milestones.</p>
+        <p class="lead">Taflor is the virtual table of PhaseSix, turned into a project of its own. Its effects, skins, dice, tools and game systems are plugins, and you write and install plugins of your own the same way.</p>
         <div class="hero-meta">
-          <p class="status-note">Taflor is in development. The latest release is <!-- release: version -->, released on <!-- release: date -->. It installs with <code>pip install taflor-server</code>, on Python 3.14 with PostgreSQL, and runs as a Django app in a host project. From 0.8.0 it also runs on a server of its own, from the container image <code>lorebase.eu/sven/taflor</code> (<a href="/docs/hosting/">Self-hosting</a>). The protocol package is taflor-protocol on PyPI, and its JSON Schemas are served at taflor.org/schemas/. The source code is on <a href="https://lorebase.eu/taflor/taflor">lorebase</a>, where issues and changes go, with a read-only mirror on <a href="https://github.com/taflor-vtt/taflor">GitHub</a>.</p>
+          <p class="status-note">The latest release is <!-- release: version -->, released on <!-- release: date -->. Taflor runs on a server of its own, from the container image <code>lorebase.eu/sven/taflor</code> (<a href="/docs/hosting/">Self-hosting</a>), or as a Django app in a host project. It installs with <code>pip install taflor-server</code>, on Python 3.14 with PostgreSQL. The protocol package is taflor-protocol on PyPI, and its JSON Schemas are served at taflor.org/schemas/. The source code is on <a href="https://lorebase.eu/taflor/taflor">lorebase</a>, where issues and changes go, with a read-only mirror on <a href="https://github.com/taflor-vtt/taflor">GitHub</a>.</p>
           <div class="actions">
             <a class="button primary" href="/docs/">Read the documentation</a>
             <a class="button" href="/demo/">Open the demo table</a>
@@ -64,12 +64,12 @@
           </div>
           <div class="modes">
             <div>
-              <h3>On your own server, from 0.8.0</h3>
-              <p>One container image and PostgreSQL. A setup wizard creates the administrator, the first game with its table and an invite link for the players. Since 0.9.0 its games have simple characters and NPCs, which the table offers as tokens, and the server has a management interface for plugins, games and users. Full game systems come with M3.</p>
+              <h3>On your own server</h3>
+              <p>One container image and PostgreSQL. A setup wizard creates the administrator, the first game with its table and an invite link for the players. The management interface installs plugins, game systems and server extensions, and handles games and users. Players log in with a password, a game account or an account at another site through OpenID Connect.</p>
             </div>
             <div>
               <h3>Inside a host</h3>
-              <p>As Django apps in a host project. PhaseSix is to switch its table to Taflor this way, as its first host. The host decides who sits at which table and where tokens and handouts come from. Starting the standalone image with a preset is planned.</p>
+              <p>As Django apps in a host project. PhaseSix is to switch its table to Taflor this way, as its first host. The host decides who sits at which table and where tokens and handouts come from.</p>
             </div>
           </div>
         </div>
@@ -86,15 +86,19 @@
           </div>
           <div>
             <dt>Plugins live on your server</dt>
-            <dd>The bundled plugins come from your server, and the browser checks every plugin module against its hash. No plugin code loads from another server. Since 0.9.0 you install plugins of your own the same way, and each game pins their version.</dd>
+            <dd>The bundled plugins come from your server, and the browser checks every plugin module against its hash. No plugin code loads from another server. Plugins of your own install the same way, and each game pins their version.</dd>
           </div>
           <div>
             <dt>Game systems</dt>
-            <dd>Today the server rolls standard dice itself, or through the host's dice system when it has one, and the table shows the result. A system's client plugin can mark dice and add a line. Full systems, with characters, foes, sheets and a declarative dice spec, come with M3.</dd>
+            <dd>A system plugin brings the rules of a game: document types for characters and foes with their JSON Schemas, sheets, and dice that the server rolls from a declarative spec. The bundled system <span class="plugin-name">standard</span> rolls plain dice, and the <a href="/docs/extending/systems/">example system</a> shows the rest.</dd>
+          </div>
+          <div>
+            <dt>Server extensions</dt>
+            <dd>A server extension is a Python package that adds to the server: object kinds with their rules, commands for the table, login methods and listeners. An admin installs it, and one that belongs to a plugin counts only in the games that use the plugin.</dd>
           </div>
           <div>
             <dt>Untrusted code stays in a sandbox</dt>
-            <dd>Since 0.9.0 the server serves a plugin's frame pages only inside a sandbox, and code that runs in the page itself needs an admin to install it. The table opens sandboxed sheets with M3.</dd>
+            <dd>The server serves a plugin's frame pages, its sheets among them, only inside a sandbox, and code that runs in the page itself needs an admin to install it.</dd>
           </div>
           <div>
             <dt>Versioned contracts</dt>
@@ -121,17 +125,21 @@
               <h3>Done with 0.9.0, M2: plugins</h3>
               <p>Plugins install from a folder, a zip, a release, a manifest URL or a catalogue, and each game pins, updates and rolls back their versions. The management pages show plugins, games, users and the audit log.</p>
             </li>
-            <li class="now">
-              <h3>Next, M3: systems</h3>
-              <p>An example system with one actor type, one sheet and one roll works end to end, and so do a third-party plugin and a sandboxed sheet plugin.</p>
+            <li class="done">
+              <h3>Done with 0.11.0, M3: systems</h3>
+              <p>A game has a system plugin with document types, sheets in sandboxed frames and declarative dice. An example system with one actor type, one sheet and one roll works end to end, and games export and import.</p>
             </li>
-            <li>
-              <h3>M4: extensions and docs</h3>
-              <p>An example server extension installs through the management interface, and the "first plugin" tutorial works as written.</p>
+            <li class="done">
+              <h3>Done with 1.0, M4: extensions and docs</h3>
+              <p>Server extensions install through the management interface, plugins and extensions talk through namespaced messages, and players log in through OpenID Connect. The documentation has tutorials for a first plugin and a first server extension, which the tests run as written.</p>
             </li>
-            <li>
+            <li class="done">
               <h3>Version 1.0</h3>
-              <p>The first stable release, once M1 to M4 are done and the table runs as fast as PhaseSix's table does today.</p>
+              <p>The first standalone release. From 1.0 on, the plugin API, the server API, the protocol and the manifest follow semantic versioning.</p>
+            </li>
+            <li class="now">
+              <h3>Next, 1.x</h3>
+              <p>What 1.0 left out: <code>query</code> messages, settings per instance and per table, a plugin switch per table, backups in the management interface, signed plugins, hook filters, personal access tokens and the MCP endpoint of the standalone server, logout at the OIDC provider and self-registration.</p>
             </li>
           </ol>
           <p class="track-note">There are no dates. Taflor is maintained alongside PhaseSix, without a support promise.</p>

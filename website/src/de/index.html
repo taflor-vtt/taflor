@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Taflor: ein virtueller Spieltisch zum Selbsthosten, aus Plugins gebaut</title>
-  <meta name="description" content="Taflor ist ein virtueller Spieltisch für Rollenspiele zum Selbsthosten. Effekte, Skins, Würfel und Werkzeuge sind Plugins, Spielsysteme folgen. In Entwicklung, aktuelles Release <!-- release: version -->, auf PyPI.">
+  <meta name="description" content="Taflor ist ein virtueller Spieltisch für Rollenspiele zum Selbsthosten. Effekte, Skins, Würfel, Werkzeuge und Spielsysteme sind Plugins, und Server-Erweiterungen ergänzen den Server. Aktuelles Release <!-- release: version -->, auf PyPI.">
   <link rel="canonical" href="https://taflor.org/de/">
   <link rel="alternate" hreflang="en" href="https://taflor.org/">
   <link rel="alternate" hreflang="de" href="https://taflor.org/de/">
@@ -25,9 +25,9 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap">
         <h1 id="hero-title">Ein virtueller Spieltisch zum Selbsthosten, aus Plugins gebaut.</h1>
-        <p class="lead">Taflor ist der virtuelle Spieltisch von PhaseSix, herausgelöst als eigenes Projekt. Effekte, Skins, Würfel und Werkzeuge sind schon Plugins. Spielsysteme und eigene Plugins kommen mit den nächsten Meilensteinen.</p>
+        <p class="lead">Taflor ist der virtuelle Spieltisch von PhaseSix, herausgelöst als eigenes Projekt. Effekte, Skins, Würfel, Werkzeuge und Spielsysteme sind Plugins, und eigene Plugins schreibst und installierst du genauso.</p>
         <div class="hero-meta">
-          <p class="status-note">Taflor ist in Entwicklung. Das aktuelle Release ist <!-- release: version --> vom <!-- release: date -->. Du installierst es mit <code>pip install taflor-server</code>, unter Python 3.14 mit PostgreSQL, und es läuft als Django-App in einem Host-Projekt. Ab 0.8.0 läuft es auch auf einem eigenen Server, aus dem Container-Image <code>lorebase.eu/sven/taflor</code> (<a href="/docs/hosting/" hreflang="en">Self-Hosting, englisch</a>). Das Protokollpaket heißt taflor-protocol auf PyPI, und seine JSON-Schemas liegen unter taflor.org/schemas/. Der Quellcode liegt auf <a href="https://lorebase.eu/taflor/taflor">lorebase</a>, wo auch Issues und Änderungen hingehören. Auf <a href="https://github.com/taflor-vtt/taflor">GitHub</a> gibt es einen schreibgeschützten Spiegel.</p>
+          <p class="status-note">Das aktuelle Release ist <!-- release: version --> vom <!-- release: date -->. Taflor läuft auf einem eigenen Server, aus dem Container-Image <code>lorebase.eu/sven/taflor</code> (<a href="/docs/hosting/" hreflang="en">Self-Hosting, englisch</a>), oder als Django-App in einem Host-Projekt. Du installierst es mit <code>pip install taflor-server</code>, unter Python 3.14 mit PostgreSQL. Das Protokollpaket heißt taflor-protocol auf PyPI, und seine JSON-Schemas liegen unter taflor.org/schemas/. Der Quellcode liegt auf <a href="https://lorebase.eu/taflor/taflor">lorebase</a>, wo auch Issues und Änderungen hingehören. Auf <a href="https://github.com/taflor-vtt/taflor">GitHub</a> gibt es einen schreibgeschützten Spiegel.</p>
           <div class="actions">
             <a class="button primary" href="/docs/" hreflang="en">Dokumentation lesen (englisch)</a>
             <a class="button" href="/demo/" hreflang="en">Demo-Tisch öffnen (englisch)</a>
@@ -64,12 +64,12 @@
           </div>
           <div class="modes">
             <div>
-              <h3>Auf deinem eigenen Server, ab 0.8.0</h3>
-              <p>Ein Container-Image und PostgreSQL. Ein Einrichtungsassistent legt den Administrator an, dazu das erste Spiel mit seinem Tisch und einen Einladungslink für die Spieler. Seit 0.9.0 haben die Spiele einfache Charaktere und NSCs, die der Tisch als Spielfiguren anbietet, und der Server hat eine Verwaltungsoberfläche für Plugins, Spiele und Benutzer. Ganze Spielsysteme kommen mit M3.</p>
+              <h3>Auf deinem eigenen Server</h3>
+              <p>Ein Container-Image und PostgreSQL. Ein Einrichtungsassistent legt den Administrator an, dazu das erste Spiel mit seinem Tisch und einen Einladungslink für die Spieler. Über die Verwaltungsoberfläche installierst du Plugins, Spielsysteme und Server-Erweiterungen und verwaltest Spiele und Benutzer. Spieler melden sich mit einem Passwort an, mit einem Spielkonto oder über OpenID Connect mit ihrem Konto bei einer anderen Website.</p>
             </div>
             <div>
               <h3>Innerhalb eines Hosts</h3>
-              <p>Als Django-Apps in einem Host-Projekt. So soll PhaseSix seinen Tisch auf Taflor umstellen, als erster Host. Der Host bestimmt, wer an welchem Tisch sitzt und woher Spielfiguren und Handouts kommen. Das eigenständige Image mit einer Voreinstellung zu starten, ist geplant.</p>
+              <p>Als Django-Apps in einem Host-Projekt. So soll PhaseSix seinen Tisch auf Taflor umstellen, als erster Host. Der Host bestimmt, wer an welchem Tisch sitzt und woher Spielfiguren und Handouts kommen.</p>
             </div>
           </div>
         </div>
@@ -86,15 +86,19 @@
           </div>
           <div>
             <dt>Plugins liegen auf deinem Server</dt>
-            <dd>Die mitgelieferten Plugins kommen von deinem Server, und der Browser prüft jedes Plugin-Modul gegen seinen Hash. Kein Plugin-Code lädt von einem fremden Server. Seit 0.9.0 installierst du eigene Plugins genauso, und jedes Spiel legt ihre Version fest.</dd>
+            <dd>Die mitgelieferten Plugins kommen von deinem Server, und der Browser prüft jedes Plugin-Modul gegen seinen Hash. Kein Plugin-Code lädt von einem fremden Server. Eigene Plugins installierst du genauso, und jedes Spiel legt ihre Version fest.</dd>
           </div>
           <div>
             <dt>Spielsysteme</dt>
-            <dd>Heute würfelt der Server Standardwürfel selbst oder über das Würfelsystem des Hosts, wenn er eins hat, und der Tisch zeigt das Ergebnis. Das Client-Plugin eines Systems kann Würfel markieren und eine Zeile ergänzen. Ganze Systeme mit Charakteren, Gegnern, Bögen und einer deklarativen Würfelbeschreibung kommen mit M3.</dd>
+            <dd>Ein System-Plugin bringt die Regeln eines Spiels mit: Dokumenttypen für Charaktere und Gegner mit ihren JSON-Schemas, Charakterbögen und Würfel, die der Server nach einer deklarativen Beschreibung wirft. Das mitgelieferte System <span class="plugin-name">standard</span> würfelt einfache Würfel, und das <a href="/docs/extending/systems/" hreflang="en">Beispielsystem (englisch)</a> zeigt den Rest.</dd>
+          </div>
+          <div>
+            <dt>Server-Erweiterungen</dt>
+            <dd>Eine Server-Erweiterung ist ein Python-Paket, das den Server ergänzt: Objektarten mit ihren Regeln, Befehle für den Tisch, Anmeldeverfahren und Listener. Ein Admin installiert sie, und eine Erweiterung, die zu einem Plugin gehört, gilt nur in den Spielen, die dieses Plugin nutzen.</dd>
           </div>
           <div>
             <dt>Fremder Code läuft in einer Sandbox</dt>
-            <dd>Seit 0.9.0 liefert der Server die Frame-Seiten eines Plugins nur in einer Sandbox aus, und Code, der direkt in der Seite läuft, muss ein Admin installieren. Abgeschottete Charakterbögen öffnet der Tisch mit M3.</dd>
+            <dd>Der Server liefert die Frame-Seiten eines Plugins, auch seine Charakterbögen, nur in einer Sandbox aus, und Code, der direkt in der Seite läuft, muss ein Admin installieren.</dd>
           </div>
           <div>
             <dt>Versionierte Schnittstellen</dt>
@@ -121,17 +125,21 @@
               <h3>Erledigt mit 0.9.0, M2: Plugins</h3>
               <p>Plugins lassen sich aus einem Ordner, einem Zip, einem Release, über eine Manifest-URL oder aus einem Katalog installieren, und jedes Spiel legt ihre Version fest, aktualisiert sie und rollt sie zurück. Die Verwaltungsseiten zeigen Plugins, Spiele, Benutzer und das Audit-Log.</p>
             </li>
-            <li class="now">
-              <h3>Als Nächstes, M3: Systeme</h3>
-              <p>Ein Beispielsystem mit einer Charakterart, einem Bogen und einem Wurf funktioniert durchgängig, ebenso ein Plugin von Dritten und ein Charakterbogen-Plugin in einer Sandbox.</p>
+            <li class="done">
+              <h3>Erledigt mit 0.11.0, M3: Systeme</h3>
+              <p>Ein Spiel hat ein System-Plugin mit Dokumenttypen, Charakterbögen in abgeschotteten Frames und deklarativen Würfeln. Ein Beispielsystem mit einer Charakterart, einem Bogen und einem Wurf funktioniert durchgängig, und Spiele lassen sich exportieren und importieren.</p>
             </li>
-            <li>
-              <h3>M4: Erweiterungen und Doku</h3>
-              <p>Eine Beispiel-Server-Erweiterung lässt sich über die Verwaltungsoberfläche installieren, und das Tutorial "Das erste Plugin" funktioniert so, wie es geschrieben steht.</p>
+            <li class="done">
+              <h3>Erledigt mit 1.0, M4: Erweiterungen und Doku</h3>
+              <p>Server-Erweiterungen lassen sich über die Verwaltungsoberfläche installieren, Plugins und Erweiterungen tauschen Nachrichten in eigenen Namensräumen aus, und Spieler melden sich über OpenID Connect an. Die Dokumentation hat Tutorials für das erste Plugin und die erste Server-Erweiterung, und die Tests spielen beide so durch, wie sie geschrieben stehen.</p>
             </li>
-            <li>
+            <li class="done">
               <h3>Version 1.0</h3>
-              <p>Das erste stabile Release, sobald M1 bis M4 fertig sind und der Tisch so schnell läuft wie heute der Tisch von PhaseSix.</p>
+              <p>Das erste eigenständige Release. Ab 1.0 folgen Plugin-API, Server-API, Protokoll und Manifest der semantischen Versionierung.</p>
+            </li>
+            <li class="now">
+              <h3>Als Nächstes, 1.x</h3>
+              <p>Was 1.0 noch auslässt: <code>query</code>-Nachrichten, Einstellungen pro Instanz und pro Tisch, Plugins pro Tisch an- und abschalten, Backups in der Verwaltungsoberfläche, signierte Plugins, Hook-Filter, persönliche Zugriffstokens und der MCP-Endpunkt des eigenständigen Servers, die Abmeldung beim OIDC-Anbieter und die Selbstregistrierung.</p>
             </li>
           </ol>
           <p class="track-note">Termine gibt es keine. Taflor wird neben PhaseSix gepflegt, ohne Support-Zusage.</p>
