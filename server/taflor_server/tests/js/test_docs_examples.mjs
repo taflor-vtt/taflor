@@ -1,5 +1,5 @@
-// The example plugins of the docs (docs/examples/plugins/, shown in docs/how-to/plugins.md and
-// docs/how-to/systems.md) run: each starts through the testkit as the page's loader starts it,
+// The example plugins of the docs (docs/examples/plugins/, shown in the pages of docs/extending/ and
+// docs/extending/examples/) run: each starts through the testkit as the page's loader starts it,
 // registers what its manifest declares, and does what the docs say it does. A docs example that
 // stops working fails here, not in a reader's table.
 import assert from "node:assert/strict";
@@ -15,10 +15,13 @@ const { Tools } = await import("../../static/table/js/tools.js");
 const { Access } = await import("../../static/table/js/access.js");
 const { diceKinds, rollSummary } = await import("../../static/table/js/diceResult.js");
 const { hooks } = await import("../../static/table/js/plugins/hooks.js");
+const { cssId } = await import("../../static/table/js/plugins/ids.js");
 
-// The lantern example's own tests (shown in docs/how-to/testing.md) run with these.
+// The lantern example's own tests (shown in docs/extending/testing.md) run with these.
 await import("../../../../docs/examples/plugins/lantern/tests/test_lantern.mjs");
-// And the example system's (shown in docs/how-to/systems.md): its manifest, schema, dice classes
+// The content example's (shown in docs/extending/content-plugins.md).
+await import("../../../../docs/examples/plugins/sea-patterns/tests/test_sea_patterns.mjs");
+// And the example system's (shown in docs/extending/systems.md): its manifest, schema, dice classes
 // and its sheet page against a scripted table.
 await import("../../../../docs/examples/plugins/pbta-system/tests/test_pbta_system.mjs");
 
@@ -79,6 +82,11 @@ test("ink-cobalt: a skin brings data and CSS, no code", async () => {
   try {
     assertRegisteredAsDeclared(mounted.registry, manifest);
     assert.equal(mounted.registry.registry("noteInks").get("ink-cobalt:cobalt").label, "ink.cobalt");
+    // The page writes the id into data-note-ink as cssId() makes it ("--" for ":"), and the
+    // example's stylesheet selects that value: with the stored id it would match no element.
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(new URL("inks.css", `file://${dir}`), "utf8");
+    assert.ok(css.includes(`[data-note-ink="${cssId("ink-cobalt:cobalt")}"]`), css);
   } finally {
     await mounted.unmount();
   }
@@ -126,14 +134,14 @@ test("pbta-moves: the dice tray's summary line and chips come from its providers
   assert.equal(rollSummary(roll(11, [5, 6])), null, "without the plugin, no line");
 });
 
-// The short snippets of the how-to pages (```js blocks that are not included from a file) run as
+// The short snippets of the extending pages (```js blocks that are not included from a file) run as
 // the body of a plugin's `activate(ctx)`, with the real context.
-test("every inline js snippet of the how-to pages runs in activate(ctx)", async () => {
+test("every inline js snippet of the extending pages runs in activate(ctx)", async () => {
   const { readFileSync } = await import("node:fs");
-  const docs = new URL("../../../../docs/how-to/", import.meta.url);
+  const docs = new URL("../../../../docs/extending/", import.meta.url);
   const AsyncFunction = (async () => {}).constructor;
   let ran = 0;
-  for (const page of ["plugins.md", "systems.md", "testing.md"]) {
+  for (const page of ["plugins.md", "systems.md", "dice.md", "testing.md"]) {
     const text = readFileSync(new URL(page, docs), "utf8");
     for (const [, code] of text.matchAll(/^```js\n([\s\S]*?)^```$/gm)) {
       if (code.includes("--8<--") || /^\s*import /m.test(code)) continue;

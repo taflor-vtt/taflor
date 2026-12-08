@@ -29,7 +29,7 @@ says what a host has to change. ``SheetProvider`` is not part of it: the
 core doesn't call it, and the sheet contract is the page config's
 ``host.sheets`` (``TableHost.page_config``). The other names here
 (``policies_for``, ``visible_data``, ``WHEN_FIELDS``, the constants) are the
-core's. docs/reference/host.md lists every method with its contract.
+core's. docs/extending/reference/host.md lists every method with its contract.
 """
 
 import functools

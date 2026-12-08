@@ -11,7 +11,7 @@ applies_to: pre-release
 A host is the application a table lives in. It knows the people (who is a game master, who plays,
 who watches), the game's records (characters, foes, handouts) and the rules (dice, initiative).
 Taflor asks the host through one class, set by `TABLE_HOST`, and through the providers that class
-hands out. The [host interface](../reference/host.md) lists every member and its contract. This
+hands out. The [host interface](../extending/reference/host.md) lists every member and its contract. This
 section shows the same seams in working code, so you can build a host of your own.
 
 ## The example { #example }
@@ -34,17 +34,18 @@ and every seam it uses is in it once:
 - a new table starts with a token of each player character.
 
 It is an example and stays one. A character has three values, the sheet has three buttons, and the
-dice system adds two rules to the standard rolls. Character sheets with a game system's rules and
-documents are planned with the document store of milestone M3.
+dice system adds two rules to the standard rolls. Character sheets with a game system's rules live
+in a [system plugin](../extending/systems.md) and its documents, which a host reaches through [the
+document API](../extending/reference/documents.md).
 
 The code lives in `server/taflor_server/standalone/characters/` in the repository. The pages here
 include it from there, so what you read is the code as it is.
 
 ## Running it { #run }
 
-Start a standalone instance as [Self-hosting](../how-to/operations.md) describes, or follow
-[Your first table](../tutorials/first-table.md) to the point where a game with a game master and a
-player exists.
+Start a standalone instance on your own computer ([Try it on your own
+computer](../hosting/docker.md#local)), run the setup wizard and invite a player, so that a game
+with a game master and a player exists.
 
 1. On the game's page, open *Characters* and create a character for the player and one without
    a player (an NPC).
@@ -68,6 +69,7 @@ The pages follow the order in which you would build a host:
 
 | page | seams |
 |---|---|
+| [Adding Taflor to a Django project](installing.md) | `INSTALLED_APPS`, URLs, ASGI and Channels, static files, PostgreSQL, Redis, migrations |
 | [The host class](host-class.md) | `TABLE_HOST`, `StandaloneHost` or `DefaultHost`, roles, `page_config` (`myActors`, `links`, `sheets`), `table_created` |
 | [Token sources](token-sources.md) | `token_providers`, `kinds`, `list` and its badges, `resolve`, `initial_data`, `initiative`, `image`, the cache |
 | [Token data](table-data.md) | data-key policies, mirrored keys, `apply_token_patch`, `api.sync_source`, `api.object_changed`, `api.source_removed` |
@@ -75,4 +77,9 @@ The pages follow the order in which you would build a host:
 | [Sheets and rolls](sheets-and-rolls.md) | `host.sheets`, framing, `panel_embed.js`, `api.broadcast_game_roll`, `roll_log` |
 | [A dice system](dice.md) | `dice_system`: `parse`, `evaluate` with `rng`, classes, `initiative` |
 | [Libraries](libraries.md) | `library_providers`: `browse`, `add`, `count`, `keep_kinds`, `keep_as`, `kept` |
+| [A host's own plugins](host-plugins.md) | `TABLE_HOST_PLUGIN_DIRS`, the host's client code next to the bundled plugins |
+| [Preview and sandbox pages](preview-pages.md) | pages that render the table client without a socket |
+| [Table documents](table-documents.md) | `api.docs` for a host's MCP server: mounting, `DocHost`, kinds, uploads |
+| [Game export and import](game-transfer.md) | `game_transfer`, `may_import_game`, `game_imported` |
+| [Testing a host](testing-a-host.md) | `taflor_server.testing`: fixtures, socket tests, `FakeHost` |
 | [Checklist](checklist.md) | what you replace, what the example leaves to the defaults, testing a host, what PhaseSix does differently |

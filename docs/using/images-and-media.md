@@ -1,0 +1,93 @@
+---
+id: images-and-media
+summary: Putting images, audio and video on the table, playing media for everyone, showing a picture large, and adding from the library.
+kind: how-to
+since: 0.1.0
+applies_to: pre-release
+---
+
+# Images and media { #images-and-media }
+
+The game master puts pictures, maps, music and video on the table. Images lie on the table like
+any other [object](../glossary.md#object), audio and video play for everyone at the same time.
+This page also covers the [showcase](../glossary.md#showcase), which shows one picture large on
+every screen, and the [library](../glossary.md#library), from which the game master adds prepared
+content. Only the game master adds images, audio and video.
+
+## Adding files { #upload }
+
+1. Click *Add*, then *Image, audio or video…*.
+2. Your computer's file dialog opens. Choose one or more files.
+3. The dialog *Add to the table* shows them. Check the *Name* of each. It is filled in from the
+   file name.
+4. Click *Add*.
+
+![The dialog Add to the table with a picture chosen](img/images-upload.png)
+
+Faster ways to the same dialog: drag files from your computer onto the table, or paste a picture
+with ++ctrl+v++. A dropped file lands where you drop it.
+
+| type | formats |
+|---|---|
+| images | PNG, JPEG, GIF, WEBP |
+| audio | MP3, OGG, WAV, WEBM, M4A, AAC, FLAC |
+| video | MP4, WEBM, OGV |
+
+A file may have up to 50 MB. Images larger than 4096 pixels on their longest side are scaled down
+to that size.
+
+Where the game has a library that keeps pictures, the dialog offers *Keep in* and the library's
+name, to keep the image there as well as putting it on the table. On the standalone server that
+library is *Characters*, and the dialog suggests keeping each picture as a character. For a map or
+a handout, choose *Don't keep*.
+
+## Images { #images }
+
+An image is moved, resized and rotated like any object. In the [inspector](the-table.md#inspector)
+the game master gives it an *Animated effect* or a *Frame* ([Decorating the
+table](decorating.md)). An image becomes a map with a grid with *Use as battlemap*
+([Battlemaps](battlemaps.md)).
+
+New images are visible to everyone. To prepare something in secret, hide it first with *Hide from
+players* and show it when the moment comes.
+
+## Audio and video { #media }
+
+Audio and video play for everyone at the same time. The game master's controls are *Play*,
+*Pause*, *Stop*, *Loop* and *Volume*, and *Position* to jump within the track. Each change reaches
+everyone at the table.
+
+Everyone has two controls of their own, which change only what they hear: *My audio volume* and
+*Mute for me*.
+
+Browsers play no sound on a page before the visitor has clicked into it. If a track starts before
+you clicked anything, the bar shows *Click to enable sound*.
+
+## Showing a picture to everyone { #showcase }
+
+The showcase shows one picture large on every screen, over the table. The game master opens it
+with *Show image to everyone* in the context menu of a token, or with the picture button next to a
+character in the token picker. It shows the character's whole picture, not just the round token.
+
+Each person can close the showcase for themselves with *Close*, ++esc++ or a click beside the
+picture. It stays closed for them until the game master shows another picture. The game master
+also has *Hide for everyone*.
+
+## The library { #library }
+
+*Add* and *From the library* opens the game's libraries, with a tab for each when there are several. On the standalone server
+there is one library, *Characters*, with the game's NPCs. A system or a site with Taflor built in
+can offer more, such as handouts, locations or the foes of an adventure.
+
+![Add from the library, with the NPCs of the Characters library](img/images-library.png)
+
+1. Search with *Search the library*, or open a folder.
+2. Leave *Add hidden* on to add things hidden from players, which is the default. Players see them
+   once you show them.
+3. Click an entry to add it. For an NPC you can set how many to place, and the copies are
+   numbered, such as "Goblin 1" and "Goblin 2".
+
+Taflor places what you add where it covers nothing else.
+
+A picture on the table can go into a library the other way round. *Keep as Character…* in the
+context menu or the inspector of an image turns it into a new NPC, with the image as its picture.

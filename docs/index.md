@@ -1,6 +1,6 @@
 ---
 id: home
-summary: What the Taflor documentation covers and how far it is.
+summary: What Taflor is, the four parts of its documentation and who each part is for.
 kind: explanation
 since: 0.1.0
 applies_to: pre-release
@@ -8,42 +8,26 @@ applies_to: pre-release
 
 # Taflor documentation { #home }
 
-Taflor is a virtual tabletop for role-playing games, made to host yourself. Effects, skins, dice
-and tools are plugins, and game systems are to follow. It started as the virtual table of PhaseSix
-and is now a project of its own.
+Taflor is a virtual tabletop for role-playing games that you host yourself. A group meets at a
+shared table in the browser, with maps, tokens, dice, notes and a game master who decides what the
+players see. Dice, effects, skins, tools and game systems come as plugins.
 
-!!! note "Pre-release"
-    Taflor is in its `0.x` releases, before 1.0. The plugin system is built and the core's own
-    features run on it, and from 0.8.0 Taflor runs standalone (M1). Since 0.9.0 (M2) it installs
-    plugins of your own and has management screens. Full game systems and server extensions follow
-    with the milestones M3 and M4. Pages
-    for parts that aren't built yet say so. The design specification describes the whole system.
-    It is [SPEC.md](https://lorebase.eu/taflor/taflor/src/branch/main/SPEC.md) in the repository,
-    and the section numbers (§) on these pages refer to it.
+Taflor is in development and has not reached 1.0. The latest release is
+<!-- generated: latest-release -->, and the [changelog](changelog.md) lists what each release
+changed. These pages follow the development version, so they can describe a change that comes
+with the next release. Pages about parts that aren't built yet say so.
 
-    The latest release is <!-- generated: latest-release -->, and the [changelog](changelog.md)
-    lists what each release changed. The server installs with `pip install taflor-server`, on
-    Python 3.14 or later with PostgreSQL 15 or later, and runs as a Django app in a host project.
-    From 0.8.0 it also runs on a server of its own, from the container image
-    `lorebase.eu/sven/taflor` ([Self-hosting](how-to/operations.md)). Since 0.9.0 its games have
-    simple characters and NPCs, which the table offers as tokens. Full game systems come with M3.
-    The protocol package is `taflor-protocol` on PyPI, and its JSON Schemas are served at
-    `https://taflor.org/schemas/`. These pages follow the development version, so they may describe
-    a change that comes with the next release.
+## The four parts { #parts }
 
-## What is here { #what-is-here }
-
-| section | for | state |
+| part | for | covers |
 |---|---|---|
-| [Getting started](tutorials/index.md) | game masters who want to run a table | [Your first table](tutorials/first-table.md) on a standalone instance, with 0.8.0 |
-| [Concepts](explanation/index.md) | everyone: the words the rest of the docs use, and [how plugins fit in](explanation/plugins.md) | current |
-| [Writing a plugin](how-to/plugins.md) and [testing it](how-to/testing.md) | people who write effects, skins, menus, tools or dice add-ons | current, and [installing](how-to/installing-plugins.md) since 0.9.0 |
-| [Systems and dice](how-to/systems.md) | people who bring a game's dice to Taflor | dice: current; full systems with M3 |
-| [Server extensions](how-to/extensions.md) | Python developers extending the server | placeholder, M4 |
-| [Self-hosting](how-to/operations.md) and the [standalone image](reference/standalone.md) | admins running an instance | current (0.8.0) |
-| [Releases and versioning](explanation/releases.md) | hosts and admins who pin or upgrade a release | current |
-| [Changelog](changelog.md) | everyone who wants to know what a release changed | current |
-| [Reference](reference/index.md) | registries, hooks, plugin API, bundled plugins | current; generated API pages with M4 |
+| [Using Taflor](using/index.md) | game masters and players | joining a game, the table, tokens, dice, maps, fog of war, notes and the game's settings |
+| [Hosting Taflor](hosting/index.md) | people who run an instance | requirements, installing with or without Docker, configuration, users, plugins, backups and upgrades |
+| [Extending Taflor](extending/index.md) | plugin and system authors | writing plugins, skins and systems, testing and publishing them, and the reference of every interface |
+| [Integrating Taflor](integrating/index.md) | Django developers | adding Taflor to an existing Django project and connecting it to the project's users, characters and rules |
+
+Each page can be read on its own. Terms with a dotted underline show a short definition when you
+point at them, and the [glossary](glossary.md) explains every term with a link to its page.
 
 ## For agents and scripts { #for-agents }
 

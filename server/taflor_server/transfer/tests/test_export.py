@@ -16,7 +16,13 @@ from taflor_server import bundled
 from taflor_server.locks import Lock
 from taflor_server.models import Document
 from taflor_server.transfer import export
-from taflor_server.transfer.tests.helpers import SHA, GameMixin, parts, read_archive
+from taflor_server.transfer.tests.helpers import (
+    EXPLORED,
+    SHA,
+    GameMixin,
+    parts,
+    read_archive,
+)
 
 
 def exported(game):
@@ -93,9 +99,7 @@ class ExportTest(GameMixin, TestCase):
         )
         objects = {item["id"]: item for item in table["objects"]}
         battlemap = objects[str(records["map"].pk)]
-        self.assertEqual(
-            base64.b64decode(battlemap["fog_explored"]), bytes([1, 2, 3, 255])
-        )
+        self.assertEqual(base64.b64decode(battlemap["fog_explored"]), EXPLORED)
         self.assertTrue(battlemap["fogged"])
         token = objects[str(records["token"].pk)]
         self.assertEqual(

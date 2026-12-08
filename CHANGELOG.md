@@ -1,8 +1,8 @@
 # Changelog
 
-Notable changes to Taflor, newest first. Versions follow semantic versioning; the docs page
-"Releases and versioning" (`docs/explanation/releases.md`) explains them. Each section is compiled
-at the release from the fragments in `changes/`.
+Notable changes to Taflor, newest first. Versions follow semantic versioning, and the docs page
+"Versioning" (`docs/integrating/versioning.md`) explains them. Each section is compiled at the
+release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 

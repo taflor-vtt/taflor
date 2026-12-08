@@ -1,4 +1,4 @@
-"""Taflor's own settings and their defaults (docs/reference/host.md, Settings).
+"""Taflor's own settings and their defaults (docs/extending/reference/host.md, Settings).
 
 A host sets only what it changes. Every reader of these settings goes through
 ``setting()``, so a host without them gets the defaults below and never an

@@ -905,6 +905,8 @@ class ShippedPluginTests(SimpleTestCase):
             # A system whose only code is its sheet page: T2. Its archive leaves its tests out,
             # which would be module code outside the frames (T3).
             "pbta-system": "iframe",
+            # Patterns and their tiles only, no code: T0.
+            "sea-patterns": "content",
         }
         builder = example_archives()
         folders = builder.examples()

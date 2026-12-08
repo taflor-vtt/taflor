@@ -725,7 +725,7 @@ More of the page is the host's:
 Every table page links `css/masterlock.css` (the lock card and pill of a table that opens
 locked, and the row of back links).
 
-Upload rules (the settings, their defaults and `taflor_server.conf`: docs/reference/host.md,
+Upload rules (the settings, their defaults and `taflor_server.conf`: docs/extending/reference/host.md,
 Settings):
 - size up to `TABLE_MAX_UPLOAD_MB` (default 50; `payload.too_large`, 413 for a request that is
   already too large);

@@ -1,5 +1,5 @@
 // The PbtA example system's own tests, as a system plugin's repository has them
-// (docs/how-to/systems.md). Run with `node --test tests/`. Taflor's checks run them through
+// (docs/extending/systems.md). Run with `node --test tests/`. Taflor's checks run them through
 // server/taflor_server/tests/js/test_docs_examples.mjs.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

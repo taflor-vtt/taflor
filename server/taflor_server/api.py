@@ -1,7 +1,7 @@
 """The public server API (SPEC §9.4): what hosts and server extensions call.
 
 Only names exported here are public. Everything else in ``taflor_server``
-is private. docs/reference/api.md lists every name with its contract.
+is private. docs/extending/reference/server-api.md lists every name with its contract.
 
 - Operations: the game master's changes to a table, through the same
   validation as the protocol's messages (``create_table``,
@@ -46,7 +46,7 @@ shape is cached (``shaping``), and the functions here forget what they change.
 
 The models: a host links its records to ``Game``, ``Table`` and
 ``TableObject`` with foreign keys to ``"table.Game"``, ``"table.Table"``
-and ``"table.TableObject"``. Of their fields, the ones docs/reference/api.md
+and ``"table.TableObject"``. Of their fields, the ones docs/extending/reference/server-api.md
 lists are stable for reading. Hosts write through the functions here.
 """
 
