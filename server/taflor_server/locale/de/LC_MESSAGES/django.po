@@ -10533,3 +10533,7 @@ msgstr "ihm fehlt %(path)s, das das Schema verlangt"
 #: standalone/characters/views.py
 msgid "d20 roll"
 msgstr "W20-Wurf"
+
+#: views.py
+msgid "The library doesn't keep battlemaps as this."
+msgstr "Diese Bibliothek legt Kampfkarten nicht so ab."

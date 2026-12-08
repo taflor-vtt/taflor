@@ -109,6 +109,15 @@ test("an object is kept where a keep kind takes its kind; the library is named w
   assert.deepEqual(keepTargets([ADVENTURE, WORLD], "note"), []);
   // A keep kind without `objects` takes any object.
   assert.deepEqual(keepTargets([ADVENTURE, pack], "note").map((target) => target.library.id), ["pack"]);
+  // A battlemap (the map layer): only the kinds that keep battlemaps (since 0.12.0); without the
+  // switch, as before.
+  const characters = { id: "characters", label: "Characters", keep: [{ kind: "character", label: "Character", objects: ["image"], battlemaps: /** @type {const} */ (false) }] };
+  assert.deepEqual(keepTargets([ADVENTURE, characters], "image", "objects").map((target) => target.kind.kind), ["handout", "location", "character"]);
+  assert.deepEqual(keepTargets([ADVENTURE, characters], "image", "map").map((target) => target.kind.kind), ["handout", "location"]);
+  assert.deepEqual(readLibraries([{ ...characters, keep: [{ kind: "character", preselect: false, battlemaps: false }, { kind: "x", preselect: true, battlemaps: "no" }] }])[0].keep, [
+    { kind: "character", label: "character", preselect: false, battlemaps: false },
+    { kind: "x", label: "x" },
+  ]);
   const [first] = keepTargets([ADVENTURE, pack], "image");
   assert.equal(keepLabel(first, false), "Keep as Handout…");
   assert.equal(keepLabel(first, true), "Keep in Adventure as Handout…");

@@ -1,0 +1,1 @@
+A library's keep kinds take two optional switches. With `preselect: false` the upload dialog starts with "Don't keep" instead of that kind. With `battlemaps: false` a battlemap can't be kept as it. The standalone server's characters library sets both, so an upload there starts with "Don't keep" and a battlemap no longer offers "Keep as Character…".

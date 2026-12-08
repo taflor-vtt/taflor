@@ -37,9 +37,10 @@ A file may have up to 50 MB. Images larger than 4096 pixels on their longest sid
 to that size.
 
 Where the game has a library that keeps pictures, the dialog offers *Keep in* and the library's
-name, to keep the image there as well as putting it on the table. On the standalone server that
-library is *Characters*, and the dialog suggests keeping each picture as a character. For a map or
-a handout, choose *Don't keep*.
+name, to keep the image there as well as putting it on the table. The dialog remembers your
+choice on this device. On the standalone server that library is *Characters*, and the dialog
+starts with *Don't keep*, since most pictures are maps and handouts. Choose *Character* to turn a
+picture into an NPC as well.
 
 ## Images { #images }
 
@@ -91,3 +92,4 @@ Taflor places what you add where it covers nothing else.
 
 A picture on the table can go into a library the other way round. *Keep as Character…* in the
 context menu or the inspector of an image turns it into a new NPC, with the image as its picture.
+A [battlemap](../glossary.md#battlemap) doesn't offer it.

@@ -2035,7 +2035,7 @@ export class Table {
    */
   keepActions(object) {
     if (!this.access.mayManage || !this.host.library || this.keptObjects.has(object.id)) return [];
-    const targets = keepTargets(this.libraries, object.kind);
+    const targets = keepTargets(this.libraries, object.kind, object.data.layer);
     const named = new Set(targets.map((target) => target.library.id)).size > 1;
     return targets.map((target) => ({ label: keepLabel(target, named), run: () => this.keepInLibrary(object, target) }));
   }
