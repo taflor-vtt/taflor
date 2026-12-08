@@ -177,7 +177,7 @@ the log. Other `TAFLOR_` variables, such as `TAFLOR_WORKERS`, `TAFLOR_PLUGIN_BUN
 | `instance.public_url` | text | wizard | the address players open, such as `https://table.example.org`, without a trailing `/`. Invite links from the wizard use it |
 | `instance.language` | text | wizard | the default language, `en` or `de` |
 | `instance.time_zone` | text | wizard | an IANA time zone, such as `Europe/Berlin` |
-| `auth.methods` | list | wizard | the sign-in methods: `password`, and `game-account` while game accounts are on. Default: both |
+| `auth.methods` | list | wizard, *Users* screen | the sign-in methods: `password`, `game-account` while game accounts are on, `oidc:<name>` for each [OIDC provider](oidc-login.md) offered, and `<extension>:<name>` for a server extension's login. Default: `password` and `game-account` |
 | `games.creators` | text | admin pages | who may create games: `users` (every instance account, the default) or `admins` |
 
 The install policy of plugins (SPEC §10.10) has keys of its own. The *Security* screen sets most of
@@ -254,6 +254,19 @@ file. There is one preset so far:
 
 `[setup] preset` and `[setup] mode` come only from the file, never from the environment or the
 database.
+
+`[auth.oidc.<name>]` sets an OIDC provider ([OIDC login](oidc-login.md)). The *Users* screen then
+shows it and changes none of its fields. Providers only the screen sets are stored as the instance
+setting `auth.oidc`, which no environment variable sets.
+
+| key | what | default |
+|---|---|---|
+| `label` | the button's text after "Log in with" | the name |
+| `issuer` | the provider's issuer, an https URL. Required | none |
+| `client_id` | the instance's client ID at the provider. Required | none |
+| `client_secret` | the client secret, for a provider that gives one. `TAFLOR_AUTH_OIDC_<NAME>_CLIENT_SECRET` (the name in capitals, `_` for `-`) overrides it, and it is the only other place a secret may come from | none: a public client with PKCE |
+| `scopes` | the scopes to ask for, `openid` among them | `["openid", "profile", "email"]` |
+| `create_accounts` | whether a first login without an invite makes an account | `false` |
 
 ## Management screens { #manage }
 

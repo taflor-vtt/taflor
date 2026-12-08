@@ -26,7 +26,8 @@ start](first-start.md)). More come from two places:
     ```
 
 Taflor has no sign-up page. Send the person their name and password, and the game master an
-invite link for them.
+invite link for them. Where the instance offers a login at another site, such as PhaseSix, an
+invite link or a first login there makes the account as well ([OIDC login](oidc-login.md)).
 
 ## Instance admins { #admins }
 
@@ -64,12 +65,17 @@ end when they expire.
 Below the accounts, the screen lists the game accounts and the open invites of every game, for
 game masters those of their own games. Accounts and invites themselves are made on the game page.
 
+For instance admins, *Sign-in methods* switches game accounts and the logins of server
+extensions, and lists the OIDC providers with *Add a provider* ([OIDC login](oidc-login.md)). The
+accounts list shows each account's logins at other sites, and *Remove* takes one away.
+
 ## Passwords { #passwords }
 
 Every password has to pass the instance's rules: at least 8 characters, not a common password,
 not only digits and not too close to the account's name. An instance account changes its password
 at `/accounts/password_change/`, a game account at `/g/<game key>/password/`. *Change password* in
-the bar at the top of the pages links the right one. When an instance
+the bar at the top of the pages links the right one. An account an OIDC login made has no
+password: *Your logins* (`/accounts/logins/`) shows how it logs in. When an instance
 account lost its password:
 
 - with mail set up, the login page offers *Forgot your password?* ([Mail for the password
