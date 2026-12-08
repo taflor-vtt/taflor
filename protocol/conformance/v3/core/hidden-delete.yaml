@@ -1,0 +1,46 @@
+scenario: hidden-delete
+title: Deleting a hidden object tells only the GMs
+description: >-
+  The GM deletes a hidden token: both GMs get object.deleted, the players nothing. Deleting it
+  again is object.unknown. A player may not delete a token they don't control. The GM deletes it,
+  and everyone gets object.deleted.
+capability: core
+protocol: 3
+spec: ["§6.7"]
+fixture:
+  seats:
+    gm: {role: gm}
+    gm2: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+  objects:
+    - {ref: trap, kind: token, name: Trap, x: 0, y: 0, hidden: true}
+    - {ref: crate, kind: token, name: Crate, x: 200, y: 0}
+steps:
+  - send:
+      from: gm
+      message: {type: object.delete, id: "@trap"}
+  - expect:
+      to: [gm, gm2]
+      message: {type: object.deleted, id: "@trap"}
+  - never:
+      to: [alice, bob]
+      message: {type: object.deleted, id: "@trap"}
+  - send:
+      from: gm
+      message: {type: object.delete, id: "@trap"}
+  - expect:
+      to: gm
+      message: {type: error, code: object.unknown, id: "@trap"}
+  - send:
+      from: bob
+      message: {type: object.delete, id: "@crate"}
+  - expect:
+      to: bob
+      message: {type: error, code: role.denied, id: "@crate"}
+  - send:
+      from: gm
+      message: {type: object.delete, id: "@crate"}
+  - expect:
+      to: all
+      message: {type: object.deleted, id: "@crate"}

@@ -1,0 +1,47 @@
+scenario: preview-into-fog
+title: A drag into unexplored fog reaches no player
+description: >-
+  The GM drags a note into the fog. The other GM sees the preview, the players lose the note as
+  if it had moved there. Dragged back out, the players get the note as stored, then the preview.
+capability: fog
+protocol: 3
+spec: ["§6.7"]
+fixture:
+  seats:
+    gm: {role: gm}
+    gm2: {role: gm}
+    alice: {role: player}
+  objects:
+    - ref: cave
+      kind: map
+      name: Cave
+      x: 0
+      y: 0
+      width: 1000
+      height: 1000
+      layer: map
+      data: {grid: {enabled: true, size: 50, offsetX: 0, offsetY: 0}, fog: {enabled: true}}
+      explored: [{x: 150, y: 150, radius: 300}]
+    - {ref: clue, kind: note, x: 130, y: 130, width: 40, height: 40}
+steps:
+  - send:
+      from: gm
+      message: {type: object.preview, id: "@clue", patch: {x: 780, y: 780}}
+  - expect:
+      to: gm2
+      message: {type: object.preview, id: "@clue", patch: {x: 780, y: 780}}
+  - expect:
+      to: alice
+      message: {type: object.deleted, id: "@clue"}
+  - never:
+      to: alice
+      message: {type: object.preview, patch: {x: 780}}
+  - send:
+      from: gm
+      message: {type: object.preview, id: "@clue", patch: {x: 200, y: 200}}
+  - expect:
+      to: alice
+      message: {type: object.upserted, object: {id: "@clue", x: 130, y: 130}}
+  - expect:
+      to: alice
+      message: {type: object.preview, id: "@clue", patch: {x: 200, y: 200}}

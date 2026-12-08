@@ -1,0 +1,52 @@
+scenario: controlled-by
+title: A change of controllers takes effect at once
+description: >-
+  The GM hands alice's token to bob. From the next message on, bob moves and drags it and alice
+  can't.
+capability: players
+protocol: 3
+spec: ["§5.3"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+  objects:
+    - {ref: hero, kind: token, name: Hero, x: 0, y: 0, controlled_by: ["@alice"]}
+steps:
+  - send:
+      from: bob
+      message: {type: object.update, id: "@hero", patch: {x: 1}}
+  - expect:
+      to: bob
+      message: {type: error, code: role.denied, id: "@hero"}
+  - send:
+      from: gm
+      message: {type: object.update, id: "@hero", patch: {controlled_by: ["@bob"]}}
+  - expect:
+      to: all
+      message: {type: object.upserted, object: {id: "@hero", controlled_by: ["@bob"]}}
+  - send:
+      from: bob
+      message: {type: object.update, id: "@hero", patch: {x: 2}}
+  - expect:
+      to: all
+      message: {type: object.upserted, object: {id: "@hero", x: 2}}
+  - send:
+      from: alice
+      message: {type: object.update, id: "@hero", patch: {x: 3}}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied, id: "@hero"}
+  - never:
+      to: all
+      message: {type: object.upserted, object: {id: "@hero", x: 3}}
+  - send:
+      from: alice
+      message: {type: object.preview, id: "@hero", patch: {x: 3}}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied, id: "@hero"}
+  - never:
+      to: [gm, bob]
+      message: {type: object.preview}

@@ -1,0 +1,24 @@
+scenario: hidden-preview
+title: The GM's previews of a hidden object reach only the GMs
+description: >-
+  A GM drags a hidden token. The other GM sees the preview, the players don't.
+capability: core
+protocol: 3
+spec: ["§6.7"]
+fixture:
+  seats:
+    gm: {role: gm}
+    gm2: {role: gm}
+    alice: {role: player}
+  objects:
+    - {ref: trap, kind: token, name: Trap, x: 0, y: 0, hidden: true}
+steps:
+  - send:
+      from: gm
+      message: {type: object.preview, id: "@trap", patch: {x: 10, y: 20}}
+  - expect:
+      to: gm2
+      message: {type: object.preview, id: "@trap", by: "@gm", patch: {x: 10, y: 20}}
+  - never:
+      to: alice
+      message: {type: object.preview}

@@ -1,0 +1,48 @@
+scenario: fogged-unknown
+title: An object in unexplored fog is unknown to players
+description: >-
+  The cave is explored around its top left corner. The wolf stands in unexplored fog: players
+  don't get it, the GM gets it with fogged true. Even with edit_all on, moving it is
+  object.unknown for a player.
+capability: fog
+protocol: 3
+spec: ["§6.7"]
+fixture:
+  table:
+    settings: {player_permissions: {edit_all: true}}
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+  objects:
+    - ref: cave
+      kind: map
+      name: Cave
+      x: 0
+      y: 0
+      width: 1000
+      height: 1000
+      layer: map
+      data: {grid: {enabled: true, size: 50, offsetX: 0, offsetY: 0}, fog: {enabled: true}}
+      explored: [{x: 150, y: 150, radius: 300}]
+    - {ref: clue, kind: note, x: 130, y: 130, width: 40, height: 40}
+    - {ref: wolf, kind: token, x: 750, y: 750, width: 50, height: 50}
+steps:
+  - expect:
+      to: gm
+      message:
+        type: state
+        objects: {"@contains": [{id: "@clue", fogged: false}, {id: "@wolf", fogged: true}]}
+  - expect:
+      to: alice
+      message:
+        type: state
+        objects: {"@contains": [{id: "@cave"}, {id: "@clue"}], "@excludes": [{id: "@wolf"}]}
+  - send:
+      from: alice
+      message: {type: object.update, id: "@wolf", patch: {x: 100}}
+  - expect:
+      to: alice
+      message: {type: error, code: object.unknown, id: "@wolf"}
+  - never:
+      to: all
+      message: {type: object.upserted, object: {id: "@wolf"}}

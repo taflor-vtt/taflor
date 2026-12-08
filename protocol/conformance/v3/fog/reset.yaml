@@ -1,0 +1,43 @@
+scenario: reset
+title: Resetting the fog puts explored objects back into it
+description: >-
+  The cave is fully explored, so players see the wolf. Alice may not reset the fog. The GM resets
+  it: the wolf is fogged, and players get object.deleted.
+capability: fog
+protocol: 3
+spec: ["§6.7"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+  objects:
+    - ref: cave
+      kind: map
+      name: Cave
+      x: 0
+      y: 0
+      width: 1000
+      height: 1000
+      layer: map
+      data: {grid: {enabled: true, size: 50, offsetX: 0, offsetY: 0}, fog: {enabled: true}}
+      explored: all
+    - {ref: wolf, kind: token, x: 750, y: 750, width: 50, height: 50}
+steps:
+  - expect:
+      to: alice
+      message: {type: state, objects: {"@contains": [{id: "@wolf"}]}}
+  - send:
+      from: alice
+      message: {type: fog.reset, id: "@cave"}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied}
+  - send:
+      from: gm
+      message: {type: fog.reset, id: "@cave"}
+  - expect:
+      to: gm
+      message: {type: object.upserted, object: {id: "@wolf", fogged: true}}
+  - expect:
+      to: alice
+      message: {type: object.deleted, id: "@wolf"}

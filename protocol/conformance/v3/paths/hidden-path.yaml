@@ -1,0 +1,28 @@
+scenario: hidden-path
+title: A hidden path never reaches players
+description: >-
+  Alice's state has the shown path, not the hidden one, and the GM's change to the hidden one
+  reaches no player.
+capability: paths
+protocol: 3
+spec: ["§6.7"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+  objects:
+    - {ref: secret, kind: "paths:path", x: 0, y: 0, hidden: true, data: {nodes: [{x: 0, y: 50, in: null, out: null, type: corner}, {x: 200, y: 50, in: null, out: null, type: corner}]}}
+    - {ref: road, kind: "paths:path", x: 0, y: 200, data: {nodes: [{x: 0, y: 50, in: null, out: null, type: corner}, {x: 200, y: 50, in: null, out: null, type: corner}]}}
+steps:
+  - expect:
+      to: alice
+      message: {type: state, objects: {"@contains": [{id: "@road"}], "@excludes": [{id: "@secret"}]}}
+  - send:
+      from: gm
+      message: {type: object.update, id: "@secret", patch: {data: {style: "paths:dotted"}}}
+  - expect:
+      to: gm
+      message: {type: object.upserted, object: {id: "@secret", data: {style: "paths:dotted"}}}
+  - never:
+      to: alice
+      message: {type: object.upserted, object: {id: "@secret"}}

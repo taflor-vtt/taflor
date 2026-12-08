@@ -1,0 +1,50 @@
+scenario: controllers-edit
+title: A player reshapes the path they control, and only that
+description: >-
+  Alice changes her path's nodes and style. She can't hide it, can't give it fewer than 2 nodes
+  and can't move a path she doesn't control.
+capability: paths
+protocol: 3
+spec: ["§5.3"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+  objects:
+    - {ref: route, kind: "paths:path", name: Route, x: 0, y: 0, controlled_by: ["@alice"], data: {nodes: [{x: 0, y: 50, in: null, out: null, type: corner}, {x: 200, y: 50, in: null, out: null, type: corner}]}}
+    - {ref: road, kind: "paths:path", name: Road, x: 0, y: 200, data: {nodes: [{x: 0, y: 50, in: null, out: null, type: corner}, {x: 200, y: 50, in: null, out: null, type: corner}]}}
+steps:
+  - send:
+      from: alice
+      message:
+        type: object.update
+        id: "@route"
+        patch:
+          name: Shortcut
+          data: {nodes: [{x: 10, y: 50}, {x: 200, y: 50}, {x: 300, y: 0}], style: "paths:dashed"}
+  - expect:
+      to: all
+      message:
+        type: object.upserted
+        object: {id: "@route", name: Shortcut, data: {style: "paths:dashed", nodes: [{x: 10}, {x: 200}, {x: 300}]}}
+  - send:
+      from: alice
+      message: {type: object.update, id: "@route", patch: {hidden: true}}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied, id: "@route"}
+  - send:
+      from: alice
+      message: {type: object.update, id: "@route", patch: {data: {nodes: [{x: 0, y: 0}]}}}
+  - expect:
+      to: alice
+      message: {type: error, code: payload.invalid, id: "@route"}
+  - send:
+      from: alice
+      message: {type: object.update, id: "@road", patch: {x: 1}}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied, id: "@road"}
+  - never:
+      to: all
+      message: {type: object.upserted, object: {id: "@road"}}

@@ -1,0 +1,64 @@
+scenario: edit-all
+title: Players who may edit everything still don't get the GM's fields
+description: >-
+  With edit_all on, alice moves and deletes a token she doesn't control. She can't hide or lock
+  it, can't move a locked one, and a hidden one stays unknown.
+capability: players
+protocol: 3
+spec: ["§5.3"]
+fixture:
+  table:
+    settings: {player_permissions: {edit_all: true}}
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+  objects:
+    - {ref: crate, kind: token, name: Crate, x: 0, y: 0}
+    - {ref: statue, kind: token, name: Statue, x: 200, y: 0, locked: true}
+    - {ref: trap, kind: token, name: Trap, x: 400, y: 0, hidden: true}
+steps:
+  - send:
+      from: alice
+      message: {type: object.update, id: "@crate", patch: {x: 300, y: 40}}
+  - expect:
+      to: all
+      message: {type: object.upserted, object: {id: "@crate", x: 300, y: 40}}
+  - send:
+      from: alice
+      message: {type: object.update, id: "@crate", patch: {hidden: true}}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied, id: "@crate"}
+  - never:
+      to: all
+      message: {type: object.upserted, object: {id: "@crate", hidden: true}}
+  - send:
+      from: alice
+      message: {type: object.update, id: "@crate", patch: {locked: true}}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied, id: "@crate"}
+  - never:
+      to: all
+      message: {type: object.upserted, object: {id: "@crate", locked: true}}
+  - send:
+      from: alice
+      message: {type: object.update, id: "@statue", patch: {x: 300}}
+  - expect:
+      to: alice
+      message: {type: error, code: object.locked, id: "@statue"}
+  - never:
+      to: all
+      message: {type: object.upserted, object: {id: "@statue", x: 300}}
+  - send:
+      from: alice
+      message: {type: object.update, id: "@trap", patch: {x: 300}}
+  - expect:
+      to: alice
+      message: {type: error, code: object.unknown, id: "@trap"}
+  - send:
+      from: alice
+      message: {type: object.delete, id: "@crate"}
+  - expect:
+      to: all
+      message: {type: object.deleted, id: "@crate"}

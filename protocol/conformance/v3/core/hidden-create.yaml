@@ -1,0 +1,41 @@
+scenario: hidden-create
+title: A hidden object made for a player appears when the GM unhides it
+description: >-
+  The GM creates a hidden token that bob controls. Until it is unhidden, no player gets it and bob
+  can't move it. Then everyone gets it, and bob moves it.
+capability: core
+protocol: 3
+spec: ["§6.7"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+steps:
+  - send:
+      from: gm
+      message: {type: object.create, kind: token, x: 0, y: 0, hidden: true, controlled_by: ["@bob"]}
+  - expect:
+      to: gm
+      message: {type: object.upserted, object: {id: "@=token", hidden: true, controlled_by: ["@bob"]}}
+  - never:
+      to: [alice, bob]
+      message: {type: object.upserted, object: {hidden: true}}
+  - send:
+      from: bob
+      message: {type: object.update, id: "@token", patch: {x: 3}}
+  - expect:
+      to: bob
+      message: {type: error, code: object.unknown, id: "@token"}
+  - send:
+      from: gm
+      message: {type: object.update, id: "@token", patch: {hidden: false}}
+  - expect:
+      to: [alice, bob]
+      message: {type: object.upserted, object: {id: "@token", hidden: false}}
+  - send:
+      from: bob
+      message: {type: object.update, id: "@token", patch: {x: 3}}
+  - expect:
+      to: all
+      message: {type: object.upserted, object: {id: "@token", x: 3}}
