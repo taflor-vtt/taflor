@@ -26,6 +26,7 @@ check.
 """
 
 import contextvars
+import copy
 import json
 import logging
 import posixpath
@@ -698,13 +699,16 @@ def _cleaned(spec, patch, obj, checked):
     """``patch`` after the kind's ``clean``. The data it gets has passed the
     schema (``checked``, the whole data checked), so a cleaner reads the types
     its schema promises and a wrong type is refused before it runs. When the
-    cleaner changes the data, the data is checked again."""
+    cleaner changes the data, the data is checked again. A cleaner may change
+    the data in place, also deep inside, so the comparison is with a copy
+    taken before it runs."""
+    before = copy.deepcopy(checked)
     patch = spec.clean(patch, obj)
     if "data" in patch:
         after = (
             {**(obj.data or {}), **patch["data"]} if obj is not None else patch["data"]
         )
-        if after != checked:
+        if after != before:
             check_data(spec, after)
     return patch
 

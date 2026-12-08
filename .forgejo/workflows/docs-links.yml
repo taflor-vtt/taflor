@@ -13,6 +13,8 @@ on:
 jobs:
   links:
     runs-on: docker
+    # 17 links today, each at most 20 s, 8 at a time: a cap well above that.
+    timeout-minutes: 15
     container:
       image: python:3.14-trixie
     steps:

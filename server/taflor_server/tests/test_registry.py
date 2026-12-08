@@ -20,6 +20,7 @@ from taflor_server import (
     shaping,
 )
 from taflor_server.host import DataKeyPolicy
+from taflor_server.models import TableObject
 from taflor_server.testing.extension.apps import COUNTER
 from taflor_server.tests.utils import add_extension, create_table_world
 
@@ -430,6 +431,51 @@ class CounterTests(TestCase):
             with self.assertRaisesMessage(api.ProtocolError, "doesn't match"):
                 api.update_object(self.table, counter.pk, {"data": {"count": 1}})
         self.assertEqual(api.get_object(self.table, counter.pk).data["count"], 0)
+
+    def test_data_its_clean_changes_in_place_is_checked_again(self):
+        def in_place(patch, obj):
+            patch["data"]["count"] = 1000
+            return patch
+
+        spec = registry.object_kinds.entries()[COUNTER]
+        before = TableObject.objects.filter(table=self.table).count()
+        with mock.patch.object(spec, "clean", in_place):
+            with self.assertRaisesMessage(api.ProtocolError, "doesn't match"):
+                self.create(data={"count": 1})
+        self.assertEqual(TableObject.objects.filter(table=self.table).count(), before)
+
+    def test_a_nested_change_its_clean_makes_in_place_is_checked_again(self):
+        # A kind with nested data, whose cleaner changes a value deep inside the patch.
+        add_extension(self, "pbta")
+        schema = {
+            "type": "object",
+            "properties": {
+                "track": {
+                    "type": "object",
+                    "properties": {"mark": {"type": "integer"}},
+                }
+            },
+        }
+
+        def deep(patch, obj):
+            if obj is not None:
+                patch["data"]["track"]["mark"] = "bad"
+            return patch
+
+        registry.object_kinds.register(
+            "pbta:track", schema=schema, clean=deep, extension="pbta"
+        )
+        track = api.create_object(
+            self.table,
+            self.gm,
+            "pbta:track",
+            {"x": 0, "y": 0, "data": {"track": {"mark": 1}}},
+        )
+        with self.assertRaisesMessage(api.ProtocolError, "doesn't match"):
+            api.update_object(self.table, track.pk, {"data": {"track": {"mark": 2}}})
+        self.assertEqual(
+            api.get_object(self.table, track.pk).data["track"], {"mark": 1}
+        )
 
     def test_its_shape_and_policy(self):
         counter = self.create(data={"count": 99, "secret": "a trap"})
