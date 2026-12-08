@@ -1,5 +1,5 @@
 {
- "release": "0.12.2",
+ "release": "1.0.0",
  "surface": {
   "hooks": {
    "access.changed": {
@@ -170,7 +170,7 @@
    },
    "access.js:Access": {
     "experimental": true,
-    "text": "export class Access extends Emitter<{\n    change: Access;\n}> {\n    constructor({ role, me, permissions, locked }?: {\n        role?: string | null;\n        me?: Me;\n        permissions?: unknown;\n        locked?: boolean;\n    } | undefined);\n    pageRole: string | null;\n    me: Me;\n    permissions: PlayerPermissions;\n    _locked: boolean;\n    _sealed: boolean;\n    _outdated: boolean;\n    _signature: string;\n    update({ me, permissions }: {\n        me?: Me;\n        permissions?: unknown;\n    }): void;\n    get locked(): boolean;\n    setLocked(locked: boolean): void;\n    setOutdated(): void;\n    get sealed(): boolean;\n    setSealed(sealed: boolean): void;\n    deny(): void;\n    _changed(): void;\n    _sign(): string;\n    get role(): Role;\n    get userId(): number | null;\n    get isGm(): boolean;\n    get seesHidden(): boolean;\n    sees(object: {\n        data: {\n            hidden?: boolean;\n            fogged?: boolean;\n        };\n    }): boolean;\n    get readOnly(): boolean;\n    get mayManage(): boolean;\n    get editsAll(): boolean;\n    controls(data: {\n        controlled_by: number[];\n        owner?: unknown;\n    }): boolean;\n    mayEdit(object: AccessObject): boolean;\n    mayEditContent(object?: AccessObject | null | undefined): boolean;\n    mayCopyOrDelete(object: AccessObject): boolean;\n    mayCopy(object: AccessObject): boolean;\n    may(kind: string, what: string): boolean;\n    allowedLook<T extends Record<string, any>>(kind: import(\"./permissions.js\").PermissionKind, look: T): Partial<T>;\n    mayRollDie(die: AccessObject): boolean;\n    mayChangeDieSkin(die: AccessObject): boolean;\n    maySelect(object: AccessObject | null | undefined): boolean;\n    mayControl(token: ObjectData): boolean;\n    mayOpenSheet(object: AccessObject | null | undefined): boolean;\n    get mayPing(): boolean;\n    get mayPlaceMarkers(): boolean;\n    get hasViews(): boolean;\n    get maySaveViews(): boolean;\n}"
+    "text": "export class Access extends Emitter<{\n    change: Access;\n}> {\n    constructor({ role, me, permissions, locked }?: {\n        role?: string | null;\n        me?: Me;\n        permissions?: unknown;\n        locked?: boolean;\n    } | undefined);\n    pageRole: string | null;\n    me: Me;\n    permissions: PlayerPermissions;\n    _locked: boolean;\n    _sealed: boolean;\n    _outdated: boolean;\n    _signature: string;\n    update({ me, permissions }: {\n        me?: Me;\n        permissions?: unknown;\n    }): void;\n    get locked(): boolean;\n    setLocked(locked: boolean): void;\n    setOutdated(): void;\n    get sealed(): boolean;\n    setSealed(sealed: boolean): void;\n    deny(): void;\n    _changed(): void;\n    _sign(): string;\n    get role(): Role;\n    get userId(): number | null;\n    get isGm(): boolean;\n    get seesHidden(): boolean;\n    sees(object: {\n        data: {\n            hidden?: boolean;\n            fogged?: boolean;\n        };\n    }): boolean;\n    get readOnly(): boolean;\n    get mayManage(): boolean;\n    get editsAll(): boolean;\n    controls(data: {\n        controlled_by: number[];\n    } & import(\"./objectSource.js\").Linked): boolean;\n    mayEdit(object: AccessObject): boolean;\n    mayEditContent(object?: AccessObject | null | undefined): boolean;\n    mayCopyOrDelete(object: AccessObject): boolean;\n    mayCopy(object: AccessObject): boolean;\n    may(kind: string, what: string): boolean;\n    allowedLook<T extends Record<string, any>>(kind: import(\"./permissions.js\").PermissionKind, look: T): Partial<T>;\n    mayRollDie(die: AccessObject): boolean;\n    mayChangeDieSkin(die: AccessObject): boolean;\n    maySelect(object: AccessObject | null | undefined): boolean;\n    mayControl(token: ObjectData): boolean;\n    mayOpenSheet(object: AccessObject | null | undefined): boolean;\n    get mayPing(): boolean;\n    get mayPlaceMarkers(): boolean;\n    get hasViews(): boolean;\n    get maySaveViews(): boolean;\n}"
    },
    "access.js:AccessObject": {
     "experimental": true,
@@ -351,6 +351,18 @@
    "math.js:seededRandom": {
     "experimental": true,
     "text": "export function seededRandom(text: string): () => number;"
+   },
+   "objectSource.js:Linked": {
+    "experimental": true,
+    "text": "export type Linked = {\n    source?: SourceRef | null;\n    owner?: ObjectOwner | null;\n    meta?: Record<string, any>;\n};"
+   },
+   "objectSource.js:ObjectOwner": {
+    "experimental": true,
+    "text": "export type ObjectOwner = import(\"./types.js\").ObjectOwner;"
+   },
+   "objectSource.js:SourceRef": {
+    "experimental": true,
+    "text": "export type SourceRef = import(\"./types.js\").SourceRef;"
    },
    "objects/TableObject.js:ObjectData": {
     "experimental": true,
@@ -606,7 +618,7 @@
    },
    "objects/pathMotions.js:PhaseGroups": {
     "experimental": true,
-    "text": "export class PhaseGroups {\n    constructor(parent: Element);\n    parent: Element;\n    group(box: PhaseBox, motion: {\n        animation: string;\n        duration: number;\n        delay: number;\n        phase: number;\n    }): SVGElement;\n    close(): void;\n    groups: Map<number, SVGElement> | undefined;\n    cells: Map<string, PhaseBox[]> | undefined;\n}"
+    "text": "export class PhaseGroups {\n    constructor(parent: Element);\n    parent: Element;\n    groups: Map<number, SVGElement>;\n    cells: Map<string, PhaseBox[]>;\n    group(box: PhaseBox, motion: {\n        animation: string;\n        duration: number;\n        delay: number;\n        phase: number;\n    }): SVGElement;\n    close(): void;\n}"
    },
    "objects/pathMotions.js:StampAnimation": {
     "experimental": true,
@@ -818,7 +830,7 @@
     "text": "{\"$defs\":{\"capabilityName\":{\"pattern\":\"^([a-z0-9][a-z0-9-]{1,31}\\\\.)?[a-z0-9][a-z0-9-]{0,31}$(?![\\\\s\\\\S])\",\"type\":\"string\"},\"entryId\":{\"pattern\":\"^[a-z0-9][a-z0-9-]{1,31}:[a-z0-9][a-z0-9-]{0,31}$(?![\\\\s\\\\S])\",\"type\":\"string\"},\"errorCode\":{\"pattern\":\"^(x\\\\.[a-z0-9][a-z0-9-]{1,31}\\\\.[a-z0-9][a-z0-9_-]*|[a-z][a-z0-9-]*\\\\.[a-z][a-z0-9_-]*)$(?![\\\\s\\\\S])\",\"type\":\"string\"},\"httpsUrl\":{\"format\":\"uri\",\"pattern\":\"^https://\",\"type\":\"string\"},\"kindId\":{\"anyOf\":[{\"$ref\":\"#/$defs/shortName\"},{\"$ref\":\"#/$defs/entryId\"}]},\"lang\":{\"pattern\":\"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$(?![\\\\s\\\\S])\",\"type\":\"string\"},\"localizedText\":{\"additionalProperties\":{\"minLength\":1,\"type\":\"string\"},\"propertyNames\":{\"$ref\":\"#/$defs/lang\"},\"required\":[\"en\"],\"type\":\"object\"},\"namespacedType\":{\"pattern\":\"^x\\\\.[a-z0-9][a-z0-9-]{1,31}\\\\.[a-z0-9][a-z0-9-]{0,31}$(?![\\\\s\\\\S])\",\"type\":\"string\"},\"origin\":{\"pattern\":\"^(https://([A-Za-z0-9-]+\\\\.)*[A-Za-z0-9-]+|http://(localhost|127\\\\.0\\\\.0\\\\.1|\\\\[::1\\\\]))(:[0-9]{1,5})?$(?![\\\\s\\\\S])\",\"type\":\"string\"},\"pluginId\":{\"pattern\":\"^[a-z0-9][a-z0-9-]{1,31}$(?![\\\\s\\\\S])\",\"type\":\"string\"},\"protocolVersions\":{\"items\":{\"minimum\":1,\"type\":\"integer\"},\"minItems\":1,\"type\":\"array\",\"uniqueItems\":true},\"relativePath\":{\"maxLength\":255,\"minLength\":1,\"pattern\":\"^(?![/])(?![A-Za-z]:)(?!.*(^|/)\\\\.\\\\.(/|$))[^\\\\\\\\\\\\u0000-\\\\u001f\\\\u007f]+$(?![\\\\s\\\\S])\",\"type\":\"string\"},\"request\":{\"maxLength\":64,\"type\":\"string\"},\"role\":{\"enum\":[\"gm\",\"player\",\"viewer\"]},\"semver\":{\"pattern\":\"^(0|[1-9]\\\\d*)\\\\.(0|[1-9]\\\\d*)\\\\.(0|[1-9]\\\\d*)(-((0|[1-9]\\\\d*|\\\\d*[a-zA-Z-][0-9a-zA-Z-]*)(\\\\.(0|[1-9]\\\\d*|\\\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(\\\\+([0-9a-zA-Z-]+(\\\\.[0-9a-zA-Z-]+)*))?$(?![\\\\s\\\\S])\",\"type\":\"string\"},\"semverRange\":{\"maxLength\":128,\"minLength\":1,\"type\":\"string\"},\"sha256\":{\"pattern\":\"^[0-9a-f]{64}$(?![\\\\s\\\\S])\",\"type\":\"string\"},\"shortName\":{\"pattern\":\"^[a-z0-9][a-z0-9-]{0,31}$(?![\\\\s\\\\S])\",\"type\":\"string\"},\"userId\":{\"minimum\":1,\"type\":\"integer\"}},\"$id\":\"https://taflor.org/schemas/common/v1.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\"}"
    },
    "conformance/v3/scenario.json": {
-    "text": "{\"$defs\":{\"fixture\":{\"additionalProperties\":false,\"properties\":{\"objects\":{\"items\":{\"$ref\":\"#/$defs/fixtureObject\"},\"type\":\"array\"},\"policies\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"hidden_by\":{\"type\":\"string\"},\"key\":{\"minLength\":1,\"type\":\"string\"},\"kind\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/kindId\"},\"visible_to\":{\"enum\":[\"all\",\"gm\"]},\"when\":{\"type\":\"object\"},\"writable_by\":{\"pattern\":\"^(server|gm|controller|player-permission:[a-z0-9_-]+)$\",\"type\":\"string\"}},\"required\":[\"kind\",\"key\",\"writable_by\",\"visible_to\"],\"type\":\"object\"},\"type\":\"array\"},\"seats\":{\"additionalProperties\":{\"$ref\":\"#/$defs/seat\"},\"minProperties\":1,\"propertyNames\":{\"allOf\":[{\"$ref\":\"#/$defs/ref\"},{\"not\":{\"const\":\"all\"}}]},\"type\":\"object\"},\"table\":{\"additionalProperties\":false,\"properties\":{\"capabilities\":{\"items\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/capabilityName\"},\"type\":\"array\",\"uniqueItems\":true},\"name\":{\"minLength\":1,\"type\":\"string\"},\"settings\":{\"type\":\"object\"}},\"type\":\"object\"}},\"required\":[\"seats\"],\"type\":\"object\"},\"fixtureObject\":{\"properties\":{\"kind\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/kindId\"},\"ref\":{\"$ref\":\"#/$defs/ref\"}},\"required\":[\"ref\",\"kind\"],\"type\":\"object\"},\"ref\":{\"pattern\":\"^[a-z][a-z0-9_]*$\",\"type\":\"string\"},\"seat\":{\"additionalProperties\":false,\"if\":{\"properties\":{\"anonymous\":{\"const\":true}},\"required\":[\"anonymous\"]},\"properties\":{\"anonymous\":{\"default\":false,\"type\":\"boolean\"},\"connect\":{\"default\":true,\"type\":\"boolean\"},\"protocol\":{\"minimum\":0,\"type\":\"integer\"},\"role\":{\"enum\":[\"gm\",\"player\",\"viewer\",\"denied\"]}},\"required\":[\"role\"],\"then\":{\"properties\":{\"role\":{\"const\":\"viewer\"}}},\"type\":\"object\"},\"seatRefs\":{\"anyOf\":[{\"$ref\":\"#/$defs/ref\"},{\"items\":{\"$ref\":\"#/$defs/ref\"},\"minItems\":1,\"type\":\"array\",\"uniqueItems\":true}]},\"step\":{\"additionalProperties\":false,\"maxProperties\":1,\"minProperties\":1,\"properties\":{\"expect\":{\"additionalProperties\":false,\"properties\":{\"message\":{\"required\":[\"type\"],\"type\":\"object\"},\"to\":{\"$ref\":\"#/$defs/seatRefs\"}},\"required\":[\"to\",\"message\"],\"type\":\"object\"},\"expectClose\":{\"additionalProperties\":false,\"properties\":{\"code\":{\"maximum\":4999,\"minimum\":1000,\"type\":\"integer\"},\"to\":{\"$ref\":\"#/$defs/seatRefs\"}},\"required\":[\"to\",\"code\"],\"type\":\"object\"},\"never\":{\"additionalProperties\":false,\"properties\":{\"message\":{\"required\":[\"type\"],\"type\":\"object\"},\"to\":{\"$ref\":\"#/$defs/seatRefs\"}},\"required\":[\"to\",\"message\"],\"type\":\"object\"},\"send\":{\"additionalProperties\":false,\"properties\":{\"from\":{\"$ref\":\"#/$defs/ref\"},\"message\":{\"required\":[\"type\"],\"type\":\"object\"}},\"required\":[\"from\",\"message\"],\"type\":\"object\"}},\"type\":\"object\"}},\"$id\":\"https://taflor.org/schemas/conformance/v3/scenario.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"capability\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/capabilityName\"},\"fixture\":{\"$ref\":\"#/$defs/fixture\"},\"protocol\":{\"const\":3},\"scenario\":{\"pattern\":\"^[a-z0-9][a-z0-9-]*$\",\"type\":\"string\"},\"spec\":{\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"steps\":{\"items\":{\"$ref\":\"#/$defs/step\"},\"minItems\":1,\"type\":\"array\"}},\"required\":[\"scenario\",\"title\",\"capability\",\"protocol\",\"fixture\",\"steps\"],\"type\":\"object\"}"
+    "text": "{\"$defs\":{\"fixture\":{\"additionalProperties\":false,\"dependentRequired\":{\"documents\":[\"system\"]},\"properties\":{\"combat\":{\"$ref\":\"#/$defs/fixtureCombat\"},\"documents\":{\"items\":{\"$ref\":\"#/$defs/fixtureDocument\"},\"type\":\"array\"},\"messages\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"mode\":{\"enum\":[\"relay\",\"query\"]},\"rate\":{\"pattern\":\"^[1-9][0-9]{0,5}/(s|m)$\",\"type\":\"string\"},\"roles\":{\"items\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/role\"},\"minItems\":1,\"type\":\"array\",\"uniqueItems\":true},\"schema\":{\"type\":\"object\"},\"to\":{\"enum\":[\"all\",\"gm\",\"others\"]},\"type\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/namespacedType\"}},\"required\":[\"type\",\"mode\",\"roles\",\"schema\"],\"type\":\"object\"},\"type\":\"array\"},\"objects\":{\"items\":{\"$ref\":\"#/$defs/fixtureObject\"},\"type\":\"array\"},\"policies\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"hidden_by\":{\"type\":\"string\"},\"key\":{\"minLength\":1,\"type\":\"string\"},\"kind\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/kindId\"},\"visible_to\":{\"enum\":[\"all\",\"gm\"]},\"when\":{\"type\":\"object\"},\"writable_by\":{\"pattern\":\"^(server|gm|controller|player-permission:[a-z0-9_-]+)$\",\"type\":\"string\"}},\"required\":[\"kind\",\"key\",\"writable_by\",\"visible_to\"],\"type\":\"object\"},\"type\":\"array\"},\"seats\":{\"additionalProperties\":{\"$ref\":\"#/$defs/seat\"},\"minProperties\":1,\"propertyNames\":{\"allOf\":[{\"$ref\":\"#/$defs/ref\"},{\"not\":{\"const\":\"all\"}}]},\"type\":\"object\"},\"system\":{\"const\":\"conformance\"},\"table\":{\"additionalProperties\":false,\"properties\":{\"capabilities\":{\"items\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/capabilityName\"},\"type\":\"array\",\"uniqueItems\":true},\"name\":{\"minLength\":1,\"type\":\"string\"},\"settings\":{\"type\":\"object\"}},\"type\":\"object\"}},\"required\":[\"seats\"],\"type\":\"object\"},\"fixtureCombat\":{\"additionalProperties\":false,\"properties\":{\"active\":{\"pattern\":\"^@[a-z][a-z0-9_]*$\",\"type\":\"string\"},\"combatants\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"initiative\":{\"default\":null,\"type\":[\"integer\",\"null\"]},\"token\":{\"pattern\":\"^@[a-z][a-z0-9_]*$\",\"type\":\"string\"}},\"required\":[\"token\"],\"type\":\"object\"},\"minItems\":1,\"type\":\"array\"},\"round\":{\"default\":1,\"minimum\":1,\"type\":\"integer\"},\"started\":{\"default\":false,\"type\":\"boolean\"}},\"required\":[\"combatants\"],\"type\":\"object\"},\"fixtureDocument\":{\"additionalProperties\":false,\"properties\":{\"access\":{\"additionalProperties\":{\"maximum\":3,\"minimum\":0,\"type\":\"integer\"},\"propertyNames\":{\"$ref\":\"#/$defs/ref\"},\"type\":\"object\"},\"data\":{\"type\":\"object\"},\"default_access\":{\"maximum\":3,\"minimum\":0,\"type\":\"integer\"},\"name\":{\"minLength\":1,\"type\":\"string\"},\"owner\":{\"pattern\":\"^@[a-z][a-z0-9_]*$\",\"type\":\"string\"},\"parent\":{\"pattern\":\"^@[a-z][a-z0-9_]*$\",\"type\":\"string\"},\"ref\":{\"$ref\":\"#/$defs/ref\"},\"subtype\":{\"minLength\":1,\"type\":\"string\"},\"type\":{\"minLength\":1,\"type\":\"string\"}},\"required\":[\"ref\",\"type\",\"subtype\",\"name\"],\"type\":\"object\"},\"fixtureObject\":{\"properties\":{\"explored\":{\"anyOf\":[{\"const\":\"all\"},{\"items\":{\"additionalProperties\":false,\"properties\":{\"radius\":{\"minimum\":0,\"type\":\"number\"},\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"}},\"required\":[\"x\",\"y\",\"radius\"],\"type\":\"object\"},\"type\":\"array\"}]},\"kind\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/kindId\"},\"ref\":{\"$ref\":\"#/$defs/ref\"}},\"required\":[\"ref\",\"kind\"],\"type\":\"object\"},\"ref\":{\"pattern\":\"^[a-z][a-z0-9_]*$\",\"type\":\"string\"},\"seat\":{\"additionalProperties\":false,\"if\":{\"properties\":{\"anonymous\":{\"const\":true}},\"required\":[\"anonymous\"]},\"properties\":{\"anonymous\":{\"default\":false,\"type\":\"boolean\"},\"connect\":{\"default\":true,\"type\":\"boolean\"},\"protocol\":{\"minimum\":0,\"type\":\"integer\"},\"role\":{\"enum\":[\"gm\",\"player\",\"viewer\",\"denied\"]}},\"required\":[\"role\"],\"then\":{\"properties\":{\"role\":{\"const\":\"viewer\"}}},\"type\":\"object\"},\"seatRefs\":{\"anyOf\":[{\"$ref\":\"#/$defs/ref\"},{\"items\":{\"$ref\":\"#/$defs/ref\"},\"minItems\":1,\"type\":\"array\",\"uniqueItems\":true}]},\"step\":{\"additionalProperties\":false,\"maxProperties\":1,\"minProperties\":1,\"properties\":{\"expect\":{\"additionalProperties\":false,\"properties\":{\"message\":{\"required\":[\"type\"],\"type\":\"object\"},\"to\":{\"$ref\":\"#/$defs/seatRefs\"}},\"required\":[\"to\",\"message\"],\"type\":\"object\"},\"expectClose\":{\"additionalProperties\":false,\"properties\":{\"code\":{\"maximum\":4999,\"minimum\":1000,\"type\":\"integer\"},\"to\":{\"$ref\":\"#/$defs/seatRefs\"}},\"required\":[\"to\",\"code\"],\"type\":\"object\"},\"never\":{\"additionalProperties\":false,\"properties\":{\"message\":{\"required\":[\"type\"],\"type\":\"object\"},\"to\":{\"$ref\":\"#/$defs/seatRefs\"}},\"required\":[\"to\",\"message\"],\"type\":\"object\"},\"send\":{\"additionalProperties\":false,\"properties\":{\"from\":{\"$ref\":\"#/$defs/ref\"},\"message\":{\"required\":[\"type\"],\"type\":\"object\"}},\"required\":[\"from\",\"message\"],\"type\":\"object\"}},\"type\":\"object\"}},\"$id\":\"https://taflor.org/schemas/conformance/v3/scenario.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"capability\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/capabilityName\"},\"fixture\":{\"$ref\":\"#/$defs/fixture\"},\"protocol\":{\"const\":3},\"scenario\":{\"pattern\":\"^[a-z0-9][a-z0-9-]*$\",\"type\":\"string\"},\"spec\":{\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"steps\":{\"items\":{\"$ref\":\"#/$defs/step\"},\"minItems\":1,\"type\":\"array\"}},\"required\":[\"scenario\",\"title\",\"capability\",\"protocol\",\"fixture\",\"steps\"],\"type\":\"object\"}"
    },
    "content/v1/clothPatterns.json": {
     "text": "{\"$id\":\"https://taflor.org/schemas/content/v1/clothPatterns.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":{\"additionalProperties\":false,\"properties\":{\"detail\":{\"exclusiveMinimum\":0,\"type\":\"number\"},\"label\":{\"type\":\"string\"},\"noise\":{\"exclusiveMinimum\":0,\"type\":\"number\"},\"size\":{\"maxItems\":2,\"minItems\":2,\"prefixItems\":[{\"exclusiveMinimum\":0,\"type\":\"number\"},{\"exclusiveMinimum\":0,\"type\":\"number\"}],\"type\":\"array\"},\"tile\":{\"minLength\":1,\"type\":\"string\"}},\"required\":[\"label\",\"tile\",\"size\",\"detail\"],\"type\":\"object\"},\"propertyNames\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"},\"type\":\"object\"}"
@@ -856,6 +868,9 @@
    "extension/v1.json": {
     "text": "{\"$id\":\"https://taflor.org/schemas/extension/v1.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"patternProperties\":{\"^x-[a-z0-9][a-z0-9-]*$\":{}},\"properties\":{\"api\":{\"minLength\":1,\"type\":\"string\"},\"capabilities\":{\"items\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/capabilityName\"},\"type\":\"array\",\"uniqueItems\":true},\"id\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/pluginId\"},\"plugin\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/pluginId\"},\"protocol\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/protocolVersions\"},\"urls\":{\"pattern\":\"^[A-Za-z_][A-Za-z0-9_]*(\\\\.[A-Za-z_][A-Za-z0-9_]*)*$\",\"type\":\"string\"},\"version\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/semver\"}},\"required\":[\"id\",\"version\",\"api\",\"protocol\"],\"type\":\"object\"}"
    },
+   "hooks/server/v1.json": {
+    "text": "{\"$id\":\"https://taflor.org/schemas/hooks/server/v1.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"$schema\":{\"const\":\"https://taflor.org/schemas/hooks/server/v1.json\"},\"hooks\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"arguments\":{\"additionalProperties\":{\"additionalProperties\":false,\"properties\":{\"type\":{\"minLength\":1,\"type\":\"string\"}},\"required\":[\"type\",\"description\"],\"type\":\"object\"},\"propertyNames\":{\"pattern\":\"^[a-z][a-z0-9_]*$\"},\"type\":\"object\"},\"async\":{\"type\":\"boolean\"},\"cancels\":{\"const\":false},\"name\":{\"pattern\":\"^[a-z][a-z0-9]*(_[a-z0-9]+)*$\",\"type\":\"string\"},\"role\":{\"enum\":[\"listener\"]},\"sender\":{\"type\":\"string\"}},\"required\":[\"name\",\"role\",\"description\",\"arguments\",\"async\",\"cancels\",\"since\"],\"type\":\"object\"},\"type\":\"array\"}},\"required\":[\"$schema\",\"hooks\"],\"type\":\"object\"}"
+   },
    "manifest/hooks/v1.json": {
     "text": "{\"$id\":\"https://taflor.org/schemas/manifest/hooks/v1.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"hooks\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"async\":{\"type\":\"boolean\"},\"called\":{\"const\":false},\"context\":{\"type\":\"object\"},\"name\":{\"pattern\":\"^[a-z][a-zA-Z0-9]*(\\\\.[a-z][a-zA-Z0-9]*)*(\\\\.\\\\*)?$\",\"type\":\"string\"},\"payload\":{\"type\":\"object\"},\"perFrame\":{\"type\":\"boolean\"},\"returns\":{\"type\":\"object\"},\"role\":{\"enum\":[\"listener\",\"filter\",\"provider\"]},\"via\":{\"type\":\"string\"}},\"required\":[\"name\",\"role\",\"description\",\"payload\",\"async\",\"perFrame\",\"since\"],\"type\":\"object\"},\"type\":\"array\"}},\"required\":[\"hooks\"],\"type\":\"object\"}"
    },
@@ -866,13 +881,13 @@
     "text": "{\"$defs\":{\"actorType\":{\"additionalProperties\":false,\"properties\":{\"initialData\":{\"$ref\":\"#/$defs/docType/properties/initialData\"},\"playerCreatable\":{\"$ref\":\"#/$defs/docType/properties/playerCreatable\"},\"schema\":{\"$ref\":\"#/$defs/docType/properties/schema\"},\"schemaVersion\":{\"$ref\":\"#/$defs/docType/properties/schemaVersion\"},\"token\":{\"additionalProperties\":false,\"properties\":{\"health\":{\"additionalProperties\":false,\"properties\":{\"max\":{\"$ref\":\"#/$defs/dataPointer\"},\"value\":{\"$ref\":\"#/$defs/dataPointer\"}},\"required\":[\"value\",\"max\"],\"type\":\"object\"},\"initiative\":{\"$ref\":\"https://taflor.org/schemas/dice/v1.json#/$defs/actorExpression\"}},\"type\":\"object\"}},\"required\":[\"schema\",\"schemaVersion\"],\"type\":\"object\"},\"contributes\":{\"additionalProperties\":false,\"properties\":{\"clothPatterns\":{\"$ref\":\"#/$defs/contribution\"},\"cursorStyles\":{\"$ref\":\"#/$defs/contribution\"},\"diceEffects\":{\"$ref\":\"#/$defs/contribution\"},\"diceSkins\":{\"$ref\":\"#/$defs/contribution\"},\"diceSystems\":{\"$ref\":\"#/$defs/contribution\"},\"dieModels\":{\"$ref\":\"#/$defs/contribution\"},\"fogStyles\":{\"$ref\":\"#/$defs/contribution\"},\"groups\":{\"$ref\":\"#/$defs/contribution\"},\"icons\":{\"$ref\":\"#/$defs/contribution\"},\"imageFrames\":{\"$ref\":\"#/$defs/contribution\"},\"markerStyles\":{\"$ref\":\"#/$defs/contribution\"},\"noteFonts\":{\"$ref\":\"#/$defs/contribution\"},\"noteInks\":{\"$ref\":\"#/$defs/contribution\"},\"notePapers\":{\"$ref\":\"#/$defs/contribution\"},\"objectKinds\":{\"additionalProperties\":{\"$ref\":\"#/$defs/kindSpec\"},\"propertyNames\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"},\"type\":\"object\"},\"pathMarkers\":{\"$ref\":\"#/$defs/contribution\"},\"pathMotions\":{\"$ref\":\"#/$defs/contribution\"},\"pathStyles\":{\"$ref\":\"#/$defs/contribution\"},\"pingStyles\":{\"$ref\":\"#/$defs/contribution\"},\"props\":{\"$ref\":\"#/$defs/contribution\"},\"sheetKinds\":{\"$ref\":\"#/$defs/contribution\"},\"skins\":{\"$ref\":\"#/$defs/contribution\"},\"tableEffects\":{\"$ref\":\"#/$defs/contribution\"},\"tokenFrames\":{\"$ref\":\"#/$defs/contribution\"},\"tokenOverlays\":{\"$ref\":\"#/$defs/contribution\"},\"trails\":{\"$ref\":\"#/$defs/contribution\"}},\"type\":\"object\"},\"contribution\":{\"anyOf\":[{\"items\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"},\"type\":\"array\",\"uniqueItems\":true},{\"additionalProperties\":false,\"minProperties\":1,\"properties\":{\"data\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/relativePath\"},\"names\":{\"items\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"},\"type\":\"array\",\"uniqueItems\":true}},\"type\":\"object\"}]},\"cost\":{\"enum\":[\"low\",\"medium\",\"high\"]},\"dataPointer\":{\"maxLength\":200,\"pattern\":\"^(/([^~/]|~[01])*)+$(?![\\\\s\\\\S])\",\"type\":\"string\"},\"dataPolicy\":{\"additionalProperties\":false,\"properties\":{\"hidden_by\":{\"minLength\":1,\"type\":\"string\"},\"key\":{\"minLength\":1,\"type\":\"string\"},\"kind\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/kindId\"},\"visible_to\":{\"default\":\"all\",\"enum\":[\"all\",\"gm\"]},\"when\":{\"minProperties\":1,\"type\":\"object\"},\"writable_by\":{\"default\":\"controller\",\"pattern\":\"^(server|gm|controller|player-permission:[a-z0-9_-]+)$(?![\\\\s\\\\S])\",\"type\":\"string\"}},\"required\":[\"kind\",\"key\"],\"type\":\"object\"},\"dependencies\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"id\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/pluginId\"},\"reason\":{\"type\":\"string\"},\"type\":{\"default\":\"plugin\",\"enum\":[\"plugin\",\"server-extension\"]},\"version\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/semverRange\"}},\"required\":[\"id\",\"version\"],\"type\":\"object\"},\"type\":\"array\"},\"docType\":{\"additionalProperties\":false,\"properties\":{\"initialData\":{\"type\":\"object\"},\"playerCreatable\":{\"default\":false,\"type\":\"boolean\"},\"schema\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/relativePath\"},\"schemaVersion\":{\"maximum\":10000,\"minimum\":1,\"type\":\"integer\"}},\"required\":[\"schema\",\"schemaVersion\"],\"type\":\"object\"},\"kindSpec\":{\"additionalProperties\":false,\"properties\":{\"carriedByMaps\":{\"oneOf\":[{\"type\":\"boolean\"},{\"additionalProperties\":false,\"properties\":{\"keepsSize\":{\"type\":\"boolean\"}},\"required\":[\"keepsSize\"],\"type\":\"object\"}]},\"dataSchema\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/relativePath\"},\"defaults\":{\"additionalProperties\":false,\"properties\":{\"data\":{\"type\":\"object\"},\"height\":{\"exclusiveMinimum\":0,\"type\":\"number\"},\"width\":{\"exclusiveMinimum\":0,\"type\":\"number\"}},\"type\":\"object\"},\"fixedSize\":{\"type\":\"boolean\"},\"layer\":{\"default\":\"objects\",\"enum\":[\"map\",\"objects\",\"tokens\"]},\"maxSize\":{\"exclusiveMinimum\":0,\"type\":[\"number\",\"null\"]},\"minSize\":{\"exclusiveMinimum\":0,\"type\":[\"number\",\"null\"]},\"playerFields\":{\"additionalProperties\":false,\"properties\":{\"create\":{\"type\":\"boolean\"},\"update\":{\"items\":{\"pattern\":\"^[a-z_][A-Za-z0-9_]*(\\\\.[A-Za-z0-9_-]+)*$(?![\\\\s\\\\S])\",\"type\":\"string\"},\"type\":\"array\",\"uniqueItems\":true}},\"type\":\"object\"},\"snap\":{\"default\":\"cell\",\"enum\":[\"cell\",\"none\"]},\"unit\":{\"default\":\"px\",\"enum\":[\"px\",\"cell\"]}},\"required\":[\"dataSchema\"],\"type\":\"object\"},\"message\":{\"additionalProperties\":false,\"allOf\":[{\"if\":{\"properties\":{\"mode\":{\"const\":\"query\"}}},\"then\":{\"not\":{\"required\":[\"to\"]}}}],\"properties\":{\"mode\":{\"enum\":[\"relay\",\"query\"]},\"name\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"},\"rate\":{\"pattern\":\"^[1-9][0-9]{0,5}/(s|m)$(?![\\\\s\\\\S])\",\"type\":\"string\"},\"roles\":{\"items\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/role\"},\"minItems\":1,\"type\":\"array\",\"uniqueItems\":true},\"schema\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/relativePath\"},\"to\":{\"enum\":[\"all\",\"gm\",\"others\"]}},\"required\":[\"name\",\"mode\",\"roles\",\"schema\"],\"type\":\"object\"},\"migration\":{\"additionalProperties\":false,\"properties\":{\"steps\":{\"items\":{\"$ref\":\"#/$defs/migrationStep\"},\"maxItems\":64,\"type\":\"array\"},\"subtype\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"},\"to\":{\"maximum\":10000,\"minimum\":2,\"type\":\"integer\"},\"type\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"}},\"required\":[\"type\",\"subtype\",\"to\",\"steps\"],\"type\":\"object\"},\"migrationStep\":{\"oneOf\":[{\"additionalProperties\":false,\"properties\":{\"name\":{\"maxLength\":200,\"minLength\":1,\"type\":\"string\"},\"op\":{\"const\":\"rename\"},\"path\":{\"$ref\":\"#/$defs/dataPointer\"}},\"required\":[\"op\",\"path\",\"name\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"from\":{\"$ref\":\"#/$defs/dataPointer\"},\"op\":{\"const\":\"move\"},\"path\":{\"$ref\":\"#/$defs/dataPointer\"}},\"required\":[\"op\",\"from\",\"path\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"op\":{\"const\":\"delete\"},\"path\":{\"$ref\":\"#/$defs/dataPointer\"}},\"required\":[\"op\",\"path\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"op\":{\"const\":\"default\"},\"path\":{\"$ref\":\"#/$defs/dataPointer\"},\"value\":true},\"required\":[\"op\",\"path\",\"value\"],\"type\":\"object\"},{\"additionalProperties\":false,\"properties\":{\"op\":{\"const\":\"map\"},\"path\":{\"$ref\":\"#/$defs/dataPointer\"},\"values\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"from\":true,\"to\":true},\"required\":[\"from\",\"to\"],\"type\":\"object\"},\"maxItems\":256,\"minItems\":1,\"type\":\"array\"}},\"required\":[\"op\",\"path\",\"values\"],\"type\":\"object\"}]}},\"$id\":\"https://taflor.org/schemas/manifest/v2.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"allOf\":[{\"if\":{\"properties\":{\"kind\":{\"enum\":[\"client\",\"system\"]}},\"required\":[\"kind\"]},\"then\":{\"required\":[\"api\"]}},{\"if\":{\"required\":[\"messages\"]},\"then\":{\"required\":[\"protocol\"]}},{\"if\":{\"not\":{\"properties\":{\"kind\":{\"const\":\"system\"}},\"required\":[\"kind\"]}},\"then\":{\"not\":{\"anyOf\":[{\"required\":[\"dice\"]},{\"required\":[\"extends\"]}]}}},{\"if\":{\"not\":{\"properties\":{\"kind\":{\"const\":\"system\"}},\"required\":[\"kind\"]}},\"then\":{\"anyOf\":[{\"not\":{\"required\":[\"migrations\"]}},{\"properties\":{\"kind\":{\"const\":\"client\"},\"migrations\":{\"items\":{\"properties\":{\"type\":{\"const\":\"plugin-state\"}}}}},\"required\":[\"kind\"]}]}},{\"if\":{\"not\":{\"properties\":{\"kind\":{\"const\":\"system\"}},\"required\":[\"kind\"]}},\"then\":{\"anyOf\":[{\"not\":{\"required\":[\"types\"]}},{\"properties\":{\"kind\":{\"const\":\"client\"},\"types\":{\"propertyNames\":{\"const\":\"plugin-state\"}}},\"required\":[\"kind\"]}]}},{\"if\":{\"properties\":{\"kind\":{\"const\":\"content\"}},\"required\":[\"kind\"]},\"then\":{\"not\":{\"anyOf\":[{\"required\":[\"entry\"]},{\"required\":[\"styles\"]},{\"required\":[\"sheets\"]},{\"required\":[\"frames\"]},{\"required\":[\"csp\"]}]}}},{\"if\":{\"properties\":{\"kind\":{\"const\":\"skin\"}},\"required\":[\"kind\"]},\"then\":{\"not\":{\"anyOf\":[{\"required\":[\"entry\"]},{\"required\":[\"sheets\"]},{\"required\":[\"frames\"]},{\"required\":[\"csp\"]}]}}},{\"if\":{\"required\":[\"csp\"]},\"then\":{\"anyOf\":[{\"required\":[\"entry\"]},{\"required\":[\"sheets\"]}]}},{\"if\":{\"properties\":{\"dataPolicies\":{\"contains\":{\"properties\":{\"writable_by\":{\"const\":\"server\"}},\"required\":[\"writable_by\"]}}},\"required\":[\"dataPolicies\"]},\"then\":{\"properties\":{\"requires\":{\"contains\":{\"properties\":{\"type\":{\"const\":\"server-extension\"}},\"required\":[\"type\"]}}},\"required\":[\"requires\"]}},{\"if\":{\"properties\":{\"csp\":{\"anyOf\":[{\"required\":[\"connect-src\"]},{\"required\":[\"img-src\"]},{\"required\":[\"media-src\"]},{\"required\":[\"font-src\"]}]}},\"required\":[\"csp\"]},\"then\":{\"required\":[\"entry\"]}}],\"patternProperties\":{\"^x-[a-z0-9][a-z0-9-]*$\":{}},\"properties\":{\"$schema\":{\"type\":\"string\"},\"api\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/semverRange\"},\"authors\":{\"items\":{\"anyOf\":[{\"minLength\":1,\"type\":\"string\"},{\"additionalProperties\":false,\"properties\":{\"email\":{\"format\":\"email\",\"type\":\"string\"},\"name\":{\"minLength\":1,\"type\":\"string\"},\"url\":{\"format\":\"uri\",\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"}]},\"type\":\"array\"},\"conflicts\":{\"$ref\":\"#/$defs/dependencies\"},\"contributes\":{\"$ref\":\"#/$defs/contributes\"},\"csp\":{\"additionalProperties\":{\"items\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/origin\"},\"minItems\":1,\"type\":\"array\"},\"minProperties\":1,\"propertyNames\":{\"enum\":[\"frame-src\",\"connect-src\",\"img-src\",\"media-src\",\"font-src\"]},\"type\":\"object\"},\"dataPolicies\":{\"items\":{\"$ref\":\"#/$defs/dataPolicy\"},\"type\":\"array\"},\"dice\":{\"$ref\":\"https://taflor.org/schemas/dice/v1.json\"},\"download\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/httpsUrl\"},\"entry\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/relativePath\"},\"extends\":{\"additionalProperties\":false,\"properties\":{\"id\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/pluginId\"},\"version\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/semverRange\"}},\"required\":[\"id\",\"version\"],\"type\":\"object\"},\"frames\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/relativePath\"},\"homepage\":{\"format\":\"uri\",\"type\":\"string\"},\"id\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/pluginId\",\"not\":{\"const\":\"core\"}},\"kind\":{\"enum\":[\"content\",\"skin\",\"client\",\"system\"]},\"labels\":{\"additionalProperties\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/relativePath\"},\"propertyNames\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/lang\"},\"type\":\"object\"},\"license\":{\"minLength\":1,\"type\":\"string\"},\"loadAfter\":{\"items\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/pluginId\"},\"type\":\"array\",\"uniqueItems\":true},\"manifest\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/httpsUrl\"},\"manifestVersion\":{\"const\":2},\"messages\":{\"items\":{\"$ref\":\"#/$defs/message\"},\"type\":\"array\"},\"migrations\":{\"items\":{\"$ref\":\"#/$defs/migration\"},\"maxItems\":256,\"type\":\"array\"},\"needs\":{\"items\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/capabilityName\"},\"type\":\"array\",\"uniqueItems\":true},\"performance\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"cost\":{\"additionalProperties\":false,\"properties\":{\"blink\":{\"$ref\":\"#/$defs/cost\"},\"gecko\":{\"$ref\":\"#/$defs/cost\"}},\"required\":[\"blink\",\"gecko\"],\"type\":\"object\"},\"key\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"},\"reduced\":{\"default\":true,\"type\":\"boolean\"}},\"required\":[\"key\",\"cost\"],\"type\":\"object\"},\"type\":\"array\"},\"permissions\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"name\":{\"enum\":[\"objects.write\",\"messages\",\"sound\",\"network\"]},\"reason\":{\"minLength\":1,\"type\":\"string\"}},\"required\":[\"name\",\"reason\"],\"type\":\"object\"},\"type\":\"array\"},\"protocol\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/protocolVersions\"},\"recommends\":{\"$ref\":\"#/$defs/dependencies\"},\"requires\":{\"$ref\":\"#/$defs/dependencies\"},\"settings\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/relativePath\"},\"sha256\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/sha256\"},\"sheets\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"kind\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"},\"origins\":{\"items\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/origin\"},\"type\":\"array\",\"uniqueItems\":true},\"url\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/relativePath\"}},\"required\":[\"kind\",\"url\"],\"type\":\"object\"},\"type\":\"array\"},\"styles\":{\"items\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/relativePath\"},\"type\":\"array\",\"uniqueItems\":true},\"types\":{\"additionalProperties\":{\"additionalProperties\":{\"$ref\":\"#/$defs/docType\"},\"maxProperties\":64,\"minProperties\":1,\"propertyNames\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"},\"type\":\"object\"},\"maxProperties\":32,\"minProperties\":1,\"properties\":{\"actor\":{\"additionalProperties\":{\"$ref\":\"#/$defs/actorType\"},\"maxProperties\":64,\"minProperties\":1,\"propertyNames\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"},\"type\":\"object\"}},\"propertyNames\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"},\"type\":\"object\"},\"version\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/semver\"}},\"required\":[\"manifestVersion\",\"id\",\"version\",\"kind\",\"title\"],\"type\":\"object\"}"
    },
    "page-config/v1.json": {
-    "text": "{\"$defs\":{\"debug\":{\"type\":\"boolean\"},\"denied\":{\"additionalProperties\":false,\"properties\":{\"debug\":{\"$ref\":\"#/$defs/debug\"},\"identity\":{\"additionalProperties\":false,\"properties\":{\"backLabel\":{\"type\":\"string\"},\"backUrl\":{\"minLength\":1,\"type\":\"string\"},\"loginUrl\":{\"$ref\":\"#/$defs/loginUrl\"},\"me\":{\"additionalProperties\":false,\"properties\":{\"name\":{\"type\":\"string\"},\"role\":{\"const\":\"denied\"},\"userId\":{\"$ref\":\"#/$defs/meUserId\"}},\"required\":[\"userId\",\"role\",\"name\"],\"type\":\"object\"}},\"required\":[\"me\"],\"type\":\"object\"},\"labels\":{\"$ref\":\"#/$defs/labels\"},\"table_id\":{\"$ref\":\"#/$defs/tableId\"}},\"required\":[\"table_id\",\"identity\",\"labels\",\"debug\"],\"type\":\"object\"},\"idTemplate\":{\"pattern\":\"\\\\{id\\\\}\",\"type\":\"string\"},\"labels\":{\"additionalProperties\":{\"type\":\"string\"},\"type\":\"object\"},\"loginUrl\":{\"minLength\":1,\"type\":\"string\"},\"me\":{\"additionalProperties\":false,\"properties\":{\"locked\":{\"type\":\"boolean\"},\"name\":{\"type\":\"string\"},\"role\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/role\"},\"userId\":{\"$ref\":\"#/$defs/meUserId\"}},\"required\":[\"userId\",\"role\",\"name\"],\"type\":\"object\"},\"meUserId\":{\"anyOf\":[{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/userId\"},{\"type\":\"null\"}]},\"page\":{\"additionalProperties\":false,\"properties\":{\"csrf_token\":{\"minLength\":1,\"type\":\"string\"},\"debug\":{\"$ref\":\"#/$defs/debug\"},\"host\":{\"additionalProperties\":false,\"properties\":{\"dice\":{\"additionalProperties\":false,\"properties\":{\"game\":{\"minLength\":1,\"type\":\"string\"},\"manualRolls\":{\"enum\":[\"none\",\"initiative\",\"all\"]},\"notation\":{\"enum\":[\"spec\",\"standard\",\"host\"]},\"roller\":{\"type\":\"boolean\"},\"spec\":{\"additionalProperties\":false,\"properties\":{\"explode\":{\"type\":\"boolean\"},\"rolls\":{\"type\":\"object\"},\"success\":{\"type\":\"integer\"}},\"type\":\"object\"}},\"required\":[\"roller\",\"manualRolls\",\"notation\",\"game\"],\"type\":\"object\"},\"docs\":{\"additionalProperties\":false,\"properties\":{\"accessUrl\":{\"$ref\":\"#/$defs/idTemplate\"},\"creatable\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"subtype\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"},\"system\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/pluginId\"},\"type\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"}},\"required\":[\"system\",\"type\",\"subtype\"],\"type\":\"object\"},\"maxItems\":200,\"type\":\"array\"}},\"required\":[\"creatable\"],\"type\":\"object\"},\"files\":{\"additionalProperties\":false,\"properties\":{\"clothUrl\":{\"type\":\"string\"},\"maxUploadMb\":{\"minimum\":1,\"type\":\"integer\"},\"uploadUrl\":{\"type\":\"string\"}},\"required\":[\"uploadUrl\",\"clothUrl\",\"maxUploadMb\"],\"type\":\"object\"},\"i18n\":{\"additionalProperties\":false,\"properties\":{\"lang\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/lang\"}},\"required\":[\"lang\"],\"type\":\"object\"},\"library\":{\"additionalProperties\":false,\"properties\":{\"providers\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"id\":{\"minLength\":1,\"type\":\"string\"},\"keep\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"battlemaps\":{\"type\":\"boolean\"},\"kind\":{\"minLength\":1,\"type\":\"string\"},\"label\":{\"type\":\"string\"},\"objects\":{\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"preselect\":{\"type\":\"boolean\"}},\"required\":[\"kind\",\"label\"],\"type\":\"object\"},\"type\":\"array\"},\"kept\":{\"additionalProperties\":{\"additionalProperties\":false,\"properties\":{\"name\":{\"type\":\"string\"},\"url\":{\"minLength\":1,\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"},\"type\":\"object\"},\"label\":{\"type\":\"string\"}},\"required\":[\"id\",\"label\",\"keep\"],\"type\":\"object\"},\"minItems\":1,\"type\":\"array\"},\"url\":{\"pattern\":\"\\\\{provider\\\\}\",\"type\":\"string\"}},\"required\":[\"url\",\"providers\"],\"type\":\"object\"},\"manage\":{\"additionalProperties\":false,\"properties\":{\"url\":{\"type\":\"string\"}},\"required\":[\"url\"],\"type\":\"object\"},\"prefs\":{\"additionalProperties\":false,\"properties\":{\"dice\":{\"additionalProperties\":false,\"properties\":{\"initial\":{\"type\":\"object\"},\"url\":{\"type\":\"string\"}},\"required\":[\"url\",\"initial\"],\"type\":\"object\"},\"initial\":{\"type\":\"object\"},\"url\":{\"type\":\"string\"}},\"required\":[\"url\",\"initial\",\"dice\"],\"type\":\"object\"},\"props\":{\"additionalProperties\":false,\"properties\":{\"url\":{\"type\":\"string\"}},\"required\":[\"url\"],\"type\":\"object\"},\"rolls\":{\"additionalProperties\":false,\"properties\":{\"url\":{\"type\":\"string\"}},\"required\":[\"url\"],\"type\":\"object\"},\"sheets\":{\"additionalProperties\":false,\"properties\":{\"character\":{\"$ref\":\"#/$defs/idTemplate\"},\"foe\":{\"$ref\":\"#/$defs/idTemplate\"},\"kinds\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"by\":{\"enum\":[\"source\",\"token\"]},\"kind\":{\"minLength\":1,\"type\":\"string\"},\"provider\":{\"minLength\":1,\"type\":\"string\"},\"url\":{\"$ref\":\"#/$defs/idTemplate\"}},\"required\":[\"provider\",\"kind\",\"url\",\"by\"],\"type\":\"object\"},\"maxItems\":64,\"type\":\"array\"},\"origins\":{\"items\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/origin\"},\"type\":\"array\"},\"pet\":{\"$ref\":\"#/$defs/idTemplate\"},\"v1\":{\"type\":\"boolean\"},\"vehicle\":{\"$ref\":\"#/$defs/idTemplate\"}},\"required\":[\"origins\"],\"type\":\"object\"},\"theme\":{\"additionalProperties\":false,\"properties\":{\"skin\":{\"type\":\"string\"}},\"required\":[\"skin\"],\"type\":\"object\"},\"tokens\":{\"additionalProperties\":false,\"properties\":{\"portraitUrl\":{\"$ref\":\"#/$defs/idTemplate\"},\"sourcesUrl\":{\"type\":\"string\"}},\"required\":[\"sourcesUrl\",\"portraitUrl\"],\"type\":\"object\"}},\"required\":[\"props\",\"prefs\",\"files\",\"theme\",\"i18n\"],\"type\":\"object\"},\"host_id\":{\"minLength\":1,\"type\":\"string\"},\"identity\":{\"additionalProperties\":false,\"properties\":{\"backLabel\":{\"type\":\"string\"},\"backUrl\":{\"minLength\":1,\"type\":\"string\"},\"gmIds\":{\"items\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/userId\"},\"type\":\"array\"},\"links\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"label\":{\"minLength\":1,\"type\":\"string\"},\"url\":{\"minLength\":1,\"type\":\"string\"}},\"required\":[\"url\",\"label\"],\"type\":\"object\"},\"type\":\"array\"},\"loginUrl\":{\"$ref\":\"#/$defs/loginUrl\"},\"me\":{\"$ref\":\"#/$defs/me\"},\"members\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"name\":{\"type\":\"string\"},\"role\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/role\"},\"userId\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/userId\"}},\"required\":[\"userId\",\"name\",\"role\"],\"type\":\"object\"},\"type\":\"array\"},\"myActors\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"full_image_url\":{\"type\":[\"string\",\"null\"]},\"id\":{\"type\":[\"integer\",\"string\"]},\"image_url\":{\"type\":[\"string\",\"null\"]},\"name\":{\"type\":\"string\"}},\"required\":[\"id\",\"name\"],\"type\":\"object\"},\"type\":\"array\"}},\"required\":[\"me\",\"members\",\"gmIds\",\"myActors\"],\"type\":\"object\"},\"labels\":{\"$ref\":\"#/$defs/labels\"},\"plugins\":{\"items\":{\"$ref\":\"#/$defs/pluginEntry\"},\"type\":\"array\"},\"table_id\":{\"$ref\":\"#/$defs/tableId\"},\"ws_url\":{\"pattern\":\"^wss?://\",\"type\":\"string\"}},\"required\":[\"table_id\",\"ws_url\",\"csrf_token\",\"debug\",\"labels\",\"host_id\",\"identity\",\"host\",\"plugins\"],\"type\":\"object\"},\"pluginEntry\":{\"allOf\":[{\"$ref\":\"https://taflor.org/schemas/protocol/v3/state.json#/properties/plugins/items\"}],\"properties\":{\"asset_version\":{\"pattern\":\"^[0-9a-f]{12}$\",\"type\":\"string\"},\"frames_url\":{\"pattern\":\"/$\",\"type\":\"string\"},\"manifest\":{\"additionalProperties\":false,\"properties\":{\"contributes\":{\"$ref\":\"https://taflor.org/schemas/manifest/v2.json#/properties/contributes\"},\"kind\":{\"$ref\":\"https://taflor.org/schemas/manifest/v2.json#/properties/kind\"},\"labels\":{\"$ref\":\"https://taflor.org/schemas/manifest/v2.json#/properties/labels\"},\"performance\":{\"$ref\":\"https://taflor.org/schemas/manifest/v2.json#/properties/performance\"},\"requires\":{\"$ref\":\"https://taflor.org/schemas/manifest/v2.json#/properties/requires\"},\"sheets\":{\"$ref\":\"https://taflor.org/schemas/manifest/v2.json#/properties/sheets\"},\"styles\":{\"$ref\":\"https://taflor.org/schemas/manifest/v2.json#/properties/styles\"}},\"required\":[\"kind\"],\"type\":\"object\"}},\"unevaluatedProperties\":false},\"tableId\":{\"type\":[\"integer\",\"string\"]}},\"$id\":\"https://taflor.org/schemas/page-config/v1.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"oneOf\":[{\"$ref\":\"#/$defs/page\"},{\"$ref\":\"#/$defs/denied\"}]}"
+    "text": "{\"$defs\":{\"debug\":{\"type\":\"boolean\"},\"denied\":{\"additionalProperties\":false,\"properties\":{\"debug\":{\"$ref\":\"#/$defs/debug\"},\"identity\":{\"additionalProperties\":false,\"properties\":{\"backLabel\":{\"type\":\"string\"},\"backUrl\":{\"minLength\":1,\"type\":\"string\"},\"loginUrl\":{\"$ref\":\"#/$defs/loginUrl\"},\"me\":{\"additionalProperties\":false,\"properties\":{\"name\":{\"type\":\"string\"},\"role\":{\"const\":\"denied\"},\"userId\":{\"$ref\":\"#/$defs/meUserId\"}},\"required\":[\"userId\",\"role\",\"name\"],\"type\":\"object\"}},\"required\":[\"me\"],\"type\":\"object\"},\"labels\":{\"$ref\":\"#/$defs/labels\"},\"table_id\":{\"$ref\":\"#/$defs/tableId\"}},\"required\":[\"table_id\",\"identity\",\"labels\",\"debug\"],\"type\":\"object\"},\"idTemplate\":{\"pattern\":\"\\\\{id\\\\}\",\"type\":\"string\"},\"labels\":{\"additionalProperties\":{\"type\":\"string\"},\"type\":\"object\"},\"loginUrl\":{\"minLength\":1,\"type\":\"string\"},\"me\":{\"additionalProperties\":false,\"properties\":{\"locked\":{\"type\":\"boolean\"},\"name\":{\"type\":\"string\"},\"role\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/role\"},\"userId\":{\"$ref\":\"#/$defs/meUserId\"}},\"required\":[\"userId\",\"role\",\"name\"],\"type\":\"object\"},\"meUserId\":{\"anyOf\":[{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/userId\"},{\"type\":\"null\"}]},\"page\":{\"additionalProperties\":false,\"properties\":{\"csrf_token\":{\"minLength\":1,\"type\":\"string\"},\"debug\":{\"$ref\":\"#/$defs/debug\"},\"host\":{\"additionalProperties\":false,\"properties\":{\"dice\":{\"additionalProperties\":false,\"properties\":{\"game\":{\"minLength\":1,\"type\":\"string\"},\"manualRolls\":{\"enum\":[\"none\",\"initiative\",\"all\"]},\"notation\":{\"enum\":[\"spec\",\"standard\",\"host\"]},\"roller\":{\"type\":\"boolean\"},\"spec\":{\"additionalProperties\":false,\"properties\":{\"explode\":{\"type\":\"boolean\"},\"rolls\":{\"type\":\"object\"},\"success\":{\"type\":\"integer\"}},\"type\":\"object\"}},\"required\":[\"roller\",\"manualRolls\",\"notation\",\"game\"],\"type\":\"object\"},\"docs\":{\"additionalProperties\":false,\"properties\":{\"accessUrl\":{\"$ref\":\"#/$defs/idTemplate\"},\"creatable\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"subtype\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"},\"system\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/pluginId\"},\"type\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"}},\"required\":[\"system\",\"type\",\"subtype\"],\"type\":\"object\"},\"maxItems\":200,\"type\":\"array\"}},\"required\":[\"creatable\"],\"type\":\"object\"},\"files\":{\"additionalProperties\":false,\"properties\":{\"clothUrl\":{\"type\":\"string\"},\"maxUploadMb\":{\"minimum\":1,\"type\":\"integer\"},\"uploadUrl\":{\"type\":\"string\"}},\"required\":[\"uploadUrl\",\"clothUrl\",\"maxUploadMb\"],\"type\":\"object\"},\"i18n\":{\"additionalProperties\":false,\"properties\":{\"lang\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/lang\"}},\"required\":[\"lang\"],\"type\":\"object\"},\"library\":{\"additionalProperties\":false,\"properties\":{\"providers\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"id\":{\"minLength\":1,\"type\":\"string\"},\"keep\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"battlemaps\":{\"type\":\"boolean\"},\"kind\":{\"minLength\":1,\"type\":\"string\"},\"label\":{\"type\":\"string\"},\"objects\":{\"items\":{\"type\":\"string\"},\"type\":\"array\"},\"preselect\":{\"type\":\"boolean\"}},\"required\":[\"kind\",\"label\"],\"type\":\"object\"},\"type\":\"array\"},\"kept\":{\"additionalProperties\":{\"additionalProperties\":false,\"properties\":{\"name\":{\"type\":\"string\"},\"url\":{\"minLength\":1,\"type\":\"string\"}},\"required\":[\"name\"],\"type\":\"object\"},\"type\":\"object\"},\"label\":{\"type\":\"string\"}},\"required\":[\"id\",\"label\",\"keep\"],\"type\":\"object\"},\"minItems\":1,\"type\":\"array\"},\"url\":{\"pattern\":\"\\\\{provider\\\\}\",\"type\":\"string\"}},\"required\":[\"url\",\"providers\"],\"type\":\"object\"},\"manage\":{\"additionalProperties\":false,\"properties\":{\"url\":{\"type\":\"string\"}},\"required\":[\"url\"],\"type\":\"object\"},\"prefs\":{\"additionalProperties\":false,\"properties\":{\"dice\":{\"additionalProperties\":false,\"properties\":{\"initial\":{\"type\":\"object\"},\"url\":{\"type\":\"string\"}},\"required\":[\"url\",\"initial\"],\"type\":\"object\"},\"initial\":{\"type\":\"object\"},\"url\":{\"type\":\"string\"}},\"required\":[\"url\",\"initial\",\"dice\"],\"type\":\"object\"},\"props\":{\"additionalProperties\":false,\"properties\":{\"url\":{\"type\":\"string\"}},\"required\":[\"url\"],\"type\":\"object\"},\"rolls\":{\"additionalProperties\":false,\"properties\":{\"url\":{\"type\":\"string\"}},\"required\":[\"url\"],\"type\":\"object\"},\"sheets\":{\"additionalProperties\":false,\"properties\":{\"character\":{\"$ref\":\"#/$defs/idTemplate\"},\"foe\":{\"$ref\":\"#/$defs/idTemplate\"},\"kinds\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"by\":{\"enum\":[\"source\",\"token\"]},\"kind\":{\"minLength\":1,\"type\":\"string\"},\"provider\":{\"minLength\":1,\"type\":\"string\"},\"url\":{\"$ref\":\"#/$defs/idTemplate\"}},\"required\":[\"provider\",\"kind\",\"url\",\"by\"],\"type\":\"object\"},\"maxItems\":64,\"type\":\"array\"},\"origins\":{\"items\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/origin\"},\"type\":\"array\"},\"pet\":{\"$ref\":\"#/$defs/idTemplate\"},\"v1\":{\"type\":\"boolean\"},\"vehicle\":{\"$ref\":\"#/$defs/idTemplate\"}},\"required\":[\"origins\"],\"type\":\"object\"},\"theme\":{\"additionalProperties\":false,\"properties\":{\"skin\":{\"type\":\"string\"}},\"required\":[\"skin\"],\"type\":\"object\"},\"tokens\":{\"additionalProperties\":false,\"properties\":{\"portraitUrl\":{\"$ref\":\"#/$defs/idTemplate\"},\"sourcesUrl\":{\"type\":\"string\"}},\"required\":[\"sourcesUrl\",\"portraitUrl\"],\"type\":\"object\"}},\"required\":[\"props\",\"prefs\",\"files\",\"theme\",\"i18n\"],\"type\":\"object\"},\"host_id\":{\"minLength\":1,\"type\":\"string\"},\"identity\":{\"additionalProperties\":false,\"properties\":{\"backLabel\":{\"type\":\"string\"},\"backUrl\":{\"minLength\":1,\"type\":\"string\"},\"gmIds\":{\"items\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/userId\"},\"type\":\"array\"},\"links\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"label\":{\"minLength\":1,\"type\":\"string\"},\"url\":{\"minLength\":1,\"type\":\"string\"}},\"required\":[\"url\",\"label\"],\"type\":\"object\"},\"type\":\"array\"},\"loginUrl\":{\"$ref\":\"#/$defs/loginUrl\"},\"me\":{\"$ref\":\"#/$defs/me\"},\"members\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"name\":{\"type\":\"string\"},\"role\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/role\"},\"userId\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/userId\"}},\"required\":[\"userId\",\"name\",\"role\"],\"type\":\"object\"},\"type\":\"array\"},\"myActors\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"full_image_url\":{\"type\":[\"string\",\"null\"]},\"id\":{\"type\":[\"integer\",\"string\"]},\"image_url\":{\"type\":[\"string\",\"null\"]},\"name\":{\"type\":\"string\"}},\"required\":[\"id\",\"name\"],\"type\":\"object\"},\"type\":\"array\"}},\"required\":[\"me\",\"members\",\"gmIds\",\"myActors\"],\"type\":\"object\"},\"labels\":{\"$ref\":\"#/$defs/labels\"},\"plugins\":{\"items\":{\"$ref\":\"#/$defs/pluginEntry\"},\"type\":\"array\"},\"table_id\":{\"$ref\":\"#/$defs/tableId\"},\"ws_url\":{\"pattern\":\"^wss?://\",\"type\":\"string\"}},\"required\":[\"table_id\",\"ws_url\",\"csrf_token\",\"debug\",\"labels\",\"host_id\",\"identity\",\"host\",\"plugins\"],\"type\":\"object\"},\"pluginEntry\":{\"allOf\":[{\"$ref\":\"https://taflor.org/schemas/protocol/v3/state.json#/properties/plugins/items\"}],\"properties\":{\"asset_version\":{\"pattern\":\"^[0-9a-f]{12}$\",\"type\":\"string\"},\"frames_url\":{\"pattern\":\"/$\",\"type\":\"string\"},\"manifest\":{\"additionalProperties\":false,\"properties\":{\"contributes\":{\"$ref\":\"https://taflor.org/schemas/manifest/v2.json#/properties/contributes\"},\"kind\":{\"$ref\":\"https://taflor.org/schemas/manifest/v2.json#/properties/kind\"},\"labels\":{\"$ref\":\"https://taflor.org/schemas/manifest/v2.json#/properties/labels\"},\"messages\":{\"$ref\":\"https://taflor.org/schemas/manifest/v2.json#/properties/messages\"},\"performance\":{\"$ref\":\"https://taflor.org/schemas/manifest/v2.json#/properties/performance\"},\"requires\":{\"$ref\":\"https://taflor.org/schemas/manifest/v2.json#/properties/requires\"},\"sheets\":{\"$ref\":\"https://taflor.org/schemas/manifest/v2.json#/properties/sheets\"},\"styles\":{\"$ref\":\"https://taflor.org/schemas/manifest/v2.json#/properties/styles\"}},\"required\":[\"kind\"],\"type\":\"object\"}},\"unevaluatedProperties\":false},\"tableId\":{\"type\":[\"integer\",\"string\"]}},\"$id\":\"https://taflor.org/schemas/page-config/v1.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"oneOf\":[{\"$ref\":\"#/$defs/page\"},{\"$ref\":\"#/$defs/denied\"}]}"
    },
    "protocol/v3/capabilities.json": {
     "text": "{\"$id\":\"https://taflor.org/schemas/protocol/v3/capabilities.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"properties\":{\"$schema\":{\"type\":\"string\"},\"capabilities\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"gates\":{\"items\":{\"pattern\":\"^[a-z][a-z0-9_.-]*\\\\*?$\",\"type\":\"string\"},\"type\":\"array\",\"uniqueItems\":true},\"kinds\":{\"items\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/kindId\"},\"type\":\"array\",\"uniqueItems\":true},\"name\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/capabilityName\"}},\"required\":[\"name\",\"description\",\"gates\",\"since\"],\"type\":\"object\"},\"type\":\"array\"}},\"required\":[\"capabilities\"],\"type\":\"object\"}"
    },
    "protocol/v3/client-message.json": {
-    "text": "{\"$id\":\"https://taflor.org/schemas/protocol/v3/client-message.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"allOf\":[{\"if\":{\"properties\":{\"type\":{\"const\":\"battlemap.remove\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/battlemap.remove.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"combat.activate\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/combat.activate.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"combat.add\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/combat.add.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"combat.begin\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/combat.begin.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"combat.end\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/combat.end.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"combat.next\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/combat.next.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"combat.prev\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/combat.prev.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"combat.remove\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/combat.remove.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"combat.roll\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/combat.roll.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"combat.set_initiative\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/combat.set_initiative.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"cursor\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/cursor.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"cursor.leave\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/cursor.leave.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"die.roll\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/die.roll.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"die.set\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/die.set.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"doc.access\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/doc.access.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"doc.create\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/doc.create.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"doc.delete\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/doc.delete.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"doc.get\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/doc.get.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"doc.subscribe\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/doc.subscribe.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"doc.unsubscribe\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/doc.unsubscribe.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"doc.update\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/doc.update.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"fog.reset\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/fog.reset.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.convert\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/object.convert.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.create\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/object.create.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.delete\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/object.delete.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.duplicate\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/object.duplicate.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.preview\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/object.preview.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.update\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/object.update.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"ping\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/ping.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"plugin.error\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/plugin.error.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"presence.ping\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/presence.ping.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"roll\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/roll.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"ruler\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/ruler.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"saved_views.set\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/saved_views.set.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"showcase.hide\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/showcase.hide.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"showcase.show\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/showcase.show.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"table.ext\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/table.ext.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"table.update\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/table.update.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"tokens.gather\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/tokens.gather.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"view.pull\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/view.pull.json\"}}],\"properties\":{\"type\":{\"anyOf\":[{\"enum\":[\"battlemap.remove\",\"combat.activate\",\"combat.add\",\"combat.begin\",\"combat.end\",\"combat.next\",\"combat.prev\",\"combat.remove\",\"combat.roll\",\"combat.set_initiative\",\"cursor\",\"cursor.leave\",\"die.roll\",\"die.set\",\"doc.access\",\"doc.create\",\"doc.delete\",\"doc.get\",\"doc.subscribe\",\"doc.unsubscribe\",\"doc.update\",\"fog.reset\",\"object.convert\",\"object.create\",\"object.delete\",\"object.duplicate\",\"object.preview\",\"object.update\",\"ping\",\"plugin.error\",\"presence.ping\",\"roll\",\"ruler\",\"saved_views.set\",\"showcase.hide\",\"showcase.show\",\"table.ext\",\"table.update\",\"tokens.gather\",\"view.pull\"]},{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/namespacedType\"}]}},\"required\":[\"type\"],\"type\":\"object\"}"
+    "text": "{\"$id\":\"https://taflor.org/schemas/protocol/v3/client-message.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"allOf\":[{\"if\":{\"properties\":{\"type\":{\"const\":\"battlemap.remove\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/battlemap.remove.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"combat.activate\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/combat.activate.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"combat.add\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/combat.add.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"combat.begin\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/combat.begin.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"combat.end\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/combat.end.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"combat.next\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/combat.next.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"combat.prev\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/combat.prev.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"combat.remove\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/combat.remove.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"combat.roll\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/combat.roll.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"combat.set_initiative\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/combat.set_initiative.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"cursor\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/cursor.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"cursor.leave\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/cursor.leave.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"die.roll\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/die.roll.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"die.set\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/die.set.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"doc.access\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/doc.access.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"doc.create\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/doc.create.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"doc.delete\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/doc.delete.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"doc.get\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/doc.get.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"doc.subscribe\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/doc.subscribe.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"doc.unsubscribe\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/doc.unsubscribe.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"doc.update\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/doc.update.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"fog.reset\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/fog.reset.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.convert\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/object.convert.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.create\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/object.create.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.delete\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/object.delete.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.duplicate\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/object.duplicate.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.preview\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/object.preview.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.update\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/object.update.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"ping\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/ping.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"plugin.error\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/plugin.error.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"presence.ping\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/presence.ping.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"roll\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/roll.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"ruler\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/ruler.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"saved_views.set\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/saved_views.set.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"showcase.hide\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/showcase.hide.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"showcase.show\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/showcase.show.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"table.ext\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/table.ext.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"table.update\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/table.update.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"tokens.gather\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/tokens.gather.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"view.pull\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/client/view.pull.json\"}},{\"if\":{\"properties\":{\"type\":{\"pattern\":\"^x\\\\.\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/common.json#/$defs/namespacedClient\"}}],\"properties\":{\"type\":{\"anyOf\":[{\"enum\":[\"battlemap.remove\",\"combat.activate\",\"combat.add\",\"combat.begin\",\"combat.end\",\"combat.next\",\"combat.prev\",\"combat.remove\",\"combat.roll\",\"combat.set_initiative\",\"cursor\",\"cursor.leave\",\"die.roll\",\"die.set\",\"doc.access\",\"doc.create\",\"doc.delete\",\"doc.get\",\"doc.subscribe\",\"doc.unsubscribe\",\"doc.update\",\"fog.reset\",\"object.convert\",\"object.create\",\"object.delete\",\"object.duplicate\",\"object.preview\",\"object.update\",\"ping\",\"plugin.error\",\"presence.ping\",\"roll\",\"ruler\",\"saved_views.set\",\"showcase.hide\",\"showcase.show\",\"table.ext\",\"table.update\",\"tokens.gather\",\"view.pull\"]},{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/namespacedType\"}]}},\"required\":[\"type\"],\"type\":\"object\"}"
    },
    "protocol/v3/client/battlemap.remove.json": {
     "text": "{\"$id\":\"https://taflor.org/schemas/protocol/v3/client/battlemap.remove.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"properties\":{\"id\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId\"},\"type\":{\"const\":\"battlemap.remove\"}},\"required\":[\"type\",\"id\"],\"type\":\"object\"}"
@@ -995,7 +1010,7 @@
     "text": "{\"$id\":\"https://taflor.org/schemas/protocol/v3/client/view.pull.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"dependentRequired\":{\"x\":[\"y\"],\"y\":[\"x\"]},\"properties\":{\"rect\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/common.json#/$defs/rect\"},\"type\":{\"const\":\"view.pull\"},\"x\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/common.json#/$defs/coord\"},\"y\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/common.json#/$defs/coord\"}},\"required\":[\"type\",\"rect\"],\"type\":\"object\"}"
    },
    "protocol/v3/common.json": {
-    "text": "{\"$defs\":{\"clothPattern\":{\"additionalProperties\":false,\"properties\":{\"color\":{\"anyOf\":[{\"$ref\":\"#/$defs/color\"},{\"type\":\"null\"}]},\"enabled\":{\"type\":\"boolean\"},\"key\":{\"minLength\":1,\"type\":\"string\"},\"opacity\":{\"maximum\":1,\"minimum\":0,\"type\":\"number\"},\"scale\":{\"maximum\":4,\"minimum\":0.25,\"type\":\"number\"}},\"type\":\"object\"},\"color\":{\"pattern\":\"^#[0-9a-fA-F]{6}$\",\"type\":\"string\"},\"combat\":{\"properties\":{\"active\":{\"anyOf\":[{\"$ref\":\"#/$defs/objectId\"},{\"const\":\"hidden\"},{\"type\":\"null\"}]},\"combatants\":{\"items\":{\"properties\":{\"initiative\":{\"type\":[\"integer\",\"null\"]},\"rolled\":{\"type\":\"boolean\"},\"token_id\":{\"$ref\":\"#/$defs/objectId\"}},\"required\":[\"token_id\",\"initiative\",\"rolled\"],\"type\":\"object\"},\"type\":\"array\"},\"round\":{\"minimum\":0,\"type\":\"integer\"},\"started\":{\"type\":\"boolean\"}},\"required\":[\"round\",\"started\",\"active\",\"combatants\"],\"type\":\"object\"},\"coord\":{\"maximum\":1000000,\"minimum\":-1000000,\"type\":\"number\"},\"data\":{\"properties\":{\"ext\":{\"additionalProperties\":{\"type\":\"object\"},\"propertyNames\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/pluginId\"},\"type\":\"object\"}},\"type\":\"object\"},\"dieFace\":{\"properties\":{\"exploded\":{\"type\":\"boolean\"},\"sides\":{\"minimum\":1,\"type\":\"integer\"},\"value\":{\"type\":\"integer\"}},\"required\":[\"value\",\"sides\",\"exploded\"],\"type\":\"object\"},\"doc\":{\"properties\":{\"access\":{\"$ref\":\"#/$defs/docLevel\",\"minimum\":1},\"data\":{\"type\":\"object\"},\"id\":{\"$ref\":\"#/$defs/docId\"},\"image_url\":{\"anyOf\":[{\"minLength\":1,\"type\":\"string\"},{\"type\":\"null\"}]},\"name\":{\"maxLength\":200,\"minLength\":1,\"type\":\"string\"},\"parent\":{\"anyOf\":[{\"$ref\":\"#/$defs/docId\"},{\"type\":\"null\"}]},\"revision\":{\"minimum\":0,\"type\":\"integer\"},\"schema_version\":{\"minimum\":1,\"type\":\"integer\"},\"subtype\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"},\"system\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/pluginId\"},\"type\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"}},\"required\":[\"id\",\"revision\",\"access\",\"system\",\"type\",\"subtype\",\"schema_version\",\"name\",\"data\",\"parent\",\"image_url\"],\"type\":\"object\"},\"docCursor\":{\"maxLength\":200,\"minLength\":1,\"type\":\"string\"},\"docId\":{\"$ref\":\"#/$defs/uuid\"},\"docLevel\":{\"maximum\":3,\"minimum\":0,\"type\":\"integer\"},\"docQuery\":{\"additionalProperties\":false,\"properties\":{\"ids\":{\"items\":{\"$ref\":\"#/$defs/docId\"},\"maxItems\":200,\"minItems\":1,\"type\":\"array\",\"uniqueItems\":true},\"parent\":{\"$ref\":\"#/$defs/docId\"},\"subtype\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"},\"system\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/pluginId\"},\"type\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"}},\"type\":\"object\"},\"gridDefaults\":{\"additionalProperties\":false,\"properties\":{\"amount\":{\"type\":\"number\"},\"color\":{\"$ref\":\"#/$defs/color\"},\"opacity\":{\"maximum\":1,\"minimum\":0,\"type\":\"number\"},\"size\":{\"maximum\":1000,\"minimum\":8,\"type\":\"number\"},\"unit\":{\"type\":\"string\"}},\"type\":\"object\"},\"handle\":{\"anyOf\":[{\"type\":\"null\"},{\"items\":{\"$ref\":\"#/$defs/coord\"},\"maxItems\":2,\"minItems\":2,\"type\":\"array\"}]},\"jsonPatch\":{\"items\":{\"additionalProperties\":false,\"allOf\":[{\"if\":{\"properties\":{\"op\":{\"enum\":[\"add\",\"replace\",\"test\"]}}},\"then\":{\"required\":[\"value\"]}},{\"else\":{\"not\":{\"required\":[\"from\"]}},\"if\":{\"properties\":{\"op\":{\"enum\":[\"move\",\"copy\"]}}},\"then\":{\"required\":[\"from\"]}},{\"if\":{\"properties\":{\"path\":{\"const\":\"/name\"}},\"required\":[\"path\"]},\"then\":{\"properties\":{\"op\":{\"enum\":[\"replace\",\"test\"]},\"value\":{\"maxLength\":200,\"minLength\":1,\"type\":\"string\"}}}}],\"properties\":{\"from\":{\"pattern\":\"^/data(/([^~/]|~[01])*)*$\",\"type\":\"string\"},\"op\":{\"enum\":[\"add\",\"remove\",\"replace\",\"move\",\"copy\",\"test\"]},\"path\":{\"pattern\":\"^(/name|/data(/([^~/]|~[01])*)*)$\",\"type\":\"string\"},\"value\":true},\"required\":[\"op\",\"path\"],\"type\":\"object\"},\"maxItems\":100,\"minItems\":1,\"type\":\"array\"},\"layer\":{\"enum\":[\"map\",\"objects\",\"tokens\"]},\"looks\":{\"properties\":{\"colors\":{\"$ref\":\"#/$defs/perUser\"},\"frames\":{\"$ref\":\"#/$defs/perUser\"},\"frames_unset\":{\"items\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/userId\"},\"type\":\"array\",\"uniqueItems\":true},\"gm\":{\"type\":\"string\"},\"gm_id\":{\"anyOf\":[{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/userId\"},{\"type\":\"null\"}]},\"trails\":{\"$ref\":\"#/$defs/perUser\"}},\"required\":[\"gm\",\"gm_id\",\"frames\",\"colors\",\"trails\"],\"type\":\"object\"},\"name\":{\"maxLength\":120,\"type\":\"string\"},\"objectId\":{\"$ref\":\"#/$defs/uuid\"},\"objectIds50\":{\"items\":{\"$ref\":\"#/$defs/objectId\"},\"maxItems\":50,\"minItems\":1,\"type\":\"array\",\"uniqueItems\":true},\"objectPatch\":{\"additionalProperties\":false,\"minProperties\":1,\"properties\":{\"controlled_by\":{\"$ref\":\"#/$defs/userIds\"},\"data\":{\"$ref\":\"#/$defs/data\"},\"height\":{\"$ref\":\"#/$defs/size\"},\"hidden\":{\"type\":\"boolean\"},\"layer\":{\"$ref\":\"#/$defs/layer\"},\"locked\":{\"type\":\"boolean\"},\"name\":{\"$ref\":\"#/$defs/name\"},\"rotation\":{\"$ref\":\"#/$defs/coord\"},\"width\":{\"$ref\":\"#/$defs/size\"},\"x\":{\"$ref\":\"#/$defs/coord\"},\"y\":{\"$ref\":\"#/$defs/coord\"},\"z\":{\"$ref\":\"#/$defs/z\"}},\"type\":\"object\"},\"owner\":{\"properties\":{\"frame_user_id\":{\"anyOf\":[{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/userId\"},{\"type\":\"null\"}]},\"user_ids\":{\"$ref\":\"#/$defs/userIds\"}},\"required\":[\"user_ids\",\"frame_user_id\"],\"type\":\"object\"},\"pathNodes\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"in\":{\"$ref\":\"#/$defs/handle\"},\"out\":{\"$ref\":\"#/$defs/handle\"},\"type\":{\"default\":\"corner\",\"enum\":[\"smooth\",\"corner\"]},\"x\":{\"$ref\":\"#/$defs/coord\"},\"y\":{\"$ref\":\"#/$defs/coord\"}},\"required\":[\"x\",\"y\"],\"type\":\"object\"},\"maxItems\":200,\"minItems\":2,\"type\":\"array\"},\"perUser\":{\"additionalProperties\":{\"type\":\"string\"},\"propertyNames\":{\"pattern\":\"^[1-9][0-9]*$\"},\"type\":\"object\"},\"person\":{\"properties\":{\"color\":{\"type\":[\"string\",\"null\"]},\"count\":{\"minimum\":1,\"type\":\"integer\"},\"key\":{\"type\":\"string\"},\"name\":{\"type\":[\"string\",\"null\"]},\"role\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/role\"},\"rtt\":{\"minimum\":0,\"type\":[\"number\",\"null\"]},\"user_id\":{\"anyOf\":[{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/userId\"},{\"type\":\"null\"}]}},\"required\":[\"key\",\"user_id\",\"name\",\"role\",\"count\"],\"type\":\"object\"},\"point\":{\"properties\":{\"x\":{\"$ref\":\"#/$defs/coord\"},\"y\":{\"$ref\":\"#/$defs/coord\"}},\"required\":[\"x\",\"y\"],\"type\":\"object\"},\"rect\":{\"properties\":{\"height\":{\"$ref\":\"#/$defs/size\"},\"width\":{\"$ref\":\"#/$defs/size\"},\"x\":{\"$ref\":\"#/$defs/coord\"},\"y\":{\"$ref\":\"#/$defs/coord\"}},\"required\":[\"x\",\"y\",\"width\",\"height\"],\"type\":\"object\"},\"savedView\":{\"additionalProperties\":false,\"properties\":{\"id\":{\"pattern\":\"^[0-9A-Za-z_-]{1,32}$\",\"type\":\"string\"},\"name\":{\"maxLength\":60,\"minLength\":1,\"type\":\"string\"},\"scale\":{\"maximum\":6,\"minimum\":0.1,\"type\":\"number\"},\"x\":{\"$ref\":\"#/$defs/coord\"},\"y\":{\"$ref\":\"#/$defs/coord\"}},\"required\":[\"id\",\"name\",\"x\",\"y\",\"scale\"],\"type\":\"object\"},\"showcase\":{\"properties\":{\"image_url\":{\"type\":[\"string\",\"null\"]},\"key\":{\"minLength\":1,\"type\":\"string\"},\"kind\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"}},\"required\":[\"key\",\"kind\",\"name\",\"image_url\"],\"type\":\"object\"},\"size\":{\"exclusiveMinimum\":0,\"maximum\":1000000,\"type\":\"number\"},\"sourceRef\":{\"additionalProperties\":false,\"properties\":{\"id\":{\"minLength\":1,\"type\":\"string\"},\"kind\":{\"minLength\":1,\"type\":\"string\"},\"provider\":{\"minLength\":1,\"type\":\"string\"}},\"required\":[\"provider\",\"kind\",\"id\"],\"type\":\"object\"},\"startView\":{\"anyOf\":[{\"additionalProperties\":false,\"properties\":{\"scale\":{\"maximum\":6,\"minimum\":0.1,\"type\":\"number\"},\"x\":{\"maximum\":1000000,\"minimum\":-1000000,\"type\":\"number\"},\"y\":{\"maximum\":1000000,\"minimum\":-1000000,\"type\":\"number\"}},\"required\":[\"x\",\"y\",\"scale\"],\"type\":\"object\"},{\"type\":\"null\"}]},\"table\":{\"properties\":{\"ext\":{\"propertyNames\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/pluginId\"},\"type\":\"object\"},\"id\":{\"$ref\":\"#/$defs/tableId\"},\"name\":{\"maxLength\":80,\"minLength\":1,\"type\":\"string\"},\"settings\":{\"$ref\":\"#/$defs/tableSettings\"}},\"required\":[\"id\",\"name\",\"settings\",\"ext\"],\"type\":\"object\"},\"tableEffect\":{\"additionalProperties\":false,\"properties\":{\"intensity\":{\"maximum\":1,\"minimum\":0.1,\"type\":\"number\"},\"kind\":{\"minLength\":1,\"type\":\"string\"},\"layer\":{\"enum\":[\"below\",\"above\"]}},\"type\":\"object\"},\"tableId\":{\"minimum\":1,\"type\":\"integer\"},\"tableSettings\":{\"properties\":{\"background_color\":{\"$ref\":\"#/$defs/color\"},\"cloth_image_url\":{\"type\":[\"string\",\"null\"]},\"cursors\":{\"type\":\"boolean\"},\"effect\":{\"$ref\":\"#/$defs/tableEffect\",\"required\":[\"kind\",\"layer\",\"intensity\"]},\"grid_defaults\":{\"$ref\":\"#/$defs/gridDefaults\",\"required\":[\"size\",\"color\",\"opacity\",\"unit\",\"amount\"]},\"pattern\":{\"$ref\":\"#/$defs/clothPattern\",\"required\":[\"enabled\",\"key\",\"color\",\"opacity\",\"scale\"]},\"player_permissions\":{\"type\":\"object\"},\"start_view\":{\"$ref\":\"#/$defs/startView\"},\"unset\":{\"items\":{\"enum\":[\"pattern.enabled\",\"pattern.key\",\"pattern.color\",\"pattern.opacity\",\"pattern.scale\"]},\"type\":\"array\",\"uniqueItems\":true}},\"required\":[\"background_color\",\"cloth_image_url\",\"pattern\",\"grid_defaults\",\"start_view\",\"effect\",\"player_permissions\",\"cursors\"],\"type\":\"object\"},\"tableSettingsPatch\":{\"additionalProperties\":false,\"minProperties\":1,\"properties\":{\"background_color\":{\"$ref\":\"#/$defs/color\"},\"cursors\":{\"type\":\"boolean\"},\"effect\":{\"$ref\":\"#/$defs/tableEffect\",\"minProperties\":1},\"grid_defaults\":{\"$ref\":\"#/$defs/gridDefaults\",\"minProperties\":1},\"pattern\":{\"$ref\":\"#/$defs/clothPattern\",\"minProperties\":1},\"player_permissions\":{\"minProperties\":1,\"type\":\"object\"},\"start_view\":{\"$ref\":\"#/$defs/startView\"}},\"type\":\"object\"},\"userIds\":{\"items\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/userId\"},\"type\":\"array\",\"uniqueItems\":true},\"uuid\":{\"pattern\":\"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$\",\"type\":\"string\"},\"z\":{\"maximum\":1000000000,\"minimum\":-1000000000,\"type\":\"integer\"}},\"$id\":\"https://taflor.org/schemas/protocol/v3/common.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\"}"
+    "text": "{\"$defs\":{\"clothPattern\":{\"additionalProperties\":false,\"properties\":{\"color\":{\"anyOf\":[{\"$ref\":\"#/$defs/color\"},{\"type\":\"null\"}]},\"enabled\":{\"type\":\"boolean\"},\"key\":{\"minLength\":1,\"type\":\"string\"},\"opacity\":{\"maximum\":1,\"minimum\":0,\"type\":\"number\"},\"scale\":{\"maximum\":4,\"minimum\":0.25,\"type\":\"number\"}},\"type\":\"object\"},\"color\":{\"pattern\":\"^#[0-9a-fA-F]{6}$\",\"type\":\"string\"},\"combat\":{\"properties\":{\"active\":{\"anyOf\":[{\"$ref\":\"#/$defs/objectId\"},{\"const\":\"hidden\"},{\"type\":\"null\"}]},\"combatants\":{\"items\":{\"properties\":{\"initiative\":{\"type\":[\"integer\",\"null\"]},\"rolled\":{\"type\":\"boolean\"},\"token_id\":{\"$ref\":\"#/$defs/objectId\"}},\"required\":[\"token_id\",\"initiative\",\"rolled\"],\"type\":\"object\"},\"type\":\"array\"},\"round\":{\"minimum\":0,\"type\":\"integer\"},\"started\":{\"type\":\"boolean\"}},\"required\":[\"round\",\"started\",\"active\",\"combatants\"],\"type\":\"object\"},\"coord\":{\"maximum\":1000000,\"minimum\":-1000000,\"type\":\"number\"},\"data\":{\"properties\":{\"ext\":{\"additionalProperties\":{\"type\":\"object\"},\"propertyNames\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/pluginId\"},\"type\":\"object\"}},\"type\":\"object\"},\"dieFace\":{\"properties\":{\"exploded\":{\"type\":\"boolean\"},\"sides\":{\"minimum\":1,\"type\":\"integer\"},\"value\":{\"type\":\"integer\"}},\"required\":[\"value\",\"sides\",\"exploded\"],\"type\":\"object\"},\"doc\":{\"properties\":{\"access\":{\"$ref\":\"#/$defs/docLevel\",\"minimum\":1},\"data\":{\"type\":\"object\"},\"id\":{\"$ref\":\"#/$defs/docId\"},\"image_url\":{\"anyOf\":[{\"minLength\":1,\"type\":\"string\"},{\"type\":\"null\"}]},\"name\":{\"maxLength\":200,\"minLength\":1,\"type\":\"string\"},\"parent\":{\"anyOf\":[{\"$ref\":\"#/$defs/docId\"},{\"type\":\"null\"}]},\"revision\":{\"minimum\":0,\"type\":\"integer\"},\"schema_version\":{\"minimum\":1,\"type\":\"integer\"},\"subtype\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"},\"system\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/pluginId\"},\"type\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"}},\"required\":[\"id\",\"revision\",\"access\",\"system\",\"type\",\"subtype\",\"schema_version\",\"name\",\"data\",\"parent\",\"image_url\"],\"type\":\"object\"},\"docCursor\":{\"maxLength\":200,\"minLength\":1,\"type\":\"string\"},\"docId\":{\"$ref\":\"#/$defs/uuid\"},\"docLevel\":{\"maximum\":3,\"minimum\":0,\"type\":\"integer\"},\"docQuery\":{\"additionalProperties\":false,\"properties\":{\"ids\":{\"items\":{\"$ref\":\"#/$defs/docId\"},\"maxItems\":200,\"minItems\":1,\"type\":\"array\",\"uniqueItems\":true},\"parent\":{\"$ref\":\"#/$defs/docId\"},\"subtype\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"},\"system\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/pluginId\"},\"type\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/shortName\"}},\"type\":\"object\"},\"gridDefaults\":{\"additionalProperties\":false,\"properties\":{\"amount\":{\"type\":\"number\"},\"color\":{\"$ref\":\"#/$defs/color\"},\"opacity\":{\"maximum\":1,\"minimum\":0,\"type\":\"number\"},\"size\":{\"maximum\":1000,\"minimum\":8,\"type\":\"number\"},\"unit\":{\"type\":\"string\"}},\"type\":\"object\"},\"handle\":{\"anyOf\":[{\"type\":\"null\"},{\"items\":{\"$ref\":\"#/$defs/coord\"},\"maxItems\":2,\"minItems\":2,\"type\":\"array\"}]},\"jsonPatch\":{\"items\":{\"additionalProperties\":false,\"allOf\":[{\"if\":{\"properties\":{\"op\":{\"enum\":[\"add\",\"replace\",\"test\"]}}},\"then\":{\"required\":[\"value\"]}},{\"else\":{\"not\":{\"required\":[\"from\"]}},\"if\":{\"properties\":{\"op\":{\"enum\":[\"move\",\"copy\"]}}},\"then\":{\"required\":[\"from\"]}},{\"if\":{\"properties\":{\"path\":{\"const\":\"/name\"}},\"required\":[\"path\"]},\"then\":{\"properties\":{\"op\":{\"enum\":[\"replace\",\"test\"]},\"value\":{\"maxLength\":200,\"minLength\":1,\"type\":\"string\"}}}}],\"properties\":{\"from\":{\"pattern\":\"^/data(/([^~/]|~[01])*)*$\",\"type\":\"string\"},\"op\":{\"enum\":[\"add\",\"remove\",\"replace\",\"move\",\"copy\",\"test\"]},\"path\":{\"pattern\":\"^(/name|/data(/([^~/]|~[01])*)*)$\",\"type\":\"string\"},\"value\":true},\"required\":[\"op\",\"path\"],\"type\":\"object\"},\"maxItems\":100,\"minItems\":1,\"type\":\"array\"},\"layer\":{\"enum\":[\"map\",\"objects\",\"tokens\"]},\"looks\":{\"properties\":{\"colors\":{\"$ref\":\"#/$defs/perUser\"},\"frames\":{\"$ref\":\"#/$defs/perUser\"},\"frames_unset\":{\"items\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/userId\"},\"type\":\"array\",\"uniqueItems\":true},\"gm\":{\"type\":\"string\"},\"gm_id\":{\"anyOf\":[{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/userId\"},{\"type\":\"null\"}]},\"trails\":{\"$ref\":\"#/$defs/perUser\"}},\"required\":[\"gm\",\"gm_id\",\"frames\",\"colors\",\"trails\"],\"type\":\"object\"},\"name\":{\"maxLength\":120,\"type\":\"string\"},\"namespacedClient\":{\"additionalProperties\":false,\"properties\":{\"payload\":true,\"request\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/request\"},\"type\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/namespacedType\"}},\"required\":[\"type\"],\"type\":\"object\"},\"namespacedServer\":{\"additionalProperties\":false,\"properties\":{\"by\":{\"anyOf\":[{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/userId\"},{\"type\":\"null\"}]},\"payload\":true,\"type\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/namespacedType\"}},\"required\":[\"type\",\"payload\",\"by\"],\"type\":\"object\"},\"objectId\":{\"$ref\":\"#/$defs/uuid\"},\"objectIds50\":{\"items\":{\"$ref\":\"#/$defs/objectId\"},\"maxItems\":50,\"minItems\":1,\"type\":\"array\",\"uniqueItems\":true},\"objectPatch\":{\"additionalProperties\":false,\"minProperties\":1,\"properties\":{\"controlled_by\":{\"$ref\":\"#/$defs/userIds\"},\"data\":{\"$ref\":\"#/$defs/data\"},\"height\":{\"$ref\":\"#/$defs/size\"},\"hidden\":{\"type\":\"boolean\"},\"layer\":{\"$ref\":\"#/$defs/layer\"},\"locked\":{\"type\":\"boolean\"},\"name\":{\"$ref\":\"#/$defs/name\"},\"rotation\":{\"$ref\":\"#/$defs/coord\"},\"width\":{\"$ref\":\"#/$defs/size\"},\"x\":{\"$ref\":\"#/$defs/coord\"},\"y\":{\"$ref\":\"#/$defs/coord\"},\"z\":{\"$ref\":\"#/$defs/z\"}},\"type\":\"object\"},\"owner\":{\"properties\":{\"frame_user_id\":{\"anyOf\":[{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/userId\"},{\"type\":\"null\"}]},\"user_ids\":{\"$ref\":\"#/$defs/userIds\"}},\"required\":[\"user_ids\",\"frame_user_id\"],\"type\":\"object\"},\"pathNodes\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"in\":{\"$ref\":\"#/$defs/handle\"},\"out\":{\"$ref\":\"#/$defs/handle\"},\"type\":{\"default\":\"corner\",\"enum\":[\"smooth\",\"corner\"]},\"x\":{\"$ref\":\"#/$defs/coord\"},\"y\":{\"$ref\":\"#/$defs/coord\"}},\"required\":[\"x\",\"y\"],\"type\":\"object\"},\"maxItems\":200,\"minItems\":2,\"type\":\"array\"},\"perUser\":{\"additionalProperties\":{\"type\":\"string\"},\"propertyNames\":{\"pattern\":\"^[1-9][0-9]*$\"},\"type\":\"object\"},\"person\":{\"properties\":{\"color\":{\"type\":[\"string\",\"null\"]},\"count\":{\"minimum\":1,\"type\":\"integer\"},\"key\":{\"type\":\"string\"},\"name\":{\"type\":[\"string\",\"null\"]},\"role\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/role\"},\"rtt\":{\"minimum\":0,\"type\":[\"number\",\"null\"]},\"user_id\":{\"anyOf\":[{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/userId\"},{\"type\":\"null\"}]}},\"required\":[\"key\",\"user_id\",\"name\",\"role\",\"count\"],\"type\":\"object\"},\"point\":{\"properties\":{\"x\":{\"$ref\":\"#/$defs/coord\"},\"y\":{\"$ref\":\"#/$defs/coord\"}},\"required\":[\"x\",\"y\"],\"type\":\"object\"},\"rect\":{\"properties\":{\"height\":{\"$ref\":\"#/$defs/size\"},\"width\":{\"$ref\":\"#/$defs/size\"},\"x\":{\"$ref\":\"#/$defs/coord\"},\"y\":{\"$ref\":\"#/$defs/coord\"}},\"required\":[\"x\",\"y\",\"width\",\"height\"],\"type\":\"object\"},\"savedView\":{\"additionalProperties\":false,\"properties\":{\"id\":{\"pattern\":\"^[0-9A-Za-z_-]{1,32}$\",\"type\":\"string\"},\"name\":{\"maxLength\":60,\"minLength\":1,\"type\":\"string\"},\"scale\":{\"maximum\":6,\"minimum\":0.1,\"type\":\"number\"},\"x\":{\"$ref\":\"#/$defs/coord\"},\"y\":{\"$ref\":\"#/$defs/coord\"}},\"required\":[\"id\",\"name\",\"x\",\"y\",\"scale\"],\"type\":\"object\"},\"showcase\":{\"properties\":{\"image_url\":{\"type\":[\"string\",\"null\"]},\"key\":{\"minLength\":1,\"type\":\"string\"},\"kind\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"}},\"required\":[\"key\",\"kind\",\"name\",\"image_url\"],\"type\":\"object\"},\"size\":{\"exclusiveMinimum\":0,\"maximum\":1000000,\"type\":\"number\"},\"sourceRef\":{\"additionalProperties\":false,\"properties\":{\"id\":{\"minLength\":1,\"type\":\"string\"},\"kind\":{\"minLength\":1,\"type\":\"string\"},\"provider\":{\"minLength\":1,\"type\":\"string\"}},\"required\":[\"provider\",\"kind\",\"id\"],\"type\":\"object\"},\"startView\":{\"anyOf\":[{\"additionalProperties\":false,\"properties\":{\"scale\":{\"maximum\":6,\"minimum\":0.1,\"type\":\"number\"},\"x\":{\"maximum\":1000000,\"minimum\":-1000000,\"type\":\"number\"},\"y\":{\"maximum\":1000000,\"minimum\":-1000000,\"type\":\"number\"}},\"required\":[\"x\",\"y\",\"scale\"],\"type\":\"object\"},{\"type\":\"null\"}]},\"table\":{\"properties\":{\"ext\":{\"propertyNames\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/pluginId\"},\"type\":\"object\"},\"id\":{\"$ref\":\"#/$defs/tableId\"},\"name\":{\"maxLength\":80,\"minLength\":1,\"type\":\"string\"},\"settings\":{\"$ref\":\"#/$defs/tableSettings\"}},\"required\":[\"id\",\"name\",\"settings\",\"ext\"],\"type\":\"object\"},\"tableEffect\":{\"additionalProperties\":false,\"properties\":{\"intensity\":{\"maximum\":1,\"minimum\":0.1,\"type\":\"number\"},\"kind\":{\"minLength\":1,\"type\":\"string\"},\"layer\":{\"enum\":[\"below\",\"above\"]}},\"type\":\"object\"},\"tableId\":{\"minimum\":1,\"type\":\"integer\"},\"tableSettings\":{\"properties\":{\"background_color\":{\"$ref\":\"#/$defs/color\"},\"cloth_image_url\":{\"type\":[\"string\",\"null\"]},\"cursors\":{\"type\":\"boolean\"},\"effect\":{\"$ref\":\"#/$defs/tableEffect\",\"required\":[\"kind\",\"layer\",\"intensity\"]},\"grid_defaults\":{\"$ref\":\"#/$defs/gridDefaults\",\"required\":[\"size\",\"color\",\"opacity\",\"unit\",\"amount\"]},\"pattern\":{\"$ref\":\"#/$defs/clothPattern\",\"required\":[\"enabled\",\"key\",\"color\",\"opacity\",\"scale\"]},\"player_permissions\":{\"type\":\"object\"},\"start_view\":{\"$ref\":\"#/$defs/startView\"},\"unset\":{\"items\":{\"enum\":[\"pattern.enabled\",\"pattern.key\",\"pattern.color\",\"pattern.opacity\",\"pattern.scale\"]},\"type\":\"array\",\"uniqueItems\":true}},\"required\":[\"background_color\",\"cloth_image_url\",\"pattern\",\"grid_defaults\",\"start_view\",\"effect\",\"player_permissions\",\"cursors\"],\"type\":\"object\"},\"tableSettingsPatch\":{\"additionalProperties\":false,\"minProperties\":1,\"properties\":{\"background_color\":{\"$ref\":\"#/$defs/color\"},\"cursors\":{\"type\":\"boolean\"},\"effect\":{\"$ref\":\"#/$defs/tableEffect\",\"minProperties\":1},\"grid_defaults\":{\"$ref\":\"#/$defs/gridDefaults\",\"minProperties\":1},\"pattern\":{\"$ref\":\"#/$defs/clothPattern\",\"minProperties\":1},\"player_permissions\":{\"minProperties\":1,\"type\":\"object\"},\"start_view\":{\"$ref\":\"#/$defs/startView\"}},\"type\":\"object\"},\"userIds\":{\"items\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/userId\"},\"type\":\"array\",\"uniqueItems\":true},\"uuid\":{\"pattern\":\"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$\",\"type\":\"string\"},\"z\":{\"maximum\":1000000000,\"minimum\":-1000000000,\"type\":\"integer\"}},\"$id\":\"https://taflor.org/schemas/protocol/v3/common.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\"}"
    },
    "protocol/v3/doc-access.json": {
     "text": "{\"$id\":\"https://taflor.org/schemas/protocol/v3/doc-access.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"default_access\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/common.json#/$defs/docLevel\"},\"id\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/common.json#/$defs/docId\"},\"members\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"name\":{\"maxLength\":200,\"type\":\"string\"},\"role\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/role\"},\"user_id\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/userId\"}},\"required\":[\"user_id\",\"name\",\"role\"],\"type\":\"object\"},\"type\":\"array\"},\"owner\":{\"anyOf\":[{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/userId\"},{\"type\":\"null\"}]},\"users\":{\"items\":{\"additionalProperties\":false,\"properties\":{\"level\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/common.json#/$defs/docLevel\",\"minimum\":1},\"user_id\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/userId\"}},\"required\":[\"user_id\",\"level\"],\"type\":\"object\"},\"type\":\"array\"}},\"required\":[\"id\",\"owner\",\"default_access\",\"users\",\"members\"],\"type\":\"object\"}"
@@ -1016,7 +1031,7 @@
     "text": "{\"$defs\":{\"entry\":{\"additionalProperties\":false,\"properties\":{\"actor\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/actor\"},\"at\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/at\"},\"by_user_id\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/by_user_id\"},\"classes\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/classes\"},\"color_user_id\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/color_user_id\"},\"dice\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/dice\"},\"ext\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/ext\"},\"header\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/header\"},\"hidden\":{\"const\":true},\"initiative\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/initiative\"},\"modifier\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/modifier\"},\"roll_id\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/roll_id\"},\"roll_string\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/roll_string\"},\"roller\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/roller\"},\"summary\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/summary\"},\"total\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/total\"}},\"required\":[\"roll_id\",\"at\",\"roller\",\"actor\",\"color_user_id\",\"by_user_id\",\"header\",\"description\",\"roll_string\",\"modifier\",\"total\",\"classes\",\"dice\"],\"type\":\"object\"}},\"$id\":\"https://taflor.org/schemas/protocol/v3/roll-log.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"properties\":{\"cursor\":{\"maxLength\":200,\"minLength\":1,\"type\":[\"string\",\"null\"]},\"records\":{\"items\":{\"$ref\":\"#/$defs/entry\"},\"type\":\"array\"}},\"required\":[\"records\",\"cursor\"],\"type\":\"object\"}"
    },
    "protocol/v3/server-message.json": {
-    "text": "{\"$id\":\"https://taflor.org/schemas/protocol/v3/server-message.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"allOf\":[{\"if\":{\"properties\":{\"type\":{\"const\":\"combat\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/combat.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"cursor\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/cursor.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"cursor.leave\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/cursor.leave.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"dice.rolled\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/dice.rolled.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"doc.deleted\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/doc.deleted.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"doc.got\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/doc.got.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"doc.subscribed\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/doc.subscribed.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"doc.upserted\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/doc.upserted.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"looks\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/looks.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.converted\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/object.converted.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.created\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/object.created.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.deleted\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/object.deleted.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.duplicated\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/object.duplicated.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.preview\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/object.preview.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.upserted\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/object.upserted.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"ping\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/ping.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"presence\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/presence.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"presence.pong\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/presence.pong.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"protocol\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/protocol.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"ruler\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/ruler.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"saved_views.updated\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/saved_views.updated.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"showcase\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/showcase.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"table.updated\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/table.updated.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"tokens.gathered\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/tokens.gathered.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"view.pull\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/view.pull.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"error\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/error.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"state\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/state.json\"}}],\"properties\":{\"type\":{\"anyOf\":[{\"enum\":[\"combat\",\"cursor\",\"cursor.leave\",\"dice.rolled\",\"doc.deleted\",\"doc.got\",\"doc.subscribed\",\"doc.upserted\",\"error\",\"looks\",\"object.converted\",\"object.created\",\"object.deleted\",\"object.duplicated\",\"object.preview\",\"object.upserted\",\"ping\",\"presence\",\"presence.pong\",\"protocol\",\"ruler\",\"saved_views.updated\",\"showcase\",\"state\",\"table.updated\",\"tokens.gathered\",\"view.pull\"]},{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/namespacedType\"}]}},\"required\":[\"type\"],\"type\":\"object\"}"
+    "text": "{\"$id\":\"https://taflor.org/schemas/protocol/v3/server-message.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"allOf\":[{\"if\":{\"properties\":{\"type\":{\"const\":\"combat\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/combat.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"cursor\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/cursor.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"cursor.leave\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/cursor.leave.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"dice.rolled\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/dice.rolled.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"doc.deleted\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/doc.deleted.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"doc.got\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/doc.got.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"doc.subscribed\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/doc.subscribed.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"doc.upserted\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/doc.upserted.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"looks\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/looks.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.converted\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/object.converted.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.created\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/object.created.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.deleted\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/object.deleted.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.duplicated\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/object.duplicated.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.preview\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/object.preview.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"object.upserted\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/object.upserted.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"ping\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/ping.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"presence\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/presence.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"presence.pong\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/presence.pong.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"protocol\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/protocol.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"ruler\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/ruler.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"saved_views.updated\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/saved_views.updated.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"showcase\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/showcase.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"table.updated\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/table.updated.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"tokens.gathered\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/tokens.gathered.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"view.pull\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/view.pull.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"error\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/error.json\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"state\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/state.json\"}},{\"if\":{\"properties\":{\"type\":{\"pattern\":\"^x\\\\.\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/common.json#/$defs/namespacedServer\"}},{\"if\":{\"properties\":{\"type\":{\"const\":\"message.done\"}},\"required\":[\"type\"]},\"then\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/server/message.done.json\"}}],\"properties\":{\"type\":{\"anyOf\":[{\"enum\":[\"combat\",\"cursor\",\"cursor.leave\",\"dice.rolled\",\"doc.deleted\",\"doc.got\",\"doc.subscribed\",\"doc.upserted\",\"error\",\"looks\",\"message.done\",\"object.converted\",\"object.created\",\"object.deleted\",\"object.duplicated\",\"object.preview\",\"object.upserted\",\"ping\",\"presence\",\"presence.pong\",\"protocol\",\"ruler\",\"saved_views.updated\",\"showcase\",\"state\",\"table.updated\",\"tokens.gathered\",\"view.pull\"]},{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/namespacedType\"}]}},\"required\":[\"type\"],\"type\":\"object\"}"
    },
    "protocol/v3/server/combat.json": {
     "text": "{\"$id\":\"https://taflor.org/schemas/protocol/v3/server/combat.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"properties\":{\"combat\":{\"anyOf\":[{\"type\":\"null\"},{\"$ref\":\"https://taflor.org/schemas/protocol/v3/common.json#/$defs/combat\"}]},\"type\":{\"const\":\"combat\"}},\"required\":[\"type\",\"combat\"],\"type\":\"object\"}"
@@ -1044,6 +1059,9 @@
    },
    "protocol/v3/server/looks.json": {
     "text": "{\"$id\":\"https://taflor.org/schemas/protocol/v3/server/looks.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"properties\":{\"looks\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/common.json#/$defs/looks\"},\"type\":{\"const\":\"looks\"}},\"required\":[\"type\",\"looks\"],\"type\":\"object\"}"
+   },
+   "protocol/v3/server/message.done.json": {
+    "text": "{\"$id\":\"https://taflor.org/schemas/protocol/v3/server/message.done.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"additionalProperties\":false,\"properties\":{\"reply\":true,\"request\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/request\"},\"type\":{\"const\":\"message.done\"}},\"required\":[\"type\",\"request\"],\"type\":\"object\"}"
    },
    "protocol/v3/server/object.converted.json": {
     "text": "{\"$id\":\"https://taflor.org/schemas/protocol/v3/server/object.converted.json\",\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"properties\":{\"ids\":{\"items\":{\"$ref\":\"https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId\"},\"type\":\"array\"},\"request\":{\"$ref\":\"https://taflor.org/schemas/common/v1.json#/$defs/request\"},\"type\":{\"const\":\"object.converted\"}},\"required\":[\"type\",\"ids\"],\"type\":\"object\"}"
@@ -1101,6 +1119,10 @@
    }
   },
   "server-api": {
+   "API_VERSION": {
+    "params": null,
+    "text": "API_VERSION = '1.0.0'"
+   },
    "AlreadyKept": {
     "params": null,
     "text": "class AlreadyKept(taflor_server.operations.KeepRefused)"
@@ -4183,6 +4205,23 @@
     ],
     "text": "def update(game, user, role, document_id, *, base, operations)"
    },
+   "extension_enabled": {
+    "params": [
+     [
+      "table",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "table"
+     ],
+     [
+      "extension_id",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "extension_id"
+     ]
+    ],
+    "text": "def extension_enabled(table, extension_id)"
+   },
    "get_object": {
     "params": [
      [
@@ -4199,6 +4238,109 @@
      ]
     ],
     "text": "def get_object(table, object_id)"
+   },
+   "hooks": {
+    "params": null,
+    "text": "module taflor_server.hooks"
+   },
+   "hooks.ALL": {
+    "params": null,
+    "text": "ALL = {'table_created': <django.dispatch.dispatcher.Signal object>, 'table_deleted': <django.dispatch.dispatcher.Signal object>, 'object_created': <django.dispatch.dispatcher.Signal object>, 'object_changed': <django.dispatch.dispatcher.Signal object>, 'object_deleted': <django.dispatch.dispatcher.Signal object>, 'combat_changed': <django.dispatch.dispatcher.Signal object>, 'roll_recorded': <django.dispatch.dispatcher.Signal object>, 'doc_changed': <django.dispatch.dispatcher.Signal object>, 'member_joined': <django.dispatch.dispatcher.Signal object>}"
+   },
+   "hooks.DERIVED_FIELDS": {
+    "params": null,
+    "text": "DERIVED_FIELDS = frozenset(['fogged', 'unfit'])"
+   },
+   "hooks.combat_changed": {
+    "params": null,
+    "text": "combat_changed = <django.dispatch.dispatcher.Signal>"
+   },
+   "hooks.connect_store": {
+    "params": [],
+    "text": "def connect_store()"
+   },
+   "hooks.doc_changed": {
+    "params": null,
+    "text": "doc_changed = <django.dispatch.dispatcher.Signal>"
+   },
+   "hooks.member_joined": {
+    "params": null,
+    "text": "member_joined = <django.dispatch.dispatcher.Signal>"
+   },
+   "hooks.object_changed": {
+    "params": null,
+    "text": "object_changed = <django.dispatch.dispatcher.Signal>"
+   },
+   "hooks.object_created": {
+    "params": null,
+    "text": "object_created = <django.dispatch.dispatcher.Signal>"
+   },
+   "hooks.object_deleted": {
+    "params": null,
+    "text": "object_deleted = <django.dispatch.dispatcher.Signal>"
+   },
+   "hooks.objects_changed": {
+    "params": [
+     [
+      "objects",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "objects"
+     ],
+     [
+      "fields",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "fields"
+     ]
+    ],
+    "text": "def objects_changed(objects, fields)"
+   },
+   "hooks.objects_created": {
+    "params": [
+     [
+      "objects",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "objects"
+     ]
+    ],
+    "text": "def objects_created(objects)"
+   },
+   "hooks.roll_recorded": {
+    "params": null,
+    "text": "roll_recorded = <django.dispatch.dispatcher.Signal>"
+   },
+   "hooks.send": {
+    "params": [
+     [
+      "signal",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "signal"
+     ],
+     [
+      "sender",
+      "POSITIONAL_OR_KEYWORD",
+      true,
+      "sender=None"
+     ],
+     [
+      "kwargs",
+      "VAR_KEYWORD",
+      false,
+      "**kwargs"
+     ]
+    ],
+    "text": "def send(signal, sender=None, **kwargs)"
+   },
+   "hooks.table_created": {
+    "params": null,
+    "text": "table_created = <django.dispatch.dispatcher.Signal>"
+   },
+   "hooks.table_deleted": {
+    "params": null,
+    "text": "table_deleted = <django.dispatch.dispatcher.Signal>"
    },
    "host.DataKeyPolicy": {
     "params": null,
@@ -6753,6 +6895,1267 @@
     ],
     "text": "def preview_config(request, table, *, portrait_url=None, skin=None, labels=None)"
    },
+   "registry": {
+    "params": null,
+    "text": "module taflor_server.registry"
+   },
+   "registry.Capability": {
+    "params": null,
+    "text": "class Capability()"
+   },
+   "registry.Capability.gates": {
+    "params": [
+     [
+      "gates",
+      "FIELD",
+      true,
+      "tuple[str, ...]"
+     ]
+    ],
+    "text": "gates: tuple[str, ...]"
+   },
+   "registry.Capability.gates_message": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "message_type",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "message_type"
+     ]
+    ],
+    "text": "def gates_message(self, message_type)"
+   },
+   "registry.Capability.kinds": {
+    "params": [
+     [
+      "kinds",
+      "FIELD",
+      true,
+      "tuple[str, ...]"
+     ]
+    ],
+    "text": "kinds: tuple[str, ...]"
+   },
+   "registry.Capability.name": {
+    "params": [
+     [
+      "name",
+      "FIELD",
+      false,
+      "str"
+     ]
+    ],
+    "text": "name: str"
+   },
+   "registry.Capability.since": {
+    "params": [
+     [
+      "since",
+      "FIELD",
+      true,
+      "str"
+     ]
+    ],
+    "text": "since: str"
+   },
+   "registry.DataKeyPolicy": {
+    "params": null,
+    "text": "class DataKeyPolicy()"
+   },
+   "registry.DataKeyPolicy.applies_to": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "kind",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "kind"
+     ],
+     [
+      "source",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "source"
+     ]
+    ],
+    "text": "def applies_to(self, kind, source)"
+   },
+   "registry.DataKeyPolicy.hidden_by": {
+    "params": [
+     [
+      "hidden_by",
+      "FIELD",
+      true,
+      "str | None"
+     ]
+    ],
+    "text": "hidden_by: str | None"
+   },
+   "registry.DataKeyPolicy.key": {
+    "params": [
+     [
+      "key",
+      "FIELD",
+      false,
+      "str"
+     ]
+    ],
+    "text": "key: str"
+   },
+   "registry.DataKeyPolicy.kind": {
+    "params": [
+     [
+      "kind",
+      "FIELD",
+      false,
+      "str"
+     ]
+    ],
+    "text": "kind: str"
+   },
+   "registry.DataKeyPolicy.visible_to": {
+    "params": [
+     [
+      "visible_to",
+      "FIELD",
+      true,
+      "str"
+     ]
+    ],
+    "text": "visible_to: str"
+   },
+   "registry.DataKeyPolicy.when": {
+    "params": [
+     [
+      "when",
+      "FIELD",
+      true,
+      "Mapping[str, str] | None"
+     ]
+    ],
+    "text": "when: Mapping[str, str] | None"
+   },
+   "registry.DataKeyPolicy.writable_by": {
+    "params": [
+     [
+      "writable_by",
+      "FIELD",
+      true,
+      "str"
+     ]
+    ],
+    "text": "writable_by: str"
+   },
+   "registry.Message": {
+    "params": null,
+    "text": "class Message()"
+   },
+   "registry.Message.payload": {
+    "params": [
+     [
+      "payload",
+      "FIELD",
+      false,
+      "object"
+     ]
+    ],
+    "text": "payload: object"
+   },
+   "registry.Message.role": {
+    "params": [
+     [
+      "role",
+      "FIELD",
+      false,
+      "str"
+     ]
+    ],
+    "text": "role: str"
+   },
+   "registry.Message.table": {
+    "params": [
+     [
+      "table",
+      "FIELD",
+      false,
+      "object"
+     ]
+    ],
+    "text": "table: object"
+   },
+   "registry.Message.type": {
+    "params": [
+     [
+      "type",
+      "FIELD",
+      false,
+      "str"
+     ]
+    ],
+    "text": "type: str"
+   },
+   "registry.Message.user": {
+    "params": [
+     [
+      "user",
+      "FIELD",
+      false,
+      "object"
+     ]
+    ],
+    "text": "user: object"
+   },
+   "registry.auth_methods": {
+    "params": null,
+    "text": "<taflor_server.registry.AuthMethods>"
+   },
+   "registry.auth_methods.drop": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "extension",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "extension"
+     ]
+    ],
+    "text": "def drop(self, extension)"
+   },
+   "registry.auth_methods.entries": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "enabled",
+      "POSITIONAL_OR_KEYWORD",
+      true,
+      "enabled=None"
+     ]
+    ],
+    "text": "def entries(self, enabled=None)"
+   },
+   "registry.auth_methods.methods": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ]
+    ],
+    "text": "def methods(self)"
+   },
+   "registry.auth_methods.owner": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "name"
+     ]
+    ],
+    "text": "def owner(self, name)"
+   },
+   "registry.auth_methods.register": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "method",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "method"
+     ],
+     [
+      "extension",
+      "KEYWORD_ONLY",
+      false,
+      "extension"
+     ]
+    ],
+    "text": "def register(self, method, *, extension)"
+   },
+   "registry.capabilities": {
+    "params": null,
+    "text": "<taflor_server.registry.Capabilities>"
+   },
+   "registry.capabilities.drop": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "extension",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "extension"
+     ]
+    ],
+    "text": "def drop(self, extension)"
+   },
+   "registry.capabilities.entries": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "enabled",
+      "POSITIONAL_OR_KEYWORD",
+      true,
+      "enabled=None"
+     ]
+    ],
+    "text": "def entries(self, enabled=None)"
+   },
+   "registry.capabilities.owner": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "name"
+     ]
+    ],
+    "text": "def owner(self, name)"
+   },
+   "registry.capabilities.register": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "capability",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "capability"
+     ],
+     [
+      "extension",
+      "KEYWORD_ONLY",
+      false,
+      "extension"
+     ]
+    ],
+    "text": "def register(self, capability, *, extension)"
+   },
+   "registry.data_policies": {
+    "params": null,
+    "text": "<taflor_server.registry.DataPolicies>"
+   },
+   "registry.data_policies.drop": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "extension",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "extension"
+     ]
+    ],
+    "text": "def drop(self, extension)"
+   },
+   "registry.data_policies.entries": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "enabled",
+      "POSITIONAL_OR_KEYWORD",
+      true,
+      "enabled=None"
+     ]
+    ],
+    "text": "def entries(self, enabled=None)"
+   },
+   "registry.data_policies.owner": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "name"
+     ]
+    ],
+    "text": "def owner(self, name)"
+   },
+   "registry.data_policies.policies": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "enabled",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "enabled"
+     ]
+    ],
+    "text": "def policies(self, enabled)"
+   },
+   "registry.data_policies.register": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "policies",
+      "VAR_POSITIONAL",
+      false,
+      "*policies"
+     ],
+     [
+      "extension",
+      "KEYWORD_ONLY",
+      false,
+      "extension"
+     ]
+    ],
+    "text": "def register(self, *policies, extension)"
+   },
+   "registry.dice_systems": {
+    "params": null,
+    "text": "<taflor_server.registry.DiceSystems>"
+   },
+   "registry.dice_systems.drop": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "extension",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "extension"
+     ]
+    ],
+    "text": "def drop(self, extension)"
+   },
+   "registry.dice_systems.entries": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "enabled",
+      "POSITIONAL_OR_KEYWORD",
+      true,
+      "enabled=None"
+     ]
+    ],
+    "text": "def entries(self, enabled=None)"
+   },
+   "registry.dice_systems.of_plugin": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "plugin_id",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "plugin_id"
+     ]
+    ],
+    "text": "def of_plugin(self, plugin_id)"
+   },
+   "registry.dice_systems.owner": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "name"
+     ]
+    ],
+    "text": "def owner(self, name)"
+   },
+   "registry.dice_systems.register": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "system",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "system"
+     ],
+     [
+      "extension",
+      "KEYWORD_ONLY",
+      false,
+      "extension"
+     ]
+    ],
+    "text": "def register(self, system, *, extension)"
+   },
+   "registry.doc_kinds": {
+    "params": null,
+    "text": "<taflor_server.registry.DocKinds>"
+   },
+   "registry.doc_kinds.drop": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "extension",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "extension"
+     ]
+    ],
+    "text": "def drop(self, extension)"
+   },
+   "registry.doc_kinds.entries": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "enabled",
+      "POSITIONAL_OR_KEYWORD",
+      true,
+      "enabled=None"
+     ]
+    ],
+    "text": "def entries(self, enabled=None)"
+   },
+   "registry.doc_kinds.owner": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "name"
+     ]
+    ],
+    "text": "def owner(self, name)"
+   },
+   "registry.doc_kinds.register": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "entry",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "entry"
+     ],
+     [
+      "creator",
+      "KEYWORD_ONLY",
+      true,
+      "creator=None"
+     ],
+     [
+      "extension",
+      "KEYWORD_ONLY",
+      false,
+      "extension"
+     ]
+    ],
+    "text": "def register(self, entry, *, creator=None, extension)"
+   },
+   "registry.library_providers": {
+    "params": null,
+    "text": "<taflor_server.registry.Providers>"
+   },
+   "registry.library_providers.drop": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "extension",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "extension"
+     ]
+    ],
+    "text": "def drop(self, extension)"
+   },
+   "registry.library_providers.entries": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "enabled",
+      "POSITIONAL_OR_KEYWORD",
+      true,
+      "enabled=None"
+     ]
+    ],
+    "text": "def entries(self, enabled=None)"
+   },
+   "registry.library_providers.for_table": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "table",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "table"
+     ],
+     [
+      "host_providers",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "host_providers"
+     ]
+    ],
+    "text": "def for_table(self, table, host_providers)"
+   },
+   "registry.library_providers.owner": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "name"
+     ]
+    ],
+    "text": "def owner(self, name)"
+   },
+   "registry.library_providers.register": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "provider",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "provider"
+     ],
+     [
+      "extension",
+      "KEYWORD_ONLY",
+      false,
+      "extension"
+     ]
+    ],
+    "text": "def register(self, provider, *, extension)"
+   },
+   "registry.library_providers_for": {
+    "params": [
+     [
+      "table",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "table"
+     ],
+     [
+      "host",
+      "POSITIONAL_OR_KEYWORD",
+      true,
+      "host=None"
+     ]
+    ],
+    "text": "def library_providers_for(table, host=None)"
+   },
+   "registry.messages": {
+    "params": null,
+    "text": "<taflor_server.registry.Messages>"
+   },
+   "registry.messages.drop": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "extension",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "extension"
+     ]
+    ],
+    "text": "def drop(self, extension)"
+   },
+   "registry.messages.entries": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "enabled",
+      "POSITIONAL_OR_KEYWORD",
+      true,
+      "enabled=None"
+     ]
+    ],
+    "text": "def entries(self, enabled=None)"
+   },
+   "registry.messages.owner": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "name"
+     ]
+    ],
+    "text": "def owner(self, name)"
+   },
+   "registry.messages.register": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "message_type",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "message_type"
+     ],
+     [
+      "handler",
+      "POSITIONAL_OR_KEYWORD",
+      true,
+      "handler=None"
+     ],
+     [
+      "mode",
+      "KEYWORD_ONLY",
+      true,
+      "mode='command'"
+     ],
+     [
+      "roles",
+      "KEYWORD_ONLY",
+      false,
+      "roles"
+     ],
+     [
+      "schema",
+      "KEYWORD_ONLY",
+      false,
+      "schema"
+     ],
+     [
+      "to",
+      "KEYWORD_ONLY",
+      true,
+      "to=None"
+     ],
+     [
+      "rate",
+      "KEYWORD_ONLY",
+      true,
+      "rate=None"
+     ],
+     [
+      "extension",
+      "KEYWORD_ONLY",
+      false,
+      "extension"
+     ]
+    ],
+    "text": "def register(self, message_type, handler=None, *, mode='command', roles, schema, to=None, rate=None, extension)"
+   },
+   "registry.messages.spec": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "message_type",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "message_type"
+     ],
+     [
+      "lock",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "lock"
+     ]
+    ],
+    "text": "def spec(self, message_type, lock)"
+   },
+   "registry.object_kinds": {
+    "params": null,
+    "text": "<taflor_server.registry.ObjectKinds>"
+   },
+   "registry.object_kinds.drop": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "extension",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "extension"
+     ]
+    ],
+    "text": "def drop(self, extension)"
+   },
+   "registry.object_kinds.entries": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "enabled",
+      "POSITIONAL_OR_KEYWORD",
+      true,
+      "enabled=None"
+     ]
+    ],
+    "text": "def entries(self, enabled=None)"
+   },
+   "registry.object_kinds.owner": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "name"
+     ]
+    ],
+    "text": "def owner(self, name)"
+   },
+   "registry.object_kinds.register": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "kind",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "kind"
+     ],
+     [
+      "spec",
+      "POSITIONAL_OR_KEYWORD",
+      true,
+      "spec=None"
+     ],
+     [
+      "schema",
+      "KEYWORD_ONLY",
+      false,
+      "schema"
+     ],
+     [
+      "clean",
+      "KEYWORD_ONLY",
+      true,
+      "clean=None"
+     ],
+     [
+      "extension",
+      "KEYWORD_ONLY",
+      false,
+      "extension"
+     ]
+    ],
+    "text": "def register(self, kind, spec=None, *, schema, clean=None, extension)"
+   },
+   "registry.object_kinds.spec": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "kind",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "kind"
+     ],
+     [
+      "lock",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "lock"
+     ]
+    ],
+    "text": "def spec(self, kind, lock)"
+   },
+   "registry.object_shape": {
+    "params": null,
+    "text": "<taflor_server.registry.ObjectShape>"
+   },
+   "registry.object_shape.drop": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "extension",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "extension"
+     ]
+    ],
+    "text": "def drop(self, extension)"
+   },
+   "registry.object_shape.entries": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "enabled",
+      "POSITIONAL_OR_KEYWORD",
+      true,
+      "enabled=None"
+     ]
+    ],
+    "text": "def entries(self, enabled=None)"
+   },
+   "registry.object_shape.meta": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "obj",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "obj"
+     ],
+     [
+      "for_gm",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "for_gm"
+     ],
+     [
+      "enabled",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "enabled"
+     ]
+    ],
+    "text": "def meta(self, obj, for_gm, enabled)"
+   },
+   "registry.object_shape.owner": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "name"
+     ]
+    ],
+    "text": "def owner(self, name)"
+   },
+   "registry.object_shape.register": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "function",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "function"
+     ],
+     [
+      "extension",
+      "KEYWORD_ONLY",
+      false,
+      "extension"
+     ]
+    ],
+    "text": "def register(self, function, *, extension)"
+   },
+   "registry.token_providers": {
+    "params": null,
+    "text": "<taflor_server.registry.Providers>"
+   },
+   "registry.token_providers.drop": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "extension",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "extension"
+     ]
+    ],
+    "text": "def drop(self, extension)"
+   },
+   "registry.token_providers.entries": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "enabled",
+      "POSITIONAL_OR_KEYWORD",
+      true,
+      "enabled=None"
+     ]
+    ],
+    "text": "def entries(self, enabled=None)"
+   },
+   "registry.token_providers.for_table": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "table",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "table"
+     ],
+     [
+      "host_providers",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "host_providers"
+     ]
+    ],
+    "text": "def for_table(self, table, host_providers)"
+   },
+   "registry.token_providers.owner": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "name"
+     ]
+    ],
+    "text": "def owner(self, name)"
+   },
+   "registry.token_providers.register": {
+    "params": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "self"
+     ],
+     [
+      "provider",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "provider"
+     ],
+     [
+      "extension",
+      "KEYWORD_ONLY",
+      false,
+      "extension"
+     ]
+    ],
+    "text": "def register(self, provider, *, extension)"
+   },
+   "registry.token_providers_for": {
+    "params": [
+     [
+      "table",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "table"
+     ],
+     [
+      "host",
+      "POSITIONAL_OR_KEYWORD",
+      true,
+      "host=None"
+     ]
+    ],
+    "text": "def token_providers_for(table, host=None)"
+   },
    "remove_battlemap": {
     "params": [
      [
@@ -7268,11 +8671,39 @@
     "text": "def user_at_any_table(user, tables)"
    }
   },
-  "server-hooks": {}
+  "server-hooks": {
+   "combat_changed": {
+    "text": "{\"arguments\":{\"table\":{\"type\":\"Table\"}},\"async\":false,\"cancels\":false,\"name\":\"combat_changed\",\"role\":\"listener\"}"
+   },
+   "doc_changed": {
+    "text": "{\"arguments\":{\"action\":{\"type\":\"str\"},\"deleted\":{\"type\":\"list[UUID]\"},\"document\":{\"type\":\"Document\"}},\"async\":false,\"cancels\":false,\"name\":\"doc_changed\",\"role\":\"listener\",\"sender\":\"Document\"}"
+   },
+   "member_joined": {
+    "text": "{\"arguments\":{\"table\":{\"type\":\"Table\"},\"user\":{\"type\":\"User\"}},\"async\":false,\"cancels\":false,\"name\":\"member_joined\",\"role\":\"listener\"}"
+   },
+   "object_changed": {
+    "text": "{\"arguments\":{\"fields\":{\"type\":\"list[str] | None\"},\"obj\":{\"type\":\"TableObject\"},\"table_id\":{\"type\":\"int\"}},\"async\":false,\"cancels\":false,\"name\":\"object_changed\",\"role\":\"listener\",\"sender\":\"TableObject\"}"
+   },
+   "object_created": {
+    "text": "{\"arguments\":{\"obj\":{\"type\":\"TableObject\"},\"table_id\":{\"type\":\"int\"}},\"async\":false,\"cancels\":false,\"name\":\"object_created\",\"role\":\"listener\",\"sender\":\"TableObject\"}"
+   },
+   "object_deleted": {
+    "text": "{\"arguments\":{\"kind\":{\"type\":\"str\"},\"object_id\":{\"type\":\"UUID\"},\"table_id\":{\"type\":\"int\"}},\"async\":false,\"cancels\":false,\"name\":\"object_deleted\",\"role\":\"listener\",\"sender\":\"TableObject\"}"
+   },
+   "roll_recorded": {
+    "text": "{\"arguments\":{\"actor\":{\"type\":\"SourceRef | None\"},\"entry\":{\"type\":\"dict\"},\"result\":{\"type\":\"RollResult\"},\"table\":{\"type\":\"Table\"},\"user\":{\"type\":\"User | None\"},\"visibility\":{\"type\":\"str\"}},\"async\":false,\"cancels\":false,\"name\":\"roll_recorded\",\"role\":\"listener\"}"
+   },
+   "table_created": {
+    "text": "{\"arguments\":{\"table\":{\"type\":\"Table\"}},\"async\":false,\"cancels\":false,\"name\":\"table_created\",\"role\":\"listener\",\"sender\":\"Table\"}"
+   },
+   "table_deleted": {
+    "text": "{\"arguments\":{\"game_id\":{\"type\":\"int\"},\"table_id\":{\"type\":\"int\"}},\"async\":false,\"cancels\":false,\"name\":\"table_deleted\",\"role\":\"listener\",\"sender\":\"Table\"}"
+   }
+  }
  },
  "versions": {
   "plugin": "1.0.0",
-  "product": "0.12.2",
-  "server": "0.0.0"
+  "product": "1.0.0",
+  "server": "1.0.0"
  }
 }

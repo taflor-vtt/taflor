@@ -1,1 +1,0 @@
-The dice log names the player who rolled as themselves. Before, it said "GM" for every roll without a character, a player's own included, while the roll's card at the table named the player. A roll for a token hidden from the reader still says "GM".

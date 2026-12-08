@@ -24,7 +24,7 @@ settings in `taflor_server/standalone/settings.py` show every step below in work
 ## Install the package { #package }
 
 ```sh
-pip install "taflor-server[redis]==0.12.2"
+pip install "taflor-server[redis]==1.0.0"
 ```
 
 Pin the exact version. [Versioning](versioning.md) says what a release may change, and
