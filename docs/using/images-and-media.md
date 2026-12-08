@@ -71,10 +71,11 @@ with *Show image to everyone* in the context menu of a token, or with the pictur
 character in the token picker. It shows the character's whole picture, not just the round token.
 
 An image on the table has *Show image to everyone* too, in its context menu and in the inspector.
-It works only for an image the players see already. A hidden image, one in unexplored
+It works only for an image the players see already. A hidden image, one in or under unexplored
 [fog of war](../glossary.md#fog-of-war) and a battlemap whose fog isn't explored everywhere stay
 with the game master: show or reveal the image first. The inspector greys the button out and says
-so.
+so. The showcase closes for everyone when you hide the image, it goes into the fog, you delete it
+or it gets another file.
 
 Each person can close the showcase for themselves with *Close*, ++esc++ or a click beside the
 picture. It stays closed for them until the game master shows another picture. The game master

@@ -12,11 +12,12 @@ from taflor_server import fog, protocol
 from taflor_server.models import Table, TableObject
 from taflor_server.shaping import shape
 from taflor_server.testing.fixtures import make_game, make_object
-from taflor_server.testing.sockets import TableSocketTestMixin
+from taflor_server.testing.sockets import TableSocketTestMixin, receive_until
 from taflor_server.tests.test_fog import GRID
 from taflor_server.tests.utils import (
     add_source,
     create_table_world,
+    has_message,
     image_bytes,
     make_public,
 )
@@ -253,6 +254,14 @@ class ShowcaseTests(TableSocketTestMixin, TestCase):
         socket.disconnect()
 
 
+def make_image(table, **fields):
+    """An image object of ``table`` with an uploaded file."""
+    obj = TableObject(table=table, kind="image", **fields)
+    obj.file.save("letter.png", ContentFile(image_bytes()), save=False)
+    obj.save()
+    return obj
+
+
 class ImageShowcaseTests(TableSocketTestMixin, TestCase):
     """An image object of the table, shown by its id: only one players see."""
 
@@ -263,10 +272,7 @@ class ImageShowcaseTests(TableSocketTestMixin, TestCase):
 
     @classmethod
     def image(cls, table=None, **fields):
-        obj = TableObject(table=table or cls.table, kind="image", **fields)
-        obj.file.save("letter.png", ContentFile(image_bytes()), save=False)
-        obj.save()
-        return obj
+        return make_image(table or cls.table, **fields)
 
     def setUp(self):
         super().setUp()
@@ -393,7 +399,8 @@ class ImageShowcaseTests(TableSocketTestMixin, TestCase):
 
         self.assert_refused(gm, player, handout.pk, protocol.ROLE_DENIED)
         self.assert_refused(gm, player, battlemap.pk, protocol.ROLE_DENIED)
-        # A map-layer object is never fogged: players get it, so it shows.
+        # A map-layer image is never fogged, but the fog covers it on the
+        # table: refused under the fog, shown beside the fog map.
         floor_plan = self.image(
             name="Floor plan",
             layer=TableObject.LAYER_MAP,
@@ -402,7 +409,8 @@ class ImageShowcaseTests(TableSocketTestMixin, TestCase):
             width=50,
             height=50,
         )
-        fog.refresh_fogged(self.table)
+        self.assert_refused(gm, player, floor_plan.pk, protocol.ROLE_DENIED)
+        TableObject.objects.filter(pk=floor_plan.pk).update(x=1200, y=1200)
         self.assertEqual(self.show(gm, floor_plan.pk)["showcase"]["name"], "Floor plan")
         player.receive_json_from()
 
@@ -417,3 +425,122 @@ class ImageShowcaseTests(TableSocketTestMixin, TestCase):
         )
         player.receive_json_from()
         self.assertEqual(self.show(gm, battlemap.pk)["showcase"]["name"], "Cellar")
+
+
+class ImageShowcaseClosesTests(TableSocketTestMixin, TestCase):
+    """The showcase of an image closes for everyone once players lose it:
+    hidden, in the fog, under a battlemap's fog again, deleted or with
+    another file. Who joins later gets no showcase."""
+
+    @classmethod
+    def image(cls, **fields):
+        return make_image(cls.table, **fields)
+
+    @classmethod
+    def setUpTestData(cls):
+        create_table_world(cls)
+        # A fog map with nothing explored; the letter lies beside it.
+        cls.battlemap = cls.image(
+            name="Cellar",
+            layer=TableObject.LAYER_MAP,
+            width=1000,
+            height=1000,
+            data={"grid": GRID, "fog": {"enabled": True}},
+        )
+        cls.letter = cls.image(name="Letter", x=1200, y=1200, width=50, height=50)
+
+    def setUp(self):
+        super().setUp()
+        protocol.set_showcase(self.table, None)
+        self.gm_socket = ImageShowcaseTests.join(self, self.gm)
+        self.player_socket = ImageShowcaseTests.join(self, self.player)
+
+    def show(self, obj):
+        self.gm_socket.send_json_to({"type": "showcase.show", "id": str(obj.pk)})
+        message = self.gm_socket.receive_json_from()
+        self.assertEqual(message["type"], "showcase", message)
+        self.assertEqual(self.player_socket.receive_json_from(), message)
+        self.assertEqual(protocol.showcase_object(self.table.pk)["id"], str(obj.pk))
+        return message["showcase"]
+
+    def assert_closed(self):
+        """Everyone got ``showcase: null``, and so does a player who joins."""
+        closed = has_message("showcase", showcase=None)
+        for socket in (self.gm_socket, self.player_socket):
+            self.assertTrue(closed(receive_until(socket, closed)))
+        self.assertIsNone(protocol.get_showcase(self.table))
+        self.assertIsNone(protocol.showcase_object(self.table.pk))
+        later = self.sockets.open(self.table, self.other_player)
+        self.assertTrue(later.connect()[0])
+        self.assertIsNone(later.receive_json_from()["showcase"])
+
+    def update(self, obj, patch):
+        self.gm_socket.send_json_to(
+            {"type": "object.update", "id": str(obj.pk), "patch": patch}
+        )
+
+    def test_hiding_the_image_closes_it(self):
+        self.show(self.letter)
+        self.update(self.letter, {"hidden": True})
+        self.assert_closed()
+
+    def test_moving_it_into_the_fog_closes_it(self):
+        self.show(self.letter)
+        self.update(self.letter, {"x": 800, "y": 800})
+        self.assert_closed()
+
+    def test_a_map_layer_image_moved_under_the_fog_closes_it(self):
+        TableObject.objects.filter(pk=self.letter.pk).update(
+            layer=TableObject.LAYER_MAP
+        )
+        self.show(self.letter)
+        self.update(self.letter, {"x": 800, "y": 800})
+        self.assert_closed()
+
+    def test_a_battlemap_whose_fog_is_reset_closes_it(self):
+        mask = fog.Mask.for_box(self.battlemap.width, self.battlemap.height)
+        mask.bits = (1 << mask.cols * mask.rows) - 1
+        TableObject.objects.filter(pk=self.battlemap.pk).update(
+            fog_explored=mask.encode()
+        )
+        self.show(self.battlemap)
+        self.gm_socket.send_json_to({"type": "fog.reset", "id": str(self.battlemap.pk)})
+        self.assert_closed()
+
+    def test_deleting_the_image_closes_it(self):
+        self.show(self.letter)
+        self.gm_socket.send_json_to(
+            {"type": "object.delete", "id": str(self.letter.pk)}
+        )
+        self.assert_closed()
+
+    def test_another_file_closes_it(self):
+        self.show(self.letter)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.letter.file.save("other.png", ContentFile(image_bytes()))
+        self.assert_closed()
+
+    def test_other_changes_keep_it(self):
+        """A move beside the fog, a new name, another object's change and a
+        source showcase's later save of the image keep or don't watch it."""
+        showcase = self.show(self.letter)
+        self.update(self.letter, {"x": 1300, "name": "Old letter"})
+        note = TableObject.objects.create(table=self.table, kind="note", name="Note")
+        self.gm_socket.send_json_to({"type": "object.delete", "id": str(note.pk)})
+        for socket in (self.gm_socket, self.player_socket):
+            self.assertFalse(
+                any(message["type"] == "showcase" for message in socket.receive_all())
+            )
+        self.assertEqual(protocol.get_showcase(self.table), showcase)
+        # Another showcase replaces it: the letter is no longer watched.
+        npc = add_source(self, "character", "Innkeeper", image_url=INN)
+        self.gm_socket.send_json_to({"type": "showcase.show", "source": npc.as_dict()})
+        self.gm_socket.receive_json_from()
+        self.player_socket.receive_json_from()
+        self.assertIsNone(protocol.showcase_object(self.table.pk))
+        self.update(self.letter, {"hidden": True})
+        for socket in (self.gm_socket, self.player_socket):
+            self.assertFalse(
+                any(message["type"] == "showcase" for message in socket.receive_all())
+            )
+        self.assertEqual(protocol.get_showcase(self.table)["name"], "Innkeeper")

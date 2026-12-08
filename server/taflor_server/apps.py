@@ -11,7 +11,8 @@ class TableConfig(AppConfig):
         # Connects the reset of the cached host to ``setting_changed``.
         # Reads the bundled plugins: a broken manifest stops the start, and
         # registers the check of their staticfiles finder.
-        # Connects the removal of a deleted row's file (``file_cleanup``).
+        # Connects the removal of a deleted row's file (``file_cleanup``) and
+        # the closing of a showcase whose image players lose (``showcase_guard``).
         # Registers the check of TABLE_PLUGINS (``installs.policy``).
         import taflor_server.installs.policy  # noqa: F401
         from taflor_server import (
@@ -20,6 +21,7 @@ class TableConfig(AppConfig):
             csp,
             file_cleanup,  # noqa: F401
             host,  # noqa: F401
+            showcase_guard,  # noqa: F401
         )
 
         # A bad TABLE_TRUSTED_PROXIES entry or TABLE_CSP value stops the start.

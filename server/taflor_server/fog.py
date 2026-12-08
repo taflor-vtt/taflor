@@ -585,6 +585,11 @@ def refresh_fogged(table, area=None):
         pks = [pk for pk, now in changes.items() if now is value]
         if pks:
             TableObject.objects.filter(pk__in=pks).update(fogged=value)
+    # ``fogged`` is written without a save: a showcased image may have gone
+    # into the fog, or under it on the map layer.
+    from taflor_server import showcase_guard
+
+    showcase_guard.recheck(table.pk)
     return changes
 
 

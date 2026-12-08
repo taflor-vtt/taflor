@@ -1829,6 +1829,10 @@ def _showcase_key(table):
     return f"table:{table.pk}:showcase"
 
 
+def _showcase_object_key(table_id):
+    return f"table:{table_id}:showcase:object"
+
+
 def get_showcase(table):
     """The image the GM currently shows everyone, or None.
 
@@ -1837,6 +1841,13 @@ def get_showcase(table):
     flush.
     """
     return cache.get(_showcase_key(table))
+
+
+def showcase_object(table_id):
+    """The image object the current showcase shows, as ``set_showcase`` kept
+    it: ``{key, id, file}`` (the showcase's key, the object's pk as text and
+    its file's name), or None while it shows no object."""
+    return cache.get(_showcase_object_key(table_id))
 
 
 def source_showcase(table, user, ref):
@@ -1854,26 +1865,41 @@ def source_showcase(table, user, ref):
     return new_showcase(ref.kind, record.name, url or None)
 
 
+def image_shown_to_players(obj):
+    """Whether players see all of the image object ``obj`` on the table, so
+    the showcase may show it to them.
+
+    Not while it is hidden or in unexplored fog (``hidden_from_players``),
+    while it is a battlemap whose own fog isn't explored everywhere, or, on
+    the map layer (never ``fogged``), while any part of it lies under the
+    unexplored fog of the battlemap there.
+    """
+    from taflor_server import fog
+
+    if obj.hidden_from_players:
+        return False
+    if fog.is_active(obj) and not fog.Mask.of(obj).fully_explored():
+        return False
+    return not (
+        obj.layer == TableObject.LAYER_MAP and fog.FogMaps(obj.table).box_fogged(obj)
+    )
+
+
 def object_showcase(obj):
     """The showcase of the image object ``obj``: its own file, under its name
     (``{key, kind: "image", name, image_url}``).
 
-    Players get it, so it shows only what they see on the table already.
-    ProtocolError for any other kind, an image without a file, an image
-    players don't see (hidden or in unexplored fog, ``hidden_from_players``)
-    and a battlemap image whose own fog isn't explored everywhere (players
-    see it under the fog).
+    Players get it, so it shows only an image they see on the table
+    (``image_shown_to_players``); ``showcase_guard`` closes it once that
+    changes. ProtocolError for any other kind, an image without a file and an
+    image players don't see.
     """
-    from taflor_server import fog
-
     if obj.kind != obj.KIND_IMAGE:
         raise ProtocolError(_("only an image can be shown to everyone"))
     url = obj.get_url()
     if not url:
         raise ProtocolError(_("this image has no picture to show"))
-    if obj.hidden_from_players or (
-        fog.is_active(obj) and not fog.Mask.of(obj).fully_explored()
-    ):
+    if not image_shown_to_players(obj):
         raise ProtocolError(
             _("players don't see all of this image: reveal it to them first"),
             code=ROLE_DENIED,
@@ -1897,12 +1923,21 @@ def new_showcase(kind, name, image_url):
 SHOWCASE_IMAGE_SIZE = 1600
 
 
-def set_showcase(table, showcase):
-    """Show ``showcase`` (``source_showcase``) to everyone, or hide it."""
+def set_showcase(table, showcase, obj=None):
+    """Show ``showcase`` (``source_showcase``, ``object_showcase``) to
+    everyone, or hide it. ``obj`` is the image object it shows, if any:
+    ``showcase_guard`` watches it and hides the showcase when players no
+    longer see the image, it goes or its file changes."""
+    object_key = _showcase_object_key(table.pk)
     if showcase is None:
-        cache.delete(_showcase_key(table))
+        cache.delete_many([_showcase_key(table), object_key])
     else:
         cache.set(_showcase_key(table), showcase, timeout=SHOWCASE_SECONDS)
+        if obj is None:
+            cache.delete(object_key)
+        else:
+            watched = {"key": showcase["key"], "id": str(obj.pk), "file": obj.file.name}
+            cache.set(object_key, watched, timeout=SHOWCASE_SECONDS)
     message = {"type": "showcase", "showcase": showcase}
     group_send(table.gm_group, message)
     group_send(table.players_group, message)

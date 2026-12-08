@@ -1011,7 +1011,7 @@ class TableConsumer(WebsocketConsumer):
         self.require_gm()
         if "id" in content and "source" not in content:
             obj = self.get_object(content)
-            protocol.set_showcase(self.table, protocol.object_showcase(obj))
+            protocol.set_showcase(self.table, protocol.object_showcase(obj), obj)
             return
         try:
             ref = SourceRef.from_dict(content.get("source"))
