@@ -335,6 +335,23 @@ def copy_handout_links(sender, table, copies, **kwargs):
 
 `clone_table` needs no signal: its `object_map` gives the copies.
 
+## Registries (`api.registry`) { #registry }
+
+A server extension registers what it adds in its `AppConfig.ready`, and names itself in every
+call with `extension="<id>"` (since 0.13.0). The rules on conflicts, inactive extensions and the
+games an extension counts in are on [Server extensions](../server-extensions.md#registries).
+`api.registry` also exports `DataKeyPolicy` and `Capability`.
+
+| registry | call | what it takes |
+|---|---|---|
+| `object_kinds` | `register(kind, spec=None, *, schema, clean=None, extension)` | the server half of the kind `<id>:<name>`. `spec` has the fields of a manifest's `contributes.objectKinds` entry but `dataSchema`: `layer`, `unit`, `minSize`, `maxSize`, `fixedSize`, `carriedByMaps`, `defaults` and `playerFields` ([Manifest](manifest.md)). `schema` is the JSON Schema of `data`, with the bounds of a plugin's `dataSchema`. `clean(patch, obj)` runs before the schema check on a new object (`obj` None) and on every change, returns the patch and refuses with `ProtocolError`. For the kind of the extension's plugin, it replaces the manifest's entry on the server |
+| `object_shape` | `register(function, *, extension)` | `function(obj, for_gm)` returns what goes under `meta.<id>` of the object's shape for the game master or for players, or None. One per extension. The answer is cached with the host's `meta` and forgotten by `object_changed` and `sync_source`. A function that raises leaves its part out and is logged |
+| `data_policies` | `register(*policies, extension)` | `DataKeyPolicy` objects for the extension's kinds or for keys it adds to other kinds. A key the core has a policy for is refused, and so is `ext` |
+| `capabilities` | `register(capability, *, extension)` | a `Capability` named `<id>.<name>`, with the message types it gates and the kinds a table without it doesn't create. Whether a table offers it is the host's `table_capabilities` |
+| `doc_kinds` | `register(entry, *, creator=None, extension)` | an `api.docs.KindDoc` for one of the extension's kinds, and an `api.docs.Creator` subclass of the same kind when the documents may create its objects |
+
+Each call returns what it registered, or None when it left it out.
+
 ## Table documents (`api.docs`) { #docs }
 
 `api.docs` serves a table, its object list and each object as Markdown documents, for a host's MCP

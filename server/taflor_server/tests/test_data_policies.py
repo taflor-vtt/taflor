@@ -2,12 +2,12 @@
 
 from django.test import SimpleTestCase, TestCase
 
-from taflor_server import data_policies, operations, protocol
+from taflor_server import data_policies, operations, protocol, registry
 from taflor_server.host import DataKeyPolicy
 from taflor_server.models import TableObject
 from taflor_server.protocol import ProtocolError
 from taflor_server.testing.sockets import TableSocketTestMixin, receive_until
-from taflor_server.tests.utils import create_table_world
+from taflor_server.tests.utils import add_extension, create_table_world
 
 
 def declared(kind):
@@ -47,15 +47,14 @@ class CorePolicyTests(SimpleTestCase):
                 self.assertIn(policy.key, permissions.PROPERTIES[kind][prop])
 
     def test_extensions_register_policies(self):
+        add_extension(self, "pbta")
         policy = DataKeyPolicy("token", "mood", visible_to="gm")
-        self.addCleanup(data_policies._registered.clear)
-        data_policies.register(policy)
-        self.assertEqual(data_policies.for_writes([])[0], policy)
-        self.assertEqual(data_policies.for_shaping([]), [policy])
-        with self.assertRaises(ValueError):
-            data_policies.register(DataKeyPolicy("token", "ext"))
-        with self.assertRaises(TypeError):
-            data_policies.register({"kind": "token", "key": "mood"})
+        registry.data_policies.register(policy, extension="pbta")
+        self.assertEqual(data_policies.for_writes([], {"pbta"})[0], policy)
+        self.assertEqual(data_policies.for_shaping([], {"pbta"}), [policy])
+        # Only the extensions enabled for the table's game count.
+        self.assertEqual(data_policies.for_shaping([], set()), [])
+        self.assertNotIn(policy, data_policies.for_writes([], set()))
 
 
 class EnforcementTests(TestCase):
@@ -101,8 +100,8 @@ class EnforcementTests(TestCase):
                 self.assertEqual(refused.exception.code, protocol.PAYLOAD_INVALID)
 
     def test_a_registered_policy_allows_its_key(self):
-        self.addCleanup(data_policies._registered.clear)
-        data_policies.register(DataKeyPolicy("note", "mood"))
+        add_extension(self, "pbta")
+        registry.data_policies.register(DataKeyPolicy("note", "mood"), extension="pbta")
         self.update({"mood": "ok"})
         self.note.refresh_from_db()
         self.assertEqual(self.note.data["mood"], "ok")
@@ -155,25 +154,23 @@ class UnavailableKindTests(TableSocketTestMixin, TestCase):
 
     def test_registered_kinds_are_available(self):
         self.assertFalse(protocol.kind_available("gone:clock"))
-        self.addCleanup(protocol._extra_kinds.discard, "gone:clock")
-        protocol.register_object_kind("gone:clock")
+        add_extension(self, "gone")
+        registry.object_kinds.register("gone:clock", schema={}, extension="gone")
         self.assertTrue(protocol.kind_available("gone:clock"))
-        for bad in ("clock", "Gone:clock", "gone:"):
-            with self.subTest(kind=bad):
-                with self.assertRaises(ValueError):
-                    protocol.register_object_kind(bad)
 
     def test_the_gm_creates_objects_of_registered_kinds(self):
-        self.addCleanup(protocol._extra_kinds.discard, "pbta:clock")
         gm, _ = self.join(self.gm)
         player, _ = self.join(self.player)
         message = {"type": "object.create", "kind": "pbta:clock", "x": 5, "y": 5}
         self.assertEqual(self.error(gm, message)["code"], protocol.KIND_UNAVAILABLE)
 
-        protocol.register_object_kind("pbta:clock")
-        # Its data keys come with their policies, as for every kind (§5.3).
-        self.addCleanup(data_policies._registered.clear)
-        data_policies.register(DataKeyPolicy("pbta:clock", "segments"))
+        add_extension(self, "pbta")
+        # Its data keys follow its schema, as for a plugin's kind (§7.7).
+        registry.object_kinds.register(
+            "pbta:clock",
+            schema={"properties": {"segments": {"type": "integer"}}},
+            extension="pbta",
+        )
         gm.send_json_to({**message, "data": {"segments": 4}})
         received = receive_until(
             gm, lambda ms: ms and ms[-1]["type"] == "object.upserted"

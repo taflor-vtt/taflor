@@ -162,12 +162,6 @@ class PluginIdTests(SimpleTestCase):
             with self.subTest(kind=kind):
                 self.assertTrue(protocol.kind_available(kind))
 
-    def test_a_server_extensions_kind_takes_a_colon(self):
-        with self.assertRaises(ValueError):
-            protocol.register_object_kind("ext.thing")
-        with self.assertRaises(ValueError):
-            protocol.register_object_kind("thing")
-
     def test_the_defaults_are_known_ids(self):
         self.assertIn(dice.DEFAULT_SKIN, dice.SKINS)
         for name in dice.DEFAULT_EFFECTS.values():

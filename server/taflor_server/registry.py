@@ -1,0 +1,445 @@
+"""The registries of the server extensions (SPEC §9.3), part 1: ``object_kinds``,
+``object_shape``, ``data_policies``, ``capabilities`` and ``doc_kinds``. An extension reaches
+them as ``api.registry`` (§9.4) and registers in its ``AppConfig.ready``::
+
+    from taflor_server import api
+
+    registry = api.registry
+    registry.object_kinds.register(
+        "pbta:clock", {"defaults": {"data": {"segments": 4}}}, schema=CLOCK, extension="pbta"
+    )
+    registry.object_shape.register(clock_meta, extension="pbta")
+
+Every entry belongs to the extension named by ``extension``, its descriptor's ``id``:
+
+- An extension that isn't active (``extensions``, incompatible or failed) registers nothing.
+  Its ``ready`` still runs, since Django loads every app in ``INSTALLED_APPS``, so the
+  registries ignore what it registers, and log that.
+- A name registered already, by another extension or by the core, is a conflict, and so is a
+  name outside the extension's namespace. The extension that registers it fails: everything it
+  registered goes again, and the dashboard shows the reason. The server still starts.
+- An ``extension`` that names no extension at all raises ``LookupError``: there is nothing to
+  mark failed, and the mistake shows at the first start.
+- An extension whose descriptor names a ``plugin`` is enabled only in the games that use that
+  plugin (``extensions.enabled_ids``). Its object kinds, shapes and data-key policies apply only
+  there. The capabilities and document kinds are catalogues, and are the same everywhere.
+"""
+
+import logging
+import re
+
+import taflor_protocol
+
+from taflor_server import extensions
+from taflor_server.capabilities import Capability
+from taflor_server.host import DataKeyPolicy
+
+logger = logging.getLogger(__name__)
+
+__all__ = [
+    "Capability",
+    "DataKeyPolicy",
+    "capabilities",
+    "data_policies",
+    "doc_kinds",
+    "object_kinds",
+    "object_shape",
+]
+
+#: A short name (``common/v1.json`` ``$defs/shortName``): the part after ``<id>:`` or ``<id>.``.
+SHORT_NAME_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
+
+
+def _owner(extension):
+    """The extension ``extension`` (an id), whatever its status. ``LookupError`` if there is
+    none."""
+    found = next(
+        (ext for ext in extensions.all_extensions() if ext.id == extension), None
+    )
+    if found is None:
+        raise LookupError(f"there is no server extension {extension!r}")
+    return found
+
+
+def _prefixes(ext):
+    """The prefixes the names of ``ext`` may have: its id, and its plugin's (the server half of
+    the plugin's own kinds)."""
+    return {ext.id, ext.plugin} - {None}
+
+
+class Registry:
+    """The entries of one registry, each owned by an extension: ``{name: (extension id,
+    value)}``. The subclasses check what is registered and add the entries."""
+
+    #: The registry's name in §9.3 and in the reasons.
+    name = ""
+
+    def __init__(self):
+        self._entries = {}
+
+    def __len__(self):
+        return len(self._entries)
+
+    def _accepts(self, extension):
+        """The active extension ``extension`` that registers, or None when it isn't active."""
+        ext = _owner(extension)
+        if not ext.active:
+            logger.info(
+                "%s: the server extension %s is %s, its entries are left out",
+                self.name,
+                ext.id,
+                ext.status,
+            )
+            return None
+        return ext
+
+    def _refuse(self, ext, reason):
+        """``ext`` registered something it may not: it fails, and all it registered goes."""
+        logger.error("The server extension %s fails: %s: %s", ext.id, self.name, reason)
+        extensions.fail_later(ext, f"{self.name}: {reason}")
+        drop(ext.id)
+
+    def _taken(self, name):
+        """Who has ``name`` already: an extension id, ``"the core"``, or None."""
+        entry = self._entries.get(name)
+        return entry[0] if entry is not None else None
+
+    def _add(self, ext, entries):
+        """Add ``{name: value}`` of ``ext`` unless one of the names is taken. All or nothing.
+        Returns whether they were added."""
+        for name in entries:
+            owner = self._taken(name)
+            if owner is not None:
+                self._refuse(ext, f"{name} is registered by {owner} already")
+                return False
+        for name, value in entries.items():
+            self._entries[name] = (ext.id, value)
+            self._added(name, value)
+        return True
+
+    def _added(self, name, value):
+        """After an entry is added: for registries that hand it on."""
+
+    def _removed(self, name, value):
+        """After an entry is dropped."""
+
+    def drop(self, extension):
+        """Take back every entry of ``extension`` (an id)."""
+        for name, (owner, value) in list(self._entries.items()):
+            if owner == extension:
+                del self._entries[name]
+                self._removed(name, value)
+
+    def owner(self, name):
+        """The id of the extension that registered ``name``, or None."""
+        return self._taken(name) if self._taken(name) != CORE else None
+
+    def entries(self, enabled=None):
+        """``{name: value}`` of the extensions in ``enabled`` (ids), of all with None."""
+        return {
+            name: value
+            for name, (owner, value) in self._entries.items()
+            if owner != CORE and (enabled is None or owner in enabled)
+        }
+
+
+#: The owner of a name the core has (``Registry._taken``).
+CORE = "the core"
+
+
+class ObjectKinds(Registry):
+    """``object_kinds``: the server half of an object kind ``<id>:<name>`` (§5.2, §7.7).
+
+    ``register(kind, spec=None, *, schema, clean=None, extension)``:
+
+    - ``spec`` has the fields of a plugin manifest's ``contributes.objectKinds`` entry
+      (``kindSpec`` in ``manifest/v2.json``) but ``dataSchema``: ``layer``, ``unit``,
+      ``minSize``, ``maxSize``, ``fixedSize``, ``carriedByMaps``, ``defaults`` (``width``,
+      ``height``, ``data``) and ``playerFields`` (``create``, ``update``).
+    - ``schema`` is the JSON Schema of the objects' ``data`` (draft 2020-12), with the bounds
+      of a plugin's ``dataSchema`` (``plugin_kinds.schema_problems``).
+    - ``clean(patch, obj)``, if given, runs after the defaults are filled in and before the
+      schema check, on a new object's values (``obj`` None) and on every change. It returns the
+      patch, and refuses with ``api.ProtocolError``.
+
+    ``<id>`` is the extension's id, or the plugin its descriptor names: then this is the server
+    half of the plugin's own kind, and on the server it takes the place of the plugin manifest's
+    entry. A base kind (``TableObject.BUNDLED_KINDS``) keeps the core's code.
+    """
+
+    name = "object_kinds"
+
+    def register(self, kind, spec=None, *, schema, clean=None, extension):
+        from taflor_server import plugin_kinds
+        from taflor_server.models import TableObject
+
+        ext = self._accepts(extension)
+        if ext is None:
+            return None
+        prefix, colon, short = (
+            kind.partition(":") if isinstance(kind, str) else ("", "", "")
+        )
+        if (
+            not colon
+            or prefix not in _prefixes(ext)
+            or not SHORT_NAME_RE.fullmatch(short)
+        ):
+            names = " or ".join(f"{p}:<name>" for p in sorted(_prefixes(ext)))
+            return self._refuse(
+                ext, f"{kind!r} is no kind of its own, those are {names}"
+            )
+        if kind in TableObject.BUNDLED_KINDS:
+            return self._refuse(ext, f"{kind} is a base plugin's kind")
+        spec = {} if spec is None else spec
+        problems = _kind_spec_problems(spec)
+        if problems:
+            return self._refuse(ext, f"{kind}: {'; '.join(problems)}")
+        problems = plugin_kinds.schema_problems(schema)
+        if problems:
+            return self._refuse(ext, f"{kind}: its schema: {'; '.join(problems)}")
+        if clean is not None and not callable(clean):
+            return self._refuse(ext, f"{kind}: clean is not callable")
+        found = plugin_kinds.KindSpec(kind, prefix, spec, schema, clean=clean)
+        return found if self._add(ext, {kind: found}) else None
+
+    def spec(self, kind, lock):
+        """The ``KindSpec`` of ``kind`` if an extension enabled with ``lock`` registered it."""
+        entry = self._entries.get(kind)
+        if entry is None or entry[0] not in extensions.enabled_ids(lock):
+            return None
+        return entry[1]
+
+
+def _kind_spec_problems(spec):
+    """What is wrong with ``spec`` as a manifest's ``kindSpec`` without its ``dataSchema``."""
+    if not isinstance(spec, dict):
+        return ["the spec is no dict"]
+    if "dataSchema" in spec:
+        return ["give the schema as schema, not as dataSchema"]
+    validator = _kind_spec_validator()
+    errors = sorted(
+        validator.iter_errors({**spec, "dataSchema": "data.json"}),
+        key=lambda error: list(error.absolute_path),
+    )
+    return [
+        f"{'.'.join(str(part) for part in error.absolute_path) or 'spec'}: {error.message}"
+        for error in errors
+    ]
+
+
+_validator = None
+
+
+def _kind_spec_validator():
+    global _validator
+    if _validator is None:
+        base = taflor_protocol.validator("manifest/v2.json")
+        _validator = base.evolve(
+            schema={
+                "$ref": f"{taflor_protocol.BASE_URI}manifest/v2.json#/$defs/kindSpec"
+            }
+        )
+    return _validator
+
+
+class ObjectShape(Registry):
+    """``object_shape``: what an extension adds to the objects' shape (§6.5), under
+    ``meta.<id>``.
+
+    ``register(function, *, extension)``, one function per extension: ``function(obj, for_gm)``
+    returns a dict (empty or None for nothing), for the game master or for players. It must not
+    give players what they may not see. The answer is cached with the host's ``meta``
+    (``shaping``) and forgotten when ``api.object_changed`` or ``api.sync_source`` is called
+    for the object. A function that raises leaves its part out, and is logged.
+    """
+
+    name = "object_shape"
+
+    def register(self, function, *, extension):
+        ext = self._accepts(extension)
+        if ext is None:
+            return None
+        if not callable(function):
+            return self._refuse(ext, "the shape is not callable")
+        return function if self._add(ext, {ext.id: function}) else None
+
+    def meta(self, obj, for_gm, enabled):
+        """``{extension id: dict}`` for ``obj`` from the extensions in ``enabled``, the empty
+        ones left out."""
+        found = {}
+        for extension, (owner, function) in self._entries.items():
+            if owner not in enabled:
+                continue
+            try:
+                extra = function(obj, for_gm)
+            # An extension's bug must not break the shapes every client gets.
+            except Exception:  # noqa: BLE001
+                logger.exception("object_shape of the server extension %s", extension)
+                continue
+            if extra:
+                found[extension] = dict(extra)
+        return found
+
+
+class DataPolicies(Registry):
+    """``data_policies``: the data-key policies (§5.3) of an extension's kinds, and of keys it
+    adds to other kinds.
+
+    ``register(*policies, extension)`` takes ``DataKeyPolicy`` objects. A key the core has a
+    policy for (``data_policies.CORE_POLICIES``) or another extension registered is a conflict,
+    and so is ``ext`` (the plugins' namespace). The policies decide writes after the host's
+    providers', and before the core's.
+    """
+
+    name = "data_policies"
+
+    def register(self, *policies, extension):
+        from taflor_server import data_policies
+
+        ext = self._accepts(extension)
+        if ext is None:
+            return None
+        entries = {}
+        for policy in policies:
+            if not isinstance(policy, DataKeyPolicy):
+                return self._refuse(ext, f"not a DataKeyPolicy: {policy!r}")
+            if policy.key == data_policies.EXT:
+                return self._refuse(ext, "data.ext belongs to the plugins (§5.3)")
+            name = (policy.kind, policy.key)
+            if name in entries:
+                return self._refuse(ext, f"{policy.kind}.{policy.key} is given twice")
+            entries[name] = policy
+        return policies if self._add(ext, entries) else None
+
+    def _taken(self, name):
+        from taflor_server import data_policies
+
+        if name in data_policies.core_names():
+            return CORE
+        return super()._taken(name)
+
+    def policies(self, enabled):
+        """The policies of the extensions in ``enabled``, in registration order."""
+        return tuple(self.entries(enabled).values()) if self._entries else ()
+
+
+class Capabilities(Registry):
+    """``capabilities``: named capabilities (§6.4) of the catalogue, ``<id>.<name>``.
+
+    ``register(capability, *, extension)`` takes a ``Capability``. Its ``gates`` (message types)
+    and ``kinds`` should be the extension's own. Whether a table offers it is the host's
+    ``table_capabilities``.
+    """
+
+    name = "capabilities"
+
+    def register(self, capability, *, extension):
+        from taflor_server import capabilities
+
+        ext = self._accepts(extension)
+        if ext is None:
+            return None
+        if not isinstance(capability, Capability):
+            return self._refuse(ext, f"not a Capability: {capability!r}")
+        prefix, dot, short = capability.name.partition(".")
+        if (
+            not dot
+            or prefix not in _prefixes(ext)
+            or not SHORT_NAME_RE.fullmatch(short)
+        ):
+            names = " or ".join(f"{p}.<name>" for p in sorted(_prefixes(ext)))
+            return self._refuse(
+                ext,
+                f"{capability.name!r} is no capability of its own, those are {names}",
+            )
+        if capability.name in capabilities.NAMES:
+            return self._refuse(ext, f"{capability.name} is the core's")
+        return capability if self._add(ext, {capability.name: capability}) else None
+
+    def _added(self, name, value):
+        from taflor_server import capabilities
+
+        capabilities.register(value)
+
+    def _removed(self, name, value):
+        from taflor_server import capabilities
+
+        capabilities.unregister(name)
+
+
+class DocKinds(Registry):
+    """``doc_kinds``: what the table documents (OD-3, ``api.docs``) know about an extension's
+    kind.
+
+    ``register(entry, *, creator=None, extension)`` takes an ``api.docs.KindDoc`` for one of
+    the extension's kinds (``<id>:<name>``, as for ``object_kinds``) and, if objects of the kind
+    may be created through the documents, an ``api.docs.Creator`` subclass for the same kind.
+    """
+
+    name = "doc_kinds"
+
+    def register(self, entry, *, creator=None, extension):
+        from taflor_server import docs
+
+        ext = self._accepts(extension)
+        if ext is None:
+            return None
+        if not isinstance(entry, docs.KindDoc):
+            return self._refuse(ext, f"not a KindDoc: {entry!r}")
+        prefix, colon, short = entry.kind.partition(":")
+        if (
+            not colon
+            or prefix not in _prefixes(ext)
+            or not SHORT_NAME_RE.fullmatch(short)
+        ):
+            return self._refuse(ext, f"{entry.kind!r} is no kind of its own")
+        if creator is not None and (
+            not isinstance(creator, type)
+            or not issubclass(creator, docs.Creator)
+            or creator.kind != entry.kind
+        ):
+            return self._refuse(
+                ext, f"{entry.kind}: the creator is no Creator of the kind"
+            )
+        return entry if self._add(ext, {entry.kind: (entry, creator)}) else None
+
+    def _taken(self, name):
+        from taflor_server import docs
+
+        if name not in self._entries and (
+            docs.kind_doc(name) is not None or docs.creator(name) is not None
+        ):
+            return CORE
+        return super()._taken(name)
+
+    def _added(self, name, value):
+        from taflor_server import docs
+
+        entry, creator = value
+        docs.register_kind(entry)
+        if creator is not None:
+            docs.register_creator(creator)
+
+    def _removed(self, name, value):
+        from taflor_server import docs
+
+        entry, creator = value
+        docs.unregister_kind(entry.kind)
+        if creator is not None:
+            docs.unregister_creator(entry.kind)
+
+
+object_kinds = ObjectKinds()
+object_shape = ObjectShape()
+data_policies = DataPolicies()
+capabilities = Capabilities()
+doc_kinds = DocKinds()
+
+#: Every registry, for ``drop``.
+ALL = (object_kinds, object_shape, data_policies, capabilities, doc_kinds)
+
+
+def drop(extension):
+    """Take back every entry of ``extension`` (an id) from every registry: it failed."""
+    for registry in ALL:
+        registry.drop(extension)
