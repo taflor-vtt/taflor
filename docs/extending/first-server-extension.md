@@ -2,7 +2,7 @@
 id: first-server-extension
 summary: "A first server extension: progress clocks as an object kind with two commands on the server and a client plugin that draws them, installed on a standalone instance and used at a table."
 kind: tutorial
-since: 0.13.0
+since: 1.0.0
 applies_to: pre-release
 ---
 

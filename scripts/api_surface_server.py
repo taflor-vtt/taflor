@@ -195,7 +195,7 @@ for name in defined_names(host):
         add_class(f"host.{name}", value)
 
 json.dump(
-    # The server API has a version since 0.13.0; the releases before count as 0.0.0.
+    # The server API has a version since 1.0.0; the releases before count as 0.0.0.
     {
         "version": getattr(api, "API_VERSION", "0.0.0"),
         "entries": dict(sorted(entries.items())),

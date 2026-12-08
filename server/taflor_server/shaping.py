@@ -61,7 +61,7 @@ def record_key(table_id, ref):
 def meta_key(object_id, for_gm):
     """The cache key of an object's meta for the GM or for players: one each,
     so a shape asks the host only for its own role."""
-    # v2: the whole meta, the extensions' parts with the host's (0.13.0). Before, the
+    # v2: the whole meta, the extensions' parts with the host's (1.0.0). Before, the
     # host's part alone, which a process of this version must not read as the whole.
     return f"taflor:meta:v2:{object_id}:{'gm' if for_gm else 'players'}"
 

@@ -2,7 +2,7 @@
 id: oidc-login
 summary: "Letting people log in with their account at another site, such as PhaseSix: an OpenID Connect provider, its redirect URI, the client secret, who gets an account, and connected logins."
 kind: how-to
-since: 0.13.0
+since: 1.0.0
 applies_to: pre-release
 ---
 

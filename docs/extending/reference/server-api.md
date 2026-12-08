@@ -15,7 +15,7 @@ change in any release. The host interface itself (`TableHost`, the providers, `D
 
 ## Its version { #version }
 
-`api.API_VERSION` is the server API's version, `"1.0.0"` since 0.13.0. MINOR adds names,
+`api.API_VERSION` is the server API's version, `"1.0.0"` since 1.0.0. MINOR adds names,
 MAJOR breaks them, as for the plugin API. It is a version of its own: the plugin API's
 `API_VERSION` in `@taflor/protocol` is the client's. A server extension names the versions it
 works with as a PEP 440 range in its descriptor's `api`, such as `">=1.0,<2"`, and the server
@@ -338,13 +338,13 @@ def copy_handout_links(sender, table, copies, **kwargs):
 ## Registries (`api.registry`) { #registry }
 
 A server extension registers what it adds in its `AppConfig.ready`, and names itself in every
-call with `extension="<id>"` (since 0.13.0). The rules on conflicts, inactive extensions and the
+call with `extension="<id>"` (since 1.0.0). The rules on conflicts, inactive extensions and the
 games an extension counts in are on [Server extensions](../server-extensions.md#registries).
 `api.registry` also exports `DataKeyPolicy` and `Capability`, and `token_providers_for(table,
 host=None)` and `library_providers_for(table, host=None)`: a table's providers, the host's
 followed by those of the extensions enabled for its game (`host` defaults to the configured host).
 `api.extension_enabled(table, extension_id)` says whether an extension counts in a table's game:
-it is active, and the game has the plugin its descriptor names, if it names one (since 0.13.0).
+it is active, and the game has the plugin its descriptor names, if it names one (since 1.0.0).
 
 | registry | call | what it takes |
 |---|---|---|
@@ -353,7 +353,7 @@ it is active, and the game has the plugin its descriptor names, if it names one 
 | `data_policies` | `register(*policies, extension)` | `DataKeyPolicy` objects for the extension's kinds or for keys it adds to other kinds. A key the core has a policy for is refused, and so is `ext` |
 | `capabilities` | `register(capability, *, extension)` | a `Capability` named `<id>.<name>`, with the message types it gates and the kinds a table without it doesn't create. Whether a table offers it is the host's `table_capabilities` |
 | `doc_kinds` | `register(entry, *, creator=None, extension)` | an `api.docs.KindDoc` for one of the extension's kinds, and an `api.docs.Creator` subclass of the same kind when the documents may create its objects |
-| `token_providers` | `register(provider, *, extension)` | a `TokenSourceProvider` ([Host interface](host.md)). A table lists the host's providers first, then those of the extensions enabled for its game. A provider whose id the host's list has is left out of that table's list and logged once. The core finds a provider through `DefaultHost.token_provider` and `resolve`, so a host that overrides them looks the provider up in `token_providers_for(table, self)` (since 0.13.0), the merged list |
+| `token_providers` | `register(provider, *, extension)` | a `TokenSourceProvider` ([Host interface](host.md)). A table lists the host's providers first, then those of the extensions enabled for its game. A provider whose id the host's list has is left out of that table's list and logged once. The core finds a provider through `DefaultHost.token_provider` and `resolve`, so a host that overrides them looks the provider up in `token_providers_for(table, self)` (since 1.0.0), the merged list |
 | `library_providers` | `register(provider, *, extension)` | a `LibraryProvider`, merged after the host's in the same way: `library_providers_for(table, self)` |
 | `dice_systems` | `register(system, *, extension)` | a `DiceSystem`, the Python form of a system plugin's dice: only from an extension whose descriptor names a plugin of kind `system`, one per plugin. `DefaultHost.dice_system` gives it in place of the plugin's declarative `dice` for a game whose `Game.system` is that plugin. A host that overrides `dice_system` keeps its own, one that falls back to `super()` gets it |
 | `messages` | `register(message_type, handler=None, *, mode="command", roles, schema, to=None, rate=None, extension)` | a namespaced message `x.<id>.<name>` (SPEC §6.6). A `command` takes `handler(message)`, which gets an `api.registry.Message` (`type`, `payload`, `table`, `user`, `role`), runs in one transaction, returns a JSON reply of at most 64 KiB or None, and refuses with `ProtocolError`. A refusal or an exception rolls back what the handler changed. `get_object` gives hidden objects too, so a handler checks what the sender may see: for a `role` other than `gm`, an object with `hidden_from_players` (hidden, in unexplored fog or GM info) is refused with `object.unknown`, as the socket does. A `relay` takes `to` (`all`, `gm` or `others`) and no handler. `query` comes with 1.x. `roles` lists `gm`, `player` and `viewer`, `schema` is a JSON Schema or the path of one in the extension's app folder, `rate` is `"<n>/s"` or `"<n>/m"` (default 10 a second) |

@@ -8,7 +8,7 @@ version = "1.0.0"
 description = "Progress clocks for the Taflor table: the example of the tutorial Your first server extension."
 license = "CC0-1.0"
 requires-python = ">=3.14"
-dependencies = ["taflor-server>=0.13.0.dev0"]
+dependencies = ["taflor-server>=1.0.0.dev0"]
 
 [project.entry-points."taflor.extensions"]
 clocks = "clocks_table"

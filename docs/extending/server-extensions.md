@@ -30,7 +30,7 @@ app in the entry-point group `taflor.extensions`, so the install knows what to p
 [project]
 name = "pbta-table"
 version = "1.2.0"
-dependencies = ["taflor-server>=0.13.0.dev0"]
+dependencies = ["taflor-server>=1.0.0.dev0"]
 
 [project.entry-points."taflor.extensions"]
 pbta = "pbta_table"

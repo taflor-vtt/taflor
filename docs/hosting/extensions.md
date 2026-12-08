@@ -2,7 +2,7 @@
 id: hosting-extensions
 summary: "Installing server extensions on a standalone instance: the management screen, taflor extension, [extensions] in taflor.toml, restarting, where the files go, upgrades, safe mode and removing an extension."
 kind: how-to
-since: 0.13.0
+since: 1.0.0
 applies_to: pre-release
 ---
 

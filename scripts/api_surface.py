@@ -84,7 +84,7 @@ def digest(value):
 
 
 def hooks_surface(path):
-    # The server hooks came with 0.13.0: a release without the catalogue has none.
+    # The server hooks came with 1.0.0: a release without the catalogue has none.
     if not path.exists():
         return {}
     hooks = json.loads(path.read_text())["hooks"]
