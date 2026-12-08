@@ -23,6 +23,7 @@ const { toLocal } = await import("../../static/table/js/objects/grid.js");
 await (await import("./bundled.mjs")).startBundled("dice", "gminfo", "markers", "measure", "media", "paths");
 const { PROTOCOL_VERSION } = await import("../../../../protocol/version.js");
 const { ConformanceFailure, clientMessageValidator, loadScenarios, runScenario, serverMessageValidator } = await import("../../../../protocol/conformance.js");
+const { default: Ajv2020 } = await import("../../../../protocol/node_modules/ajv/dist/2020.js");
 
 /** Scenarios (`<capability>/<name>`) that only a server can pass, and why. */
 const SERVER_ONLY = new Map([
@@ -118,7 +119,7 @@ class OfflineTarget {
     return Object.fromEntries(Object.entries(seats).map(([ref, seat]) => [ref, seat.anonymous ? null : next++]));
   }
 
-  async open({ table, seats, policies, objects, system, documents, combat }, { deliver }) {
+  async open({ table, seats, policies, objects, system, documents, combat, messages }, { deliver }) {
     if (policies.length) throw new Error("OfflineSync has no data-key policies");
     if (system || documents.length) throw new Error("OfflineSync has no document store");
     for (const [ref, seat] of Object.entries(seats)) {
@@ -134,6 +135,14 @@ class OfflineTarget {
     const seed = combat && combatSeed(combat, ids);
     const tableInfo = { id: 1, name: table.name ?? "Table", settings: table.settings ?? {} };
     const capabilities = table.capabilities ?? OFFLINE_CAPABILITIES;
+    // The fixture's namespaced messages, each payload checked against its schema with ajv: the
+    // check a page gives OfflineSync for its plugins' schemas.
+    const namespaced = Object.fromEntries(
+      messages.map(({ type, schema, ...declared }) => {
+        const validate = new Ajv2020({ strict: false }).compile(schema);
+        return [type, { ...declared, check: (/** @type {unknown} */ payload) => (validate(payload) ? null : `the payload doesn't match ${type}`) }];
+      }),
+    );
     /** @type {Map<string, any>} seat ref → its OfflineSync, in connecting order */
     this.syncs = new Map();
     /** @type {any[]} the syncs that connected so far, in order */
@@ -143,7 +152,7 @@ class OfflineTarget {
       if (seat.connect === false) continue;
       const me = { user_id: seat.user_id, role: seat.role, is_gm: seat.role === "gm" };
       const first = !room.state;
-      const sync = new OfflineSync({ table: tableInfo, me, objects: first ? fixtureObjects : [], capabilities, combat: first ? seed : null });
+      const sync = new OfflineSync({ table: tableInfo, me, objects: first ? fixtureObjects : [], capabilities, combat: first ? seed : null, messages: namespaced });
       // One table for everyone: the first seat's state, shared by reference.
       if (first) {
         const combatState = sync.combatRules.state;
@@ -273,6 +282,12 @@ class OfflineTarget {
           return sync.pullView(rect, center);
         }
         default:
+          if (type.startsWith("x.")) {
+            // A namespaced message: its refusal is OfflineSync's error, the answer the sync's.
+            const answered = await sync.sendMessage(type, message.payload).then(() => true, () => false);
+            if (answered && request !== undefined) this.deliver(seat, { type: "message.done", request });
+            return;
+          }
           if (COMBAT.has(type)) {
             const { request: _request, ...combat } = message;
             return sync.combat(combat);

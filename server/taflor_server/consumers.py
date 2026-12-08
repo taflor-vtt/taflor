@@ -30,6 +30,7 @@ from taflor_server import (
     locks,
     operations,
     permissions,
+    plugin_messages,
     preferences,
     presence,
     props,
@@ -240,6 +241,8 @@ class TableConsumer(WebsocketConsumer):
         self.plugin_error_times = deque(maxlen=PLUGIN_ERROR_LIMIT)
         # monotonic times of the last accepted tosses, one per object
         self.fling_times = deque(maxlen=FLING_LIMIT)
+        # the namespaced messages it sent, per type (§6.6)
+        self.message_throttle = plugin_messages.Throttle()
         self.ruler_at = None
         self.view_pulled_at = None
         # Ghost cursors: whether the table shares them (kept current from
@@ -484,6 +487,12 @@ class TableConsumer(WebsocketConsumer):
             object_id = None
         request = request_of(content)
         message_type = content.get("type")
+        if isinstance(message_type, str) and message_type.startswith("x."):
+            # Namespaced messages (§6.6): their roles, not the viewer rule, say who sends them.
+            self.run_handler(
+                self.handle_namespaced, content, message_type, object_id, request
+            )
+            return
         if not isinstance(message_type, str) or message_type not in self.handlers:
             self.send_error(
                 _("unknown message type"), protocol.TYPE_UNKNOWN, request=request
@@ -506,8 +515,21 @@ class TableConsumer(WebsocketConsumer):
                 request,
             )
             return
+        self.run_handler(
+            getattr(self, self.handlers[message_type]),
+            content,
+            message_type,
+            object_id,
+            request,
+        )
+
+    def handle_namespaced(self, content):
+        plugin_messages.handle(self, content, request_of(content))
+
+    def run_handler(self, handler, content, message_type, object_id, request):
+        """Run ``handler(content)``, a ``ProtocolError`` sent back as its error (§6.3)."""
         try:
-            getattr(self, self.handlers[message_type])(content)
+            handler(content)
         except ProtocolError as error:
             self.send_error(
                 str(error),

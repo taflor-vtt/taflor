@@ -63,8 +63,9 @@ The tier that decides who may install a plugin comes from its files, not from `k
 outside `frames` makes it T3, a `frames` folder or `sheets` T2, CSS T1, and otherwise it is T0
 ([Installing plugins](../../hosting/plugins.md#tiers)).
 
-Plugin API 1.0 has no `ctx.messages` and no `ctx.objects`, so `messages` and `objects.write` take
-effect once later API versions bring them.
+Plugin API 1.0 has no `ctx.objects`, so `objects.write` takes effect once a later API version
+brings it. `messages` are sent through `ctx.messages` ([Plugin API](plugin-api.md#messages)): the
+`relay` ones in 1.0, the `query` ones with 1.x.
 
 ## An example { #example }
 

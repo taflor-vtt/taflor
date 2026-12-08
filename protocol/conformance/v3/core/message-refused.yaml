@@ -1,0 +1,71 @@
+scenario: message-refused
+title: A namespaced message is refused unless it is declared, valid, allowed and within its rate
+description: >-
+  The checks of §6.6, each refusal with its code and the request it answers: a message nobody
+  declares, a query (1.x), a payload off its schema, a role the message doesn't name, a viewer,
+  and one message more than its rate.
+capability: core
+protocol: 3
+spec: ["§6.3", "§6.6"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    vera: {role: viewer}
+  messages:
+    - type: x.conformance.nudge
+      mode: relay
+      roles: [gm, player]
+      schema: {type: object, required: [n], properties: {n: {type: integer}}}
+    - {type: x.conformance.whisper, mode: relay, to: gm, roles: [player], schema: {type: string}}
+    - {type: x.conformance.wave, mode: relay, to: others, roles: [gm, player], schema: {type: string}, rate: 1/m}
+    - {type: x.conformance.ask, mode: query, roles: [gm, player], schema: {}}
+steps:
+  - send:
+      from: alice
+      message: {type: x.conformance.shout, payload: 1, request: r1}
+  - expect:
+      to: alice
+      message: {type: error, code: message.unregistered, request: r1}
+  - send:
+      from: alice
+      message: {type: x.conformance.ask, payload: "?", request: r2}
+  - expect:
+      to: alice
+      message: {type: error, code: message.unregistered, request: r2}
+  - send:
+      from: alice
+      message: {type: x.conformance.nudge, payload: {n: two}, request: r3}
+  - expect:
+      to: alice
+      message: {type: error, code: payload.invalid, request: r3}
+  - never:
+      to: all
+      message: {type: x.conformance.nudge}
+  - send:
+      from: gm
+      message: {type: x.conformance.whisper, payload: psst, request: r4}
+  - expect:
+      to: gm
+      message: {type: error, code: role.denied, request: r4}
+  - send:
+      from: vera
+      message: {type: x.conformance.nudge, payload: {n: 1}, request: r5}
+  - expect:
+      to: vera
+      message: {type: error, code: role.viewer, request: r5}
+  - send:
+      from: alice
+      message: {type: x.conformance.wave, payload: hi}
+  - expect:
+      to: gm
+      message: {type: x.conformance.wave, payload: hi}
+  - send:
+      from: alice
+      message: {type: x.conformance.wave, payload: again, request: r6}
+  - expect:
+      to: alice
+      message: {type: error, code: rate.limited, request: r6}
+  - never:
+      to: all
+      message: {type: x.conformance.wave, payload: again}

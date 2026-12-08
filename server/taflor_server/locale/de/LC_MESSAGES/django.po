@@ -11095,3 +11095,41 @@ msgstr "in der Umgebungsvariable %(secret_env)s gesetzt"
 
 msgid "this instance"
 msgstr "diese Instanz"
+
+#: taflor_server/plugin_messages.py
+msgid "no such message"
+msgstr "Diese Nachricht gibt es nicht."
+
+#: taflor_server/plugin_messages.py
+msgid "query messages come with a later version"
+msgstr "Nachrichten der Art query kommen mit einer späteren Version."
+
+#: taflor_server/plugin_messages.py
+msgid "viewers cannot send this"
+msgstr "Zuschauer können das nicht senden."
+
+#: taflor_server/plugin_messages.py
+msgid "your role may not send this"
+msgstr "Deine Rolle darf das nicht senden."
+
+#: taflor_server/plugin_messages.py
+msgid "Not so fast: wait a moment before you send this again."
+msgstr "Nicht so schnell. Warte einen Moment, bevor du das wieder sendest."
+
+#: taflor_server/plugin_messages.py
+#, python-format
+msgid "the payload is larger than %(size)s KiB"
+msgstr "Die Nutzdaten sind größer als %(size)s KiB."
+
+#: taflor_server/plugin_messages.py
+msgid "the payload is too large to check"
+msgstr "Die Nutzdaten sind zu groß für die Prüfung."
+
+#: taflor_server/plugin_messages.py
+#, python-format
+msgid "the payload doesn't match %(type)s at %(path)s"
+msgstr "Die Nutzdaten passen bei %(path)s nicht zu %(type)s."
+
+#: taflor_server/plugin_messages.py
+msgid "invalid reply"
+msgstr "Ungültige Antwort."

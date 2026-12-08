@@ -55,6 +55,10 @@ steps:
 - `policies`: data-key policies (SPEC §5.3) the table has, as a host or plugin would declare them.
   They replace every policy the host's providers declare: the table has exactly the scenario's
   policies and the core's (none when the fixture has no `policies`).
+- `messages`: namespaced messages (SPEC §6.6) the game's plugins declare, each with its `type`
+  (`x.<id>.<name>`), `mode`, `to`, `roles`, `rate` and the payload's JSON Schema inline as
+  `schema`. They replace every message the game's plugins and extensions declare, and their
+  `<id>` counts as enabled.
 - `objects`: objects on the table before the first step, each with a `ref` and a `kind` (bare for a
   core kind, `<plugin>:<name>` for a plugin's, such as `dice:die`). Fields not given take the kind's
   defaults. `"@alice"` stands for the user id of seat `alice`.
@@ -189,6 +193,7 @@ cd server && uv run python manage.py test taflor_server.tests.test_conformance \
 - Every `send` is checked against `client-message.json` (a send that fails is a bug of the
   scenario, `ScenarioError`), every message a seat gets against `server-message.json`.
 - `policies` (Fixture) replace the host's data-key policies (`TableHost.policies`).
+- `messages` (Fixture) replace the declared messages (`plugin_messages.declared`).
 - A table without `capabilities` has the host's (`TableHost.table_capabilities`), and `docs` with
   a `system`.
 - A `denied` seat is a user without a seat at a game that isn't public. An `anonymous` viewer
@@ -235,7 +240,8 @@ cd protocol && npm ci && cd ../server/taflor_server/tests && node --test js/test
   `state` waits until it is read. So do the steps, as on a server. A `combat` is the combat seed, with equal initiatives in the
   fixture's order. `OfflineSync` has no data-key policies and no document store, so a scenario
   with `policies`, `system` or `documents` fails there unless it is in `SERVER_ONLY` or its
-  capability is one `OfflineSync` doesn't offer.
+  capability is one `OfflineSync` doesn't offer. The fixture's `messages` go to `OfflineSync`,
+  each payload checked against its schema with ajv, as a page checks its plugins' schemas.
 - Messages arrive asynchronously, so an `expect` waits up to its timeout (2 s), and settling waits
   until no message has arrived for 50 ms.
 - Sends are checked against `client-message.json` (a failing send is a `ScenarioError`), received

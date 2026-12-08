@@ -181,3 +181,27 @@ export function assertValidManifest(manifest, options) {
   const problems = manifestProblems(manifest, options);
   if (problems.length) throw new Error(`invalid plugin manifest:\n${problems.map((problem) => `  ${problem}`).join("\n")}`);
 }
+
+/**
+ * The namespaced messages a manifest declares (`messages`, SPEC §6.6), as `OfflineSync` (and
+ * `memorySync`) take them: by type `x.<id>.<name>`, each payload checked against the schema file
+ * in the plugin's folder `dir` (ajv, draft 2020-12). Without `dir` no payload is checked.
+ * @param {Record<string, any>} manifest
+ * @param {{dir?: string | null}} [options]
+ * @returns {Record<string, import("../../server/taflor_server/static/table/js/OfflineSync.js").OfflineMessage>}
+ */
+export function declaredMessages(manifest, { dir = null } = {}) {
+  /** @type {Record<string, any>} */
+  const found = {};
+  for (const entry of Array.isArray(manifest.messages) ? manifest.messages : []) {
+    /** @type {((payload: unknown) => string | null) | undefined} */
+    let check;
+    if (dir && typeof entry.schema === "string") {
+      const ajv = new Ajv2020({ strict: false });
+      const validate = ajv.compile(JSON.parse(readFileSync(join(dir, entry.schema), "utf8")));
+      check = (payload) => (validate(payload) ? null : `the payload doesn't match ${entry.name}: ${ajv.errorsText(validate.errors)}`);
+    }
+    found[`x.${manifest.id}.${entry.name}`] = { mode: entry.mode, to: entry.to, roles: entry.roles, rate: entry.rate, check };
+  }
+  return found;
+}

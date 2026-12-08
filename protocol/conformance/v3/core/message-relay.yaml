@@ -1,0 +1,48 @@
+scenario: message-relay
+title: A plugin's relay message reaches everyone, the game master or the others
+description: >-
+  A namespaced message x.<id>.<name> in mode relay goes to its target with its payload and its
+  sender. One sent with a request is answered with message.done.
+capability: core
+protocol: 3
+spec: ["§6.6"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+  messages:
+    - type: x.conformance.nudge
+      mode: relay
+      roles: [gm, player]
+      schema: {type: object, required: [n], properties: {n: {type: integer}}}
+    - {type: x.conformance.whisper, mode: relay, to: gm, roles: [player], schema: {type: string}}
+    - {type: x.conformance.wave, mode: relay, to: others, roles: [gm, player], schema: {type: string}}
+steps:
+  - send:
+      from: alice
+      message: {type: x.conformance.nudge, payload: {n: 2}}
+  - expect:
+      to: all
+      message: {type: x.conformance.nudge, payload: {n: 2}, by: "@alice"}
+  - send:
+      from: alice
+      message: {type: x.conformance.whisper, payload: psst}
+  - expect:
+      to: gm
+      message: {type: x.conformance.whisper, payload: psst, by: "@alice"}
+  - never:
+      to: [alice, bob]
+      message: {type: x.conformance.whisper}
+  - send:
+      from: bob
+      message: {type: x.conformance.wave, payload: hi, request: w1}
+  - expect:
+      to: bob
+      message: {type: message.done, request: w1}
+  - expect:
+      to: [gm, alice]
+      message: {type: x.conformance.wave, payload: hi, by: "@bob"}
+  - never:
+      to: bob
+      message: {type: x.conformance.wave}

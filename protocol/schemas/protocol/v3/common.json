@@ -386,6 +386,28 @@
           {"if": {"properties": {"path": {"const": "/name"}}, "required": ["path"]}, "then": {"properties": {"op": {"enum": ["replace", "test"]}, "value": {"type": "string", "minLength": 1, "maxLength": 200}}}}
         ]
       }
+    },
+    "namespacedClient": {
+      "description": "A namespaced message x.<id>.<name> from a client (SPEC §6.6): its payload, which the server checks against the schema its plugin or extension declares (at most 64 KiB as JSON), and a request tag, which message.done or the error answers.",
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/namespacedType"},
+        "payload": true,
+        "request": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"}
+      }
+    },
+    "namespacedServer": {
+      "description": "A relayed namespaced message x.<id>.<name> (SPEC §6.6): the payload as its sender gave it, and who sent it (null: an anonymous viewer).",
+      "type": "object",
+      "required": ["type", "payload", "by"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/namespacedType"},
+        "payload": true,
+        "by": {"anyOf": [{"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/userId"}, {"type": "null"}]}
+      }
     }
   }
 }

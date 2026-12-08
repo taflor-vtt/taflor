@@ -93,3 +93,25 @@ test("no answer in time, or a closed socket, rejects; a read-only table sends no
   assert.equal(quiet.sync.send({ type: "doc.unsubscribe", request: "q1" }), false);
   assert.deepEqual(quiet.socket.sent, []);
 });
+
+test("sendMessage: a namespaced message, on a read-only table too; message.done resolves it with the reply", async () => {
+  const { sync, socket } = connected();
+  sync.setReadOnly(true);
+  const relayed = sync.sendMessage("x.sea-pack.gull-cry", "kraa");
+  const command = sync.sendMessage("x.pbta.move", { move: 1 });
+  const refused = sync.sendMessage("x.pbta.move", { move: 2 });
+  assert.deepEqual(socket.sent, [
+    { type: "x.sea-pack.gull-cry", payload: "kraa", request: "q1" },
+    { type: "x.pbta.move", payload: { move: 1 }, request: "q2" },
+    { type: "x.pbta.move", payload: { move: 2 }, request: "q3" },
+  ]);
+  socket.receive({ type: "message.done", request: "q1" });
+  socket.receive({ type: "message.done", request: "q2", reply: { ok: true } });
+  socket.receive({ type: "error", request: "q3", code: "x.pbta.no-move", message: "not now" });
+  assert.equal(await relayed, undefined);
+  assert.deepEqual(await command, { ok: true });
+  await assert.rejects(refused, (/** @type {any} */ error) => error.name === "MessageError" && error.code === "x.pbta.no-move" && error.message === "not now");
+  // Not connected: rejected, with no code.
+  socket.end();
+  await assert.rejects(sync.sendMessage("x.sea-pack.gull-cry", "late"), (/** @type {any} */ error) => error.code === null);
+});

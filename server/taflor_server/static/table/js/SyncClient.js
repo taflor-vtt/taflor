@@ -1,5 +1,6 @@
 // @ts-check
 import { Emitter } from "./Emitter.js";
+import { MessageError } from "./plugins/messages.js";
 import { t } from "./i18n.js";
 import { CLOSE_PROTOCOL, PROTOCOL_VERSION } from "./protocolVersion.js";
 import { serverClock } from "./ServerClock.js";
@@ -315,17 +316,19 @@ export class SyncClient extends Emitter {
    * `error`. Rejects when it can't be sent (offline, read-only), the connection closes first, or
    * nothing answers in time. Not queued: the answer would come to nobody.
    * @param {Record<string, any>} message
-   * @param {{request?: string, timeout?: number}} [options]  `request`: the tag, for a message
-   *   that continues an earlier one (a cut `doc.subscribed`); a new one otherwise
+   * @param {{request?: string, timeout?: number, readOnly?: boolean}} [options]  `request`: the
+   *   tag, for a message that continues an earlier one (a cut `doc.subscribed`); a new one
+   *   otherwise. `readOnly`: sent while the table is read-only too, for a message the server
+   *   checks by role (a viewer's namespaced message)
    * @returns {Promise<Record<string, any>>}
    */
-  request(message, { request, timeout = REQUEST_TIMEOUT_MS } = {}) {
+  request(message, { request, timeout = REQUEST_TIMEOUT_MS, readOnly = false } = {}) {
     if (request === undefined) {
       this._requestCounter += 1;
       request = `q${this._requestCounter}`;
     }
     const tag = request;
-    if (this.readOnly || this._answers.has(tag) || !this._transmit({ ...message, request: tag })) {
+    if ((this.readOnly && !readOnly) || this._answers.has(tag) || !this._transmit({ ...message, request: tag })) {
       return Promise.reject(new Error("not sent"));
     }
     return new Promise((resolve, reject) => {
@@ -342,6 +345,27 @@ export class SyncClient extends Emitter {
       };
       this._answers.set(tag, { resolve: (answer) => done(answer), reject: (error) => done(null, error) });
     });
+  }
+
+  /**
+   * A namespaced message `x.<id>.<name>` (SPEC §6.6), live: resolves with a command's reply
+   * (undefined for a relay) once the server answers `message.done`, rejects with its refusal
+   * (`MessageError` with the error's `code`) or when it can't be sent (`code` null). Its declared roles say who may send it, so a
+   * read-only table (a viewer) sends it too.
+   * @param {string} type
+   * @param {unknown} payload
+   * @returns {Promise<unknown>}
+   */
+  async sendMessage(type, payload) {
+    let answer;
+    try {
+      answer = await this.request({ type, payload }, { readOnly: true });
+    } catch (error) {
+      // Not sent, or no answer: no refusal of the server, so no code.
+      throw new MessageError(error instanceof Error ? error.message : String(error), null);
+    }
+    if (answer.type === "error") throw new MessageError(answer.message, answer.code);
+    return answer.reply;
   }
 
   /**

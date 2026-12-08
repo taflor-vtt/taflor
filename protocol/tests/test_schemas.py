@@ -283,9 +283,18 @@ class Schemas(unittest.TestCase):
             client.is_valid({"type": "object.upserted", "object": {}})
         )  # wrong direction
         self.assertFalse(client.is_valid({"type": "no.such"}))
+        # A namespaced message: its envelope, any payload.
         self.assertTrue(
+            client.is_valid({"type": "x.sea-pack.gull-cry", "payload": [1]})
+        )
+        self.assertFalse(
             client.is_valid({"type": "x.sea-pack.gull-cry", "anything": [1]})
         )
+        server = tp.validator("protocol/v3/server-message.json")
+        self.assertTrue(
+            server.is_valid({"type": "x.sea-pack.gull-cry", "payload": None, "by": 3})
+        )
+        self.assertFalse(server.is_valid({"type": "x.sea-pack.gull-cry", "by": 3}))
 
     def test_dispatcher_lists_every_message(self):
         for direction in ("client", "server"):
@@ -315,7 +324,7 @@ class Schemas(unittest.TestCase):
             "state protocol error object.upserted object.deleted object.preview object.created "
             "object.duplicated object.converted tokens.gathered presence presence.pong cursor "
             "cursor.leave ping ruler view.pull showcase table.updated saved_views.updated looks "
-            "combat dice.rolled doc.subscribed doc.got doc.upserted doc.deleted"
+            "combat dice.rolled doc.subscribed doc.got doc.upserted doc.deleted message.done"
         ).split()
         for direction, types in (("client", client), ("server", server)):
             listed = tp.schema(f"protocol/v3/{direction}-message.json")["properties"][
@@ -608,7 +617,8 @@ class Scenarios(unittest.TestCase):
                             if e.json_path not in unknown
                         ]
                         self.assertEqual(errors, [], f"step {index}")
-                    else:
+                    elif not body["message"]["type"].startswith("x."):
+                        # A namespaced type is the plugin's, outside the list.
                         self.assertIn(
                             body["message"]["type"], server_types, f"step {index}"
                         )

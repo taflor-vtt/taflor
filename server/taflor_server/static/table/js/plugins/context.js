@@ -7,12 +7,13 @@ import { Hooks } from "./hooks.js";
 import { entryId } from "./ids.js";
 import { Tools } from "../tools.js";
 import { Mounts } from "./mounts.js";
+import { MessageError } from "./messages.js";
 import { lazyRecord, persistedId } from "./registry.js";
 
 /**
  * The `ctx` of one plugin (SPEC §7.5): a frozen object with the members the base plugins of rows
- * 1-6 need. The rest of §7.5 (`objects`, `table`, `selection`, `camera`, the rest of `ui`, `tools`,
- * `hooks`, `messages`, `sound`, `documents`) comes with the tasks that need it.
+ * 1-6 need, and `messages` (§6.6). The rest of §7.5 (`objects`, `table`, `selection`, `camera`,
+ * the rest of `ui`, `sound`, `documents`) comes with the tasks that need it.
  *
  * It exposes no part of the core: no `Table`, `ObjectStore`, `Camera` or DOM node. What it hands
  * out are narrow views (`access`, `me`), the plugin's registry view (R-1, §7.11) and functions
@@ -62,6 +63,8 @@ export const LOCAL_PREFIX = "table.plugin.";
  * @property {EventTarget | null} [window]
  * @property {import("./mounts.js").Mounts} [mounts]  the chrome's mount points (`ctx.ui`, §7.9)
  * @property {Tools} [tools]  the table's tool chain (`ctx.tools`, §7.8)
+ * @property {import("./messages.js").PluginMessages} [messages]  the page's namespaced messages
+ *   (`ctx.messages`, §6.6); without, a plugin's `send` rejects and `on` hears nothing
  */
 
 /**
@@ -495,6 +498,32 @@ export function createContext(entry, services) {
       ...mountPoints(),
     }),
     tools: toolPoint(),
+    // Namespaced messages (§6.6): `x.<id>.<name>` of this plugin, as its manifest declares them.
+    // Queries come with 1.x (§14.5).
+    messages: Object.freeze({
+      /**
+       * Send a message to the server, which relays it or hands it to the extension's command.
+       * Resolves with a command's reply once the server took it, rejects with its refusal
+       * (`MessageError`, with the error's `code`).
+       * @param {string} name @param {unknown} [payload]
+       */
+      send(name, payload) {
+        live();
+        const type = messageType(id, name);
+        if (!services.messages) return Promise.reject(new MessageError("this page sends no plugin messages", "message.unregistered"));
+        return services.messages.send(type, payload === undefined ? null : payload);
+      },
+      /**
+       * Hear the relayed messages `name`: `handler(payload, {by})`, `by` the sender's user id.
+       * @param {string} name @param {(payload: unknown, from: {by: number | null}) => void} handler
+       */
+      on(name, handler) {
+        live();
+        const type = messageType(id, name);
+        if (typeof handler !== "function") throw new TypeError(`${id}: messages.on takes a function`);
+        return tracked(services.messages?.on(type, guard("message", handler)) ?? (() => {}));
+      },
+    }),
     /** @param {() => void | Promise<void>} fn  runs when the plugin stops */
     dispose(fn) {
       live();
@@ -527,6 +556,19 @@ export function createContext(entry, services) {
       hooks.dropOwner(id);
     },
   };
+}
+
+/** A short name (`common/v1.json` `shortName`). */
+const SHORT_NAME_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
+
+/**
+ * The wire type of plugin `id`'s message `name`: `x.<id>.<name>`.
+ * @param {string} id
+ * @param {unknown} name
+ */
+function messageType(id, name) {
+  if (typeof name !== "string" || !SHORT_NAME_RE.test(name)) throw new TypeError(`${id}: ${JSON.stringify(name)} is no message name`);
+  return `x.${id}.${name}`;
 }
 
 /**
