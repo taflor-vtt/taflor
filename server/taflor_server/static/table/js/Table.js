@@ -1226,25 +1226,20 @@ export class Table {
     this.hud.setCharacter(!!panel && this.myCharacters.length > 0, ownOpen);
   }
 
-  /** Zoom and pan so that every object is visible. */
+  /**
+   * Zoom and pan so that every object is visible. On a phone, where that can be tiny, the camera
+   * stays at a zoom that shows the objects and centres on the tokens (`fitView`).
+   */
   fitAll() {
     const objects = this.store.all();
     if (!objects.length) {
       this.camera.fitTo({ x: -400, y: -300, width: 800, height: 600 });
       return;
     }
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
-    for (const object of objects) {
-      const box = worldBounds(object);
-      minX = Math.min(minX, box.minX);
-      minY = Math.min(minY, box.minY);
-      maxX = Math.max(maxX, box.maxX);
-      maxY = Math.max(maxY, box.maxY);
-    }
-    this.camera.fitTo({ x: minX, y: minY, width: maxX - minX, height: maxY - minY });
+    const all = boundsOf(objects);
+    const tokens = objects.filter((object) => object.kind === "token");
+    const focus = tokens.length ? boundsOf(tokens) : null;
+    this.camera.fitTo(all, focus ? { x: focus.x + focus.width / 2, y: focus.y + focus.height / 2 } : undefined);
   }
 
   /**
@@ -2949,4 +2944,24 @@ function labelFont(object) {
     // Not a font the browser can check: measure as it is.
     return "";
   }
+}
+
+/**
+ * The world rectangle around objects (their rotated bounds).
+ * @param {import("./types.js").ObjectData[]} objects  at least one
+ * @returns {{x: number, y: number, width: number, height: number}}
+ */
+function boundsOf(objects) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const object of objects) {
+    const box = worldBounds(object);
+    minX = Math.min(minX, box.minX);
+    minY = Math.min(minY, box.minY);
+    maxX = Math.max(maxX, box.maxX);
+    maxY = Math.max(maxY, box.maxY);
+  }
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 }

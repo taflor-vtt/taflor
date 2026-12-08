@@ -5,6 +5,10 @@ import { clamp, mod } from "./math.js";
 import { OFFSCREEN_CLASS } from "./OffscreenObjects.js";
 
 const MIN_SCALE = 0.1;
+/** A viewport whose shorter side is below this (CSS px) is a phone's: `fitView` fits differently. */
+export const COMPACT_SIDE = 600;
+/** The zoom a fit on a phone doesn't go below while it still fills the screen (`fitView`). */
+export const COMPACT_MIN_FIT = 0.5;
 const MAX_SCALE = 6;
 /** Fraction of the remaining zoom distance covered per animation frame. */
 const ZOOM_EASING = 0.35;
@@ -80,6 +84,39 @@ const PAN_MS = 250;
 const KEY_PAN_MIN = 60;
 /** Longest frame step of a keyboard pan, so a stalled frame does not jump. */
 const KEY_PAN_MAX_DT = 100;
+
+/**
+ * The camera of a fit: the world rectangle `bounds` centred in a viewport of `rect`'s size, with a
+ * margin of 80 px, up to 150 %. A phone (the viewport's shorter side under COMPACT_SIDE) gets
+ * 16 px of margin, and a fit that would make everything tiny there (a wide map in a narrow
+ * screen, about 18 %) zooms to COMPACT_MIN_FIT instead, or to where `bounds` just fill the
+ * screen if that is less. That view centres on `focus` (where the tokens are) as far as it stays
+ * within `bounds`.
+ * @param {{width: number, height: number}} rect
+ * @param {{x: number, y: number, width: number, height: number}} bounds
+ * @param {{x: number, y: number}} [focus]
+ * @returns {{scale: number, x: number, y: number}}  as Camera's `scale`, `x` and `y`
+ */
+export function fitView(rect, bounds, focus) {
+  const compact = Math.min(rect.width, rect.height) < COMPACT_SIDE;
+  const margin = compact ? 16 : 80;
+  const across = (rect.width - margin * 2) / Math.max(bounds.width, 1);
+  const down = (rect.height - margin * 2) / Math.max(bounds.height, 1);
+  let scale = clamp(Math.min(across, down), MIN_SCALE, 1.5);
+  let center = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+  if (compact && scale < COMPACT_MIN_FIT) {
+    // Filling the screen (the larger of the two fits) is enough: no closer than that.
+    scale = clamp(Math.min(COMPACT_MIN_FIT, Math.max(across, down)), scale, 1.5);
+    if (focus) {
+      // The view as far towards the focus as it stays on `bounds` (centred where it is wider).
+      const half = { x: rect.width / 2 / scale, y: rect.height / 2 / scale };
+      const keep = (/** @type {number} */ at, /** @type {number} */ start, /** @type {number} */ size, /** @type {number} */ h) =>
+        size <= h * 2 ? start + size / 2 : clamp(at, start + h, start + size - h);
+      center = { x: keep(focus.x, bounds.x, bounds.width, half.x), y: keep(focus.y, bounds.y, bounds.height, half.y) };
+    }
+  }
+  return { scale, x: rect.width / 2 - center.x * scale, y: rect.height / 2 - center.y * scale };
+}
 
 /**
  * Pan and zoom of the table. The camera owns the world element's CSS transform: a world point
@@ -333,25 +370,19 @@ export class Camera extends Emitter {
   }
 
   /**
-   * Show the given world rectangle, centred, with some margin.
+   * Show the given world rectangle, centred, with some margin (`fitView`; on a phone at a zoom
+   * that still shows what is on it, around `focus`).
    * @param {{x: number, y: number, width: number, height: number}} bounds
+   * @param {{x: number, y: number}} [focus]
    */
-  fitTo(bounds) {
+  fitTo(bounds, focus) {
     const rect = this.rect;
     if (!rect.width || !rect.height) return;
     this._stopAnimations();
-    const margin = 80;
-    const scale = clamp(
-      Math.min(
-        (rect.width - margin * 2) / Math.max(bounds.width, 1),
-        (rect.height - margin * 2) / Math.max(bounds.height, 1),
-      ),
-      MIN_SCALE,
-      1.5,
-    );
-    this.scale = this._targetScale = scale;
-    this.x = rect.width / 2 - (bounds.x + bounds.width / 2) * scale;
-    this.y = rect.height / 2 - (bounds.y + bounds.height / 2) * scale;
+    const view = fitView(rect, bounds, focus);
+    this.scale = this._targetScale = view.scale;
+    this.x = view.x;
+    this.y = view.y;
     this.apply();
     this._settle();
   }

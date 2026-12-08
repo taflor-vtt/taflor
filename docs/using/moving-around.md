@@ -34,6 +34,10 @@ On a touch screen, one finger on the empty table pans, and two fingers pinch to 
 The zoom controls at the right of the bar do the same: *Zoom out*, *Zoom in*, and the percentage
 between them, which shows everything when clicked.
 
+On a phone, showing everything stops at 50 %, or where the table fills the screen, and centres
+on the tokens. Pan or zoom out to see the rest. A table without a
+[start view](#start-view) opens the same way.
+
 ## Saved views { #saved-views }
 
 A [saved view](../glossary.md#saved-view) is a place on the table at a zoom, which you store and

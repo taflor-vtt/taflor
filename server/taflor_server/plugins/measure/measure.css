@@ -77,7 +77,10 @@
   transform: translate(-50%, -50%) rotate(var(--counter-rotation, 0deg)) scale(calc(1 / var(--cam-scale, 1)));
 }
 
+/* Zoomed out below 50 %, the label shrinks with the scene instead of keeping its screen size, so
+   that on a small screen it doesn't cover the measure and what it measures. */
 .table-measure__label {
+  transform: translate(-50%, -50%) rotate(var(--counter-rotation, 0deg)) scale(calc(1 / max(var(--cam-scale, 1), 0.5)));
   padding: 1px 7px 2px;
   color: var(--table-text);
   font-size: 12px;
