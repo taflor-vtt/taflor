@@ -16,6 +16,11 @@ urlpatterns = [
     path("games/new/", views.new_game, name="new_game"),
     path("g/<slug:game>/", views.game, name="game"),
     path("g/<slug:game>/tables/new/", views.new_table, name="new_table"),
+    path(
+        "g/<slug:game>/tables/<int:table_id>/delete/",
+        views.delete_table,
+        name="delete_table",
+    ),
     path("g/<slug:game>/invites/", invites.create, name="invite_create"),
     path(
         "g/<slug:game>/invites/<int:invite_id>/revoke/",
@@ -26,5 +31,15 @@ urlpatterns = [
         "g/<slug:game>/members/<int:user_id>/remove/",
         views.remove_member,
         name="remove_member",
+    ),
+    path(
+        "g/<slug:game>/members/<int:user_id>/role/",
+        views.change_role,
+        name="change_role",
+    ),
+    path(
+        "g/<slug:game>/members/<int:user_id>/password/",
+        views.account_password,
+        name="account_password",
     ),
 ]

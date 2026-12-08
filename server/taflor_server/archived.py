@@ -18,6 +18,8 @@ from taflor_server.models import Table
 
 #: The channel event that closes a socket of an archived game (``TableConsumer.table_archived``).
 ARCHIVED_EVENT = "table.archived"
+#: The channel event that closes a socket of a deleted table (``TableConsumer.table_deleted``).
+DELETED_EVENT = "table.deleted"
 
 
 def is_archived(table):
@@ -42,3 +44,14 @@ def close_tables(game):
     for table in Table.objects.filter(game=game).only("pk"):
         for group in (table.gm_group, table.players_group):
             send(group, {"type": ARCHIVED_EVENT})
+
+
+def close_deleted(groups):
+    """Close every open socket in ``groups`` (a deleted table's ``gm_group`` and
+    ``players_group``, taken before the delete), as access ended (4403)."""
+    layer = get_channel_layer()
+    if layer is None:
+        return
+    send = async_to_sync(layer.group_send)
+    for group in groups:
+        send(group, {"type": DELETED_EVENT})

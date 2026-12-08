@@ -608,7 +608,7 @@ def table_labels() -> dict[str, str]:
         "badge.fogged": pgettext("table", "In fog of war"),
         "badge.locked": pgettext("table", "Locked"),
         "tokens.open": pgettext("table", "Tokens"),
-        "tokens.title": pgettext("table", "Campaign tokens"),
+        "tokens.title": pgettext("table", "Tokens"),
         "tokens.search": pgettext("table", "Search…"),
         "tokens.reload": pgettext("table", "Reload"),
         "tokens.allKinds": pgettext("table", "All kinds"),

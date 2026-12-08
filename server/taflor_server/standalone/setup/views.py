@@ -40,7 +40,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 from taflor_server import api, bundled
 from taflor_server.manage.csp import strict_policy
 from taflor_server.models import Game, localized
-from taflor_server.standalone import checks
+from taflor_server.standalone import checks, time_zone
 from taflor_server.standalone.accounts.views import DEFAULT_METHODS
 from taflor_server.standalone.games.views import create_game
 from taflor_server.standalone.invites.forms import InviteForm
@@ -83,6 +83,8 @@ TITLES = {
 SESSION_TOKEN = "taflor-setup-token"
 SESSION_DONE = "taflor-setup-done"
 SESSION_GAME = "taflor-setup-game"
+#: The invite the wizard made and its link, ``{"pk", "link"}``, until setup finishes.
+SESSION_INVITE = "taflor-setup-invite"
 
 
 def _done(request):
@@ -280,6 +282,7 @@ def save_settings(values):
     with transaction.atomic():
         for key, value in values.items():
             InstanceSetting.objects.update_or_create(key=key, defaults={"value": value})
+    time_zone.forget()
 
 
 @wizard_step("instance")
@@ -369,15 +372,27 @@ def invite_link(request, invite_token):
     return base.rstrip("/") + path if base else request.build_absolute_uri(path)
 
 
+def wizard_invite(request):
+    """The invite the wizard made in this session and its link, ``(invite, link)``, or
+    ``(None, None)``: none made, or revoked since."""
+    stored = request.session.get(SESSION_INVITE) or {}
+    invite = Invite.objects.filter(pk=stored.get("pk"), revoked_at=None).first()
+    if invite is None:
+        return None, None
+    return invite, stored.get("link")
+
+
 @wizard_step("invite")
 def invite(request):
     """An invite link to the first game, made as on the game's page (``invites.forms``). The
-    token is in the answer only, so a reload doesn't show it again."""
+    step is done once the link exists. The session keeps the link until setup finishes, so a
+    reload, or a way back from a later step, shows it again and makes no second invite."""
     game = first_game(request)
-    form = InviteForm(request.POST if "create" in request.POST else None)
-    link = invite = None
+    invite, link = wizard_invite(request)
+    creating = "create" in request.POST and invite is None
+    form = InviteForm(request.POST if creating else None)
     if request.method == "POST":
-        if "create" not in request.POST or game is None:
+        if not creating or game is None:
             mark_done(request, "invite")
             return redirect(step_url("finish"))
         if form.is_valid():
@@ -388,8 +403,13 @@ def invite(request):
                 max_uses=form.cleaned_data["max_uses"],
                 created_by=request.user,
             )
-            link = invite_link(request, invite_token)
+            request.session[SESSION_INVITE] = {
+                "pk": invite.pk,
+                "link": invite_link(request, invite_token),
+            }
+            mark_done(request, "invite")
             logger.info("setup: invite to %s created", game.key)
+            return redirect(step_url("invite"))
     return page(
         request,
         "invite",
@@ -402,7 +422,7 @@ def invite(request):
 def finish(request):
     if request.method == "POST":
         state.complete()
-        for key in (SESSION_TOKEN, SESSION_DONE, SESSION_GAME):
+        for key in (SESSION_TOKEN, SESSION_DONE, SESSION_GAME, SESSION_INVITE):
             request.session.pop(key, None)
         logger.info("setup: completed by %s", request.user.get_username())
         messages.success(request, _("Setup is complete."))

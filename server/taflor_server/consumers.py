@@ -415,13 +415,15 @@ class TableConsumer(WebsocketConsumer):
             return False
         return self.deny()
 
-    def deny(self, session_ended=False, game_archived=False):
+    def deny(self, session_ended=False, game_archived=False, table_deleted=False):
         """End the socket's access: the ``role.denied`` error, then 4403, so the client stops
         reconnecting. Returns False, for ``is_still_member``."""
         self.removed = True
         with translation.override(self.language):
             if game_archived:
                 message = _("this game is archived")
+            elif table_deleted:
+                message = _("this table was deleted")
             elif session_ended:
                 message = _("your session has ended, please log in again")
             else:
@@ -1480,6 +1482,11 @@ class TableConsumer(WebsocketConsumer):
         """The game was archived (``archived.close_tables``): access ends."""
         if not self.removed:
             self.deny(game_archived=True)
+
+    def table_deleted(self, event):
+        """The table was deleted (``api.delete_table``): access ends."""
+        if not self.removed:
+            self.deny(table_deleted=True)
 
     def table_message(self, event):
         if event.get("exclude") == self.channel_name:

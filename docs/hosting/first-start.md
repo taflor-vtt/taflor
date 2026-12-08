@@ -40,16 +40,17 @@ minutes. The right token always works.
    ([Users and sign-in](users.md#game-accounts)).
 6. The bundled plugins are listed. Every game has them.
 7. Create the first game and its first table, or skip that step. You lead the game.
-8. Create an invite link to that game, as on the game's page. The page shows the link once, so copy
-   it then.
+8. Create an invite link to that game, as on the game's page. The page shows the link until you
+   finish the wizard, also after a reload. After that only a fingerprint of it is kept.
 9. Finish. The wizard locks itself, the setup token is deleted, and `/setup/` answers 404.
 
 The wizard stores its values as [instance settings](configuration.md#instance-settings) in the
 database. A setting that is set in the environment or in `taflor.toml` shows as set by the operator
 and keeps that value.
 
-The default language and the time zone are stored, but no page uses them yet. The pages follow
-the browser's language, and times are shown in UTC.
+The pages show times, such as the end of an invite link, in the instance's time zone, in the
+format of the page's language. The pages follow the browser's language: the default language is
+stored, but no page uses it yet. The database and the logs keep UTC.
 
 ## Running the wizard again { #reset }
 

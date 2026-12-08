@@ -62,8 +62,15 @@
 .manage-nav a[aria-current="page"] {
   border-bottom: 2px solid #fff;
 }
+.manage-password {
+  margin-left: auto;
+  text-decoration: none;
+}
 .manage-logout {
   margin-left: auto;
+}
+.manage-password + .manage-logout {
+  margin-left: 0;
 }
 .manage-main {
   max-width: 64rem;

@@ -3,6 +3,7 @@
 import os
 import shutil
 import tempfile
+import zoneinfo
 from pathlib import Path
 from unittest import mock
 
@@ -468,26 +469,66 @@ class InviteStepTests(SetupTestCase):
     def test_creates_an_invite_link(self):
         self.through("invite")
         self.assertContains(self.client.get(url("invite")), "Create invite link")
-        response = self.client.post(
-            url("invite"), {"create": "1", "role": "player", "expires": "7"}
+        self.assertRedirects(
+            self.client.post(
+                url("invite"), {"create": "1", "role": "player", "expires": "7"}
+            ),
+            url("invite"),
+            fetch_redirect_response=False,
         )
         invite = Invite.objects.get()
         prefix = "http://testserver/i/"
-        link = next(
-            word.split('"')[1]
-            for word in response.content.decode().split("value=")
-            if word.startswith(f'"{prefix}')
-        )
+
+        def shown_link():
+            response = self.client.get(url("invite"))
+            return next(
+                word.split('"')[1]
+                for word in response.content.decode().split("value=")
+                if word.startswith(f'"{prefix}')
+            )
+
+        link = shown_link()
         self.assertEqual(
             invite.token_digest, invite_digest(link[len(prefix) :].rstrip("/"))
         )
         self.assertEqual(invite.game.name, "Harbour")
         self.assertIsNotNone(invite.expires_at)
-        self.assertRedirects(
-            self.client.post(url("invite")),
-            url("finish"),
-            fetch_redirect_response=False,
+        # A reload shows the same link, and a second "create" makes no second invite.
+        self.assertEqual(shown_link(), link)
+        self.client.post(
+            url("invite"), {"create": "1", "role": "player", "expires": "7"}
         )
+        self.assertEqual(Invite.objects.count(), 1)
+
+    def test_finish_is_reachable_once_a_link_exists(self):
+        # e8's run: with a link made, the finish step led back to the invite step.
+        self.through("invite")
+        self.client.post(
+            url("invite"), {"create": "1", "role": "viewer", "expires": ""}
+        )
+        response = self.client.get(url("finish"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Finish setup")
+        # Finishing forgets the link: the session keeps no token afterwards.
+        self.client.post(url("finish"))
+        self.assertNotIn(views.SESSION_INVITE, self.client.session)
+
+    def test_the_link_shows_its_end_in_the_instance_time_zone(self):
+        from taflor_server.standalone import time_zone
+
+        self.through("invite")
+        InstanceSetting.objects.update_or_create(
+            key="instance.time_zone", defaults={"value": "Europe/Berlin"}
+        )
+        time_zone.forget()
+        self.addCleanup(time_zone.forget)
+        self.client.post(
+            url("invite"), {"create": "1", "role": "player", "expires": "1"}
+        )
+        invite = Invite.objects.get()
+        berlin = invite.expires_at.astimezone(zoneinfo.ZoneInfo("Europe/Berlin"))
+        response = self.client.get(url("invite"), HTTP_ACCEPT_LANGUAGE="de")
+        self.assertContains(response, f"Er gilt bis {berlin:%d.%m.%Y %H:%M}.")
 
     def test_can_be_skipped(self):
         self.through("invite")

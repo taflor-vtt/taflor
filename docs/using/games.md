@@ -1,6 +1,6 @@
 ---
 id: games
-summary: Your games, creating a game, and the game page with its tables, members and invites.
+summary: Your games, creating a game, and the game page with its tables, members, roles and invites.
 kind: how-to
 since: 0.8.0
 applies_to: pre-release
@@ -22,7 +22,8 @@ here ([Managing a game](managing-a-game.md) explains archiving).
 ![Your games, with one game and New game](img/games-your-games.png)
 
 The button *New game* shows when you may create games. By default every account of the site may,
-but the instance's admin can limit it to admins.
+but the instance's admin can limit it to admins. *Management* beside it opens the management
+screens, for the instance's admin and for game masters ([Managing a game](managing-a-game.md)).
 
 ## Creating a game { #new-game }
 
@@ -37,15 +38,17 @@ You become the [game master](../glossary.md#game-master) of the new game, and it
 
 ## The game page { #game-page }
 
-The game page shows the game's name and your role in it. Below are these parts:
+The game page shows the game's name and your role in it. For the game master and the instance's
+admin, *Manage* beside the role opens the game's management screen ([Managing a
+game](managing-a-game.md)). Below are these parts:
 
 ![The game page of a game master, with tables, members and invites](img/games-game-page.png)
 
 | part | shows | who sees it |
 |---|---|---|
-| Tables | the game's tables, each a link that opens it, and *New table* for the game master | everyone |
+| Tables | the game's tables, each a link that opens it, and *New table* and *Delete* for the game master | everyone |
 | Characters | a link to the game's characters ([Characters](characters.md)) | game master and players |
-| Members | everyone in the game with their role, and *Remove* for the game master | everyone |
+| Members | everyone in the game with their role. The game master changes roles there, removes members and sets new passwords for game accounts | everyone |
 | Invites | the game's invite links and a form for a new one | game master |
 
 ## Creating a table { #new-table }
@@ -58,7 +61,15 @@ The table opens. It starts with a token of each player character in a row in the
 players find their tokens at once. NPCs are left for the game master to place. The game master
 renames a table later in its settings ([The table](the-table.md#table-settings)).
 
-The pages of the standalone server don't delete tables yet. The instance's admin can delete one.
+## Deleting a table { #delete-table }
+
+1. On the game page, click *Delete* beside the table.
+2. The page "Delete the table" asks again and says how many objects the table holds. Its objects,
+   pictures and maps go with it. Rolls stay in the dice log.
+3. Click *Delete table*.
+
+Whoever has the table open loses it at once. A deleted table can't be brought back, so
+[export](managing-a-game.md#export) the game first if you may want it again.
 
 ## Inviting people { #invites }
 
@@ -69,21 +80,52 @@ The game master invites people with a link. Under *New invite*:
 3. Enter *How many people may use it*, or leave it empty for no limit.
 4. Click *Create invite link*.
 
-The page *Invite link* shows the link. Copy it and send it to the people you invite. Taflor keeps
-only a fingerprint of the link, so this page is the only place it is shown. [Joining a
+The page *Invite link* shows the link, the role it gives and until when it works, in the
+instance's time zone. Copy the link and send it to the people you invite. Taflor keeps only a
+fingerprint of the link, so this page is the only place it is shown. [Joining a
 game](joining.md) describes what the invited people see.
 
 The table under *Invites* lists each link with its role, until when it works and how often it was
 used. *Revoke* stops a link from working. A link that no longer works shows *Remove* instead,
 which deletes it from the list.
 
-An invite makes players and viewers. To make someone a second game master, ask the instance's
-admin.
+An invite makes players and viewers. To make someone a second game master, invite them first and
+then change their role.
+
+## Changing a member's role { #roles }
+
+In the *Members* table, the game master's view has a role list in each row: game master, player
+or viewer. Choose the new role and click *Change*. A member made game master leads the game as
+well: they create and delete tables, invite people and change roles. A member's open
+tables reconnect with the new role within a few seconds.
+
+A game always keeps at least one game master, so the last one has no role list. With a second game
+master, a game master can step down to player.
+
+## A new password for a game account { #account-password }
+
+A [game account](../glossary.md#game-account) has no e-mail address, so it can't reset a
+forgotten password itself. The game master sets a new one:
+
+1. In the *Members* table, click *New password* in the player's row.
+2. Enter the new password twice. It has to pass the instance's password rules.
+3. Click *Set password*.
+
+The account's open sessions end. Tell the player the new password yourself. Taflor doesn't send
+it anywhere. They can change it afterwards on their password page ([Joining a
+game](joining.md#password)).
+
+*New password* shows only for game accounts of the game that aren't game masters. A game master's
+password stays theirs, and accounts of the site reset theirs on the site's login page.
 
 ## Removing a member { #remove-member }
 
 The game master removes a member with *Remove* in the *Members* table. The member's open tables
-close at their next check. A game always keeps at least one game master, so the last one can't be
+close at their next check.
+
+Deleting a table, a role change, a removal and a new password each appear in the game's audit log
+([Managing a game](managing-a-game.md#open)), with who did it and when. The audit log never holds
+a password. A game always keeps at least one game master, so the last one can't be
 removed. A game master who removes themselves returns to *Your games*.
 
 A removed game account can't join its game again through an invite.

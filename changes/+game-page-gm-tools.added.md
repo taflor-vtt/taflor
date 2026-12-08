@@ -1,0 +1,1 @@
+Game masters do more on the standalone game page: they delete a table after a confirmation page, make a member a second game master (or a player or viewer again), and set a new password for a player's game account. Each change is in the game's audit log. A game keeps at least one game master. Hosts get `api.delete_table(table)`, which also closes the table's open sockets.

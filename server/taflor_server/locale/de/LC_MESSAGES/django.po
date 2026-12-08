@@ -2689,11 +2689,6 @@ msgctxt "table"
 msgid "In fog of war"
 msgstr "Im Kriegsnebel"
 
-#: labels.py:594
-msgctxt "table"
-msgid "Campaign tokens"
-msgstr "Tokens der Kampagne"
-
 #: labels.py:595
 msgctxt "table"
 msgid "Search…"
@@ -10529,3 +10524,84 @@ msgstr "es passt an der Stelle %(path)s nicht zum Schema"
 #, python-format
 msgid "it lacks %(path)s, which the schema requires"
 msgstr "ihm fehlt %(path)s, das das Schema verlangt"
+
+msgid "this table was deleted"
+msgstr "dieser Tisch wurde gelöscht"
+
+#, python-format
+msgid "The table %(name)s is deleted."
+msgstr "Der Tisch %(name)s ist gelöscht."
+
+msgid "That role isn't one a member can have."
+msgstr "Diese Rolle kann ein Mitglied nicht haben."
+
+#, python-format
+msgid "%(name)s is now %(role)s."
+msgstr "%(name)s hat jetzt die Rolle %(role)s."
+
+msgid "New password"
+msgstr "Neues Passwort"
+
+#, python-format
+msgid "A new password for %(name)s"
+msgstr "Ein neues Passwort für %(name)s"
+
+msgid "Set password"
+msgstr "Passwort setzen"
+
+msgid "Password changed"
+msgstr "Passwort geändert"
+
+msgid "Your password is changed. Your other sessions have to log in again."
+msgstr "Dein Passwort ist geändert. Deine anderen Sitzungen müssen sich neu anmelden."
+
+msgid "Delete table"
+msgstr "Tisch löschen"
+
+#, python-format
+msgid "Delete the table %(name)s?"
+msgstr "Den Tisch %(name)s löschen?"
+
+msgid "Manage"
+msgstr "Verwalten"
+
+#, python-format
+msgid "Delete the table %(name)s"
+msgstr "Den Tisch %(name)s löschen"
+
+#, python-format
+msgid "Role of %(name)s"
+msgstr "Rolle von %(name)s"
+
+#, python-format
+msgid "Set a new password for %(name)s"
+msgstr "Ein neues Passwort für %(name)s setzen"
+
+msgid "Copy the link and send it to the people you invite. This page shows it until you finish setup. After that Taflor keeps only a fingerprint of it, and no page shows it again."
+msgstr "Kopier den Link und schick ihn den Leuten, die du einlädst. Diese Seite zeigt ihn, bis du die Einrichtung abschließt. Danach speichert Taflor nur noch einen Fingerabdruck davon, und keine Seite zeigt ihn mehr."
+
+#, python-format
+msgid "%(name)s has a new password. Their open sessions have ended. Tell them the new password yourself: Taflor sends it nowhere."
+msgstr "%(name)s hat ein neues Passwort. Die offenen Sitzungen des Kontos sind beendet. Gib das neue Passwort selbst weiter: Taflor schickt es nirgendwohin."
+
+msgid "For a game account that lost its password: game accounts have no e-mail address for a reset. The account's open sessions end, and you tell the player the new password yourself. They can change it afterwards on their password page."
+msgstr "Für ein Spielkonto, dessen Passwort verloren ist: Spielkonten haben keine E-Mail-Adresse zum Zurücksetzen. Die offenen Sitzungen des Kontos enden, und du gibst das neue Passwort selbst weiter. Danach lässt es sich auf der Passwortseite des Kontos wieder ändern."
+
+msgid "Whoever has the table open loses it at once. The dice log keeps its rolls. This can't be undone."
+msgstr "Wer den Tisch offen hat, verliert ihn sofort. Das Würfelprotokoll behält seine Würfe. Das lässt sich nicht rückgängig machen."
+
+#, python-format
+msgid "It works until %(end)s."
+msgstr "Er gilt bis %(end)s."
+
+msgid "It works until it is revoked."
+msgstr "Er gilt, bis er widerrufen wird."
+
+#, python-format
+msgid "Its one object goes with it, with its pictures and maps."
+msgid_plural "Its %(count)s objects go with it, with their pictures and maps."
+msgstr[0] "Das eine Objekt darauf wird mitgelöscht, mit seinen Bildern und Karten."
+msgstr[1] "Die %(count)s Objekte darauf werden mitgelöscht, mit ihren Bildern und Karten."
+
+msgid "The table is empty."
+msgstr "Der Tisch ist leer."

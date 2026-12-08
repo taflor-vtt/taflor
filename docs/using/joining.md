@@ -42,7 +42,8 @@ If you aren't logged in, the page offers two ways in:
   below it logs you in with a game account of this game instead.
 - Under *Create a game account*, enter a *Name*, a *Password* and the password again, then click
   *Create account and join*. The name may contain letters, digits and the characters `@ . + - _`,
-  at most 64 characters. You are logged in at once and land on the game page.
+  at most 64 characters. You are logged in at once and land on the game page, which says *You
+  joined* and the game's name.
 
 The page "This invite no longer works" means the link has expired, has been used as often as the
 game master allowed, or was revoked. Ask the game master for a new link.
@@ -63,14 +64,14 @@ being logged in, Taflor sends you there. A table opened without being logged in 
 to this table* instead, so log in first. A link at the bottom of the game's login page leads to the
 login of the site, for an account of the site.
 
-*Log out* is in the bar at the top of every page except the table.
+*Change password* and *Log out* are in the bar at the top of every page except the table.
 
 ## Changing your password { #password }
 
-A game account changes its password at `/g/<game>/password/`, on the page *Change password*.
+*Change password* in the bar at the top opens the page *Change password*: for a game account at
+`/g/<game>/password/`, for an account of the site at `/accounts/password_change/`. Enter the
+current password and the new one twice. Your other sessions have to log in again.
 
-An account of the site changes its password at `/accounts/password_change/`. No page links there
-yet, so type the address after the site's name.
-
-A game account has no password reset. If you forget its password, the game master can invite you
-again, and you create a new game account with another name.
+A game account has no password reset by mail. If you forget its password, ask the game master:
+they set a new one on the game page and tell it to you ([Games](games.md#account-password)).
+Change it afterwards on your password page.

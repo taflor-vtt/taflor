@@ -1,4 +1,4 @@
-{% extends "table/base.html" %}
+{% extends "taflor_standalone/base.html" %}
 {% load i18n %}
 {% block title %}{% translate "Log in" %} · Taflor{% endblock %}
 {% block in_page_title %}{% translate "Log in" %}{% endblock %}
@@ -8,7 +8,7 @@
     {% csrf_token %}
     {{ form.as_div }}
     <input type="hidden" name="next" value="{{ next }}">
-    <button type="submit">{% translate "Log in" %}</button>
+    <button type="submit" class="taflor-button">{% translate "Log in" %}</button>
   </form>
   {% if password_reset_on %}<p><a href="{% url 'password_reset' %}">{% translate "Forgot your password?" %}</a></p>{% endif %}
 {% endblock %}

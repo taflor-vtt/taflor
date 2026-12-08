@@ -16,7 +16,10 @@
     <p>{% translate "You aren't in a game yet." %}
       {% if not may_create %}{% translate "A game master can invite you with a link." %}{% endif %}</p>
   {% endif %}
-  {% if may_create %}
-    <p><a class="taflor-button" href="{% url 'games:new_game' %}">{% translate "New game" %}</a></p>
+  {% if may_create or may_manage %}
+    <p class="taflor-actions-row">
+      {% if may_create %}<a class="taflor-button" href="{% url 'games:new_game' %}">{% translate "New game" %}</a>{% endif %}
+      {% if may_manage %}<a class="taflor-button taflor-button--plain" href="{% url 'manage:index' %}">{% translate "Management" %}</a>{% endif %}
+    </p>
   {% endif %}
 {% endblock %}

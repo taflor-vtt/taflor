@@ -14,7 +14,10 @@ from taflor_server.standalone.accounts import reset, sessions
 
 class PasswordChangeView(auth_views.PasswordChangeView):
     """Django's password change, which gives the session a new key: indexed, so "end all
-    sessions" finds it with every session backend."""
+    sessions" finds it with every session backend. The pages are the instance's own, not the
+    Django admin's."""
+
+    template_name = "taflor_standalone/accounts/password_change_form.html"
 
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -32,7 +35,9 @@ urlpatterns = [
     ),
     path(
         "password_change/done/",
-        auth_views.PasswordChangeDoneView.as_view(),
+        auth_views.PasswordChangeDoneView.as_view(
+            template_name="taflor_standalone/accounts/password_change_done.html"
+        ),
         name="password_change_done",
     ),
     path("password_reset/", reset.ResetView.as_view(), name="password_reset"),

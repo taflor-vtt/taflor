@@ -16,7 +16,11 @@
         <nav class="taflor-nav">
           <a href="/">Taflor</a>
           {% if user.is_authenticated %}
-            <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">{% translate "Log out" %}</button></form>
+            {# The user's password page, where the host names one (``password_url`` in the context). #}
+            <div class="taflor-nav-end">
+              {% if password_url %}<a href="{{ password_url }}">{% translate "Change password" %}</a>{% endif %}
+              <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">{% translate "Log out" %}</button></form>
+            </div>
           {% endif %}
         </nav>
       {% endblock %}

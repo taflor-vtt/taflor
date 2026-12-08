@@ -144,6 +144,8 @@ MIDDLEWARE = [
     "taflor_server.standalone.setup.middleware.SetupMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
+    # The instance's time zone for the times on the pages (``instance.time_zone``).
+    "taflor_server.standalone.time_zone.TimeZoneMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -167,6 +169,8 @@ TEMPLATES = [
                 "django.template.context_processors.i18n",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                # ``password_url`` for the page headers.
+                "taflor_server.standalone.accounts.context.password_page",
             ],
         },
     },

@@ -40,7 +40,7 @@ The audit log keeps a row for 365 days. `taflor serve` deletes older rows at eve
 have yet:
 
 - *Users*: creating instance accounts, superusers and the permission `table.manage_instance`.
-- *Memberships*: a second game master for a game, or a member's role.
+- *Memberships*: to look into and correct. Game masters change roles on the game page.
 - *Invites*, *Game accounts* and *Characters*, to look into and correct.
 - *Table props*: the 3D objects ([below](#props)).
 

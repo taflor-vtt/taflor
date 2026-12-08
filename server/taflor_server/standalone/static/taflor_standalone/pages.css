@@ -16,6 +16,15 @@
   max-width: 48rem;
   margin: 0 auto;
 }
+.taflor-pages .taflor-nav-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+}
+.taflor-pages .taflor-nav form {
+  margin: 0;
+}
 .taflor-pages .taflor-nav a,
 .taflor-pages .taflor-nav button {
   color: #fff;
@@ -243,10 +252,41 @@
   flex-wrap: wrap;
   gap: 0.75rem;
 }
-.taflor-button--plain {
+.taflor-button--plain,
+.taflor-pages a.taflor-button--plain {
   color: #1d5fa8;
   background: transparent;
   border: 1px solid currentColor;
+}
+.taflor-button--danger {
+  background: #a33a2b;
+}
+/* The game page: a GM's role select and the actions of a member's row, a table's delete. */
+.taflor-members .taflor-role {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  text-align: left;
+}
+.taflor-members .taflor-role select {
+  min-height: 2.25rem;
+  font: inherit;
+}
+.taflor-members .taflor-role .taflor-button,
+.taflor-row-actions .taflor-button {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.75rem;
+}
+.taflor-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+.taflor-pages a.taflor-list-action {
+  margin-left: 0.75rem;
+  font-size: 0.9rem;
+  color: #a33a2b;
 }
 .taflor-invite-link {
   width: 100%;
@@ -261,4 +301,11 @@
 }
 .taflor-summary dd {
   margin: 0;
+}
+
+/* A row of buttons under a list (home: New game, Management). */
+.taflor-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }
