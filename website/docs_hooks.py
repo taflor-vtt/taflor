@@ -13,6 +13,9 @@ repository comes from the repository, so it cannot drift.
   registry of the manifest schema (``contributes``) once, and whose "data file" column says
   "yes" for exactly the registries a data file may fill (``manifests.DATA_REGISTRIES``). The
   build fails when they differ.
+- A page with ``<!-- checked: manifest -->`` has a table whose first column names every top-level
+  field of the manifest schema once, and whose "required" column says "yes" for exactly the
+  fields the schema requires. The build fails when they differ.
 
 Standard library only: the website build runs without the server's packages.
 """
@@ -189,6 +192,43 @@ def check_registries(markdown, page):
         )
 
 
+FIELD_ROW = re.compile(r"^\|\s*`([$A-Za-z0-9]+)`\s*\|(.*)\|\s*$")
+
+
+def check_manifest_fields(markdown, page):
+    """The manifest field table of ``page`` against the manifest schema."""
+    header = next(
+        (line for line in markdown.splitlines() if line.startswith("| field |")),
+        None,
+    )
+    if header is None:
+        raise PluginError(f"{page}: no table starting with '| field |'")
+    columns = _cells(header)
+    required_column = columns.index("required")
+    listed, required = [], set()
+    for line in markdown.splitlines():
+        match = FIELD_ROW.match(line)
+        if not match:
+            continue
+        cells = _cells(line)
+        if len(cells) != len(columns):
+            raise PluginError(f"{page}: {len(cells)} cells, not {len(columns)}: {line}")
+        listed.append(match.group(1))
+        if cells[required_column] == "yes":
+            required.add(match.group(1))
+    schema = json.loads(MANIFEST_SCHEMA.read_text(encoding="utf-8"))
+    expected = list(schema["properties"])
+    if sorted(listed) != sorted(expected):
+        missing = sorted(set(expected) - set(listed))
+        extra = sorted(set(listed) - set(expected))
+        raise PluginError(f"{page}: manifest fields missing {missing}, unknown {extra}")
+    if required != set(schema["required"]):
+        raise PluginError(
+            f"{page}: 'required' says yes for {sorted(required)}, "
+            f"the schema requires {sorted(schema['required'])}"
+        )
+
+
 GENERATED = {
     "<!-- generated: bundled-plugins -->": bundled_table,
     "<!-- generated: hooks -->": hooks_table,
@@ -203,4 +243,6 @@ def on_page_markdown(markdown, page, **kwargs):
             markdown = markdown.replace(marker, make())
     if "<!-- checked: registries -->" in markdown:
         check_registries(markdown, page.file.src_uri)
+    if "<!-- checked: manifest -->" in markdown:
+        check_manifest_fields(markdown, page.file.src_uri)
     return markdown

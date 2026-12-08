@@ -1,7 +1,7 @@
 # The release job (SPEC §13.5): an annotated tag X.Y.Z (no "v"), made by scripts/release.sh and
 # pushed with the user's OK, starts it. It checks everything, builds the packages, collects the
 # changelog section and sha256 sums, then publishes to PyPI and makes the Forgejo release with
-# the tokens kept as Forgejo secrets (SPEC §13.4, docs/explanation/releases.md#publishing).
+# the tokens kept as Forgejo secrets (SPEC §13.4, RELEASING.md#publishing-and-its-secrets).
 # Every action is pinned by commit SHA (the release in the comment): the publish job hands tokens
 # to steps that run after them, and a moved tag or branch must not change what runs there. Update
 # a pin by hand, from `git ls-remote --tags https://code.forgejo.org/actions/<name>`.
@@ -11,11 +11,11 @@
 # with the workflow on main. Publishing skips what is published already on PyPI and replaces
 # the Forgejo release. Each job refuses a tag that isn't X.Y.Z before anything else and
 # checks out the tag, not the branch the dispatch ran on
-# (docs/explanation/releases.md#finish-release).
+# (RELEASING.md#finishing-a-release).
 #
 # Nothing goes to npm from 0.8.0 on: protocol/ and testkit/ are private packages. The @taflor
 # scope stays reserved there, with the versions published before
-# (docs/explanation/releases.md#npm).
+# (RELEASING.md#npm).
 name: release
 
 on:
@@ -319,7 +319,7 @@ jobs:
         run: docker builder prune -f --max-used-space 10GB
 
   publish:
-    # The secrets (docs/explanation/releases.md#publishing): PYPI_TOKEN_PROTOCOL and
+    # The secrets (RELEASING.md#publishing-and-its-secrets): PYPI_TOKEN_PROTOCOL and
     # PYPI_TOKEN_SERVER (PyPI tokens scoped to one project each) and RELEASE_TOKEN (Forgejo
     # refuses secret names that start with FORGEJO_). Each reaches only the step that needs it, and the runner masks secrets in
     # the log. Every step is safe to re-run: a re-run after a partial publish skips what is

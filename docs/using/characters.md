@@ -1,0 +1,85 @@
+---
+id: characters
+summary: "The characters of a game on the standalone server: player characters and NPCs, creating and editing them, the mini sheet, and who sees what."
+kind: how-to
+since: 0.9.0
+applies_to: pre-release
+---
+
+# Characters { #characters }
+
+A game on the standalone server has a list of [characters](../glossary.md#character). A character
+with a player is that player's character. A character without one is an
+[NPC](../glossary.md#npc), played by the game master. On the table, a character appears as a
+[token](tokens.md) that shows its picture and health.
+
+The characters of the standalone server are deliberately simple: a name, a picture, health, an
+initiative bonus and a condition. A game whose [system](../glossary.md#system) brings its own
+character sheets uses those instead: at the table, *Add* offers *New Character* or a similar
+entry of the system, which creates a character you own and opens its sheet. The game master gives
+others access to it afterwards. A site that has Taflor built in may bring its own characters
+too.
+
+## Who sees what { #visibility }
+
+| role | sees | may change |
+|---|---|---|
+| game master | every character and NPC | all of them |
+| player | the player characters, not the NPCs | their own characters |
+| viewer | no characters | nothing |
+
+## The characters page { #list }
+
+On the [game page](games.md#game-page), *Characters* opens the list. Each entry shows the picture,
+the name and whose it is: *Your character*, *NPC* or "Played by" and the player's name. *Sheet*
+opens the character's [mini sheet](#sheet), *Edit* its form. Both show only for characters you
+may change.
+
+![The characters of a game](img/characters-list.png)
+
+## Creating a character { #new }
+
+1. On the characters page, click *New character* (*New character or NPC* for the game master).
+2. Fill in the form:
+    - *Name*, up to 80 characters.
+    - *Picture*, a JPEG, PNG, GIF or WEBP file, optional. The token shows it.
+    - *Maximum health*, from 1 to 999. A new character starts with full health.
+    - *Initiative bonus*, from −20 to +20, which is added to the character's initiative roll
+      ([Combat](combat.md)).
+    - *Played by*, for the game master only: a player of the game, or *The game master (NPC)*.
+3. Click *Create character*.
+
+A player's character always belongs to that player. The game master can create characters for
+the players, and can give a character to another player or turn it into an NPC later by changing
+*Played by*. The character's tokens on the tables follow the change.
+
+## Editing and deleting { #edit }
+
+*Edit* opens the same form with *Save*. *Delete this character* at the bottom of the form asks
+once more before it deletes. The character's tokens stay on the tables as they are, without a
+character behind them.
+
+## The mini sheet { #sheet }
+
+The mini sheet is a small page for one character. It opens next to the table: with *Open
+character sheet* in the token's context menu, a double click on the token, or the portrait on your
+character's card at the top left of the table ([Moving around](moving-around.md#my-token)). It also opens on its own from *Sheet* on the characters
+page.
+
+![A player's table with the mini sheet of their character open](img/characters-sheet.png)
+
+| part | does |
+|---|---|
+| *Health* | −1 and +1 change the current health. The token's health bar changes with it |
+| *Condition* | a short text, at most 40 characters, such as "Poisoned". *Save* stores it, and the token shows it |
+| *Rolls* | rolls the character's initiative, or 1d20 plus the initiative bonus. The roll appears in the [dice log](dice.md#dice-log) |
+| *Edit character* | opens the form in a new browser tab |
+
+Changing health or the condition on the token changes the character too, so the sheet and every
+token of the character always show the same values.
+
+An initiative roll from the sheet enters the result into a running combat, for each of the
+character's tokens that has no initiative yet ([Combat](combat.md)).
+
+The rolls hide when the game rolls with real dice instead, which the instance's admin sets per
+game. With real dice for initiative only, the sheet offers just the 1d20 roll.

@@ -24,7 +24,7 @@ own brings these parts itself:
   client plugins.
 - The tables' life. The standalone pages create tables through `api.create_table`, which calls
   `table_created`. A host with its own table pages calls the same function, and the
-  [Server API](../reference/api.md) lists the rest.
+  [Server API](../extending/reference/server-api.md) lists the rest.
 
 ## What the example leaves to the defaults { #defaults }
 
@@ -45,7 +45,7 @@ ones the characters app doesn't override:
 | `sheet_provider` | `None` | not stable, the core doesn't call it. `host.sheets` is the sheet contract |
 | `led_game_ids`, `health_checks` | `StandaloneHost`'s and the core's | they feed the management pages, not the table |
 
-Each member's contract and default is in the [host interface](../reference/host.md#tablehost).
+Each member's contract and default is in the [host interface](../extending/reference/host.md#tablehost).
 
 ## Testing a host { #testing }
 
@@ -63,7 +63,7 @@ against a real database: the provider's answers and their query counts, the over
 
 `taflor_server.testing.fakehost.FakeHost` is a host without game models. It suits code that needs
 a host but not yours, such as the core's own tests and a server extension's. The
-[conformance suite](../how-to/testing.md#conformance) checks that a host still answers the
+[conformance suite](../extending/testing.md#conformance) checks that a host still answers the
 protocol as specified, and a host that replaces Taflor's runs it with its own class.
 
 ## What a platform does differently { #platform }
@@ -83,5 +83,5 @@ does, for the core's tests, and is the next thing to read:
 - Its libraries are the plots' handouts, locations and foes, and the world's wiki pages, and a
   picture can be kept as a handout or a location.
 
-PhaseSix also rolls with a dice system of its own ([Systems and dice](../how-to/systems.md) shows
+PhaseSix also rolls with a dice system of its own ([Dice beyond the spec](../extending/dice.md) shows
 the parts such a system has), and its panel opens sheets of its own for characters and foes.

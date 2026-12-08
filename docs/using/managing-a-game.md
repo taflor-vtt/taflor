@@ -1,0 +1,85 @@
+---
+id: managing-a-game
+summary: "The management screens of a game for its game master: plugins, skin, system, documents, export and archive."
+kind: how-to
+since: 0.6.0
+applies_to: pre-release
+---
+
+# Managing a game { #managing-a-game }
+
+Besides its tables, a game has a page in Taflor's management screens. There the game master
+chooses the game's [plugins](../glossary.md#plugin), its [skin](../glossary.md#skin) and its
+[system](../glossary.md#system), sets who may read the game's documents, exports the game and
+archives it. The instance's admin sees the same page for every game, and more screens for the
+whole instance ([Management screens](../hosting/management-screens.md)).
+
+## Opening the game's page { #open }
+
+At a table of the game, open *Settings*. In the tab *Table*, under *Game*, click *Plugins and skin
+of this game*. The game's page opens in a new tab.
+
+The navigation of the management screens lists what you may open. A game master who isn't the
+instance's admin sees *Plugins*, *Install*, *Games*, *Systems* and *Audit log*, each limited to
+the games they lead.
+
+## Plugins { #plugins }
+
+The section *Plugins* lists the plugins the game can use, each with its version and whether it is
+on. *Switch off* and *Switch on* change that for this game.
+
+Plugins come from three places:
+
+- *Bundled with Taflor*: they update with Taflor. A game can only switch them off.
+- *For the whole instance*: installed by the admin. Each game decides whether it uses them.
+- *This game's own plugins*: content and skins the game master installed for this game alone.
+  The page says how much of the game's storage limit they take.
+
+*Install a plugin into this game* opens the install screen. You can install content, and skins
+where the instance allows it, from the sources the admin allows. *Fetch and check* shows a review
+of what the plugin asks for, and nothing is installed before you have seen it. [Installing
+plugins](../hosting/plugins.md) describes the review and the sources. Removing a version of the
+game's own plugin keeps what the tables made with it. Switch the plugin off first.
+
+Plugins marked *required by the operator* or *Set by the operator* were decided by the instance's
+admin, and the game can't change them.
+
+*Key conflicts* lists two plugins of the game that want the same key. Neither gets it until you
+switch one of them off.
+
+## Skin { #skin }
+
+*Skin* sets how the game's tables look. The skins come from the plugins switched on above. Choose
+one and click *Save*.
+
+## System { #system }
+
+*System* sets the rules the game's character sheets and documents follow. A game changes its
+system only while it has no documents of the current one, so choose it before the players create
+their characters.
+
+## Documents { #documents }
+
+The link *N documents: owners and access* lists the game's documents, such as characters, with
+their type. For each document you set its owner and who may read it. Embedded documents follow the
+document they belong to. Players without a level of their own get the default.
+
+## Export { #export }
+
+*Export this game* downloads the game as one archive: its tables, documents and the files they
+use. Use it to move the game to another instance or to keep a copy. Players, members and the roll
+log stay on this instance. Plugins are named in the archive but not included, so the other
+instance needs them installed. Very large games are exported by the admin on the command line
+([Backup and export](../hosting/backup.md)).
+
+## Archiving { #archive }
+
+*Archive this game* puts a finished campaign away. An archived game keeps its tables, plugins and
+data, but its tables don't open until the game is restored. *Restore*, on the game's page or in
+the list under *Games*, brings it back.
+
+## Safe mode { #safe-mode }
+
+When the page says "Safe mode is on", the admin has switched the instance to load only the bundled
+plugins, for example to find a plugin that breaks the tables. The game's settings stay as they
+are and apply again when safe mode is off.
