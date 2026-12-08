@@ -1,0 +1,22 @@
+scenario: gm-only
+title: Only the GM pulls views
+description: >-
+  Alice's view.pull is refused, and nobody gets it.
+capability: view-pull
+protocol: 3
+spec: ["§6.6"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+steps:
+  - send:
+      from: alice
+      message: {type: view.pull, rect: {x: 0, y: 0, width: 1, height: 1}}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied}
+  - never:
+      to: all
+      message: {type: view.pull}

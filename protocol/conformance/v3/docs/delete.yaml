@@ -1,0 +1,41 @@
+scenario: delete
+title: Deleting a document reaches everyone who had it, embedded ones included
+description: >-
+  Alice subscribes to the sheet and its embedded rope. The GM deletes the sheet: the GM's answer
+  carries the request, and alice gets doc.deleted for both.
+capability: docs
+protocol: 3
+spec: ["§5.5"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+  system: conformance
+  documents:
+    - ref: sheet
+      type: actor
+      subtype: character
+      name: Rook
+      owner: "@alice"
+      data: {health: {value: 7, max: 10}, look: scarred, notes: owes the miller}
+    - {ref: rope, type: item, subtype: gear, name: Rope, parent: "@sheet"}
+steps:
+  - send:
+      from: alice
+      message: {type: doc.subscribe, request: a1, query: {system: conformance}}
+  - expect:
+      to: alice
+      message: {type: doc.subscribed, request: a1, docs: {"@contains": [{id: "@sheet"}, {id: "@rope"}]}}
+  - send:
+      from: gm
+      message: {type: doc.delete, request: g1, id: "@sheet"}
+  - expect:
+      to: gm
+      message: {type: doc.deleted, request: g1, id: "@sheet"}
+  - expect:
+      to: alice
+      message: {type: doc.deleted, id: "@sheet"}
+  - expect:
+      to: alice
+      message: {type: doc.deleted, id: "@rope"}

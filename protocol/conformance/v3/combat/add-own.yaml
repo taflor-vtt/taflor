@@ -1,0 +1,46 @@
+scenario: add-own
+title: A player adds and removes only the tokens they control
+description: >-
+  Alice adds her hero to the combat, and everyone gets the new combat. She can't add the wolf,
+  and bob can't remove her hero. Alice removes it again.
+capability: combat
+protocol: 3
+spec: ["§6.6"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+  objects:
+    - {ref: hero, kind: token, name: Hero, x: 0, y: 0, controlled_by: ["@alice"]}
+    - {ref: wolf, kind: token, name: Wolf, x: 200, y: 0}
+steps:
+  - send:
+      from: alice
+      message: {type: combat.add, token_ids: ["@hero"]}
+  - expect:
+      to: all
+      message:
+        type: combat
+        combat: {round: 1, started: false, active: null, combatants: [{token_id: "@hero", initiative: null, rolled: false}]}
+  - send:
+      from: alice
+      message: {type: combat.add, token_ids: ["@wolf"]}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied}
+  - never:
+      to: all
+      message: {type: combat, combat: {combatants: {"@contains": [{token_id: "@wolf"}]}}}
+  - send:
+      from: bob
+      message: {type: combat.remove, token_ids: ["@hero"]}
+  - expect:
+      to: bob
+      message: {type: error, code: role.denied}
+  - send:
+      from: alice
+      message: {type: combat.remove, token_ids: ["@hero"]}
+  - expect:
+      to: all
+      message: {type: combat, combat: {combatants: []}}

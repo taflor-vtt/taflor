@@ -1,0 +1,58 @@
+scenario: limited-fanout
+title: A limited reader's subscription gets a change without the hidden fields
+description: >-
+  Bob may read alice's sheet limited, carl may observe it. Alice changes her notes: carl's
+  subscription gets the new notes, bob's gets the sheet with its look alone, no notes and no
+  health.
+capability: docs
+protocol: 3
+spec: ["§5.5"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+    carl: {role: player}
+  system: conformance
+  documents:
+    - ref: sheet
+      type: actor
+      subtype: character
+      name: Rook
+      owner: "@alice"
+      data: {health: {value: 7, max: 10}, look: scarred, notes: owes the miller}
+      access: {bob: 1, carl: 2}
+steps:
+  - send:
+      from: bob
+      message: {type: doc.subscribe, request: b1, query: {system: conformance}}
+  - expect:
+      to: bob
+      message: {type: doc.subscribed, request: b1, docs: [{id: "@sheet", access: 1}]}
+  - send:
+      from: carl
+      message: {type: doc.subscribe, request: c1, query: {system: conformance}}
+  - expect:
+      to: carl
+      message: {type: doc.subscribed, request: c1, docs: [{id: "@sheet", access: 2}]}
+  - send:
+      from: alice
+      message: {type: doc.get, request: a1, id: "@sheet"}
+  - expect:
+      to: alice
+      message: {type: doc.got, request: a1, doc: {revision: "@=rev"}}
+  - send:
+      from: alice
+      message: {type: doc.update, request: a2, id: "@sheet", base: "@rev", patch: [{op: replace, path: /data/notes, value: paid the miller}]}
+  - expect:
+      to: alice
+      message: {type: doc.upserted, request: a2, doc: {id: "@sheet"}}
+  - expect:
+      to: carl
+      message: {type: doc.upserted, doc: {id: "@sheet", access: 2, data: {look: scarred, notes: paid the miller, health: {value: 7, max: 10}}}}
+  - expect:
+      to: bob
+      message: {type: doc.upserted, doc: {id: "@sheet", access: 1, data: {look: scarred, notes: "@absent", health: "@absent"}}}
+  - never:
+      to: bob
+      message: {type: doc.upserted, doc: {data: {notes: paid the miller}}}

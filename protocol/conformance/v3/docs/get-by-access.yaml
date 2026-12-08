@@ -1,0 +1,54 @@
+scenario: get-by-access
+title: A reader gets a document at their level, and no level is no document
+description: >-
+  Alice owns the sheet and reads all of it. Bob has limited access and gets only the look. Carl
+  has none, and his answer is the same object.unknown as for an id that names nothing.
+capability: docs
+protocol: 3
+spec: ["§5.5"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+    carl: {role: player}
+  system: conformance
+  documents:
+    - ref: sheet
+      type: actor
+      subtype: character
+      name: Rook
+      owner: "@alice"
+      data: {health: {value: 7, max: 10}, look: scarred, notes: owes the miller}
+      access: {bob: 1}
+steps:
+  - send:
+      from: alice
+      message: {type: doc.get, request: a1, id: "@sheet"}
+  - expect:
+      to: alice
+      message:
+        type: doc.got
+        request: a1
+        doc: {id: "@sheet", access: 3, data: {health: {value: 7, max: 10}, look: scarred, notes: owes the miller}}
+  - send:
+      from: bob
+      message: {type: doc.get, request: b1, id: "@sheet"}
+  - expect:
+      to: bob
+      message: {type: doc.got, request: b1, doc: {id: "@sheet", access: 1, data: {look: scarred, notes: "@absent", health: "@absent"}}}
+  - send:
+      from: carl
+      message: {type: doc.get, request: c1, id: "@sheet"}
+  - expect:
+      to: carl
+      message: {type: error, code: object.unknown, request: c1}
+  - send:
+      from: carl
+      message: {type: doc.get, request: c2, id: "5a0e8f61-3c2b-4d7e-9f10-2b3c4d5e6f70"}
+  - expect:
+      to: carl
+      message: {type: error, code: object.unknown, request: c2}
+  - never:
+      to: carl
+      message: {type: doc.got}

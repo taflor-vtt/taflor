@@ -1,0 +1,41 @@
+scenario: refused
+title: Viewers show no cursor, and the GM switches cursors off
+description: >-
+  A viewer's cursor is refused. Alice may not switch cursors off, the GM may, and then alice's
+  cursor reaches nobody.
+capability: cursors
+protocol: 3
+spec: ["§6.6"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    vera: {role: viewer}
+steps:
+  - send:
+      from: vera
+      message: {type: cursor, x: 1, y: 2}
+  - expect:
+      to: vera
+      message: {type: error, code: role.viewer}
+  - never:
+      to: [gm, alice]
+      message: {type: cursor, by: "@vera"}
+  - send:
+      from: alice
+      message: {type: table.update, patch: {settings: {cursors: false}}}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied}
+  - send:
+      from: gm
+      message: {type: table.update, patch: {settings: {cursors: false}}}
+  - expect:
+      to: all
+      message: {type: table.updated, table: {settings: {cursors: false}}}
+  - send:
+      from: alice
+      message: {type: cursor, x: 5, y: 6}
+  - never:
+      to: all
+      message: {type: cursor}

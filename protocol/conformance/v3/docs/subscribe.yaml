@@ -1,0 +1,42 @@
+scenario: subscribe
+title: A subscription lists each reader's documents at their level
+description: >-
+  The GM gets both documents. Alice gets her sheet as owner, bob gets it limited, and neither gets
+  the GM's villain.
+capability: docs
+protocol: 3
+spec: ["§5.5"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+  system: conformance
+  documents:
+    - ref: sheet
+      type: actor
+      subtype: character
+      name: Rook
+      owner: "@alice"
+      data: {health: {value: 7, max: 10}, look: scarred, notes: owes the miller}
+      access: {bob: 1}
+    - {ref: villain, type: actor, subtype: npc, name: Villain, data: {plot: twist}}
+steps:
+  - send:
+      from: gm
+      message: {type: doc.subscribe, request: g1, query: {system: conformance}}
+  - expect:
+      to: gm
+      message: {type: doc.subscribed, request: g1, cursor: null, docs: {"@contains": [{id: "@sheet", access: 3}, {id: "@villain", access: 3}]}}
+  - send:
+      from: alice
+      message: {type: doc.subscribe, request: a1, query: {system: conformance}}
+  - expect:
+      to: alice
+      message: {type: doc.subscribed, request: a1, docs: [{id: "@sheet", access: 3}]}
+  - send:
+      from: bob
+      message: {type: doc.subscribe, request: b1, query: {system: conformance}}
+  - expect:
+      to: bob
+      message: {type: doc.subscribed, request: b1, docs: [{id: "@sheet", access: 1, data: {look: scarred, notes: "@absent"}}]}

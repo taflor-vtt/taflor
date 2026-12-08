@@ -1,0 +1,72 @@
+scenario: update
+title: The owner changes a document, and its subscribers hear it
+description: >-
+  Alice changes her sheet on the revision she read: her answer carries her request, the GM's
+  subscription gets the change without one. Bob, an observer, may not write. A stale revision is a
+  conflict, and a value the schema refuses is invalid at its path.
+capability: docs
+protocol: 3
+spec: ["§5.5"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+  system: conformance
+  documents:
+    - ref: sheet
+      type: actor
+      subtype: character
+      name: Rook
+      owner: "@alice"
+      data: {health: {value: 7, max: 10}, look: scarred, notes: owes the miller}
+      access: {bob: 2}
+steps:
+  - send:
+      from: gm
+      message: {type: doc.subscribe, request: g1, query: {system: conformance}}
+  - expect:
+      to: gm
+      message: {type: doc.subscribed, request: g1}
+  - send:
+      from: alice
+      message: {type: doc.get, request: a1, id: "@sheet"}
+  - expect:
+      to: alice
+      message: {type: doc.got, request: a1, doc: {id: "@sheet", revision: "@=rev"}}
+  - send:
+      from: alice
+      message: {type: doc.update, request: a2, id: "@sheet", base: "@rev", patch: [{op: replace, path: /data/notes, value: paid the miller}]}
+  - expect:
+      to: alice
+      message: {type: doc.upserted, request: a2, doc: {id: "@sheet", data: {notes: paid the miller}}}
+  - expect:
+      to: gm
+      message: {type: doc.upserted, request: "@absent", doc: {id: "@sheet", data: {notes: paid the miller}}}
+  - send:
+      from: bob
+      message: {type: doc.update, request: b1, id: "@sheet", base: "@rev", patch: [{op: replace, path: /data/notes, value: mine}]}
+  - expect:
+      to: bob
+      message: {type: error, code: doc.forbidden, request: b1}
+  - send:
+      from: alice
+      message: {type: doc.update, request: a3, id: "@sheet", base: "@rev", patch: [{op: replace, path: /data/notes, value: again}]}
+  - expect:
+      to: alice
+      message: {type: error, code: doc.conflict, request: a3}
+  - send:
+      from: gm
+      message: {type: doc.get, request: g2, id: "@sheet"}
+  - expect:
+      to: gm
+      message: {type: doc.got, request: g2, doc: {revision: "@=now"}}
+  - send:
+      from: gm
+      message: {type: doc.update, request: g3, id: "@sheet", base: "@now", patch: [{op: replace, path: /data/health/value, value: 999}]}
+  - expect:
+      to: gm
+      message: {type: error, code: doc.invalid, request: g3, path: /data/health/value}
+  - never:
+      to: all
+      message: {type: doc.upserted, doc: {data: {notes: mine}}}

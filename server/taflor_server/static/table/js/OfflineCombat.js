@@ -3,7 +3,9 @@ import { Access } from "./access.js";
 import { playersToken } from "./CombatTracker.js";
 import { initiativeSpec, rollExpression, rollFields } from "./diceSystems.js";
 import { ERROR, refusal } from "./errorCodes.js";
+import { kindDef } from "./objects/registry.js";
 import { FOE_KINDS, rollActor, sameSource, sourceIdOf, sourceOf, sourceRef } from "./objectSource.js";
+import { GM_ONLY_KINDS } from "./types.js";
 
 /** @typedef {import("./types.js").Combat} Combat */
 /** @typedef {import("./types.js").CombatRequest} CombatRequest */
@@ -258,7 +260,7 @@ export class OfflineCombat {
 
   /**
    * The ids when every one is a token the local user may act for (`combat.tokens_for`), else why
-   * not: a token hidden from a player is as unknown as a missing one.
+   * not: a token hidden from a player (`hiddenFromPlayers`) is as unknown as a missing one.
    * @param {unknown} ids
    * @returns {string[] | Refusal}
    */
@@ -266,7 +268,7 @@ export class OfflineCombat {
     if (!Array.isArray(ids) || !ids.length) return refusal("token_ids must be a list of token ids");
     for (const id of ids) {
       const object = this.objects.get(id);
-      if (object?.kind !== "token" || (object.hidden && !this.me.is_gm)) return refusal("unknown object", ERROR.objectUnknown);
+      if (object?.kind !== "token" || (hiddenFromPlayers(object) && !this.me.is_gm)) return refusal("unknown object", ERROR.objectUnknown);
       if (!this._mayControl(id)) return refusal("not allowed to act for this token", ERROR.roleDenied);
     }
     return [...new Set(ids)];
@@ -274,14 +276,14 @@ export class OfflineCombat {
 
   /**
    * Whether the user acts for the token: the GM, else its controllers and the owners of its
-   * source (`Access.controls`, SPEC §5.4), a hidden one the GM only.
+   * source (`Access.controls`, SPEC §5.4), one hidden from the players the GM only.
    * @param {string} id
    */
   _mayControl(id) {
     const object = this.objects.get(id);
     if (!object) return false;
     if (this.me.is_gm) return true;
-    return !object.hidden && this._access.controls(object);
+    return !hiddenFromPlayers(object) && this._access.controls(object);
   }
 
   /**
@@ -294,10 +296,22 @@ export class OfflineCombat {
     return !!token && playersToken(token);
   }
 
-  /** @param {string} id */
+  /**
+   * Whether players see the token (`combat.snapshot`).
+   * @param {string} id
+   */
   _visible(id) {
     const object = this.objects.get(id);
-    return !!object && !object.hidden;
+    return !!object && !hiddenFromPlayers(object);
+  }
+
+  /**
+   * Whether any of `ids` is in the combat.
+   * @param {string[]} ids
+   */
+  includes(ids) {
+    const state = this.state;
+    return !!state && ids.some((id) => state.combatants.some((entry) => entry.token_id === id));
   }
 
   /**
@@ -323,9 +337,9 @@ export class OfflineCombat {
     const spec = initiativeSpec(this._record(id));
     const result = spec ? rollExpression(spec.expression) : null;
     if (!result || typeof result.total !== "number") return null;
-    // As the server shapes it for players: a hidden token's roll names no token, actor or
-    // system data (`dice.broadcast_roll`).
-    const hidden = object.hidden && !this.me.is_gm;
+    // As the server shapes it for players: the roll of a token hidden from them names no token,
+    // actor or system data (`dice.broadcast_roll`).
+    const hidden = hiddenFromPlayers(object) && !this.me.is_gm;
     return {
       type: "dice.rolled",
       roll_id: crypto.randomUUID(),
@@ -364,4 +378,13 @@ function notStarted() {
 /** @returns {CombatAnswer} */
 function notInCombat() {
   return { error: refusal("this token is not in the combat") };
+}
+
+/**
+ * Whether players neither see nor change the object (`TableObject.hidden_from_players`): hidden
+ * by the GM, in unexplored fog or of a GM-only kind.
+ * @param {ObjectData} object
+ */
+function hiddenFromPlayers(object) {
+  return !!object.hidden || !!object.fogged || !!kindDef(object.kind).gmOnly || GM_ONLY_KINDS.includes(object.kind);
 }

@@ -55,24 +55,28 @@ const GM_FIELDS = [...UPDATE_FIELDS, "hidden", "locked", "layer", "controlled_by
 /** The kinds whose name and data players change within the table's switches (`PLAYER_*_FIELDS`). */
 /**
  * The data a player's new note, measure or path is checked against (`permissions.CREATE_DEFAULTS`,
- * `protocol.MEASURE_DEFAULTS` and `PATH_DEFAULTS`).
+ * `protocol.MEASURE_DEFAULTS` and `PATH_DEFAULTS`; test_js_clients.py compares them).
  * @type {Record<string, Record<string, unknown>>}
  */
-const CREATE_DATA_DEFAULTS = {
+export const CREATE_DATA_DEFAULTS = {
   note: { text: "" },
   [MEASURE_KIND]: { shape: "line", color: "#e8b04a" },
   [PATH_KIND]: { closed: false, style: "paths:solid", opacity: 1, start: "none", end: "none", label: "", label_side: "above", motion: "none", motion_speed: 1 },
 };
+/** A plain token's box and layer (`protocol.CREATE_DEFAULTS`; test_js_clients.py compares them). */
+export const TOKEN_DEFAULTS = { layer: "tokens", width: 100, height: 100 };
 const PLAYER_DATA_KINDS = [MEASURE_KIND, PATH_KIND, "note", DIE_KIND, MARKER_KIND];
 /** How many objects one `object.duplicate` copies (`protocol.MAX_DUPLICATE`). */
 const MAX_DUPLICATE = 50;
+/** At most this many objects go in one `object.convert` (the server's `convert.MAX_CONVERT`). */
+const MAX_CONVERT = 50;
+/** The ghost cursor's style without a user's preference (`preferences.DEFAULT_CURSOR_STYLE`). */
+const CURSOR_STYLE = "arrow";
+
 /**
  * What the offline table offers (`state.capabilities`): like the server's `DefaultHost`, every
  * capability of the catalogue but `docs` and `rolls`. A master plot's table leaves out `players`.
  */
-/** At most this many objects go in one `object.convert` (the server's `convert.MAX_CONVERT`). */
-const MAX_CONVERT = 50;
-
 export const OFFLINE_CAPABILITIES = Object.freeze(["core", "players", "fog", "combat", "dice", "paths", "gminfo", "presence", "cursors", "view-pull"]);
 /** What a `table.update` patch may hold (`table_settings.clean_table_patch`). */
 const TABLE_PATCH_KEYS = ["name", "settings"];
@@ -212,6 +216,8 @@ export class OfflineSync extends Emitter {
     this.stats = { previews: 0, updates: 0 };
     /** The objects this user's previews took into unexplored fog, away from the players. */
     this._previewFogged = new Set();
+    /** Whether this user's ghost cursor is shown to the others (`cursor.leave` ends it). */
+    this._cursorShown = false;
   }
 
   /**
@@ -260,7 +266,7 @@ export class OfflineSync extends Emitter {
    * @param {import("./types.js").CombatRequest} request
    */
   combat(request) {
-    if (this._viewerRefused()) return;
+    if (this._notOffered("combat")) return;
     const answer = this.combatRules.handle(request);
     if (answer.error) {
       this._reply({ type: "error", ...answer.error });
@@ -313,7 +319,7 @@ export class OfflineSync extends Emitter {
    * @param {{expression: string, label?: string, actor?: import("./types.js").SourceRef}} request
    */
   roll({ expression, label = "", actor }) {
-    if (this._viewerRefused()) return;
+    if (this._notOffered("dice")) return;
     /** @type {string | null} */
     let name = null;
     if (actor !== undefined) {
@@ -363,6 +369,20 @@ export class OfflineSync extends Emitter {
   _viewerRefused(id) {
     if (this.me.role !== "viewer") return false;
     this._reply({ type: "error", ...refusal(VIEWER_REFUSAL, ERROR.roleViewer), ...(id === undefined ? {} : { id }) });
+    return true;
+  }
+
+  /**
+   * The consumer's first checks of a message in their order: a viewer's change is refused
+   * (`_viewerRefused`), then a message of a capability the table doesn't offer
+   * (`capability.missing`, SPEC §6.4). Whether it was refused.
+   * @param {string} capability  the capability the message needs
+   * @param {string} [id]  the object the message names
+   */
+  _notOffered(capability, id) {
+    if (this._viewerRefused(id)) return true;
+    if (this.capabilities.includes(capability)) return false;
+    this._reply({ type: "error", ...refusal("this table does not offer this", ERROR.capabilityMissing), ...(id === undefined ? {} : { id }) });
     return true;
   }
 
@@ -449,11 +469,8 @@ export class OfflineSync extends Emitter {
       const map = this._revealBy(object, before.hidden ? null : { x: before.x + before.width / 2, y: before.y + before.height / 2 });
       if (map) changed.push(map.id);
     }
-    this._publish([...changed, ...this._refreshFogged()], visibility, { [object.id]: extras });
     // Players get a fresh snapshot when a combatant's token is hidden or shown.
-    if (before.hidden !== object.hidden && this.combatRules.state) {
-      this._reply({ type: "combat", combat: this.combatRules.snapshot() });
-    }
+    this._publishFogged(changed, visibility, { [object.id]: extras }, before.hidden !== object.hidden && this.combatRules.includes([object.id]));
   }
 
   /**
@@ -463,7 +480,7 @@ export class OfflineSync extends Emitter {
    * @param {string} id
    */
   fogReset(id) {
-    if (this._viewerRefused(id)) return;
+    if (this._notOffered("fog", id)) return;
     const map = this.objects.get(id);
     if (!this.me.is_gm || !map || map.layer !== "map") {
       const answer = !this.me.is_gm
@@ -478,7 +495,7 @@ export class OfflineSync extends Emitter {
     this.fogMasks.delete(id);
     this._revealAround(map);
     this._storeFog(map);
-    this._publish([id, ...this._refreshFogged()], visibility);
+    this._publishFogged([id], visibility);
   }
 
   /**
@@ -511,7 +528,7 @@ export class OfflineSync extends Emitter {
     // The server sends `fog` only for map-layer objects and explored fog.
     delete map.fog;
     this.fogMasks.delete(id);
-    this._publish([id, ...this._refreshFogged()], visibility);
+    this._publishFogged([id], visibility);
   }
 
   /**
@@ -592,19 +609,40 @@ export class OfflineSync extends Emitter {
   rulerClear() {}
 
   /**
-   * @param {number} _x
-   * @param {number} _y
+   * Like the consumer's `cursor`: everyone else at the table gets the pointer (`_share`), unless
+   * the GM switched ghost cursors off. There is no one else offline, and the table sends the
+   * pointer only while online. The server's throttle is not mirrored, and with no preferences
+   * of its own the style is the arrow.
+   * @param {number} x
+   * @param {number} y
    */
-  cursor(_x, _y) {}
+  cursor(x, y) {
+    if (this._notOffered("cursors") || this.table.settings.cursors === false) return;
+    this._cursorShown = true;
+    this._share({ type: "cursor", x, y, by: this.me.user_id ?? 0, name: this.name ?? "", gm: !!this.me.is_gm, style: CURSOR_STYLE });
+  }
 
-  cursorLeave() {}
+  /** Like the consumer's `cursor.leave`: only a pointer that was shown leaves. */
+  cursorLeave() {
+    if (this._notOffered("cursors") || !this._cursorShown) return;
+    this._cursorShown = false;
+    this._share({ type: "cursor.leave", by: this.me.user_id ?? 0 });
+  }
 
   /**
-   * @param {import("./types.js").Rect} _rect
-   * @param {{x: number, y: number}} _center
+   * Like the consumer's `view.pull` (GM only): the players get the rectangle, centred on
+   * `center` (`_share`). Nobody else is at an offline table, so nothing goes out: false.
+   * @param {import("./types.js").Rect} rect
+   * @param {{x: number, y: number}} center
    */
-  pullView(_rect, _center) {
-    // Nobody else is at this table: nothing to pull.
+  pullView(rect, center) {
+    if (this._notOffered("view-pull")) return false;
+    if (!this.me.is_gm) {
+      this._reply({ type: "error", ...refusal("only the game master may do this", ERROR.roleDenied) });
+      return false;
+    }
+    const { width, height } = rect;
+    this._share({ type: "view.pull", rect: { x: center.x - width / 2, y: center.y - height / 2, width, height }, by: this.me.user_id ?? 0 }, { gm: false });
     return false;
   }
 
@@ -633,7 +671,7 @@ export class OfflineSync extends Emitter {
     }
     const visibility = this._visibility();
     for (const object of /** @type {ObjectData[]} */ (objects)) this.objects.set(object.id, conversion.converted(object, to));
-    this._publish([...ids, ...this._refreshFogged()], visibility);
+    this._publishFogged(ids, visibility);
     await new Promise((resolve) => window.setTimeout(resolve, 0));
     return ids;
   }
@@ -701,7 +739,7 @@ export class OfflineSync extends Emitter {
       extra = { ...extra, hidden: false, locked: false, controlled_by: kind === MARKER_KIND ? [] : [this.me.user_id], z };
     }
     // A plain token's box and layer, like the server's `CREATE_DEFAULTS`.
-    const box = kind === "token" ? { layer: "tokens", width: 100, height: 100 } : {};
+    const box = kind === "token" ? TOKEN_DEFAULTS : {};
     const object = this._complete({ ...box, ...props, ...extra, kind });
     this._insert(object);
     return object.id;
@@ -721,7 +759,7 @@ export class OfflineSync extends Emitter {
    * @param {number} [value]
    */
   die(id, action, value) {
-    if (this._viewerRefused(id)) return true;
+    if (this._notOffered("dice", id)) return true;
     const object = this.objects.get(id);
     if (!object || !this._visible(object) || object.kind !== DIE_KIND) {
       const answer = object && this._visible(object) ? refusal("only dice can be set or rolled") : refusal("unknown object", ERROR.objectUnknown);
@@ -739,8 +777,9 @@ export class OfflineSync extends Emitter {
       this._reply({ type: "error", ...refusal(`a d${sides} shows a whole number from 1 to ${sides}`), id });
       return true;
     }
+    const visibility = this._visibility();
     object.data = { ...object.data, value: shown };
-    this._reply({ type: "object.upserted", object: wireObject(object), by: this.me.user_id ?? undefined, die: { action, value: shown } });
+    this._publish([id], visibility, { [id]: { by: this.me.user_id ?? undefined, die: { action, value: shown } } });
     return true;
   }
 
@@ -990,8 +1029,7 @@ export class OfflineSync extends Emitter {
     this.objects.delete(id);
     this.fogMasks.delete(id);
     this._reply({ type: "object.deleted", id });
-    this._publish(this._refreshFogged(), visibility);
-    if (this.combatRules.dropToken(id)) this._reply({ type: "combat", combat: this.combatRules.snapshot() });
+    this._publishFogged([], visibility, {}, this.combatRules.dropToken(id));
   }
 
   /**
@@ -1151,7 +1189,7 @@ export class OfflineSync extends Emitter {
     if (reveal && activeFog(object) && this._revealAround(object)) this._storeFog(object);
     const map = reveal ? this._revealBy(object, null) : null;
     if (map) ids.push(map.id);
-    this._publish([...ids, ...this._refreshFogged()], visibility);
+    this._publishFogged(ids, visibility);
   }
 
   /**
@@ -1292,6 +1330,21 @@ export class OfflineSync extends Emitter {
    * Work out `fogged` for every object again.
    * @returns {string[]} the objects whose `fogged` changed
    */
+  /**
+   * `_publish` the objects `ids` and those whose fog changed (`_refreshFogged`). Like the
+   * server, everyone gets a fresh combat after that when the fog took a combatant in or out
+   * (players see no combatant in the fog), or when `combatChanged` says so.
+   * @param {string[]} ids
+   * @param {Map<string, boolean>} visibility  from before the change
+   * @param {Record<string, UpsertExtras>} [extras]
+   * @param {boolean} [combatChanged]
+   */
+  _publishFogged(ids, visibility, extras = {}, combatChanged = false) {
+    const fogChanged = this._refreshFogged();
+    this._publish([...ids, ...fogChanged], visibility, extras);
+    if (combatChanged || this.combatRules.includes(fogChanged)) this._reply({ type: "combat", combat: this.combatRules.snapshot() });
+  }
+
   _refreshFogged() {
     const objects = [...this.objects.values()];
     /** @type {string[]} */

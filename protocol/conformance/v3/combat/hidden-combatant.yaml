@@ -1,0 +1,28 @@
+scenario: hidden-combatant
+title: Hiding a combatant takes it out of the players' combat
+description: >-
+  The GM hides the wolf: the players get a combat without it, and never one with it. The GM's
+  combat keeps it, so the GM gets nothing new.
+capability: combat
+protocol: 3
+spec: ["§6.7"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+  objects:
+    - {ref: hero, kind: token, name: Hero, x: 0, y: 0, controlled_by: ["@alice"]}
+    - {ref: wolf, kind: token, name: Wolf, x: 200, y: 0}
+  combat:
+    combatants: [{token: "@hero", initiative: 12}, {token: "@wolf", initiative: 8}]
+steps:
+  - send:
+      from: gm
+      message: {type: object.update, id: "@wolf", patch: {hidden: true}}
+  - expect:
+      to: [alice, bob]
+      message: {type: combat, combat: {combatants: [{token_id: "@hero"}]}}
+  - never:
+      to: [alice, bob]
+      message: {type: combat, combat: {combatants: [{token_id: "@hero"}, {token_id: "@wolf"}]}}

@@ -227,12 +227,15 @@ cd protocol && npm ci && cd ../server/taflor_server/tests && node --test js/test
   (objects, fog, settings, showcase and combat), and a change reaches every seat shaped for it, as
   the server's broadcasts do. Wire messages become the `Sync` calls a `SyncClient` would make. A
   message `OfflineSync` has no call for gets `type.unknown`. What the server sends to everyone but
-  the sender (previews, pings) goes through `OfflineSync._share`, which the target delivers to the
-  other seats by role.
+  the sender (previews, pings, cursors, view pulls) goes through `OfflineSync._share`, which the
+  target delivers to the other seats by role. A `combat` reaches every seat as that seat's own
+  snapshot. The seats connect one after another: each `state` lists the seats so far in its
+  `presence`, and the seats already there get the new list, as on a server.
 - A map's `explored` areas become the explored fog it comes with (`fog`), and every seat's
   `state` waits until it is read. So do the steps, as on a server. A `combat` is the combat seed, with equal initiatives in the
   fixture's order. `OfflineSync` has no data-key policies and no document store, so a scenario
-  with `policies`, `system` or `documents` fails there unless it is in `SERVER_ONLY`.
+  with `policies`, `system` or `documents` fails there unless it is in `SERVER_ONLY` or its
+  capability is one `OfflineSync` doesn't offer.
 - Messages arrive asynchronously, so an `expect` waits up to its timeout (2 s), and settling waits
   until no message has arrived for 50 ms.
 - Sends are checked against `client-message.json` (a failing send is a `ScenarioError`), received
@@ -242,8 +245,10 @@ cd protocol && npm ci && cd ../server/taflor_server/tests && node --test js/test
 - `SERVER_ONLY` in the test lists the scenarios that can't run offline, with the reason, and they
   are skipped: `core/gm-only-key` (no data-key policies offline), `core/protocol-mismatch` (no
   `?v=` handshake, no socket to close), `core/unset-frames` (no users' preferences offline, so
-  nothing says who chose no token frame) and `players/controlled-by-members` (no user without a
-  seat offline). The list must name scenarios that exist. `dice/roll` runs offline:
+  nothing says who chose no token frame), `players/controlled-by-members` (no user without a
+  seat offline) and `presence/ping-pong` (the keepalive belongs to the socket, and there is none
+  offline). The list must name scenarios that exist. The scenarios of a capability `OfflineSync`
+  doesn't offer (`OFFLINE_CAPABILITIES`: not `docs`) are skipped as well. `dice/roll` runs offline:
   `OfflineSync.roll` rolls `NdS±M` like the core without a dice system.
 - A scenario passes in every runner whose target claims its capability, and a `SERVER_ONLY`
   entry counts as not claimed. `OFFLINE_GAPS` in the test lists the scenarios `OfflineSync` or the

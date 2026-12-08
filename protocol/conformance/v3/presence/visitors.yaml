@@ -1,0 +1,23 @@
+scenario: visitors
+title: Viewers are listed, and a visitor without an account stays nameless
+description: >-
+  The game is public. The anonymous visitor's state lists the GM, the viewer and the visitor, who
+  has no user id and no name, under the key the state names.
+capability: presence
+protocol: 3
+spec: ["§6.4"]
+fixture:
+  seats:
+    gm: {role: gm}
+    vera: {role: viewer}
+    visitor: {role: viewer, anonymous: true}
+steps:
+  - expect:
+      to: visitor
+      message:
+        type: state
+        me: {presence_key: "@=key"}
+        presence:
+          - {user_id: "@gm", role: gm}
+          - {user_id: "@vera", role: viewer}
+          - {key: "@key", user_id: null, name: null, role: viewer}

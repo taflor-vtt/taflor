@@ -1,0 +1,62 @@
+scenario: die-control
+title: A player sets and rolls only the dice they control
+description: >-
+  Alice can't roll the GM's die, and a viewer can't set one. She sets her own. Her locked die is
+  refused, and her hidden one is unknown to her. The GM rolls the hidden die, and only the GM
+  hears it.
+capability: dice
+protocol: 3
+spec: ["§5.3", "§8.5"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    vera: {role: viewer}
+  objects:
+    - {ref: mine, kind: "dice:die", x: 0, y: 0, width: 64, height: 64, controlled_by: ["@alice"], data: {sides: 6, value: 6, skin: "dice-skins:light"}}
+    - {ref: theirs, kind: "dice:die", x: 100, y: 0, width: 64, height: 64, data: {sides: 6, value: 6, skin: "dice-skins:light"}}
+    - {ref: stone, kind: "dice:die", x: 200, y: 0, width: 64, height: 64, locked: true, controlled_by: ["@alice"], data: {sides: 6, value: 6, skin: "dice-skins:light"}}
+    - {ref: cup, kind: "dice:die", x: 300, y: 0, width: 64, height: 64, hidden: true, controlled_by: ["@alice"], data: {sides: 6, value: 6, skin: "dice-skins:light"}}
+steps:
+  - send:
+      from: alice
+      message: {type: die.roll, id: "@theirs"}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied, id: "@theirs"}
+  - send:
+      from: vera
+      message: {type: die.set, id: "@mine", value: 3}
+  - expect:
+      to: vera
+      message: {type: error, code: role.viewer, id: "@mine"}
+  - never:
+      to: all
+      message: {type: object.upserted, object: {id: "@theirs"}}
+  - send:
+      from: alice
+      message: {type: die.set, id: "@mine", value: 3}
+  - expect:
+      to: all
+      message: {type: object.upserted, by: "@alice", die: {action: set, value: 3}, object: {id: "@mine"}}
+  - send:
+      from: alice
+      message: {type: die.roll, id: "@stone"}
+  - expect:
+      to: alice
+      message: {type: error, code: object.locked, id: "@stone"}
+  - send:
+      from: alice
+      message: {type: die.set, id: "@cup", value: 4}
+  - expect:
+      to: alice
+      message: {type: error, code: object.unknown, id: "@cup"}
+  - send:
+      from: gm
+      message: {type: die.roll, id: "@cup"}
+  - expect:
+      to: gm
+      message: {type: object.upserted, die: {action: roll}, object: {id: "@cup"}}
+  - never:
+      to: [alice, vera]
+      message: {type: object.upserted, object: {id: "@cup"}}

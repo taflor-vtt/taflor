@@ -1,7 +1,8 @@
 // The conformance scenarios of the protocol package (protocol/conformance, SPEC §13.2) against
-// OfflineSync, the client's in-memory authority: the in-process JS runner. Every scenario passes,
-// or is in SERVER_ONLY with the reason it can't run offline, or in OFFLINE_GAPS until OfflineSync
-// or this target does what it asks.
+// OfflineSync, the client's in-memory authority: the in-process JS runner. Every scenario of a
+// capability OfflineSync offers (`OFFLINE_CAPABILITIES`) passes, or is in SERVER_ONLY with the
+// reason it can't run offline, or in OFFLINE_GAPS until OfflineSync or this target does what it
+// asks. The scenarios of the other capabilities (`docs`) are skipped.
 //
 // OfflineSync is one user's table. The target below gives every seat its own OfflineSync with
 // the seat's `me`, over one shared table (objects, fog, settings), and turns the wire messages
@@ -29,6 +30,7 @@ const SERVER_ONLY = new Map([
   ["core/protocol-mismatch", "OfflineSync is the client's own code: there is no `?v=` handshake and no socket to close with 4426 (SPEC §6.2)."],
   ["core/unset-frames", "OfflineSync's looks come from its page (`looks`), members' preferences included: it has no users' preferences of its own to say who chose no frame (`frames_unset`)."],
   ["players/controlled-by-members", "OfflineSync has no denied users: an offline page belongs to whoever opened it, so there is no user without a seat to refuse as a controller."],
+  ["presence/ping-pong", "`presence.ping` is the socket's keepalive (SPEC §6.4): OfflineSync has no socket, and its Sync interface no heartbeat to answer."],
 ]);
 
 /**
@@ -57,6 +59,8 @@ const knownGap = (/** @type {any} */ error) => {
 
 /** Messages everyone at the table gets from whoever's change caused them. */
 const BROADCAST = new Set(["table.updated", "combat", "showcase", "dice.rolled"]);
+/** The client's combat requests, sent as they are (`SyncClient.combat`). */
+const COMBAT = new Set(["combat.add", "combat.remove", "combat.roll", "combat.set_initiative", "combat.activate", "combat.begin", "combat.next", "combat.prev", "combat.end"]);
 const proto = OfflineSync.prototype;
 
 /** The kinds' defaults the fixture leaves to the authority (the server's `CREATE_DEFAULTS`). */
@@ -132,6 +136,8 @@ class OfflineTarget {
     const capabilities = table.capabilities ?? OFFLINE_CAPABILITIES;
     /** @type {Map<string, any>} seat ref → its OfflineSync, in connecting order */
     this.syncs = new Map();
+    /** @type {any[]} the syncs that connected so far, in order */
+    const seated = [];
     const room = { state: /** @type {any} */ (null), fogLoading: /** @type {Promise<void> | null} */ (null), before: /** @type {Map<any, Map<string, boolean>> | null} */ (null), publishing: false, request: /** @type {string | undefined} */ (undefined) };
     for (const [ref, seat] of Object.entries(seats)) {
       if (seat.connect === false) continue;
@@ -174,7 +180,10 @@ class OfflineTarget {
       };
       sync._reply = (message) => {
         if (room.publishing) return deliver(ref, message);
-        if (BROADCAST.has(message.type)) {
+        if (message.type === "combat") {
+          // Every seat its own snapshot: players' leave out hidden combatants (SPEC §6.7).
+          for (const [other, otherSync] of syncs) deliver(other, { type: "combat", combat: otherSync.combatRules.snapshot() });
+        } else if (BROADCAST.has(message.type)) {
           // The sender's copy of a roll answers its request (`dice.broadcast_roll`'s `reply_to`).
           const answer = message.type === "dice.rolled" && room.request !== undefined ? { ...message, request: room.request } : message;
           for (const other of syncs.keys()) deliver(other, other === ref ? answer : message);
@@ -194,14 +203,23 @@ class OfflineTarget {
           if (other !== ref && (otherSync.me.is_gm ? gm : players)) deliver(other, message);
         }
       };
+      // The presence list: every seat at the table so far, in connecting order, each its own entry.
+      sync._presence = () => seated.slice(0, seated.indexOf(sync) + 1).flatMap((other) => proto._presence.call(other));
       this.syncs.set(ref, sync);
     }
     this.room = room;
     this.deliver = deliver;
-    for (const sync of this.syncs.values()) sync.connect();
-    // Like a server, which has its fog before it reads a message: the steps start once the
-    // explored fog is read (and the states, which wait for it, are out).
-    await room.fogLoading;
+    const refs = [...this.syncs.keys()];
+    for (const sync of this.syncs.values()) {
+      seated.push(sync);
+      sync.connect();
+      // Like a server, which has its fog before it reads a message: the next seat connects, and
+      // the steps start, once the explored fog is read and this seat's state is out.
+      await room.fogLoading;
+      // A newcomer reaches everyone already there (`presence.broadcast`); it has its state.
+      const people = sync._presence();
+      if (people.length) for (const other of refs.slice(0, seated.length - 1)) deliver(other, { type: "presence", people });
+    }
     return ids;
   }
 
@@ -240,7 +258,25 @@ class OfflineTarget {
           return sync.removeBattlemap(message.id);
         case "roll":
           return sync.roll(message);
+        case "die.set":
+          return sync.die(message.id, "set", message.value);
+        case "die.roll":
+          return sync.die(message.id, "roll");
+        case "cursor":
+          return sync.cursor(message.x, message.y);
+        case "cursor.leave":
+          return sync.cursorLeave();
+        case "view.pull": {
+          const { rect } = message;
+          // Without a point the rectangle stays where it is (`protocol.centre_rect`).
+          const center = { x: message.x ?? rect.x + rect.width / 2, y: message.y ?? rect.y + rect.height / 2 };
+          return sync.pullView(rect, center);
+        }
         default:
+          if (COMBAT.has(type)) {
+            const { request: _request, ...combat } = message;
+            return sync.combat(combat);
+          }
           this.deliver(seat, { type: "error", code: "type.unknown", message: `OfflineSync does not answer ${type}`, ...(request === undefined ? {} : { request }) });
       }
     } finally {
@@ -260,7 +296,8 @@ test("the server-only and gap lists name scenarios that exist", () => {
 });
 
 for (const scenario of scenarios) {
-  const reason = SERVER_ONLY.get(key(scenario));
+  const offered = OFFLINE_CAPABILITIES.includes(scenario.capability);
+  const reason = offered ? SERVER_ONLY.get(key(scenario)) : `OfflineSync doesn't offer ${scenario.capability}`;
   const gap = OFFLINE_GAPS.get(key(scenario));
   test(`${key(scenario)}: ${scenario.title}`, { skip: reason ? `server only: ${reason}` : false }, async () => {
     const run = runScenario(scenario, new OfflineTarget(), { validate, validateSend });

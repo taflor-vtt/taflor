@@ -1,0 +1,22 @@
+scenario: gm-pulls
+title: The GM pulls every player's view to a rectangle
+description: >-
+  The players get view.pull with the rectangle and who pulled. The GM gets no echo.
+capability: view-pull
+protocol: 3
+spec: ["§6.6"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+steps:
+  - send:
+      from: gm
+      message: {type: view.pull, rect: {x: -200, y: 50.5, width: 1600, height: 900}}
+  - expect:
+      to: [alice, bob]
+      message: {type: view.pull, rect: {x: -200, y: 50.5, width: 1600, height: 900}, by: "@gm"}
+  - never:
+      to: gm
+      message: {type: view.pull}

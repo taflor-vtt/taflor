@@ -1,0 +1,21 @@
+scenario: state-lists
+title: The state lists who is at the table
+description: >-
+  Alice's state lists the GM and herself, each with their key, role and one socket. Her own key is
+  the one her state names.
+capability: presence
+protocol: 3
+spec: ["§6.4"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+steps:
+  - expect:
+      to: alice
+      message:
+        type: state
+        me: {presence_key: "@=key"}
+        presence:
+          - {user_id: "@gm", role: gm, count: 1}
+          - {key: "@key", user_id: "@alice", role: player, color: null, count: 1}

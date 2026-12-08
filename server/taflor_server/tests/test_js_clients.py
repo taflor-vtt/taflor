@@ -69,8 +69,9 @@ EXPECTED_STDOUT = {
         "protocolVersion": protocol.PROTOCOL_VERSION,
         "closeCode": protocol.CLOSE_PROTOCOL,
     },
-    # The codes the client matches errors on, and what the offline table offers
-    # (the default host's capabilities).
+    # The codes the client matches errors on, what the offline table offers
+    # (the default host's capabilities) and the defaults it creates with (a
+    # player's new note, measure and path; dice have their own).
     "error_codes_client.mjs": lambda: {
         "codes": sorted(protocol.ERROR_CODES),
         "offlineCapabilities": sorted(host.DEFAULT_CAPABILITIES),
@@ -78,6 +79,12 @@ EXPECTED_STDOUT = {
             f"{kind}.{prop or ''}": str(text)
             for (kind, prop), text in permissions.REFUSALS.items()
         },
+        "createDataDefaults": {
+            kind: data
+            for kind, data in permissions.CREATE_DEFAULTS.items()
+            if kind != permissions.DIE
+        },
+        "tokenDefaults": protocol.CREATE_DEFAULTS[TableObject.KIND_TOKEN],
     },
     "marker_client.mjs": lambda: {
         group: list(styles) for group, styles in MARKER_STYLES.items()

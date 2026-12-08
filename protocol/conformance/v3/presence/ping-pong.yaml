@@ -1,0 +1,25 @@
+scenario: ping-pong
+title: The keepalive is answered at once, for viewers too
+description: >-
+  presence.ping gets presence.pong with the same t. A viewer may ping, since the keepalive is
+  transport, not a change of the table.
+capability: presence
+protocol: 3
+spec: ["§6.4"]
+fixture:
+  seats:
+    gm: {role: gm}
+    vera: {role: viewer}
+steps:
+  - send:
+      from: gm
+      message: {type: presence.ping, t: 1234.5}
+  - expect:
+      to: gm
+      message: {type: presence.pong, t: 1234.5}
+  - send:
+      from: vera
+      message: {type: presence.ping, t: 99}
+  - expect:
+      to: vera
+      message: {type: presence.pong, t: 99}

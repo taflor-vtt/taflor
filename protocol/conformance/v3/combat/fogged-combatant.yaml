@@ -1,0 +1,61 @@
+scenario: fogged-combatant
+title: A combatant in unexplored fog is out of the players' combat
+description: >-
+  It is the wolf's turn, and the wolf stands in unexplored fog. The GM's state lists it as active.
+  The players' state leaves it out, and the active combatant is "hidden" for them. The GM moves
+  the wolf into the explored corner: the players get a combat with it. Moved back into the fog,
+  it leaves their combat again.
+capability: combat
+protocol: 3
+spec: ["§6.6", "§6.7"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+  objects:
+    - ref: cave
+      kind: map
+      x: 0
+      y: 0
+      width: 1000
+      height: 1000
+      layer: map
+      data: {grid: {enabled: true, size: 50, offsetX: 0, offsetY: 0}, fog: {enabled: true}}
+      explored: [{x: 150, y: 150, radius: 300}]
+    - {ref: hero, kind: token, name: Hero, x: 100, y: 100, controlled_by: ["@alice"]}
+    - {ref: wolf, kind: token, name: Wolf, x: 700, y: 700}
+  combat:
+    started: true
+    active: "@wolf"
+    combatants: [{token: "@hero", initiative: 12}, {token: "@wolf", initiative: 8}]
+steps:
+  - expect:
+      to: gm
+      message:
+        type: state
+        combat: {active: "@wolf", combatants: [{token_id: "@hero"}, {token_id: "@wolf"}]}
+  - expect:
+      to: [alice, bob]
+      message:
+        type: state
+        combat: {active: hidden, combatants: [{token_id: "@hero", initiative: 12, rolled: true}]}
+  - send:
+      from: gm
+      message: {type: object.update, id: "@wolf", patch: {x: 150, y: 150}}
+  - expect:
+      to: [alice, bob]
+      message:
+        type: combat
+        combat: {active: "@wolf", combatants: [{token_id: "@hero"}, {token_id: "@wolf", initiative: 8}]}
+  - send:
+      from: gm
+      message: {type: object.update, id: "@wolf", patch: {x: 700, y: 700}}
+  - expect:
+      to: [alice, bob]
+      message:
+        type: combat
+        combat: {active: hidden, combatants: [{token_id: "@hero"}]}
+  - never:
+      to: [alice, bob]
+      message: {type: combat, combat: {active: "@wolf"}}
