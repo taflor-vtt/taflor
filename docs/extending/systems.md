@@ -146,14 +146,18 @@ has no imports, answers the table's handshake and pairs requests with their answ
 page connects and reads its character:
 
 ```js
---8<-- "plugins/pbta-system/frames/sheet.js:32:59"
+--8<-- "plugins/pbta-system/frames/sheet.js:35:62"
 ```
 
-It marks harm and rolls:
+It renames the character, marks harm and rolls:
 
 ```js
---8<-- "plugins/pbta-system/frames/sheet.js:115:155"
+--8<-- "plugins/pbta-system/frames/sheet.js:121:187"
 ```
+
+The name belongs to the document, not to `data`, so the patch's path is `/name`. Everything in
+the schema goes under `/data`. A new character is called "Character (new)", after the subtype's
+`title`, until its sheet renames it.
 
 `sheet.update` takes a JSON Patch and the revision it is based on. A change based on an old
 revision is refused with `doc.conflict`, and the sheet says so and reads the character again. The

@@ -119,7 +119,8 @@ function harmBox(index, marked, max) {
 }
 
 /**
- * Rename the character: the document's own name, which the token and the table's lists show too.
+ * Rename the character: the document's own name, as the token picker lists it. A token placed
+ * before keeps its own name.
  * An empty name or the same one changes nothing.
  * @param {string} wanted
  */
