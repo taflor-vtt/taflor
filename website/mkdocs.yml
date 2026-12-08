@@ -20,6 +20,10 @@ exclude_docs: |
   /includes/
   assets.md
 
+# A link to a heading that doesn't exist fails the strict build.
+validation:
+  anchors: warn
+
 nav:
   - Home: index.md
   - Using Taflor:
