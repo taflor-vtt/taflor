@@ -1,6 +1,7 @@
 """Namespaced messages ``x.<id>.<name>`` (SPEC §6.6): the checks, the relay to all, the GM or
 the others, an extension's command with its reply, and ``registry.messages``."""
 
+import dataclasses
 import json
 from types import SimpleNamespace
 from unittest import mock
@@ -10,6 +11,7 @@ from django.test import SimpleTestCase, TestCase
 
 from taflor_server import locks, plugin_messages, registry
 from taflor_server.models import TableObject
+from taflor_server.protocol import ProtocolError
 from taflor_server.testing.extension.apps import BUMP, CHEER, COUNTER
 from taflor_server.testing.sockets import TableSocketTestMixin
 from taflor_server.tests.utils import add_extension, create_table_world, make_public
@@ -221,6 +223,36 @@ class CommandTests(Sockets):
         self.refused(player, message, "x.test-extension.full")
         self.counter.refresh_from_db()
         self.assertEqual(self.counter.data["count"], 99)
+
+    def test_a_failing_handler_rolls_back_what_it_changed(self):
+        player, other = self.joined(self.player, self.other_player)
+        spec = registry.messages.spec(BUMP, None)
+
+        def bump_then_fail(message):
+            spec.handler(message)
+            raise ProtocolError("changed my mind", code="x.test-extension.full")
+
+        failing = dataclasses.replace(spec, handler=bump_then_fail)
+        with mock.patch.dict(
+            registry.messages._entries, {BUMP: ("test-extension", failing)}
+        ):
+            self.refused(
+                player,
+                {"type": BUMP, "payload": {"id": str(self.counter.pk)}},
+                "x.test-extension.full",
+            )
+        self.counter.refresh_from_db()
+        self.assertEqual(self.counter.data["count"], 97)
+        # Nothing of the change went out.
+        self.assertEqual(self.got(other, "object.upserted"), [])
+
+    def test_a_counter_hidden_from_the_sender_is_unknown_to_them(self):
+        TableObject.objects.filter(pk=self.counter.pk).update(hidden=True)
+        gm, player = self.joined(self.gm, self.player)
+        message = {"type": BUMP, "payload": {"id": str(self.counter.pk)}}
+        self.refused(player, message, "object.unknown")
+        gm.send_json_to({**message, "request": "g1"})
+        self.assertEqual(self.got(gm, "message.done")[0]["reply"], {"count": 98})
 
     def test_a_relay_of_an_extension(self):
         make_public(self)

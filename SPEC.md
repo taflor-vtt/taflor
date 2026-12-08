@@ -1482,7 +1482,6 @@ whether it may be called per frame.
 | `dice.classify` | provider | `(die, roll) → class[]` | the classes of single dice for the tray's chips and the dice log, on frozen copies of the die and the roll (with its `ext`); the classes of the roll as a whole come only with `RollResult.classes` (§8.5) |
 | `dice.summary` | provider | `(roll) → string \| null` | one line about the roll under its total on the tray's card and in the dice log (e.g. "Successes: 2 (on 5+)"), on a frozen copy of the roll with its `ext` (§8.5); plain text, never HTML, cut to 200 characters; asked when the roll is shown, so in the reader's language; a provider that throws shows nothing. Without a provider, or when it gives no line (null, empty, a throw), the roll's own `summary` shows (§8.5) |
 | `token.overlays` | filter | overlay list per token: `{id, label, slot, key, hiddenBy}` | context: the token; called when a token renders (since 0.8.0) |
-| `message.<x.id.name>` | listener | payload | via `ctx.messages.on` |
 | `sheet.message` | listener | sheet protocol message (§7.14) | |
 
 #### 7.10.3 Per-frame rules

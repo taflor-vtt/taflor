@@ -83,7 +83,8 @@ viewer sends the messages whose `roles` name `viewer`.
 `query` (an answer from another user) comes with 1.x: a manifest may declare one, and the server
 refuses it with `message.unregistered` until then. On an offline page `OfflineSync` is the
 authority: it relays and checks the role and rate, and the payload only where the page gives it a
-check. A command needs the server.
+check. A command needs the server. An offline page doesn't get the manifests' `messages` yet, so
+there every `send` is refused with `message.unregistered` for now.
 
 ## `@taflor/api` { #api-module }
 

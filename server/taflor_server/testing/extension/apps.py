@@ -51,10 +51,14 @@ CHEER = "x.test-extension.cheer"
 
 def bump_counter(message):
     """``x.test-extension.bump``: the counter's count goes up by ``by``, at most to 99.
-    Replies with the new count. ``x.test-extension.full`` for a counter at its top."""
+    Replies with the new count. ``x.test-extension.full`` for a counter at its top.
+    ``api.get_object`` gives hidden objects too, so a counter the sender can't see is
+    unknown to them, as at the socket."""
     from taflor_server import api
 
     obj = api.get_object(message.table, message.payload["id"])
+    if message.role != "gm" and obj.hidden_from_players:
+        raise api.ProtocolError("no such object", code="object.unknown")
     if obj.kind != COUNTER:
         raise api.ProtocolError(
             "that is no counter", code="x.test-extension.no-counter"
