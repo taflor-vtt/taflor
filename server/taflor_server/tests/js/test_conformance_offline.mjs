@@ -14,6 +14,8 @@ import test from "node:test";
 globalThis.document ??= /** @type {any} */ ({ documentElement: { lang: "en" } });
 globalThis.window ??= /** @type {any} */ ({ setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout, addEventListener() {}, removeEventListener() {} });
 const { OFFLINE_CAPABILITIES, OfflineSync } = await import("../../static/table/js/OfflineSync.js");
+const { emptyMask, encodeMask, maskSize, revealCapsule } = await import("../../static/table/js/objects/fog.js");
+const { toLocal } = await import("../../static/table/js/objects/grid.js");
 // The kinds come with their bundled plugins, as on the offline pages (`plugins/offline.js`): a
 // scenario that creates `dice:die` needs the dice plugin's kind, and a bare `die` is nobody's.
 await (await import("./bundled.mjs")).startBundled("dice", "gminfo", "markers", "measure", "media", "paths");
@@ -48,7 +50,53 @@ const BROADCAST = new Set(["table.updated", "combat", "showcase", "dice.rolled"]
 const proto = OfflineSync.prototype;
 
 /** The kinds' defaults the fixture leaves to the authority (the server's `CREATE_DEFAULTS`). */
-const KIND_DEFAULTS = /** @type {Record<string, object>} */ ({ token: { layer: "tokens", width: 100, height: 100 } });
+const KIND_DEFAULTS = /** @type {Record<string, object>} */ ({
+  token: { layer: "tokens", width: 100, height: 100 },
+  map: { layer: "map", width: 1024, height: 1024 },
+});
+
+/**
+ * A map's `explored` fixture areas as the explored fog it comes with (`fog`, the wire shape):
+ * every sample whose centre lies within the radius of a point, or all of them.
+ * @param {any} map  the fixture object with its kind's defaults
+ * @param {"all" | {x: number, y: number, radius: number}[]} explored
+ */
+function exploredFog(map, explored) {
+  if (map.layer !== "map") throw new Error(`${map.ref}: only a map-layer object has explored fog`);
+  const box = { x: 0, y: 0, rotation: 0, ...map };
+  const mask = emptyMask(maskSize(box.width, box.height));
+  if (explored === "all") {
+    const count = mask.cols * mask.rows;
+    for (let i = 0; i < count; i++) mask.bits[i >> 3] |= 1 << (i & 7);
+  } else {
+    for (const { x, y, radius } of explored) {
+      const point = toLocal(box, x, y);
+      revealCapsule(mask, box.width, box.height, point, point, radius);
+    }
+  }
+  return encodeMask(mask);
+}
+
+/**
+ * The fixture's combat as OfflineCombat's seed, its token refs resolved. Equal initiatives keep
+ * the fixture's order, as on the server (`tiebreak`), so the seed's random tiebreaks are set
+ * after.
+ * @param {any} combat
+ * @param {Record<string, string>} ids
+ */
+function combatSeed(combat, ids) {
+  const id = (/** @type {string} */ ref, /** @type {string} */ where) => {
+    const found = typeof ref === "string" && ref.startsWith("@") ? ids[ref.slice(1)] : undefined;
+    if (!found) throw new Error(`${where}: ${ref} is no fixture object`);
+    return found;
+  };
+  return {
+    round: combat.round ?? 1,
+    started: combat.started ?? false,
+    active: combat.active === undefined ? null : id(combat.active, "combat.active"),
+    combatants: combat.combatants.map((/** @type {any} */ entry) => ({ token_id: id(entry.token, "combat"), initiative: entry.initiative ?? null })),
+  };
+}
 
 class OfflineTarget {
   users(seats) {
@@ -56,29 +104,46 @@ class OfflineTarget {
     return Object.fromEntries(Object.entries(seats).map(([ref, seat]) => [ref, seat.anonymous ? null : next++]));
   }
 
-  open({ table, seats, policies, objects }, { deliver }) {
+  open({ table, seats, policies, objects, system, documents, combat }, { deliver }) {
     if (policies.length) throw new Error("OfflineSync has no data-key policies");
+    if (system || documents.length) throw new Error("OfflineSync has no document store");
     for (const [ref, seat] of Object.entries(seats)) {
       if (seat.protocol !== PROTOCOL_VERSION) throw new Error(`seat ${ref}: OfflineSync speaks protocol ${PROTOCOL_VERSION} only`);
       if (seat.role === "denied") throw new Error(`seat ${ref}: OfflineSync has no denied users`);
     }
     const ids = Object.fromEntries(objects.map((object) => [object.ref, crypto.randomUUID()]));
-    const fixtureObjects = objects.map(({ ref, ...fields }) => ({ ...KIND_DEFAULTS[fields.kind], ...fields, id: ids[ref] }));
+    const fixtureObjects = objects.map(({ ref, explored, ...fields }) => {
+      const object = { ...KIND_DEFAULTS[fields.kind], ...fields, id: ids[ref] };
+      if (explored !== undefined) object.fog = exploredFog({ ref, ...object }, explored);
+      return object;
+    });
+    const seed = combat && combatSeed(combat, ids);
     const tableInfo = { id: 1, name: table.name ?? "Table", settings: table.settings ?? {} };
     const capabilities = table.capabilities ?? OFFLINE_CAPABILITIES;
     /** @type {Map<string, any>} seat ref → its OfflineSync, in connecting order */
     this.syncs = new Map();
-    const room = { state: /** @type {any} */ (null), before: /** @type {Map<any, Map<string, boolean>> | null} */ (null), publishing: false, request: /** @type {string | undefined} */ (undefined) };
+    const room = { state: /** @type {any} */ (null), fogLoading: /** @type {Promise<void> | null} */ (null), before: /** @type {Map<any, Map<string, boolean>> | null} */ (null), publishing: false, request: /** @type {string | undefined} */ (undefined) };
     for (const [ref, seat] of Object.entries(seats)) {
       if (seat.connect === false) continue;
       const me = { user_id: seat.user_id, role: seat.role, is_gm: seat.role === "gm" };
       const first = !room.state;
-      const sync = new OfflineSync({ table: tableInfo, me, objects: first ? fixtureObjects : [], capabilities });
+      const sync = new OfflineSync({ table: tableInfo, me, objects: first ? fixtureObjects : [], capabilities, combat: first ? seed : null });
       // One table for everyone: the first seat's state, shared by reference.
-      if (first) room.state = { objects: sync.objects, fogMasks: sync.fogMasks, table: sync.table, currentShowcase: null };
+      if (first) {
+        const combatState = sync.combatRules.state;
+        combatState?.combatants.forEach((/** @type {any} */ entry, /** @type {number} */ index) => (entry.tiebreak = combatState.combatants.length - index));
+        room.state = { objects: sync.objects, fogMasks: sync.fogMasks, table: sync.table, currentShowcase: null, combat: combatState };
+        room.fogLoading = sync._fogLoading;
+      } else {
+        // Every seat's state waits for the explored fog the first seat's maps came with.
+        sync._fogLoading = room.fogLoading;
+      }
       for (const key of ["objects", "fogMasks", "table", "currentShowcase"]) {
         Object.defineProperty(sync, key, { get: () => room.state[key], set: (value) => (room.state[key] = value), configurable: true });
       }
+      // One combat too: every seat's rules work on the same state and objects.
+      Object.defineProperty(sync.combatRules, "state", { get: () => room.state.combat, set: (value) => (room.state.combat = value), configurable: true });
+      Object.defineProperty(sync.combatRules, "objects", { get: () => room.state.objects, configurable: true });
       const syncs = this.syncs;
       // Who saw what before a change, for every seat at once (the sender's own `_visibility`).
       sync._visibility = () => {
@@ -172,6 +237,65 @@ for (const scenario of scenarios) {
     await runScenario(scenario, new OfflineTarget(), { validate, validateSend });
   });
 }
+
+/** A scenario of the fixture probes below: a GM and two players, then `steps`. */
+const probe = (/** @type {any[]} */ steps, /** @type {object} */ fixture) => ({
+  scenario: "probe",
+  title: "probe",
+  capability: "core",
+  protocol: PROTOCOL_VERSION,
+  file: "probe",
+  fixture: { seats: { gm: { role: "gm" }, alice: { role: "player" }, bob: { role: "player" } }, ...fixture },
+  steps,
+});
+const GRID = { enabled: true, size: 50, offsetX: 0, offsetY: 0 };
+const fogMap = (/** @type {any} */ explored) => ({
+  ref: "cave", kind: "map", layer: "map", x: 0, y: 0, width: 1000, height: 1000,
+  data: { grid: GRID, fog: { enabled: true } }, explored,
+});
+const play = (/** @type {any} */ scenario) => runScenario(scenario, new OfflineTarget(), { validate, validateSend });
+
+test("fixture: explored areas decide what players get", async () => {
+  const objects = [
+    fogMap([{ x: 100, y: 100, radius: 200 }]),
+    { ref: "near", kind: "token", x: 50, y: 50, width: 50, height: 50 },
+    { ref: "far", kind: "token", x: 800, y: 800, width: 50, height: 50 },
+  ];
+  await play(probe([
+    { expect: { to: "gm", message: { type: "state", objects: { "@contains": [{ id: "@near" }, { id: "@far" }] } } } },
+    { expect: { to: "alice", message: { type: "state", objects: { "@contains": [{ id: "@near" }], "@excludes": [{ id: "@far" }] } } } },
+  ], { objects }));
+  await play(probe([
+    { expect: { to: "alice", message: { type: "state", objects: { "@contains": [{ id: "@far" }] } } } },
+  ], { objects: [fogMap("all"), objects[2]] }));
+});
+
+test("fixture: a combat in its order", async () => {
+  const objects = ["wolf", "mira", "late"].map((ref, index) => ({ ref, kind: "token", x: index * 200, y: 0 }));
+  const combat = {
+    round: 2, started: true, active: "@mira",
+    combatants: [{ token: "@late" }, { token: "@wolf", initiative: 12 }, { token: "@mira", initiative: 12 }],
+  };
+  await play(probe([
+    {
+      expect: {
+        to: "all",
+        message: {
+          type: "state",
+          combat: {
+            round: 2, started: true, active: "@mira",
+            combatants: [{ token_id: "@wolf", initiative: 12 }, { token_id: "@mira", initiative: 12 }, { token_id: "@late", initiative: null, rolled: false }],
+          },
+        },
+      },
+    },
+  ], { objects, combat }));
+});
+
+test("fixture: documents need a server", async () => {
+  const documents = [{ ref: "rook", type: "actor", subtype: "character", name: "Rook" }];
+  await assert.rejects(play(probe([{ expect: { to: "gm", message: { type: "state" } } }], { system: "conformance", documents })), /no document store/);
+});
 
 test("every listed shape gap still occurs in a scenario", () => {
   assert.deepEqual([...SHAPE_GAPS].filter((gap) => !metGaps.has(gap)), [], "OfflineSync sends these now: drop them from SHAPE_GAPS");

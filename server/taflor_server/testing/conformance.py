@@ -1,7 +1,8 @@
 """The in-process conformance runner (SPEC §13.2, ``protocol/conformance/FORMAT.md``).
 
 ``run_scenario(sockets, scenario)`` builds the scenario's fixture on the
-test host (``FakeHost``), connects its seats through ``TableSockets`` and
+host ``TABLE_HOST`` names (the test host ``FakeHost``, or ``StandaloneHost``
+with a ``seat`` function), connects its seats through ``TableSockets`` and
 plays its steps against the real ``TableConsumer``. A failing step raises
 ``AssertionError`` naming the scenario, the step and what the seat got; a
 scenario that breaks the format raises ``ScenarioError``.
@@ -15,26 +16,40 @@ against ``client-message.json``.
 
 Fixture details of this runner:
 
+- Seats are given their role by ``seat(table, user, role)``: the host's own
+  ``seat`` (``FakeHost``) unless the caller passes one.
 - A table without ``capabilities`` gets the host's defaults
-  (``FakeHost.table_capabilities``).
-- ``policies`` replace the policies of the host's token source provider for
-  the test (FORMAT.md, Fixture).
+  (``TableHost.table_capabilities``), and ``docs`` with a ``system``.
+- ``policies`` replace the host's policies (``TableHost.policies``) for the
+  scenario (FORMAT.md, Fixture).
 - ``denied`` seats are users without a seat at a game that is not public.
   An ``anonymous`` viewer makes the game public, so a scenario can't have
   both.
 - A fixture object takes ``protocol.CREATE_DEFAULTS`` for its kind, then the
-  fields given; ``controlled_by`` names seats.
+  fields given; ``controlled_by`` names seats. A map's ``explored`` areas
+  become its ``fog_explored``, and once every object is there
+  ``fog.refresh_fogged`` puts the objects in unexplored fog into it.
+- ``system`` adds the ``conformance`` system plugin
+  (``taflor_protocol.conformance_system_dir()``) to the game's lock for the
+  scenario. ``documents`` are created through the store as the game master
+  does, their per-seat levels through ``documents.access.set_access``.
+- ``combat`` is stored as given. Equal initiatives keep the fixture's order
+  (``Combatant.tiebreak``).
 """
 
+import contextlib
 import copy
+import hashlib
 import json
 from dataclasses import dataclass, field
 from unittest import mock
 
 from django.contrib.auth.models import AnonymousUser
-from taflor_protocol import PROTOCOL_VERSION, validator
+from taflor_protocol import PROTOCOL_VERSION, conformance_system_dir, validator
 
-from taflor_server import protocol, table_settings
+from taflor_server import bundled, fog, locks, protocol, table_settings
+from taflor_server.documents import access as document_access
+from taflor_server.documents import fanout, schemas, store
 from taflor_server.host import (
     ROLE_GM,
     ROLE_PLAYER,
@@ -42,7 +57,7 @@ from taflor_server.host import (
     DataKeyPolicy,
     get_host,
 )
-from taflor_server.models import Table
+from taflor_server.models import Combat, Combatant, Table, TableObject
 from taflor_server.testing.fixtures import make_game, make_object, make_user
 
 SCENARIO = validator("conformance/v3/scenario.json")
@@ -54,6 +69,27 @@ ROLES = {"gm": ROLE_GM, "player": ROLE_PLAYER, "viewer": ROLE_VIEWER}
 #: How much of a seat's inbox a failure shows: messages, characters each.
 SHOWN = 12
 LINE = 400
+
+#: The system plugin of the scenarios' documents (``fixture.system``).
+SYSTEM = "conformance"
+
+
+def system_member():
+    """The ``conformance`` system plugin as a member of a game's lock,
+    installed for the instance from the protocol package's folder."""
+    folder = conformance_system_dir()
+    manifest = json.loads((folder / "table-plugin.json").read_text())
+    return locks.Member(
+        id=manifest["id"],
+        version=manifest["version"],
+        kind=manifest["kind"],
+        manifest=manifest,
+        scope=locks.SCOPE_INSTANCE,
+        tier="content",
+        sha256=hashlib.sha256(json.dumps(manifest).encode()).hexdigest(),
+        folder=folder,
+        base=f"/plugins/{manifest['id']}/{manifest['version']}/",
+    )
 
 
 class ScenarioError(Exception):
@@ -243,19 +279,24 @@ def substitute(message, refs, bound):
 # -- the runner ----------------------------------------------------------------
 
 
-def run_scenario(sockets, scenario, name=None):
-    """Play ``scenario`` (a dict, FORMAT.md) on ``sockets`` (``TableSockets``)."""
-    Run(sockets, scenario, name).play()
+def run_scenario(sockets, scenario, name=None, seat=None):
+    """Play ``scenario`` (a dict, FORMAT.md) on ``sockets`` (``TableSockets``).
+
+    ``seat(table, user, role)`` gives a fixture seat its role at the table
+    (``ROLE_GM``, ``ROLE_PLAYER`` or ``ROLE_VIEWER``); without it the host's
+    own ``seat``, which the test host has."""
+    Run(sockets, scenario, name, seat).play()
 
 
 class Run:
-    def __init__(self, sockets, scenario, name=None):
+    def __init__(self, sockets, scenario, name=None, seat=None):
         errors = [f"{e.json_path}: {e.message}" for e in SCENARIO.iter_errors(scenario)]
         if errors:
             raise ScenarioError("; ".join(errors))
         if scenario["protocol"] != PROTOCOL_VERSION:
             raise ScenarioError(f"protocol {scenario['protocol']} is not this server's")
         self.sockets = sockets
+        self.seat_user = seat
         self.scenario = scenario
         self.name = name or f"{scenario['capability']}/{scenario['scenario']}"
         self.seats = {}
@@ -269,9 +310,32 @@ class Run:
 
     def play(self):
         host = get_host()
+        if self.seat_user is None:
+            self.seat_user = getattr(host, "seat", None)
+            if self.seat_user is None:
+                raise ScenarioError(
+                    f"{type(host).__name__} has no seat(): pass run_scenario a seat function"
+                )
         fixture = self.scenario["fixture"]
         policies = [DataKeyPolicy(**policy) for policy in fixture.get("policies", ())]
-        with mock.patch.object(host.provider, "policies", lambda: list(policies)):
+        with contextlib.ExitStack() as stack:
+            stack.enter_context(
+                mock.patch.object(host, "policies", lambda table: list(policies))
+            )
+            stack.enter_context(
+                mock.patch.object(
+                    host,
+                    "table_capabilities",
+                    self.capabilities_of(host.table_capabilities, fixture),
+                )
+            )
+            if "system" in fixture:
+                stack.enter_context(
+                    mock.patch.object(locks, "resolve", self.lock_of(locks.resolve))
+                )
+                stack.callback(schemas.forget)
+            # Documents go out at once, not held back by a timer.
+            stack.enter_context(mock.patch.object(fanout.coalescer, "interval", 0))
             self.build(host, fixture)
             self.connect()
             for number, step in enumerate(self.scenario["steps"], 1):
@@ -281,6 +345,51 @@ class Run:
             self.step = "end"
             self.settle()
 
+    def capabilities_of(self, original, fixture):
+        """``table_capabilities`` for the scenario: the fixture's, else the
+        host's and ``docs`` with a ``system``. Other tables keep theirs."""
+        given = fixture.get("table", {}).get("capabilities")
+
+        def capabilities(table):
+            if table.pk != self.table_pk:
+                return original(table)
+            if given is not None:
+                return set(given)
+            found = set(original(table))
+            if "system" in fixture:
+                found.add("docs")
+            return found
+
+        return capabilities
+
+    @property
+    def table_pk(self):
+        table = getattr(self, "table", None)
+        return table.pk if table is not None else None
+
+    def lock_of(self, original):
+        """``locks.resolve`` with the ``conformance`` system in the scenario
+        game's lock, after the plugins it has anyway."""
+        member = system_member()
+
+        def resolve(game):
+            lock = original(game)
+            if getattr(game, "pk", None) != self.game.pk:
+                return lock
+            members = lock.members
+            if members is None:
+                members = [
+                    locks.Member(
+                        plugin.id, plugin.version, plugin.kind, plugin.manifest
+                    )
+                    for plugin in bundled.plugins()
+                ]
+            return locks.Lock(
+                members=[*members, member], drops=lock.drops, game_pk=game.pk
+            )
+
+        return resolve
+
     def build(self, host, fixture):
         seats = fixture["seats"]
         anonymous = any(seat.get("anonymous") for seat in seats.values())
@@ -289,24 +398,22 @@ class Run:
                 "an anonymous viewer makes the game public: no denied seat"
             )
         table_spec = fixture.get("table", {})
-        game = make_game(public_view=anonymous)
+        self.game = make_game(public_view=anonymous, system=fixture.get("system", ""))
         self.table = Table.objects.create(
-            game=game, name=table_spec.get("name", "Conformance")
+            game=self.game, name=table_spec.get("name", "Conformance")
         )
         if "settings" in table_spec:
             cleaned = table_settings.clean_table_patch(
                 self.table, {"settings": table_spec["settings"]}
             )
             table_settings.apply_table_patch(self.table, cleaned)
-        if "capabilities" in table_spec:
-            host.capabilities[self.table.pk] = set(table_spec["capabilities"])
         for ref, spec in seats.items():
             if spec.get("anonymous"):
                 user = AnonymousUser()
             else:
                 user = make_user(f"conformance-{ref}")
                 if spec["role"] in ROLES:
-                    host.seat(self.table, user, ROLES[spec["role"]])
+                    self.seat_user(self.table, user, ROLES[spec["role"]])
             seat = Seat(
                 ref,
                 user,
@@ -315,18 +422,128 @@ class Run:
             )
             self.seats[ref] = seat
             self.refs[ref] = seat.user_id
+        self.objects = {}
         for spec in fixture.get("objects", ()):
             spec = dict(spec)
             ref = spec.pop("ref")
             if ref in self.refs:
                 raise ScenarioError(f"the ref {ref} names a seat and an object")
+            explored = spec.pop("explored", None)
             fields = {**protocol.CREATE_DEFAULTS.get(spec["kind"], {}), **spec}
             fields["controlled_by"] = [
                 self.seat_of(who, "controlled_by")
                 for who in fields.get("controlled_by", ())
             ]
             obj = make_object(self.table, **fields)
+            if explored is not None:
+                self.explore(obj, ref, explored)
             self.refs[ref] = str(obj.pk)
+            self.objects[ref] = obj
+        fog.refresh_fogged(self.table)
+        self.build_documents(fixture.get("documents", ()))
+        if "combat" in fixture:
+            self.build_combat(fixture["combat"])
+
+    def explore(self, obj, ref, explored):
+        """Store the ``explored`` areas of the map ``obj`` as its fog."""
+        if obj.layer != TableObject.LAYER_MAP:
+            raise ScenarioError(f"{ref}: only a map-layer object has explored fog")
+        mask = fog.Mask.for_box(obj.width, obj.height)
+        if explored == "all":
+            mask.bits = (1 << mask.cols * mask.rows) - 1
+        else:
+            for area in explored:
+                point = (area["x"], area["y"])
+                mask.reveal(obj, point, point, area["radius"])
+        obj.fog_explored = mask.encode()
+        obj.save(update_fields=["fog_explored"])
+
+    def build_documents(self, specs):
+        """The fixture's documents, created as the game master creates them."""
+        members = [seat.user_id for seat in self.seats.values() if seat.user_id]
+        documents = {}
+        for spec in specs:
+            ref = spec["ref"]
+            if ref in self.refs:
+                raise ScenarioError(
+                    f"the ref {ref} names a document and a seat or object"
+                )
+            fields = {}
+            if "owner" in spec:
+                fields["owner"] = self.seat_of(spec["owner"], f"{ref}.owner").pk
+            if "default_access" in spec:
+                fields["default_access"] = spec["default_access"]
+            if "parent" in spec:
+                parent = documents.get(spec["parent"][1:])
+                if parent is None:
+                    raise ScenarioError(
+                        f"{ref}.parent: {spec['parent']} is no earlier document"
+                    )
+                fields["parent"] = parent.pk
+            try:
+                document = store.create(
+                    self.game,
+                    None,
+                    ROLE_GM,
+                    system=SYSTEM,
+                    type=spec["type"],
+                    subtype=spec["subtype"],
+                    name=spec["name"],
+                    data=spec.get("data", {}),
+                    **fields,
+                )
+                if spec.get("access"):
+                    users = {
+                        self.seat_of(f"@{seat}", f"{ref}.access").pk: level
+                        for seat, level in spec["access"].items()
+                    }
+                    document_access.set_access(
+                        self.game,
+                        None,
+                        ROLE_GM,
+                        document.pk,
+                        members=members,
+                        users=users,
+                    )
+            except protocol.ProtocolError as error:
+                raise ScenarioError(f"document {ref}: {error}") from error
+            documents[ref] = document
+            self.refs[ref] = str(document.pk)
+
+    def build_combat(self, spec):
+        """The fixture's combat, stored as given."""
+        combat = Combat.objects.create(
+            table=self.table,
+            round=spec.get("round", 1),
+            started=spec.get("started", False),
+        )
+        tokens = {}
+        count = len(spec["combatants"])
+        for index, entry in enumerate(spec["combatants"]):
+            token = self.object_of(entry["token"], "combat")
+            if token.kind != TableObject.KIND_TOKEN:
+                raise ScenarioError(f"combat: {entry['token']} is no token")
+            tokens[token.pk] = Combatant.objects.create(
+                combat=combat,
+                token=token,
+                initiative=entry.get("initiative"),
+                # The earlier of two equal initiatives goes first.
+                tiebreak=count - index,
+            )
+        if "active" in spec:
+            active = tokens.get(self.object_of(spec["active"], "combat.active").pk)
+            if active is None:
+                raise ScenarioError("combat.active: the token is no combatant")
+            combat.active = active
+            combat.save(update_fields=["active"])
+
+    def object_of(self, value, where):
+        if not (isinstance(value, str) and value.startswith("@")):
+            raise ScenarioError(f"{where} names objects as '@ref', not {value!r}")
+        obj = self.objects.get(value[1:])
+        if obj is None:
+            raise ScenarioError(f"{where}: {value} is no fixture object")
+        return obj
 
     def seat_of(self, value, where):
         if not (isinstance(value, str) and value.startswith("@")):

@@ -8,11 +8,14 @@
  * const target = {
  *   // The users of the fixture's seats: seat ref → user id (null for an anonymous visitor).
  *   async users(seats) {},
- *   // Set up the table with the objects (refs resolved), connect the seats with `connect` true in
- *   // the order given, and return fixture object ref → object id. From then on the target
- *   // reports every message a seat receives with `deliver(seat, message)`, and a closed socket
- *   // with `close(seat, code)`; a seat closed while connecting is closed before `open` returns.
- *   async open({ table, seats, policies, objects }, { deliver, close }) {},
+ *   // Set up the table with the objects (seat refs resolved), the game's system, documents and
+ *   // combat (FORMAT.md, Fixture; their seat refs resolved, object and document refs as given),
+ *   // connect the seats with `connect` true in the order given, and return fixture object and
+ *   // document ref → id. From then on the target reports every message a seat receives with
+ *   // `deliver(seat, message)`, and a closed socket with `close(seat, code)`; a seat closed
+ *   // while connecting is closed before `open` returns. A target that can't build a fixture
+ *   // throws.
+ *   async open({ table, seats, policies, objects, system, documents, combat }, { deliver, close }) {},
  *   // The seat sends the message (refs resolved).
  *   async send(seat, message) {},
  *   async shut() {}, // optional: the scenario is over
@@ -263,10 +266,20 @@ export async function runScenario(scenario, target, { timeout = 2000, settle = 5
   const seats = Object.fromEntries(
     Object.entries(seatDefs).map(([ref, seat]) => [ref, { role: "player", connect: true, protocol: scenario.protocol, ...seat, user_id: refs.get(ref) }]),
   );
-  const ids = await target.open({ table: fixture.table || {}, seats, policies: fixture.policies || [], objects }, { deliver, close });
+  // A document's owner is a seat ref, resolved here. Its parent is a document ref and its access
+  // is keyed by seat refs: the target resolves those, as it does the combat's token refs.
+  const documents = (fixture.documents || []).map((/** @type {any} */ document) => {
+    const { ref, parent, access, ...fields } = document;
+    if (typeof ref !== "string") throw new ScenarioError("every fixture document needs a ref");
+    return { ref, ...refs.resolve(fields), ...(parent === undefined ? {} : { parent }), ...(access === undefined ? {} : { access }) };
+  });
+  const ids = await target.open(
+    { table: fixture.table || {}, seats, policies: fixture.policies || [], objects, system: fixture.system ?? null, documents, combat: fixture.combat ?? null },
+    { deliver, close },
+  );
   // `all`: the seats still at the table once everyone connected (not the ones closed meanwhile).
   const all = connected.filter((seat) => inbox(seat).closed === null);
-  for (const object of objects) refs.define(object.ref, ids[object.ref], true);
+  for (const item of [...objects, ...documents]) refs.define(item.ref, ids[item.ref], true);
 
   /** @param {any} to */
   const recipients = (to) => {
