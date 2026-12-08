@@ -17,6 +17,8 @@ On the standalone server, tokens come from the game's [characters](characters.md
 
 The game master places tokens with the token picker:
 
+![The token picker with the game's characters](img/tokens-picker.png)
+
 1. Click *Add*, then *Tokens*.
 2. Find the character: type in *Search…*, or narrow the list by kind, such as player characters
    or NPCs.

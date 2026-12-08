@@ -14,7 +14,7 @@ AI agents, mounts them in its own document tree. An agent then reads a table, pl
 writes GM info or rolls a die by reading and writing these documents, under the game master's
 name and with the same checks as the table itself.
 
-Only the table's [game master](../glossary.md#gm) reads and writes them. A player or a viewer gets
+Only the table's [game master](../glossary.md#game-master) reads and writes them. A player or a viewer gets
 `PermissionDenied`, anyone else `Http404`.
 
 This page builds the mounting step by step. [Table documents](../extending/reference/server-api.md#docs)

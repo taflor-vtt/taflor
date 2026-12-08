@@ -20,6 +20,8 @@ places and effects, and pings to draw everyone's eyes to a spot. Distances use t
    for example "4.5 m".
 3. Let go. The line fades after a moment.
 
+![The ruler while it is dragged, showing 12.5 m](img/measuring-ruler.png)
+
 Everyone at the table sees your ruler live, with your name, in your colour. ++shift++ while
 dragging snaps the end to the middle of a cell. A right click or ++esc++ cancels a measurement, a
 second ++esc++ turns the ruler off.
@@ -51,6 +53,8 @@ do](player-permissions.md)).
 A path is a line along points: a route on a map, tracks in the snow, a river or a red string
 between clues.
 
+![A selected path with its bar](img/measuring-path-bar.png)
+
 1. Click *Add*, then *Path*.
 2. Click to add points. Dragging while you click bends the path into a curve, ++alt++ and a click
    makes a sharp corner.
@@ -75,6 +79,8 @@ By default only the game master draws paths. The game master can allow it for pl
 ## Markers { #markers }
 
 A marker is a small sign on the table: a pin, a target, a treasure chest, fire or a magic circle.
+
+![The marker styles of the group Position](img/measuring-markers.png)
 
 1. Click *Add*, then *Marker…*, or right-click the empty table and choose *Place a marker here…*.
 2. Choose a group: *Position* for signs such as *Pin*, *Banner* or *Waypoint*, *Effect* for

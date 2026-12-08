@@ -16,7 +16,7 @@ it. Only the game master sets up battlemaps.
 ## Making an image a battlemap { #setup }
 
 1. Put the map image on the table ([Images and media](images-and-media.md#upload)).
-2. Select it. The [inspector](the-table.md#inspector) shows the section *Battlemap*.
+2. Select it. The panel *Battlemap* opens on the left of the table.
 3. Click *Use as battlemap*. The image moves to the map [layer](../glossary.md#layer), below
    everything else, and gets a grid.
 4. Fit the grid to the map ([below](#grid)).
@@ -24,6 +24,8 @@ it. Only the game master sets up battlemaps.
 ## Fitting the grid { #grid }
 
 Most map images have a grid drawn in. Taflor's grid has to match it:
+
+![The Battlemap panel with grid and fog of war settings](img/battlemaps-panel.png)
 
 - *Fit grid to a cell* is the quickest way. Click it, then drag a rectangle over exactly one cell
   of the map. Taflor takes the cell size and the offset from it. ++esc++ cancels.

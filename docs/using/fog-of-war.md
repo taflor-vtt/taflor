@@ -15,8 +15,8 @@ also behind a wall drawn on the map.
 
 ## Switching it on { #setup }
 
-Fog of war belongs to one battlemap. Select the map, and in the section *Battlemap* of the
-[inspector](the-table.md#inspector):
+Fog of war belongs to one battlemap. Select the map, and in the panel *Battlemap* on the left of
+the table:
 
 1. Make sure *Show grid* is on. Fog of war needs the grid.
 2. Tick *Fog of war*. The map is covered, except around the players' tokens on it.
@@ -38,11 +38,15 @@ notes, images, measurements, paths and 3D objects. The players' own tokens, note
 never hidden, and neither are maps. An object counts as in the fog when its middle lies in the
 fog. A long path whose middle lies in explored ground stays visible along its whole length.
 
+![A player's view: only the ground around the player characters is explored](img/fog-player.png)
+
+![The game master's view of the same map, with the fog at half strength](img/fog-gm.png)
+
 A hidden object never reaches the players' browsers, just like an object hidden with *Hide from
 players*. When it comes out of the fog, it appears.
 
 The game master sees the fog at half strength and everything under it. Objects in the fog carry
-the badge *In fog of war*.
+a small cloud, whose tooltip says *In fog of war*.
 
 ## Looks { #looks }
 

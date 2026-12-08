@@ -19,6 +19,8 @@ The start page of the site, *Your games*, lists the games you are a member of, e
 in it. A game account skips this page and opens its game directly. Archived games don't appear
 here ([Managing a game](managing-a-game.md) explains archiving).
 
+![Your games, with one game and New game](img/games-your-games.png)
+
 The button *New game* shows when you may create games. By default every account of the site may,
 but the instance's admin can limit it to admins.
 
@@ -35,9 +37,11 @@ You become the [game master](../glossary.md#game-master) of the new game, and it
 
 ## The game page { #game-page }
 
-The game page shows the game's name and your role in it. Below are up to four sections:
+The game page shows the game's name and your role in it. Below are these parts:
 
-| section | shows | who sees it |
+![The game page of a game master, with tables, members and invites](img/games-game-page.png)
+
+| part | shows | who sees it |
 |---|---|---|
 | Tables | the game's tables, each a link that opens it, and *New table* for the game master | everyone |
 | Characters | a link to the game's characters ([Characters](characters.md)) | game master and players |

@@ -43,6 +43,8 @@ the result".
 
 The tracker marks the active token, and players see *Your turn* when it is one of theirs.
 
+![The combat tracker in round 1](img/combat-tracker.png)
+
 - *Next* (▶) hands the turn to the next token. Past the last one, a new round begins.
 - *Back* (◀) goes one turn back.
 - The game master can click the picture of any token in the tracker to make it active.

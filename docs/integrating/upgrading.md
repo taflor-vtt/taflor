@@ -16,6 +16,27 @@ checks for each minor release. In the changelog, the entries a host has to look 
 
 ## From 0.10 to 0.11 { #from-0-10 }
 
+0.11 brings system plugins, the document store and the sheet protocol v1. All three are opt-in for
+a host. Run `manage.py migrate` and `collectstatic` as always, and check whether your dice read the
+roll's context (the first section). That section is the only one a host has to act on.
+
+### Your dice get the sender's context { #roll-context }
+
+The socket's `roll` takes `context`, and the core passes it on to `DiceSystem.evaluate`. In 0.10
+`evaluate` always got `{}`. Now it gets what the sender put in `context`, plus
+`context["taflor"] = {"actor", "token"}`, which the server checked. Every other key comes from the
+player's browser. A dice system that reads a value such as a minimum from the context must look it
+up itself for table rolls, for example from the actor in `context["taflor"]["actor"]`, or ignore
+it. Initiative rolls and `api.broadcast_roll` still pass `{}`.
+
+Refused rolls now count toward the roll limit.
+
+### Migrations { #migrations-0-11 }
+
+`manage.py migrate` adds four empty tables: `table.0007_documents` (Document, DocumentAccess,
+DocumentMigration) and `table.0008_roll_records` (RollRecord). No existing row changes, and nothing
+migrates `TableObject`. The admin shows the new models read-only.
+
 ### Dice from system plugins and the core's roll log { #declarative-dice }
 
 `manage.py migrate` adds `RollRecord` (migration `table.0008`), the core's roll log. The core
@@ -31,6 +52,56 @@ nothing changes for you.
 The core cuts a `description` longer than 2,000 characters that you pass to
 `api.broadcast_roll` or `api.broadcast_game_roll`, so a long text field from a sheet no longer
 breaks the `dice.rolled` schema.
+
+### Sheets: the protocol v1 is opt-in { #sheets-v1 }
+
+`host.sheets` keeps its four keys (`character`, `foe`, `pet`, `vehicle`) and `origins`, and host
+sheets stay unsandboxed frames of your own origin. The table opens your sources as in 0.10:
+characters and NPCs by their source, foes, pets and vehicles by their token.
+
+The table sends the sheet protocol's `hello` to a host frame only when `host.sheets` has
+`"v1": True`. Without it, your pages get the legacy `table-panel-*` messages as before, and the
+10-second fallback stays. With it, a page that answers `ready` gets a v1 `refresh` instead of
+`table-panel-refresh`, and may send v1 `key`, `notice`, `portrait` and `roll.request`. A frame
+opened for a token then gets `refresh` on every change of that token's data outside `data.ext`,
+throttled to 250 ms, not only on `health` and `protection_used`. Expect more reloads of a page
+that shows status effects or other token data. Turn it on after your pages have been checked on a
+staging instance.
+
+`host.sheets.kinds` is new and optional: sheets by provider and kind, for sources beyond the four
+keys ([Sheets and rolls](sheets-and-rolls.md#protocol-v1)).
+
+### Documents and the `docs` provider are opt-in { #documents-opt-in }
+
+The document store is there, but `DefaultHost` offers neither the capability `docs` nor the `docs`
+token provider. Nothing changes for a host until its `table_capabilities` adds `docs` and its
+`token_providers` adds `api.documents.provider()`. The new routes `/api/v2/tables/<id>/docs/...`
+come with `taflor_server.urls` and answer 404 `capability.missing` without `docs`. If you turn them
+on, serve the media folder `docs/<game>/` as you serve `table/`, and give a user the same role on
+every table of a game, because document changes fan out per game. `TABLE_DOCUMENTS` changes the
+limits.
+
+`api.docs` (the Markdown documents for a host's MCP) and its URL patterns are unchanged. The store
+is `api.documents`.
+
+### `Game.system` stays yours { #game-system }
+
+`Game.system` is a free id. Only a plugin of kind `system` with that id in the game's lock supplies
+types, dice and sheets. Your own id, such as `phasesix`, stays as it is, nothing rewrites it, and a
+client plugin with the same id is chosen as before. A host's `dice_system` still comes first.
+
+### Export and import are off { #game-transfer }
+
+`TableHost.game_transfer()` is new and returns `"none"` in `DefaultHost`. The export and import
+pages live in the management screens and the standalone command line, not in
+`taflor_server.urls` ([Game export and import](game-transfer.md)).
+
+### Client plugins need no rebuild { #plugins-0-11 }
+
+The plugin API stays 1.0, the table protocol 3 and the manifest version 2. The hooks `dice.classify`
+and `dice.summary`, the registries `diceSystems` and `tokenOverlays`, and `ctx.plugin.t` are
+unchanged, so a bundle built against 0.10 runs as it is. The bundled `standard` is now a system
+plugin without code. That matters only to pages without a server.
 
 ## From 0.8 to 0.9 { #from-0-8 }
 

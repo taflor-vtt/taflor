@@ -17,9 +17,12 @@ content. Only the game master adds images, audio and video.
 ## Adding files { #upload }
 
 1. Click *Add*, then *Image, audio or video…*.
-2. Choose the *Files*. You can choose several at once.
-3. Check the *Name* of each. It is filled in from the file name.
+2. Your computer's file dialog opens. Choose one or more files.
+3. The dialog *Add to the table* shows them. Check the *Name* of each. It is filled in from the
+   file name.
 4. Click *Add*.
+
+![The dialog Add to the table with a picture chosen](img/images-upload.png)
 
 Faster ways to the same dialog: drag files from your computer onto the table, or paste a picture
 with ++ctrl+v++. A dropped file lands where you drop it.
@@ -72,9 +75,11 @@ also has *Hide for everyone*.
 
 ## The library { #library }
 
-*Add* and *From the library* opens the game's libraries, one tab each. On the standalone server
+*Add* and *From the library* opens the game's libraries, with a tab for each when there are several. On the standalone server
 there is one library, *Characters*, with the game's NPCs. A system or a site with Taflor built in
 can offer more, such as handouts, locations or the foes of an adventure.
+
+![Add from the library, with the NPCs of the Characters library](img/images-library.png)
 
 1. Search with *Search the library*, or open a folder.
 2. Leave *Add hidden* on to add things hidden from players, which is the default. Players see them

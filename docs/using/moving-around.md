@@ -40,6 +40,8 @@ A [saved view](../glossary.md#saved-view) is a place on the table at a zoom, whi
 return to with one click. Each person keeps their own saved views, up to 24 per table. Viewers
 have none.
 
+![Saved views with the start view](img/moving-saved-views.png)
+
 *Saved views* in the bar opens the list:
 
 - *Save the current view* stores what you see now. Give it a name, or keep the one offered.
@@ -66,7 +68,8 @@ straight there.
 
 ## Finding your token { #my-token }
 
-Players have *My character* in the bar. Its *Go to my token* moves the view to your token. With
+Players have a card with their character at the top left of the table: portrait, name and
+health. Its *Go to my token* moves the view to your token. With
 more than one token on the table, each click shows the next one.
 
 ## Showing everyone a place { #bring-view }
@@ -82,5 +85,6 @@ The game master can move the players' views to the place the game master sees:
 A player can move away again at once. Taflor doesn't keep the players' views locked to the game
 master's.
 
-*Gather party tokens here* in the same menu moves the players' tokens to that spot instead.
+*Gather party tokens here* in the context menu of the empty table moves the players' tokens to
+that spot instead.
 Locked tokens stay where they are.

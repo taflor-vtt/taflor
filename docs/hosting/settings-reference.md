@@ -17,7 +17,7 @@ run it. This page lists what you can set. Every variable goes into the `.env` ne
 | variable | what | default |
 |---|---|---|
 | `POSTGRES_PASSWORD` | the database password, for PostgreSQL and for Taflor. Required | none |
-| `TAFLOR_VERSION` | the image tag: a release such as `0.8.0`, or `latest` | `latest` |
+| `TAFLOR_VERSION` | the image tag: a release such as `0.10.0`, or `latest` | `latest` |
 | `TAFLOR_BIND`, `TAFLOR_PORT` | the address and port Compose publishes Taflor's port 8000 on | `127.0.0.1`, `8000` |
 
 Compose sets `DATABASE_HOST`, `DATABASE_NAME`, `DATABASE_USER` and `DATABASE_PASSWORD` for the

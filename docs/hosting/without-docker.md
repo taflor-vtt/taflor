@@ -10,7 +10,9 @@ applies_to: pre-release
 
 The standalone Taflor is also the Python package `taflor-server` on PyPI. It brings the command
 `taflor`, the same one the image runs. This page installs it on a Linux server with PostgreSQL and
-systemd. You need Python 3.14 and a PostgreSQL server ([Requirements](requirements.md)).
+systemd. You need Python 3.14 and a PostgreSQL server ([Requirements](requirements.md)). Not every
+distribution packages Python 3.14 yet. Where yours doesn't, take it from its backports or install
+it with `uv python install 3.14`.
 
 ## Install { #install }
 
@@ -27,10 +29,16 @@ systemd. You need Python 3.14 and a PostgreSQL server ([Requirements](requiremen
     ```sh
     sudo useradd --system --home-dir /var/lib/taflor --create-home taflor
     sudo -u taflor python3.14 -m venv /var/lib/taflor/venv
-    sudo -u taflor /var/lib/taflor/venv/bin/pip install "taflor-server==0.8.0"
+    sudo -u taflor /var/lib/taflor/venv/bin/pip install "taflor-server==0.10.0"
     ```
 
-3. Write the settings into `/etc/taflor/taflor.env`, readable for root and the taflor user only:
+3. Create `/etc/taflor/taflor.env`, readable for root and the taflor user only, and write the
+   settings into it:
+
+    ```sh
+    sudo install -d -m 750 -o root -g taflor /etc/taflor
+    sudo install -m 640 -o root -g taflor /dev/null /etc/taflor/taflor.env
+    ```
 
     ```sh
     SECRET_KEY=<the output of: openssl rand -base64 48>
@@ -46,7 +54,8 @@ systemd. You need Python 3.14 and a PostgreSQL server ([Requirements](requiremen
 
     `TABLE_DATA_DIR` is the data directory: the uploads, the backups, the operator file and the
     setup token go there, and the static files below it unless `STATIC_ROOT` names another place.
-    Set it, because its default lies inside the installed package.
+    Set it. Without it the data goes to `.data` in the virtual environment's `site-packages`, and a
+    new virtual environment loses it.
     [Settings](settings-reference.md) lists the other variables.
 
 4. Collect the static files, which the server process serves itself:
@@ -65,6 +74,7 @@ systemd. You need Python 3.14 and a PostgreSQL server ([Requirements](requiremen
 [Unit]
 Description=Taflor
 After=network.target postgresql.service
+Wants=postgresql.service
 
 [Service]
 User=taflor
@@ -82,7 +92,8 @@ sudo systemctl enable --now taflor
 journalctl -u taflor -f
 ```
 
-`--migrate` applies the database migrations before it serves, as the image does. The first start
+`--migrate` applies the database migrations before it serves, as the image does. The warning
+`ASGI Framework Lifespan error, continuing without Lifespan support` at every start is harmless. The first start
 prints the setup token to the log and writes it to `setup-token` in the data directory.
 
 Then put a reverse proxy in front ([Reverse proxy and TLS](reverse-proxy.md)) and run the setup

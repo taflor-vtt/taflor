@@ -21,6 +21,8 @@ reminders and the outline of a session.
    `*italic*`, `- list` and `> quote`.
 3. Click beside the note, or press ++esc++, to finish.
 
+![A note with its look in the inspector](img/notes-note.png)
+
 In the [inspector](the-table.md#inspector) you choose the note's look:
 
 - *Paper*: *Sticky note*, *Parchment*, *Tablet*, *School slate*, *Index card*, *Sealed letter*,
@@ -43,6 +45,8 @@ and dark maps.
 GM info is the game master's notebook on the table. A pin marks a spot, with a heading next to
 it. A click on the pin opens a card with the text. Players never see GM info, and it never reaches
 their browsers.
+
+![The card of a GM info pin](img/notes-gminfo-card.png)
 
 1. Click *Add*, then *GM info*, or right-click the empty table and choose *Add GM info here*. A
    pin with the heading "GM info" appears, and its form opens.

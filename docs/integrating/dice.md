@@ -40,7 +40,9 @@ core's standard rolls take: an optional count of up to 100 dice (`d20` is one di
 or `W`, 2 to 9999 sides, an optional `+M` or `-M` of up to four digits, and spaces anywhere. A
 second term, `2d6+1d4`, is refused as the core refuses it.
 
-`evaluate(plan, context, rng)` draws only with `rng`. The core passes Python's `random` module,
+`evaluate(plan, context, rng)` draws only with `rng`. `context` holds what the roll's sender put
+in it and, under `taflor`, the actor and token the server checked. Everything but `taflor` comes
+from the player's browser, so this system reads nothing from it. The core passes Python's `random` module,
 the sheet a `random.SystemRandom()`, and a test a seeded `random.Random`, so the test knows the
 faces. The result's `classes` describe the
 whole roll. The tray and the log mark `megacrit`, `crit`, `success` and `fail` already, which is

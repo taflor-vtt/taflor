@@ -90,7 +90,8 @@ docker compose cp taflor:/data/backups/nordlicht.taflor.zip .
 ```
 
 The archive holds no people: no accounts, memberships, invites, saved views or rolls, and no owner
-of a token or a document. Plugins are named with their version, not included, so the other
+of a token or a document. An export is also the way back to an older version of a game's system:
+import the export taken before the update. Plugins are named with their version, not included, so the other
 instance needs them installed. `--output` takes a folder or a file name, and an existing file is
 only replaced with `--force`.
 
@@ -100,8 +101,9 @@ line only, and the page says so.
 
 ## Import a game { #import }
 
-An exported archive becomes a new game on this instance. The admins, and the game masters who may
-create games ([Users and sign-in](users.md#creators)), find *Import a game* under *Games*. The
+An exported archive becomes a new game on this instance. The admins, and everyone who may create
+games ([Users and sign-in](users.md#creators)), find *Import a game* under *Games*, also when they
+lead no game yet. The
 command line does the same and names the account that leads the new game:
 
 ```sh
@@ -123,6 +125,10 @@ system are migrated. When that is more than a page may do, the page names the co
 has no such limit.
 
 Taflor checks the whole archive before it writes anything: its size, its entries, every record and
-every file, which it checks like an upload. A refused archive leaves nothing behind. The page takes
+every file, which it checks like an upload. Objects and table settings go through the same checks
+as when someone creates them on a table. An object whose data names a style, font or skin of a
+plugin this instance lacks refuses the archive, and the message names the missing plugins: install
+them, then import again. Objects of a plugin the archive leaves out but this instance has are
+checked against its newest installed version. A refused archive leaves nothing behind. The page takes
 archives up to 2,000 MB, and the `[import]` section of `taflor.toml` changes the limits
 ([Settings](settings-reference.md#instance-settings)).

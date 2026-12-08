@@ -30,6 +30,9 @@ A checked plugin waits on the review screen until you confirm it. The screen sho
 - the plugin API and table protocol it needs, and the plugins it requires or conflicts with
 - what it adds to the table (its registries and object kinds), its permissions with their
   reasons, and the table capabilities it needs
+- for a [system](../glossary.md#system): its document types with their schema version, whether
+  players create them and whether they can be tokens, its sheets, and its named rolls and result
+  classes. `taflor plugin install` prints the same
 - extra CSP origins, per directive
 - for a plugin with code, how many modules the table loads for it, with a warning above 10
 - its size, source and hash, and whether the hash is verified. It is verified when a catalogue

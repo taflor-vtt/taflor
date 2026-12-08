@@ -31,6 +31,8 @@ game without signing up to the site. Whether game accounts are offered is the ad
 The invite page is titled "Invite to" and the game's name, and says the role you join with:
 player or viewer. What you can do there depends on whether you are logged in.
 
+![The invite page of a game, with logging in and creating a game account](img/joining-invite.png)
+
 If you are logged in with an account of the site, click *Join* and the game's name. You become a
 member and land on the [game page](games.md#game-page).
 

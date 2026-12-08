@@ -13,6 +13,8 @@ same [objects](../glossary.md#object) in the same places, and every change shows
 once. This page names the parts of the table screen. The pages after it describe what you do with
 them.
 
+![A table with a battlemap, tokens, a note and dice, seen by the game master](img/table-overview.png)
+
 The table fills the whole browser window. Most of the screen is the surface itself, which you
 can pan and zoom without limit ([Moving around](moving-around.md)). The controls sit in a bar at
 the bottom, and the panel for a selected object opens on the right.
@@ -30,15 +32,18 @@ the bottom, and the panel for a selected object opens on the right.
 | *Saved views* | stored places on the table and the start view ([Moving around](moving-around.md#saved-views)) | everyone |
 | *Ruler* | measures distances, key ++m++ ([Measuring and drawing](measuring-and-drawing.md#ruler)) | game master and players |
 | *Search GM info* | finds text in the GM info pins, key ++ctrl+k++ ([Notes and GM info](notes.md#gm-info)) | game master |
-| *My character* | opens your character's sheet, and *Go to my token* moves the view to your token | players |
 | zoom | *Zoom out*, the zoom percentage and *Zoom in*. A click on the percentage shows everything | everyone |
 
 On a phone the bar is more compact.
+
+![The table on a phone](img/phone-table.png){ width="300" }
 
 ## The Add menu { #add-menu }
 
 *Add* opens a menu of everything you can put on the table, in four groups. The game master sees
 all entries, a player those the game master allows ([What players may do](player-permissions.md)).
+
+![The Add menu](img/table-add-menu.png)
 
 | group | entries |
 |---|---|
@@ -57,12 +62,14 @@ as the box selection control in the bar says. ++alt++ while dragging switches be
 
 A selected object shows handles to move, resize and rotate it, as far as you may change it.
 ++delete++ removes the selection, ++ctrl+c++ and ++ctrl+v++ copy and paste it. ++esc++ closes
-what is open, one thing at a time. [Keyboard, mouse and touch](shortcuts.md) lists every key.
+menus, the ruler and the character panel, and clears the selection, one thing at a time. [Keyboard, mouse and touch](shortcuts.md) lists every key.
 
 ## The context menu { #context-menu }
 
 A right click on an object, or a long press on a touch screen, opens its context menu. The entries
 depend on the object and on your role. The game master's menu has, among others:
+
+![The context menu of an NPC token](img/table-context-menu.png)
 
 - *Hide from players* and *Show to players*
 - *Lock* and *Unlock*, which keeps an object from being moved by accident
@@ -77,15 +84,20 @@ Players get the entries for the objects they control.
 
 ## The inspector { #inspector }
 
-The panel on the right, titled *Object*, shows the settings of the selected objects: the *Name*,
+The panel on the right, headed with the object's name, shows the settings of the selected
+objects: the *Name*,
 *Hidden from players*, *Locked*, the *Layer* and who the object is *Controlled by*, followed by the
 settings of its kind, such as a token's look or a note's paper. With several objects selected it
 shows what they have in common. Players see the inspector for their own notes and dice. On a
 phone the inspector opens as a sheet from the bottom.
 
+![The inspector of a selected token](img/table-inspector.png)
+
 ## Settings { #settings }
 
 *Settings* opens a dialog with tabs. Some belong to you, some to the whole table:
+
+![The settings, tab Table](img/table-settings.png)
 
 | tab | changes | who | described in |
 |---|---|---|---|

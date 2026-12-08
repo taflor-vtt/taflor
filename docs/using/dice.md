@@ -34,6 +34,8 @@ highest.
 what was rolled, each die and the total. A critical carries a tag. *Older rolls* loads further
 back.
 
+![The dice log with rolls from character sheets](img/dice-log.png)
+
 While the dice log is closed, the button counts the rolls that came in since you last looked,
 for example "Dice log: 3 new rolls".
 
@@ -44,6 +46,8 @@ a reload.
 
 Dice on the table are for games that like to roll by hand, or to track a value in play, such as a
 countdown.
+
+![The dice bag](img/dice-bag.png)
 
 1. Click *Add*, then *Dice*. The dice bag opens, with a d4, d6, d8, d10, d12 and d20.
 2. Drag a die onto the table, or click it to put it in the middle of your view. The bag stays open
@@ -66,6 +70,8 @@ and those the game master gives them.
 
 Each person chooses how their dice look, and everyone sees their rolls that way. *Settings* and
 the tab *Dice* hold the choices:
+
+![Settings, tab Dice](img/dice-settings.png)
 
 - *Dice skin*: the look of your dice, from light and dark through wood, metal and gems to galaxy
   and neon, in families such as *Classic*, *Gems*, *Metal* and *Arcane*. *Find a skin* searches

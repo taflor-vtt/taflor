@@ -39,7 +39,7 @@ and restart with `docker compose up -d`. The health check then checks Redis as w
 
 ## Without Docker { #without-docker }
 
-Install the package with its `redis` extra (`pip install "taflor-server[redis]==0.8.0"`), run a
+Install the package with its `redis` extra (`pip install "taflor-server[redis]==0.10.0"`), run a
 Redis server, and set `REDIS_URL` and `TAFLOR_WORKERS` in the environment file.
 
 ## Settings { #settings }

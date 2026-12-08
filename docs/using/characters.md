@@ -33,6 +33,8 @@ the name and whose it is: *Your character*, *NPC* or "Played by" and the player'
 opens the character's [mini sheet](#sheet), *Edit* its form. Both show only for characters you
 may change.
 
+![The characters of a game](img/characters-list.png)
+
 ## Creating a character { #new }
 
 1. On the characters page, click *New character* (*New character or NPC* for the game master).
@@ -58,9 +60,11 @@ character behind them.
 ## The mini sheet { #sheet }
 
 The mini sheet is a small page for one character. It opens next to the table: with *Open
-character sheet* in the token's context menu, a double click on the token, or *My character* in
-the bar ([The table](the-table.md#bar)). It also opens on its own from *Sheet* on the characters
+character sheet* in the token's context menu, a double click on the token, or the portrait on your
+character's card at the top left of the table ([Moving around](moving-around.md#my-token)). It also opens on its own from *Sheet* on the characters
 page.
+
+![A player's table with the mini sheet of their character open](img/characters-sheet.png)
 
 | part | does |
 |---|---|
