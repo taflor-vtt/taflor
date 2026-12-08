@@ -499,7 +499,7 @@ class LeftOutPluginTest(ImportMixin, TestCase):
         self.resolved.append(sorted(pins))
         return self.lock_with(*sorted(pins))
 
-    def without_clocks(self, *objects):
+    def without_clocks(self, *objects, kind=CLOCK):
         files = read_archive(self.archive_bytes())
         found = parts(files)
         found["export.json"]["lock"] = [
@@ -513,7 +513,7 @@ class LeftOutPluginTest(ImportMixin, TestCase):
                 {
                     **base,
                     "id": f"00000000-0000-4000-8000-{number:012d}",
-                    "kind": CLOCK,
+                    "kind": kind,
                     "name": "Clock",
                     "layer": "objects",
                     "file": None,
@@ -525,18 +525,32 @@ class LeftOutPluginTest(ImportMixin, TestCase):
         files["tables/1.json"] = json.dumps(part).encode()
         return zip_of(files)
 
-    def test_objects_of_an_installed_plugin_the_lock_leaves_out_are_checked(self):
+    def test_objects_that_dont_fit_the_installed_version_stay_fallbacks(self):
+        # A game with the plugin off kept them as fallbacks. The installed version would
+        # refuse this data, so the import keeps it unchanged and says so, instead of refusing
+        # an archive the GM can't fix.
+        report = self.run_import(self.without_clocks({"segments": 1}, {"segments": 0}))
+        self.assertIn(["clocks", "pbta"], self.resolved)
+        self.assertEqual(report.unfit, {"clocks@2.0.0": 2})
+        self.assertEqual(report.as_dict()["unfit"], [["clocks@2.0.0", 2]])
+        kept = TableObject.objects.filter(table__game=report.game, kind=CLOCK)
+        self.assertEqual(sorted(clock.data["segments"] for clock in kept), [0, 1])
+        self.assertEqual(report.game.settings["plugins"]["pins"], {"pbta": "1.0.0"})
+
+    def test_objects_that_fit_are_stored_as_the_check_cleaned_them(self):
+        report = self.run_import(self.without_clocks({"segments": 6}, {}))
+        self.assertEqual(report.unfit, {})
+        self.assertEqual(report.game.settings["plugins"]["pins"], {"pbta": "1.0.0"})
+        clocks = TableObject.objects.filter(table__game=report.game, kind=CLOCK)
+        # The second one got the kind's default, as a create under the plugin gives it.
+        self.assertEqual(sorted(clock.data["segments"] for clock in clocks), [4, 6])
+
+    def test_other_problems_still_refuse(self):
         refused = self.assertRefused(
-            self.without_clocks({"segments": 1}), "pass the table's checks"
+            self.without_clocks({"segments": 6}, kind=TableObject.KIND_DIE),
+            "pass the table's checks",
         )
         self.assertIn("00000000-0000-4000-8000-000000000000", str(refused))
-        self.assertIn(["clocks", "pbta"], self.resolved)
-
-    def test_valid_ones_are_kept_and_the_plugin_stays_off(self):
-        report = self.run_import(self.without_clocks({"segments": 6}))
-        self.assertEqual(report.game.settings["plugins"]["pins"], {"pbta": "1.0.0"})
-        clock = TableObject.objects.get(table__game=report.game, kind=CLOCK)
-        self.assertEqual(clock.data, {"segments": 6})
 
 
 class ObjectChecksTest(ImportMixin, TestCase):

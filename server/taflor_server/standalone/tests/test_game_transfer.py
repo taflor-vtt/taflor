@@ -230,6 +230,26 @@ class ImportViewTest(StandaloneWorld, TestCase):
         url = reverse("manage:game_import_job", args=[job.pk])
         self.assertEqual(self.client.get(url).status_code, 404)
 
+    def test_the_report_names_objects_kept_as_placeholders(self):
+        from taflor_server.models import GameImportJob
+
+        report = {
+            "game": self.game.key,
+            "tables": 1,
+            "documents": 0,
+            "missing": [],
+            "moved": [],
+            "dropped_sources": 0,
+            "unfit": [["clocks@2.0.0", 3]],
+        }
+        job = GameImportJob.objects.create(
+            actor=self.gm, status=GameImportJob.DONE, game=self.game, report=report
+        )
+        self.log_in(self.gm)
+        page = self.client.get(reverse("manage:game_import_job", args=[job.pk]))
+        self.assertContains(page, "show as placeholders, as in the game they came from")
+        self.assertContains(page, "clocks@2.0.0: 3 objects")
+
     def test_a_refused_archive_fails_the_job(self):
         from taflor_server.models import GameImportJob
 
@@ -390,6 +410,22 @@ class ImportCommandTest(StandaloneWorld, TestCase):
         )
         self.assertTrue(
             AuditEntry.objects.filter(action="game.import", game=game).exists()
+        )
+
+    def test_the_report_names_objects_kept_as_placeholders(self):
+        from taflor_server.transfer import importer
+
+        real = importer.import_game
+
+        def with_unfit(*args, **kwargs):
+            report = real(*args, **kwargs)
+            report.unfit = {"clocks@2.0.0": 3}
+            return report
+
+        with mock.patch.object(importer, "import_game", side_effect=with_unfit):
+            said = self.run_import(str(self.archive), "--gm", "gm", "--key", "copy")
+        self.assertIn(
+            "clocks@2.0.0: 3 objects the installed version wouldn't take", said
         )
 
     def test_refusals(self):
