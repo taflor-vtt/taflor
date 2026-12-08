@@ -58,6 +58,8 @@ it with `uv python install 3.14`.
     virtual environment, which a new one loses. `taflor serve` and `taflor doctor` create the
     directory if its parent lets the taflor user do so, as `/var/lib/taflor` does here. With
     `DEBUG=true`, for a quick try on your own computer, it defaults to `~/.local/share/taflor`.
+    An installation from 0.11 or earlier without the variable has its data inside the virtual
+    environment: [move it](upgrading.md#from-0-11) before you upgrade.
     [Settings](settings-reference.md) lists the other variables.
 
 4. Collect the static files, which the server process serves itself:

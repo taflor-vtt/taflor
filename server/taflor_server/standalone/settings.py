@@ -92,9 +92,19 @@ def default_data_dir(base_dir, *, debug, env):
     """``TABLE_DATA_DIR`` when the environment doesn't set it (see above): ``.data`` in a
     checkout, the user's data directory for an installed package with ``debug``, and otherwise
     ``ImproperlyConfigured``, since the package's own folder is no place for an instance's
-    data."""
+    data. An installed package that still has the ``.data`` of 0.11 and earlier is refused with
+    or without ``debug``, naming the folder to move."""
     if (base_dir / "manage.py").exists():
         return base_dir / ".data"
+    legacy = base_dir / ".data"
+    if legacy.is_dir():
+        # Until 0.11 the default of an installed package: its data must move, not be left.
+        raise ImproperlyConfigured(
+            f"Until 0.11 Taflor kept its data in {legacy}, inside the Python environment. "
+            "Move that folder out of it (for example to /var/lib/taflor/data), set "
+            "TABLE_DATA_DIR to the new place and run taflor manage collectstatic again. A new "
+            "virtual environment would lose the folder."
+        )
     if not debug:
         raise ImproperlyConfigured(
             "Set TABLE_DATA_DIR to the data directory, such as /var/lib/taflor/data. Without it "

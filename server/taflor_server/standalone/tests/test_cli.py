@@ -549,6 +549,21 @@ class DataDirDefaultTests(SimpleTestCase):
             Path.home() / ".local" / "share" / "taflor",
         )
 
+    def test_the_data_of_0_11_inside_the_package_is_named(self):
+        from taflor_server.standalone.settings import default_data_dir
+
+        site = Path(tempfile.mkdtemp(prefix="taflor-site-"))
+        self.addCleanup(shutil.rmtree, site, ignore_errors=True)
+        (site / ".data" / "media").mkdir(parents=True)
+        for debug in (False, True):
+            with self.subTest(debug=debug):
+                with self.assertRaises(ImproperlyConfigured) as raised:
+                    default_data_dir(site, debug=debug, env={})
+                message = str(raised.exception)
+                self.assertIn(str(site / ".data"), message)
+                self.assertIn("set TABLE_DATA_DIR", message)
+                self.assertIn("collectstatic", message)
+
 
 class LifespanTests(SimpleTestCase):
     def test_the_application_answers_the_lifespan_protocol(self):

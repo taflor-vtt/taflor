@@ -16,7 +16,7 @@ database migrations run when Taflor starts, so an upgrade is: read, back up, swi
 1. Read the [changelog](../changelog.md) between your release and the new one. An entry that an
    operator has to act on says so.
 2. Back up and copy the archive off the machine ([Backup and restore](backup.md)).
-3. Set the new release in `.env` (`TAFLOR_VERSION=0.10.1`), then:
+3. Set the new release in `.env` (`TAFLOR_VERSION=0.12.0`), then:
 
     ```sh
     docker compose pull
@@ -34,13 +34,32 @@ Take the new release's `compose.yaml` as well when the changelog says it changed
 2. Install the new version and collect its static files:
 
     ```sh
-    sudo -u taflor /var/lib/taflor/venv/bin/pip install "taflor-server==0.10.1"
+    sudo -u taflor /var/lib/taflor/venv/bin/pip install "taflor-server==0.12.0"
     sudo -u taflor sh -c 'set -a && . /etc/taflor/taflor.env && /var/lib/taflor/venv/bin/taflor manage collectstatic --noinput'
     sudo systemctl restart taflor
     ```
 
 `taflor serve --migrate` applies the migrations at the start ([Installing without
 Docker](without-docker.md)).
+
+### From 0.11 or earlier { #from-0-11 }
+
+Until 0.11, an installation without `TABLE_DATA_DIR` kept its data in `.data` inside the virtual
+environment's `site-packages`: the uploads, the backups, `taflor.toml`, the static files and the
+setup token. From 0.12 it doesn't start like that, and its error names the folder. If your
+`taflor.env` already sets `TABLE_DATA_DIR`, nothing changes for you. Otherwise move the folder
+before step 2, while the old version is still installed, since a new virtual environment would
+lose it:
+
+```sh
+sudo systemctl stop taflor
+OLD=$(sudo -u taflor /var/lib/taflor/venv/bin/python -c 'import pathlib, taflor_server; print(pathlib.Path(taflor_server.__file__).parent.parent / ".data")')
+sudo mv "$OLD" /var/lib/taflor/data
+```
+
+Then add `TABLE_DATA_DIR=/var/lib/taflor/data` to `/etc/taflor/taflor.env` and go on with step 2,
+which collects the static files into the new place. If you set `TAFLOR_CONFIG` or `MEDIA_ROOT` to
+a path inside the old folder, change them too.
 
 ## Going back { #back }
 
