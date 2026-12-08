@@ -6195,6 +6195,18 @@ body:has(.table-root) {
   }
 }
 
+/* A player's character badge (top left, 58 px high from 52 px down) and a centred tracker meet
+   on narrower screens: the tracker goes below the badge, the sound hint with it. */
+@media (max-width: 1200px) {
+  .table-root:has(.table-character-badge-wrap:not([hidden])) .table-combat {
+    top: 118px;
+  }
+
+  .table-root.has-combat:has(.table-character-badge-wrap:not([hidden])) .table-hud__sound {
+    top: 210px;
+  }
+}
+
 /* Phones: avatars only, the cards on a row of their own, the controls below them. */
 @media (max-width: 576px) {
   .table-combat {
@@ -6258,6 +6270,15 @@ body:has(.table-root) {
 
   .table-combat__entry {
     top: calc(100% + 6px);
+  }
+
+  /* The badge is 54 px high here. */
+  .table-root:has(.table-character-badge-wrap:not([hidden])) .table-combat {
+    top: 112px;
+  }
+
+  .table-root.has-combat:has(.table-character-badge-wrap:not([hidden])) .table-hud__sound {
+    top: 204px;
   }
 }
 
