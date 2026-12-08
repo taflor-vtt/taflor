@@ -291,7 +291,7 @@ methods = ["host-session"]                # the host's session is the table's se
 | form | contents | MUST/SHOULD |
 |---|---|---|
 | Docker image `taflor:<version>` | one ASGI process (hypercorn, OD-25), whitenoise for static files, `/data` volume, `HEALTHCHECK` on `/healthz`. The entrypoint runs `migrate`, installs `extensions.lock`, verifies the plugins, then serves. **The documented default install** is the shipped `compose.yaml`: Taflor, PostgreSQL and their volumes (OD-2). `taflor backup` covers the database dump and `/data` | MUST |
-| `pip install taflor-server` + CLI `taflor` | needs Python 3.14 or later (OD-24) and a PostgreSQL server (`DATABASE_URL`); `init <dir>`, `serve`, `migrate`, `createadmin`, `setup reset`, `doctor`, `safe-mode on\|off`, `plugin install\|list\|enable\|disable\|update\|remove\|verify\|link`, `extension install\|remove`, `export\|import <game>.taflor.zip` (§11.4) | MUST. Every management action MUST also exist as a CLI command, for scripting and agents (R6) |
+| `pip install taflor-server` + CLI `taflor` | needs Python 3.14 or later (OD-24) and a PostgreSQL server (`DATABASE_URL`); `serve`, `migrate`, `createadmin`, `setup reset\|status`, `doctor`, `backup`, `safe-mode on\|off\|status`, `plugin install\|list\|update\|remove\|verify\|link\|enable\|disable\|recheck`, `extension install\|remove\|list` (§9.5), `game export <key>` and `game import <file> --gm <user>` (§11.4), `manage <command>`. `taflor serve` and `taflor doctor` create the data directory, so there is no `init` | MUST. Every management action MUST also exist as a CLI command, for scripting and agents (R6) |
 | Django apps in a host project | `taflor_server` + the host adapter in `INSTALLED_APPS`; `TABLE_*` settings; URLs included under a prefix or a host name | MUST ([PhaseSix]) |
 
 ### 2.7 Running on a subdomain of a host (table.example.org)
@@ -527,10 +527,10 @@ class AuthMethod(Protocol):
 
 - The set of enabled methods MUST be configurable (`[auth] methods` in `taflor.toml` or a preset, §2.5, or the host's settings); the login page lists them.
 - Built-in methods the core MUST ship:
-  - `password`: Django `ModelBackend`. Optional self-registration with e-mail activation (setting, default off).
+  - `password`: Django `ModelBackend`. Optional self-registration with e-mail activation (setting, default off) is 1.x (§14.5). In 1.0 accounts come from the admin and from invites.
   - `game-account`: `GameAccountBackend.authenticate(request, game=…, username=…, password=…)` on a per-game login page (`/g/<game>/login/`).
-  - `oidc:<name>`: an OpenID Connect relying party with configured `issuer`, `client_id`, optional `client_secret`, `scopes`; authorization code flow with PKCE. For a host's identity provider such as "Log in with PhaseSix", the instance admin registers the instance with that provider (§12.4) and enters the client id; there is no secret. It maps `(issuer, sub)` to a user via external identities, creating one on first login if the setting allows it. A first OIDC login MUST NOT be linked to an existing user by e-mail address (an IdP that lets users set any address would allow account takeover). It links only through an explicit "connect account" step that the user starts while logged in. Library: an existing RP library, no own crypto (SAS2 §2a; choice OD-26).
-  - `host-session`: the host's existing Django session is the table's session (preconfigured mode, same deployment, §12.5). Nothing to log in to.
+  - `oidc:<name>`: an OpenID Connect relying party with configured `issuer`, `client_id`, optional `client_secret`, `scopes`; authorization code flow with PKCE. For a host's identity provider such as "Log in with PhaseSix", the instance admin registers the instance with that provider (§12.4) and enters the client id; there is no secret. It maps `(issuer, sub)` to a user via external identities, creating one on first login if the provider's switch allows it (per provider, default off, decided 2026-12-08). Following an invite always may create the account, since the invite admits the person. Providers are set on the Users and auth screen (database) or in `[auth.oidc.<name>]` of `taflor.toml`, which locks what it sets (§2.1). A `client_secret` comes only from env or `taflor.toml`, never from the database. Logging out ends the Taflor session only. RP-initiated logout at the provider is 1.x (§14.5). A first OIDC login MUST NOT be linked to an existing user by e-mail address (an IdP that lets users set any address would allow account takeover). It links only through an explicit "connect account" step that the user starts while logged in. Library: an existing RP library, no own crypto (SAS2 §2a; choice OD-26).
+  - `host-session`: the host's existing Django session is the table's session (preconfigured mode, same deployment, §12.5). Nothing to log in to, so it needs no `AuthMethod` object: the host's own login is the one the table uses.
 - Server extensions MAY register further methods (§9.3).
 - Passwords MUST use Django's hashers and validators. Login endpoints MUST be rate limited per IP and per username.
 
@@ -546,7 +546,7 @@ class AuthMethod(Protocol):
 - HTTP and websocket MUST authenticate with the same Django session (cookie). The websocket stack MUST check the origin with `AllowedHostsOriginValidator` and authenticate with `AuthMiddlewareStack` (Channels). Today `AuthMiddlewareStack` wraps the URL router and the validator wraps each websocket route; any order with the same effect is fine. (SAS2 §2)
 - Session cookies SHOULD be `Secure`, `HttpOnly`, `SameSite=Lax`.
 - Sheets and panels from **another site** (§8.3) MUST NOT rely on cookies (third-party cookies are blocked). The table hands such an iframe a short-lived token bound to the sheet's origin and ref, in the `auth` message of the sheet protocol (§7.14), obtained from the host's sheets provider, or the sheet runs its own OAuth flow. Sandboxed T2 frames get no token (§7.14).
-- Scripts and agents use **personal access tokens** (bearer, only the digest stored, revocable, per-user cap, rate limited) or OAuth access tokens of a configured provider. Tokens MUST carry the user's rights and no more.
+- Scripts and agents use **personal access tokens** (bearer, only the digest stored, revocable, per-user cap, rate limited) or OAuth access tokens of a configured provider. Tokens MUST carry the user's rights and no more. Both come in 1.x, together with the standalone instance's MCP endpoint (§12.3, §14.5). In 1.0 the HTTP API takes the session only (§6.9).
 
 ### 4.5 Invites and membership (standalone host)
 
@@ -1897,15 +1897,17 @@ class PbtaConfig(AppConfig):
     }
 
     def ready(self):
-        from taflor_server import registry
-        registry.dice_systems.register(PbtaDice())
-        registry.messages.register("x.pbta.move", handle_move, mode="command", roles={"gm", "player"}, schema="schemas/move.json")
-        registry.object_kinds.register("pbta:clock", clean=clean_clock, defaults={"segments": 4}, schema="schemas/clock.json")
+        from taflor_server import api
+        api.registry.dice_systems.register(PbtaDice())
+        api.registry.messages.register("x.pbta.move", handle_move, mode="command", roles={"gm", "player"}, schema="schemas/move.json")
+        api.registry.object_kinds.register("pbta:clock", clean=clean_clock, defaults={"segments": 4}, schema="schemas/clock.json")
 ```
 
 - `api` uses PEP 440 range syntax here and npm semver syntax in plugin manifests (`"^1.2"`, §7.3), each the native syntax of its ecosystem. Both mean the same versions of `API_VERSION`s on their side.
 - Required: `id`, `version`, `api` and `protocol`. Unknown fields are refused with an error naming the field; extension-specific extras go only in fields named `x-<name>`, which the core ignores (§3.7). The JSON Schema is `extension/v1.json` in `@taflor/protocol`. A `descriptorVersion` field comes with the first change of the descriptor.
 - At startup the core MUST check `api` and `protocol` for every extension. An incompatible extension is not activated, and the management interface shows why. The process keeps running. (SAS3 L-C2)
+- The registries are reached through `api` (`api.registry`), the only module an extension imports (§9.4). An extension's `ready()` runs whether or not the check passed, because Django loads every app in `INSTALLED_APPS`, so a registry MUST refuse or ignore what an inactive extension registers.
+- Its `urls` are mounted at `x/<id>/` below the core's URLs (`taflor_server.urls`), so a host that includes those under a prefix gets them under the same prefix.
 
 ### 9.3 Registries
 
@@ -1914,9 +1916,10 @@ class PbtaConfig(AppConfig):
 | `messages` | `x.<id>.<name>` handlers with mode, roles, schema, rate | §6.6 |
 | `object_kinds` | `<id>:<name>` server half: cleaner, defaults, schema, player fields, carry/placement rules | §5.2 |
 | `data_policies` | data-key policies | §5.3 |
-| `token_providers`, `library_providers` | providers | §8.4, §8.6 |
-| `dice_systems`, `roll_logs` | dice | §8.5 |
-| `doc_types` | server-side validators beyond JSON Schema, migration steps | §5.5 |
+| `token_providers`, `library_providers` | providers. A table's list is the host's (`TableHost.token_providers(table)`, `library_providers(table)`) followed by the extensions' enabled for its game, in `INSTALLED_APPS` order. Provider ids are unique: an extension's provider with an id the host or an earlier extension uses is refused at registration, never overrides | §8.4, §8.6 |
+| `dice_systems` | dice systems, a provider slot per game (below) | §8.5 |
+| `roll_logs` | roll logs. 1.x (§14.5): in 1.0 the host's `TableHost.roll_log` is the only one | §8.5 |
+| `doc_types` | server-side validators beyond JSON Schema, migration steps. 1.x (§14.5): in 1.0 the declarative schemas and steps of the system plugins (§5.5) | §5.5 |
 | `auth_methods` | `AuthMethod` | §4.2 |
 | `capabilities` | named capabilities and the checks that enable them | §6.4 |
 | `object_shape` | `extend_object(obj, for_gm) -> dict` under `meta.<id>` | §6.5 |
@@ -1927,14 +1930,14 @@ class PbtaConfig(AppConfig):
 Hooks follow three roles (SAS3 L-C10):
 
 - **listeners** observe after commit: `table_created`, `table_deleted`, `object_created`, `object_changed`, `object_deleted`, `combat_changed`, `roll_recorded`, `doc_changed`, `member_joined`.
-- **filters** receive a value and return it, ordered by declared priority: `object_patch` (before validation), `state_for` (before sending `state`), `roll_result`.
+- **filters** receive a value and return it, ordered by declared priority: `object_patch` (before validation), `state_for` (before sending `state`), `roll_result`. Filters are 1.x (§14.5): they change the order of validation and the `state` path, where a regression costs every table.
 - **providers** fill an exclusive slot, such as the dice system of a game. A second provider for one slot is a conflict that blocks enabling, not a silent override (L-A3).
 
-Every hook has a name, a payload schema, sync/async, whether it can cancel, and the API version that added it. The catalogue is published as JSON and in the reference docs.
+Every hook has a name, a payload schema, sync/async, whether it can cancel, and the API version that added it. The catalogue is published as JSON and in the reference docs. In 1.0 the listeners are Django signals exported by `api`, and the catalogue lists them.
 
 ### 9.4 Public API
 
-- `taflor_server.api` is the only module server extensions and hosts may import. It is versioned with semver. Anything not exported there is private, and the docs say so. (SAS3 L-A2; SAS6 §1 #27: PhaseSix's MCP uses 102 internal names today)
+- `taflor_server.api` is the only module server extensions and hosts may import. It is versioned with semver: `api.API_VERSION`, `"1.0.0"` since 0.13.0, separate from the client plugin API's `API_VERSION` of `@taflor/protocol`. The `api` range of an extension's descriptor is checked against it (§9.2). Anything not exported there is private, and the docs say so. (SAS3 L-A2; SAS6 §1 #27: PhaseSix's MCP uses 102 internal names today)
 - Minimum surface: operations (`create_table`, `update_table`, `delete_table` (since 0.12.0), `get_object`, `create_object`, `create_objects`, `create_file_object`, `update_object`, `change_die`, `delete_object`, `reset_fog`, `remove_battlemap`, `keep_from_table`, with `require_gm` and `max_upload_bytes`), the combat tracker (`add_combatant`, `set_initiative`, `remove_combatant`, since 0.7.0, and `initiative_of` since 0.7.1), `place_free`, `snapshot(table, as_role)`, `clone_table(table, to_game, remap, keep)`, `sync_source`, `source_removed`, `object_changed`, `broadcast_roll`, `roll_log_entry`, `show(game, showcase)`, `people(table)`, `tables_with_people(game)`, `table_lock(table)` (§5.7), document store functions, registries and the testing helpers (§13.3).
 - The operations run the protocol's validation and broadcasts, act as the game master and check no role: a host checks it with `require_gm` first. Their signatures are smaller than the private `operations` functions behind them (no player path). Errors are `ProtocolError`, `UploadError` and Django's `ValidationError`, all importable from `api`.
 - Hosts link their records to the models by foreign keys to `"table.Game"`, `"table.Table"` and `"table.TableObject"` and never import `taflor_server.models`. `api` replaces the model queries a host needs: `create_game`, `tables(games)`, `source_of(obj)`, `objects_with_source(ref, table=None)`, `objects_with_sources(provider, kind=None, ids=None, *, games=None, tables=None)` and the `KIND_*` constants. Stable for reading are `Game` `pk`, `key`, `name`, `system`, `Table` `pk`, `game`, `name`, and `TableObject` `pk`, `table`, `kind`, `name`, `x`, `y`, `width`, `height`, `hidden`, `data`, `file`, `created_by`, and on all three `created_at` and `modified_at` (`modified_at` changes on `save()` only), plus the deletion signals of `Table` and `TableObject`. Everything else on the models is private (docs/extending/reference/server-api.md).
@@ -1949,6 +1952,7 @@ Every hook has a name, a payload schema, sync/async, whether it can cancel, and 
 # taflor.toml (operator-owned, optional; extensions listed here are locked in the UI, §2.1)
 [extensions]
 enabled = ["pbta_table"]
+ui_install = true                      # false: installs and removals only from the CLI (§10.10)
 
 [extensions.sources]
 pbta_table = "pip:pbta-table==1.2.0"   # or "git+https://github.com/…/pbta-table@v1.2.0", "path:/srv/ext/pbta"
@@ -1956,8 +1960,11 @@ pbta_table = "pip:pbta-table==1.2.0"   # or "git+https://github.com/…/pbta-tab
 
 - The standalone settings read the operator file and the UI-owned `extensions.lock` (§2.3) and append the enabled extensions of both to `INSTALLED_APPS`. Packages MAY announce themselves through the entry-point group `taflor.extensions`, so the management interface lists what is importable.
 - Installing resolves the source to an exact version (git sources to a tag and commit). A git or path source is first built into a wheel, stored under `/data/extensions/wheels/`, because pip's `--require-hashes` mode refuses VCS requirements; PyPI sources are downloaded as wheels. The wheels and their dependencies are recorded in `extensions.lock` with sha256 hashes (one `ExtensionRecord` per extension, §10.2).
+- The standalone image ships uv for this (decided 2026-12-08). An extension's dependencies MUST come as wheels (`--only-binary :all:`), so the image needs no compiler. The extension itself MAY be built from a git or path source with `uv build` in the install job, which suits pure-Python extensions. Hosts keep installing extensions into derived images (OD-19).
+- An extension MUST NOT rely on Django static files in 1.0: `collectstatic` runs at image build time, and the image's `STATIC_ROOT` is read-only. Its client side is a plugin (descriptor `plugin`), with the plugin pipeline's serving, CSP and cache rules. Pages under `x/<id>/` use templates and the plugin's files. Static files of extensions are 1.x (§14.5).
 - The standalone image installs extensions into a virtual environment layered on the image's own (`/data/extensions/venv`, created with access to the system site packages), with `--require-hashes` and a constraints file of the core's locked dependency versions, so an extension can neither replace nor shadow Django, Channels or any other package of the core. A dependency conflict with the constraints refuses the install. Not `pip --target`: it ignores the installed packages and can drop a second Django into the path.
-- After installing, the server runs `migrate` and restarts the process (§10.7). In a container, the entrypoint MUST reinstall the locked set at start, so a new container has the same extensions.
+- After installing, the server runs `migrate` and restarts the process (§10.7). `taflor serve` supervises hypercorn and restarts it when the management interface asks, so a restart needs no container restart policy. With several replicas, or a server not started by `taflor serve`, the "restart required" banner asks the operator to restart every process. In a container, the entrypoint MUST reinstall the locked set at start, so a new container has the same extensions.
+- `ui_install = false` in `[extensions]` leaves installs and removals to the CLI. The default is `true` on a standalone instance and `false` in the `hosted` preset.
 - The venv records the Python version and the core version it was built for. When a new image changes either, the entrypoint MUST rebuild the venv from `extensions.lock` under the new constraints. An extension that no longer fits them is marked `incompatible` with the reason (`ExtensionRecord.status`, §10.2) and skipped; the server still starts, and the management UI shows it (§11.1).
 - Preconfigured instances (§2.5, §12) list their extensions in settings and install them at image build time; the management interface shows them read-only (§10.5, OD-19).
 
@@ -2499,7 +2506,7 @@ What a host for a game platform does, as PhaseSix's adapter and the stand-in hos
 
 ### 12.3 MCP
 
-PhaseSix's MCP exposes tables as Markdown documents (read, write, delete) and uses many table internals today. Decided by OD-3: Taflor ships `taflor_server.docs` (tables and objects as documents through `api`, a doc-kind registry for extensions, optionally its own MCP endpoint), and a host's MCP mounts it and adds the host's specifics (sources, plots).
+PhaseSix's MCP exposes tables as Markdown documents (read, write, delete) and uses many table internals today. Decided by OD-3: Taflor ships `taflor_server.docs` (tables and objects as documents through `api`, a doc-kind registry for extensions, optionally its own MCP endpoint), and a host's MCP mounts it and adds the host's specifics (sources, plots). The standalone instance's own MCP endpoint comes in 1.x with the personal access tokens it needs (§4.4, §14.5).
 
 ### 12.4 Log in with a host (OIDC provider)
 
@@ -2522,18 +2529,19 @@ When the host's own deployment also serves the table on a subdomain (`table.exam
 
 ### 13.1 Documentation
 
-- Docs MUST live as Markdown in the repo (`docs/`) and be built with MkDocs (Material theme, versioned with `mike`). Structure (Diátaxis): `tutorials/` (first table, first plugin, first system, first server extension), `how-to/` (install a plugin, self-host, OIDC login, write an effect, a token frame, an object kind, a dice system, a sheet, store documents, run the conformance suite, test a plugin, measure performance, publish, migrate from PhaseSix's table), `reference/`, `explanation/` (architecture, authority and permissions, hidden objects and fog, sync model, trust levels, performance rules, versioning), `changelog/` (protocol, plugin API, server API). (SAS5 §3.2)
-- Reference pages MUST be generated: protocol messages and manifests from the JSON Schemas, client API from JSDoc (TypeDoc → Markdown), server API from docstrings (mkdocstrings), registry pages from the registries, the hook catalogue from its JSON. (SAS3 L-C15, L-A9)
-- Agent-friendly output MUST include: `llms.txt` (one line per page) and `llms-full.txt`, every page also served as raw `.md`, YAML frontmatter per page (`id`, `summary`, `kind`, `since`, `applies_to`), explicit stable anchors, no content hidden in tabs, a static search index. Docs MUST be readable without a browser (no bot blocking), and an instance SHOULD ship them for local reading.
+- Docs MUST live as Markdown in the repo (`docs/`) and be built with MkDocs (Material theme, `website/mkdocs.yml`). They are organised by reader in four parts, as built since the docs rewrite (decided 2026-12-08, replacing a Diátaxis folder tree): `using/` (players and game masters), `hosting/` (operators), `extending/` (plugin, system and extension authors) and `integrating/` (hosts), plus the glossary and the changelog. Within the parts, each page has one Diátaxis kind in its frontmatter (`tutorial`, `how-to`, `reference`, `explanation`). The tutorials include "first plugin", "first system" and "first server extension" (M4), the how-tos "OIDC login" (M4). (SAS5 §3.2)
+- Generated, from the source of truth: the table of bundled plugins (from their manifests), the client hook catalogue (from `hooks.json`), the release notes (from `CHANGELOG.md`), and the JSON Schemas, published at their `$id`. The plugin API and server API reference pages are written by hand, and drift checks hold them to the code (`website/docs_hooks.py` for the registries and manifest fields, the code-reference linter below). TypeDoc and mkdocstrings are not used. (SAS3 L-C15, L-A9)
+- Agent-friendly output MUST include: `llms.txt` (one line per page) and `llms-full.txt`, every page also served as raw `.md`, YAML frontmatter per page (`id`, `summary`, `kind`, `since`, `applies_to`), explicit stable anchors, no content hidden in tabs, a static search index. Docs MUST be readable without a browser (no bot blocking). An instance SHOULD ship them for local reading: 1.x (§14.5). In 1.0 the instance links to the public docs.
 - "Documented in the reference" is part of done for every public API, protocol, manifest or hook change.
-- Drift checks, both in CI (§13.4): a code-reference linter fails when a file path or symbol named in the docs does not exist (Python through griffe/AST, JS through the TypeDoc JSON); the tutorials "first plugin", "first system" and "first server extension" run as tests from the docs' own code blocks.
+- Drift checks, both in CI (§13.4): a code-reference linter fails when a file path or symbol named in the docs does not exist (Python through its AST, JavaScript through its exports), and the tutorials "first plugin", "first system" and "first server extension" run as tests from the docs' own code blocks ("first plugin" since 0.13.0: `test_first_plugin.py`).
 
 ### 13.2 Conformance suite
 
 - `@taflor/protocol` MUST contain the conformance suite: scenarios as YAML (fixture with seats and objects, steps `send`, `expect`, `never`, `expectClose`), a matcher (partial deep match, `@ref` ids, wildcards, ordering per recipient), grouped by capability and versioned with `PROTOCOL_VERSION`. Every message in a scenario MUST also validate against the schemas. (SAS5 §2.2)
 - Three runners: in-process Python (fast, against `taflor_server`), network Node (against any server started with `TABLE_CONFORMANCE=1`, which exposes a fixture endpoint that MUST be off by default; 1.x, §14.5), in-process JS (against `OfflineSync` and later P2P authorities).
 - A server or host claims a capability only if it passes that capability's scenarios.
-- First content: today's multi-client and permission tests (hidden objects never leak, fog, GM info, permissions, protocol version), estimated at 150-250 scenarios (SAS5 §2.2, guess).
+- A scenario MUST pass in every runner whose target claims its capability. A runner lists the scenarios its target can't run (for `OfflineSync`, one user's authority: data-key policies, the handshake) with a reason, and such an entry counts as not claiming them (decided 2026-12-08).
+- Content for 1.0: about 50 to 60 scenarios, a few per capability plus the areas where a leak or a wrong permission costs most (hidden objects never leak, fog, GM info, permissions, protocol version). The earlier estimate of 150 to 250 (SAS5 §2.2) counted a port of every multi-client test, which adds little over the Python tests that run anyway (decided 2026-12-08).
 
 ### 13.3 Test kits
 
@@ -2564,12 +2572,22 @@ CLI (`taflor plugin check`), so they run in Forgejo Actions, GitHub Actions or l
 | process model | in-memory layer + local cache vs. Redis layer + Redis cache | Redis every push, rest nightly |
 | conformance | in-process Python, network runner against a real server process, `OfflineSync` | every push; network on main |
 | client | Node LTS `node --test` | every push |
-| browsers | Chromium and Firefox smoke tests: GM, player and viewer contexts, create/move/hide, reconnect, version-mismatch reload, no console errors | Chromium every push, both nightly |
-| plugins | testkit tests and manifest checks of every base plugin; the reusable check image for plugin repos (above) | every push |
-| performance | the T24 gate of §7.10.3 P-6, required on core-step (§14.2 S1-S5) and extraction PRs. T24 harness (Chrome CDP, Firefox BiDi, hidden-animation census): the change against its merge base on the same runner, relative budgets (idle main-thread busy ≤ +5 %, pan/drag p95 ≤ +10 %, load to the first rendered state p50 ≤ +10 % with JS module count and bytes reported but not gated, a plugin's per-frame hook ≤ 0.5 ms on the reference scene, no endless hidden animations), 3 runs, medians; one command runs it (`server/taflor_server/tools/perf/ab.mjs <rev>`). This is the build-time budget; the runtime warning of §7.10.3 P-2 (2 ms per frame on the user's device) is separate | nightly and by PR label |
+| browsers | Chromium and Firefox smoke tests: GM, player and viewer contexts, create/move/hide, reconnect, version-mismatch reload, no console errors | Chromium every push, both nightly. Firefox on every push is 1.x |
+| plugins | testkit tests and manifest checks of every base plugin; the reusable check image and `taflor plugin check` for plugin repos (above, 1.x) | every push |
+| performance | the T24 gate of §7.10.3 P-6, required on core-step (§14.2 S1-S5) and extraction PRs. T24 harness (Chrome CDP, Firefox BiDi, hidden-animation census): the change against its merge base on the same runner, relative budgets (idle main-thread busy ≤ +5 %, pan/drag p95 ≤ +10 %, load to the first rendered state p50 ≤ +10 % with JS module count and bytes reported but not gated, a plugin's per-frame hook ≤ 0.5 ms on the reference scene, no endless hidden animations), 3 runs, medians; one command runs it (`server/taflor_server/tools/perf/ab.mjs <rev>`). This is the build-time budget; the runtime warning of §7.10.3 P-2 (2 ms per frame on the user's device) is separate | by hand on the reference machine, one gate per release, in 1.0. Nightly and by PR label in 1.x |
 | docs | generation diff (`make docs-gen && git diff --exit-code`), code-reference linter, the tutorials run as tests (§13.1), doc tests, `mkdocs build --strict`, link check, changelog fragment required for schema/API changes | every push |
 | packaging | wheel and sdist, clean install, standalone start, network conformance smoke, container image | main and tags |
 | downstream | PhaseSix main + this change: the tests of PhaseSix's host adapter and conformance against its host. Starts with the switch (§14.2 SW); before it, the PhaseSix-like stand-in host runs in the Python tests job instead | every PR (needs a runner with PostgreSQL) |
+
+What blocks 1.0 (decided 2026-12-08): lint and types with `tsc --checkJs`, the API surface diff, the
+Python tests on the floor and the latest Python and Django, the Redis process model on every push,
+the conformance runners in process, the client tests, the Chromium smoke, the base plugins' tests,
+the docs job with the tutorials as tests, the code-reference linter and the link check, and the
+packaging smoke. To 1.x: Firefox smoke on every push (nightly in 1.0), the network conformance
+runner, the plugin check image and CLI, T24 in CI, and the downstream job, which starts with the
+switch. Until T24 runs in CI, it runs by hand on the reference machine, with one gate per release.
+For 1.0 that is two runs on the release candidate, against 0.12.2 and against 0.10.0 (the last
+full gate), both with the budgets above.
 
 ### 13.5 Maintenance and releases
 
@@ -2692,7 +2710,7 @@ Milestones after the generic core (S1-S5; S7 split):
 | M1 standalone host | `Game`, `Membership`, `GameAccount`, invites (§4.5); `password` and `game-account` auth; setup wizard (§2.4); Docker image, single process, PostgreSQL; CLI basics | a GM starts the image, runs the wizard, invites two players and plays a table with the base plugins |
 | M2 plugins | install pipeline with all sources of §10.1, validation (§10.2), tiers (§10.4), review screen, game locks (§10.6), game-scoped content installs (§10.5); CSP enforced (§10.9); management screens dashboard, plugins, games, users, security, audit (§11.1) | a third-party T3 plugin and a T2 sheet plugin install, pin, update and roll back; the perf scenes run without CSP violations |
 | M3 systems | document store and `doc.*` (§5.5, §6.6), `standard` with declarative options (OD-23), sheet protocol v1 (§7.14), the `docs` token provider (§8.4), game export and import (§11.4) | an example system with one actor type, one sheet and one roll works end to end |
-| M4 extensions and docs | server extensions (§9.5), `oidc:<name>` (§4.2), docs site with `llms.txt` (§13.1), a new decision on npm publishing for `@taflor/testkit`, `@taflor/protocol` and perhaps `@taflor/client` (decided 2026-12-07: none from 0.8.0 on, the `@taflor` scope stays reserved, §13.4), in-process conformance runners (§13.2) | an example extension installs through the UI; the "first plugin" tutorial works as written |
+| M4 extensions and docs | server extensions (§9.5), namespaced messages `relay` and `command` (§6.6, `ctx.messages`, added 2026-12-08), `oidc:<name>` (§4.2), docs site with `llms.txt` (§13.1), a new decision on npm publishing for `@taflor/testkit`, `@taflor/protocol` and perhaps `@taflor/client` (decided 2026-12-07: none from 0.8.0 on, the `@taflor` scope stays reserved, §13.4), in-process conformance runners (§13.2) | an example extension installs through the UI; the "first plugin" tutorial works as written |
 | 1.0 | release | M1-M4 done; T24 shows no regression (§13.4); every conformance scenario passes |
 
 Deferred to 1.x (the sections keep the full design; their MUSTs apply from 1.x):
@@ -2707,6 +2725,16 @@ Deferred to 1.x (the sections keep the full design; their MUSTs apply from 1.x):
 | backup and restore of `/data` in the UI | §11.1 | the CLI |
 | daily update check | §10.7 | the on-demand check |
 | signatures | §10.3, OD-16 | hashes and catalogues |
+| hook filters (`object_patch`, `state_for`, `roll_result`) | §9.3 | listeners as signals, provider slots |
+| `roll_logs` and `doc_types` registries | §9.3 | the host's `roll_log`, the system plugins' declarative schemas and steps |
+| Django static files of server extensions | §9.5 | the extension's plugin carries its client side |
+| RP-initiated logout at an OIDC provider | §4.2 | logout ends the Taflor session |
+| self-registration with e-mail activation | §4.2 | accounts from the admin and from invites |
+| personal access tokens and the standalone MCP endpoint | §4.4, §12.3 | session auth, a host's own MCP |
+| the docs shipped with an instance for local reading | §13.1 | the public docs |
+| Firefox smoke on every push | §13.4 | Firefox nightly |
+| T24 in CI | §13.4 | by hand on the reference machine, one gate per release |
+| plugin check image and `taflor plugin check` | §13.4 | the testkit and the manifest schemas |
 
 GM content installs (OD-17) stay in 1.0 as recommended. Their game-scoped storage is the part of
 M2 that can move to 1.1 first if M2 runs late, without changing any interface.
@@ -2723,12 +2751,14 @@ the user overrode OD-24 (Python 3.14 floor) and simplified OD-11 to one migratio
 handoff from the PhaseSix team (2026-12-05) the user changed the migration order of OD-1 to "cut
 early"; OD-9, OD-12 and OD-20 follow from it. §0-§14 follow the decisions; "affects" names the
 sections each one shaped. The "recommendation" column is kept as the record of what was proposed.
+OD-28 to OD-38 are the decisions of the plan to 1.0 (2026-12-08), taken from the gap analyses of
+M4 and of the 1.0 gates.
 
 | id | question | options | recommendation | affects | decides |
 |---|---|---|---|---|---|
 | OD-1 | Relation to PhaseSix after the split | (a) PhaseSix runs Taflor as a dependency, PhaseSix as host + system + skins + OIDC provider; (b) PhaseSix keeps `apps.table` as a fork | **(a)**, seams first inside PhaseSix without a freeze (S1-S5), one short freeze for the cut (S6, 2-4 working days in a quiet week). Every fix reaches both products; PhaseSix exercises the interfaces daily (SAS6, slides p. 2) | §1 G1, §3.1, §12, §14 | **Decided 2026-12-05 (user): (a) dependency, as recommended; the freeze sizing of S6 was dropped later (§14.2). Order changed 2026-12-05 (user, handoff from the PhaseSix team): cut early, build in Taflor. The cut (S6) comes first, on a fresh clone with `git filter-repo` (history kept), the cut point recorded in the repository; PhaseSix's `apps.table` is then frozen for features (bug fixes only, each ported to Taflor); the generic core (S1-S4), the docs layer (S5) and M1-M4 are built in Taflor against a PhaseSix-like stand-in host; the PhaseSix team writes its host adapter and ships the switch with the data migration in one release with one downtime (§14.1-§14.3)** |
 | OD-2 | Database in standalone mode | (a) PostgreSQL only, as PhaseSix today; (b) also SQLite for single-process self-hosting | **(b) only with conditions**: PostgreSQL stays the reference; SQLite only single-process, behind the lock interface (§5.7), `IMMEDIATE` transactions and its own CI job; without that job, (a). PhaseSix keeps its PostgreSQL-only rule | §2.2, §2.3, §5.7, §13.4 | **Decided 2026-12-05 (user): (a) PostgreSQL only, permanently (differs from the recommendation)** |
-| OD-3 | Where the MCP lives | (a) stays in PhaseSix, the core exposes ~100 API names; (b) `taflor_server.docs` in the new project (tables and objects as documents, doc-kind registry, optional MCP endpoint), mounted by PhaseSix | **(b)**: a smaller stable API, and the standalone product gets an MCP (slides p. 12) | §9.3, §9.4, §12.3, §14.2 S5 | **Decided 2026-12-05 (user): (b) MCP in Taflor, as recommended** |
+| OD-3 | Where the MCP lives | (a) stays in PhaseSix, the core exposes ~100 API names or (b) `taflor_server.docs` in the new project (tables and objects as documents, doc-kind registry, optional MCP endpoint), mounted by PhaseSix | **(b)**: a smaller stable API, and the standalone product gets an MCP (slides p. 12) | §9.3, §9.4, §12.3, §14.2 S5 | **Decided 2026-12-05 (user): (b) MCP in Taflor, as recommended** |
 | OD-4 | Licence | (a) GPL-3.0 for everything, as today; (b) GPL-3.0-or-later server + MPL-2.0 (or LGPL-3.0) client, protocol schemas and testkit; (c) GPL with a plugin exception | **(b)**: client plugins may use any licence; server extensions import the server and stay GPL-compatible. No legal review was done. `git log` shows one author for `apps/table` (645 commits, two spellings of the user's name), so relicensing that code needs no third-party consent; contributions after the split need a DCO or CLA choice | §3.1, §7, §9, §10 | **Decided 2026-12-05 (user): (b) GPL-3.0-or-later server + MPL-2.0 client/schemas/testkit, as recommended** |
 | OD-5 | Accounts that are not site users (R1) | per **game** (scoped Django users, §4.1) vs. per **table** as R1 literally says; and scoped Django users vs. a separate principal type | **per game, as scoped Django users**: a game holds the group's tables, so one account serves them all; no FK, group or presence changes (SAS2 §2c). Merge note: R1 says "per-table", the halves say "game account" | §1 G7, §4.1, §4.5, §11.1 | **Decided 2026-12-05 (user): per game, scoped Django users, as recommended; R1 reworded** |
 | OD-6 | Document schema migrations | declarative JSON steps only; also JS steps run on the server; client-side migration on load | **declarative steps on the server** in v1 (SAS3 L-C6); revisit JS steps with OD-7 | §5.5, §8.2, §10.6 | **Decided 2026-12-05 (team, recommendation)** |
@@ -2753,6 +2783,17 @@ sections each one shaped. The "recommendation" column is kept as the record of w
 | OD-25 | ASGI server of the standalone image | hypercorn; daphne; uvicorn | **hypercorn**, which the table app already ran in production, so that experience carries over; daphne stays for `runserver` in development | §2.2, §2.6 | **Decided 2026-12-05 (team, recommendation)** |
 | OD-26 | OIDC relying-party library | mozilla-django-oidc (one provider per settings); authlib (several providers, own Django views, no own crypto); django-allauth generic OpenID Connect (several providers, account connect built in, but its own account, sign-up and e-mail flows overlap with `password`, `game-account` and invites) | **authlib**: several `oidc:<name>` from config and the explicit "connect account" step (§4.2) fit in a few views. Revisit allauth if self-registration and e-mail flows grow | §4.2, §12.4 | **Decided 2026-12-05 (team, recommendation)** |
 | OD-27 | Version 1 scope and milestones | the proposal of §14.5; another cut | **§14.5** (M1-M4, the 1.x list) | §14.2 S7, §14.5 | **Decided 2026-12-05 (user): take the §14.5 proposal (SQLite drops out per OD-2)** |
+| OD-28 | Which §9.3 registries ship in 1.0 (D1) | all of them or a core set | **a core set**: `messages`, `object_kinds`, `data_policies`, `capabilities`, `object_shape`, the token and library providers, `dice_systems`, `auth_methods`, `urls`, `doc_kinds`, listeners as signals. Filters, `roll_logs` and `doc_types` in 1.x | §9.3, §14.5 | **Decided 2026-12-08 (user): as recommended** |
+| OD-29 | Namespaced messages in 1.0 (D2) | `relay` and `command` in 1.0 or all modes in 1.x | **in 1.0**, `query` stays 1.x: `command` makes an extension useful to its plugin | §6.6, §7.5, §14.5 | **Decided 2026-12-08 (user): as recommended** |
+| OD-30 | How the standalone image installs extensions at run time (D3) | uv in the image or wheels by upload only or derived images only | **uv in the image**, dependencies as wheels only, the extension built with `uv build` from git or a path. Derived images stay the way for hosts | §9.5 | **Decided 2026-12-08 (user): as recommended** |
+| OD-31 | How the management interface restarts the server (D4) | exit and rely on the restart policy or `taflor serve` supervises hypercorn or the operator restarts | **`taflor serve` supervises**, and the banner asks the operator where that doesn't reach (several replicas) | §9.5, §10.7 | **Decided 2026-12-08 (user): as recommended** |
+| OD-32 | Django static files of extensions in 1.0 (D5) | yes or no | **no**: the client side is a plugin. 1.x | §9.5, §14.5 | **Decided 2026-12-08 (user): as recommended** |
+| OD-33 | Who may get an account on a first OIDC login (D6) | nobody but invites or a per-provider switch or anyone the provider knows | **a per-provider switch, default off**, and an invite always admits | §4.2 | **Decided 2026-12-08 (user): as recommended** |
+| OD-34 | Conventions for M4 (D7-D10) | | `api.API_VERSION` `"1.0.0"`, separate from the client's or OIDC providers on the Users and auth screen with a `taflor.toml` lock, secrets only from env or the file or logout ends the Taflor session only or `[extensions] ui_install`, off in the `hosted` preset | §4.2, §9.4, §9.5 | **Decided 2026-12-08 (team, conventional defaults, the user did not object)** |
+| OD-35 | Self-registration and personal access tokens (§4.2, §4.4) | in 1.0 or 1.x | **1.x**, the tokens together with the standalone MCP endpoint | §4.2, §4.4, §12.3, §14.5 | **Decided 2026-12-08 (user): as recommended** |
+| OD-36 | Conformance for 1.0 (Q1, Q2) | every multi-client test as a scenario or a set per capability | **about 50 to 60 scenarios**, and a scenario passes in every runner whose target claims its capability | §13.2 | **Decided 2026-12-08 (user, Q1, team default, Q2)** |
+| OD-37 | CI and T24 for 1.0 (Q3, Q4) | every §13.4 row or a set | **the set of §13.4**, Firefox on every push, T24 in CI, the plugin check image and downstream in 1.x. T24 on the release candidate against 0.12.2 and 0.10.0 | §13.4, §14.5 | **Decided 2026-12-08 (user): as recommended** |
+| OD-38 | Docs as built (Q5-Q7) | §13.1 as written or §13.1 to what was built | **to what was built**: four parts by reader, hand-written API reference with drift checks, local docs in 1.x. 1.0 is shown by a manual acceptance run on the release candidate plus the Chromium smoke | §13.1, §14.5 | **Decided 2026-12-08 (team, conventional defaults, the user did not object)** |
 
 Settled while merging (both halves agreed, no decision left):
 - Plugin object kind ids on the wire are `<plugin>:<name>` with an open `kind` string (client C8; §5.2 and §7.7 both require it).

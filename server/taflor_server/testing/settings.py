@@ -37,3 +37,6 @@ TAFLOR_PLUGIN_BUNDLES = "off"
 # it out.
 if importlib.util.find_spec("taflor_server.testing.standin") is not None:
     INSTALLED_APPS = [*INSTALLED_APPS, "taflor_server.testing.standin"]  # noqa: F405
+# A server extension (SPEC §9) for the loader's tests, from the repository only too.
+if importlib.util.find_spec("taflor_server.testing.extension") is not None:
+    INSTALLED_APPS = [*INSTALLED_APPS, "taflor_server.testing.extension"]

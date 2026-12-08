@@ -80,14 +80,16 @@ version = {attr = "taflor_server.__version__"}
 
 [tool.setuptools.packages.find]
 include = ["taflor_server*"]
-# The test suites and the stand-in host (a test-only Django app) stay in the repository;
-# taflor_server.testing (runner, fake host, fixtures) is shipped.
+# The test suites, the stand-in host and the test extension (test-only Django apps) stay in
+# the repository. taflor_server.testing (runner, fake host, fixtures) is shipped.
 exclude = [
     "taflor_server.tests",
     "taflor_server.tests.*",
     "taflor_server.testing.tests*",
     "taflor_server.testing.standin",
     "taflor_server.testing.standin.*",
+    "taflor_server.testing.extension",
+    "taflor_server.testing.extension.*",
     "taflor_server.standalone.tests",
     "taflor_server.standalone.tests.*",
     "taflor_server.standalone.characters.tests",

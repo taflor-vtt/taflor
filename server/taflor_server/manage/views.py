@@ -11,6 +11,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_safe
 
+from taflor_server import extensions
 from taflor_server.host import get_host
 from taflor_server.installs.policy import policy
 from taflor_server.manage import health, plugin_errors, sections
@@ -71,6 +72,9 @@ def dashboard(request):
             "versions": health.versions(),
             "process": health.process_model(),
             "safe_mode": policy().safe_mode,
+            "extensions": [
+                extension.as_dict() for extension in extensions.all_extensions()
+            ],
             "plugin_errors": [
                 {
                     **entry,

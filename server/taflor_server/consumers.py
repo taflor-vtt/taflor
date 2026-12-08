@@ -24,6 +24,7 @@ from taflor_server import (
     combat,
     convert,
     dice,
+    extensions,
     fog,
     locks,
     operations,
@@ -327,7 +328,7 @@ class TableConsumer(WebsocketConsumer):
                 "capabilities": sorted(self.capabilities),
                 # The game's plugin lock and the server extensions (§6.4, §7.2).
                 "plugins": self.plugin_lock.entries(),
-                "extensions": {},
+                "extensions": extensions.enabled(self.plugin_lock),
                 "objects": [self.shaper.shape(obj, self.is_gm) for obj in objects],
                 "showcase": protocol.get_showcase(self.table),
                 "combat": combat.snapshot(combat.get_combat(self.table), self.is_gm)

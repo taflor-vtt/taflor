@@ -1,10 +1,12 @@
-# The sdist carries what the wheel needs, without the test suites, the stand-in host, the perf
-# tools and the client's dev harness (see [tool.setuptools.*] in pyproject.toml).
+# The sdist carries what the wheel needs, without the test suites, the stand-in host, the test
+# extension, the perf tools and the client's dev harness (see [tool.setuptools.*] in
+# pyproject.toml).
 prune taflor_server/tests
 prune taflor_server/standalone/tests
 prune taflor_server/standalone/characters/tests
 prune taflor_server/testing/tests
 prune taflor_server/testing/standin
+prune taflor_server/testing/extension
 prune taflor_server/tools
 recursive-exclude taflor_server/plugins/*/tests *
 prune taflor_server/static/table/js/dev

@@ -13,6 +13,14 @@ in its `__all__` is public and follows semver. Everything else in `taflor_server
 change in any release. The host interface itself (`TableHost`, the providers, `DiceSystem`,
 `RollLog`) is in `taflor_server.host`.
 
+## Its version { #version }
+
+`api.API_VERSION` is the server API's version, `"1.0.0"` since 0.13.0. MINOR adds names,
+MAJOR breaks them, as for the plugin API. It is a version of its own: the plugin API's
+`API_VERSION` in `@taflor/protocol` is the client's. A server extension names the versions it
+works with as a PEP 440 range in its descriptor's `api`, such as `">=1.0,<2"`, and the server
+checks it at startup ([Server extensions](../server-extensions.md)).
+
 ## Operations { #operations }
 
 The operations are the game master's changes to a table. They run the same validation as the

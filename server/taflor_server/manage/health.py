@@ -141,10 +141,13 @@ def run(checks):
 
 
 def versions():
-    """Taflor's version, the plugin API's and the socket protocol's."""
+    """Taflor's version, the plugin API's, the server API's and the socket protocol's."""
+    from taflor_server import extensions
+
     return {
         "taflor": taflor_server.__version__,
         "api": taflor_protocol.API_VERSION,
+        "server_api": extensions.API_VERSION,
         "protocol": protocol.PROTOCOL_VERSION,
     }
 

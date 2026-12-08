@@ -1,6 +1,6 @@
 from django.urls import path, re_path
 
-from taflor_server import csp, views
+from taflor_server import csp, extensions, views
 from taflor_server.documents import views as document_views
 from taflor_server.installs import serve
 from taflor_server.installs.serve import GAME, PATH, PLUGIN_ID, VERSION
@@ -73,3 +73,6 @@ urlpatterns = [
         name="plugin_frame",
     ),
 ]
+
+# The active server extensions' URLs, each at x/<id>/ (SPEC §9.2).
+urlpatterns += extensions.url_patterns()
