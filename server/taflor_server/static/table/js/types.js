@@ -266,6 +266,8 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * @property {WireDie[]} dice
  * @property {Record<string, unknown> | null} [ext]  the dice system's own data by its id
  *   (`RollResult.ext`); null for a token hidden from the reader, missing from older servers
+ * @property {Record<string, string> | null} [summary]  the line under the total by language
+ *   (`RollResult.summary`); missing from older servers
  * @property {true} [hidden]  GM only: the roll was for a token hidden from the players
  */
 
@@ -294,6 +296,8 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * @property {Record<string, unknown> | null} [ext]  the dice system's own data by its id
  *   (`RollResult.ext`), for its plugin's `dice.classify` and `dice.summary`; null for a token
  *   hidden from the reader
+ * @property {Record<string, string> | null} [summary]  the line under the total by language
+ *   (`RollResult.summary`): shown when the system's `dice.summary` provider gives none
  * @property {string} skin
  * @property {Partial<Record<"one" | "six" | "explode" | "crit" | "megacrit", string>>} effects
  * @property {"event" | "player"} [effect_tint]  the effects in the events' colours (also when

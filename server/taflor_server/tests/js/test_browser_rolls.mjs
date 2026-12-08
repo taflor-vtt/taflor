@@ -77,6 +77,7 @@ test("a faulty dice system breaks no roll: results are checked, a throwing initi
       classes: [],
       detail: {},
       ext: {},
+      summary: null,
     });
     assert.equal(initiativeSpec(null), null);
     const sync = new OfflineSync({ table: { id: 1 } });

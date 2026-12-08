@@ -52,7 +52,7 @@ The protocol, in `taflor_server.host`:
 a minimum a player sends is only the player's claim.
 
 `RollResult` has `expression`, `dice` (each a `DieFace` with `sides`, `value`, `exploded` and
-`rerolled`), `total` (`None` when a roll has no sum), `classes`, `detail` and `ext`:
+`rerolled`), `total` (`None` when a roll has no sum), `classes`, `detail`, `ext` and `summary`:
 
 - `classes` classify the whole roll. The tray and the log mark `megacrit`, `crit`, `success` and
   `fail`, the first of them that matches in that order, and pass other names on.
@@ -62,6 +62,13 @@ a minimum a player sends is only the player's claim.
   anything else is refused with `ValueError`. It goes with the roll in `dice.rolled` and into the
   roll log. Players get `ext` as `null` for a roll on a token hidden from them, because a system's
   data can tell whose roll it was. Rolls from older servers have no `ext`, so read it as `{}`.
+- `summary` is the line under the total in every language you have, such as `{"en": "Weak hit",
+  "de": "Teilerfolg"}`. `en` is required. It is `None` by default, so a host system shows no line
+  unless it sets one or its client plugin's `dice.summary` gives one. The core collapses the
+  whitespace and cuts each text to 200 characters, and anything else (no `en`, a blank text) is
+  refused with `ValueError`. It goes with the roll and into the roll log, to every reader, and the
+  browser shows it in the reader's language when `dice.summary` gives no line. A declarative spec
+  sets it to its first matching class label. Since 0.11.
 
 ### The roll log { #roll-log }
 
@@ -93,7 +100,8 @@ A system's client plugin explains a result through two providers, exclusive slot
   only from the server.
 - `dice.summary(roll)` returns the line under the total on the tray's card and in the dice log, or
   `null`. It is asked when the roll is shown, so it can use the reader's language. It is plain
-  text, never HTML, cut to 200 characters. A provider that throws shows nothing.
+  text, never HTML, cut to 200 characters. When it returns `null` or throws, the roll's own
+  `summary` shows, if it has one.
 
 Both run for every roll shown, so keep them cheap and pure, without network or state. A provider
 slot holds one provider: a second plugin that provides `dice.summary` fails to start and is rolled

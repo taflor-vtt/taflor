@@ -561,6 +561,11 @@ class RollResult:
     #: ``dice.summary``), keyed by the system's id: ``{"phasesix": {"minimum":
     #: 5}}``. JSON only, at most ``dice.EXT_MAX_BYTES`` encoded (SPEC §8.5).
     ext: dict = field(default_factory=dict)
+    #: The line under the total in every language it has, ``{"en": "Miss",
+    #: "de": "Fehlschlag"}`` (``en`` required), or None for none. A declarative
+    #: spec gives the label of the first of the roll's classes that has one
+    #: (SPEC §8.5). Since 0.11.
+    summary: dict | None = None
 
 
 #: A parsed roll, the dice system's own (``DiceSystem.parse``).

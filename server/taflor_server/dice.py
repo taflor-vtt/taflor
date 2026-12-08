@@ -70,6 +70,7 @@ LOG_ENTRY_FIELDS = (
     "modifier",
     "total",
     "classes",
+    "summary",
     "dice",
     "ext",
     "initiative",
@@ -86,6 +87,13 @@ EXT_KEY = re.compile(r"[a-z0-9][a-z0-9-]{0,31}(?:\.[a-z0-9][a-z0-9-]{0,31})?")
 #: A roll's ``description`` is at most this long (SPEC §6.6): the socket's
 #: ``roll`` refuses a longer one, a host's is cut (``roll_message``).
 DESCRIPTION_MAX = 2000
+#: A roll's summary line is at most this long in each language, as the client
+#: shows it (``diceResult.js`` ``SUMMARY_MAX``): longer ones are cut.
+SUMMARY_MAX = 200
+#: A language tag of a summary (``common/v1.json#/$defs/lang``).
+SUMMARY_LANG = re.compile(r"[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*")
+#: A summary has at most this many languages.
+SUMMARY_LANGS = 32
 #: The key of a roll's ``context`` that is the server's (SPEC §6.6, §8.5).
 CONTEXT_SERVER_KEY = "taflor"
 
@@ -113,6 +121,30 @@ def clean_ext(ext):
         # json.dumps turns tuples into lists and int keys into strings.
         raise ValueError("RollResult.ext must be JSON (lists, string keys)")
     return copy
+
+
+def clean_summary(summary):
+    """``RollResult.summary`` as the message carries it: None, or a copy of a
+    ``{lang: text}`` with ``en`` and non-empty texts, each cut to
+    ``SUMMARY_MAX`` characters. ValueError for anything else (a host's dice
+    system made it)."""
+    if summary is None:
+        return None
+    if not isinstance(summary, dict) or "en" not in summary:
+        raise ValueError("RollResult.summary must be a dict with 'en'")
+    if len(summary) > SUMMARY_LANGS:
+        raise ValueError(f"RollResult.summary has over {SUMMARY_LANGS} languages")
+    cleaned = {}
+    for lang, text in summary.items():
+        if not isinstance(lang, str) or not SUMMARY_LANG.fullmatch(lang):
+            raise ValueError(f"RollResult.summary key {lang!r} is no language")
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError(f"RollResult.summary[{lang!r}] must be text")
+        line = " ".join(text.split())
+        if len(line) > SUMMARY_MAX:
+            line = line[: SUMMARY_MAX - 1].rstrip() + "…"
+        cleaned[lang] = line
+    return cleaned
 
 
 def clean_context(context, actor=None, token=None):
@@ -359,6 +391,7 @@ def roll_message(
         "modifier": (result.detail or {}).get("modifier", 0),
         "total": result.total,
         "classes": list(result.classes),
+        "summary": clean_summary(getattr(result, "summary", None)),
         "dice": [
             {"value": face.value, "sides": face.sides, "exploded": face.exploded}
             for face in result.dice

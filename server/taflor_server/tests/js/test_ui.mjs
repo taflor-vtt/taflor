@@ -126,6 +126,7 @@ test("without a dice system the browser rolls by the plain spec, as the server's
     classes: [],
     detail: { modifier: 2 },
     ext: {},
+    summary: null,
   });
   // The message fields are those of `dice.roll_message`.
   assert.deepEqual(rollFields(/** @type {any} */ (result)), {
@@ -135,6 +136,7 @@ test("without a dice system the browser rolls by the plain spec, as the server's
     classes: [],
     dice: [{ value: 6, sides: 6, exploded: false }, { value: 1, sides: 6, exploded: false }, { value: 4, sides: 6, exploded: false }],
     ext: {},
+    summary: null,
   });
   for (const bad of ["", "0d6", "101d6", "d1", "2d6+1d4"]) assert.equal(rollExpression(bad), null, bad);
 });

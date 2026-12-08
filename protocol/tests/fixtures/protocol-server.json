@@ -1173,6 +1173,103 @@
     "player_color": null,
     "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
     "request": "q1"
+   },
+   {
+    "type": "dice.rolled",
+    "roll_id": "4f0c2a",
+    "at": 1796480000000,
+    "roller": "Mira",
+    "actor": {
+     "provider": "phasesix",
+     "kind": "character",
+     "id": "12"
+    },
+    "color_user_id": 5,
+    "header": "Attack",
+    "description": "",
+    "roll_string": "2d6+1",
+    "modifier": 1,
+    "total": 9,
+    "classes": [
+     "success"
+    ],
+    "dice": [
+     {
+      "value": 3,
+      "sides": 6,
+      "exploded": false
+     },
+     {
+      "value": 5,
+      "sides": 6,
+      "exploded": false
+     }
+    ],
+    "by_user_id": 5,
+    "skin": "dice-skins:bone",
+    "effects": {
+     "six": "dice-effects:burst"
+    },
+    "effect_tint": "event",
+    "player_color": null,
+    "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "ext": {
+     "phasesix": {
+      "minimum": 5,
+      "can_crit": true
+     }
+    },
+    "summary": {
+     "en": "Weak hit, at a cost",
+     "de": "Teilerfolg, mit Preis"
+    }
+   },
+   {
+    "type": "dice.rolled",
+    "roll_id": "4f0c2a",
+    "at": 1796480000000,
+    "roller": "Mira",
+    "actor": {
+     "provider": "phasesix",
+     "kind": "character",
+     "id": "12"
+    },
+    "color_user_id": 5,
+    "header": "Attack",
+    "description": "",
+    "roll_string": "2d6+1",
+    "modifier": 1,
+    "total": 9,
+    "classes": [
+     "success"
+    ],
+    "dice": [
+     {
+      "value": 3,
+      "sides": 6,
+      "exploded": false
+     },
+     {
+      "value": 5,
+      "sides": 6,
+      "exploded": false
+     }
+    ],
+    "by_user_id": 5,
+    "skin": "dice-skins:bone",
+    "effects": {
+     "six": "dice-effects:burst"
+    },
+    "effect_tint": "event",
+    "player_color": null,
+    "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+    "ext": {
+     "phasesix": {
+      "minimum": 5,
+      "can_crit": true
+     }
+    },
+    "summary": null
    }
   ],
   "invalid": [
@@ -1517,6 +1614,108 @@
       "phasesix"
      ]
     }
+   },
+   {
+    "why": "a summary without en",
+    "data": {
+     "type": "dice.rolled",
+     "roll_id": "4f0c2a",
+     "at": 1796480000000,
+     "roller": "Mira",
+     "actor": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "color_user_id": 5,
+     "header": "Attack",
+     "description": "",
+     "roll_string": "2d6+1",
+     "modifier": 1,
+     "total": 9,
+     "classes": [
+      "success"
+     ],
+     "dice": [
+      {
+       "value": 3,
+       "sides": 6,
+       "exploded": false
+      },
+      {
+       "value": 5,
+       "sides": 6,
+       "exploded": false
+      }
+     ],
+     "by_user_id": 5,
+     "skin": "dice-skins:bone",
+     "effects": {
+      "six": "dice-effects:burst"
+     },
+     "effect_tint": "event",
+     "player_color": null,
+     "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "ext": {
+      "phasesix": {
+       "minimum": 5,
+       "can_crit": true
+      }
+     },
+     "summary": {
+      "de": "Teilerfolg"
+     }
+    }
+   },
+   {
+    "why": "a summary as plain text",
+    "data": {
+     "type": "dice.rolled",
+     "roll_id": "4f0c2a",
+     "at": 1796480000000,
+     "roller": "Mira",
+     "actor": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     },
+     "color_user_id": 5,
+     "header": "Attack",
+     "description": "",
+     "roll_string": "2d6+1",
+     "modifier": 1,
+     "total": 9,
+     "classes": [
+      "success"
+     ],
+     "dice": [
+      {
+       "value": 3,
+       "sides": 6,
+       "exploded": false
+      },
+      {
+       "value": 5,
+       "sides": 6,
+       "exploded": false
+      }
+     ],
+     "by_user_id": 5,
+     "skin": "dice-skins:bone",
+     "effects": {
+      "six": "dice-effects:burst"
+     },
+     "effect_tint": "event",
+     "player_color": null,
+     "token_id": "0b5f2f7e-6a1c-4c1e-9a43-3d0f6f0b1a01",
+     "ext": {
+      "phasesix": {
+       "minimum": 5,
+       "can_crit": true
+      }
+     },
+     "summary": "Weak hit"
+    }
    }
   ]
  },
@@ -1634,6 +1833,84 @@
    {
     "records": [],
     "cursor": null
+   },
+   {
+    "records": [
+     {
+      "roll_id": "4f0c2a",
+      "at": 1796480000000,
+      "roller": "Mira",
+      "actor": {
+       "provider": "phasesix",
+       "kind": "character",
+       "id": "12"
+      },
+      "color_user_id": 5,
+      "header": "Attack",
+      "description": "",
+      "roll_string": "2d6+1",
+      "modifier": 1,
+      "total": 9,
+      "classes": [
+       "success"
+      ],
+      "dice": [
+       {
+        "value": 3,
+        "sides": 6,
+        "exploded": false
+       },
+       {
+        "value": 5,
+        "sides": 6,
+        "exploded": false
+       }
+      ],
+      "by_user_id": 5,
+      "ext": {
+       "phasesix": {
+        "minimum": 5
+       }
+      },
+      "summary": {
+       "en": "Miss"
+      }
+     },
+     {
+      "roll_id": "4f0c2a",
+      "at": 1796480000000,
+      "roller": "Wolf",
+      "actor": {
+       "provider": "phasesix",
+       "kind": "character",
+       "id": "12"
+      },
+      "color_user_id": 5,
+      "header": "Attack",
+      "description": "",
+      "roll_string": "2d6+1",
+      "modifier": 1,
+      "total": 9,
+      "classes": [
+       "success"
+      ],
+      "dice": [
+       {
+        "value": 3,
+        "sides": 6,
+        "exploded": false
+       },
+       {
+        "value": 5,
+        "sides": 6,
+        "exploded": false
+       }
+      ],
+      "by_user_id": 5,
+      "hidden": true
+     }
+    ],
+    "cursor": "20"
    }
   ],
   "invalid": [
@@ -1913,6 +2190,87 @@
        ],
        "by_user_id": 5,
        "ext": "minimum 5"
+      },
+      {
+       "roll_id": "4f0c2a",
+       "at": 1796480000000,
+       "roller": "Wolf",
+       "actor": {
+        "provider": "phasesix",
+        "kind": "character",
+        "id": "12"
+       },
+       "color_user_id": 5,
+       "header": "Attack",
+       "description": "",
+       "roll_string": "2d6+1",
+       "modifier": 1,
+       "total": 9,
+       "classes": [
+        "success"
+       ],
+       "dice": [
+        {
+         "value": 3,
+         "sides": 6,
+         "exploded": false
+        },
+        {
+         "value": 5,
+         "sides": 6,
+         "exploded": false
+        }
+       ],
+       "by_user_id": 5,
+       "hidden": true
+      }
+     ],
+     "cursor": "20"
+    }
+   },
+   {
+    "why": "an empty summary",
+    "data": {
+     "records": [
+      {
+       "roll_id": "4f0c2a",
+       "at": 1796480000000,
+       "roller": "Mira",
+       "actor": {
+        "provider": "phasesix",
+        "kind": "character",
+        "id": "12"
+       },
+       "color_user_id": 5,
+       "header": "Attack",
+       "description": "",
+       "roll_string": "2d6+1",
+       "modifier": 1,
+       "total": 9,
+       "classes": [
+        "success"
+       ],
+       "dice": [
+        {
+         "value": 3,
+         "sides": 6,
+         "exploded": false
+        },
+        {
+         "value": 5,
+         "sides": 6,
+         "exploded": false
+        }
+       ],
+       "by_user_id": 5,
+       "ext": {
+        "phasesix": {
+         "minimum": 5
+        }
+       },
+       "summary": {
+        "en": ""
+       }
       },
       {
        "roll_id": "4f0c2a",

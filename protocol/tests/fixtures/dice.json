@@ -105,6 +105,23 @@
       20
      ]
     }
+   },
+   {
+    "why": "a class label of only whitespace",
+    "data": {
+     "classes": [
+      {
+       "name": "hit",
+       "total": {
+        "min": 7
+       },
+       "label": {
+        "en": "Hit",
+        "de": " \t"
+       }
+      }
+     ]
+    }
    }
   ]
  }

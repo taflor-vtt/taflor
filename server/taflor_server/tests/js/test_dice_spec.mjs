@@ -36,6 +36,7 @@ test("the shared vectors roll as the server's interpreter rolls them", () => {
     assert.equal(result.total, expected.total, vector.name);
     assert.deepEqual(result.dice.map((face) => [face.sides, face.value, face.exploded]), expected.dice, vector.name);
     assert.deepEqual(result.classes, expected.classes, vector.name);
+    assert.deepEqual(result.summary, expected.summary ?? null, vector.name);
     assert.equal(result.detail.modifier, expected.modifier, vector.name);
     assert.deepEqual(result.detail.dropped, expected.dropped, vector.name);
     assert.equal(result.expression, vector.expression.trim(), vector.name);

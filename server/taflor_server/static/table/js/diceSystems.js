@@ -23,6 +23,8 @@ import { registries } from "./plugins/registry.js";
  * @property {{modifier?: number} & Record<string, unknown>} detail
  * @property {Record<string, unknown>} [ext]  the system's own data by its id, JSON
  *   (`host.RollResult.ext`, at most `EXT_MAX_BYTES` encoded)
+ * @property {Record<string, string> | null} [summary]  the line under the total by language, `en`
+ *   required (`host.RollResult.summary`): a spec's first labelled class
  *
  * @typedef {Object} InitiativeSpec  `host.InitiativeSpec`
  * @property {string} expression
@@ -92,7 +94,25 @@ function checkedResult(result, expression) {
     classes: Array.isArray(result.classes) ? result.classes.filter((/** @type {unknown} */ name) => typeof name === "string") : [],
     detail: result.detail && typeof result.detail === "object" ? result.detail : {},
     ext: checkedExt(result.ext),
+    summary: checkedSummary(result.summary),
   };
+}
+
+/**
+ * A result's `summary` as the server checks it (`dice.clean_summary`): `{lang: text}` with `en`,
+ * the texts' whitespace collapsed; anything else is none.
+ * @param {unknown} value
+ * @returns {Record<string, string> | null}
+ */
+function checkedSummary(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  /** @type {Record<string, string>} */
+  const summary = {};
+  for (const [lang, text] of Object.entries(value)) {
+    if (!/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(lang) || typeof text !== "string" || !text.trim()) return null;
+    summary[lang] = text.replace(/\s+/g, " ").trim();
+  }
+  return "en" in summary ? summary : null;
 }
 
 /** A roll's `ext` encoded as JSON is at most this many bytes (`dice.EXT_MAX_BYTES`). */
@@ -185,5 +205,6 @@ export function rollFields(result) {
     classes: [...result.classes],
     dice: result.dice.map((face) => ({ value: face.value, sides: face.sides, exploded: face.exploded === true })),
     ext: structuredClone(result.ext ?? {}),
+    summary: result.summary ? { ...result.summary } : null,
   };
 }

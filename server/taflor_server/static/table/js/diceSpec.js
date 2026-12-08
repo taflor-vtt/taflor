@@ -120,7 +120,37 @@ export function evaluate(spec, plan, random) {
   const target = plan.target;
   let total = target === null ? keptFaces.reduce((sum, face) => sum + face.value, 0) : keptFaces.filter((face) => face.value >= target).length;
   total += plan.modifier;
-  return { expression: plan.expression, dice: faces, total, classes: classes(spec, total), detail };
+  return { expression: plan.expression, dice: faces, total, classes: classes(spec, total), detail, summary: summary(spec, total) };
+}
+
+/**
+ * The label of the first of the spec's classes whose range holds `total` and that has one, as a
+ * copy, or null: the line under the total (the declarative `dice.summary`, `dice_spec.summary`).
+ * @param {Record<string, any>} spec
+ * @param {number} total
+ * @returns {Record<string, string> | null}
+ */
+export function summary(spec, total) {
+  for (const entry of holding(spec, total)) {
+    const label = entry.label;
+    if (label && typeof label === "object" && !Array.isArray(label) && Object.keys(label).length) return texts(label);
+  }
+  return null;
+}
+
+/**
+ * A class label as a roll's summary: its texts that are not blank, under language tags, or null
+ * without an English one (as `dice_spec._texts`; the manifest's schema refuses blank texts).
+ * @param {Record<string, unknown>} label
+ * @returns {Record<string, string> | null}
+ */
+function texts(label) {
+  /** @type {Record<string, string>} */
+  const kept = {};
+  for (const [lang, text] of Object.entries(label)) {
+    if (/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(lang) && typeof text === "string" && text.trim()) kept[lang] = text;
+  }
+  return typeof kept.en === "string" ? kept : null;
 }
 
 /**
@@ -130,13 +160,23 @@ export function evaluate(spec, plan, random) {
  * @returns {string[]}
  */
 export function classes(spec, total) {
+  return holding(spec, total).map((entry) => entry.name);
+}
+
+/**
+ * The spec's classes (with a name) whose range holds `total`, in the spec's order.
+ * @param {Record<string, any>} spec
+ * @param {number} total
+ * @returns {Record<string, any>[]}
+ */
+function holding(spec, total) {
   const found = [];
   for (const entry of Array.isArray(spec?.classes) ? spec.classes : []) {
     const bounds = entry?.total;
     if (!bounds || typeof bounds !== "object" || typeof entry.name !== "string") continue;
     if (Number.isInteger(bounds.min) && total < bounds.min) continue;
     if (Number.isInteger(bounds.max) && total > bounds.max) continue;
-    found.push(entry.name);
+    found.push(entry);
   }
   return found;
 }

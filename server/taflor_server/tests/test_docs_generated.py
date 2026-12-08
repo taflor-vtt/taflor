@@ -117,6 +117,33 @@ class DocsExampleSystemTests(SimpleTestCase):
             seen.add(band)
         self.assertEqual(seen, {"fail", "weak-hit", "success"})
 
+    def test_a_miss_a_weak_hit_and_a_strong_hit_are_the_line_under_the_total(self):
+        # The first labelled class, with the roll and into its log entry
+        # (SPEC §8.5): the dice tray and the dice log show it.
+        class Faces(random.Random):
+            def __init__(self, faces):
+                super().__init__()
+                self.faces = list(faces)
+
+            def randint(self, low, high):
+                return self.faces.pop(0)
+
+        lines = []
+        for faces in ((1, 2), (3, 4), (5, 4), (5, 5), (6, 6)):
+            result = self.system.evaluate(self.system.parse("2d6"), {}, Faces(faces))
+            entry = dice.log_entry(dice.roll_message(result, None))
+            lines.append((result.total, entry["summary"]["en"], entry["summary"]["de"]))
+        self.assertEqual(
+            lines,
+            [
+                (3, "Miss", "Fehlschlag"),
+                (7, "Weak hit, at a cost", "Teilerfolg, mit Preis"),
+                (9, "Weak hit, at a cost", "Teilerfolg, mit Preis"),
+                (10, "Strong hit", "Voller Erfolg"),
+                (12, "Strong hit", "Voller Erfolg"),
+            ],
+        )
+
     def test_the_token_mapping_reads_harm_and_cool(self):
         mapping = tokens.Mapping(
             "pbta-system", "character", self.manifest["types"]["actor"]["character"]

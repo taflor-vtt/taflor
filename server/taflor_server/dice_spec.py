@@ -173,11 +173,16 @@ class SpecSystem:
             total=total,
             classes=self.classes(total),
             detail=detail,
+            summary=self.summary(total),
         )
 
     def classes(self, total):
         """The names of the spec's classes whose range holds ``total``, in
         the spec's order."""
+        return [entry["name"] for entry in self._holding(total)]
+
+    def _holding(self, total):
+        """The spec's classes (with a name) whose range holds ``total``."""
         found = []
         for entry in self.spec.get("classes") or ():
             if not isinstance(entry, dict) or not isinstance(entry.get("total"), dict):
@@ -188,8 +193,19 @@ class SpecSystem:
                 continue
             if isinstance(high, int) and total > high:
                 continue
-            found.append(entry.get("name"))
-        return [name for name in found if isinstance(name, str)]
+            if isinstance(entry.get("name"), str):
+                found.append(entry)
+        return found
+
+    def summary(self, total):
+        """The label of the first of the spec's classes whose range holds
+        ``total`` and that has one, as a copy, or None: the line under the
+        total (the declarative ``dice.summary``)."""
+        for entry in self._holding(total):
+            label = entry.get("label")
+            if isinstance(label, dict) and label:
+                return _texts(label)
+        return None
 
     def initiative(self, record, token):
         """The source's own spec when its provider gives one, else the
@@ -297,3 +313,27 @@ def game_system(table):
                 return None
             return system_of(member.id, member.version, member.manifest.get("dice"))
     return None
+
+
+def _texts(label):
+    """A class ``label`` as a roll's summary: its texts that are not blank,
+    under language tags, ``en`` first, at most ``dice.SUMMARY_LANGS`` of them,
+    or None without an English one. The manifest's schema refuses blank texts, so this only keeps
+    a spec that slipped past it from breaking every roll of the class
+    (``dice.clean_summary`` refuses them)."""
+    from taflor_server.dice import SUMMARY_LANG, SUMMARY_LANGS
+
+    texts = {
+        lang: text
+        for lang, text in label.items()
+        if isinstance(lang, str)
+        and SUMMARY_LANG.fullmatch(lang)
+        and isinstance(text, str)
+        and text.strip()
+    }
+    if "en" not in texts:
+        return None
+    kept = {"en": texts.pop("en")}
+    for lang, text in list(texts.items())[: SUMMARY_LANGS - 1]:
+        kept[lang] = text
+    return kept

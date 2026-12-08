@@ -1,5 +1,5 @@
 {
- "description": "Test vectors of the declarative dice spec (SPEC §8.5, protocol/schemas/dice/v1.json). Both interpreters run them: taflor_server.dice_spec and static/table/js/diceSpec.js. 'draws' are the faces the random source gives, in order: a vector gives exactly as many as the roll takes. A result's dice are [sides, value, exploded], 'dropped' the indexes of the faces keep left out. 'actor' vectors replace @{/pointer} modifiers with the actor's numbers.",
+ "description": "Test vectors of the declarative dice spec (SPEC §8.5, protocol/schemas/dice/v1.json). Both interpreters run them: taflor_server.dice_spec and static/table/js/diceSpec.js. 'draws' are the faces the random source gives, in order: a vector gives exactly as many as the roll takes. A result's dice are [sides, value, exploded], 'dropped' the indexes of the faces keep left out. 'actor' vectors replace @{/pointer} modifiers with the actor's numbers. A result's 'summary' is the label of the first of its classes that has one, absent for none.",
  "rolls": [
   {
    "name": "a sum with a modifier",
@@ -468,7 +468,10 @@
     "classes": [
      "miss"
     ],
-    "modifier": 0
+    "modifier": 0,
+    "summary": {
+     "en": "Miss"
+    }
    }
   },
   {
@@ -800,6 +803,74 @@
    "spec": {},
    "expression": "2d6+",
    "error": true
+  },
+  {
+   "name": "the summary is the first labelled class that holds",
+   "spec": {
+    "classes": [
+     {
+      "name": "crit",
+      "total": {
+       "min": 18
+      }
+     },
+     {
+      "name": "success",
+      "total": {
+       "min": 10
+      },
+      "label": {
+       "en": "Hit",
+       "de": "Treffer"
+      }
+     },
+     {
+      "name": "big",
+      "total": {
+       "min": 15
+      },
+      "label": {
+       "en": "Big"
+      }
+     }
+    ]
+   },
+   "expression": "3d6",
+   "draws": [
+    6,
+    6,
+    6
+   ],
+   "result": {
+    "total": 18,
+    "dice": [
+     [
+      6,
+      6,
+      false
+     ],
+     [
+      6,
+      6,
+      false
+     ],
+     [
+      6,
+      6,
+      false
+     ]
+    ],
+    "classes": [
+     "crit",
+     "success",
+     "big"
+    ],
+    "modifier": 0,
+    "summary": {
+     "en": "Hit",
+     "de": "Treffer"
+    }
+   }
   }
  ],
  "actor": [
