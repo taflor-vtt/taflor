@@ -10,4 +10,10 @@ urlpatterns = [
     path("", views.users, name="list"),
     path("auth/", views.auth_methods, name="auth"),
     path("users/<int:user_id>/sessions/end/", views.end_sessions, name="end_sessions"),
+    path("providers/new/", views.provider, name="provider_new"),
+    path("providers/<slug:name>/", views.provider, name="provider"),
+    path(
+        "providers/<slug:name>/delete/", views.provider_delete, name="provider_delete"
+    ),
+    path("identities/<int:pk>/unlink/", views.identity_unlink, name="identity_unlink"),
 ]

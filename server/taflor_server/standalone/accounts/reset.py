@@ -199,8 +199,5 @@ class LoginView(auth_views.LoginView):
         return {
             **super().get_context_data(**kwargs),
             "password_reset_on": reset_on(),
-            "other_logins": [
-                (method.label, method.login_url(self.request, target))
-                for method in methods.oidc_methods()
-            ],
+            "other_logins": methods.other_logins(self.request, target),
         }

@@ -576,6 +576,12 @@ class ManageLinkTests(StandaloneWorld, TestCase):
 @override_settings(TABLE_HOST=HOST)
 class HeaderTests(StandaloneWorld, TestCase):
     def test_the_header_links_the_password_page(self):
+        # An account without a password (an OIDC login made it) has no password page to link.
+        self.log_in(self.player)
+        response = self.client.get(reverse("games:home"))
+        self.assertNotContains(response, 'href="/accounts/password_change/"')
+        self.player.set_password("a-long-password-1")
+        self.player.save()
         self.log_in(self.player)
         response = self.client.get(reverse("games:home"))
         self.assertContains(response, 'href="/accounts/password_change/"')

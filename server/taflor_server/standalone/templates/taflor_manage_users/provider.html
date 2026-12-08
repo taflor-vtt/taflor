@@ -1,0 +1,59 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n %}
+{% block title %}{% if provider %}{{ provider.label }}{% else %}{% translate "New provider" %}{% endif %}{% endblock %}
+{% block heading %}{% if provider %}{% blocktranslate with name=provider.label %}Login with {{ name }}{% endblocktranslate %}{% else %}{% translate "New provider" %}{% endif %}{% endblock %}
+{% block content %}
+  <p><a href="{% url 'standalone_users:list' %}">{% translate "Back to the users" %}</a></p>
+  {% if saved %}<p class="manage-summary manage-status--ok" role="status">{% translate "Saved." %}</p>{% endif %}
+
+  <section class="manage-card" aria-labelledby="register-title">
+    <h2 id="register-title">{% translate "Registering at the provider" %}</h2>
+    <p>{% translate "Register this instance at the provider as a client that uses the authorization code flow with PKCE, and enter this redirect URI there:" %}</p>
+    {% if provider %}
+      <div class="manage-field">
+        <label for="redirect-uri">{% translate "Redirect URI" %}</label>
+        <input id="redirect-uri" type="text" value="{{ redirect_uri }}" readonly>
+      </div>
+    {% else %}
+      <p><code>{% if public_url %}{{ public_url }}{% else %}https://&lt;{% translate "this instance" %}&gt;{% endif %}/auth/oidc:&lt;{% translate "name" %}&gt;/callback/</code></p>
+    {% endif %}
+    {% if not public_url %}<p class="manage-hint">{% translate "The instance has no public address in its settings (instance.public_url), so the address follows the one this page was opened at." %}</p>{% endif %}
+    <dl class="manage-facts">
+      <dt>{% translate "Client secret" %}</dt>
+      <dd>
+        {% if secret == "env" %}{% blocktranslate %}set in the environment variable {{ secret_env }}{% endblocktranslate %}
+        {% elif secret == "file" %}{% translate "set in taflor.toml" %}
+        {% else %}{% blocktranslate %}none: a public client with PKCE. A provider that gives you a secret needs it in the environment variable {{ secret_env }} or in taflor.toml, never here.{% endblocktranslate %}{% endif %}
+      </dd>
+    </dl>
+  </section>
+
+  {% if form.non_field_errors %}{% for error in form.non_field_errors %}<p class="manage-error">{{ error }}</p>{% endfor %}{% endif %}
+  <form class="manage-card manage-form" method="post" novalidate>
+    {% csrf_token %}
+    {% if provider.locked %}<p class="manage-hint">{% blocktranslate with who=provider.locked %}The operator set this provider: {{ who }}. Only whether it is offered can change here, unless the operator set that too.{% endblocktranslate %}</p>{% endif %}
+    {% for field in form %}
+      <div class="manage-field{% if field.field.disabled %} is-locked{% endif %}">
+        {% if field.field.widget.input_type == "checkbox" %}
+          <label class="manage-check" for="{{ field.id_for_label }}">{{ field }} {{ field.label }}</label>
+        {% else %}
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+        {% endif %}
+        {% if field.name == "offered" and form.methods_lock %}<span class="manage-hint">{% blocktranslate with who=form.methods_lock %}Set by the operator: {{ who }}{% endblocktranslate %}</span>{% endif %}
+        {% if field.help_text %}<span class="manage-hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</span>{% endif %}
+        {% for error in field.errors %}<span class="manage-error">{{ error }}</span>{% endfor %}
+      </div>
+      {% if field.name == "create_accounts" %}<p class="manage-hint">{% translate "An invite always makes an account for someone who has none yet, also with this switch off. That is an account of the instance: while every account may create games (games.creators), it may create games too." %}</p>{% endif %}
+    {% endfor %}
+    {% if form.editable %}<div class="manage-actions"><button class="manage-button" type="submit">{% translate "Save" %}</button></div>{% endif %}
+  </form>
+
+  {% if provider and not provider.locked %}
+    <form class="manage-card" method="post" action="{% url 'standalone_users:provider_delete' provider.name %}">
+      {% csrf_token %}
+      <p>{% translate "Removing the provider ends its logins here. Accounts keep their connected logins, which work again if a provider with the same issuer comes back." %}</p>
+      <button class="manage-button manage-button--danger" type="submit">{% translate "Remove the provider" %}</button>
+    </form>
+  {% endif %}
+{% endblock %}

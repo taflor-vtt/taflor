@@ -1,8 +1,14 @@
 """The Users screen of the management UI (SPEC §11.1, §4).
 
 - An instance admin sees every account with its roles (instance admin, its
-  games' roles), can end all of an account's sessions, and switches the auth
-  methods (``auth.methods``) unless the operator set them.
+  games' roles) and its logins at OIDC providers, can end all of an account's
+  sessions and remove a linked login, and switches the auth methods
+  (``auth.methods``) unless the operator set them.
+- The admin adds, changes and removes the OIDC providers kept in the database
+  (``auth.oidc``, ``providers``) on a page per provider, which shows the
+  redirect URI to register at the provider. The operator file's providers are
+  shown there and keep their fields. No page takes a client secret: it comes
+  only from the environment or ``taflor.toml`` (SPEC §4.2).
 - A GM sees the game accounts and the open invites of the games they lead,
   and nothing of other games. Making accounts and invites stays on the game
   page (M1-4, M1-6), which the screen links to.
@@ -11,6 +17,8 @@ Every change writes an audit row. Ending sessions deletes the sessions the
 index lists (``accounts.sessions``), and the table sockets of those sessions
 close at their next recheck.
 """
+
+import os
 
 from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
@@ -25,10 +33,22 @@ from taflor_server.installs import audit
 from taflor_server.manage.access import manage_view
 from taflor_server.manage.views import render_page
 from taflor_server.models import Game
+from taflor_server.standalone.accounts import providers as provider_config
 from taflor_server.standalone.accounts import sessions
-from taflor_server.standalone.accounts.methods import DEFAULT_METHODS
-from taflor_server.standalone.manage_users.forms import AUTH_METHODS, AuthMethodsForm
+from taflor_server.standalone.accounts.logins import IDENTITY_UNLINK
+from taflor_server.standalone.accounts.methods import (
+    DEFAULT_METHODS,
+    extension_methods,
+    switch,
+)
+from taflor_server.standalone.accounts.oidc_views import redirect_uri
+from taflor_server.standalone.manage_users.forms import (
+    AUTH_METHODS,
+    AuthMethodsForm,
+    ProviderForm,
+)
 from taflor_server.standalone.models import (
+    ExternalIdentity,
     GameAccount,
     InstanceSetting,
     Invite,
@@ -72,16 +92,24 @@ def users_page(request):
                 queryset=Membership.objects.select_related("game").order_by(
                     "game__name"
                 ),
-            )
+            ),
+            Prefetch(
+                "external_identities",
+                queryset=ExternalIdentity.objects.order_by("created_at"),
+            ),
         )
         .order_by("username", "pk")
     )
     page = Paginator(users, USERS_PAGE_SIZE).get_page(request.GET.get("page"))
     ids = [user.pk for user in page.object_list]
     admins = admin_ids(ids)
+    labels = {name: found.label for name, found in provider_config.providers().items()}
     for user in page.object_list:
         user.manage_admin = user.pk in admins
         user.manage_account = getattr(user, "game_account", None)
+        user.manage_logins = list(user.external_identities.all())
+        for identity in user.manage_logins:
+            identity.label = labels.get(identity.provider, identity.provider)
     return page
 
 
@@ -113,7 +141,66 @@ def auth_form(data=None):
         data,
         methods=instance_setting(AUTH_METHODS, DEFAULT_METHODS) or [],
         lock=instance_setting_lock(AUTH_METHODS),
+        extension_methods=extension_methods(),
     )
+
+
+def secret_origin(provider):
+    """Where the provider's client secret comes from: ``"env"``, ``"file"``, or ``""`` for a
+    public client."""
+    if os.environ.get(provider_config.secret_env(provider.name)):
+        return "env"
+    return "file" if provider.client_secret else ""
+
+
+def provider_rows():
+    """The providers for the Users screen, each with whether ``auth.methods`` offers it."""
+    listed = instance_setting(AUTH_METHODS, DEFAULT_METHODS) or []
+    return [
+        {
+            "provider": provider,
+            "offered": provider.method_id in listed,
+            "secret": secret_origin(provider),
+        }
+        for provider in provider_config.providers().values()
+    ]
+
+
+def stored_providers():
+    """The providers kept in the database (``auth.oidc``), as stored."""
+    row = InstanceSetting.objects.filter(key=provider_config.SETTING).first()
+    return dict(row.value) if row is not None and isinstance(row.value, dict) else {}
+
+
+def _save_providers(request, name, old, new, value):
+    InstanceSetting.objects.update_or_create(
+        key=provider_config.SETTING, defaults={"value": value}
+    )
+    audit.record(
+        SETTING_CHANGE,
+        actor=request.user,
+        target=provider_config.SETTING,
+        detail={"provider": name, "from": old, "to": new},
+    )
+
+
+def _offer(request, method_id, on):
+    """Switch ``method_id`` in ``auth.methods`` unless the operator set it, with its audit
+    row."""
+    if instance_setting_lock(AUTH_METHODS):
+        return
+    old = list(instance_setting(AUTH_METHODS, DEFAULT_METHODS) or [])
+    new = switch(old, method_id, on)
+    if old != new:
+        InstanceSetting.objects.update_or_create(
+            key=AUTH_METHODS, defaults={"value": new}
+        )
+        audit.record(
+            SETTING_CHANGE,
+            actor=request.user,
+            target=AUTH_METHODS,
+            detail={"from": old, "to": new},
+        )
 
 
 def render_users(request, form=None, status=200):
@@ -129,6 +216,8 @@ def render_users(request, form=None, status=200):
     if access.is_admin:
         context["page"] = users_page(request)
         context["auth_form"] = form or auth_form()
+        context["providers"] = provider_rows()
+        context["unlinked"] = request.GET.get("unlinked") == "1"
     return render_page(
         request, "taflor_manage_users/users.html", context, status=status
     )
@@ -180,3 +269,84 @@ def auth_methods(request):
                 detail={"from": list(old), "to": new},
             )
     return redirect(f"{reverse('standalone_users:list')}?saved=1")
+
+
+def _provider_page(request, form, provider, *, status=200):
+    name = provider.name if provider is not None else None
+    context = {
+        "section": "users",
+        "form": form,
+        "provider": provider,
+        "secret": secret_origin(provider) if provider is not None else "",
+        "secret_env": provider_config.secret_env(name or "<name>"),
+        "redirect_uri": redirect_uri(request, provider) if provider is not None else "",
+        "public_url": instance_setting("instance.public_url", ""),
+        "saved": request.GET.get("saved") == "1",
+    }
+    return render_page(
+        request, "taflor_manage_users/provider.html", context, status=status
+    )
+
+
+@manage_view()
+def provider(request, name=None):
+    """A provider's page: a new one without ``name``. Saving writes the database's provider
+    and switches ``auth.methods``, each where the operator didn't set it."""
+    found = provider_config.providers().get(name) if name is not None else None
+    if name is not None and found is None:
+        raise Http404
+    listed = instance_setting(AUTH_METHODS, DEFAULT_METHODS) or []
+    form = ProviderForm(
+        request.POST if request.method == "POST" else None,
+        provider=found,
+        offered=found is not None and found.method_id in listed,
+        methods_lock=instance_setting_lock(AUTH_METHODS),
+    )
+    if request.method != "POST":
+        return _provider_page(request, form, found)
+    if not form.editable or not form.is_valid():
+        return _provider_page(request, form, found, status=400)
+    name = form.cleaned_data["name"]
+    if found is None or not found.locked:
+        try:
+            data = form.stored()
+        except ValueError as error:
+            form.add_error(None, str(error))
+            return _provider_page(request, form, found, status=400)
+        stored = stored_providers()
+        old = stored.get(name)
+        if old != data:
+            stored[name] = data
+            _save_providers(request, name, old, data, stored)
+    _offer(request, provider_config.METHOD_PREFIX + name, form.cleaned_data["offered"])
+    return redirect(f"{reverse('standalone_users:provider', args=[name])}?saved=1")
+
+
+@require_POST
+@manage_view()
+def provider_delete(request, name):
+    """Remove a provider of the database, and its entry in ``auth.methods``. The logins
+    linked to it stay, so adding it again with the same issuer brings them back."""
+    stored = stored_providers()
+    found = provider_config.providers().get(name)
+    if name not in stored or (found is not None and found.locked):
+        raise Http404
+    old = stored.pop(name)
+    _save_providers(request, name, old, None, stored)
+    _offer(request, provider_config.METHOD_PREFIX + name, False)
+    return redirect(f"{reverse('standalone_users:list')}?saved=1")
+
+
+@require_POST
+@manage_view()
+def identity_unlink(request, pk):
+    """Remove a login at a provider from an account: an admin only."""
+    identity = get_object_or_404(ExternalIdentity.objects.select_related("user"), pk=pk)
+    identity.delete()
+    audit.record(
+        IDENTITY_UNLINK,
+        actor=request.user,
+        target=identity.user.get_username(),
+        detail={"method": provider_config.METHOD_PREFIX + identity.provider},
+    )
+    return redirect(f"{reverse('standalone_users:list')}?unlinked=1")

@@ -10807,21 +10807,6 @@ msgid "%(provider)s can't be reached at the moment. Try again later."
 msgstr "%(provider)s ist gerade nicht erreichbar. Versuch es später noch einmal."
 
 #: standalone/accounts/oidc.py
-#, python-format
-msgid "%(provider)s isn't set up correctly: its issuer doesn't match."
-msgstr "%(provider)s ist nicht richtig eingerichtet: Der Aussteller passt nicht."
-
-#: standalone/accounts/oidc.py
-#, python-format
-msgid "%(provider)s isn't set up correctly: it names no %(field)s."
-msgstr "%(provider)s ist nicht richtig eingerichtet: Die Angabe %(field)s fehlt."
-
-#: standalone/accounts/oidc.py
-#, python-format
-msgid "%(provider)s sent keys Taflor can't read."
-msgstr "%(provider)s hat Schlüssel geschickt, die Taflor nicht lesen kann."
-
-#: standalone/accounts/oidc.py
 msgid "This login expired or was already used. Please start again."
 msgstr "Diese Anmeldung ist abgelaufen oder wurde schon benutzt. Fang bitte noch einmal an."
 
@@ -10856,11 +10841,6 @@ msgstr "Zu viele fehlgeschlagene Anmeldungen von hier. Warte bitte eine Viertels
 #: standalone/accounts/oidc_views.py
 msgid "This account can't log in here."
 msgstr "Dieses Konto kann sich hier nicht anmelden."
-
-#: standalone/accounts/oidc_views.py
-#, python-format
-msgid "No account here belongs to this %(provider)s login. Ask a game master for an invite."
-msgstr "Zu dieser Anmeldung bei %(provider)s gehört hier kein Konto. Bitte eine Spielleitung um eine Einladung."
 
 #: standalone/models.py
 msgid "issuer"
@@ -10907,3 +10887,211 @@ msgstr "Mit einer anderen Seite anmelden"
 #, python-format
 msgid "You join %(name)s right after the login. Without an account here you get one."
 msgstr "Nach der Anmeldung trittst du %(name)s gleich bei. Ohne Konto hier bekommst du eins."
+
+#, python-format
+msgid "%(provider)s isn't set up correctly. Please tell the instance's admin."
+msgstr "%(provider)s ist nicht richtig eingerichtet. Sag bitte der Administration der Instanz Bescheid."
+
+msgid "Lower-case letters, digits and hyphens, such as phasesix. It is part of the redirect URI and can't change later."
+msgstr "Kleinbuchstaben, Ziffern und Bindestriche, etwa phasesix. Der Name steht in der Redirect-URI und lässt sich später nicht ändern."
+
+msgid "The provider's issuer URL, such as https://id.example.org. Taflor reads its settings from /.well-known/openid-configuration below it."
+msgstr "Die Aussteller-URL des Anbieters, etwa https://id.example.org. Taflor liest seine Einstellungen unter /.well-known/openid-configuration darunter."
+
+#, python-format
+msgid "This %(provider)s login belongs to another account here. Log in with it, or ask the instance's admin to remove it there."
+msgstr "Diese Anmeldung bei %(provider)s gehört hier zu einem anderen Konto. Melde dich damit an, oder bitte die Administration der Instanz, sie dort zu entfernen."
+
+#, python-format
+msgid "Your %(provider)s login stays: without it you couldn't log in any more. Connect another login first."
+msgstr "Deine Anmeldung bei %(provider)s bleibt, denn ohne sie könntest du dich nicht mehr anmelden. Verbinde zuerst eine andere Anmeldung."
+
+msgid "this site's login is off here"
+msgstr "die Anmeldung über diese Seite ist hier abgeschaltet"
+
+#, python-format
+msgid "%(label)s: a login of a server extension (%(id)s)"
+msgstr "%(label)s: eine Anmeldung aus einer Server-Erweiterung (%(id)s)"
+
+msgid "A first login makes an account"
+msgstr "Die erste Anmeldung legt ein Konto an"
+
+msgid "A provider of this name exists already."
+msgstr "Einen Anbieter mit diesem Namen gibt es schon."
+
+msgid "Add a provider"
+msgstr "Anbieter hinzufügen"
+
+msgid "An https URL without user, query or fragment, such as https://id.example.org."
+msgstr "Eine https-URL ohne Benutzer, Query und Fragment, etwa https://id.example.org."
+
+msgid "An invite always makes an account for someone who has none yet, also with this switch off. That is an account of the instance: while every account may create games (games.creators), it may create games too."
+msgstr "Eine Einladung legt immer ein Konto an, wenn die Person noch keins hat, auch wenn dieser Schalter aus ist. Das ist ein Konto der Instanz: Solange jedes Konto Spiele anlegen darf (games.creators), darf es das auch."
+
+msgid "Back to the users"
+msgstr "Zurück zu den Benutzern"
+
+msgid "Client ID"
+msgstr "Client-ID"
+
+msgid "Client secret"
+msgstr "Client-Secret"
+
+#, python-format
+msgid "Connect %(name)s"
+msgstr "%(name)s verbinden"
+
+msgid "Connect a login at another site, then you can log in here with it as well."
+msgstr "Verbinde eine Anmeldung bei einer anderen Seite, dann kannst du dich hier auch damit anmelden."
+
+#, python-format
+msgid "Disconnect your %(name)s login"
+msgstr "Deine Anmeldung bei %(name)s trennen"
+
+msgid "Disconnect"
+msgstr "Trennen"
+
+msgid "First login"
+msgstr "Erste Anmeldung"
+
+msgid "Issuer"
+msgstr "Aussteller"
+
+msgid "Label"
+msgstr "Beschriftung"
+
+#, python-format
+msgid "Login with %(name)s"
+msgstr "Anmeldung mit %(name)s"
+
+msgid "Logins at other sites (OpenID Connect)"
+msgstr "Anmeldung über andere Seiten (OpenID Connect)"
+
+msgid "Logins at other sites"
+msgstr "Anmeldungen über andere Seiten"
+
+msgid "Lower-case letters, digits and inner hyphens only."
+msgstr "Nur Kleinbuchstaben, Ziffern und Bindestriche im Inneren."
+
+msgid "New provider"
+msgstr "Neuer Anbieter"
+
+#, python-format
+msgid "No account here belongs to this %(provider)s login. If you have one, log in with it and connect this login on your account page. Otherwise ask a game master for an invite."
+msgstr "Zu dieser Anmeldung bei %(provider)s gehört hier kein Konto. Hast du eins, so melde dich damit an und verbinde diese Anmeldung auf deiner Kontoseite. Sonst bitte eine Spielleitung um eine Einladung."
+
+msgid "No login at another site is connected."
+msgstr "Keine Anmeldung über eine andere Seite ist verbunden."
+
+msgid "No provider yet. With one, people log in with their account at another site, such as PhaseSix."
+msgstr "Noch kein Anbieter. Mit einem melden sich Leute mit ihrem Konto bei einer anderen Seite an, etwa bei PhaseSix."
+
+msgid "Off: only people with an invite, or who connected this login to their account, get in. On: everyone with a login at this provider gets an account here."
+msgstr "Aus: Nur Leute mit Einladung oder mit einer Anmeldung, die sie mit ihrem Konto verbunden haben, kommen herein. An: Jeder mit einem Konto bei diesem Anbieter bekommt hier ein Konto."
+
+msgid "Offer this login on the login and invite pages"
+msgstr "Diese Anmeldung auf den Anmelde- und Einladungsseiten anbieten"
+
+msgid "Provider"
+msgstr "Anbieter"
+
+msgid "Redirect URI"
+msgstr "Redirect-URI"
+
+msgid "Register this instance at the provider as a client that uses the authorization code flow with PKCE, and enter this redirect URI there:"
+msgstr "Registriere diese Instanz beim Anbieter als Client mit dem Authorization Code Flow und PKCE, und trag dort diese Redirect-URI ein:"
+
+msgid "Registering at the provider"
+msgstr "Beim Anbieter registrieren"
+
+#, python-format
+msgid "Remove the %(login)s login of %(name)s"
+msgstr "Die Anmeldung bei %(login)s von %(name)s entfernen"
+
+msgid "Remove the provider"
+msgstr "Anbieter entfernen"
+
+msgid "Removing the provider ends its logins here. Accounts keep their connected logins, which work again if a provider with the same issuer comes back."
+msgstr "Ohne den Anbieter gibt es hier keine Anmeldung mehr darüber. Die Konten behalten ihre verbundenen Anmeldungen, die wieder funktionieren, sobald ein Anbieter mit demselben Aussteller dazukommt."
+
+msgid "Scopes are words without quotes or backslashes."
+msgstr "Scopes sind Wörter ohne Anführungszeichen und Backslashes."
+
+msgid "Scopes"
+msgstr "Scopes"
+
+msgid "Separated by spaces. openid is needed."
+msgstr "Durch Leerzeichen getrennt. openid muss dabei sein."
+
+msgid "The ID the provider gave this instance when you registered it."
+msgstr "Die ID, die der Anbieter dieser Instanz bei der Registrierung gegeben hat."
+
+msgid "The instance has no public address in its settings (instance.public_url), so the address follows the one this page was opened at."
+msgstr "Die Instanz hat keine öffentliche Adresse in ihren Einstellungen (instance.public_url), deshalb richtet sich die Adresse nach der, unter der diese Seite geöffnet wurde."
+
+msgid "The login is removed from the account."
+msgstr "Die Anmeldung ist vom Konto entfernt."
+
+#, python-format
+msgid "The operator set this provider: %(who)s. Only whether it is offered can change here, unless the operator set that too."
+msgstr "Der Betreiber hat diesen Anbieter festgelegt: %(who)s. Hier lässt sich nur ändern, ob er angeboten wird, außer der Betreiber hat auch das festgelegt."
+
+#, python-format
+msgid "This %(provider)s login was connected already."
+msgstr "Diese Anmeldung bei %(provider)s war schon verbunden."
+
+msgid "What the login button says after \"Log in with\"."
+msgstr "Was der Anmeldeknopf nach \"Anmelden mit\" anzeigt."
+
+msgid "You are no longer logged in as the account that started this. Please start again."
+msgstr "Du bist nicht mehr mit dem Konto angemeldet, das das begonnen hat. Fang bitte noch einmal an."
+
+msgid "You can log in with your name and password."
+msgstr "Du kannst dich mit deinem Namen und Passwort anmelden."
+
+#, python-format
+msgid "Your %(provider)s login is connected. You can log in with it now."
+msgstr "Deine Anmeldung bei %(provider)s ist verbunden. Du kannst dich jetzt damit anmelden."
+
+#, python-format
+msgid "Your %(provider)s login is disconnected."
+msgstr "Deine Anmeldung bei %(provider)s ist getrennt."
+
+msgid "Your account has no password. You log in through another site below."
+msgstr "Dein Konto hat kein Passwort. Du meldest dich über eine der Seiten unten an."
+
+msgid "Your logins"
+msgstr "Deine Anmeldungen"
+
+msgid "Your only way to log in, so it stays."
+msgstr "Deine einzige Möglichkeit, dich anzumelden, deshalb bleibt sie."
+
+#, python-format
+msgid "connected on %(date)s"
+msgstr "verbunden am %(date)s"
+
+msgid "invite or connected account"
+msgstr "Einladung oder verbundenes Konto"
+
+msgid "makes an account"
+msgstr "legt ein Konto an"
+
+#, python-format
+msgid "none: a public client with PKCE. A provider that gives you a secret needs it in the environment variable %(secret_env)s or in taflor.toml, never here."
+msgstr "keins: ein öffentlicher Client mit PKCE. Gibt dir ein Anbieter ein Secret, so gehört es in die Umgebungsvariable %(secret_env)s oder in taflor.toml, nie hierher."
+
+msgid "offered"
+msgstr "angeboten"
+
+msgid "openid is needed."
+msgstr "openid muss dabei sein."
+
+msgid "set in taflor.toml"
+msgstr "in taflor.toml gesetzt"
+
+#, python-format
+msgid "set in the environment variable %(secret_env)s"
+msgstr "in der Umgebungsvariable %(secret_env)s gesetzt"
+
+msgid "this instance"
+msgstr "diese Instanz"

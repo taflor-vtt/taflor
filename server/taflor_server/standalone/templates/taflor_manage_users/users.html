@@ -4,6 +4,7 @@
 {% block heading %}{% translate "Users" %}{% endblock %}
 {% block content %}
   {% if saved %}<p class="manage-summary manage-status--ok" role="status">{% translate "Saved." %}</p>{% endif %}
+  {% if unlinked %}<p class="manage-summary manage-status--ok" role="status">{% translate "The login is removed from the account." %}</p>{% endif %}
   {% if ended %}<p class="manage-summary manage-status--ok" role="status">{% translate "The sessions are ended. Open tables close within a few seconds." %}</p>{% endif %}
 
   {% if access.is_admin %}
@@ -19,8 +20,33 @@
             {% for error in field.errors %}<span class="manage-error">{{ error }}</span>{% endfor %}
           </div>
         {% endwith %}
+        {% for field in auth_form.extension_fields %}
+          <div class="manage-field{% if auth_form.lock %} is-locked{% endif %}">
+            <label class="manage-check" for="{{ field.id_for_label }}">{{ field }} {{ field.label }}</label>
+          </div>
+        {% endfor %}
         {% if not auth_form.lock %}<div class="manage-actions"><button class="manage-button" type="submit">{% translate "Save" %}</button></div>{% endif %}
       </form>
+
+      <h3>{% translate "Logins at other sites (OpenID Connect)" %}</h3>
+      {% if providers %}
+        <table class="manage-table">
+          <thead><tr><th scope="col">{% translate "Provider" %}</th><th scope="col">{% translate "Issuer" %}</th><th scope="col">{% translate "State" %}</th><th scope="col">{% translate "First login" %}</th></tr></thead>
+          <tbody>
+            {% for row in providers %}
+              <tr>
+                <td><a href="{% url 'standalone_users:provider' row.provider.name %}">{{ row.provider.label }}</a> <span class="manage-hint">{{ row.provider.name }}</span>{% if row.provider.locked %} <span class="manage-hint">{% blocktranslate with who=row.provider.locked %}Set by the operator: {{ who }}{% endblocktranslate %}</span>{% endif %}</td>
+                <td>{{ row.provider.issuer }}</td>
+                <td>{% if row.offered %}<span class="manage-status manage-status--ok">{% translate "offered" %}</span>{% else %}<span class="manage-status manage-status--warn">{% translate "off" %}</span>{% endif %}</td>
+                <td>{% if row.provider.create_accounts %}{% translate "makes an account" %}{% else %}{% translate "invite or connected account" %}{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="manage-hint">{% translate "No provider yet. With one, people log in with their account at another site, such as PhaseSix." %}</p>
+      {% endif %}
+      <p><a class="manage-button manage-button--quiet" href="{% url 'standalone_users:provider_new' %}">{% translate "Add a provider" %}</a></p>
     </section>
 
     <section class="manage-card" aria-labelledby="accounts-title">
@@ -28,7 +54,7 @@
       {% if not sessions_kept %}<p class="manage-hint">{% translate "This instance keeps its sessions in signed cookies, so they can't be ended here. They end when they expire." %}</p>{% endif %}
       {% if sessions_kept and not sessions_listed %}<p class="manage-hint">{% translate "This instance keeps its sessions outside the database. Ending sessions here ends the ones started with a login or a password change since this screen came in, not older ones." %}</p>{% endif %}
       <table class="manage-table">
-        <thead><tr><th scope="col">{% translate "Account" %}</th><th scope="col">{% translate "Roles" %}</th><th scope="col">{% translate "Last login" %}</th>{% if sessions_kept %}<th scope="col">{% translate "Sessions" %}</th>{% endif %}</tr></thead>
+        <thead><tr><th scope="col">{% translate "Account" %}</th><th scope="col">{% translate "Roles" %}</th><th scope="col">{% translate "Logins at other sites" %}</th><th scope="col">{% translate "Last login" %}</th>{% if sessions_kept %}<th scope="col">{% translate "Sessions" %}</th>{% endif %}</tr></thead>
         <tbody>
           {% for person in page.object_list %}
             <tr>
@@ -39,6 +65,13 @@
               <td>
                 {% if person.manage_admin %}<span class="manage-detail">{% translate "instance admin" %}</span>{% endif %}
                 {% for membership in person.game_memberships.all %}<span class="manage-detail">{{ membership.game.name }}: {{ membership.get_role_display }}</span>{% endfor %}
+              </td>
+              <td>
+                {% for identity in person.manage_logins %}
+                  <span class="manage-detail">{{ identity.label }}
+                    <form class="manage-inline" method="post" action="{% url 'standalone_users:identity_unlink' identity.pk %}">{% csrf_token %}<button class="manage-button manage-button--quiet" type="submit" aria-label="{% blocktranslate with name=person.get_username login=identity.label %}Remove the {{ login }} login of {{ name }}{% endblocktranslate %}">{% translate "Remove" %}</button></form>
+                  </span>
+                {% endfor %}
               </td>
               <td>{{ person.last_login|date:"Y-m-d H:i"|default:_("never") }}</td>
               {% if sessions_kept %}
