@@ -54,8 +54,12 @@ it with `uv python install 3.14`.
 
     `TABLE_DATA_DIR` is the data directory: the uploads, the backups, the operator file and the
     setup token go there, and the static files below it unless `STATIC_ROOT` names another place.
-    Set it. Without it the data goes to `.data` in the virtual environment's `site-packages`, and a
-    new virtual environment loses it.
+    An installed Taflor doesn't start without it, since the only default would be inside the
+    virtual environment, which a new one loses. `taflor serve` and `taflor doctor` create the
+    directory if its parent lets the taflor user do so, as `/var/lib/taflor` does here. With
+    `DEBUG=true`, for a quick try on your own computer, it defaults to `~/.local/share/taflor`.
+    An installation from 0.11 or earlier without the variable has its data inside the virtual
+    environment: [move it](upgrading.md#from-0-11) before you upgrade.
     [Settings](settings-reference.md) lists the other variables.
 
 4. Collect the static files, which the server process serves itself:
@@ -92,8 +96,7 @@ sudo systemctl enable --now taflor
 journalctl -u taflor -f
 ```
 
-`--migrate` applies the database migrations before it serves, as the image does. The warning
-`ASGI Framework Lifespan error, continuing without Lifespan support` at every start is harmless. The first start
+`--migrate` applies the database migrations before it serves, as the image does. The first start
 prints the setup token to the log and writes it to `setup-token` in the data directory.
 
 Then put a reverse proxy in front ([Reverse proxy and TLS](reverse-proxy.md)) and run the setup
@@ -105,6 +108,8 @@ wizard ([The first start](first-start.md)).
   `sudo -u taflor sh -c 'set -a && . /etc/taflor/taflor.env && /var/lib/taflor/venv/bin/taflor doctor'`,
   where the Docker pages write `docker compose exec taflor taflor <command>`
   ([The taflor command](commands.md)).
+- `taflor doctor` works before the first start too. When the data directory fails, its fix names
+  the directory to create for the taflor user, where in the image it names the volume.
 - `taflor backup` calls `pg_dump`. Install the client tools of your PostgreSQL version.
 - An upgrade is `pip install "taflor-server==<version>"`, `collectstatic` and a restart
   ([Upgrading](upgrading.md)).

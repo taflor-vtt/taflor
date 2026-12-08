@@ -493,8 +493,12 @@ class InviteStepTests(SetupTestCase):
         )
         self.assertEqual(invite.game.name, "Harbour")
         self.assertIsNotNone(invite.expires_at)
-        # A reload shows the same link, and a second "create" makes no second invite.
-        self.assertEqual(shown_link(), link)
+        # Shown once: the session keeps the invite, not its link. A reload says so, and a
+        # second "create" makes no second invite.
+        self.assertEqual(self.client.session[views.SESSION_INVITE], {"pk": invite.pk})
+        response = self.client.get(url("invite"))
+        self.assertNotContains(response, prefix)
+        self.assertContains(response, "shown once and isn't kept")
         self.client.post(
             url("invite"), {"create": "1", "role": "player", "expires": "7"}
         )

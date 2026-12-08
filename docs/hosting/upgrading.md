@@ -42,6 +42,27 @@ Take the new release's `compose.yaml` as well when the changelog says it changed
 `taflor serve --migrate` applies the migrations at the start ([Installing without
 Docker](without-docker.md)).
 
+### From 0.11 or earlier { #from-0-11 }
+
+Until 0.11, an installation without `TABLE_DATA_DIR` kept its data in `.data` inside the virtual
+environment's `site-packages`: the uploads, the backups, `taflor.toml`, the static files and the
+setup token. From 0.12 it doesn't start like that, and its error names the folder. If your
+`taflor.env` already sets `TABLE_DATA_DIR`, nothing changes for you. Otherwise move the folder
+before step 2, while the old version is still installed, since a new virtual environment would
+lose it:
+
+```sh
+sudo systemctl stop taflor
+OLD=$(sudo -u taflor /var/lib/taflor/venv/bin/python -c 'import pathlib, taflor_server; print(pathlib.Path(taflor_server.__file__).parent.parent / ".data")')
+sudo mv -T "$OLD" /var/lib/taflor/data
+```
+
+`-T` moves the folder itself to `/var/lib/taflor/data`. If that folder already exists and isn't empty, `mv` stops instead of putting the old folder inside it.
+
+Then add `TABLE_DATA_DIR=/var/lib/taflor/data` to `/etc/taflor/taflor.env` and go on with step 2,
+which collects the static files into the new place. If you set `TAFLOR_CONFIG` or `MEDIA_ROOT` to
+a path inside the old folder, change them too.
+
 ## Going back { #back }
 
 To go back to the older release, restore the backup you took before the upgrade, with the older

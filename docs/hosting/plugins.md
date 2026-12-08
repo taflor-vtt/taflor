@@ -72,7 +72,9 @@ When a game moves a plugin to another version, Taflor checks the game's objects 
 against the new version, and those it doesn't take show as placeholders
 ([Managing a game](../using/managing-a-game.md#plugins)). A version that changes because you
 edited the policy and restarted skips that check. Run `taflor plugin recheck <plugin>` afterwards,
-or with `--game <key>` for one game.
+or with `--game <key>` for one game. The command holds each game while it checks it, and changes to
+that game's objects wait for it. For a game with many thousands of objects, run it when nobody is
+playing.
 
 If a plugin breaks the tables, `taflor safe-mode on` (or `TABLE_SAFE_MODE=1`) switches off every
 plugin that isn't bundled, on every table. The management pages keep working, because they load

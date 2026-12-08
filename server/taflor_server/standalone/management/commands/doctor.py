@@ -29,6 +29,8 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, send_test_mail=None, **options):
+        # As ``taflor serve`` does, so a check before the first start finds the directory.
+        checks.make_data_dir()
         results = checks.run(checks.ALL)
         width = max(len(result.name) for result in results)
         for result in results:

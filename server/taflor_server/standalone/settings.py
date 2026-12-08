@@ -20,8 +20,11 @@ Everything an operator sets comes from the environment:
   the address it is counted as. A bad entry stops the start.
 - ``REDIS_URL``: the multi-process model (SPEC §2.2), Redis channel layer and cache. Without it
   the channel layer is in memory and the cache local, which only holds within one process.
-- ``TABLE_DATA_DIR``: the data directory (SPEC §2.3), default ``.data`` next to ``manage.py``;
-  uploads go to its ``media/``.
+- ``TABLE_DATA_DIR``: the data directory (SPEC §2.3); uploads go to its ``media/``. In a checkout
+  it defaults to ``.data`` next to ``manage.py``. An installed package (pip) has no such place:
+  the default would be inside the virtual environment, which an upgrade or a new one loses. So
+  there it is required outside ``DEBUG``, and with ``DEBUG`` it defaults to ``taflor`` in the
+  user's data directory (``$XDG_DATA_HOME``, else ``~/.local/share``). The image sets ``/data``.
 - ``TABLE_HOST``: the dotted path of the ``TableHost`` implementation (SPEC §5.8), default the
   standalone host with characters (``taflor_server.standalone.characters.host.CharactersHost``,
   built on ``taflor_server.standalone.host.StandaloneHost``).
@@ -83,6 +86,32 @@ def env_list(name, default=()):
     if not value:
         return list(default)
     return [item.strip() for item in value.split(",") if item.strip()]
+
+
+def default_data_dir(base_dir, *, debug, env):
+    """``TABLE_DATA_DIR`` when the environment doesn't set it (see above): ``.data`` in a
+    checkout, the user's data directory for an installed package with ``debug``, and otherwise
+    ``ImproperlyConfigured``, since the package's own folder is no place for an instance's
+    data. An installed package that still has the ``.data`` of 0.11 and earlier is refused with
+    or without ``debug``, naming the folder to move."""
+    if (base_dir / "manage.py").exists():
+        return base_dir / ".data"
+    legacy = base_dir / ".data"
+    if legacy.is_dir():
+        # Until 0.11 the default of an installed package: its data must move, not be left.
+        raise ImproperlyConfigured(
+            f"Until 0.11 Taflor kept its data in {legacy}, inside the Python environment. "
+            "Move that folder out of it (for example to /var/lib/taflor/data), set "
+            "TABLE_DATA_DIR to the new place and run taflor manage collectstatic again. A new "
+            "virtual environment would lose the folder."
+        )
+    if not debug:
+        raise ImproperlyConfigured(
+            "Set TABLE_DATA_DIR to the data directory, such as /var/lib/taflor/data. Without it "
+            "an installed Taflor would keep its uploads, backups and setup token inside the "
+            "Python environment, which a new one loses."
+        )
+    return Path(env.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "taflor"
 
 
 # server/, where manage.py is.
@@ -246,7 +275,10 @@ TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
 
-TABLE_DATA_DIR = Path(os.environ.get("TABLE_DATA_DIR") or BASE_DIR / ".data")
+TABLE_DATA_DIR = Path(
+    os.environ.get("TABLE_DATA_DIR")
+    or default_data_dir(BASE_DIR, debug=DEBUG, env=os.environ)
+)
 # The operator file (SPEC §2.1): taflor.toml in TABLE_DATA_DIR unless TAFLOR_CONFIG names one.
 TAFLOR_CONFIG = os.environ.get("TAFLOR_CONFIG", "")
 

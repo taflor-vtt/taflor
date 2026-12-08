@@ -75,7 +75,8 @@ takes `true` or `false` (also `1`, `yes`, `on` and their opposites), a list is c
 
 The image sets `TABLE_DATA_DIR=/data` and `STATIC_ROOT=/var/lib/taflor/static`. The static files
 belong to the image's version, so they live in the image, not in the volume. Don't change these
-two.
+two. An installation without Docker has to set `TABLE_DATA_DIR` and refuses to start without it,
+except with `DEBUG` ([Installing without Docker](without-docker.md#install)).
 
 ### Mail { #mail }
 

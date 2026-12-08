@@ -97,7 +97,10 @@ then change their role.
 In the *Members* table, the game master's view has a role list in each row: game master, player
 or viewer. Choose the new role and click *Change*. A member made game master leads the game as
 well: they create and delete tables, invite people and change roles. A member's open
-tables reconnect with the new role within a few seconds.
+tables reconnect with the new role within a few seconds. A [game
+account](../glossary.md#game-account) made game master does this on the game's page and at its
+tables, but it can't open the game's management page ([Managing a game](managing-a-game.md)),
+which only accounts of the instance reach. Plugins, skin, system and export stay with them.
 
 A game always keeps at least one game master, so the last one has no role list. With a second game
 master, a game master can step down to player.

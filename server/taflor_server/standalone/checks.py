@@ -7,6 +7,7 @@ and sizes, so ``/healthz`` sends only the names and states.
 """
 
 import logging
+import os
 import shutil
 import tempfile
 from dataclasses import dataclass
@@ -71,6 +72,21 @@ def migrations():
     return Check("migrations", OK, "all applied")
 
 
+def in_image():
+    """Whether this runs in Taflor's container image, which sets ``TAFLOR_IMAGE``."""
+    return os.environ.get("TAFLOR_IMAGE") == "1"
+
+
+def make_data_dir():
+    """Create the data directory (``TABLE_DATA_DIR``) if it doesn't exist yet, as ``taflor
+    serve`` and ``taflor doctor`` do before they use it: readable for this user and its group
+    only. A failure is left to ``data_dir``, which names it."""
+    try:
+        Path(settings.TABLE_DATA_DIR).mkdir(mode=0o750, parents=True, exist_ok=True)
+    except OSError as error:
+        logger.warning("Can't create the data directory: %s", error)
+
+
 def _writable(path):
     """None if ``path`` is a directory this process can write to, else what is wrong."""
     path = Path(path)
@@ -111,20 +127,26 @@ def data_dir():
         problems.append(_writable(settings.MEDIA_ROOT))
     problems = [problem for problem in problems if problem]
     if problems:
-        return Check(
-            "data_dir",
-            FAIL,
-            "; ".join(problems),
+        hint = (
             "Mount a volume at the data directory (/data in the image) that the user taflor "
-            "(uid 10001) may write to.",
+            "(uid 10001) may write to."
+            if in_image()
+            else "Create the directory and give it to the user that runs Taflor, such as "
+            "sudo install -d -m 750 -o taflor -g taflor /var/lib/taflor/data, and set "
+            "TABLE_DATA_DIR to it."
         )
+        return Check("data_dir", FAIL, "; ".join(problems), hint)
     return Check("data_dir", OK, str(settings.TABLE_DATA_DIR))
 
 
 def disk():
     """Room on the data directory's volume."""
+    # Before the directory exists, the volume it will be on.
+    path = Path(settings.TABLE_DATA_DIR)
+    while not path.exists() and path.parent != path:
+        path = path.parent
     try:
-        free = shutil.disk_usage(settings.TABLE_DATA_DIR).free
+        free = shutil.disk_usage(path).free
     except OSError as error:
         return Check(
             "disk", FAIL, f"can't read the free space: {error.strerror or error}"

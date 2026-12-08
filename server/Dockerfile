@@ -75,6 +75,7 @@ ENV PATH=/venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     DJANGO_SETTINGS_MODULE=taflor_server.standalone.settings \
     TABLE_DATA_DIR=/data \
+    TAFLOR_IMAGE=1 \
     STATIC_ROOT=/var/lib/taflor/static
 # The static files belong to the image's version, so they live in the image, not in /data.
 # collectstatic reads no secret and no database; the key only satisfies the settings.

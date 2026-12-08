@@ -3,7 +3,8 @@
     hypercorn taflor_server.standalone.asgi:application
 
 One worker unless ``REDIS_URL`` is set: the in-memory channel layer and the local cache only
-hold within one process.
+hold within one process. The ASGI lifespan protocol is answered here, with nothing to start or
+stop: without it hypercorn logs "ASGI Framework Lifespan error" at every start.
 """
 
 import os
@@ -32,7 +33,7 @@ if settings.DEBUG:
 
     http_application = ASGIStaticFilesHandler(http_application)
 
-application = ProtocolTypeRouter(
+router = ProtocolTypeRouter(
     {
         "http": http_application,
         # Game accounts reach only their game's tables (SPEC §4.1).
@@ -41,3 +42,22 @@ application = ProtocolTypeRouter(
         ),
     }
 )
+
+
+async def lifespan(receive, send):
+    """Answer the server's lifespan messages: Taflor has nothing to start or stop with the
+    worker (``locks.warm_in_background`` runs at import)."""
+    while True:
+        message = await receive()
+        if message["type"] == "lifespan.startup":
+            await send({"type": "lifespan.startup.complete"})
+        elif message["type"] == "lifespan.shutdown":
+            await send({"type": "lifespan.shutdown.complete"})
+            return
+
+
+async def application(scope, receive, send):
+    if scope["type"] == "lifespan":
+        await lifespan(receive, send)
+        return
+    await router(scope, receive, send)
