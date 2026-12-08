@@ -35,7 +35,8 @@ move NPCs through the fog without giving anything away.
 
 The fog hides from players what only the game master controls: NPC tokens, and the game master's
 notes, images, measurements, paths and 3D objects. The players' own tokens, notes and paths are
-never hidden, and neither are maps.
+never hidden, and neither are maps. An object counts as in the fog when its middle lies in the
+fog. A long path whose middle lies in explored ground stays visible along its whole length.
 
 A hidden object never reaches the players' browsers, just like an object hidden with *Hide from
 players*. When it comes out of the fog, it appears.

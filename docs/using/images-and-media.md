@@ -34,7 +34,9 @@ A file may have up to 50 MB, unless the instance's admin set another limit. Imag
 4096 pixels on their longest side are scaled down to that size.
 
 Where the game has a library that keeps pictures, the dialog offers *Keep in* and the library's
-name, to keep the image there as well as putting it on the table.
+name, to keep the image there as well as putting it on the table. On the standalone server that
+library is *Characters*, and the dialog suggests keeping each picture as a character. For a map or
+a handout, choose *Don't keep*.
 
 ## Images { #images }
 

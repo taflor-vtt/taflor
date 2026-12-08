@@ -15,13 +15,13 @@ reminders and the outline of a session.
 
 ## Notes { #notes-on-paper }
 
-1. Click *Add*, then *Note*, or right-click the empty table and choose *Add a note here*.
-2. Type the text. Notes understand Markdown: `## Heading`, `**bold**`, `*italic*`, `- list` and
-   `> quote`.
+1. Click *Add*, then *Note*, or right-click the empty table and choose *Add a note here*. A new
+   note appears in the middle of your view.
+2. Double-click the note and type the text. Notes understand Markdown: `## Heading`, `**bold**`,
+   `*italic*`, `- list` and `> quote`.
 3. Click beside the note, or press ++esc++, to finish.
 
-A double click on a note edits its text again. In the [inspector](the-table.md#inspector) you
-choose its look:
+In the [inspector](the-table.md#inspector) you choose the note's look:
 
 - *Paper*: *Sticky note*, *Parchment*, *Tablet*, *School slate*, *Index card*, *Sealed letter*,
   *Typewritten page*, *Hologram*, *Wanted poster* or *Captain's log*.
@@ -44,10 +44,12 @@ GM info is the game master's notebook on the table. A pin marks a spot, with a h
 it. A click on the pin opens a card with the text. Players never see GM info, and it never reaches
 their browsers.
 
-1. Click *Add*, then *GM info*, or right-click the empty table and choose *Add GM info here*.
+1. Click *Add*, then *GM info*, or right-click the empty table and choose *Add GM info here*. A
+   pin with the heading "GM info" appears, and its form opens.
 2. Fill in the *Heading*, choose an *Icon* (*Info*, *Clue*, *Person*, *Secret*, *Creature* or
    *Danger*) and write the *Text (Markdown)*.
-3. Click *Save*, or press ++ctrl+enter++.
+3. Click *Save*, or press ++ctrl+enter++. The pin stays even if you close the form without
+   saving, with its default heading.
 
 *Show as a section* makes the GM info the heading of a part of the table, such as a chapter or a
 room. Its heading stays readable when you zoom out, and the pins near it fold into it.
