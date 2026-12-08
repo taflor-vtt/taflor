@@ -39,7 +39,7 @@ steps:
       message: {type: object.update, id: "@hero", patch: {locked: false}}
   - expect:
       to: alice
-      message: {type: error, code: "@*", id: "@hero"}
+      message: {type: error, code: object.locked, id: "@hero"}
   - send:
       from: gm
       message: {type: object.update, id: "@hero", patch: {x: 6}}

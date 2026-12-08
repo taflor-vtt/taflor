@@ -2,7 +2,7 @@ scenario: edit-all
 title: Players who may edit everything still don't get the GM's fields
 description: >-
   With edit_all on, alice moves and deletes a token she doesn't control. She can't hide or lock
-  it, can't move a locked one, and a hidden one stays unknown.
+  it, can't move or delete a locked one, and a hidden one stays unknown.
 capability: players
 protocol: 3
 spec: ["§5.3"]
@@ -56,6 +56,21 @@ steps:
   - expect:
       to: alice
       message: {type: error, code: object.unknown, id: "@trap"}
+  - send:
+      from: alice
+      message: {type: object.delete, id: "@statue"}
+  - expect:
+      to: alice
+      message: {type: error, code: object.locked, id: "@statue"}
+  - send:
+      from: alice
+      message: {type: object.delete, id: "@trap"}
+  - expect:
+      to: alice
+      message: {type: error, code: object.unknown, id: "@trap"}
+  - never:
+      to: all
+      message: {type: object.deleted, id: "@trap"}
   - send:
       from: alice
       message: {type: object.delete, id: "@crate"}

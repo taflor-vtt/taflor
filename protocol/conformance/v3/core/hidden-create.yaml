@@ -17,7 +17,9 @@ steps:
       message: {type: object.create, kind: token, x: 0, y: 0, hidden: true, controlled_by: ["@bob"]}
   - expect:
       to: gm
-      message: {type: object.upserted, object: {id: "@=token", hidden: true, controlled_by: ["@bob"]}}
+      message:
+        type: object.upserted
+        object: {id: "@=token", kind: token, layer: tokens, hidden: true, controlled_by: ["@bob"]}
   - never:
       to: [alice, bob]
       message: {type: object.upserted, object: {hidden: true}}

@@ -2,8 +2,8 @@ scenario: fogged-unknown
 title: An object in unexplored fog is unknown to players
 description: >-
   The cave is explored around its top left corner. The wolf stands in unexplored fog: players
-  don't get it, the GM gets it with fogged true. Even with edit_all on, moving it is
-  object.unknown for a player.
+  don't get it, the GM gets it with fogged true. Even with edit_all on, moving and
+  deleting it are object.unknown for a player.
 capability: fog
 protocol: 3
 spec: ["§6.7"]
@@ -46,3 +46,12 @@ steps:
   - never:
       to: all
       message: {type: object.upserted, object: {id: "@wolf"}}
+  - send:
+      from: alice
+      message: {type: object.delete, id: "@wolf"}
+  - expect:
+      to: alice
+      message: {type: error, code: object.unknown, id: "@wolf"}
+  - never:
+      to: all
+      message: {type: object.deleted, id: "@wolf"}
