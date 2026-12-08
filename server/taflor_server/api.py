@@ -2,6 +2,8 @@
 
 Only names exported here are public. Everything else in ``taflor_server``
 is private. docs/extending/reference/server-api.md lists every name with its contract.
+``API_VERSION`` is this module's version (semver, SPEC §9.4): a server extension names the
+versions it works with as a PEP 440 range (§9.2).
 
 - Operations: the game master's changes to a table, through the same
   validation as the protocol's messages (``create_table``,
@@ -84,6 +86,7 @@ from taflor_server import (
     saved_views,
     shaping,
 )
+from taflor_server.extensions import API_VERSION
 from taflor_server.host import ROLE_GM, ROLE_PLAYER, SourceRef, get_host
 from taflor_server.labels import table_labels
 from taflor_server.models import Game, Table, TableObject, TableProp
@@ -92,6 +95,7 @@ from taflor_server.signals import objects_duplicated
 from taflor_server.uploads import UploadError, remove_files_on_error, save_file
 
 __all__ = [
+    "API_VERSION",
     "AlreadyKept",
     "GAME_NAME_MAX_LENGTH",
     "KIND_AUDIO",

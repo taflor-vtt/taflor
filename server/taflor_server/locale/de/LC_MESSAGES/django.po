@@ -10764,3 +10764,39 @@ msgstr "Allen zeigen"
 msgctxt "table"
 msgid "Players don't see this image. Show it to them on the table first."
 msgstr "Die Spieler sehen dieses Bild nicht. Deck es zuerst auf dem Tisch für sie auf."
+
+#: templates/taflor_manage/dashboard.html
+msgid "Server API"
+msgstr "Server-API"
+
+#: templates/taflor_manage/dashboard.html
+msgid "Server extensions"
+msgstr "Servererweiterungen"
+
+#: templates/taflor_manage/dashboard.html
+msgid "Extension"
+msgstr "Erweiterung"
+
+#: templates/taflor_manage/dashboard.html
+msgid "Django app"
+msgstr "Django-App"
+
+#: templates/taflor_manage/dashboard.html
+msgid "For the plugin"
+msgstr "Zum Plugin"
+
+#: templates/taflor_manage/dashboard.html
+msgid "every game"
+msgstr "jedes Spiel"
+
+#: templates/taflor_manage/dashboard.html
+msgid "active"
+msgstr "aktiv"
+
+#: templates/taflor_manage/dashboard.html
+msgid "incompatible"
+msgstr "inkompatibel"
+
+#: templates/taflor_manage/dashboard.html
+msgid "No server extension is installed."
+msgstr "Es ist keine Servererweiterung installiert."

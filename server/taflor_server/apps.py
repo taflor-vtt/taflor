@@ -27,3 +27,8 @@ class TableConfig(AppConfig):
         # A bad TABLE_TRUSTED_PROXIES entry or TABLE_CSP value stops the start.
         client_ip.trusted_networks()
         csp.header()
+        # The server extensions' descriptors, checked once (SPEC §9.2). An incompatible or
+        # broken one is logged and stays inactive, and the process keeps running.
+        from taflor_server import extensions
+
+        extensions.load()

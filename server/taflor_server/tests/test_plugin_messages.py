@@ -27,14 +27,15 @@ class PluginStateTests(TableSocketTestMixin, TestCase):
     def setUpTestData(cls):
         create_table_world(cls)
 
-    def test_the_state_has_the_bundled_lock_and_no_extensions(self):
+    def test_the_state_has_the_bundled_lock_and_the_test_extension(self):
         socket = self.sockets.open(self.table, self.player)
         self.assertTrue(socket.connect()[0])
         state = socket.receive_json_from()
         SERVER_MESSAGE.validate(state)
-        # The bundled plugins' lock (D2); none of them adds extensions.
+        # The bundled plugins' lock (D2), and the test settings' instance-wide extension
+        # (taflor_server.testing.extension, §9.2).
         self.assertEqual(state["plugins"], bundled.lock())
-        self.assertEqual(state["extensions"], {})
+        self.assertEqual(state["extensions"], {"test-extension": "1.0.0"})
 
 
 class PluginErrorTests(TableSocketTestMixin, TestCase):

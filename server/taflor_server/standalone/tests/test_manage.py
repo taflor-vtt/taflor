@@ -245,6 +245,31 @@ class DashboardTests(StandaloneWorld, TestCase):
         self.assertContains(response, "3 times")
         self.assertNotContains(response, "Safe mode is on")
 
+    def test_the_server_extensions_with_their_status(self):
+        from taflor_server import extensions
+
+        broken = extensions.Extension(
+            id="pbta",
+            version="1.2.0",
+            app_label="pbta_table",
+            app_name="pbta_table",
+            descriptor={"plugin": "pbta"},
+        )
+        broken.fail(
+            extensions.INCOMPATIBLE, "needs the server API >=2, this server has 1.0.0"
+        )
+        loaded = [*extensions.all_extensions(), broken]
+        with mock.patch.object(extensions, "all_extensions", return_value=loaded):
+            response = self.client.get(DASHBOARD)
+        self.assertContains(response, "Server API")
+        self.assertContains(response, "test-extension 1.0.0")
+        self.assertContains(response, "every game")
+        self.assertContains(response, "pbta 1.2.0")
+        self.assertContains(response, "incompatible")
+        self.assertContains(
+            response, "needs the server API &gt;=2, this server has 1.0.0"
+        )
+
     def test_safe_mode(self):
         with mock.patch.dict(os.environ, {"TABLE_SAFE_MODE": "1"}):
             response = self.client.get(DASHBOARD)

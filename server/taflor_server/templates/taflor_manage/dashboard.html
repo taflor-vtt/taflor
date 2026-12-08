@@ -11,6 +11,7 @@
     <dl class="manage-facts">
       <dt>Taflor</dt><dd>{{ versions.taflor }}</dd>
       <dt>{% translate "Plugin API" %}</dt><dd>{{ versions.api }}</dd>
+      <dt>{% translate "Server API" %}</dt><dd>{{ versions.server_api }}</dd>
       <dt>{% translate "Table protocol" %}</dt><dd>{{ versions.protocol }}</dd>
       <dt>{% translate "Processes" %}</dt>
       <dd>{% if process.shared %}{% blocktranslate with layer=process.channel_layer %}Several processes can serve tables: they share the channel layer {{ layer }}.{% endblocktranslate %}{% else %}{% blocktranslate with layer=process.channel_layer %}One process serves every table ({{ layer }}).{% endblocktranslate %}{% endif %}</dd>
@@ -19,6 +20,29 @@
     </dl>
   </section>
   {% include "taflor_manage/_health.html" %}
+  <section class="manage-card" aria-labelledby="extensions-title">
+    <h2 id="extensions-title">{% translate "Server extensions" %}</h2>
+    {% if extensions %}
+      <table class="manage-table">
+        <thead><tr><th scope="col">{% translate "Extension" %}</th><th scope="col">{% translate "Django app" %}</th><th scope="col">{% translate "For the plugin" %}</th><th scope="col">{% translate "Status" %}</th></tr></thead>
+        <tbody>
+          {% for extension in extensions %}
+            <tr>
+              <td>{{ extension.id }} {{ extension.version }}</td>
+              <td><code>{{ extension.app }}</code></td>
+              <td>{% if extension.plugin %}{{ extension.plugin }}{% else %}{% translate "every game" %}{% endif %}</td>
+              <td>
+                {% if extension.status == "active" %}<span class="manage-status manage-status--ok">{% translate "active" %}</span>{% elif extension.status == "incompatible" %}<span class="manage-status manage-status--warn">{% translate "incompatible" %}</span>{% else %}<span class="manage-status manage-status--fail">{% translate "failed" %}</span>{% endif %}
+                {% for reason in extension.reasons %}<span class="manage-detail">{{ reason }}</span>{% endfor %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p>{% translate "No server extension is installed." %}</p>
+    {% endif %}
+  </section>
   <section class="manage-card" aria-labelledby="errors-title">
     <h2 id="errors-title">{% translate "Recent plugin errors" %}</h2>
     {% if plugin_errors %}
