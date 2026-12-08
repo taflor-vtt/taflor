@@ -196,6 +196,9 @@ class _Plan:
     #: ``{(table part, object id): fields}``: objects of a plugin the game's lock leaves out,
     #: as the check under ``_left_out_lock`` cleaned them, for the write.
     cleaned: dict = field(default_factory=dict)
+    #: ``(part, archive id)`` of the objects counted in ``report.unfit``: stored marked
+    #: ``unfit`` (``kind_recheck``), until their plugin's version in the game checks them.
+    unfit: set = field(default_factory=set)
     report: Report = field(default_factory=Report)
 
 
@@ -586,6 +589,28 @@ def _left_out(kind, plan, wider):
     return next((member for member in wider.members or () if member.id == plugin), None)
 
 
+def _kept_unfit(table, item, part, plan):
+    """Whether ``item``, which its plugin kind's checks refuse under the game's lock, passes
+    every other check: then it is kept for the write and counted (see ``_check_table_data``)."""
+    spec = (
+        plan.lock.kinds().get(item["kind"]) if isinstance(item["kind"], str) else None
+    )
+    member = spec and next(
+        (member for member in plan.lock.members or () if member.id == spec.plugin), None
+    )
+    if member is None:
+        return False
+    try:
+        cleaned = cleaning.clean_object(table, item, fitting=False)
+    except ProtocolError:
+        return False
+    plan.cleaned[(part, item["id"])] = cleaned
+    plan.unfit.add((part, item["id"]))
+    name = f"{member.id}@{member.version}"
+    plan.report.unfit[name] = plan.report.unfit.get(name, 0) + 1
+    return True
+
+
 def _check_table_data(archive, plan, game):
     """Every table's settings and every object's data as a create checks them
     (``transfer.cleaning``), under the new game's lock.
@@ -596,7 +621,9 @@ def _check_table_data(archive, plan, game):
     changed) doesn't refuse the archive: the object came from a game that had the plugin
     off, where it was a fallback, and it stays one, unchanged and counted in the report's
     ``unfit``. Refusing would block an archive the GM can't fix, and dropping the objects
-    would lose them."""
+    would lose them. The same holds for an object of a plugin the lock has on that its kind's
+    checks refuse: the source game kept it marked ``unfit`` (``kind_recheck``). Such objects
+    are stored marked ``unfit``, so the table shows them as fallbacks."""
     problems = []
     wider = _left_out_lock(plan)
     for part in plan.meta["tables"]:
@@ -619,11 +646,13 @@ def _check_table_data(archive, plan, game):
                     except ProtocolError:
                         name = f"{member.id}@{member.version}"
                         plan.report.unfit[name] = plan.report.unfit.get(name, 0) + 1
+                        plan.unfit.add((part, item["id"]))
             with locks.using(plan.lock):
                 try:
                     cleaning.clean_object(table, item)
                 except ProtocolError as error:
-                    problems.append(f"{part} object {item['id']}: {error}")
+                    if not _kept_unfit(table, item, part, plan):
+                        problems.append(f"{part} object {item['id']}: {error}")
             if len(problems) >= 50:
                 break
         if len(problems) >= 50:
@@ -759,6 +788,7 @@ def _write_tables(archive, plan, game, user, files, documents):
                 # Worked out below: the archive's flag held for the source
                 # game's controllers and owners, which the import drops.
                 fogged=False,
+                unfit=(part, item["id"]) in plan.unfit,
                 created_by=user,
             )
             files.save(obj.file, item["file"])

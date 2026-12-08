@@ -1223,6 +1223,13 @@ def _copy_file(source, target):
         )
 
 
+def publish_objects(objects):
+    """Send ``objects`` (with their ``table`` loaded) to their tables once the transaction
+    commits, as they are stored now: after a change the host or the core made to their
+    rows without the operations here."""
+    _publish(objects)
+
+
 def _publish(objects):
     """Send ``objects`` to their tables once the transaction commits."""
     if not objects:

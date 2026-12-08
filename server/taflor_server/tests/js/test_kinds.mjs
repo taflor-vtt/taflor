@@ -555,3 +555,32 @@ test("an async detach that rejects is its plugin's error", async () => {
     table._detachKinds();
   }
 });
+
+test("an object the server marks unfit is the fallback, without its plugin's parts (§7.7)", async () => {
+  const { ObjectStore } = await import("../../static/table/js/ObjectStore.js");
+  const { shownKind } = await import("../../static/table/js/objects/kind.js");
+  class Buoy extends TableObject {}
+  const off = registerKind("test-unfit", { Class: Buoy, snap: "cells" });
+  try {
+    const store = new ObjectStore();
+    store.upsert(row("test-unfit", { bob: 1 }));
+    const fits = store.get("test-unfit-1");
+    assert.ok(fits instanceof Buoy);
+    assert.equal(shownKind(fits), "test-unfit");
+
+    // A version change marks it: the store makes it again, as the fallback.
+    store.upsert(row("test-unfit", { bob: "lots" }, { unfit: true }));
+    const unfit = store.get("test-unfit-1");
+    assert.ok(unfit instanceof FallbackObject);
+    assert.equal(unfit.kind, "test-unfit", "it keeps its kind");
+    assert.equal(shownKind(unfit), "", "no menu entries or inspector fieldsets of its plugin");
+    assert.equal(unfit.kindDef.Class, null);
+    assert.equal(unfit.kindDef.snaps({}), false);
+
+    // It fits again: its kind's class takes it back.
+    store.upsert(row("test-unfit", { bob: 2 }));
+    assert.ok(store.get("test-unfit-1") instanceof Buoy);
+  } finally {
+    off();
+  }
+});

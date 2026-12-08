@@ -581,9 +581,10 @@ class MigrationTestCase(TransactionTestCase):
 
         return (
             Table.objects.get(pk=self.table.pk).settings,
+            # Only these columns: the model has columns later migrations add.
             [
-                (row.kind, row.data)
-                for row in (TableObject.objects.get(pk=o.pk) for o in self.objects)
+                TableObject.objects.values_list("kind", "data").get(pk=o.pk)
+                for o in self.objects
             ],
             [
                 TableProp.objects.get(pk=prop.pk).procedural

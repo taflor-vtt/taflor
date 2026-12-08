@@ -842,6 +842,10 @@ def update_object(
         spec = protocol.kind_spec(obj.kind)
         if spec is not None:
             patch = plugin_kinds.check_update(table, spec, obj, patch)
+            if obj.unfit and "data" in patch:
+                # check_update took the data after the change: with the kind's layer, the
+                # object fits again and is the kind's own once more (kind_recheck).
+                obj.unfit = patch.get("layer", obj.layer) != spec.layer
         if check is not None:
             check(obj, patch)
         patch = write_back(obj, patch, by=by, as_gm=as_gm or as_server)

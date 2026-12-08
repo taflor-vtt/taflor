@@ -1,6 +1,7 @@
 // @ts-check
 import { MARKER_KIND } from "./objects/kindIds.js";
 import { t } from "./i18n.js";
+import { shownKind } from "./objects/kind.js";
 import { kindDef } from "./objects/registry.js";
 import { showCredits } from "./props/credits.js";
 import { hasCredit, propLibrary } from "./props/library.js";
@@ -99,7 +100,9 @@ export class TableMenu {
     // selected objects of its kind.
     const own = access.mayManage && object.kindDef?.ownMenu === true;
     const selection = selected ? table._selectedObjects().filter((o) => !own || o.kind === object.kind) : [object];
-    const wheres = own ? [object.kind] : ["object", object.kind, ...(selection.length > 1 ? ["selection"] : [])];
+    // An unfit object takes no entries of its kind's plugin (`shownKind`, §7.7).
+    const kind = shownKind(object);
+    const wheres = own ? [kind] : ["object", ...(kind ? [kind] : []), ...(selection.length > 1 ? ["selection"] : [])];
     const items = this._build(wheres, { target: object, selection, at, client, access });
     if (!items.length) return null;
     return { items, select: this._select(object, selection, selected, own) };

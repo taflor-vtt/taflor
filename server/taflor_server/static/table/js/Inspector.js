@@ -6,6 +6,7 @@ import { IMAGE_KINDS } from "./GmActions.js";
 import { t } from "./i18n.js";
 import { readImageEffect } from "./ImageEffects.js";
 import { icon } from "./objects/icons.js";
+import { shownKind } from "./objects/kind.js";
 import { IMAGE_FRAMES, readImageFrame } from "./objects/imageFrames.js";
 import { isLabel, LABEL_SIZES, NOTE_ALIGNS, NOTE_SIZES, noteFonts, noteInks, notePapers, pickerIds, readNoteLook } from "./objects/noteStyles.js";
 import { MAX_BORDER_WIDTH, readBorder, readShape, SHAPES } from "./objects/token.js";
@@ -689,7 +690,8 @@ export class Inspector {
     for (const part of this._parts.values()) {
       const { def } = part;
       const kinds = def.kind === "*" ? null : Array.isArray(def.kind) ? def.kind : [def.kind];
-      const mine = kinds ? objects.filter((object) => kinds.includes(object.kind)) : objects;
+      // An unfit object takes no fieldsets of its kind's plugin (`shownKind`, §7.7).
+      const mine = kinds ? objects.filter((object) => kinds.includes(shownKind(object))) : objects;
       let shown = false;
       try {
         shown = mine.length > 0 && (!def.when || def.when(mine, access) === true);
@@ -718,7 +720,7 @@ export class Inspector {
       const body = /** @type {HTMLElement} */ (part.element.lastElementChild ?? part.element);
       const ids = () => {
         const kinds = part.def.kind === "*" ? null : [part.def.kind].flat();
-        return this.objects.filter((object) => (!kinds || kinds.includes(object.kind)) && this.store.access.mayEdit(object)).map((object) => object.id);
+        return this.objects.filter((object) => (!kinds || kinds.includes(shownKind(object))) && this.store.access.mayEdit(object)).map((object) => object.id);
       };
       /** @param {Record<string, any>} patch @param {boolean} [final] */
       const update = (patch, final = true) => {

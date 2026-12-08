@@ -149,8 +149,8 @@ export class ObjectStore extends Emitter {
       return;
     }
     if (this.interacting.has(data.id)) return;
-    // A changed kind needs another class.
-    if (existing.kind !== data.kind) {
+    // A changed kind needs another class, and so does an object that turns unfit or fits again.
+    if (existing.kind !== data.kind || Boolean(existing.data.unfit) !== Boolean(data.unfit)) {
       this.remove(data.id);
       this.upsert(data);
       return;

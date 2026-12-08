@@ -557,7 +557,7 @@ Taflor MUST NOT contain host-specific auth code. "Log in with <host>" is an `oid
 | `Membership` | `game`, `user`, `role` | standalone host only; other hosts answer `role_for` themselves |
 | `GameAccount` | `user` 1:1, `game`, `username` | §4.1 |
 | `Table` | `game`, `name`, `background_color`, `cloth_image`, `settings` JSON, `start_view` JSON | `settings` holds core table settings and `ext.<plugin>` |
-| `TableObject` | UUID pk, `table`, `kind`, `name`, transform (`x, y, width, height, rotation`), `z`, `layer`, `hidden`, `locked`, `file`, `data` JSON, `source` JSON, `fog_explored`, `fogged`, `controlled_by` M2M user, `created_by` | `source` §5.4; no FK into any game-content model |
+| `TableObject` | UUID pk, `table`, `kind`, `name`, transform (`x, y, width, height, rotation`), `z`, `layer`, `hidden`, `locked`, `file`, `data` JSON, `source` JSON, `fog_explored`, `fogged`, `unfit` (§7.7), `controlled_by` M2M user, `created_by` | `source` §5.4; no FK into any game-content model |
 | `Combat`, `Combatant` | as today | core; initiative values come from the system (§8.5) |
 | `SavedView` | `table`, `user`, `key`, `name`, `x, y, scale`, `position` | |
 | `UserPrefs` | `user`, `game` (null: the instance scope), `values` JSON object | one row per user and scope; namespaced keys `<plugin>.<key>`, a game's values override the instance's key by key; replaces today's fixed-column dice/table preference models (OD-9). The core's own preferences carry the ids of the base plugins they move to (§7.16) and `core`: `token-frames.frame`, `pings.style`, `cursors.style`, `trails.style`, `core.color` (absent: the automatic colour), `dice-skins.skin`, `dice-effects.effects`, `dice-effects.tint` |
@@ -1315,6 +1315,19 @@ ctx.registry.objectKinds.register("handout-card", {
 - When a kind's plugin is missing or disabled, objects of that kind MUST render as the fallback
   object (name and kind label). Their data stays (SAS3: Foundry module sub-types behave the same
   way).
+- Whenever a plugin's version in a game changes (it is enabled again, updated, rolled back or
+  reinstalled at another version), the server MUST check the game's stored objects of that
+  plugin's kinds against the new version, by the rules of a create: the kind's layer, and the
+  data with the kind's default data under it against the `dataSchema` (since 0.12.0,
+  `kind_recheck`). An object that passes is kept with the default data filled in. One that fails
+  is kept unchanged and marked `unfit`: the wire object carries `"unfit": true`, the client
+  renders it as the fallback object, and its plugin's menu entries, inspector fieldsets and other
+  kind parts don't get it. Moving, hiding or deleting it still works. A data change that the kind
+  takes clears the mark, and so does a later version change that it passes. The check runs in
+  the lock change's transaction and shares the budget of the system's document migration
+  (§5.5): a page refuses a change past it and names the CLI command (`taflor plugin enable
+  <id> --version <version> --game <key>`), which runs without a limit. The game's management
+  screen shows the GM how many objects of each plugin are unfit.
 
 ### 7.8 Tools and input
 
@@ -2410,7 +2423,10 @@ A game export `<game>.taflor.zip` is the unit of backup and transfer between ins
   record against the schemas of `@taflor/protocol` and the systems' document schemas, re-check
   every media file like an upload (§5.6), assign new ids and remap references, drop source
   references to providers the instance does not have (tokens keep their data), and report
-  missing plugins (their objects keep their data and render as fallbacks, §7.7).
+  missing plugins (their objects keep their data and render as fallbacks, §7.7). An object whose
+  plugin kind (in the game's lock, or installed but left out) refuses its data or layer, while
+  every other check passes, is stored marked `unfit` and counted in the report as `id@version`,
+  since the game it came from could keep it so (§7.7). Enabling the plugin later checks it again.
 - Documents of a system: an archive with documents of a system the instance hasn't installed, or
   only in a version that declares their `(type, subtype)` at a lower `schemaVersion` or not at
   all, is refused before anything is written, naming `id@version`. Documents at an older

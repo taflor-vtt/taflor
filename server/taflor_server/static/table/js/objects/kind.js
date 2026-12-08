@@ -360,6 +360,28 @@ const FALLBACK = new Kind("", { Class: null, snap: "none" });
 /** @type {WeakMap<KindDef, Kind>} */
 const kinds = new WeakMap();
 
+/**
+ * The kind an object is shown as: its own, or the fallback for an object the server marks
+ * `unfit` (its plugin kind refused its data after a version change, §7.7). Its plugin's class,
+ * menu, inspector and hooks never see such an object.
+ * @param {{kind: string, unfit?: boolean}} data
+ * @param {import("../plugins/registry.js").Registries} [from]
+ * @returns {Kind}
+ */
+export function objectKindDef(data, from = registries) {
+  return data.unfit ? FALLBACK : kindDef(data.kind, from);
+}
+
+/**
+ * The kind whose plugin parts (menu entries, inspector fieldsets) `object` takes: its own, none
+ * ("") while the server marks it `unfit` (§7.7).
+ * @param {{kind: string, data?: {unfit?: boolean}}} object
+ * @returns {string}
+ */
+export function shownKind(object) {
+  return object.data?.unfit ? "" : object.kind;
+}
+
 /** Whether `objects/registry.js` registered the core kinds. */
 let coreRegistered = false;
 

@@ -38,6 +38,7 @@
               {% elif row.drop %}<span class="manage-status manage-status--fail">{% translate "left out" %}</span> <span class="manage-detail">{{ row.drop.message }}</span>
               {% else %}<span class="manage-status">{% translate "off" %}</span>{% endif %}
               {% if row.required %} <span class="manage-hint">{% translate "required by the operator" %}</span>{% endif %}
+              {% if row.unfit %} <span class="manage-detail">{% blocktranslate count count=row.unfit %}1 object of the game doesn't fit this version and shows as a placeholder.{% plural %}{{ count }} objects of the game don't fit this version and show as placeholders.{% endblocktranslate %}</span>{% endif %}
             </td>
             <td>
               {% if row.locked %}<span class="manage-hint">{% translate "Set by the operator" %}</span>

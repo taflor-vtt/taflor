@@ -546,6 +546,7 @@ class LeftOutPluginTest(ImportMixin, TestCase):
         self.assertEqual(report.as_dict()["unfit"], [["clocks@2.0.0", 2]])
         kept = TableObject.objects.filter(table__game=report.game, kind=CLOCK)
         self.assertEqual(sorted(clock.data["segments"] for clock in kept), [0, 1])
+        self.assertTrue(all(clock.unfit for clock in kept), "shown as fallbacks")
         self.assertEqual(report.game.settings["plugins"]["pins"], {"pbta": "1.0.0"})
 
     def test_objects_that_fit_are_stored_as_the_check_cleaned_them(self):
@@ -673,8 +674,6 @@ class ObjectChecksTest(ImportMixin, TestCase):
             "prop": (TableObject.KIND_PROP, {"prop": "barrel", "glow": True}, {}),
             "gminfo": (TableObject.KIND_GMINFO, {"icon": "skull"}, {"hidden": True}),
             "die": (TableObject.KIND_DIE, {"sides": 7, "value": 1}, {}),
-            "plugin kind": (CLOCK, {"segments": 1}, {}),
-            "plugin layer": (CLOCK, {"segments": 4}, {"layer": "map"}),
             "unknown kind": ("marker", {}, {}),
             "kind of a loaded plugin": ("clocks:dial", {}, {}),
             "ext": (TableObject.KIND_NOTE, {"ext": {"Not An Id": 1}}, {}),
@@ -685,6 +684,29 @@ class ObjectChecksTest(ImportMixin, TestCase):
                     self.with_objects(item), "pass the table's checks"
                 )
                 self.assertIn("00000000-0000-4000-8000-000000000000", str(refused))
+
+    def test_what_its_plugin_kind_refuses_is_kept_unfit(self):
+        # The game it came from kept such objects marked (kind_recheck): so does the import,
+        # and says so. The table's other checks still hold for them.
+        report = self.run_import(
+            self.with_objects(
+                (CLOCK, {"segments": 1}, {}),
+                (CLOCK, {"segments": 4}, {"layer": "map"}),
+                (CLOCK, {"segments": 6}, {}),
+            )
+        )
+        self.assertEqual(report.unfit, {"clocks@2.0.0": 2})
+        clocks = TableObject.objects.filter(table__game=report.game, kind=CLOCK)
+        self.assertEqual(
+            sorted(
+                (clock.data["segments"], clock.layer, clock.unfit) for clock in clocks
+            ),
+            [(1, "objects", True), (4, "map", True), (6, "objects", False)],
+        )
+        self.assertRefused(
+            self.with_objects((CLOCK, {"segments": 1, "ext": {"Not An Id": 1}}, {})),
+            "pass the table's checks",
+        )
 
     def test_table_settings_a_create_refuses(self):
         cases = {

@@ -57,6 +57,8 @@ class AdoptTablesTests(TestCase):
         record_only(PREVIOUS)
         # 0006_game_archived_at
         sql("ALTER TABLE table_game DROP COLUMN archived_at")
+        # 0011_object_unfit
+        sql("ALTER TABLE table_tableobject DROP COLUMN unfit")
 
     def assertRefused(self, *parts, **settings):
         with self.assertRaises(CommandError) as raised:

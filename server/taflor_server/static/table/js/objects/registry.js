@@ -1,7 +1,7 @@
 // @ts-check
 import { registries } from "../plugins/registry.js";
 import { FallbackObject } from "./FallbackObject.js";
-import { coreKindsRegistered, kindDef } from "./kind.js";
+import { coreKindsRegistered, objectKindDef } from "./kind.js";
 import { ImageObject } from "./ImageObject.js";
 import { LABEL_MIN_HEIGHT, NoteObject } from "./NoteObject.js";
 import { isLabel } from "./noteStyles.js";
@@ -53,9 +53,10 @@ export function registerKind(kind, def) {
 }
 
 /**
- * The object for `data`, of its kind's class (the fallback object for an unknown kind).
+ * The object for `data`, of its kind's class (the fallback object for an unknown kind, and for
+ * an object the server marks `unfit`).
  * @param {ObjectData} data
  */
 export function createObject(data) {
-  return new (kindDef(data.kind).Class ?? FallbackObject)(data);
+  return new (objectKindDef(data).Class ?? FallbackObject)(data);
 }
