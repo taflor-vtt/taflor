@@ -490,6 +490,7 @@ export class DicePanel {
       roll_id: `preview-${++this._previewId}`,
       at: Date.now(),
       by_user_id: this.userId(),
+      roller: null,
       actor: null,
       foe_token_id: null,
       header: t("dice.previewEvent", { event: tOr(`dice.event.${event}`, event) }),

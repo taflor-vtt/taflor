@@ -40,5 +40,7 @@ test("only notes become GM info, only GM info a note, and an over-long text is r
   assert.ok(convertRefusal(note("A", "text", 360), "note"));
   assert.ok(convertRefusal({ ...note("A", "", 360), kind: "token" }, GM_INFO_KIND));
   assert.ok(convertRefusal(note("A", "x".repeat(GM_INFO_MAX_TEXT + 1), 360), GM_INFO_KIND));
+  // Any other kind is unknown, as on the server: nothing becomes it.
+  assert.equal(convertRefusal({ ...note("A", "text", 360), kind: GM_INFO_KIND }, "image")?.code, "payload.invalid");
   assert.equal(convertRefusal(note("A", "x".repeat(GM_INFO_MAX_TEXT), 360), GM_INFO_KIND), null);
 });

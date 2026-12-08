@@ -15,9 +15,19 @@ class IsolationTests(TestCase):
         self.assertIn("taflor-test-media-", str(settings.MEDIA_ROOT))
 
     def test_cache_is_local(self):
+        cache = settings.CACHES["default"]
+        if not settings.REDIS_URL:
+            self.assertEqual(
+                cache["BACKEND"], "django.core.cache.backends.locmem.LocMemCache"
+            )
+            return
+        # The process-model job: Redis, under keys of this process alone.
         self.assertEqual(
-            settings.CACHES["default"]["BACKEND"],
-            "django.core.cache.backends.locmem.LocMemCache",
+            cache["BACKEND"], "taflor_server.testing.cache.ProcessRedisCache"
+        )
+        self.assertTrue(cache["KEY_PREFIX"].startswith("taflor-test-"))
+        self.assertEqual(
+            settings.CHANNEL_LAYERS["default"]["CONFIG"]["prefix"], cache["KEY_PREFIX"]
         )
 
     def test_fast_password_hasher(self):

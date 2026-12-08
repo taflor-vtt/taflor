@@ -209,7 +209,7 @@ function sameValue(a, b) {
 const read = (value, arg, self) => (typeof value === "function" ? value.call(self, arg) : value);
 
 /** The fields that take the `Table` or core internals (marked "core" in `KindDef`). */
-const CORE_HOOKS = KIND_CORE_HOOKS;
+const CORE_HOOKS = /** @type {readonly (keyof KindDef)[]} */ (KIND_CORE_HOOKS);
 
 /** A kind's def with its defaults; one per def. */
 export class Kind {

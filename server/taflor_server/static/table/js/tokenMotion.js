@@ -148,7 +148,7 @@ export class TokenTrails {
       const n = state.count + index;
       const travelled = state.travelled + index * step * scale;
       // Two fixed pseudo-random offsets per mark, so the scatter needs no Math.random.
-      const jitter = (seed) => Math.sin(n * 12.9898 + seed * 78.233) * 0.5 + Math.sin(n * 4.1 + seed) * 0.5;
+      const jitter = (/** @type {number} */ seed) => Math.sin(n * 12.9898 + seed * 78.233) * 0.5 + Math.sin(n * 4.1 + seed) * 0.5;
       events.push({
         x: state.point.x + ux * step * index,
         y: state.point.y + uy * step * index,

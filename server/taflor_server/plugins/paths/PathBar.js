@@ -316,7 +316,7 @@ export class PathBar {
         .map((id) => /** @type {[string, PathMotion]} */ ([id, pathMotion(id)]));
       const option = (/** @type {[string, {label: string}]} */ [id, motion]) => new Option(`${t("path.motion")}: ${registryLabel("pathMotions", id, motion.label)}`, id);
       const known = this.registry.groups;
-      const groups = [...new Set(fitting.map(([, motion]) => motion.group).filter((group) => typeof group === "string" && !!known.get(group)))];
+      const groups = /** @type {string[]} */ ([...new Set(fitting.map(([, motion]) => motion.group).filter((group) => typeof group === "string" && !!known.get(group)))]);
       groups.sort((a, b) => (known.get(a)?.order ?? 0) - (known.get(b)?.order ?? 0));
       this.motion.replaceChildren(
         ...fitting.filter(([, motion]) => !motion.group || !known.get(motion.group)).map(option),

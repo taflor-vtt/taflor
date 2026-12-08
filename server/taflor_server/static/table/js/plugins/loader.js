@@ -852,7 +852,7 @@ export function loadPlugins(entries, services) {
  */
 function withAssetUrls(def, fields, assetUrl) {
   if (!fields.length || !def || typeof def !== "object") return def;
-  const resolved = { ...def };
+  const resolved = /** @type {Record<string, unknown>} */ ({ ...def });
   for (const field of fields) {
     if (field in resolved) resolved[field] = assetUrl(/** @type {any} */ (resolved)[field]);
   }

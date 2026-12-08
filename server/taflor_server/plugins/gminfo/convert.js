@@ -94,12 +94,14 @@ function textOf(object) {
 
 /**
  * Why `object` can't become `to`, or null when it can: GM info comes from notes, notes from GM
- * info, and a note's text must fit GM info. With the server's error code.
+ * info, and a note's text must fit GM info. With the server's error code. Any other `to` is an
+ * unknown kind, as on the server.
  * @param {ObjectData} object
- * @param {"gminfo:gminfo" | "note"} to
+ * @param {string} to
  * @returns {Refusal | null}
  */
 export function convertRefusal(object, to) {
+  if (to !== GM_INFO_KIND && to !== "note") return refusal("unknown kind");
   if (to === GM_INFO_KIND && object.kind !== "note") return refusal("only notes become GM info");
   if (to === "note" && object.kind !== GM_INFO_KIND) return refusal("only GM info becomes a note");
   // Code points, as Python counts them.
@@ -112,7 +114,7 @@ export function convertRefusal(object, to) {
 /**
  * `object` converted to `to`, with its id, `z` and `locked`; check `convertRefusal` first.
  * @param {ObjectData} object
- * @param {"gminfo:gminfo" | "note"} to
+ * @param {string} to  `gminfo:gminfo` or `note`
  * @returns {ObjectData}
  */
 export function converted(object, to) {

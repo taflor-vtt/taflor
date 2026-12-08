@@ -4,6 +4,7 @@
 #   scripts/check.sh units           changed paths on stdin → the test units they affect
 #   scripts/check.sh run [UNIT...]   the quick checks, then the tests of the given units
 #   scripts/check.sh full            the quick checks and every unit
+#   scripts/check.sh tests [UNIT...]   the tests of the given units alone (CI jobs on other dependencies)
 #   scripts/check.sh tracked-copy DIR   copy what git tracks, as it is in the working tree, to DIR
 #
 # Units: server (Django tests), client (node tests of the table client, the conformance scenarios
@@ -11,7 +12,8 @@
 # plugin bundler's tests: every code plugin bundled and compared with its sources), website
 # (the build, from a tracked-copy of the checkout), protocol (the schema tests of protocol/, in
 # Python and Node), package (the release's Python packages, built from a tracked-copy by
-# scripts/build-packages.sh, with a fresh bundle for every code plugin).
+# scripts/build-packages.sh, with a fresh bundle for every code plugin), types (the strict
+# `tsc --checkJs` of the table client and the bundled plugins, with scripts/types' TypeScript).
 # Quick checks: ruff check, ruff format --check, makemigrations --check, lint-imports, reuse lint,
 # the version copies (scripts/version.py) and the changelog fragments (changes/).
 #
@@ -83,6 +85,8 @@ units() {
             # The bundler and its tests (they mount every code plugin through the testkit); the
             # release's packages carry its bundles.
             scripts/bundle/*) set -- client package ;;
+            # The pinned TypeScript of the type check.
+            scripts/types/*) set -- types ;;
             # What builds and checks the release's packages (scripts/build-packages.sh).
             scripts/build-packages.sh | scripts/check-package-bundles.py | \
                 .forgejo/workflows/release.yml | server/pyproject.toml | server/MANIFEST.in)
@@ -104,10 +108,11 @@ units() {
             # Before *.md: every file of a bundled plugin is part of its bundle's sources, and the
             # release's packages carry what the server finds fresh (bundled.py). A plugin's own
             # tests run in the client unit (through the testkit).
-            server/taflor_server/plugins/*) set -- server client package ;;
+            server/taflor_server/plugins/*) set -- server client package types ;;
             server/taflor_server/bundled.py) set -- server package ;;
             *.md | LICENSES/* | REUSE.toml | .forgejo/* | .gitignore) continue ;;
-            server/taflor_server/static/*) set -- server client ;;
+            # The type check covers the table client (static/table/tsconfig.json).
+            server/taflor_server/static/*) set -- server client types ;;
             server/taflor_server/tests/js/* | server/taflor_server/tests/*.mjs) set -- client server ;;
             # A fixture plugin's own tests run in the client unit (through the testkit), and the
             # host's fixture plugins start there too (test_host_plugins.mjs).
@@ -272,6 +277,19 @@ test_protocol() {
         node_packages && (cd "$root/protocol" && node --test tests/)
 }
 
+types_packages() {
+    # The pinned TypeScript (scripts/types/package-lock.json), as the bundler's esbuild.
+    (cd "$root/scripts/types" && npm ci --prefer-offline --no-audit --no-fund --silent)
+}
+
+test_types() {
+    # static/table/tsconfig.json: strict checkJs of the table client and the bundled plugins, no
+    # output. tsc prints nothing and exits 0 when they are clean.
+    command -v node >/dev/null || { echo "node is not installed"; return 1; }
+    types_packages &&
+        (cd "$root" && scripts/types/node_modules/.bin/tsc -p server/taflor_server/static/table --pretty false)
+}
+
 run_in_subshell() {
     ("$@")
 }
@@ -285,7 +303,8 @@ run_units() {
             website) step "website build" run_in_subshell test_website ;;
             protocol) step "protocol tests" test_protocol ;;
             package) step "package build" run_in_subshell test_package ;;
-            ALL) run_units server client website protocol package ;;
+            types) step "types" test_types ;;
+            ALL) run_units server client website protocol package types ;;
             *) echo "unknown unit: $unit" >&2; failed+=("unknown unit $unit") ;;
         esac
     done
@@ -318,14 +337,19 @@ case "${1:-}" in
         ;;
     full)
         quick
-        run_units server client website protocol package
+        run_units server client website protocol package types
+        summary
+        ;;
+    tests)
+        shift
+        run_units "$@"
         summary
         ;;
     tracked-copy)
         tracked_copy "${2:?usage: scripts/check.sh tracked-copy DIR}"
         ;;
     *)
-        sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+        sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
         exit 2
         ;;
 esac

@@ -35,7 +35,10 @@ export class MarkerTool {
     return this.picker.pending instanceof Promise;
   }
 
-  /** Open the style picker at a world point and persist its choice. */
+  /**
+   * Open the style picker at a world point and persist its choice.
+   * @param {{x: number, y: number}} at
+   */
   async add(at) {
     const { table, picker } = this;
     if (!table.access.mayPlaceMarkers || picker.pending) return;

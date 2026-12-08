@@ -293,7 +293,7 @@ export class Mounts extends Emitter {
    * takes its entry back; the loader's `dropOwner` takes back the rest.
    * @param {{id: string}} plugin
    * @param {{guard?: <F extends Function>(where: string, fn: F) => F, t?: (key: string) => string,
-   *   onError?: (error: unknown) => void}} [options]
+   *   onError?: (error: unknown) => void, warn?: (message: string) => void}} [options]
    *   `guard`: the loader's guard; `t`: the plugin's labels (a label is one of its keys or text);
    *   `onError`: a teardown `mount` returned threw (the guard can't take it: it skips the calls of
    *   a stopped plugin, and a stopped plugin's tab must still be taken down); `warn`: a `mount`
@@ -311,8 +311,12 @@ export class Mounts extends Emitter {
       if (typeof value !== "string" || !value) throw new TypeError(`${plugin.id}: ${point} needs a label`);
       return String(t(value));
     };
-    const optional = (/** @type {unknown} */ fn, /** @type {string} */ where) => (typeof fn === "function" ? guard(where, fn) : undefined);
-    const required = (/** @type {unknown} */ fn, /** @type {string} */ where, /** @type {string} */ point) => {
+    // A plugin's callbacks are checked to be functions, not their signatures: they reach the
+    // registries typed as the defs say (`any`).
+    /** @type {(fn: unknown, where: string) => any} */
+    const optional = (fn, where) => (typeof fn === "function" ? guard(where, fn) : undefined);
+    /** @type {(fn: unknown, where: string, point: string) => any} */
+    const required = (fn, where, point) => {
       if (typeof fn !== "function") throw new TypeError(`${plugin.id}: ${point} needs ${where === "menu" ? "run" : "mount"}`);
       return guard(where, fn);
     };
@@ -321,6 +325,7 @@ export class Mounts extends Emitter {
      * (`onError`), a `show` through the guard.
      * @param {unknown} result
      * @param {"teardown" | "show"} kind
+     * @returns {any}
      */
     const returned = (result, kind) => {
       if (result && typeof (/** @type {any} */ (result)).then === "function") {

@@ -124,6 +124,9 @@ test("offline initiative rolls as the source's record says; a token without one 
   const answer = combat.handle({ type: "combat.roll", token_ids: ["a", "b", "c"] });
   assert.equal(answer.error, undefined);
   assert.equal(answer.manual?.code, "combat.manual");
+  // Named after the token, as the server's initiative roll (`roll_message(name=token.name)`).
+  assert.deepEqual(answer.rolls?.map((roll) => roll.roller), answer.rolls?.map((roll) => objects.get(roll.token_id ?? "")?.name));
+  assert.ok(answer.rolls?.every((roll) => typeof roll.roller === "string"));
   assert.deepEqual(answer.rolls?.map((roll) => [roll.token_id, roll.roll_string, roll.dice.length, roll.initiative]), [
     ["b", "2d6+1", 2, true],
     ["c", "1d4", 1, true],
@@ -166,6 +169,17 @@ test("the sandbox rolls its expression; an older config's dice count stands for 
   const [old] = sandbox({ header: "Test roll", dice: 4, minimum: 5 });
   assert.deepEqual([old.roll_string, old.dice.length, old.classes], ["4d6", 4, []]);
   assert.deepEqual(sandbox({ header: "Test roll", expression: "2d6+1d4" }), []);
+});
+
+test("the sandbox's dice log field rolls like any offline table: its bar's roll is no method of its own", () => {
+  const sync = new SandboxSync({ table: { id: 1 }, roll: { header: "Test roll", expression: "1d6" } });
+  /** @type {any[]} */
+  const sent = [];
+  sync._reply = (message) => sent.push(message);
+  assert.equal(typeof sync.roll, "function");
+  sync.roll({ expression: "2d6" });
+  sync.rollDice(null);
+  assert.deepEqual(sent.map((message) => [message.type, message.roll_string, message.roller]), [["dice.rolled", "2d6", null], ["dice.rolled", "1d6", null]]);
 });
 
 test("offline, the owners of a token's source act for it, and Roll for all NPCs leaves every player's token out", () => {

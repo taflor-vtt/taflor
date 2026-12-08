@@ -354,7 +354,7 @@ export function createContext(entry, services) {
        */
       t(key, vars) {
         const own = labels && typeof labels[key] === "string" ? labels[key] : null;
-        if (own === null) return bundled ? translate(key, /** @type {any} */ (vars)) : key;
+        if (own === null) return bundled ? translate(/** @type {any} */ (key), /** @type {any} */ (vars)) : key;
         return vars ? own.replace(/\{(\w+)\}/g, (match, name) => (name in vars ? String(vars[name]) : match)) : own;
       },
     }),
@@ -579,7 +579,7 @@ function messageType(id, name) {
  */
 function prefField(id, key) {
   if (typeof key !== "string") return null;
-  return /** @type {Record<string, readonly [string, string]>} */ (PREF_FIELDS)[`${id}.${key}`] ?? null;
+  return /** @type {Record<string, readonly [string, string]>} */ (/** @type {unknown} */ (PREF_FIELDS))[`${id}.${key}`] ?? null;
 }
 
 /**

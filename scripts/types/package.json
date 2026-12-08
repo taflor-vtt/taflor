@@ -1,0 +1,17 @@
+{
+  "name": "@taflor/types",
+  "version": "0.0.0",
+  "description": "The pinned TypeScript of the type check of the table client and the bundled plugins (scripts/check.sh types, no build)",
+  "license": "MPL-2.0",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.15"
+  },
+  "scripts": {
+    "check": "tsc -p ../../server/taflor_server/static/table --pretty false"
+  },
+  "devDependencies": {
+    "typescript": "5.6.3"
+  }
+}

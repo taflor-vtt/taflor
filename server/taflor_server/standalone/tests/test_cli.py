@@ -11,6 +11,7 @@ import tomllib
 from pathlib import Path
 from unittest import mock
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ImproperlyConfigured
 from django.core.management import call_command
@@ -207,7 +208,9 @@ class DoctorTests(TempDataDirMixin, TestCase):
             self.assertTrue(
                 any(line.split()[:2] == ["ok", name] for line in lines), out
             )
-        self.assertIn("process model: single process", out)
+        # The CI's process-model job runs the tests with REDIS_URL.
+        model = "multi process" if settings.REDIS_URL else "single process"
+        self.assertIn(f"process model: {model}", out)
         self.assertIn("setup: open", out)
 
     def test_before_the_first_start_it_makes_the_data_dir(self):

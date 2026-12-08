@@ -34,7 +34,8 @@ export class SandboxSync extends OfflineSync {
    */
   constructor({ roll, savedViews = [], ...options }) {
     super(options);
-    this.roll = roll;
+    // Not `roll`: that is OfflineSync's roll of the dice log's field.
+    this.sandboxRoll = roll;
     this.savedViews = savedViews;
     /** The look of the visitor's rolls; the page sets it once the table has its settings. */
     /** @type {() => RollLook | null} */
@@ -47,16 +48,17 @@ export class SandboxSync extends OfflineSync {
    * @param {ObjectData | null} token
    */
   rollDice(token) {
-    const result = rollExpression(sandboxExpression(this.roll));
+    const result = rollExpression(sandboxExpression(this.sandboxRoll));
     if (!result) return;
     this._reply({
       type: "dice.rolled",
       roll_id: crypto.randomUUID(),
       at: Date.now(),
       by_user_id: this.me.user_id,
+      roller: null,
       actor: rollActor(token),
       foe_token_id: token && sourceIdOf(token, FOE_KINDS) !== null ? token.id : null,
-      header: this.roll.header,
+      header: this.sandboxRoll.header,
       description: "",
       ...rollFields(result),
       skin: "",
