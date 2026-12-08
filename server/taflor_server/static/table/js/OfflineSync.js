@@ -12,6 +12,7 @@ import { activeFog, decodeMask, emptyMask, encodeMask, isFogged, maskSize, revea
 import { battlemapAt, carriedPatch, carryChange, keptOnGridChange, readGridDefaults, toLocal, tokensOn } from "./objects/grid.js";
 // The core kinds, for carrying objects along with a battlemap (`grid.js` asks their defs).
 import { kindDef } from "./objects/registry.js";
+import { PATH_LIMITS } from "./objects/pathData.js";
 import { GM_ONLY_KINDS } from "./types.js";
 import { FOE_KINDS, isOwner, isPcSource, SOURCE_KINDS, sameSource, sourceIdOf, sourceRef } from "./objectSource.js";
 import { DEFAULT_BORDER } from "./objects/token.js";
@@ -52,6 +53,16 @@ const UPDATE_FIELDS = [...TRANSFORM_FIELDS, "z", "name", "data"];
 const GM_FIELDS = [...UPDATE_FIELDS, "hidden", "locked", "layer", "controlled_by"];
 /** Fields someone may send (`CREATE_FIELDS` and the toss's hint): any other is no field at all. */
 /** The kinds whose name and data players change within the table's switches (`PLAYER_*_FIELDS`). */
+/**
+ * The data a player's new note, measure or path is checked against (`permissions.CREATE_DEFAULTS`,
+ * `protocol.MEASURE_DEFAULTS` and `PATH_DEFAULTS`).
+ * @type {Record<string, Record<string, unknown>>}
+ */
+const CREATE_DATA_DEFAULTS = {
+  note: { text: "" },
+  [MEASURE_KIND]: { shape: "line", color: "#e8b04a" },
+  [PATH_KIND]: { closed: false, style: "paths:solid", opacity: 1, start: "none", end: "none", label: "", label_side: "above", motion: "none", motion_speed: 1 },
+};
 const PLAYER_DATA_KINDS = [MEASURE_KIND, PATH_KIND, "note", DIE_KIND, MARKER_KIND];
 /** How many objects one `object.duplicate` copies (`protocol.MAX_DUPLICATE`). */
 const MAX_DUPLICATE = 50;
@@ -199,6 +210,8 @@ export class OfflineSync extends Emitter {
     this.savedViews = [];
     /** Counters for the dev harness and checks. */
     this.stats = { previews: 0, updates: 0 };
+    /** The objects this user's previews took into unexplored fog, away from the players. */
+    this._previewFogged = new Set();
   }
 
   /**
@@ -502,20 +515,72 @@ export class OfflineSync extends Emitter {
   }
 
   /**
-   * Nobody else is connected, so previews go nowhere; they are only counted.
-   * @param {string} _id
-   * @param {ObjectPatch} _patch
+   * Like the consumer's `object.preview`: refused like a move (`_moveRefusal`), a box change or,
+   * for a path, its nodes alone. What passes goes to everyone else at the table (`_share`), to
+   * players only while they see the object. The first preview into unexplored fog takes the
+   * object from the players, the first one out gives it back as it is stored. The server's
+   * throttle is not mirrored.
+   * @param {string} id
+   * @param {ObjectPatch} patch
    */
-  preview(_id, _patch) {
+  preview(id, patch) {
     this.stats.previews += 1;
+    if (this._viewerRefused(id)) return;
+    const object = this.objects.get(id);
+    const answer =
+      !object || !this._visible(object)
+        ? refusal("unknown object", ERROR.objectUnknown)
+        : ((this.me.is_gm ? null : this._moveRefusal(object, this._permissions())) ?? previewRefusal(object, patch));
+    if (answer || !object) {
+      this._reply({ type: "error", ...(answer ?? refusal("unknown object", ERROR.objectUnknown)), id });
+      return;
+    }
+    const hidden = !this._visibleToPlayers(object);
+    const objects = [...this.objects.values()];
+    const moved = { ...object, ...patch, data: object.data };
+    const fogged = !hidden && isFogged(objects, moved, (mapId) => this.fogMasks.get(mapId), this.isPc);
+    const wasFogged = this._previewFogged.has(id);
+    if (fogged && !wasFogged) {
+      this._previewFogged.add(id);
+      this._share({ type: "object.deleted", id }, { gm: false });
+    } else if (wasFogged && !fogged) {
+      this._previewFogged.delete(id);
+      this._share({ type: "object.upserted", object: wireObject(object) }, { gm: false });
+    }
+    this._share({ type: "object.preview", id, patch, by: this.me.user_id ?? 0 }, { players: !hidden && !fogged });
   }
 
   /**
-   * Nobody else is connected: the local ripple is all there is to show.
-   * @param {number} _x
-   * @param {number} _y
+   * Whether players see `object` (the server's `hidden_from_players`, fog aside).
+   * @param {ObjectData} object
    */
-  ping(_x, _y) {}
+  _visibleToPlayers(object) {
+    return !object.hidden && !object.fogged && !(kindDef(object.kind).gmOnly || GM_ONLY_KINDS.includes(object.kind));
+  }
+
+  /**
+   * A message for everyone else at the table, like the server's group sends that leave out the
+   * sender: the GMs (`gm`) and the players (`players`). Nobody else is at an offline table, so it
+   * goes nowhere; a table of several users (the conformance target) delivers it.
+   * @param {import("./types.js").ServerMessage} _message
+   * @param {{gm?: boolean, players?: boolean}} [_to]
+   */
+  _share(_message, _to) {}
+
+  /**
+   * Like the consumer's `ping`: refused for a player while the GM has switched pings off, else
+   * shown to everyone else at the table (`_share`). Offline the local ripple is all there is.
+   * @param {number} x
+   * @param {number} y
+   */
+  ping(x, y) {
+    if (this._viewerRefused()) return;
+    if (!this.me.is_gm && !this._permissions().ping) {
+      this._reply({ type: "error", ...refusal("The game master has switched pings off.", ERROR.roleDenied) });
+      return;
+    }
+    this._share({ type: "ping", x, y, by: this.me.user_id ?? 0, name: this.name ?? "", gm: !!this.me.is_gm });
+  }
 
   /**
    * Nobody else sees rulers offline.
@@ -600,7 +665,8 @@ export class OfflineSync extends Emitter {
       return null;
     }
     if (own) props = own;
-    if (kind === "token") return this._createToken(props);
+    // A token of a source; a GM's (or an editing player's) without one is a plain token.
+    if (kind === "token" && props.source != null) return this._createToken(props);
     if (kind === "prop") return this._createProp(props);
     /** @type {Record<string, any>} */
     let extra = {};
@@ -616,13 +682,27 @@ export class OfflineSync extends Emitter {
       this._reply({ type: "error", ...refusal("unknown kind", ERROR.kindUnavailable) });
       return null;
     }
+    // Like the server's `permissions.check_create`: a player who doesn't edit everything keeps the
+    // switched-off values of a new note, measure or path at the kind's defaults. Drawing one is
+    // choosing its shape.
+    const defaults = CREATE_DATA_DEFAULTS[kind];
+    if (!this.me.is_gm && !permissions.edit_all && defaults) {
+      const before = /** @type {ObjectData} */ ({ kind, name: "", data: defaults });
+      const guarded = guardRefusal(permissions, before, { name: props.name ?? "", data: props.data ?? {} }, ["shape"]);
+      if (guarded) {
+        this._reply({ type: "error", ...guarded });
+        return null;
+      }
+    }
     if (!this.me.is_gm) {
       // Like the server: what a player creates (measures; notes and paths if the GM allows, or
       // any kind while players edit everything) is visible and theirs.
       const z = Math.max(0, ...[...this.objects.values()].map((other) => other.z)) + 1;
       extra = { ...extra, hidden: false, locked: false, controlled_by: kind === MARKER_KIND ? [] : [this.me.user_id], z };
     }
-    const object = this._complete({ ...props, ...extra, kind });
+    // A plain token's box and layer, like the server's `CREATE_DEFAULTS`.
+    const box = kind === "token" ? { layer: "tokens", width: 100, height: 100 } : {};
+    const object = this._complete({ ...box, ...props, ...extra, kind });
     this._insert(object);
     return object.id;
   }
@@ -838,23 +918,15 @@ export class OfflineSync extends Emitter {
   async duplicate(ids, x, y) {
     if (this._viewerRefused()) return [];
     const sources = ids.map((id) => this.objects.get(id));
-    const permissions = this._permissions();
-    const editsAll = permissions.edit_all;
     // Like the server: a player copies the measures they control, and those of a kind they may
-    // create (notes, paths, dice). Hidden objects are unknown to them.
+    // create (notes, paths, dice). What they don't see (hidden, fogged, GM info) is unknown to them.
     const known = (/** @type {string} */ id) => {
       const object = this.objects.get(id);
-      return !!object && (this.me.is_gm || !object.hidden);
+      return !!object && this._visible(object);
     };
-    // Then, object by object (`player_may_copy_or_delete`, `check_player_may_move`): the kind, then
-    // the move.
-    const copyRefusal = (/** @type {ObjectData} */ object) =>
-      object.kind === MEASURE_KIND || editsAll || object.kind === MARKER_KIND || playerMay(permissions, object.kind, "create")
-        ? this._moveRefusal(object, permissions)
-        : refusal("only the game master may do this", ERROR.roleDenied);
     const objects = /** @type {ObjectData[]} */ (sources);
     const answer =
-      idsRefusal(ids, MAX_DUPLICATE, known) ?? (this.me.is_gm ? null : objects.map(copyRefusal).find(Boolean) ?? null);
+      idsRefusal(ids, MAX_DUPLICATE, known) ?? (this.me.is_gm ? null : objects.map((object) => this._copyOrDeleteRefusal(object)).find(Boolean) ?? null);
     if (answer) {
       this._reply({ type: "error", ...answer });
       return [];
@@ -886,9 +958,34 @@ export class OfflineSync extends Emitter {
     return copies.map((copy) => copy.id);
   }
 
-  /** @param {string} id */
+  /**
+   * Why a player may not copy or delete `object`, null when they may (`player_may_copy_or_delete`,
+   * then `check_player_may_move`): the kind (measures, markers, the kinds they may create, every
+   * kind while they edit everything), then the move.
+   * @param {ObjectData} object
+   * @returns {Refusal | null}
+   */
+  _copyOrDeleteRefusal(object) {
+    const permissions = this._permissions();
+    const kind = object.kind === MEASURE_KIND || object.kind === MARKER_KIND || permissions.edit_all || playerMay(permissions, object.kind, "create");
+    return kind ? this._moveRefusal(object, permissions) : refusal("only the game master may do this", ERROR.roleDenied);
+  }
+
+  /**
+   * Like the consumer's `object.delete`: the GM any object, a player one they may copy or delete
+   * (`_copyOrDeleteRefusal`). What a player doesn't see is unknown to them, and so is an object
+   * that is gone.
+   * @param {string} id
+   */
   delete(id) {
     if (this._viewerRefused(id)) return;
+    const object = this.objects.get(id);
+    const answer =
+      !object || !this._visible(object) ? refusal("unknown object", ERROR.objectUnknown) : this.me.is_gm ? null : this._copyOrDeleteRefusal(object);
+    if (answer) {
+      this._reply({ type: "error", ...answer, id });
+      return;
+    }
     const visibility = this._visibility();
     this.objects.delete(id);
     this.fogMasks.delete(id);
@@ -1357,9 +1454,10 @@ function playerFields(kind, permissions) {
  * @param {import("./permissions.js").PlayerPermissions} permissions
  * @param {ObjectData} object
  * @param {Record<string, any>} patch
+ * @param {string[]} [free]  properties a player sets whatever their switch says
  * @returns {Refusal | null}
  */
-function guardRefusal(permissions, object, patch) {
+function guardRefusal(permissions, object, patch, free = /** @type {string[]} */ ([])) {
   const kind = /** @type {import("./permissions.js").PermissionKind} */ (object.kind);
   if (!PERMISSION_KINDS.includes(kind)) return null;
   /** @type {Record<string, string>} */
@@ -1371,6 +1469,7 @@ function guardRefusal(permissions, object, patch) {
   if ("name" in patch && patch.name !== object.name) changed.add("name");
   for (const key of [...changed].sort()) {
     const property = guard[key];
+    if (free.includes(property)) continue;
     if (!property || !playerMay(permissions, kind, property)) return refusal(guardRefusalText(kind, property), ERROR.roleDenied);
   }
   return null;
@@ -1520,6 +1619,25 @@ function settingRefusal(key, value) {
     default:
       return "";
   }
+}
+
+/**
+ * Why a preview's patch is refused, null when it may go out (`TableConsumer.preview_object`): box
+ * fields only, and a path's nodes (2 to 200) as its only data, so others see a vertex drag.
+ * @param {ObjectData} object
+ * @param {any} patch
+ * @returns {Refusal | null}
+ */
+function previewRefusal(object, patch) {
+  if (!patch || typeof patch !== "object" || Array.isArray(patch)) return refusal("patch must be an object");
+  const { data, ...box } = patch;
+  if (data !== undefined && object.kind === PATH_KIND) {
+    if (!data || typeof data !== "object" || Object.keys(data).join() !== "nodes") return refusal("previews may only change a path's nodes");
+    const count = Array.isArray(data.nodes) ? data.nodes.length : 0;
+    if (count < PATH_LIMITS.minNodes || count > PATH_LIMITS.maxNodes) return refusal(`a path has ${PATH_LIMITS.minNodes} to ${PATH_LIMITS.maxNodes} nodes`);
+  }
+  const forbidden = Object.keys(data !== undefined && object.kind !== PATH_KIND ? patch : box).filter((key) => !TRANSFORM_FIELDS.includes(key)).sort();
+  return forbidden.length ? refusal(`not allowed to change ${forbidden.join(", ")}`) : null;
 }
 
 /**

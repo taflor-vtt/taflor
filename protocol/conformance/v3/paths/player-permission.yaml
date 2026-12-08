@@ -1,0 +1,42 @@
+scenario: player-permission
+title: Players draw paths only while the GM allows it
+description: >-
+  By default a player can't create a path. Once the GM allows paths but not their colour, alice
+  draws one she controls and can't recolour it.
+capability: paths
+protocol: 3
+spec: ["§5.3"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+steps:
+  - send:
+      from: alice
+      message: {type: object.create, kind: "paths:path", x: 0, y: 0, data: {nodes: [{x: 0, y: 50, in: null, out: null, type: corner}, {x: 200, y: 50, in: null, out: null, type: corner}]}}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied}
+  - send:
+      from: gm
+      message:
+        type: table.update
+        patch: {settings: {player_permissions: {"paths:path": {create: true, color: false}}}}
+  - expect:
+      to: alice
+      message: {type: table.updated}
+  - send:
+      from: alice
+      message: {type: object.create, kind: "paths:path", x: 0, y: 0, data: {nodes: [{x: 0, y: 50, in: null, out: null, type: corner}, {x: 200, y: 50, in: null, out: null, type: corner}]}}
+  - expect:
+      to: all
+      message: {type: object.upserted, object: {id: "@=route", kind: "paths:path", controlled_by: ["@alice"]}}
+  - send:
+      from: alice
+      message: {type: object.update, id: "@route", patch: {data: {color: "#ff0000"}}}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied, id: "@route"}
+  - never:
+      to: all
+      message: {type: object.upserted, object: {data: {color: "#ff0000"}}}

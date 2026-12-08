@@ -1,0 +1,47 @@
+scenario: note-permission
+title: Players make notes only while the GM allows it
+description: >-
+  By default a player can't create a note. Once the GM allows notes and their text, alice creates
+  one she controls, but may not choose its style.
+capability: players
+protocol: 3
+spec: ["§5.3"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+steps:
+  - send:
+      from: alice
+      message: {type: object.create, kind: note, x: 0, y: 0, data: {text: Hi}}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied}
+  - never:
+      to: all
+      message: {type: object.upserted, object: {data: {text: Hi}}}
+  - send:
+      from: gm
+      message:
+        type: table.update
+        patch: {settings: {player_permissions: {note: {create: true, text: true}}}}
+  - expect:
+      to: all
+      message:
+        type: table.updated
+        table: {settings: {player_permissions: {note: {create: true, text: true, style: false}}}}
+  - send:
+      from: alice
+      message: {type: object.create, kind: note, x: 10, y: 20, data: {text: Watch the bell}}
+  - expect:
+      to: all
+      message:
+        type: object.upserted
+        object: {kind: note, controlled_by: ["@alice"], data: {text: Watch the bell}}
+  - send:
+      from: alice
+      message: {type: object.create, kind: note, x: 0, y: 0, data: {text: Hi, style: "papers:parchment"}}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied}

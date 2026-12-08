@@ -1,0 +1,1 @@
+The offline table and the sandbox now check deletes like the server: a player deletes only what they see and may delete, so hidden GM info and objects in unexplored fog stay out of reach, and deleting an object that is gone is refused. Copies leave out what a player doesn't see, and previews, pings and new notes and paths follow the player permissions as on the server.

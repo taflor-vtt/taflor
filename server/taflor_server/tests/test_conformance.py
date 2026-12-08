@@ -501,6 +501,26 @@ class FixtureTests(TableSocketTestMixin, TestCase):
                 documents=documents,
             )
 
+    def test_access_goes_only_to_members_of_the_table(self):
+        # A seat without a seat at the table is no member: the store refuses
+        # their level, as it would refuse a real game's GM.
+        documents = [
+            {
+                "ref": "rook",
+                "type": "actor",
+                "subtype": "character",
+                "name": "Rook",
+                "access": {"stranger": 2},
+            }
+        ]
+        with self.assertRaisesMessage(ScenarioError, "document rook"):
+            self.play(
+                [{"expect": {"to": "gm", "message": {"type": "state"}}}],
+                seats={"gm": {"role": "gm"}, "stranger": {"role": "denied"}},
+                system="conformance",
+                documents=documents,
+            )
+
     def test_documents_need_the_system(self):
         documents = [
             {"ref": "rook", "type": "actor", "subtype": "character", "name": "Rook"}

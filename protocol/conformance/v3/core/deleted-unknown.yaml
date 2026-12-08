@@ -1,0 +1,36 @@
+scenario: deleted-unknown
+title: A deleted object is unknown
+description: >-
+  After the GM deletes a token, moving or dragging it is object.unknown, as for an id that never
+  existed.
+capability: core
+protocol: 3
+spec: ["§6.3"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+  objects:
+    - {ref: hero, kind: token, name: Hero, x: 0, y: 0, controlled_by: ["@alice"]}
+steps:
+  - send:
+      from: gm
+      message: {type: object.delete, id: "@hero"}
+  - expect:
+      to: all
+      message: {type: object.deleted, id: "@hero"}
+  - send:
+      from: alice
+      message: {type: object.update, id: "@hero", patch: {x: 1}}
+  - expect:
+      to: alice
+      message: {type: error, code: object.unknown, id: "@hero"}
+  - send:
+      from: alice
+      message: {type: object.preview, id: "@hero", patch: {x: 1}}
+  - expect:
+      to: alice
+      message: {type: error, code: object.unknown, id: "@hero"}
+  - never:
+      to: gm
+      message: {type: object.preview}

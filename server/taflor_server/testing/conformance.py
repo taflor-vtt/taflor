@@ -440,7 +440,7 @@ class Run:
             self.refs[ref] = str(obj.pk)
             self.objects[ref] = obj
         fog.refresh_fogged(self.table)
-        self.build_documents(fixture.get("documents", ()))
+        self.build_documents(host, fixture.get("documents", ()))
         if "combat" in fixture:
             self.build_combat(fixture["combat"])
 
@@ -458,9 +458,11 @@ class Run:
         obj.fog_explored = mask.encode()
         obj.save(update_fields=["fog_explored"])
 
-    def build_documents(self, specs):
-        """The fixture's documents, created as the game master creates them."""
-        members = [seat.user_id for seat in self.seats.values() if seat.user_id]
+    def build_documents(self, host, specs):
+        """The fixture's documents, created as the game master creates them.
+        Per-seat levels go only to the table's members, as the store's own
+        access message does (``documents.socket``)."""
+        members = [member.user_id for member in host.members(self.table)]
         documents = {}
         for spec in specs:
             ref = spec["ref"]

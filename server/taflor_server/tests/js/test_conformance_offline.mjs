@@ -1,6 +1,7 @@
 // The conformance scenarios of the protocol package (protocol/conformance, SPEC §13.2) against
-// OfflineSync, the client's in-memory authority: the in-process JS runner. Every scenario passes
-// or is in SERVER_ONLY with the reason it can't run offline.
+// OfflineSync, the client's in-memory authority: the in-process JS runner. Every scenario passes,
+// or is in SERVER_ONLY with the reason it can't run offline, or in OFFLINE_GAPS until OfflineSync
+// or this target does what it asks.
 //
 // OfflineSync is one user's table. The target below gives every seat its own OfflineSync with
 // the seat's `me`, over one shared table (objects, fog, settings), and turns the wire messages
@@ -20,14 +21,23 @@ const { toLocal } = await import("../../static/table/js/objects/grid.js");
 // scenario that creates `dice:die` needs the dice plugin's kind, and a bare `die` is nobody's.
 await (await import("./bundled.mjs")).startBundled("dice", "gminfo", "markers", "measure", "media", "paths");
 const { PROTOCOL_VERSION } = await import("../../../../protocol/version.js");
-const { clientMessageValidator, loadScenarios, runScenario, serverMessageValidator } = await import("../../../../protocol/conformance.js");
+const { ConformanceFailure, clientMessageValidator, loadScenarios, runScenario, serverMessageValidator } = await import("../../../../protocol/conformance.js");
 
 /** Scenarios (`<capability>/<name>`) that only a server can pass, and why. */
 const SERVER_ONLY = new Map([
   ["core/gm-only-key", "OfflineSync has no data-key policies (SPEC §5.3): a table can't declare the fixture's policies offline, so nothing filters a `visible_to: gm` key."],
   ["core/protocol-mismatch", "OfflineSync is the client's own code: there is no `?v=` handshake and no socket to close with 4426 (SPEC §6.2)."],
   ["core/unset-frames", "OfflineSync's looks come from its page (`looks`), members' preferences included: it has no users' preferences of its own to say who chose no frame (`frames_unset`)."],
+  ["players/controlled-by-members", "OfflineSync has no denied users: an offline page belongs to whoever opened it, so there is no user without a seat to refuse as a controller."],
 ]);
+
+/**
+ * Scenarios OfflineSync or this target fails although it claims their capability (SPEC §13.2):
+ * bugs to fix, with what goes wrong. Each still runs and must fail its steps (a ConformanceFailure,
+ * not a crash), so a fixed one fails its test until it leaves the list. Empty: OfflineSync passes
+ * every scenario it claims, and 1.0 needs it so.
+ */
+const OFFLINE_GAPS = new Map(/** @type {[string, string][]} */ ([]));
 
 /**
  * Where OfflineSync's messages still lack what the v2 schemas require, as `<path>: <property>`
@@ -104,7 +114,7 @@ class OfflineTarget {
     return Object.fromEntries(Object.entries(seats).map(([ref, seat]) => [ref, seat.anonymous ? null : next++]));
   }
 
-  open({ table, seats, policies, objects, system, documents, combat }, { deliver }) {
+  async open({ table, seats, policies, objects, system, documents, combat }, { deliver }) {
     if (policies.length) throw new Error("OfflineSync has no data-key policies");
     if (system || documents.length) throw new Error("OfflineSync has no document store");
     for (const [ref, seat] of Object.entries(seats)) {
@@ -178,11 +188,20 @@ class OfflineTarget {
           deliver(ref, message.type === "error" && room.request !== undefined ? { ...message, request: room.request } : message);
         }
       };
+      // What the server sends to everyone else (previews, pings): the other seats, by role.
+      sync._share = (message, { gm = true, players = true } = {}) => {
+        for (const [other, otherSync] of syncs) {
+          if (other !== ref && (otherSync.me.is_gm ? gm : players)) deliver(other, message);
+        }
+      };
       this.syncs.set(ref, sync);
     }
     this.room = room;
     this.deliver = deliver;
     for (const sync of this.syncs.values()) sync.connect();
+    // Like a server, which has its fog before it reads a message: the steps start once the
+    // explored fog is read (and the states, which wait for it, are out).
+    await room.fogLoading;
     return ids;
   }
 
@@ -202,6 +221,15 @@ class OfflineTarget {
         }
         case "object.delete":
           return sync.delete(message.id);
+        case "object.preview":
+          return sync.preview(message.id, message.patch);
+        case "object.convert": {
+          const ids = await sync.convert(message.ids, message.to);
+          if (ids.length && request !== undefined) this.deliver(seat, { type: "object.converted", request, ids });
+          return;
+        }
+        case "ping":
+          return sync.ping(message.x, message.y);
         case "table.update":
           return sync.updateTable(message.patch);
         case "saved_views.set":
@@ -226,15 +254,18 @@ const validate = await serverMessageValidator({ ignore: knownGap });
 const validateSend = await clientMessageValidator();
 const key = (scenario) => `${scenario.capability}/${scenario.name}`;
 
-test("the server-only list names scenarios that exist", () => {
+test("the server-only and gap lists name scenarios that exist", () => {
   const names = new Set(scenarios.map(key));
-  for (const name of SERVER_ONLY.keys()) assert.ok(names.has(name), `${name} is no scenario`);
+  for (const name of [...SERVER_ONLY.keys(), ...OFFLINE_GAPS.keys()]) assert.ok(names.has(name), `${name} is no scenario`);
 });
 
 for (const scenario of scenarios) {
   const reason = SERVER_ONLY.get(key(scenario));
+  const gap = OFFLINE_GAPS.get(key(scenario));
   test(`${key(scenario)}: ${scenario.title}`, { skip: reason ? `server only: ${reason}` : false }, async () => {
-    await runScenario(scenario, new OfflineTarget(), { validate, validateSend });
+    const run = runScenario(scenario, new OfflineTarget(), { validate, validateSend });
+    if (!gap) return await run;
+    await assert.rejects(run, (/** @type {any} */ error) => error instanceof ConformanceFailure, `${key(scenario)} passes now: drop it from OFFLINE_GAPS`);
   });
 }
 

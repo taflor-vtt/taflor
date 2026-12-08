@@ -1,0 +1,50 @@
+scenario: move-into-fog
+title: Moving into unexplored fog takes an object from the players
+description: >-
+  The GM moves a note into unexplored fog: players get object.deleted. Moving it within the fog
+  tells them nothing. Moving it out gives it back.
+capability: fog
+protocol: 3
+spec: ["§6.7"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+  objects:
+    - ref: cave
+      kind: map
+      name: Cave
+      x: 0
+      y: 0
+      width: 1000
+      height: 1000
+      layer: map
+      data: {grid: {enabled: true, size: 50, offsetX: 0, offsetY: 0}, fog: {enabled: true}}
+      explored: [{x: 150, y: 150, radius: 300}]
+    - {ref: clue, kind: note, x: 130, y: 130, width: 40, height: 40}
+steps:
+  - send:
+      from: gm
+      message: {type: object.update, id: "@clue", patch: {x: 780, y: 780}}
+  - expect:
+      to: gm
+      message: {type: object.upserted, object: {id: "@clue", x: 780, fogged: true}}
+  - expect:
+      to: [alice, bob]
+      message: {type: object.deleted, id: "@clue"}
+  - send:
+      from: gm
+      message: {type: object.update, id: "@clue", patch: {x: 800, y: 800}}
+  - expect:
+      to: gm
+      message: {type: object.upserted, object: {id: "@clue", x: 800, fogged: true}}
+  - never:
+      to: [alice, bob]
+      message: {type: object.upserted, object: {id: "@clue", x: 800}}
+  - send:
+      from: gm
+      message: {type: object.update, id: "@clue", patch: {x: 150, y: 150}}
+  - expect:
+      to: [alice, bob]
+      message: {type: object.upserted, object: {id: "@clue", x: 150, y: 150}}

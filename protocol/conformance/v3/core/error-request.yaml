@@ -1,0 +1,23 @@
+scenario: error-request
+title: An error names the request it answers
+description: >-
+  A refused message with a request gets an error that carries the request, whatever the refusal.
+capability: core
+protocol: 3
+spec: ["§6.3"]
+fixture:
+  seats:
+    alice: {role: player}
+steps:
+  - send:
+      from: alice
+      message: {type: object.update, id: "5a0e8f61-3c2b-4d7e-9f10-2b3c4d5e6f70", patch: {x: 1}, request: q1}
+  - expect:
+      to: alice
+      message: {type: error, code: object.unknown, request: q1}
+  - send:
+      from: alice
+      message: {type: table.update, patch: {name: Mine}, request: q2}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied, request: q2}

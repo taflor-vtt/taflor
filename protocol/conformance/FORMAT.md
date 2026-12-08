@@ -68,9 +68,10 @@ steps:
 - `documents`: documents of the game (SPEC §5.5) before the first step, created as the game master
   creates them: `ref`, `type`, `subtype`, `name`, and optionally `data` (over the subtype's
   starting data), `owner` (a seat, `"@alice"`), `default_access` and `access` (levels 0 to 3: none,
-  limited, observer, owner; `access` by seat ref, `{bob: 1}`) and `parent` (an earlier document of
-  the fixture, `"@rook"`, which the new one is embedded in and takes its access from). A document
-  the store refuses is an error of the scenario. Needs `system`.
+  limited, observer, owner; `access` by seat ref, `{bob: 1}`, for seats at the table, not
+  `denied` ones) and `parent` (an earlier document of the fixture, `"@rook"`, which the new one is
+  embedded in and takes its access from). `data` is taken as given: refs in it stay strings. A
+  document the store refuses is an error of the scenario. Needs `system`.
 - `combat`: a running combat (capability `combat`): `combatants` in join order, each a `token`
   (`"@goblin"`, a fixture object of kind `token`) with an optional `initiative`, and optionally
   `round` (default 1), `started` (default false) and `active` (the token whose turn it is). Of two
@@ -225,9 +226,11 @@ cd protocol && npm ci && cd ../server/taflor_server/tests && node --test js/test
 - `OfflineSync` is one user's table: every seat gets its own, with its `me`, over one shared table
   (objects, fog, settings, showcase and combat), and a change reaches every seat shaped for it, as
   the server's broadcasts do. Wire messages become the `Sync` calls a `SyncClient` would make. A
-  message `OfflineSync` has no call for gets `type.unknown`.
+  message `OfflineSync` has no call for gets `type.unknown`. What the server sends to everyone but
+  the sender (previews, pings) goes through `OfflineSync._share`, which the target delivers to the
+  other seats by role.
 - A map's `explored` areas become the explored fog it comes with (`fog`), and every seat's
-  `state` waits until it is read. A `combat` is the combat seed, with equal initiatives in the
+  `state` waits until it is read. So do the steps, as on a server. A `combat` is the combat seed, with equal initiatives in the
   fixture's order. `OfflineSync` has no data-key policies and no document store, so a scenario
   with `policies`, `system` or `documents` fails there unless it is in `SERVER_ONLY`.
 - Messages arrive asynchronously, so an `expect` waits up to its timeout (2 s), and settling waits
@@ -238,11 +241,20 @@ cd protocol && npm ci && cd ../server/taflor_server/tests && node --test js/test
   and a listed gap that no scenario meets any more fails the test run, so the list can't go stale.
 - `SERVER_ONLY` in the test lists the scenarios that can't run offline, with the reason, and they
   are skipped: `core/gm-only-key` (no data-key policies offline), `core/protocol-mismatch` (no
-  `?v=` handshake, no socket to close) and `core/unset-frames` (no users' preferences offline, so
-  nothing says who chose no token frame). The list must name scenarios that exist. `dice/roll`
-  runs offline: `OfflineSync.roll` rolls `NdS±M` like the core without a dice system.
+  `?v=` handshake, no socket to close), `core/unset-frames` (no users' preferences offline, so
+  nothing says who chose no token frame) and `players/controlled-by-members` (no user without a
+  seat offline). The list must name scenarios that exist. `dice/roll` runs offline:
+  `OfflineSync.roll` rolls `NdS±M` like the core without a dice system.
+- A scenario passes in every runner whose target claims its capability, and a `SERVER_ONLY`
+  entry counts as not claimed. `OFFLINE_GAPS` in the test lists the scenarios `OfflineSync` or the
+  target fails although they claim the capability, with what goes wrong: bugs to fix. They still
+  run and must fail with a `ConformanceFailure`, so a fixed one fails its test until it leaves the
+  list, and a crash of the target doesn't count. The list is empty, and 1.0 needs it so.
 - `protocol/tests/conformance.test.js` checks the runner itself against a scripted target.
 
 Consumer tests that predate the runner and play the same steps may stay when they check more
 than the scenario (what the table saved, for example): `TableSettingsScenarioTests`
 (`core/table-settings`) and `test_hidden_object_is_unknown_to_players` (`core/hidden-unknown`).
+The same holds for the tests the scenarios of `core`, `players`, `fog`, `gminfo` and `paths` were
+ported from (`test_consumer_scenarios`, `test_permissions`, `test_fog_players`, `test_gminfo` and
+`test_paths`): they also check the database, the throttles and the exact messages.

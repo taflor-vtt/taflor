@@ -1,0 +1,60 @@
+scenario: lock
+title: A locked object stops its controller, not the GM
+description: >-
+  The GM locks alice's token. Alice can neither move, drag nor unlock it, the GM moves it. Once
+  the GM unlocks it, alice moves it again.
+capability: core
+protocol: 3
+spec: ["§5.3"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+  objects:
+    - {ref: hero, kind: token, name: Hero, x: 0, y: 0, controlled_by: ["@alice"]}
+steps:
+  - send:
+      from: gm
+      message: {type: object.update, id: "@hero", patch: {locked: true}}
+  - expect:
+      to: all
+      message: {type: object.upserted, object: {id: "@hero", locked: true}}
+  - send:
+      from: alice
+      message: {type: object.update, id: "@hero", patch: {x: 5}}
+  - expect:
+      to: alice
+      message: {type: error, code: object.locked, id: "@hero"}
+  - never:
+      to: all
+      message: {type: object.upserted, object: {id: "@hero", x: 5}}
+  - send:
+      from: alice
+      message: {type: object.preview, id: "@hero", patch: {x: 5}}
+  - expect:
+      to: alice
+      message: {type: error, code: object.locked, id: "@hero"}
+  - send:
+      from: alice
+      message: {type: object.update, id: "@hero", patch: {locked: false}}
+  - expect:
+      to: alice
+      message: {type: error, code: object.locked, id: "@hero"}
+  - send:
+      from: gm
+      message: {type: object.update, id: "@hero", patch: {x: 6}}
+  - expect:
+      to: all
+      message: {type: object.upserted, object: {id: "@hero", x: 6, locked: true}}
+  - send:
+      from: gm
+      message: {type: object.update, id: "@hero", patch: {locked: false}}
+  - expect:
+      to: all
+      message: {type: object.upserted, object: {id: "@hero", locked: false}}
+  - send:
+      from: alice
+      message: {type: object.update, id: "@hero", patch: {x: 7}}
+  - expect:
+      to: all
+      message: {type: object.upserted, object: {id: "@hero", x: 7}}

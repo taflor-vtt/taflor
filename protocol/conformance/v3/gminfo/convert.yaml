@@ -1,0 +1,44 @@
+scenario: convert
+title: The GM turns a note into GM info and back
+description: >-
+  The GM converts a note players see into GM info: it is hidden, and players get object.deleted.
+  Alice may not convert. Converted back, the note stays hidden.
+capability: gminfo
+protocol: 3
+spec: ["§6.7"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+  objects:
+    - {ref: clue, kind: note, name: Who did it, x: 100, y: 50, data: {text: The miller.}}
+steps:
+  - send:
+      from: alice
+      message: {type: object.convert, to: "gminfo:gminfo", ids: ["@clue"]}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied}
+  - send:
+      from: gm
+      message: {type: object.convert, to: "gminfo:gminfo", ids: ["@clue"], request: c1}
+  - expect:
+      to: gm
+      message:
+        type: object.upserted
+        object: {id: "@clue", kind: "gminfo:gminfo", hidden: true, data: {text: The miller.}}
+  - expect:
+      to: gm
+      message: {type: object.converted, request: c1, ids: ["@clue"]}
+  - expect:
+      to: alice
+      message: {type: object.deleted, id: "@clue"}
+  - send:
+      from: gm
+      message: {type: object.convert, to: note, ids: ["@clue"]}
+  - expect:
+      to: gm
+      message: {type: object.upserted, object: {id: "@clue", kind: note, hidden: true}}
+  - never:
+      to: alice
+      message: {type: object.upserted, object: {id: "@clue"}}

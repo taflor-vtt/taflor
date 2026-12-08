@@ -1,0 +1,41 @@
+scenario: controlled-in-fog
+title: What a player controls is never in the fog
+description: >-
+  The GM gives the wolf in unexplored fog to alice: every player gets it. Taking it back puts it
+  into the fog again, and players get object.deleted.
+capability: fog
+protocol: 3
+spec: ["§6.7"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+  objects:
+    - ref: cave
+      kind: map
+      name: Cave
+      x: 0
+      y: 0
+      width: 1000
+      height: 1000
+      layer: map
+      data: {grid: {enabled: true, size: 50, offsetX: 0, offsetY: 0}, fog: {enabled: true}}
+      explored: [{x: 150, y: 150, radius: 300}]
+    - {ref: wolf, kind: token, x: 750, y: 750, width: 50, height: 50}
+steps:
+  - send:
+      from: gm
+      message: {type: object.update, id: "@wolf", patch: {controlled_by: ["@alice"]}}
+  - expect:
+      to: [alice, bob]
+      message: {type: object.upserted, object: {id: "@wolf", controlled_by: ["@alice"]}}
+  - send:
+      from: gm
+      message: {type: object.update, id: "@wolf", patch: {controlled_by: []}}
+  - expect:
+      to: gm
+      message: {type: object.upserted, object: {id: "@wolf", controlled_by: [], fogged: true}}
+  - expect:
+      to: [alice, bob]
+      message: {type: object.deleted, id: "@wolf"}

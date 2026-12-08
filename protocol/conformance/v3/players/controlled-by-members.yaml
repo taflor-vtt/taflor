@@ -1,0 +1,31 @@
+scenario: controlled-by-members
+title: Only the GM sets controllers, and only to members of the table
+description: >-
+  The GM can't give the token to a user without a seat. Alice can't change who controls her own
+  token.
+capability: players
+protocol: 3
+spec: ["§5.3"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    stranger: {role: denied}
+  objects:
+    - {ref: hero, kind: token, name: Hero, x: 0, y: 0, controlled_by: ["@alice"]}
+steps:
+  - send:
+      from: gm
+      message: {type: object.update, id: "@hero", patch: {controlled_by: ["@stranger"]}}
+  - expect:
+      to: gm
+      message: {type: error, code: payload.invalid, id: "@hero"}
+  - never:
+      to: all
+      message: {type: object.upserted, object: {id: "@hero"}}
+  - send:
+      from: alice
+      message: {type: object.update, id: "@hero", patch: {controlled_by: ["@alice", "@gm"]}}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied, id: "@hero"}
