@@ -1,7 +1,8 @@
 """The sessions users log in with (SPEC §11.1), and the login's audit row.
 
 ``logged_in`` is the one receiver of ``user_logged_in``, for every login of
-the standalone host: the password login, the admin's, a game's login page. It
+the standalone host: the password login, the admin's, a game's login page, an
+OIDC provider's callback. It
 indexes the session's key (``index``, the ``UserSession`` rows) and writes an
 audit row ``login``. A password change gives the session a new key, so the
 password pages index it too.
@@ -59,12 +60,14 @@ def logged_in(sender, request, user, **kwargs):
     row belongs to its game, so the game's GMs see it in their audit log."""
     account = user._taflor_game_account if is_game_account(user) else None
     index(request, user)
+    # An OIDC login names its method on the request (``oidc_views.callback``).
+    method = getattr(request, "taflor_auth_method", None)
     audit.record(
         LOGIN,
         actor=user,
         target=account.username if account else user.get_username(),
         game=account.game if account else None,
-        detail={"method": "game-account" if account else "password"},
+        detail={"method": method or ("game-account" if account else "password")},
     )
 
 

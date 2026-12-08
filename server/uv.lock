@@ -26,6 +26,19 @@ wheels = [
 ]
 
 [[package]]
+name = "authlib"
+version = "1.9.11"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "cryptography" },
+    { name = "joserfc" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/fe/90/66bac4268b50e1c8add4ee9a3173aaf978d211c882db059feaa3cb3d7f3b/authlib-1.9.11.tar.gz", hash = "sha256:be5949a75d1b6c561098f2d4c79bba58ccfd162efdf94848331378c75de99636", size = 184519, upload-time = "2026-12-02T15:18:09.582Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/fc/76/ed78e62e0a85214b7f951c68491125581d6eca945c868e78f7e08e6ef5f8/authlib-1.9.11-py2.py3-none-any.whl", hash = "sha256:d1948a155562ffe4090ff68f3475d1708f141fc3774ae7d45ccfb3fdaa8fa5b0", size = 267900, upload-time = "2026-12-02T15:18:08.333Z" },
+]
+
+[[package]]
 name = "autobahn"
 version = "26.11.2"
 source = { registry = "https://pypi.org/simple" }
@@ -501,6 +514,18 @@ wheels = [
 ]
 
 [[package]]
+name = "joserfc"
+version = "1.8.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "cryptography" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/74/31/5c3f27e82c92a7bbe1f028033ff19e0251540395c9be244c01a50de42bdb/joserfc-1.8.0.tar.gz", hash = "sha256:cbf03cb2c6db8cc5289f1ef8718842e53dba244b4c0de5fefa0c0eaee4bde8db", size = 241023, upload-time = "2026-11-03T10:45:57.948Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/5e/7e/7ffaae13415e8f51c8e8d5d1845f2de7a27ebf2717e97a38d7e7446d6030/joserfc-1.8.0-py3-none-any.whl", hash = "sha256:176b836ac7ed9a46a88629e24076314b475f33a75d0bad7f26146e572eed7c79", size = 73147, upload-time = "2026-11-03T10:45:56.531Z" },
+]
+
+[[package]]
 name = "jsonschema"
 version = "4.26.0"
 source = { registry = "https://pypi.org/simple" }
@@ -973,11 +998,13 @@ dev = [
 name = "taflor-server"
 source = { editable = "." }
 dependencies = [
+    { name = "authlib" },
     { name = "bleach" },
     { name = "certifi" },
     { name = "channels" },
     { name = "django" },
     { name = "hypercorn" },
+    { name = "joserfc" },
     { name = "markdown" },
     { name = "pillow" },
     { name = "psycopg", extra = ["binary"] },
@@ -1003,12 +1030,14 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "authlib", specifier = ">=1.9" },
     { name = "bleach", specifier = ">=6.2" },
     { name = "certifi", specifier = ">=2024.7.4" },
     { name = "channels", specifier = ">=4.3" },
     { name = "channels-redis", marker = "extra == 'redis'", specifier = ">=4.2" },
     { name = "django", specifier = ">=6.1" },
     { name = "hypercorn", specifier = ">=0.17" },
+    { name = "joserfc", specifier = ">=1.8" },
     { name = "markdown", specifier = ">=3.8" },
     { name = "pillow", specifier = ">=11" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },

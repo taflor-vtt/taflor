@@ -50,7 +50,8 @@ PRESETS_DIR = Path(__file__).resolve().parent / "presets"
 
 @dataclass(frozen=True)
 class Key:
-    """An instance setting: ``kind`` is ``text``, ``list`` (of texts), ``int`` or ``bool``.
+    """An instance setting: ``kind`` is ``text``, ``list`` (of texts), ``int``, ``bool`` or
+    ``providers`` (the ``[auth.oidc.<name>]`` tables, ``accounts.providers``).
     ``choices`` limits a text or every item of a list. ``env`` names more variables that set it,
     after the one ``instance_setting_env`` gives. ``file_only`` keys come only from the file
     (``[setup]``): env and the database never set them."""
@@ -75,6 +76,9 @@ KEYS = {
     "instance.language": Key("text"),
     "instance.time_zone": Key("text"),
     "auth.methods": Key("list"),
+    # The OIDC providers the file sets (accounts.providers): the database keeps its own under
+    # the same key, and a client secret comes from the file or env only.
+    "auth.oidc": Key("providers", file_only=True),
     "games.creators": Key("text", choices=("users", "admins")),
     # Plugins and security (§10.10).
     "plugins.sources": Key("list", choices=SOURCES),
@@ -219,6 +223,11 @@ def _line_of(text, section, name):
 
 def _check_value(spec, value):
     """Whether ``value`` from TOML fits ``spec``: ``ValueError`` if not."""
+    if spec.kind == "providers":
+        from taflor_server.standalone.accounts import providers
+
+        providers.check(value)
+        return
     expected = {
         "text": str,
         "int": int,

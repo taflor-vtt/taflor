@@ -189,7 +189,18 @@ class ResetCompleteView(MailRequired, auth_views.PasswordResetCompleteView):
 
 
 class LoginView(auth_views.LoginView):
-    """Django's login, which links the reset while the instance offers it."""
+    """Django's login, which links the reset while the instance offers it, and the logins of
+    the OIDC providers that are on (``methods``)."""
 
     def get_context_data(self, **kwargs):
-        return {**super().get_context_data(**kwargs), "password_reset_on": reset_on()}
+        from taflor_server.standalone.accounts import methods
+
+        target = self.get_redirect_url()
+        return {
+            **super().get_context_data(**kwargs),
+            "password_reset_on": reset_on(),
+            "other_logins": [
+                (method.label, method.login_url(self.request, target))
+                for method in methods.oidc_methods()
+            ],
+        }

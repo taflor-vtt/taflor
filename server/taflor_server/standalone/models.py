@@ -11,6 +11,8 @@
   come first (``taflor_server.standalone.operator``).
 - ``UserSession``: the sessions a user logged in with (§11.1), so "end all
   sessions" finds them without decoding every session row.
+- ``ExternalIdentity``: a login of an OIDC provider, ``(issuer, subject)``,
+  that belongs to a user (§4.1, §4.2).
 """
 
 import hashlib
@@ -461,3 +463,34 @@ class UserSession(models.Model):
 
     def __str__(self):
         return f"{self.user} ({self.created_at:%Y-%m-%d})"
+
+
+class ExternalIdentity(models.Model):
+    """A login at an OIDC provider that belongs to ``user`` (§4.1, §4.2): the provider's
+    ``issuer`` and the ``subject`` it names the person by (the ID token's ``iss`` and ``sub``).
+    One identity belongs to one user, a user may have several, and a game account has none.
+    ``provider`` is the name of the ``oidc:<name>`` method it came from, for the screens."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="external_identities",
+        verbose_name=_("user"),
+    )
+    issuer = models.CharField(_("issuer"), max_length=255)
+    subject = models.CharField(_("subject"), max_length=255)
+    provider = models.CharField(_("provider"), max_length=40)
+    created_at = models.DateTimeField(_("created at"), auto_now_add=True)
+    last_login_at = models.DateTimeField(_("last login"), null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("external identity")
+        verbose_name_plural = _("external identities")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["issuer", "subject"], name="taflor_external_identity_unique"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.provider}: {self.subject}"
