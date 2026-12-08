@@ -1,0 +1,36 @@
+{
+  "manifestVersion": 2,
+  "id": "pbta-system",
+  "version": "1.0.0",
+  "kind": "system",
+  "title": {"en": "PbtA example system", "de": "PbtA-Beispielsystem"},
+  "description": {"en": "The systems guide's example: characters with four stats and harm, a sheet, and 2d6+stat rolls that miss, hit weakly or hit strongly."},
+  "license": "CC0-1.0",
+  "api": "^1.0",
+  "protocol": [3],
+  "types": {
+    "actor": {
+      "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 1,
+        "playerCreatable": true,
+        "token": {
+          "health": {"value": "/harm/left", "max": "/harm/max"},
+          "initiative": "2d6+@{/stats/cool}"
+        }
+      }
+    }
+  },
+  "dice": {
+    "classes": [
+      {"name": "fail", "label": {"en": "Miss", "de": "Fehlschlag"}, "total": {"max": 6}},
+      {"name": "weak-hit", "label": {"en": "Weak hit, at a cost", "de": "Teilerfolg, mit Preis"}, "total": {"min": 7, "max": 9}},
+      {"name": "success", "label": {"en": "Strong hit", "de": "Voller Erfolg"}, "total": {"min": 10}}
+    ],
+    "rolls": {
+      "act": {"expression": "2d6", "label": {"en": "Act", "de": "Handeln"}}
+    }
+  },
+  "frames": "frames/",
+  "sheets": [{"kind": "actor", "url": "frames/sheet.html?ref={ref}"}]
+}

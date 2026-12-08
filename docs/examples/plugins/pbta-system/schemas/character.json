@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A character of the PbtA example system",
+  "type": "object",
+  "required": ["stats", "harm"],
+  "additionalProperties": false,
+  "properties": {
+    "stats": {
+      "type": "object",
+      "required": ["cool", "hard", "hot", "sharp"],
+      "additionalProperties": false,
+      "properties": {
+        "cool": {"type": "integer", "minimum": -3, "maximum": 3},
+        "hard": {"type": "integer", "minimum": -3, "maximum": 3},
+        "hot": {"type": "integer", "minimum": -3, "maximum": 3},
+        "sharp": {"type": "integer", "minimum": -3, "maximum": 3}
+      }
+    },
+    "harm": {
+      "description": "The harm clock: 'max' segments, 'left' of them not yet marked. The token's health mirrors it.",
+      "type": "object",
+      "required": ["left", "max"],
+      "additionalProperties": false,
+      "properties": {
+        "left": {"type": "integer", "minimum": 0, "maximum": 12},
+        "max": {"type": "integer", "minimum": 1, "maximum": 12}
+      }
+    },
+    "look": {"type": "string", "maxLength": 300, "x-taflor-limited": true},
+    "notes": {"type": "string", "maxLength": 4000}
+  }
+}

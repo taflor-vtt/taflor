@@ -19,7 +19,9 @@
  * const sheet = await connectSheet({ caps: ["refresh", "theme"] });
  * const actor = await sheet.get(sheet.ref.id);              // doc.get
  * sheet.on("refresh", () => reload());
- * const { roll } = await sheet.roll("2d6+@{/stats/cool}", { label: "Act under pressure" });
+ * // A roll's expression has plain numbers: the page adds what it reads from its actor.
+ * const cool = actor.data.stats.cool;
+ * const { roll } = await sheet.roll(`2d6${cool < 0 ? "-" : "+"}${Math.abs(cool)}`, { label: "Act under pressure" });
  * ```
  *
  * A refused request rejects with a `SheetError` (`code`, `message`, the codes of §6.3).
