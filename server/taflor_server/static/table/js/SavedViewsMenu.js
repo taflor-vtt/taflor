@@ -290,6 +290,7 @@ export class SavedViewsMenu {
     const head = document.createElement("div");
     head.className = "table-views__head";
     head.textContent = t("views.markers");
+    /** @type {HTMLElement[]} */
     const parts = [head];
     for (const group of groups) {
       const owner = document.createElement("div");

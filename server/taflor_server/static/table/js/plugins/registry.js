@@ -285,7 +285,7 @@ export class Registry extends Emitter {
   /**
    * The entries by group (R-3): groups in `order` (then registration order), each with its
    * entries in registration order; entries without a known group come last, under `null`.
-   * @param {Registry<{label?: string, order?: number}>} groups
+   * @param {Pick<Registry<{order?: number}>, "has" | "list">} groups
    * @returns {{group: string | null, entries: RegistryEntry<D>[]}[]}
    */
   grouped(groups) {
@@ -348,6 +348,7 @@ export class Registry extends Emitter {
  * @property {(id: string) => any} get  by persisted id
  * @property {(id: string | null | undefined) => RegistryEntry<any> | null} resolve
  * @property {() => RegistryEntry<any>[]} list
+ * @property {(id: string, fallback?: string) => string} label  the entry's label as text
  * @property {(event: "change", handler: (change: RegistryChange) => void) => () => void} on
  */
 

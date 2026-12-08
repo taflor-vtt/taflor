@@ -190,6 +190,7 @@ export class OfflineSync extends Emitter {
     this._messageTimes = new Map();
     this.capabilities = [...capabilities];
     // The server's table always has its settings complete and `ext` (SPEC §6.4).
+    /** @type {Partial<import("./types.js").TableSettings>} */
     const settings = table.settings || {};
     table = {
       ...table,
@@ -220,8 +221,8 @@ export class OfflineSync extends Emitter {
     this.table = table;
     // Complete like the server's `state.me`: the role, and the key of this user in the presence
     // list ("u<id>", "a<hex>" for an anonymous viewer).
-    me = { ...me, role: me.role ?? (me.is_gm ? "gm" : "player"), presence_key: me.presence_key ?? presenceKey(me.user_id) };
-    this.me = me;
+    /** @type {Me & {role: NonNullable<Me["role"]>, presence_key: string}} */
+    this.me = { ...me, role: me.role ?? (me.is_gm ? "gm" : "player"), presence_key: me.presence_key ?? presenceKey(me.user_id) };
     /** The user's name in the presence list; none without an account, as on the server. */
     this.name = me.user_id == null ? null : name;
     /** @type {Map<string, ObjectData>} */
@@ -265,7 +266,7 @@ export class OfflineSync extends Emitter {
   _presence() {
     if (!this.capabilities.includes("presence") || this.me.role === "preview") return [];
     const { presence_key: key, user_id: userId, role } = this.me;
-    return [{ key, user_id: userId, name: this.name, role, color: null, rtt: null, count: 1 }];
+    return [{ key, user_id: userId, name: this.name, role: /** @type {"gm" | "player" | "viewer"} */ (role), color: null, rtt: null, count: 1 }];
   }
 
   connect() {
@@ -993,10 +994,11 @@ export class OfflineSync extends Emitter {
     if (typeof change.background_color === "string" && /^#[0-9a-f]{6}$/i.test(change.background_color)) {
       settings.background_color = change.background_color;
     }
-    if (change.pattern) {
-      settings.pattern = mergePattern(settings.pattern, change.pattern);
+    const patternChange = change.pattern;
+    if (patternChange) {
+      settings.pattern = mergePattern(settings.pattern, patternChange);
       // A key the change names is set now (the server stores it), valid or not.
-      settings.unset = (settings.unset ?? []).filter((path) => !Object.hasOwn(change.pattern, path.slice("pattern.".length)));
+      settings.unset = (settings.unset ?? []).filter((path) => !Object.hasOwn(patternChange, path.slice("pattern.".length)));
     }
     if (change.grid_defaults) settings.grid_defaults = readGridDefaults({ ...settings.grid_defaults, ...change.grid_defaults });
     // Like `table_settings.clean_effect`: an id nothing registered becomes none, a legacy one its new id.
@@ -1737,7 +1739,7 @@ function settingRefusal(key, value) {
       if (!isObject(value)) return "player_permissions must be an object";
       const defaults = /** @type {Record<string, any>} */ (readPermissions(null));
       return each(/** @type {Record<string, unknown>} */ (value), (field, item) => {
-        if (PERMISSION_KINDS.includes(field)) {
+        if (/** @type {readonly string[]} */ (PERMISSION_KINDS).includes(field)) {
           if (!isObject(item)) return `${field} must be an object`;
           return each(/** @type {Record<string, unknown>} */ (item), (name, toggle) => (name in defaults[field] ? boolean(name, toggle) : null));
         }

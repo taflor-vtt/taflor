@@ -3275,16 +3275,17 @@ env $(grep '^DATABASE_' ../path/to/.env | grep -v DATABASE_NAME | xargs) \
   cases, sends real pointer and keyboard input, compares the state across sessions, collects
   console errors and takes screenshots.
 
-The same approach works against `dev.html` for client-only changes. Type-check the client from
-the repository root with
+The same approach works against `dev.html` for client-only changes. Type-check the client and
+the bundled plugins from the repository root with
 
 ```sh
-npx -p typescript@5.6.3 tsc -p server/taflor_server/static/table
+scripts/check.sh tests types
 ```
 
-It uses `static/table/tsconfig.json` (strict `checkJs`, no output) and prints nothing and exits 0
-when the client is clean. The vendored three.js and cannon-es builds (`js/vendor/`) and the dev
-harness (`js/dev/`) are left out; `DiceTray.js` loads the vendored modules with a dynamic
-`import()` of a URL constant, so they come in as `any`. The repository has no `package.json`;
-`npx` fetches TypeScript into its cache. `collectstatic` skips the config
+It is the `types` unit of the checks, so `claude-herdr check` and CI run it whenever the client or a
+bundled plugin changes. It installs the TypeScript that `scripts/types/package-lock.json` pins and
+runs `tsc` with `static/table/tsconfig.json` (strict `checkJs`, no output), which prints nothing and
+exits 0 when the code is clean. The vendored three.js and cannon-es builds (`js/vendor/`) and the
+dev harness (`js/dev/`) are left out; `DiceTray.js` loads the vendored modules with a dynamic
+`import()` of a URL constant, so they come in as `any`. `collectstatic` skips the config
 (`entrypoints/migrate.sh`).

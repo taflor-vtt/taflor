@@ -82,7 +82,7 @@ export function arrangePositions(objects, action) {
     const horizontal = action === "distributeX";
     const ordered = [...items].sort((a, b) => horizontal ? a.box.minX - b.box.minX : a.box.minY - b.box.minY);
     const first = ordered[0].box;
-    const last = ordered.at(-1).box;
+    const last = ordered[ordered.length - 1].box;
     const middle = ordered.slice(1, -1);
     const span = horizontal ? last.minX - first.maxX : last.minY - first.maxY;
     const occupied = middle.reduce((sum, { box }) => sum + (horizontal ? box.width : box.height), 0);

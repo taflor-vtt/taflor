@@ -251,7 +251,7 @@ export function markerArt(group, style) {
     }
     if (art) templates.set(id, template);
   }
-  const clone = template.cloneNode(true);
+  const clone = /** @type {SVGSVGElement} */ (template.cloneNode(true));
   // Each marker moves in its own phase, so a row of markers doesn't bob in step.
   clone.style?.setProperty?.("--marker-phase", `${(-Math.random() * 4).toFixed(2)}s`);
   return clone;

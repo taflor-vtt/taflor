@@ -3035,7 +3035,7 @@ function labelFont(object) {
 
 /**
  * The world rectangle around objects (their rotated bounds).
- * @param {import("./types.js").ObjectData[]} objects  at least one
+ * @param {TableObject[]} objects  at least one
  * @returns {{x: number, y: number, width: number, height: number}}
  */
 function boundsOf(objects) {

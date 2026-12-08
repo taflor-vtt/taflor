@@ -58,14 +58,18 @@ export class DiceRoller {
     }
 
     // The last rolls: a click puts one in the field, a double click rolls it.
+    /** @type {HTMLDivElement} */
     this.recent = document.createElement("div");
     this.recent.className = "table-dice-roller__chips";
     this.recent.setAttribute("role", "group");
     this.recent.setAttribute("aria-label", t("diceRoller.recent"));
 
+    /** @type {HTMLLabelElement} */
     this.forLine = document.createElement("label");
     this.forLine.className = "table-dice-roller__for";
+    /** @type {HTMLSpanElement} */
     this.forName = document.createElement("span");
+    /** @type {HTMLInputElement} */
     this.asMe = document.createElement("input");
     this.asMe.type = "checkbox";
     const asMeText = document.createElement("span");
@@ -73,6 +77,7 @@ export class DiceRoller {
     this.forLine.append(this.forName, this.asMe, asMeText);
     this.forLine.hidden = true;
 
+    /** @type {HTMLFormElement} */
     this.form = document.createElement("form");
     this.form.className = "table-dice-roller__row";
     this.input = document.createElement("input");
@@ -85,10 +90,12 @@ export class DiceRoller {
     this.input.maxLength = MAX_EXPRESSION + MAX_LABEL + 1;
     this.input.placeholder = t("diceRoller.placeholder");
     this.input.setAttribute("aria-label", t("diceRoller.field"));
+    /** @type {HTMLButtonElement} */
     this.button = document.createElement("button");
     this.button.type = "submit";
     this.button.className = "table-dice-roller__roll";
     this.button.textContent = t("diceRoller.roll");
+    /** @type {HTMLButtonElement} */
     this.helpButton = document.createElement("button");
     this.helpButton.type = "button";
     this.helpButton.className = "table-dice-roller__help-button";
@@ -98,6 +105,7 @@ export class DiceRoller {
     this.helpButton.setAttribute("aria-expanded", "false");
     this.form.append(this.input, this.button, this.helpButton);
 
+    /** @type {HTMLParagraphElement} */
     this.help = document.createElement("p");
     this.help.className = "table-dice-roller__help";
     this.help.id = `table-dice-roller-help-${Math.random().toString(36).slice(2)}`;
@@ -105,6 +113,7 @@ export class DiceRoller {
     this.help.hidden = true;
     this.helpButton.setAttribute("aria-controls", this.help.id);
 
+    /** @type {HTMLParagraphElement} */
     this.hint = document.createElement("p");
     this.hint.className = "table-dice-roller__hint";
     this.hint.id = `table-dice-roller-hint-${Math.random().toString(36).slice(2)}`;

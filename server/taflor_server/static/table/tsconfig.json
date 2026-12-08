@@ -1,5 +1,5 @@
 {
-  "//": "Type check of the table client and the bundled plugins (no build): npx -p typescript@5.6.3 tsc -p server/taflor_server/static/table. Not collected as a static file (entrypoints/migrate.sh).",
+  "//": "Type check of the table client and the bundled plugins (no build): scripts/check.sh tests types, with the TypeScript of scripts/types. Not collected as a static file (entrypoints/migrate.sh).",
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,

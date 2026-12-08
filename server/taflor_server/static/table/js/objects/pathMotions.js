@@ -233,6 +233,11 @@ export class PhaseGroups {
   /** @param {Element} parent  where the groups go, in order */
   constructor(parent) {
     this.parent = parent;
+    // Set by `close`, here and at each new band.
+    /** @type {Map<number, SVGElement>} */
+    this.groups;
+    /** @type {Map<string, PhaseBox[]>} */
+    this.cells;
     this.close();
   }
 

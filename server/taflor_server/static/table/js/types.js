@@ -201,7 +201,8 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * @typedef {{type: "state", me: Me, table: TableInfo, objects: ObjectData[], server_time?: number,
  *     capabilities?: string[],
  *     showcase?: ShowcaseData | null, combat?: Combat | null, props?: Record<string, PropDef>,
- *     looks?: TableLooks, presence?: Person[], saved_views?: SavedView[]}
+ *     looks?: TableLooks, presence?: Person[], saved_views?: SavedView[],
+ *     plugins?: Record<string, any>[], extensions?: Record<string, string>}
  *   | {type: "presence", people: Person[]}
  *   | {type: "presence.pong", t: number}
  *   | {type: "showcase", showcase: ShowcaseData | null}
@@ -223,6 +224,7 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  *   | {type: "view.pull", rect: Rect, by: number}
  *   | {type: "table.updated", table: TableInfo}
  *   | {type: "saved_views.updated", saved_views: SavedView[]}
+ *   | {type: "message.done", request: string, reply?: unknown}
  *   | DiceRoll} ServerMessage
  */
 
@@ -282,7 +284,7 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * @property {number | string} roll_id
  * @property {number} at  server time, ms
  * @property {string | null} roller
- * @property {string | null} pet
+ * @property {string | null} [pet]  a pet's name, the dice log's title for a roll without a header (the server sends none)
  * @property {number | null} by_user_id
  * @property {number | null} [color_user_id]  the player whose colour the roll shows; null for none
  * @property {SourceRef | null} actor  whose roll it is: a character, or a pet (rolled as its owner's
@@ -458,7 +460,7 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * @typedef {{id: string, version: string, url: string | null, integrity: string | null,
  *   settings: Record<string, any>, scope?: "instance" | "game", base?: string,
  *   asset_version?: string, frames_url?: string, manifest?: {kind: "content" | "skin" | "client" | "system",
- *   requires?: {id: string, version: string}[], contributes?: Record<string, any>,
+ *   requires?: {id: string, version: string, type?: "plugin" | "server-extension"}[], contributes?: Record<string, any>,
  *   performance?: Record<string, any>[], styles?: string[],
  *   labels?: Record<string, string>, entry?: string,
  *   sheets?: {kind: string, url: string, origins?: string[]}[]}}} PluginLockEntry

@@ -37,6 +37,7 @@ export class MarkerObject extends TableObject {
     this.content.style.setProperty("--marker-color", color);
     if (this.renderedStyle !== key) {
       this.content.replaceChildren(kinds.markers.art(group, style));
+      /** The style the content shows, as `group:style`. @type {string | undefined} */
       this.renderedStyle = key;
     }
   }

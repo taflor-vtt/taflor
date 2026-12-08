@@ -238,6 +238,7 @@ export class RulerTool {
  * @param {() => RulerTool | null} ruler
  * @param {{activate: (name: string) => boolean, deactivate: (name: string) => void,
  *   isActive: (name: string) => boolean}} tools  the plugin's `ctx.tools`
+ * @returns {import("@taflor/api").PluginToolDef}
  */
 export function rulerTool(ruler, tools) {
   return {

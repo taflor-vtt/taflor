@@ -377,8 +377,8 @@ export class GmInfos {
   where(object) {
     const anchor = anchorOf(object);
     const objects = this.table.store.all();
-    const map = battlemapAt(objects.map((other) => other.data), anchor.x, anchor.y);
-    return map?.name || t("gminfo.onTable");
+    const under = battlemapAt(objects.map((other) => other.data), anchor.x, anchor.y);
+    return under?.map.name || t("gminfo.onTable");
   }
 
   /** Lay the pins out again at the next frame. */

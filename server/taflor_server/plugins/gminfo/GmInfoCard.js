@@ -368,6 +368,7 @@ export class GmInfoCard {
     const section = /** @type {HTMLInputElement} */ (field(".table-gminfo-card__section")).checked;
     const checked = /** @type {HTMLElement | null} */ (field('[role="radio"][aria-checked="true"]'));
     const values = { text, icon: checked?.dataset.icon || "info", section };
+    /** @type {Partial<{name: string, text: string, icon: string, section: boolean}>} */
     const initial = this._initial || {};
     /** @type {Record<string, any>} */
     const data = {};

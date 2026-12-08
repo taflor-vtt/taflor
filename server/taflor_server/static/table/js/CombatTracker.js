@@ -36,7 +36,7 @@ export function parseInitiative(text) {
  * Whether a player controls the token: it has controllers, or players own its source (SPEC §5.4).
  * The server's `combat.is_pc_token` has the same rule, and the GM's "Roll for all NPCs" leaves
  * these tokens to their players.
- * @param {{controlled_by: number[], owner?: unknown}} token
+ * @param {{controlled_by: number[]} & import("./objectSource.js").Linked} token
  */
 export function playersToken(token) {
   return token.controlled_by.length > 0 || ownerOf(token).userIds.length > 0;

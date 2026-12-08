@@ -165,7 +165,8 @@ export class DiceLog {
   }
 
   /** Called on each socket state (connect and reconnect), not on table changes: a reconnect
-   * fills the gap without discarding older pages. */
+   * fills the gap without discarding older pages.
+   * @param {boolean} enabled */
   setEnabled(enabled) {
     if (!enabled) {
       this.enabled = false;

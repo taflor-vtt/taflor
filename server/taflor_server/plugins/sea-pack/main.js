@@ -63,7 +63,7 @@ export default {
       registry.imageFrames.register(name, { label: `imageFrame.${name}`, placement, animated, ...perf, render });
     }
     for (const [name, style] of Object.entries({ seachart, deepwater })) {
-      registry.fogStyles.register(name, { ...style, layers: style.layers.map(sharedTile), label: `fog.style.${name}` });
+      registry.fogStyles.register(name, { ...style, layers: style.layers?.map(sharedTile), label: `fog.style.${name}` });
     }
     for (const [name, build] of Object.entries(SEA_BUILDERS)) {
       registry.tokenFrames.register(name, { label: `frame.${name}`, animated: true, perfKey: "token-frames", build });

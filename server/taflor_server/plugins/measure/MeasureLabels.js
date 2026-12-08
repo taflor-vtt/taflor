@@ -35,7 +35,7 @@ export class MeasureLabels {
 
   update() {
     this._frame = 0;
-    const objects = this.store.all().map((object) => object.data);
+    const objects = this.store.all().map((/** @type {{data: Record<string, any>}} */ object) => object.data);
     for (const object of this.store.all()) {
       if (object.kind !== MEASURE_KIND || !(object instanceof MeasureObject)) continue;
       const box = object.serializeTransform();

@@ -108,3 +108,12 @@ test("the GM's pins become GM info when the plugin comes and fall back when it s
   assert.equal(fallen.data.name, "Secret");
   table._detachKinds();
 });
+
+test("the card names the battlemap a GM info lies on, else the table", async () => {
+  const { GmInfos } = await import("../GmInfos.js");
+  const map = { id: "m", kind: "image", layer: "map", name: "Harbour", x: 0, y: 0, z: 1, width: 500, height: 500, rotation: 0, data: { grid: { enabled: true, size: 50 } } };
+  const pin = (/** @type {number} */ x) => ({ data: { id: "g", kind: GM_INFO_KIND, x, y: 100, width: 40, height: 40 } });
+  const where = (/** @type {any} */ object) => GmInfos.prototype.where.call(/** @type {any} */ ({ table: { store: { all: () => [{ data: map }] } } }), object);
+  assert.equal(where(pin(100)), "Harbour");
+  assert.notEqual(where(pin(900)), "Harbour");
+});

@@ -60,7 +60,9 @@ export function buildProcedural(THREE, id, size) {
     try {
       const built = build(THREE);
       if (isBuilt(built)) return guarded(built, id);
-      if (built?.object?.isObject3D) disposeAll(built.object);
+      // Not a whole build: what it made of a scene object still goes.
+      const partial = /** @type {any} */ (built);
+      if (partial?.object?.isObject3D) disposeAll(partial.object);
       console.warn("[table] prop builder returned no {object, anchor, flicker}", id);
     } catch (error) {
       console.warn("[table] prop builder failed", id, error);

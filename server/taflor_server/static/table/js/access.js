@@ -198,7 +198,7 @@ export class Access extends Emitter {
    * own its source (`owner.user_ids`: their characters, and those characters' pets and vehicles,
    * SPEC §5.4). The server's `shaping.controls` has the same rule, and a host's `controls` may add
    * to it there. Says nothing about the role, the lock or what the user sees.
-   * @param {{controlled_by: number[], owner?: unknown}} data
+   * @param {{controlled_by: number[]} & import("./objectSource.js").Linked} data
    */
   controls(data) {
     const userId = this.userId;

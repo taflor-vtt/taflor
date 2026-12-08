@@ -345,6 +345,8 @@ export class OfflineCombat {
       roll_id: crypto.randomUUID(),
       at: Date.now(),
       by_user_id: this.me.user_id,
+      // The token's name, as the server's `roll_message(name=token.name)`, none for a hidden one.
+      roller: hidden ? null : object.name,
       actor: hidden ? null : rollActor(object),
       foe_token_id: !hidden && sourceIdOf(object, FOE_KINDS) !== null ? object.id : null,
       header: "Initiative",

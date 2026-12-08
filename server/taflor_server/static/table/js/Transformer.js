@@ -560,7 +560,7 @@ export class Transformer {
     let patch = { x, y, width, height, rotation };
     this._begin(event, [object], (move) => {
       const box = drag(this.camera.screenToWorld(move.clientX, move.clientY));
-      if (box && ["x", "y", "width", "height", "rotation"].every((key) => Number.isFinite(box[key]))) {
+      if (box && /** @type {const} */ (["x", "y", "width", "height", "rotation"]).every((key) => Number.isFinite(box[key]))) {
         patch = {
           x: round2(box.x),
           y: round2(box.y),

@@ -77,6 +77,13 @@ export class LooksPanel {
     this.pingInputs = new Map();
     /** @type {Map<string, HTMLInputElement>} */
     this.trailInputs = new Map();
+    /** @type {Map<string, HTMLInputElement>} "" automatic, a palette colour, or "custom" */
+    this.colorInputs = new Map();
+    // Made by the sections' builders below.
+    /** The colour picker of the own colour (`_buildColors`). @type {HTMLInputElement} */
+    this.customColor;
+    /** The hint that the game master's frame wins (`_buildFrames`). @type {HTMLElement} */
+    this.frameOwnerHint;
     /**
      * The sections of the mount point on the panel, by mount id: the element and what it shows
      * of the preferences (see `bind`).
@@ -381,7 +388,8 @@ export class LooksPanel {
     style = readTrailStyle(style);
     for (const [name, input] of this.trailInputs) {
       input.checked = name === style;
-      input.closest(".table-looks__tile")?.querySelector(".table-looks__trail")?.style.setProperty("--trail-player-color", userColor(this.userId()));
+      const preview = /** @type {HTMLElement | null | undefined} */ (input.closest(".table-looks__tile")?.querySelector(".table-looks__trail"));
+      preview?.style.setProperty("--trail-player-color", userColor(this.userId()));
     }
     this.trailSection.current.textContent = TRAILS.label(style, `trail.${shortName(style)}`);
   }
@@ -401,8 +409,6 @@ export class LooksPanel {
     const swatches = element("div", "table-looks__colors");
     swatches.setAttribute("role", "radiogroup");
     swatches.setAttribute("aria-label", t("looks.color"));
-    /** @type {Map<string, HTMLInputElement>} "" automatic, a palette colour, or "custom" */
-    this.colorInputs = new Map();
     /**
      * @param {string} value
      * @param {string} name

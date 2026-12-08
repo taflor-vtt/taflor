@@ -377,7 +377,8 @@ export class Tools extends Emitter {
       if (typeof name !== "string" || !SHORT_NAME_RE.test(name)) throw new RegistryError(`${plugin.id}: ${JSON.stringify(name)} is not a short name for tools`);
       return entryId(plugin.id, name);
     };
-    /** @param {unknown} fn */
+    // A plugin's callbacks are checked to be functions, not their signatures (`any`).
+    /** @type {(fn: unknown) => any} */
     const guarded = (fn) => (typeof fn === "function" ? guard("tool", fn) : undefined);
     return Object.freeze({
       /**
@@ -412,7 +413,8 @@ export class Tools extends Emitter {
         });
         const activates = typeof def.activate === "function";
         // A tool that is activated owns the pointer only while it is the active one.
-        const whileActive = (/** @type {Function | undefined} */ fn) => {
+        /** @type {(fn: Function | undefined) => any} */
+        const whileActive = (fn) => {
           if (!fn) return undefined;
           return activates ? (/** @type {any[]} */ ...args) => (this.active === id ? fn(...args) : undefined) : fn;
         };

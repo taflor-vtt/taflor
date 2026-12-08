@@ -11,6 +11,7 @@ import shutil
 import tempfile
 import time
 import unittest
+import uuid
 from pathlib import Path
 
 import django
@@ -54,12 +55,38 @@ def quiet_logging():
     return config
 
 
+def process_model_settings():
+    """The cache and the channel layer of this process's tests: in memory, or with
+    ``REDIS_URL`` the multi-process model's Redis (SPEC §2.2, the CI's process-model job),
+    under keys of this process alone. The workers' test databases hand out the same primary
+    keys, so with shared keys one worker's tests would get the groups and cached objects of
+    another's tables."""
+    if not getattr(settings, "REDIS_URL", ""):
+        return {
+            "CACHES": {
+                "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
+            },
+        }
+    prefix = f"taflor-test-{uuid.uuid4().hex[:12]}"
+    layer = settings.CHANNEL_LAYERS["default"]
+    return {
+        "CACHES": {
+            "default": {
+                **settings.CACHES["default"],
+                "BACKEND": "taflor_server.testing.cache.ProcessRedisCache",
+                "KEY_PREFIX": prefix,
+            }
+        },
+        "CHANNEL_LAYERS": {
+            "default": {**layer, "CONFIG": {**layer["CONFIG"], "prefix": prefix}}
+        },
+    }
+
+
 def isolation_settings(media_root):
     return override_settings(
         MEDIA_ROOT=media_root,
-        CACHES={
-            "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
-        },
+        **process_model_settings(),
         # Hashing passwords with the default PBKDF2 slows every create_user().
         PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
         LOGGING=quiet_logging(),
@@ -141,8 +168,9 @@ class TaflorTestRunner(DiscoverRunner):
     """Isolate test runs from the developer's uploads and cache, and run them as fast as the
     machine allows.
 
-    Uploads go to a throwaway MEDIA_ROOT, the cache is in-memory, passwords use the fast MD5
-    hasher and expected 4xx responses are not logged.
+    Uploads go to a throwaway MEDIA_ROOT, the cache is in-memory (with ``REDIS_URL`` Redis,
+    under keys of each process: ``process_model_settings``), passwords use the fast MD5 hasher
+    and expected 4xx responses are not logged.
 
     Test databases are clones of a migrated template and kept between runs
     (``taflor_server.testing.databases``), so ``--keepdb`` is always on. Runs on the same

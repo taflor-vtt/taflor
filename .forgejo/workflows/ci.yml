@@ -1,11 +1,19 @@
 # CI on lorebase (Forgejo Actions, SPEC §13.4). The checks themselves live in scripts/check.sh,
 # the same script the team's `claude-herdr check` hook runs.
+#
+# Every push: checks (the locked dependencies: Python 3.14, Django 6.1), types (tsc --checkJs),
+# process-model (the Redis channel layer and cache), dco on pull requests. Nightly also: latest
+# (the newest Python and every dependency at its newest release, Django included).
 name: ci
 
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # Nightly, at a quiet minute.
+    - cron: "17 3 * * *"
+  workflow_dispatch:
 
 env:
   UV_VERSION: "0.13.13"
@@ -45,8 +53,111 @@ jobs:
           node --version && uv --version && xgettext --version | head -1
       - name: Dependencies
         run: cd server && uv sync --frozen
+      # Every unit but types, which has its own job.
       - name: Checks and tests
-        run: scripts/check.sh full
+        run: scripts/check.sh run server client website protocol package
+
+  types:
+    runs-on: docker
+    container:
+      image: node:26-trixie
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      # Strict checkJs of the table client and the bundled plugins (static/table/tsconfig.json),
+      # with the TypeScript scripts/types pins.
+      - name: tsc --checkJs
+        run: scripts/check.sh tests types
+
+  # The multi-process model (SPEC §2.2): the server tests on the Redis channel layer and cache
+  # that REDIS_URL switches on, each test process under keys of its own (testing/runner.py).
+  process-model:
+    runs-on: docker
+    container:
+      image: python:3.14-trixie
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+      redis:
+        image: redis:8
+    env:
+      DATABASE_HOST: postgres
+      DATABASE_USER: postgres
+      DATABASE_PASSWORD: postgres
+      DATABASE_NAME: taflor_ci
+      REDIS_URL: redis://redis:6379/0
+    steps:
+      - name: Node for the actions
+        run: apt-get update --quiet && apt-get install --yes --quiet --no-install-recommends nodejs
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - uses: https://code.forgejo.org/actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Tools (uv, gettext, zip)
+        run: |
+          apt-get update --quiet && apt-get install --yes --quiet --no-install-recommends gettext zip
+          pip install --quiet "uv==$UV_VERSION"
+      - name: Dependencies, with the redis extra
+        run: cd server && uv sync --frozen --extra redis
+      # The tests would pass on the in-memory layer too: make sure they run on Redis.
+      - name: Redis in the settings
+        run: |
+          cd server && uv run --frozen python -c '
+          import django
+          django.setup()
+          from django.conf import settings
+          from django.core.cache import cache
+          assert settings.CHANNEL_LAYERS["default"]["BACKEND"].endswith("RedisChannelLayer"), settings.CHANNEL_LAYERS
+          cache.set("ci-ping", 1)
+          assert cache.get("ci-ping") == 1
+          print("channel layer and cache on", settings.REDIS_URL)
+          '
+        env:
+          DJANGO_SETTINGS_MODULE: taflor_server.testing.settings
+      - name: Server tests
+        run: scripts/check.sh tests server
+
+  # The newest Python and the newest release of every dependency, Django included, within
+  # server/pyproject.toml's bounds: what the next releases break shows up here first.
+  latest:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: docker
+    container:
+      image: python:3-trixie
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+    env:
+      DATABASE_HOST: postgres
+      DATABASE_USER: postgres
+      DATABASE_PASSWORD: postgres
+      DATABASE_NAME: taflor_ci
+      # The image's Python, not one uv would fetch.
+      UV_PYTHON: python3
+    steps:
+      - name: Node for the actions
+        run: apt-get update --quiet && apt-get install --yes --quiet --no-install-recommends nodejs
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - uses: https://code.forgejo.org/actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Tools (uv, gettext, zip)
+        run: |
+          apt-get update --quiet && apt-get install --yes --quiet --no-install-recommends gettext zip
+          pip install --quiet "uv==$UV_VERSION"
+      # The lock file of this job only: every package at its newest release.
+      - name: Newest dependencies
+        run: |
+          cd server && uv lock --upgrade && uv sync --frozen
+          uv run --frozen python --version
+          uv run --frozen python -m django --version
+      # The tests alone: the quick checks (ruff above all) stay on the locked versions, so a new
+      # lint rule doesn't turn this job red.
+      - name: Server and protocol tests
+        run: scripts/check.sh tests server protocol
 
   dco:
     if: github.event_name == 'pull_request'

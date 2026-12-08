@@ -14,7 +14,7 @@ const SVG_NS = "http://www.w3.org/2000/svg";
  * beneath it.
  */
 export class MeasureObject extends TableObject {
-  /** @param {Record<string, any>} data  the object (`ObjectData`) */
+  /** @param {import("../../static/table/js/types.js").ObjectData} data */
   constructor(data) {
     super(data);
     /** The size text, set by the table (it needs the battlemap under the origin). */

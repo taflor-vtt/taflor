@@ -26,10 +26,13 @@ export class AudioObject extends MediaObject {
     this.titleElement.className = "table-audio__title";
     header.append(symbol, this.titleElement);
     this.content.append(media, header, controls);
-    this.controls.volume.setAttribute("aria-label", t("media.masterVolume"));
-    this.controls.volume.title = t("media.masterVolume");
+    // `_build` made the controls and the sync before it called this.
+    const { volume: slider } = /** @type {import("./MediaControls.js").MediaControls} */ (this.controls);
+    const sync = /** @type {import("./PlaybackSync.js").PlaybackSync} */ (this.sync);
+    slider.setAttribute("aria-label", t("media.masterVolume"));
+    slider.title = t("media.masterVolume");
     this.unsubscribeMaster = audioMasterVolume.subscribe((volume) => {
-      this.sync.setLocalVolume(volume);
+      sync.setLocalVolume(volume);
       this._updateControls();
     });
   }
@@ -47,7 +50,8 @@ export class AudioObject extends MediaObject {
    */
   setSharedVolume(volume, final) {
     if (!this.viewer.mayManage) return;
-    this.media.volume = Math.min(1, volume * this.sync.localVolume);
+    const media = /** @type {HTMLMediaElement} */ (this.media);
+    media.volume = Math.min(1, volume * /** @type {import("./PlaybackSync.js").PlaybackSync} */ (this.sync).localVolume);
     if (final) this._share({ volume });
   }
 

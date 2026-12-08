@@ -1,7 +1,9 @@
 // @ts-check
 import { kinds } from "@taflor/api";
 
-const { styles: MARKER_STYLES, color: markerColor } = kinds.markers;
+const { color: markerColor } = kinds.markers;
+/** The styles by group (`position`, `effect`). */
+const MARKER_STYLES = /** @type {Readonly<Record<string, readonly string[]>>} */ (kinds.markers.styles);
 
 let nextDialogId = 0;
 /**
@@ -11,14 +13,14 @@ let nextDialogId = 0;
  * @property {string} chooseStyle
  * @property {string} back
  * @property {string} cancel
- * @property {{position: string, effect: string}} groups
+ * @property {Record<string, string>} groups  the name of each group (`position`, `effect`)
  * @property {(group: string, style: string) => string} style  a style's name, asked when the
  *   picker shows it (the styles are the registry's at that moment)
  */
 
 /** @param {MarkerPickerLabels} labels */
 function checkLabels(labels) {
-  const named = (value) => typeof value === "string" && value.trim().length > 0;
+  const named = (/** @type {unknown} */ value) => typeof value === "string" && value.trim().length > 0;
   if (![labels?.title, labels?.chooseGroup, labels?.chooseStyle, labels?.back, labels?.cancel].every(named)) {
     throw new TypeError("marker picker needs named controls");
   }
@@ -66,8 +68,9 @@ export class MarkerStylePicker {
     this.group = null;
     this.pending = null;
     this.resolve = null;
+    /** @type {HTMLElement | null} */
     this.returnFocus = null;
-    this._onKey = (event) => this._key(event);
+    this._onKey = (/** @type {KeyboardEvent} */ event) => this._key(event);
     this.element.addEventListener("pointerdown", (event) => {
       if (event.target === this.element) this.cancel();
     });
@@ -76,7 +79,7 @@ export class MarkerStylePicker {
   /** @returns {Promise<{group: string, style: string} | null>} */
   open() {
     if (this.pending) return this.pending;
-    this.returnFocus = document.activeElement;
+    this.returnFocus = /** @type {HTMLElement | null} */ (document.activeElement);
     this.pending = new Promise((resolve) => { this.resolve = resolve; });
     this.element.hidden = false;
     this._showGroups();
@@ -133,6 +136,12 @@ export class MarkerStylePicker {
     this._actions(false);
   }
 
+  /**
+   * @param {string} name
+   * @param {string} group
+   * @param {string} style
+   * @param {() => void} action
+   */
   _choice(name, group, style, action) {
     const button = document.createElement("button");
     button.type = "button";
@@ -153,12 +162,17 @@ export class MarkerStylePicker {
     return button;
   }
 
+  /** @param {boolean} showBack */
   _actions(showBack) {
     this.actions.replaceChildren();
     if (showBack) this.actions.append(this._action(this.labels.back, () => this.back()));
     this.actions.append(this._action(this.labels.cancel, () => this.cancel()));
   }
 
+  /**
+   * @param {string} name
+   * @param {() => void} action
+   */
   _action(name, action) {
     const button = document.createElement("button");
     button.type = "button";
@@ -172,6 +186,7 @@ export class MarkerStylePicker {
     return [...this.dialog.querySelectorAll("button")];
   }
 
+  /** @param {KeyboardEvent} event */
   _key(event) {
     if (!this.pending) return;
     if (event.key === "Escape") {
@@ -186,7 +201,7 @@ export class MarkerStylePicker {
       return;
     }
     const buttons = this._buttons();
-    const index = buttons.indexOf(document.activeElement);
+    const index = buttons.indexOf(/** @type {HTMLButtonElement} */ (document.activeElement));
     if (event.key === "Tab") {
       if (index < 0 || (!event.shiftKey && index === buttons.length - 1) || (event.shiftKey && index === 0)) {
         event.preventDefault();
@@ -194,7 +209,7 @@ export class MarkerStylePicker {
       }
       return;
     }
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    const step = /** @type {Record<string, number>} */ ({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 })[event.key];
     if (step || event.key === "Home" || event.key === "End") {
       event.preventDefault();
       const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : (index + step + buttons.length) % buttons.length;
@@ -202,6 +217,7 @@ export class MarkerStylePicker {
     }
   }
 
+  /** @param {{group: string, style: string} | null} result */
   _finish(result) {
     this.element.hidden = true;
     window.removeEventListener("keydown", this._onKey, true);
