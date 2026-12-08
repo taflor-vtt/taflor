@@ -424,6 +424,12 @@ def _normal(name):
     return unicodedata.normalize("NFC", name)
 
 
+#: The rules of an archive's entries, for the other readers of untrusted zip files (the game
+#: import, ``transfer.archive``): why a path or an entry is refused, or None.
+path_problem = _path_problem
+entry_problem = _entry_problem
+
+
 def _tree(found, directories):
     """The plugin's files from ``{path: [contents]}``: duplicates and case
     collisions refused, one top folder stripped, dotfiles left out."""

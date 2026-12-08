@@ -62,7 +62,7 @@ class ExportTest(GameMixin, TestCase):
                 "key": self.game.key,
                 "name": self.game.name,
                 "system": "pbta",
-                "settings": {"plugins": {"clocks": {"size": 6}}},
+                "settings": {"clock-size": 6, "test-lock": "main"},
                 "public_view": True,
             },
         )
@@ -88,7 +88,7 @@ class ExportTest(GameMixin, TestCase):
                 "background_color": "#123456",
                 "cloth": table["table"]["cloth"],
                 "settings": {"cursors": False},
-                "start_view": {"x": 1, "y": 2, "zoom": 1.5},
+                "start_view": {"x": 1, "y": 2, "scale": 1.5},
             },
         )
         objects = {item["id"]: item for item in table["objects"]}
@@ -206,7 +206,7 @@ class ExportTest(GameMixin, TestCase):
         self.assertIsNone(objects[str(self.records["map"].pk)]["file"])
 
     def test_a_game_without_a_stored_lock_names_the_bundled_plugins(self):
-        self.locks[self.game.pk] = Lock(game_pk=self.game.pk)
+        self.named_locks["main"] = Lock(game_pk=self.game.pk)
         meta = parts(exported(self.game))["export.json"]
         self.assertEqual(
             [(entry["id"], entry["scope"]) for entry in meta["lock"]],

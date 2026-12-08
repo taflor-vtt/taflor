@@ -95,8 +95,22 @@ class AccessTests(GamesTestCase):
         for user in (self.player, self.stranger, self.account.user):
             self.log_in(user)
             with self.subTest(user=user.username):
-                self.assertEqual(self.client.get(GAMES).status_code, 403)
                 self.assertEqual(self.client.get(page(self.game)).status_code, 403)
+        # Who may create games opens the list, for "New game" and the import (§11.4),
+        # with none of the games they don't lead.
+        for user in (self.player, self.stranger):
+            self.log_in(user)
+            with self.subTest(user=user.username):
+                response = self.client.get(GAMES)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(list(response.context["games"]), [])
+        self.log_in(self.account.user)
+        self.assertEqual(self.client.get(GAMES).status_code, 403)
+        self.log_in(self.player)
+        with mock.patch(
+            "taflor_server.standalone.games.views.may_create_games", return_value=False
+        ):
+            self.assertEqual(self.client.get(GAMES).status_code, 403)
 
     def test_a_gm_sees_their_own_games_only(self):
         self.log_in(self.gm)

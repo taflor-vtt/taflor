@@ -19,6 +19,13 @@ urlpatterns = [
     path("games/", games.games, name="games"),
     path("games/new/", games.new_game, name="new_game"),
     path("games/update-all/", games.update_all, name="update_all"),
+    path("games/import/", games.import_game, name="game_import"),
+    path("games/import/<uuid:job_id>/", games.import_job, name="game_import_job"),
+    path(
+        "games/import/<uuid:job_id>/status/",
+        games.import_job_status,
+        name="game_import_job_status",
+    ),
     path("games/g/<slug:key>/", games.game, name="game"),
     path("games/g/<slug:key>/plugins/", games.plugin, name="game_plugin"),
     path("games/g/<slug:key>/skin/", games.skin, name="game_skin"),

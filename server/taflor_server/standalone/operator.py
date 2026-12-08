@@ -90,6 +90,10 @@ KEYS = {
     "plugins.frames_origin": Key("text"),
     "plugins.github_token": Key("text"),
     "security.safe_mode": Key("bool", env=("TABLE_SAFE_MODE",)),
+    # The game import (§11.4): read from env and the file only, never the database.
+    "import.max_archive_mb": Key("int"),
+    "import.max_uncompressed_mb": Key("int"),
+    "import.max_entries": Key("int"),
 }
 
 #: The ``TAFLOR_`` variables that are settings of the process, not instance settings.
@@ -337,6 +341,23 @@ def check_at_start():
     current = operator()
     if current.values:
         logger.info("%s sets %s", current.path, ", ".join(sorted(current.values)))
+
+
+# --- the limits of the game import ---------------------------------------------------------------
+
+
+def import_limits():
+    """``[import]`` of §11.4 for this instance: the keys env or taflor.toml set. The settings
+    name it as ``TABLE_IMPORT``, and ``taflor_server.transfer.limits`` fills in the rest."""
+    found = {}
+    for key in KEYS:
+        section, name = key.split(".", 1)
+        if section != "import":
+            continue
+        value = from_env(key) or from_file(key)
+        if value is not None:
+            found[name] = value[0]
+    return found
 
 
 # --- the policy of the plugin pipeline ---------------------------------------------------------

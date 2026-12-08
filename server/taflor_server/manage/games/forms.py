@@ -16,6 +16,12 @@ class NewGameForm(forms.Form):
     )
 
 
+class ImportForm(forms.Form):
+    """The archive of a game import (§11.4). Its size is the upload handler's to check."""
+
+    archive = forms.FileField(label=_("Archive (.taflor.zip)"))
+
+
 class PluginForm(forms.Form):
     """One change of a game's lock: switch a plugin on or off, or pin another version.
     ``confirm`` confirms an update that asks for more (§10.5)."""

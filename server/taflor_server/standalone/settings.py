@@ -274,6 +274,9 @@ TABLE_FRAMES_ORIGIN = os.environ.get("TABLE_FRAMES_ORIGIN", "")
 # The install policy (SPEC §10.10, taflor_server.installs.policy): env, taflor.toml and its
 # preset, the database, then §10.10's standalone defaults (taflor_server.standalone.operator).
 TABLE_PLUGINS = "taflor_server.standalone.operator.plugin_policy"
+# The game import's limits (SPEC §11.4, taflor_server.transfer.limits): env and taflor.toml's
+# [import], then the defaults.
+TABLE_IMPORT = "taflor_server.standalone.operator.import_limits"
 # The bundled plugins' pre-built bundles: "auto", "on" or "off" (taflor_server.bundled).
 TAFLOR_PLUGIN_BUNDLES = os.environ.get("TAFLOR_PLUGIN_BUNDLES", "auto")
 # Reverse proxies whose X-Forwarded-For names the client (taflor_server.client_ip).

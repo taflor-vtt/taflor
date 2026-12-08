@@ -44,6 +44,24 @@
     </section>
   {% endif %}
 
+  {% if import_form %}
+    <section class="manage-card" aria-labelledby="import-game-title">
+      <h2 id="import-game-title">{% translate "Import a game" %}</h2>
+      <p>{% blocktranslate with limit=import_limit %}Upload a game exported from Taflor as .taflor.zip, at most {{ limit }} MB. It becomes a new game that you lead. Its players aren't in it: invite them again.{% endblocktranslate %}</p>
+      <form class="manage-form" method="post" action="{% url 'manage:game_import' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% for error in import_form.non_field_errors %}<p class="manage-error">{{ error }}</p>{% endfor %}
+        {% with field=import_form.archive %}
+          <div class="manage-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label> <input type="file" name="{{ field.html_name }}" id="{{ field.id_for_label }}" accept=".zip,application/zip" required>
+            {% for error in field.errors %}<span class="manage-error">{{ error }}</span>{% endfor %}
+          </div>
+        {% endwith %}
+        <div class="manage-actions"><button class="manage-button" type="submit">{% translate "Import" %}</button></div>
+      </form>
+    </section>
+  {% endif %}
+
   {% if update_form %}
     <section class="manage-card" aria-labelledby="update-all-title">
       <h2 id="update-all-title">{% translate "Update all games" %}</h2>
