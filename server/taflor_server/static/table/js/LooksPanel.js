@@ -3,7 +3,7 @@ import { cssId, shortName } from "./plugins/ids.js";
 import { isShown, LazyFill } from "./batch.js";
 import { dropLegacyTokenTrailStyle, legacyTokenTrailStyle } from "./effectSettings.js";
 import { SessionExpiredError } from "./http.js";
-import { t, tOr } from "./i18n.js";
+import { t } from "./i18n.js";
 import { previewToken, readFrame, TOKEN_FRAMES, tokenFrameIds } from "./objects/tokenFrames.js";
 import { PING_MS, PING_STYLES, pingElement, pingStyleIds, readPingStyle } from "./Ping.js";
 import { element, initials } from "./ui.js";
@@ -250,8 +250,7 @@ export class LooksPanel {
     this.frameInputs.clear();
     for (const frame of tokenFrameIds()) {
       const token = previewToken(frame, "round", initials(this.previewName, "★"));
-      const label = TOKEN_FRAMES.get(frame)?.label ?? `frame.${shortName(frame)}`;
-      const { tile, input } = this.tile("table-token-frame", frame, tOr(label, frame), token, () =>
+      const { tile, input } = this.tile("table-token-frame", frame, TOKEN_FRAMES.label(frame, `frame.${shortName(frame)}`), token, () =>
         this._save({ token_frame: frame }),
       );
       grid.append(tile);
@@ -283,7 +282,7 @@ export class LooksPanel {
       const { tile, input, pic } = this.tile(
         "table-ping-style",
         style,
-        tOr(PING_STYLES.get(style)?.label ?? `ping.style.${shortName(style)}`, style),
+        PING_STYLES.label(style, `ping.style.${shortName(style)}`),
         pingElement(style, userColor(this.userId()), false),
         () => {
           this._save({ ping_style: style });
@@ -333,8 +332,7 @@ export class LooksPanel {
     grid.replaceChildren();
     this.trailInputs.clear();
     for (const style of trailStyleIds()) {
-      const label = TRAILS.get(style)?.label ?? `trail.${shortName(style)}`;
-      const { tile, input, pic } = this.tile("table-trail-style", style, tOr(label, style), trailPreview(style), () => {
+      const { tile, input, pic } = this.tile("table-trail-style", style, TRAILS.label(style, `trail.${shortName(style)}`), trailPreview(style), () => {
         this._save({ trail_style: style });
         playTrail(pic);
       });
@@ -385,7 +383,7 @@ export class LooksPanel {
       input.checked = name === style;
       input.closest(".table-looks__tile")?.querySelector(".table-looks__trail")?.style.setProperty("--trail-player-color", userColor(this.userId()));
     }
-    this.trailSection.current.textContent = tOr(TRAILS.get(style)?.label ?? `trail.${shortName(style)}`, style);
+    this.trailSection.current.textContent = TRAILS.label(style, `trail.${shortName(style)}`);
   }
 
   /** Repaint the still ping pictures in the user's current colour. */
@@ -472,7 +470,7 @@ export class LooksPanel {
   _showFrame(prefs) {
     const frame = readFrame(prefs.token_frame);
     for (const [name, input] of this.frameInputs) input.checked = name === frame;
-    this.frameSection.current.textContent = tOr(TOKEN_FRAMES.get(frame)?.label ?? `frame.${shortName(frame)}`, frame);
+    this.frameSection.current.textContent = TOKEN_FRAMES.label(frame, `frame.${shortName(frame)}`);
     this.frameOwnerHint.hidden = !this.foreignGmFrame();
   }
 
@@ -483,7 +481,7 @@ export class LooksPanel {
   _showPing(prefs) {
     const style = readPingStyle(prefs.ping_style);
     for (const [name, input] of this.pingInputs) input.checked = name === style;
-    this.pingSection.current.textContent = tOr(PING_STYLES.get(style)?.label ?? `ping.style.${shortName(style)}`, style);
+    this.pingSection.current.textContent = PING_STYLES.label(style, `ping.style.${shortName(style)}`);
   }
 
   /** @param {TablePreferences} prefs */

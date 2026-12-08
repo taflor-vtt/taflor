@@ -2,7 +2,7 @@
 import { shortName } from "./plugins/ids.js";
 import { CURSOR_SIZE, CURSOR_STYLES, cursorElement, cursorStyleIds, inkFor, readCursorStyle } from "./cursorStyles.js";
 import { setShareCursor, shareCursor } from "./GhostCursors.js";
-import { t, tOr } from "./i18n.js";
+import { t } from "./i18n.js";
 import { element } from "./ui.js";
 import { userColor } from "./userColors.js";
 
@@ -70,8 +70,7 @@ export class CursorSection {
       const shape = /** @type {SVGElement | null} */ (preview.querySelector(".table-cursor__shape"));
       if (shape) shape.style.left = shape.style.top = `${-CURSOR_SIZE / 2}px`;
       this.previews.push(preview);
-      const label = CURSOR_STYLES.get(style)?.label ?? `cursor.style.${shortName(style)}`;
-      const { tile, input } = this.looks.tile("table-cursor-style", style, tOr(label, style), preview, () =>
+      const { tile, input } = this.looks.tile("table-cursor-style", style, CURSOR_STYLES.label(style, `cursor.style.${shortName(style)}`), preview, () =>
         this.looks.save({ cursor_style: style }),
       );
       this.tiles.append(tile);
@@ -88,7 +87,7 @@ export class CursorSection {
     this._tiles.flush();
     const style = readCursorStyle(prefs.cursor_style);
     for (const [name, input] of this.inputs) input.checked = name === style;
-    this.current.textContent = tOr(CURSOR_STYLES.get(style)?.label ?? `cursor.style.${shortName(style)}`, style);
+    this.current.textContent = CURSOR_STYLES.label(style, `cursor.style.${shortName(style)}`);
     this.share.checked = shareCursor();
     this.recolor();
   }

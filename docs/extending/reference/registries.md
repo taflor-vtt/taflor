@@ -12,7 +12,11 @@ A plugin declares the short names it registers in its manifest's `contributes`, 
 registers them with `ctx.registry.<name>.register(shortName, def)` (or, where the "data file"
 column says yes, from a JSON file: `"contributes": {"noteInks": {"names": ["cobalt"], "data":
 "inks.json"}}`). Stored ids are `<plugin>:<name>`. Each registry has `register`, `get`, `resolve`,
-`list` and `on("change", fn)`.
+`list`, `label` and `on("change", fn)`.
+
+- Labels: a def's `label` is a key of its [plugin's](../../glossary.md#plugin) labels file, a key
+  of the core's, or plain text. `label(id)` gives the text as the pickers show it, in that order, so
+  a plugin's own pickers show another plugin's entries in their owner's words.
 
 - Data file: data files are limited to the registries whose defs the core checks and keeps
   inert, used as text, numbers, ids and asset URLs, never as markup or code. The server refuses

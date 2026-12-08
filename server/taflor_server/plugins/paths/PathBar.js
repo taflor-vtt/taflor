@@ -1,7 +1,7 @@
 // @ts-check
 import { kinds } from "@taflor/api";
 
-import { t } from "./labels.js";
+import { registryLabel, t } from "./labels.js";
 import { PATH_KIND } from "./PathObject.js";
 import { PathStylePicker } from "./PathStylePicker.js";
 
@@ -314,7 +314,7 @@ export class PathBar {
       const fitting = pathMotionIds()
         .filter((id) => motionFits(style, id))
         .map((id) => /** @type {[string, PathMotion]} */ ([id, pathMotion(id)]));
-      const option = (/** @type {[string, {label: string}]} */ [id, motion]) => new Option(`${t("path.motion")}: ${labelText(motion.label)}`, id);
+      const option = (/** @type {[string, {label: string}]} */ [id, motion]) => new Option(`${t("path.motion")}: ${registryLabel("pathMotions", id, motion.label)}`, id);
       const known = this.registry.groups;
       const groups = [...new Set(fitting.map(([, motion]) => motion.group).filter((group) => typeof group === "string" && !!known.get(group)))];
       groups.sort((a, b) => (known.get(a)?.order ?? 0) - (known.get(b)?.order ?? 0));
@@ -322,7 +322,7 @@ export class PathBar {
         ...fitting.filter(([, motion]) => !motion.group || !known.get(motion.group)).map(option),
         ...groups.map((group) => {
           const optgroup = document.createElement("optgroup");
-          optgroup.label = labelText(known.get(group)?.label ?? group);
+          optgroup.label = registryLabel("groups", group);
           optgroup.append(...fitting.filter(([, motion]) => motion.group === group).map(option));
           return optgroup;
         }),
@@ -375,13 +375,5 @@ function markerSelect(label) {
 
 /** @param {HTMLSelectElement} select @param {string} label */
 function fillMarkers(select, label) {
-  select.replaceChildren(...pathMarkerIds().map((id) => new Option(`${label}: ${labelText(pathMarker(id).label)}`, id)));
-}
-
-/**
- * A registry entry's label; styles and markers name their own keys, so they aren't checked.
- * @param {string} key
- */
-function labelText(key) {
-  return t(key);
+  select.replaceChildren(...pathMarkerIds().map((id) => new Option(`${label}: ${registryLabel("pathMarkers", id, pathMarker(id).label)}`, id)));
 }

@@ -1,7 +1,7 @@
 // @ts-check
 import { kinds } from "@taflor/api";
 
-import { t } from "./labels.js";
+import { registryLabel, t } from "./labels.js";
 
 const { style: pathStyle, styleGroups, styleIds: pathStyleIds, swatch: pathStyleSwatch } = kinds.path;
 
@@ -85,7 +85,7 @@ export class PathStylePicker {
     if (this._shown !== key) {
       this._shown = key;
       this.preview.replaceChildren(pathStyleSwatch(id, { color }));
-      this.name.textContent = t(/** @type {any} */ (pathStyle(id).label));
+      this.name.textContent = registryLabel("pathStyles", id, pathStyle(id).label);
     }
     const label = `${t("path.style")}: ${this.name.textContent}`;
     this.button.title = label;
@@ -146,12 +146,12 @@ export class PathStylePicker {
     this.menu.append(this.tabs);
     const ids = pathStyleIds();
     // Groups in their order; styles of a group nobody registered come last, under "Style".
-    for (const { label: groupLabel, ids: inGroupIds } of styleGroups()) {
+    for (const { group, ids: inGroupIds } of styleGroups()) {
       const inGroup = new Set(inGroupIds);
       const members = ids.filter((id) => inGroup.has(id));
       const heading = document.createElement("div");
       heading.className = "table-path-picker__group";
-      heading.textContent = t(groupLabel || "path.style");
+      heading.textContent = group ? registryLabel("groups", group) : t("path.style");
       const tab = document.createElement("button");
       tab.type = "button";
       tab.className = "table-path-picker__tab";
@@ -174,7 +174,7 @@ export class PathStylePicker {
         item.className = "table-path-picker__item";
         item.dataset.style = id;
         const label = document.createElement("span");
-        label.textContent = t(/** @type {any} */ (pathStyle(id).label));
+        label.textContent = registryLabel("pathStyles", id, pathStyle(id).label);
         item.append(pathStyleSwatch(id), label);
         item.addEventListener("click", () => {
           this.close(true);

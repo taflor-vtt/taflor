@@ -1,10 +1,11 @@
 // @ts-check
 import { cssId } from "./plugins/ids.js";
-import { diceEffectGroups, diceEffectLabel, onDiceEffectsChange } from "./DiceEffects.js";
+import { diceEffectGroups, diceEffectText, onDiceEffectsChange } from "./DiceEffects.js";
 import { effectsReduced, motionReduced, setReduceEffects } from "./effectSettings.js";
-import { DEFAULT_SKIN, diceSkinFamily, diceSkinGroupLabel, diceSkinGroups, diceSkinLabel, faceCanvas, onDiceSkinsChange } from "./diceSkins.js";
+import { DEFAULT_SKIN, diceSkinFamily, diceSkinGroups, diceSkinGroupText, diceSkinText, faceCanvas, onDiceSkinsChange } from "./diceSkins.js";
 import { SessionExpiredError } from "./http.js";
 import { t, tOr } from "./i18n.js";
+import { registries } from "./plugins/registry.js";
 import { element } from "./ui.js";
 import { userColor } from "./userColors.js";
 
@@ -243,9 +244,9 @@ export class DicePanel {
     this.familyBar.replaceChildren();
     this.tiles.replaceChildren();
     // Skins in the order of their families, so each family is one run under its heading.
-    for (const { group, label, names } of diceSkinGroups()) {
+    for (const { group, names } of diceSkinGroups()) {
       const family = group ?? "";
-      const familyLabel = label ? tOr(label, family) : tOr("dice.family.other", "Other");
+      const familyLabel = diceSkinGroupText(group) ?? tOr("dice.family.other", "Other");
       const button = /** @type {HTMLButtonElement} */ (element("button", "table-dice-prefs__family", familyLabel));
       button.append(element("span", "table-dice-prefs__count", String(names.length)));
       button.type = "button";
@@ -264,7 +265,7 @@ export class DicePanel {
         const tile = /** @type {HTMLLabelElement} */ (element("label", "table-dice-prefs__skin"));
         tile.dataset.skin = cssId(name);
         tile.dataset.family = family;
-        tile.dataset.search = searchable(`${tOr(diceSkinLabel(name), name)} ${name} ${familyLabel}`);
+        tile.dataset.search = searchable(`${diceSkinText(name)} ${name} ${familyLabel}`);
         const input = /** @type {HTMLInputElement} */ (element("input", ""));
         input.type = "radio";
         input.name = "table-dice-skin";
@@ -284,7 +285,7 @@ export class DicePanel {
         tile.addEventListener("pointerleave", () => this._preview(null, HOVER_DELAY));
         const swatch = element("span", "table-dice-prefs__swatch");
         swatch.setAttribute("aria-hidden", "true");
-        tile.append(input, swatch, element("span", "table-dice-prefs__name", tOr(diceSkinLabel(name), name)));
+        tile.append(input, swatch, element("span", "table-dice-prefs__name", diceSkinText(name)));
         this.tiles.append(tile);
         this.skinInputs.set(name, input);
         this.skinTiles.set(name, tile);
@@ -439,10 +440,9 @@ export class DicePanel {
   async _stage(name) {
     if (name === this._staged) return;
     this._staged = name;
-    this.stageName.textContent = tOr(diceSkinLabel(name), name);
+    this.stageName.textContent = diceSkinText(name);
     const family = diceSkinFamily(name);
-    const familyLabel = diceSkinGroupLabel(family);
-    this.stageFamily.textContent = family && familyLabel ? tOr(familyLabel, family) : "";
+    this.stageFamily.textContent = (family && diceSkinGroupText(family)) || "";
     this.stagePicture.dataset.skin = cssId(name);
     let canvas = this._previews.get(name);
     if (!canvas) {
@@ -545,15 +545,15 @@ function drawSwatch(tile) {
  */
 function effectOptions(select) {
   /** @param {string} effect */
-  const option = (effect) => new Option(tOr(diceEffectLabel(effect), effect), effect);
+  const option = (effect) => new Option(diceEffectText(effect), effect);
   select.replaceChildren(option("none"));
-  for (const { group, label, names } of diceEffectGroups()) {
+  for (const { group, names } of diceEffectGroups()) {
     if (group === null) {
       for (const effect of names) select.append(option(effect));
       continue;
     }
     const optgroup = document.createElement("optgroup");
-    optgroup.label = label ? tOr(label, group) : group;
+    optgroup.label = registries.groups.label(group);
     for (const effect of names) optgroup.append(option(effect));
     select.append(optgroup);
   }

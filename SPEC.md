@@ -1180,8 +1180,8 @@ New members MAY be added in minor versions. Typed declarations are published as 
 
 ### 7.6 Registries
 
-Each registry has `register(id, def) → unregister`, `get(id)`, `list()` and
-`on("change", fn)`. Rules:
+Each registry has `register(id, def) → unregister`, `get(id)`, `list()`, `label(id, fallback?)`
+and `on("change", fn)`. Rules:
 
 - R-1. A plugin registers short names (`ctx.registry.tokenFrames.register("porthole", def)`);
   `ctx` stores them as `<id>:<name>` (§7.11), object kinds included. A name MUST be declared in the manifest's
@@ -1190,7 +1190,10 @@ Each registry has `register(id, def) → unregister`, `get(id)`, `list()` and
 - R-2. A reader MUST fall back to the registry's default for an unknown id, without changing
   stored data. The core does this today for every catalogue (`readEffect`, `pathStyle`,
   `fogStyle`, `diceSkin`, ...; SAS1 §1a).
-- R-3. Labels: `def.label` is a label key resolved in the plugin's namespace (§7.13); groups are a
+- R-3. Labels: `def.label` is a label key resolved in the plugin's namespace (§7.13): the owner's
+  labels first, then the core's, else the text as it is. Every reader that shows a label (pickers,
+  menus, the inspector) resolves it that way, through `label(id, fallback?)`; `fallback` is a core
+  key for an entry without a label, else the id shows. Groups are a
   `group` id plus a registered group entry with its own label and order. The `groups` registry is
   one namespace for every catalogue, so group ids are `<catalogue>-<group>` (`effect-weather`), with
   labels `<catalogue>.group.<group>`; groups that several plugins share are registered by the core.
