@@ -1008,3 +1008,10 @@ test("crash loop: the key is right at each task boundary; right after an activat
   assert.deepEqual((await loading).active, ["first", "second"]);
   assert.equal(key(), null);
 });
+
+test("a server extension in requires is the lock's to check: the plugin starts without a plugin of that id", async () => {
+  const system = entry("pbta-sheet", { requires: [{ id: "pbta", version: "^1.0", type: "server-extension" }] }, { activate: () => {} });
+  const page = services([system]);
+  const loader = await new PluginLoader([system], /** @type {any} */ (page)).load();
+  assert.deepEqual(loader.active, ["pbta-sheet"]);
+});

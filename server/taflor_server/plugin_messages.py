@@ -191,7 +191,7 @@ def declared(lock):
 def find(lock, message_type):
     """``(spec, None)`` for the message ``message_type`` a game with ``lock`` has, else
     ``(None, code)``: ``plugin.disabled`` or ``message.unregistered``."""
-    from taflor_server import extensions, protocol, registry
+    from taflor_server import protocol, registry
 
     match = TYPE_RE.fullmatch(message_type)
     if match is None:
@@ -201,15 +201,28 @@ def find(lock, message_type):
         spec = registry.messages.spec(message_type, lock)
     if spec is not None:
         return spec, None
-    owner = match[1]
-    if owner not in (bundled.plugin_ids() if lock is None else lock.ids()) and (
-        owner in bundled.plugin_ids()
-        or any(owner in (ext.id, ext.plugin) for ext in extensions.active())
-    ):
-        # Known to the instance, but not enabled here. An extension is enabled with its
-        # plugin, an instance-wide one everywhere.
+    if _disabled(lock, match[1]):
         return None, protocol.PLUGIN_DISABLED
     return None, "message.unregistered"
+
+
+def _disabled(lock, owner):
+    """Whether ``owner`` is a plugin or an active extension the instance knows that the game
+    with ``lock`` doesn't have. An extension is enabled with the plugin its descriptor names,
+    an instance-wide one everywhere (``extensions.enabled_ids``). An installed plugin the game
+    has off isn't known here without a query: its messages are unregistered."""
+    from taflor_server import extensions
+
+    if owner in (bundled.plugin_ids() if lock is None else lock.ids()):
+        return False
+    if owner in bundled.plugin_ids():
+        return True
+    active = extensions.active()
+    if any(owner == ext.plugin for ext in active):
+        return True
+    return any(owner == ext.id for ext in active) and owner not in (
+        extensions.enabled_ids(lock)
+    )
 
 
 class Throttle:
