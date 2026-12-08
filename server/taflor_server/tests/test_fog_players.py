@@ -545,6 +545,26 @@ class FoggedSocketTests(TableSocketTestMixin, TestCase):
     def setUpTestData(cls):
         fog_world(cls)
         cls.pet_token = token(cls, 800, 200, source=cls.pet)
+        # A note and a path in sight of the players, near their PC.
+        cls.note = TableObject.objects.create(
+            table=cls.table,
+            kind=TableObject.KIND_NOTE,
+            x=130,
+            y=130,
+            width=40,
+            height=40,
+        )
+        cls.path = TableObject.objects.create(
+            table=cls.table,
+            kind=TableObject.KIND_PATH,
+            x=130,
+            y=130,
+            width=40,
+            height=40,
+            data=protocol.path_data(
+                {}, {"nodes": [{"x": 0, "y": 0}, {"x": 40, "y": 40}]}
+            ),
+        )
         fog.refresh_fogged(cls.table)
 
     def join(self, user):
@@ -553,6 +573,108 @@ class FoggedSocketTests(TableSocketTestMixin, TestCase):
         self.assertTrue(connected)
         state = socket.receive_json_from()
         return socket, {obj["id"]: obj for obj in state["objects"]}
+
+    # Previews as fast as the test sends them: none thinned out.
+    @mock.patch("taflor_server.consumers.PREVIEW_MIN_INTERVAL", 0)
+    def test_a_preview_into_the_fog_reaches_no_player(self):
+        """M3-21: a GM drags a note players see into the fog. Its previews
+        there go to the GM's other tabs only, and the players lose the note
+        as when it moves there; a preview out of the fog gives it back."""
+        gm, _objects = self.join(self.gm)
+        other_tab, _objects = self.join(self.gm)
+        player, player_objects = self.join(self.player)
+        note = str(self.note.pk)
+        self.assertIn(note, player_objects)
+
+        gm.send_json_to({"type": "object.preview", "id": note, "patch": {"x": 300}})
+        self.assertEqual(player.receive_json_from()["patch"], {"x": 300})
+        self.assertEqual(other_tab.receive_json_from()["patch"], {"x": 300})
+
+        for x in (780, 790):
+            gm.send_json_to(
+                {"type": "object.preview", "id": note, "patch": {"x": x, "y": 780}}
+            )
+            self.assertEqual(other_tab.receive_json_from()["patch"], {"x": x, "y": 780})
+        self.assertEqual(
+            player.receive_json_from(), {"type": "object.deleted", "id": note}
+        )
+        self.assertTrue(player.receive_nothing())
+
+        # Out of the fog: the note as it is stored, then where the preview is.
+        gm.send_json_to(
+            {"type": "object.preview", "id": note, "patch": {"x": 200, "y": 200}}
+        )
+        back = player.receive_json_from()
+        self.assertEqual(back["type"], "object.upserted")
+        self.assertEqual((back["object"]["id"], back["object"]["x"]), (note, 130))
+        self.assertEqual(player.receive_json_from()["patch"], {"x": 200, "y": 200})
+        other_tab.receive_json_from()
+
+        # The move into the fog commits: the players hear it once more, as before.
+        gm.send_json_to(
+            {"type": "object.update", "id": note, "patch": {"x": 780, "y": 780}}
+        )
+        self.assertEqual(
+            player.receive_json_from(), {"type": "object.deleted", "id": note}
+        )
+        self.assertTrue(player.receive_nothing())
+
+    def test_a_drag_into_the_fog_that_ends_with_the_socket_gives_the_object_back(self):
+        gm, _objects = self.join(self.gm)
+        player, _objects = self.join(self.player)
+        note = str(self.note.pk)
+        gm.send_json_to(
+            {"type": "object.preview", "id": note, "patch": {"x": 780, "y": 780}}
+        )
+        self.assertEqual(player.receive_json_from()["type"], "object.deleted")
+        gm.disconnect()
+        upserted = receive_until(
+            player,
+            lambda received: (
+                bool(received) and received[-1]["type"] == "object.upserted"
+            ),
+        )[-1]
+        self.assertEqual(
+            (upserted["object"]["id"], upserted["object"]["x"]), (note, 130)
+        )
+
+    def test_a_preview_out_of_the_fog_is_never_thinned_out(self):
+        gm, _objects = self.join(self.gm)
+        player, _objects = self.join(self.player)
+        note = str(self.note.pk)
+        gm.send_json_to(
+            {"type": "object.preview", "id": note, "patch": {"x": 780, "y": 780}}
+        )
+        self.assertEqual(player.receive_json_from()["type"], "object.deleted")
+        # At once, well within PREVIEW_MIN_INTERVAL.
+        gm.send_json_to(
+            {"type": "object.preview", "id": note, "patch": {"x": 200, "y": 200}}
+        )
+        self.assertEqual(player.receive_json_from()["type"], "object.upserted")
+        self.assertEqual(player.receive_json_from()["type"], "object.preview")
+
+    def test_a_vertex_drag_into_the_fog_reaches_no_player(self):
+        gm, _objects = self.join(self.gm)
+        player, _objects = self.join(self.player)
+        path = str(self.path.pk)
+        # The box stays near the PC, the dragged node reaches into the fog.
+        nodes = [{"x": 0, "y": 0}, {"x": 650, "y": 650}]
+        gm.send_json_to(
+            {"type": "object.preview", "id": path, "patch": {"data": {"nodes": nodes}}}
+        )
+        self.assertEqual(
+            player.receive_json_from(), {"type": "object.deleted", "id": path}
+        )
+        self.assertTrue(player.receive_nothing())
+
+    def test_previews_of_what_players_know_still_reach_them_in_the_fog(self):
+        player, _objects = self.join(self.player)
+        gm, _objects = self.join(self.gm)
+        pet = str(self.pet_token.pk)
+        gm.send_json_to(
+            {"type": "object.preview", "id": pet, "patch": {"x": 775, "y": 775}}
+        )
+        self.assertEqual(player.receive_json_from()["type"], "object.preview")
 
     def test_players_neither_get_nor_change_fogged_objects(self):
         gm, gm_objects = self.join(self.gm)

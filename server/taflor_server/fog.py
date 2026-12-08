@@ -513,6 +513,18 @@ def _point_of(box, battlemap, mask, col, row):
     )
 
 
+def never_fogged(obj):
+    """Whether the fog never hides ``obj`` wherever it goes (``is_fogged``):
+    a map-layer object, GM info, an object players own through its source or
+    one with controllers."""
+    return (
+        obj.layer == TableObject.LAYER_MAP
+        or obj.kind == TableObject.KIND_GMINFO
+        or is_owned(obj)
+        or obj.controlled_by.exists()
+    )
+
+
 def is_fogged(table, obj, fog_maps=None):
     """Whether the fog hides ``obj``: it lies in unexplored fog of the
     battlemap there (``FogMaps.fogged``), and players don't know it already

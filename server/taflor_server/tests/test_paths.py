@@ -9,7 +9,7 @@ from unittest import mock
 from django.test import SimpleTestCase, TestCase
 from django.utils import translation
 
-from taflor_server import bundled, consumers, path_styles, protocol
+from taflor_server import bundled, consumers, operations, path_styles, protocol
 from taflor_server.labels import table_labels
 from taflor_server.models import TableObject
 from taflor_server.testing.sockets import TableSocketTestMixin, receive_until
@@ -691,3 +691,82 @@ class PathCarryTests(TableSocketTestMixin, TestCase):
             ),
             {},
         )
+
+
+def world_points(obj):
+    """A path's nodes in world px, rounded to 1 decimal."""
+    return [
+        tuple(
+            round(value, 1) for value in protocol._to_world(obj, node["x"], node["y"])
+        )
+        for node in obj.data["nodes"]
+    ]
+
+
+class PathBoxTests(TestCase):
+    """A path's box covers its curve (M3-21), so the fog decides by the whole
+    stroke: a path from the API or a plugin whose curve leaves its box gets
+    the box grown, with the curve where it was."""
+
+    @classmethod
+    def setUpTestData(cls):
+        create_table_world(cls)
+
+    def create(self, **values):
+        return operations.create_object(
+            self.table, self.gm, TableObject.KIND_PATH, values
+        )
+
+    def test_a_box_that_covers_the_curve_stays(self):
+        # NODES' handles reach out of the box, its curve doesn't.
+        path = self.create(x=10, y=20, width=200, height=100, data={"nodes": NODES})
+        self.assertEqual((path.x, path.y, path.width, path.height), (10, 20, 200, 100))
+        self.assertEqual(path.data["nodes"], protocol.path_nodes(NODES))
+        # Within the slack of rounding too.
+        nodes = [{"x": -0.3, "y": 0}, {"x": 40.4, "y": 10}]
+        path = self.create(x=0, y=0, width=40, height=10, data={"nodes": nodes})
+        self.assertEqual((path.width, path.height), (40, 10))
+
+    def test_a_box_too_small_grows_and_the_curve_stays_put(self):
+        nodes = [{"x": -20, "y": 0}, {"x": 10, "y": 50}]
+        path = self.create(x=100, y=100, width=10, height=10, data={"nodes": nodes})
+        self.assertEqual((path.x, path.y, path.width, path.height), (80, 100, 30, 50))
+        self.assertEqual(
+            [(node["x"], node["y"]) for node in path.data["nodes"]], [(0, 0), (30, 50)]
+        )
+        self.assertEqual(world_points(path), [(80, 100), (110, 150)])
+
+    def test_a_turned_box_grows_around_the_curve(self):
+        nodes = [{"x": 0, "y": 0}, {"x": 100, "y": 40}]
+        unturned = TableObject(
+            x=50, y=60, width=20, height=20, rotation=90, data={"nodes": nodes}
+        )
+        path = self.create(
+            x=50, y=60, width=20, height=20, rotation=90, data={"nodes": nodes}
+        )
+        self.assertEqual((path.width, path.height, path.rotation), (100, 40, 90))
+        self.assertEqual(world_points(path), world_points(unturned))
+
+    def test_a_curve_that_bulges_out_counts_not_its_nodes(self):
+        # Both nodes lie in the box, the curve between them bows 37.5 px below it.
+        nodes = [
+            {"x": 0, "y": 10, "out": [0, 50]},
+            {"x": 100, "y": 10, "in": [0, 50]},
+        ]
+        path = self.create(x=0, y=0, width=100, height=20, data={"nodes": nodes})
+        self.assertEqual((path.width, path.height), (100, 47.5))
+
+    def test_an_update_keeps_the_box_around_the_curve(self):
+        path = self.create(x=0, y=0, width=200, height=100, data={"nodes": NODES})
+        nodes = [*NODES, {"x": 300, "y": 50}]
+        path, _carried = operations.update_object(
+            self.table, path.pk, {"data": {"nodes": nodes}}
+        )
+        self.assertEqual((path.width, path.height), (300, 100))
+        # A box made smaller without its nodes grows back to the curve.
+        path, _carried = operations.update_object(self.table, path.pk, {"width": 50})
+        self.assertEqual(path.width, 300)
+        # A move alone checks nothing.
+        with mock.patch.object(protocol, "grown_path_box") as grown:
+            operations.update_object(self.table, path.pk, {"x": 5, "y": 5})
+        grown.assert_not_called()

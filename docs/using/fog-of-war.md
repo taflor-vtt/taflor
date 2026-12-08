@@ -49,7 +49,9 @@ it on a map without fog.
 ![The game master's view of the same map, with the fog at half strength](img/fog-gm.png)
 
 A hidden object never reaches the players' browsers, just like an object hidden with *Hide from
-players*. When it comes out of the fog, it appears.
+players*. When it comes out of the fog, it appears. This holds while the game master drags
+something, too: the players don't see it go into the fog. For them it disappears as soon as the
+drag reaches unexplored ground, and comes back if the drag leaves it again.
 
 The game master sees the fog at half strength and everything under it. Objects in the fog carry
 a small cloud, whose tooltip says *In fog of war*.
