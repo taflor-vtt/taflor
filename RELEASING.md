@@ -13,7 +13,10 @@ documentation: [Versioning](https://taflor.org/docs/integrating/versioning/).
 3. `scripts/release.sh X.Y.Z` on an up-to-date main sets `VERSION` to `X.Y.Z`, compiles the
    fragments into `CHANGELOG.md`, commits "Release X.Y.Z", creates the annotated tag `X.Y.Z` with
    the changelog section as its message, and starts the next development version
-   (`X.(Y+1).0.dev0`, or a version given as the second argument). It never pushes.
+   (`X.(Y+1).0.dev0`, or a version given as the second argument). It never pushes. The release
+   commit also sets the install examples in `docs/` to `X.Y.Z`: the image tag, the compose file of
+   the tag and the package version, the upgrade example included. `scripts/docs_pins.py` holds
+   the list of these pins, and the quick checks fail when a page drops one or two disagree.
 4. With the maintainer's OK, `git push origin main X.Y.Z`. The tag starts the release job
    (`.forgejo/workflows/release.yml`): all checks and tests, a check that the tag equals
    `VERSION`, then the bundled plugins' bundles and the sdist and wheel

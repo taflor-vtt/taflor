@@ -131,7 +131,10 @@ check_ruff() {
 }
 
 check_version() {
-    "$root/scripts/version.py" check
+    "$root/scripts/version.py" check &&
+        # The docs' install pins agree, and the release script's list of them still matches.
+        "$root/scripts/docs_pins.py" check >/dev/null &&
+        (cd "$root/scripts" && python3 -m unittest discover --quiet -s tests)
 }
 
 check_changelog() {
