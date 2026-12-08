@@ -1,0 +1,26 @@
+{% load i18n %}
+<section id="job-status" class="manage-card"{% if job.status == "running" and not job.stale %} hx-get="{% url 'standalone_extensions:job_status' job.id %}" hx-trigger="every {{ poll }}s" hx-swap="outerHTML"{% endif %} aria-live="polite">
+  {% if job.kind == "install" %}<p><code>{{ job.params.source }}</code></p>{% endif %}
+  {% if job.stale %}
+    <p class="manage-error">{% translate "It stopped: the server restarted while it ran. Nothing changed. Start it again." %}</p>
+  {% elif job.status == "running" %}
+    <p>{% if job.kind == "install" %}{% translate "Downloading, building and checking the extension. This takes a few minutes, and this page updates by itself." %}{% else %}{% translate "Removing the extension. This page updates by itself." %}{% endif %}</p>
+    <p><a href="{% url 'standalone_extensions:job' job.id %}">{% translate "Check again" %}</a></p>
+  {% elif job.status == "failed" %}
+    <p class="manage-error">{% if job.kind == "install" %}{% translate "The install failed, and nothing changed:" %}{% else %}{% translate "The removal failed:" %}{% endif %}</p>
+    <pre class="manage-output">{{ job.message }}</pre>
+  {% else %}
+    <p role="status">{% if job.kind == "install" %}{% blocktranslate with name=job.result.distribution version=job.result.version app=job.result.app %}{{ name }} {{ version }} is installed as {{ app }}.{% endblocktranslate %}{% else %}{% blocktranslate with app=job.result.app %}{{ app }} is removed.{% endblocktranslate %}{% endif %}
+    {% translate "It takes effect at the next restart." %}</p>
+    {% if supervised %}
+      <form method="post" action="{% url 'standalone_restart:request' %}">{% csrf_token %}
+        <input type="hidden" name="reason" value="extension.{{ job.kind }}">
+        <input type="hidden" name="next" value="{{ back }}">
+        <button type="submit" class="manage-button">{% translate "Restart now" %}</button>
+      </form>
+    {% else %}
+      <p>{% translate "This server isn't run by taflor serve, so restart every Taflor process yourself." %}</p>
+    {% endif %}
+  {% endif %}
+  <p><a href="{{ back }}">{% translate "All server extensions" %}</a></p>
+</section>

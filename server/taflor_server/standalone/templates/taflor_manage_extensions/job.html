@@ -1,0 +1,7 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n %}
+{% block title %}{% if job.kind == "install" %}{% translate "Install an extension" %}{% else %}{% translate "Remove an extension" %}{% endif %}{% endblock %}
+{% block heading %}{% if job.kind == "install" %}{% translate "Install an extension" %}{% else %}{% blocktranslate with app=job.params.app %}Remove {{ app }}{% endblocktranslate %}{% endif %}{% endblock %}
+{% block content %}
+  {% include "taflor_manage_extensions/_job_status.html" %}
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n %}
+{% block title %}{% blocktranslate %}Remove {{ app }}{% endblocktranslate %}{% endblock %}
+{% block heading %}{% blocktranslate %}Remove {{ app }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+  <form class="manage-card manage-form" method="post" action="{% url 'standalone_extensions:remove' app %}">{% csrf_token %}
+    <dl class="manage-facts">
+      <dt>{% translate "Version" %}</dt><dd>{{ entry.version|default:"–" }}</dd>
+      <dt>{% translate "Source" %}</dt><dd><code>{{ entry.source }}</code></dd>
+    </dl>
+    <fieldset>
+      <legend>{{ form.data.label }}</legend>
+      {% for radio in form.data %}<div class="manage-check">{{ radio.tag }} <label for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label></div>{% endfor %}
+      {% for error in form.data.errors %}<span class="manage-error">{{ error }}</span>{% endfor %}
+    </fieldset>
+    {% if loaded %}
+      <p class="manage-hint">{% translate "Dropping them unapplies its migrations. The backup goes to backups/ in the data directory." %}</p>
+    {% else %}
+      <p class="manage-hint">{% translate "It isn't loaded in this server (safe mode is on, it waits for a restart, or it can't be imported), so its tables can't be dropped here. They stay in the database." %}</p>
+    {% endif %}
+    <p>{% translate "It goes at the next restart. Until then the server runs it as before." %}</p>
+    <div class="manage-actions"><button type="submit" class="manage-button manage-button--danger">{% translate "Remove" %}</button><a href="{% url 'standalone_extensions:list' %}">{% translate "Cancel" %}</a></div>
+  </form>
+{% endblock %}

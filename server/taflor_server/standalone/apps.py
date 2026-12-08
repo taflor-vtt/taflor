@@ -22,7 +22,12 @@ class StandaloneConfig(AppConfig):
         from django.db.models.signals import post_delete, post_save, pre_save
 
         from taflor_server.manage import banners
-        from taflor_server.standalone import manage_users, operator, restart
+        from taflor_server.standalone import (
+            manage_extensions,
+            manage_users,
+            operator,
+            restart,
+        )
         from taflor_server.standalone.accounts import sessions
         from taflor_server.standalone.ext_install import records
         from taflor_server.standalone.models import (
@@ -53,3 +58,4 @@ class StandaloneConfig(AppConfig):
         )
         # The management UI's screens of the standalone host.
         manage_users.register_sections()
+        manage_extensions.register_sections()

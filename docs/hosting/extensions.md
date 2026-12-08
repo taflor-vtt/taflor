@@ -1,6 +1,6 @@
 ---
 id: hosting-extensions
-summary: "Installing server extensions on a standalone instance: taflor extension, [extensions] in taflor.toml, where the files go, upgrades, safe mode and removing an extension."
+summary: "Installing server extensions on a standalone instance: the management screen, taflor extension, [extensions] in taflor.toml, restarting, where the files go, upgrades, safe mode and removing an extension."
 kind: how-to
 since: 0.13.0
 applies_to: pre-release
@@ -13,8 +13,9 @@ server itself, for example object kinds with rules of their own or a login metho
 server's full rights, so install only extensions whose authors you trust. An install, a removal
 and every change in `taflor.toml` take effect at the next start.
 
-There is no management screen for extensions yet. You install them with the `taflor` command or
-name them in the [operator file](../glossary.md#operator-file) `taflor.toml`.
+An instance admin installs and removes extensions on the management screen *Server extensions*
+([below](#screen)). The operator can also use the `taflor` command or name them in the
+[operator file](../glossary.md#operator-file) `taflor.toml`.
 
 ## Installing an extension { #install }
 
@@ -59,6 +60,35 @@ it with `--migrate`.
 | `incompatible` | doesn't fit this version of Taflor or its packages. The list says why |
 | `failed` | not loaded: its descriptor is broken, it can't be imported, or safe mode is on. The list says which |
 
+## The management screen { #screen }
+
+*Server extensions* in the management interface lists every extension with its version, its
+source and its state, an `incompatible` one with the reason. Only instance admins see it.
+
+To install one, enter its source and, for a package that doesn't name its Django app, the app.
+The screen accepts fewer sources than `taflor extension install`:
+
+- `pip:<requirement>` from the package index the server uses.
+- `git+https://<host>/<path>@<tag or commit>` from a host that `extensions.git_hosts` lists
+  (by default `github.com`, `gitlab.com` and `codeberg.org`). The host must resolve to public
+  addresses only, and git connects to the address Taflor checked, over https, without
+  following redirects.
+- No `path:` sources: a folder on the server is the operator's to install with
+  `taflor extension install`.
+
+Before anything happens, the screen says what an install means and asks you to confirm that you
+trust the source. Then the install runs in the background, which takes a few minutes, and its
+page updates by itself. When it is done, the extension loads at the next restart, which the page
+and the "Restart required" banner offer ([Restarting](#restart)).
+
+*Remove* takes out an extension that the screen or `taflor extension install` installed. You
+choose whether its tables go: then Taflor writes a backup with `taflor backup` first and undoes
+the extension's migrations. Tables can only be dropped while the extension is loaded.
+
+Every install and removal goes into the audit log as `extension.install` or `extension.remove`.
+The screen is read-only on a preconfigured instance and when `ui_install = false` (the `hosted`
+preset), and the `taflor` command on the server does the installs and removals there.
+
 ## Extensions in taflor.toml { #taflor-toml }
 
 The operator file can name extensions too:
@@ -82,7 +112,7 @@ changes, or after you remove the entry and add it again.
 `taflor extension install` and `remove` refuse the apps that `taflor.toml` names. Change them in the
 file and restart.
 
-`ui_install = false` in `[extensions]` will keep the management screen from installing or removing
+`ui_install = false` in `[extensions]` keeps the management screen from installing or removing
 extensions, which leaves that to the operator. The `hosted` preset sets it. The `taflor` command
 isn't affected.
 
@@ -104,7 +134,9 @@ running:
    meantime are sent then.
 3. It stops hypercorn and starts it again. The server is gone for a few seconds.
 
-The request reaches every `taflor serve` that shares the data directory. Processes that don't
+The request reaches every `taflor serve` that shares the data directory. They run the sync and
+the migrations one after the other, so the later ones find the migrations applied. Processes that
+don't
 share it, such as replicas on other hosts, and a server that runs without `taflor serve` (for
 example under another ASGI server) need a restart of their own. Their banner has no button and
 says so. The audit log records each request as `server.restart`.
@@ -117,7 +149,9 @@ Everything lives in `extensions/` in the data directory (`/data/extensions/` in 
 |---|---|
 | `extensions.lock` | what is installed: per extension its source, the exact version or commit, the wheel's SHA-256 hash, and the dependencies with their hashes. `taflor extension` writes it, never `taflor.toml` |
 | `wheels/` | the wheels built from git and folder sources |
-| `venv/` | the Python environment the extensions are installed in. Taflor's own packages come first, so an extension can't replace them |
+| `venv` | a link to the Python environment the extensions are installed in. Taflor's own packages come first, so an extension can't replace them |
+| `venvs/` | the environments themselves. An install builds a new one, and a running server keeps the one it started with until it restarts. One that no process uses any more is deleted at the next install |
+| `jobs/` | the installs and removals of the management screen, kept for a day |
 
 A backup of the data directory ([Backup and restore](backup.md)) includes these files. Leave them
 to `taflor extension`: an `extensions.lock` changed by hand no longer matches the environment, and
@@ -126,7 +160,7 @@ Taflor then loads none of these extensions until the next `taflor extension sync
 ## At the start and after an upgrade { #upgrade }
 
 Before every start the image runs `taflor extension sync`. It installs the extensions again when
-`venv/` is missing, for example in a new volume restored from a backup, with the exact versions and
+`venv` is missing, for example in a new volume restored from a backup, with the exact versions and
 hashes of the lock. After an upgrade to a new Taflor or Python version it resolves the dependencies
 again under the new versions. An extension that no longer fits is marked `incompatible` with the
 reason and left out, and the server starts without it. Once a later version fits again, the next
@@ -167,6 +201,8 @@ An extension named in `taflor.toml` loads in safe mode too: take it out of `[ext
 instead.
 
 ## Removing an extension { #remove }
+
+On the management screen, *Remove* does this ([above](#screen)). From the command line:
 
 ```sh
 docker compose exec taflor taflor extension remove pbta_table

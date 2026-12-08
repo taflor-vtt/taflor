@@ -10,8 +10,11 @@
   ``packages`` holds the extensions' dependencies, pinned with their hashes, and ``built_for``
   the Python and Taflor versions they were resolved for.
 - ``wheels/``: the wheels built from git and path sources.
-- ``venv/``: the virtual environment the extensions and their dependencies are installed in.
-  ``venv/taflor.json`` records the Python and Taflor versions and the lock it was built for.
+- ``venv``: a link to the virtual environment the extensions and their dependencies are
+  installed in, one of ``venvs/<id>/``. ``taflor.json`` there records the Python and Taflor
+  versions and the lock it was built for. An install builds a new one in ``venvs/`` and points
+  the link at it, so a running server keeps the one it started with (``use_venv``) until it
+  restarts. A venv that no process uses any more is deleted (``prune_venvs``).
 - ``safe-mode``: present while ``taflor safe-mode on`` is set, so the settings can see it
   without the database.
 
@@ -22,13 +25,15 @@ packages come first and can't be shadowed by an extension's.
 The UI and ``taflor extension`` write the lock (SPEC §2.1), never ``taflor.toml``.
 """
 
+import fcntl
 import hashlib
 import json
 import os
+import shutil
 import sys
 import tomllib
 from dataclasses import dataclass
-from importlib.util import find_spec
+from importlib.machinery import PathFinder
 from pathlib import Path
 
 LOCK_FORMAT = 1
@@ -59,7 +64,82 @@ def wheels_dir(data_dir):
 
 
 def venv_dir(data_dir):
+    """The link to the current venv."""
     return extensions_dir(data_dir) / "venv"
+
+
+def venvs_dir(data_dir):
+    return extensions_dir(data_dir) / "venvs"
+
+
+#: The file in each venv that a process using it holds a shared lock on.
+IN_USE = ".in-use"
+#: The venv this process uses (``use_venv``): its folder and the open file of its lock.
+_used = None
+
+
+def current_venv(data_dir):
+    """The folder of the current venv (the link resolved), or None without one."""
+    link = venv_dir(data_dir)
+    if not link.exists():
+        return None
+    return Path(os.path.realpath(link))
+
+
+def use_venv(data_dir, lock):
+    """The site-packages of the current venv when it was built for this Python, this Taflor and
+    ``lock``, else None. Holds a shared lock on it for the life of this process, so
+    ``prune_venvs`` leaves it alone while a newer one takes its place."""
+    global _used
+    for _attempt in range(3):
+        folder = current_venv(data_dir)
+        if folder is None or not fits(folder, lock):
+            return None
+        if _used is not None and _used[0] == folder:
+            return site_packages(folder)
+        try:
+            stream = open(folder / IN_USE, "a")  # noqa: SIM115 - held while the process lives
+        except OSError:
+            continue
+        try:
+            fcntl.flock(stream, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        except OSError:
+            # prune_venvs is deleting it: the link points at a newer one by now.
+            stream.close()
+            continue
+        if not (folder / "taflor.json").exists():
+            stream.close()
+            continue
+        if _used is not None:
+            _used[1].close()
+        _used = (folder, stream)
+        return site_packages(folder)
+    return None
+
+
+def prune_venvs(data_dir):
+    """Delete the venvs below ``venvs/`` that aren't current and that no process holds
+    (``use_venv``). The names of those deleted."""
+    current = current_venv(data_dir)
+    folder = venvs_dir(data_dir)
+    deleted = []
+    if not folder.is_dir():
+        return deleted
+    for venv in folder.iterdir():
+        if not venv.is_dir() or venv.is_symlink() or venv == current:
+            continue
+        try:
+            stream = open(venv / IN_USE, "a")  # noqa: SIM115 - closed below
+        except OSError:
+            continue
+        with stream:
+            try:
+                fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                continue
+            shutil.rmtree(venv, ignore_errors=True)
+        deleted.append(venv.name)
+    return deleted
 
 
 def safe_mode_marker(data_dir):
@@ -125,8 +205,14 @@ def core_version():
 
 
 def venv_fits(data_dir, lock):
-    """Whether the venv was built for this Python, this Taflor and ``lock``."""
-    marker = read_marker(venv_dir(data_dir)) or {}
+    """Whether the current venv was built for this Python, this Taflor and ``lock``."""
+    return fits(venv_dir(data_dir), lock)
+
+
+def fits(venv, lock):
+    """Whether the venv in the folder ``venv`` was built for this Python, this Taflor and
+    ``lock``."""
+    marker = read_marker(venv) or {}
     return (
         marker.get("python") == python_version()
         and marker.get("core") == core_version()
@@ -220,8 +306,9 @@ def settings_apps(data_dir, config_path, environ=None):
         return []
     apps, lock, safe = wanted(data_dir, config_path, environ)
     venv = venv_dir(data_dir)
-    if venv_fits(data_dir, lock):
-        add_to_path(site_packages(venv))
+    used = use_venv(data_dir, lock)
+    if used is not None:
+        add_to_path(used)
     elif lock["extensions"] and venv.exists():
         sys.stderr.write(
             f"taflor: {venv} was built for another Python, Taflor or extensions.lock, so it "
@@ -229,7 +316,7 @@ def settings_apps(data_dir, config_path, environ=None):
         )
     found = []
     for app in dict.fromkeys(apps):
-        if find_spec(app.split(".")[0]) is None:
+        if not importable(app):
             sys.stderr.write(
                 f"taflor: the server extension {app} can't be imported and is left out. "
                 "`taflor extension list` shows its state.\n"
@@ -267,6 +354,15 @@ def wanted(data_dir, config_path, environ):
             if entry.get("origin") == ORIGIN_UI and entry.get("status") != INCOMPATIBLE:
                 apps.append(app)
     return list(dict.fromkeys(apps)), lock, safe
+
+
+def importable(app, also=()):
+    """Whether the top package of ``app`` is on ``sys.path``, or in the folders ``also``. Only
+    looks, imports nothing."""
+    top = app.split(".")[0]
+    if top in sys.modules:
+        return True
+    return PathFinder.find_spec(top, [*sys.path, *map(str, also)]) is not None
 
 
 def add_to_path(folder):

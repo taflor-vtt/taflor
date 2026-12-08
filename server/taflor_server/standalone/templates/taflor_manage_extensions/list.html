@@ -1,0 +1,71 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Server extensions" %}{% endblock %}
+{% block heading %}{% translate "Server extensions" %}{% endblock %}
+{% block content %}
+  {% if refused %}<p class="manage-summary manage-status--warn" role="alert">{{ refused }}</p>{% endif %}
+  <section class="manage-card" aria-labelledby="installed-title">
+    <h2 id="installed-title">{% translate "Installed" %}</h2>
+    {% if rows %}
+      <table class="manage-table">
+        <thead><tr><th scope="col">{% translate "Extension" %}</th><th scope="col">{% translate "Version" %}</th><th scope="col">{% translate "Source" %}</th><th scope="col">{% translate "Status" %}</th>{% if not read_only %}<th scope="col"><span class="manage-hint">{% translate "Actions" %}</span></th>{% endif %}</tr></thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <th scope="row">{% if row.id %}{{ row.id }}{% endif %}<span class="manage-hint"><code>{{ row.app }}</code></span></th>
+              <td>{{ row.version|default:"–" }}</td>
+              <td>
+                {% if row.origin == "operator" %}<span class="manage-hint">taflor.toml</span>{% elif row.origin == "settings" %}<span class="manage-hint">{% translate "the server's settings" %}</span>{% endif %}
+                {% if row.source %}<code>{{ row.source }}</code>{% endif %}
+                {% if row.commit %}<span class="manage-hash"><code title="{% translate 'commit' %} {{ row.commit }}">{{ row.commit|truncatechars:13 }}</code></span>{% endif %}
+              </td>
+              <td>
+                {% if row.status == "active" %}<span class="manage-status manage-status--ok">{% translate "active" %}</span>
+                {% elif row.status == "pending" %}<span class="manage-status manage-status--warn">{% translate "loads at the restart" %}</span>
+                {% elif row.status == "removed" %}<span class="manage-status manage-status--warn">{% translate "removed, runs until the restart" %}</span>
+                {% elif row.status == "safe" %}<span class="manage-status manage-status--warn">{% translate "off in safe mode" %}</span>
+                {% elif row.status == "incompatible" %}<span class="manage-status manage-status--warn">{% translate "incompatible" %}</span>
+                {% else %}<span class="manage-status manage-status--fail">{% translate "failed" %}</span>{% endif %}
+                {% if row.detail %}<span class="manage-detail">{{ row.detail }}</span>{% endif %}
+              </td>
+              {% if not read_only %}<td>{% if row.removable %}<a href="{% url 'standalone_extensions:remove' row.app %}">{% translate "Remove" %}</a>{% endif %}</td>{% endif %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p>{% translate "No server extension is installed." %}</p>
+    {% endif %}
+  </section>
+
+  <section class="manage-card" aria-labelledby="install-title">
+    <h2 id="install-title">{% translate "Install an extension" %}</h2>
+    {% if read_only %}
+      <p>{{ read_only }}</p>
+    {% elif running %}
+      <p>{% translate "An install or removal is running." %} <a href="{% url 'standalone_extensions:job' running.id %}">{% translate "Show it" %}</a></p>
+    {% else %}
+      <p>{% translate "A server extension runs with all the rights of the server and can't be sandboxed. Install only what you trust." %}</p>
+      <form class="manage-form" method="post" action="{% url 'standalone_extensions:install' %}">{% csrf_token %}
+        {% for error in form.non_field_errors %}<p class="manage-error">{{ error }}</p>{% endfor %}
+        {% include "taflor_manage/plugins/_field.html" with field=form.source %}
+        {% include "taflor_manage/plugins/_field.html" with field=form.app %}
+        <p class="manage-hint">{% if git_hosts %}{% blocktranslate with hosts=git_hosts|join:", " %}Git sources from: {{ hosts }}.{% endblocktranslate %}{% else %}{% translate "No git host is allowed: pip sources only." %}{% endif %}</p>
+        <div class="manage-actions"><button type="submit" class="manage-button">{% translate "Next" %}</button></div>
+      </form>
+    {% endif %}
+  </section>
+
+  {% if jobs %}
+    <section class="manage-card" aria-labelledby="jobs-title">
+      <h2 id="jobs-title">{% translate "Recent installs and removals" %}</h2>
+      <ul>
+        {% for job in jobs %}
+          <li><a href="{% url 'standalone_extensions:job' job.id %}">{% if job.kind == "install" %}{% blocktranslate with source=job.params.source %}Install {{ source }}{% endblocktranslate %}{% else %}{% blocktranslate with app=job.params.app %}Remove {{ app }}{% endblocktranslate %}{% endif %}</a>:
+            {% if job.stale %}{% translate "stopped" %}{% elif job.status == "running" %}{% translate "running" %}{% elif job.status == "done" %}{% translate "done" %}{% else %}{% translate "failed" %}{% endif %}
+            <span class="manage-hint">{{ job.actor }}</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+{% endblock %}

@@ -25,6 +25,11 @@ urlpatterns = [
     path("setup/", include("taflor_server.standalone.setup.urls")),
     # - The management UI (SPEC §11): manage/, with the standalone host's Users screen
     path("manage/users/", include("taflor_server.standalone.manage_users.urls")),
+    # - The Server extensions screen: manage/extensions/
+    path(
+        "manage/extensions/",
+        include("taflor_server.standalone.manage_extensions.urls"),
+    ),
     # - The restart request of the "restart required" banner: manage/restart/
     path("", include("taflor_server.standalone.restart")),
     path("manage/", include("taflor_server.manage.urls")),

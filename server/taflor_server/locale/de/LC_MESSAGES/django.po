@@ -11212,3 +11212,160 @@ msgstr ""
 
 msgid "Restart now"
 msgstr "Jetzt neu starten"
+
+msgid "pip:<package>==<version> from the package index, or git+https://<host>/<path>@<tag> from an allowed host."
+msgstr "pip:<paket>==<version> aus dem Paketindex oder git+https://<host>/<pfad>@<tag> von einem erlaubten Host."
+
+msgid "Only when the package doesn't name its app in the entry-point group taflor.extensions."
+msgstr "Nur nötig, wenn das Paket seine App nicht in der Entry-Point-Gruppe taflor.extensions nennt."
+
+msgid "Write pip:<package>==<version> or git+https://<host>/<path>@<tag>."
+msgstr "Gib pip:<paket>==<version> oder git+https://<host>/<pfad>@<tag> an."
+
+msgid "A folder on the server is installed with taflor extension install on the server, not here."
+msgstr "Einen Ordner auf dem Server installierst du dort mit taflor extension install, nicht hier."
+
+msgid "A Django app is a Python module path."
+msgstr "Eine Django-App ist ein Python-Modulpfad."
+
+msgid "This instance is preconfigured: its extensions come with its image or its settings."
+msgstr "Diese Instanz ist vorkonfiguriert. Ihre Erweiterungen kommen mit dem Image oder den Einstellungen."
+
+#, python-format
+msgid "%(by)s sets extensions.ui_install to false: install and remove extensions with taflor extension on the server."
+msgstr "%(by)s setzt extensions.ui_install auf false. Installiere und entferne Erweiterungen deshalb mit taflor extension auf dem Server."
+
+msgid "The install failed, and nothing changed:"
+msgstr "Die Installation ist fehlgeschlagen, es hat sich nichts geändert:"
+
+msgid "It takes effect at the next restart."
+msgstr "Das gilt ab dem nächsten Neustart."
+
+msgid "Tag or commit"
+msgstr "Tag oder Commit"
+
+msgid "Before you install"
+msgstr "Vor der Installation"
+
+msgid "A server extension runs with all the rights of the server: it can read and change every game, account and file of this instance. It can't be sandboxed."
+msgstr "Eine Servererweiterung läuft mit allen Rechten des Servers. Sie kann jedes Spiel, jedes Konto und jede Datei dieser Instanz lesen und ändern, und sie lässt sich nicht abschotten."
+
+msgid "The server clones the repository and builds a package from it. The build runs code of the repository on this server."
+msgstr "Der Server klont das Repository und baut daraus ein Paket. Beim Bauen läuft Code aus dem Repository auf diesem Server."
+
+msgid "The server downloads the package and its dependencies from the package index, with their hashes."
+msgstr "Der Server lädt das Paket und seine Abhängigkeiten mit ihren Hashes aus dem Paketindex."
+
+msgid "It loads at the next restart, which applies its migrations to the database."
+msgstr "Sie wird beim nächsten Neustart geladen, der auch ihre Migrationen auf die Datenbank anwendet."
+
+msgid "The restart closes the tables' connections for a few seconds. They connect again on their own."
+msgstr "Beim Neustart sind die Spieltische ein paar Sekunden getrennt. Sie verbinden sich von selbst wieder."
+
+msgid "commit"
+msgstr "Commit"
+
+msgid "removed, runs until the restart"
+msgstr "entfernt, läuft bis zum Neustart"
+
+msgid "A server extension runs with all the rights of the server and can't be sandboxed. Install only what you trust."
+msgstr "Eine Servererweiterung läuft mit allen Rechten des Servers und lässt sich nicht abschotten. Installiere nur, was du für vertrauenswürdig hältst."
+
+#, python-format
+msgid "Git sources from: %(hosts)s."
+msgstr "Git-Quellen von: %(hosts)s."
+
+msgid "No git host is allowed: pip sources only."
+msgstr "Kein Git-Host ist erlaubt, es gehen nur pip-Quellen."
+
+msgid "Recent installs and removals"
+msgstr "Letzte Installationen und Entfernungen"
+
+msgid "stopped"
+msgstr "abgebrochen"
+
+msgid "Dropping them unapplies its migrations. The backup goes to backups/ in the data directory."
+msgstr "Dazu werden ihre Migrationen zurückgenommen. Die Sicherung landet in backups/ im Datenverzeichnis."
+
+msgid "It isn't loaded in this server (safe mode is on, it waits for a restart, or it can't be imported), so its tables can't be dropped here. They stay in the database."
+msgstr "Sie ist in diesem Server nicht geladen (der abgesicherte Modus ist an, sie wartet auf einen Neustart oder lässt sich nicht importieren). Ihre Tabellen lassen sich deshalb hier nicht löschen und bleiben in der Datenbank."
+
+msgid "It goes at the next restart. Until then the server runs it as before."
+msgstr "Sie verschwindet beim nächsten Neustart. Bis dahin läuft sie weiter wie bisher."
+
+#, python-format
+msgid "Allowed hosts: %(hosts)s."
+msgstr "Erlaubte Hosts: %(hosts)s."
+
+msgid "I trust this source: the extension runs with all the rights of the server."
+msgstr "Ich vertraue dieser Quelle. Die Erweiterung läuft mit allen Rechten des Servers."
+
+msgid "Its tables in the database"
+msgstr "Ihre Tabellen in der Datenbank"
+
+msgid "Drop them after a backup of the instance"
+msgstr "Nach einer Sicherung der Instanz löschen"
+
+msgid "Keep them"
+msgstr "Behalten"
+
+msgid "It failed. The server log has the details."
+msgstr "Das ist fehlgeschlagen. Die Einzelheiten stehen im Serverprotokoll."
+
+#, python-format
+msgid "Updated to %(version)s."
+msgstr "Auf %(version)s aktualisiert."
+
+msgid "It stopped: the server restarted while it ran. Nothing changed. Start it again."
+msgstr "Abgebrochen, weil der Server währenddessen neu gestartet ist. Es hat sich nichts geändert, starte es noch einmal."
+
+msgid "Downloading, building and checking the extension. This takes a few minutes, and this page updates by itself."
+msgstr "Die Erweiterung wird geladen, gebaut und geprüft. Das dauert ein paar Minuten, die Seite aktualisiert sich von selbst."
+
+msgid "Removing the extension. This page updates by itself."
+msgstr "Die Erweiterung wird entfernt. Die Seite aktualisiert sich von selbst."
+
+msgid "The removal failed:"
+msgstr "Das Entfernen ist fehlgeschlagen:"
+
+#, python-format
+msgid "%(name)s %(version)s is installed as %(app)s."
+msgstr "%(name)s %(version)s ist als %(app)s installiert."
+
+msgid "All server extensions"
+msgstr "Alle Servererweiterungen"
+
+msgid "Install an extension"
+msgstr "Erweiterung installieren"
+
+msgid "Remove an extension"
+msgstr "Erweiterung entfernen"
+
+#, python-format
+msgid "Remove %(app)s"
+msgstr "%(app)s entfernen"
+
+msgid "the server's settings"
+msgstr "Einstellungen des Servers"
+
+msgid "loads at the restart"
+msgstr "wird beim Neustart geladen"
+
+msgid "off in safe mode"
+msgstr "im abgesicherten Modus aus"
+
+msgid "An install or removal is running."
+msgstr "Gerade läuft eine Installation oder Entfernung."
+
+msgid "Show it"
+msgstr "Anzeigen"
+
+#, python-format
+msgid "Install %(source)s"
+msgstr "%(source)s installieren"
+
+msgid "running"
+msgstr "läuft"
+
+msgid "done"
+msgstr "fertig"
