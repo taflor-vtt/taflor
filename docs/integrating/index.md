@@ -76,4 +76,9 @@ The pages follow the order in which you would build a host:
 | [Sheets and rolls](sheets-and-rolls.md) | `host.sheets`, framing, `panel_embed.js`, `api.broadcast_game_roll`, `roll_log` |
 | [A dice system](dice.md) | `dice_system`: `parse`, `evaluate` with `rng`, classes, `initiative` |
 | [Libraries](libraries.md) | `library_providers`: `browse`, `add`, `count`, `keep_kinds`, `keep_as`, `kept` |
+| [A host's own plugins](host-plugins.md) | `TABLE_HOST_PLUGIN_DIRS`, the host's client code next to the bundled plugins |
+| [Preview and sandbox pages](preview-pages.md) | pages that render the table client without a socket |
+| [Table documents](table-documents.md) | `api.docs` for a host's MCP server: mounting, `DocHost`, kinds, uploads |
+| [Game export and import](game-transfer.md) | `game_transfer`, `may_import_game`, `game_imported` |
+| [Testing a host](testing-a-host.md) | `taflor_server.testing`: fixtures, socket tests, `FakeHost` |
 | [Checklist](checklist.md) | what you replace, what the example leaves to the defaults, testing a host, what PhaseSix does differently |
