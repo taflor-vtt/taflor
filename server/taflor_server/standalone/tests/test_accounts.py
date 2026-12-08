@@ -217,7 +217,10 @@ class AllowListTests(AccountTestCase):
             "/media/table/1/map.png",
             "/plugins/dice/1.0.0/index.js",
             "/plugins/g/nordlicht/dice/1.0.0/index.js",
+            # A sheet's frame page: the player's sheet opens in it.
+            "/plugin-frames/pbta/1.0.0/frames/sheet.html",
             "/accounts/logout/",
+            "/favicon.ico",
             "/g/nordlicht/",
             "/g/nordlicht/tables/new/",
             "/g/nordlicht/password/",
@@ -237,9 +240,14 @@ class AllowListTests(AccountTestCase):
             "/",
             "/admin/",
             "/admin/auth/user/",
+            "/healthz",
             "/accounts/login/",
             "/accounts/password_change/",
             "/plugins/g/suedwind/dice/1.0.0/index.js",
+            # Only the frame route itself: no game, no other path under it.
+            "/plugin-frames/",
+            "/plugin-frames/pbta/",
+            "/plugin-frames/g/suedwind/pbta/1.0.0/sheet.html",
             "/g/suedwind/",
             "/g/suedwind/password/",
             "/games/new/",
@@ -268,6 +276,10 @@ class AllowListTests(AccountTestCase):
         self.assertRedirects(
             self.client.get("/"), "/g/nordlicht/", fetch_redirect_response=False
         )
+        # A frame page passes the middleware: the frame view answers, with 404 for a plugin
+        # that isn't installed, as for everyone.
+        response = self.client.get("/plugin-frames/pbta/1.0.0/frames/sheet.html")
+        self.assertEqual(response.status_code, 404)
         # Its own table is the host's to decide, and the logout works.
         host = get_host()
         host.seat(self.table, self.account.user, "player")

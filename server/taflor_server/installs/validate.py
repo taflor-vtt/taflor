@@ -905,8 +905,21 @@ def _initial_data_problem(schema, data):
         return None
     from taflor_server.documents.patch import pointer_of
 
+    where = list(error.absolute_path)
+    if error.validator == "required" and isinstance(error.instance, dict):
+        # A key the schema requires, for instance after a schema version made a field
+        # required and the starting data wasn't given it.
+        missing = [
+            key
+            for key in error.validator_value
+            if isinstance(key, str) and key not in error.instance
+        ]
+        if missing:
+            return _("it lacks %(path)s, which the schema requires") % {
+                "path": pointer_of([*where, missing[0]])
+            }
     return _("it doesn't fit the schema at %(path)s") % {
-        "path": pointer_of(list(error.absolute_path)) or "/"
+        "path": pointer_of(where) or "/"
     }
 
 

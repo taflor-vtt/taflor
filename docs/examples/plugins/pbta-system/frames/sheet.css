@@ -15,6 +15,13 @@ body {
 }
 main { padding: 12px 14px; }
 h1 { font-size: 1.3em; margin: 0 0 4px; }
+.name {
+  width: 100%; box-sizing: border-box; padding: 2px 4px; margin-left: -5px;
+  border: 1px solid transparent; border-radius: 4px;
+  background: transparent; color: inherit; font: inherit; font-weight: 700;
+}
+.name:hover { border-color: var(--line); }
+.name:focus-visible { border-color: var(--accent); outline: none; }
 h2 { font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.06em; margin: 14px 0 6px; }
 #look { margin: 0; font-style: italic; }
 .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
