@@ -142,6 +142,32 @@ object whose plugin is off or removed stays on the table and is sent unchanged. 
 as a plain box with its name and kind, and the server refuses every change to it with
 `kind.unavailable`. When the plugin is on again, the object looks as before.
 
+## When the version changes { #version-change }
+
+Objects made with one version of your plugin can meet another. A game updates to a newer version
+or rolls back, a game master switches the plugin on again after the objects were changed some
+other way, or an imported game brings objects from a game that had the plugin off. Each time a
+game's version of your plugin changes, the server checks the game's stored objects of your kinds
+against the new version, as if they were new: the kind's `layer`, and the data with your
+`defaults.data` under it against the `dataSchema`.
+
+- An object that passes stays as it is, with the default data filled in where it lacked a key.
+- An object that fails stays too, with its data unchanged, and is marked `unfit`. It reaches the
+  browser with `"unfit": true` and shows as the plain box. Your class, menu entries and inspector
+  fieldsets don't get it, so your code never sees data your schema refuses. A game master can
+  still move, hide or delete it.
+- A change whose data your kind takes clears the mark, and so does a later version that the object
+  passes. The game's management page tells the game master how many objects of your plugin are
+  unfit.
+
+So a new version can tighten the `dataSchema` without breaking a game: objects that no longer fit
+wait as boxes instead of reaching your code. If you want them to keep working, keep the old shape
+valid in the new schema, or give the new keys a default in `defaults.data`.
+
+The check holds the game while it runs, so a page does it only for games of a few thousand
+objects. In a larger game the page refuses the change and names a command line for the server,
+`taflor plugin enable <plugin> --version <version> --game <key>`, which has no such limit.
+
 The table documents that a host serves, such as an object list, create only the core's and the
 bundled kinds. They list an object of a plugin's kind under "Other", with the fields every object
 has.

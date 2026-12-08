@@ -44,6 +44,12 @@ of what the plugin asks for, and nothing is installed before you have seen it. [
 plugins](../hosting/plugins.md) describes the review and the sources. Removing a version of the
 game's own plugin keeps what the tables made with it. Switch the plugin off first.
 
+When a plugin is switched on or moves to another version, Taflor checks the game's objects of that
+plugin against the version now in use. Objects the version doesn't take stay on the tables as
+plain boxes with their name, and the plugin's row says how many there are. They keep their data:
+another version of the plugin that takes them makes them normal objects again. A game with very
+many such objects is checked on the server's command line, and the page names the command.
+
 Plugins marked *required by the operator* or *Set by the operator* were decided by the instance's
 admin, and the game can't change them.
 

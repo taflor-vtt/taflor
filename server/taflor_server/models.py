@@ -315,6 +315,11 @@ class TableObject(TimestampedModel):
     # Whether the object lies in a battlemap's unexplored fog of war, kept up
     # to date by the server (``taflor_server.fog``); players don't get it then.
     fogged = models.BooleanField(_("in fog of war"), default=False, editable=False)
+    # Its data or layer failed its plugin kind's checks when the plugin's version in the
+    # game last changed (``kind_recheck``): the table shows it as a fallback object.
+    unfit = models.BooleanField(
+        _("doesn't fit its kind"), default=False, editable=False
+    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -437,7 +442,9 @@ class TableObject(TimestampedModel):
         server: it is outside ``data``, so no client can write it. A map-layer
         object (and any object with explored fog) carries ``fog``, its
         explored fog of war or None (``fog.wire``). A marker carries
-        ``created_by_id``.
+        ``created_by_id``. An object whose data or layer its plugin kind
+        refused (``kind_recheck``) carries ``unfit: true``, and the client
+        shows it as a fallback object.
         """
         shape = {
             "id": str(self.pk),
@@ -462,6 +469,8 @@ class TableObject(TimestampedModel):
             "data": visible_data(self, policies, for_gm=for_gm),
             "meta": meta or {},
         }
+        if self.unfit:
+            shape["unfit"] = True
         if self.kind in (self.KIND_NOTE, self.KIND_GMINFO):
             from taflor_server.note_markup import note_html
 

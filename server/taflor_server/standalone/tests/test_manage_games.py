@@ -16,7 +16,7 @@ from taflor_server.installs import staging, validate
 from taflor_server.installs.storage import plugins_root
 from taflor_server.installs.tests.archives import plugin
 from taflor_server.manage import plugin_errors
-from taflor_server.models import AuditEntry, Game, PluginRecord, Table
+from taflor_server.models import AuditEntry, Game, PluginRecord, Table, TableObject
 from taflor_server.standalone.host import StandaloneHost
 from taflor_server.standalone.models import Membership
 from taflor_server.standalone.tests.test_host import HOST, StandaloneWorld
@@ -217,6 +217,29 @@ class PluginTests(GamesTestCase):
                     self.assertEqual(response.context["refused"]["code"], "locked")
         self.assertEqual(self.pins(self.game), {"moss": "1.0.0"})
         self.assertNotIn("pings", locks.stored(self.game)["off"])
+
+    def test_the_gm_sees_how_many_objects_dont_fit(self):
+        from taflor_server.tests.test_kind_recheck import strict_lamp
+        from taflor_server.tests.test_plugin_kinds import LAMP, lamp
+
+        self.install(lamp())
+        self.install(strict_lamp())
+        tiers = {"plugins": {**INSTALLS["plugins"], "allow_tiers": ["module"]}}
+        with override_settings(TABLE_PLUGINS=tiers):
+            self.log_in(self.gm)
+            self.change(self.game, "enable", "glow", "1.0.0")
+            for glow in (2, 3, 1):
+                TableObject.objects.create(
+                    table=self.table, kind=LAMP, x=0, y=0, data={"glow": glow}
+                )
+            self.assertNotContains(self.client.get(page(self.game)), "placeholder")
+            response = self.change(self.game, "pin", "glow", "2.0.0")
+            self.assertRedirects(response, f"{page(self.game)}?saved=pin")
+            self.assertContains(
+                self.client.get(page(self.game)),
+                "2 objects of the game don't fit this version and show as "
+                "placeholders.",
+            )
 
     def test_a_crafted_change_is_refused(self):
         self.log_in(self.gm)

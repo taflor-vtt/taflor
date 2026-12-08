@@ -49,6 +49,8 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * @property {FogWire | null} [fog]  map-layer objects: the explored part of their fog of war (server-owned, see
  *   `objects/fog.js`), null while nothing is explored
  * @property {boolean} [fogged]  the object lies in unexplored fog; only the GM receives such objects
+ * @property {boolean} [unfit]  its plugin kind refused its data or layer after the plugin's version in
+ *   the game changed (SPEC §7.7): shown as a fallback object, without its plugin's parts
  * @property {Record<string, any>} [meta]  read-only, by extension: the host's part is `meta[host_id]`
  */
 

@@ -331,7 +331,11 @@ class MigrationTests(TransactionTestCase):
                 Table.objects.get(pk=table.pk).settings
                 for table in (self.table, self.other)
             ],
-            [TableObject.objects.get(pk=row.pk).data for row in self.objects],
+            # Only the data: the model has columns later migrations add.
+            [
+                TableObject.objects.values_list("data", flat=True).get(pk=row.pk)
+                for row in self.objects
+            ],
             [
                 UserPrefs.objects.get(pk=row.pk).values
                 for row in (self.prefs, self.game_prefs)

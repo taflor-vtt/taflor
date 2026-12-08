@@ -609,6 +609,11 @@ def table_labels() -> dict[str, str]:
         "badge.locked": pgettext("table", "Locked"),
         "tokens.open": pgettext("table", "Tokens"),
         "tokens.title": pgettext("table", "Tokens"),
+        "object.unfit": pgettext(
+            "table",
+            "This object's data doesn't fit the current version of its plugin. It is "
+            "kept as it is.",
+        ),
         "tokens.search": pgettext("table", "Search…"),
         "tokens.reload": pgettext("table", "Reload"),
         "tokens.allKinds": pgettext("table", "All kinds"),

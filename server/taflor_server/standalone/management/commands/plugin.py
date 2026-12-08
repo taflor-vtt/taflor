@@ -220,6 +220,15 @@ class Command(BaseCommand):
             "--version", help="this installed version (default: the newest)"
         )
 
+        recheck = commands.add_parser(
+            "recheck",
+            help="check the games' objects of a plugin's kinds against the version each "
+            "game uses, as a version change does (after changing a version taflor.toml "
+            "forces)",
+        )
+        recheck.add_argument("plugin")
+        recheck.add_argument("--game", help="this game only (its key)")
+
         disable = commands.add_parser("disable", help="disable a plugin in a game")
         disable.add_argument("plugin")
         target = disable.add_mutually_exclusive_group(required=True)
@@ -459,6 +468,20 @@ class Command(BaseCommand):
     def do_enable(self, *, plugin, game, version, **options):
         services.enable(self.game(game), plugin, actor=OPERATOR, version=version)
         self.stdout.write(f"{plugin} is on in {game}.")
+
+    def do_recheck(self, *, plugin, game, **options):
+        from taflor_server.kind_recheck import recheck_games
+
+        games = [self.game(game)] if game else Game.objects.order_by("key")
+        found = False
+        for checked_game, version, checked, unfit in recheck_games(plugin, games):
+            found = True
+            self.stdout.write(
+                f"{checked_game.key}: {checked} objects of {plugin}@{version} checked, "
+                f"{unfit} don't fit."
+            )
+        if not found:
+            self.stdout.write(f"No game uses {plugin}.")
 
     def do_disable(self, *, plugin, game, everywhere, **options):
         if everywhere:

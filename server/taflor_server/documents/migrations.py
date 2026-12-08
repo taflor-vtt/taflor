@@ -23,12 +23,16 @@ everything back, and otherwise migrates the game's documents:
   The changed documents go out after the commit as any write does (``store.notify``), and
   the run is recorded (``DocumentMigration``).
 
+- The game's table objects of every plugin whose version changes are checked against the
+  new version's object kinds (``kind_recheck``): those that fail are marked ``unfit`` and
+  kept, so this never refuses a change for an object, only for the work's size.
+
 A ``doc.update`` that races it waits for the game's row: it lands before (and is migrated
 with the rest) or after, with a stale ``base`` (``doc.conflict``). A create takes the same
 lock before it resolves the version, so nothing is stored at the old version afterwards.
 
 A run inside a request stops at ``REQUEST_WORK``, shared by every plugin a change
-migrates: the CLI runs the larger ones (``unbounded``).
+migrates and the objects it checks: the CLI runs the larger ones (``unbounded``).
 
 The steps (manifest ``migrations``, declarative only, OD-6) work on a document's data, with
 JSON Pointers below it. A step whose place is missing does nothing, except ``default``:
@@ -55,7 +59,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
-from taflor_server import bundled
+from taflor_server import bundled, kind_recheck
 from taflor_server.documents import errors, patch, schemas, store
 from taflor_server.documents.limits import limits
 from taflor_server.models import Document, DocumentMigration, PluginRecord
@@ -144,6 +148,9 @@ def check_lock_change(game, old, new, plugin_id, *, disabling):
                 (version, manifest),
                 types=None if everything else (schemas.PLUGIN_STATE,),
             )
+        # The stored objects of its kinds, checked against the new version (§7.7).
+        for pid, _kind, version, _manifest in changed:
+            kind_recheck.recheck(game, new, pid, version)
 
 
 def _check_extends(game, lock, plugin_id):
@@ -230,6 +237,12 @@ def unbounded():
         yield
     finally:
         _budget.reset(token)
+
+
+def current_budget():
+    """The budget of the run this is part of, or a fresh ``REQUEST_WORK`` outside any
+    (``kind_recheck`` shares it)."""
+    return _budget.get() or _Budget(REQUEST_WORK)
 
 
 def budget_spent():

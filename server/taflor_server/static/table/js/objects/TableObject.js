@@ -2,7 +2,7 @@
 import { motionReduced } from "../effectSettings.js";
 import { t } from "../i18n.js";
 import { icon } from "./icons.js";
-import { kindDef } from "./kind.js";
+import { objectKindDef } from "./kind.js";
 
 /** @typedef {import("../types.js").ObjectData} ObjectData */
 /** @typedef {import("../types.js").ObjectPatch} ObjectPatch */
@@ -32,9 +32,10 @@ export class TableObject {
   constructor(data) {
     /**
      * The kind's definition, resolved once (SPEC §7.10.3 P-7): sizes, snapping, carrying, frame.
-     * A changed kind makes a new object (ObjectStore).
+     * A changed kind, or a change of `unfit`, makes a new object (ObjectStore). An unfit object
+     * has the fallback's (`objectKindDef`).
      */
-    this.kindDef = kindDef(data.kind);
+    this.kindDef = objectKindDef(data);
     /** @type {ObjectData} */
     this.data = { ...data, data: { ...(data.data || {}) } };
     this.element = document.createElement("div");

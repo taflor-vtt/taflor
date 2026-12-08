@@ -516,6 +516,7 @@ const ENGLISH = {
   "badge.locked": "Locked",
   "tokens.open": "Tokens",
   "tokens.title": "Tokens",
+  "object.unfit": "This object's data doesn't fit the current version of its plugin. It is kept as it is.",
   "tokens.search": "Search…",
   "tokens.reload": "Reload",
   "tokens.allKinds": "All kinds",

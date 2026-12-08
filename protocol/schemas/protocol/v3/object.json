@@ -21,6 +21,7 @@
     "layer": {"$ref": "common.json#/$defs/layer"},
     "hidden": {"type": "boolean"},
     "fogged": {"type": "boolean"},
+    "unfit": {"const": true, "description": "Only present when the object's plugin kind refused its data or layer after the plugin's version in the game changed (SPEC §7.7): clients show it as a fallback object."},
     "locked": {"type": "boolean"},
     "url": {"type": ["string", "null"], "description": "The object's file, else the source's image, else null."},
     "controlled_by": {"$ref": "common.json#/$defs/userIds"},

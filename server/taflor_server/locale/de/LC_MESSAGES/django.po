@@ -10605,3 +10605,49 @@ msgstr[1] "Die %(count)s Objekte darauf werden mitgelöscht, mit ihren Bildern u
 
 msgid "The table is empty."
 msgstr "Der Tisch ist leer."
+
+#: labels.py
+msgctxt "table"
+msgid ""
+"This object's data doesn't fit the current version of its plugin. It is kept "
+"as it is."
+msgstr ""
+"Die Daten dieses Objekts passen nicht zur aktuellen Version seines Plugins. "
+"Es bleibt, wie es ist."
+
+#: templates/taflor_manage/game.html
+#, python-format
+msgid ""
+"1 object of the game doesn't fit this version and shows as a placeholder."
+msgid_plural ""
+"%(count)s objects of the game don't fit this version and show as "
+"placeholders."
+msgstr[0] ""
+"1 Objekt des Spiels passt nicht zu dieser Version und erscheint als "
+"Platzhalter."
+msgstr[1] ""
+"%(count)s Objekte des Spiels passen nicht zu dieser Version und erscheinen "
+"als Platzhalter."
+
+#: models.py
+msgid "doesn't fit its kind"
+msgstr "passt nicht zu seiner Art"
+
+#: kind_recheck.py
+#, python-format
+msgid ""
+"Checking %(count)s object of %(plugin)s takes longer than a page may hold "
+"the game. Run it on the server: taflor plugin enable %(plugin)s --version "
+"%(version)s --game %(game)s"
+msgid_plural ""
+"Checking %(count)s objects of %(plugin)s takes longer than a page may hold "
+"the game. Run it on the server: taflor plugin enable %(plugin)s --version "
+"%(version)s --game %(game)s"
+msgstr[0] ""
+"Die Prüfung von %(count)s Objekt aus %(plugin)s dauert länger, als eine Seite "
+"das Spiel sperren darf. Führe sie auf dem Server aus: taflor plugin enable "
+"%(plugin)s --version %(version)s --game %(game)s"
+msgstr[1] ""
+"Die Prüfung von %(count)s Objekten aus %(plugin)s dauert länger, als eine "
+"Seite das Spiel sperren darf. Führe sie auf dem Server aus: taflor plugin "
+"enable %(plugin)s --version %(version)s --game %(game)s"

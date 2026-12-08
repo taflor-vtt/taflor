@@ -346,7 +346,11 @@ def refusal(error):
 
 def plugin_rows(game, lock, pol):
     """The game's plugins: every bundled one, then every installed one the game may pin (the
-    instance's and its own), each with whether it is on, what the lock left out and why."""
+    instance's and its own), each with whether it is on, what the lock left out and why, and
+    how many of the game's objects of its kinds don't fit its version (``kind_recheck``)."""
+    from taflor_server.kind_recheck import unfit_counts
+
+    unfit = unfit_counts(game)
     value = locks.stored(game)
     off, pins = set(value["off"]), value["pins"]
     on = set(lock.ids())
@@ -394,6 +398,8 @@ def plugin_rows(game, lock, pol):
                 ],
             }
         )
+    for row in rows:
+        row["unfit"] = unfit.get(row["id"], 0)
     return rows
 
 

@@ -60,9 +60,10 @@ _SOURCELESS = (
 )
 
 
-def clean_object(table, item):
+def clean_object(table, item, *, fitting=True):
     """The object ``item`` of an archive cleaned as a create cleans it: its fields
-    (``FIELDS``) with the cleaned ``data``."""
+    (``FIELDS``) with the cleaned ``data``. ``fitting=False``: a plugin kind's own checks
+    (layer, ``dataSchema``) are left out, for an object stored ``unfit`` (``kind_recheck``)."""
     kind = item["kind"]
     patch = protocol.clean_patch(table, {name: item[name] for name in FIELDS}, FIELDS)
     data = patch["data"]
@@ -95,7 +96,8 @@ def clean_object(table, item):
     else:
         spec = protocol.kind_spec(kind)
         if spec is not None:
-            patch = plugin_kinds.clean_new(spec, patch)
+            if fitting:
+                patch = plugin_kinds.clean_new(spec, patch)
         elif not protocol.kind_available(kind) and not _of_a_missing_plugin(kind):
             raise ProtocolError(_("unknown kind"))
     return patch
