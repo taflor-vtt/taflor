@@ -1,4 +1,4 @@
-{% load i18n static %}<!doctype html>
+{% load i18n static taflor_manage %}<!doctype html>
 {% get_current_language as LANGUAGE_CODE %}
 <html lang="{{ LANGUAGE_CODE }}">
 <head>
@@ -32,6 +32,7 @@
     {% endif %}
   </header>
   <main id="main" class="manage-main" tabindex="-1">
+    {% manage_banners %}
     <h1>{% block heading %}{% endblock %}</h1>
     {% block content %}{% endblock %}
   </main>

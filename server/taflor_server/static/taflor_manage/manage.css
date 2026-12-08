@@ -151,6 +151,25 @@
   border: 1px solid var(--manage-warn-border);
   border-radius: 6px;
 }
+/* The banners above every screen (manage.banners): "restart required" and the like. */
+section.manage-banner {
+  margin: 0 0 1rem;
+}
+section.manage-banner p {
+  margin: 0;
+}
+section.manage-banner ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}
+section.manage-banner form {
+  margin-top: 0.75rem;
+}
+.manage-banner-failed {
+  color: var(--manage-fail);
+  background: var(--manage-fail-bg);
+  border-color: var(--manage-fail);
+}
 .manage-facts {
   display: grid;
   grid-template-columns: max-content 1fr;

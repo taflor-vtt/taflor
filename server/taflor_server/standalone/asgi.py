@@ -3,10 +3,13 @@
     hypercorn taflor_server.standalone.asgi:application
 
 One worker unless ``REDIS_URL`` is set: the in-memory channel layer and the local cache only
-hold within one process. The ASGI lifespan protocol is answered here, with nothing to start or
-stop: without it hypercorn logs "ASGI Framework Lifespan error" at every start.
+hold within one process. The ASGI lifespan protocol is answered here: without it hypercorn logs
+"ASGI Framework Lifespan error" at every start. Under the supervisor of ``taflor serve`` its
+startup begins ``drain.watch``, which closes the websockets before a restart
+(``standalone.drain``).
 """
 
+import asyncio
 import os
 
 from django.core.asgi import get_asgi_application
@@ -22,6 +25,7 @@ from django.conf import settings
 
 from taflor_server import locks
 from taflor_server.routing import websocket_urlpatterns
+from taflor_server.standalone import drain, restart
 from taflor_server.standalone.accounts.middleware import GameAccountSocketMiddleware
 
 # Each worker reads its installed plugins' files at start, off the first table page.
@@ -33,25 +37,33 @@ if settings.DEBUG:
 
     http_application = ASGIStaticFilesHandler(http_application)
 
+# The open websockets, which a restart closes first (standalone.drain).
+websockets = drain.Drain(
+    AuthMiddlewareStack(GameAccountSocketMiddleware(URLRouter(websocket_urlpatterns)))
+)
 router = ProtocolTypeRouter(
     {
         "http": http_application,
         # Game accounts reach only their game's tables (SPEC §4.1).
-        "websocket": AuthMiddlewareStack(
-            GameAccountSocketMiddleware(URLRouter(websocket_urlpatterns))
-        ),
+        "websocket": websockets,
     }
 )
 
 
 async def lifespan(receive, send):
-    """Answer the server's lifespan messages: Taflor has nothing to start or stop with the
-    worker (``locks.warm_in_background`` runs at import)."""
+    """Answer the server's lifespan messages. Under a supervisor, the startup begins watching
+    for its restart (``drain.watch``), and the shutdown ends that."""
+    watcher = None
     while True:
         message = await receive()
         if message["type"] == "lifespan.startup":
+            supervisor = restart.supervisor_id()
+            if supervisor is not None:
+                watcher = asyncio.create_task(drain.watch(websockets, supervisor))
             await send({"type": "lifespan.startup.complete"})
         elif message["type"] == "lifespan.shutdown":
+            if watcher is not None:
+                watcher.cancel()
             await send({"type": "lifespan.shutdown.complete"})
             return
 
