@@ -442,6 +442,16 @@ class ImageTests(SimpleTestCase):
         self.assertIn("COPY server/docker/apt.postgresql.org.asc", dockerfile)
         self.assertNotIn("curl", dockerfile)
 
+    def test_tini_is_pid_1(self):
+        # The supervisor of `taflor serve` waits only for its own hypercorn. Workers whose
+        # hypercorn ended are orphans, and PID 1 has to reap them (RC-FIX1).
+        dockerfile = (SERVER / "Dockerfile").read_text()
+        self.assertIn(
+            'ENTRYPOINT ["/usr/bin/tini", "-s", "--", "/usr/local/lib/taflor/entrypoint.sh"]',
+            dockerfile,
+        )
+        self.assertRegex(dockerfile, r"apt-get install[^\n]*\\\n\s+tini")
+
     def test_the_wheel_has_every_template_and_static_file(self):
         # A template the wheel leaves out is a 500 in the image only.
         config = tomllib.loads((SERVER / "pyproject.toml").read_text())["tool"][
