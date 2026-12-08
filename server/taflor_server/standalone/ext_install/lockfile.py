@@ -25,15 +25,16 @@ The UI and ``taflor extension`` write the lock (SPEC §2.1), never ``taflor.toml
 import hashlib
 import json
 import os
-import site
 import sys
 import tomllib
 from importlib.util import find_spec
 from pathlib import Path
 
 LOCK_FORMAT = 1
-#: Set for ``taflor extension sync`` and the tests: no extension goes into ``INSTALLED_APPS``
-#: and the venv stays off ``sys.path``, so the rebuild doesn't load what it replaces.
+#: Set for the commands that must run whatever an extension does (``taflor safe-mode``,
+#: ``doctor``, ``extension list`` and ``extension sync``) and for the tests: no extension goes
+#: into ``INSTALLED_APPS`` and the venv stays off ``sys.path``. An extension that raises while
+#: Django imports it, or in its ``ready()``, stops every other command (``cli``).
 SKIP_ENV = "TAFLOR_EXTENSIONS_SKIP"
 TRUE = {"1", "true", "yes", "on"}
 FALSE = {"0", "false", "no", "off"}
@@ -243,15 +244,11 @@ def settings_apps(data_dir, config_path, environ=None):
 
 
 def add_to_path(folder):
-    """``folder`` and its ``.pth`` files at the end of ``sys.path``, once."""
+    """``folder`` at the end of ``sys.path``, once. Without its ``.pth`` files: those run code
+    at every start of every process (uv writes one into each venv), and the core needs none."""
     folder = str(folder)
-    if folder in sys.path or not Path(folder).is_dir():
-        return
-    before = list(sys.path)
-    site.addsitedir(folder)
-    added = [entry for entry in sys.path if entry not in before]
-    # addsitedir appends already: keep the core's entries first, whatever a .pth file did.
-    sys.path[:] = before + added
+    if folder not in sys.path and Path(folder).is_dir():
+        sys.path.append(folder)
 
 
 def write_safe_mode(data_dir, on):

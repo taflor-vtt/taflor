@@ -29,6 +29,9 @@ COMMANDS = {
     "manage": "run any Django management command",
 }
 
+#: The commands that run without the server extensions, whatever they do (see main).
+SKIP_EXTENSIONS = {"safe_mode", "doctor"}
+
 USAGE = (
     "usage: taflor <command> [options]\n\ncommands:\n"
     + "".join(f"  {name:<12} {text}\n" for name, text in COMMANDS.items())
@@ -52,8 +55,11 @@ def main(argv=None):
         command, rest = rest[0], rest[1:]
     if command == "safe-mode":
         command = "safe_mode"
-    if command == "extension" and rest[:1] == ["sync"]:
-        # The rebuild runs without the extensions it replaces (ext_install.lockfile).
+    if command in SKIP_EXTENSIONS or (
+        command == "extension" and rest[:1] in (["sync"], ["list"])
+    ):
+        # Without the server extensions (ext_install.lockfile): these commands must work
+        # while an extension stops Django's start, and the sync must not load what it replaces.
         os.environ["TAFLOR_EXTENSIONS_SKIP"] = "1"
     if command == "migrate" and "--noinput" not in rest and "--no-input" not in rest:
         rest = ["--noinput", *rest]

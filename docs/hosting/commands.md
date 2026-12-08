@@ -36,7 +36,7 @@ instance's settings in the environment ([Installing without Docker](without-dock
 | `extension remove <app>` | backs up the database, drops the extension's tables and uninstalls it. `--keep-data` keeps its tables, `--no-backup` skips the backup, `--yes` the question |
 | `extension list` | lists the server extensions with their source, version and state |
 | `extension sync` | installs the extensions of `extensions.lock` and `taflor.toml` again when their environment is missing or was built for another Taflor or Python version. The image runs it before every start |
-| `safe-mode on`, `off`, `status` | switches safe mode: every table loads only the bundled plugins ([Plugins](plugins.md)) |
+| `safe-mode on`, `off`, `status` | switches safe mode: every table loads only the bundled plugins ([Plugins](plugins.md)), and from the next start the server extensions of `extension install` stay out. It works while an extension stops the server from starting ([Server extensions](extensions.md#safe-mode)) |
 | `manage <command>` | runs any Django management command |
 
 Two Django commands that operators use:

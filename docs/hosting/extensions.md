@@ -74,7 +74,9 @@ pbta_table = "pip:pbta-table==1.2.0"
 from, in the same three forms as above. The image installs them at every start that finds them
 missing or changed (see [below](#upgrade)). An app in `enabled` without a source has to be in
 Taflor's own Python environment already, for example in an image you build on top of Taflor's.
-An app with a source that `enabled` doesn't list is installed but doesn't load.
+An app with a source that `enabled` doesn't list is installed but doesn't load. A `path:` or git
+source is built once: a changed folder, or a moved tag, is built again only when the source text
+changes, or after you remove the entry and add it again.
 
 `taflor extension install` and `remove` refuse the apps that `taflor.toml` names. Change them in the
 file and restart.
@@ -106,6 +108,11 @@ again under the new versions. An extension that no longer fits is marked `incomp
 reason and left out, and the server starts without it. Once a later version fits again, the next
 sync takes it back in.
 
+Building a wheel from a git or folder source needs the package index as well, for the build
+backend that `[build-system] requires` names in the extension's `pyproject.toml` (setuptools
+without one). Taflor installs it only as a wheel, pinned with its hash. A backend that asks for
+further packages while it builds fails the build: name them in `requires` too.
+
 A sync that builds needs the package index and the git hosts. When it fails, the server starts
 without the extensions, and the log of the container says why.
 
@@ -116,8 +123,24 @@ extensions don't load, and `taflor serve` says so at the start.
 
 [Safe mode](../glossary.md#safe-mode) (`taflor safe-mode on`, `TABLE_SAFE_MODE=1` or
 `security.safe_mode = true` in `taflor.toml`) leaves out, from the next start, the extensions
-installed with `taflor extension install`. Those named in `taflor.toml` still load. Use it when an
-extension stops the server from starting, then remove that extension and switch safe mode off.
+installed with `taflor extension install`. Those named in `taflor.toml` still load.
+
+An extension that fails while the server loads it stops every start, and the container restarts
+again and again. `taflor safe-mode`, `taflor doctor`, `taflor extension list` and
+`taflor extension sync` don't load extensions, so they still work. Since `docker compose exec`
+needs a running container, start a new one for the command:
+
+```sh
+docker compose run --rm taflor safe-mode on
+docker compose restart taflor
+```
+
+`TABLE_SAFE_MODE=1` in the `environment` of the `taflor` service in `compose.yaml` does the same
+until you take it out again. Then remove the extension (see [below](#remove)) and switch safe mode
+off.
+
+An extension named in `taflor.toml` loads in safe mode too: take it out of `[extensions] enabled`
+instead.
 
 ## Removing an extension { #remove }
 

@@ -191,10 +191,14 @@ class Command(BaseCommand):
             return
         for app, row in rows.items():
             record = stored.get(app)
-            # The server's own view, as its last start (or the install since) left it.
-            status = record.status if record else row["status"]
-            detail = record.detail if record else row["detail"]
             entry = lock["extensions"].get(app, {})
+            # The server's own view, as its last start (or the install since) left it. This
+            # command loads no extension (cli), so without a row only the lock says more.
+            if record:
+                status, detail = record.status, record.detail
+            else:
+                status = entry.get("status") or "not started yet"
+                detail = entry.get("detail", "")
             version = row["version"] or entry.get("version", "")
             self.stdout.write(
                 f"{app} {version or '-'} ({row['origin']}): {status}"

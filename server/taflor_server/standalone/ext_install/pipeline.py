@@ -27,6 +27,7 @@ the venv's site-packages after the core's (``lockfile.settings_apps``).
 ``Runner`` runs uv and git. The tests replace it.
 """
 
+import fcntl
 import hashlib
 import json
 import os
@@ -35,6 +36,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from importlib import metadata
@@ -53,6 +56,13 @@ COMMIT = re.compile(r"[0-9a-f]{40}")
 APP = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*")
 #: How long one uv or git call may take.
 TIMEOUT_SECONDS = 15 * 60
+
+
+#: A built wheel in the lock: ``<sha256>/<file>.whl`` below ``wheels/``.
+WHEEL_PATH = re.compile(r"[0-9a-f]{64}/[A-Za-z0-9_.+-]+\.whl")
+SHA256 = re.compile(r"[0-9a-f]{64}")
+#: The build requirements of a project without ``[build-system]`` (PEP 517).
+DEFAULT_BUILD_REQUIRES = ["setuptools>=40.8.0"]
 
 
 class PipelineError(Exception):
@@ -109,6 +119,21 @@ def parse_source(text):
 # --- running uv and git ------------------------------------------------------------------------
 
 
+#: What uv and git see of the environment: the network's proxies and certificates, uv's own
+#: settings, and what a process needs. Never the server's secrets (SECRET_KEY, the database's
+#: password, OIDC client secrets), which an extension's build backend would see otherwise.
+TOOL_ENV = re.compile(
+    r"PATH|HOME|USER|LANG|LC_[A-Z]+|TZ|TMPDIR|UV_[A-Z0-9_]+|"
+    r"(?i:https?_proxy|no_proxy|all_proxy)|SSL_CERT_FILE|SSL_CERT_DIR|"
+    r"REQUESTS_CA_BUNDLE|GIT_SSL_CAINFO|GIT_SSL_CAPATH"
+)
+
+
+def tool_environment(environ):
+    """The variables of ``environ`` that ``TOOL_ENV`` lets through."""
+    return {name: value for name, value in environ.items() if TOOL_ENV.fullmatch(name)}
+
+
 class Runner:
     """uv and git, as subprocesses. Each method raises ``PipelineError`` with the tool's own
     message when it fails."""
@@ -123,7 +148,7 @@ class Runner:
                 f"{args[0]} isn't installed here: installing extensions needs uv and git"
             )
         env = {
-            **os.environ,
+            **tool_environment(os.environ),
             "UV_PYTHON_DOWNLOADS": "never",
             "UV_NO_CACHE": "1",
             "GIT_TERMINAL_PROMPT": "0",
@@ -192,10 +217,22 @@ class Runner:
             args.insert(2, "--no-deps")
         return self._run(self.uv_path, args)
 
-    def build_wheel(self, folder, out_dir):
+    def build_wheel(self, folder, out_dir, build_constraints):
+        """Build ``folder`` into a wheel in ``out_dir``, with exactly the build dependencies
+        of ``build_constraints`` (pinned, with hashes)."""
         self._run(
             self.uv_path,
-            ["build", "--quiet", "--wheel", "--out-dir", str(out_dir), str(folder)],
+            [
+                "build",
+                "--quiet",
+                "--wheel",
+                "--build-constraints",
+                str(build_constraints),
+                "--require-build-hashes",
+                "--out-dir",
+                str(out_dir),
+                str(folder),
+            ],
         )
 
     def clone(self, url, ref, dest):
@@ -264,6 +301,21 @@ def requirement_lines(text):
     if current.strip():
         lines.append(" ".join(current.split()))
     return lines
+
+
+def check_line(line):
+    """``line`` if it is one pinned requirement with a hash, else ``PipelineError``. uv reads
+    options in a requirements file too, so a line of a changed lock that starts with ``-``
+    (``--extra-index-url …``) or holds a line break never reaches one."""
+    if (
+        not isinstance(line, str)
+        or "\n" in line
+        or "\r" in line
+        or line.lstrip().startswith("-")
+        or " --hash=sha256:" not in line
+    ):
+        raise PipelineError(f"{line!r} is no pinned requirement with a hash")
+    return line
 
 
 def requirement_name(line):
@@ -436,10 +488,13 @@ class Pipeline:
                 ),
             )
             resolved = {"type": "path", "path": source.path}
+        build = self.build_pins(folder, scratch)
+        constraints = scratch / "build-constraints.txt"
+        constraints.write_text("\n".join(build) + "\n", encoding="utf-8")
         out = scratch / "dist"
         shutil.rmtree(out, ignore_errors=True)
         out.mkdir()
-        self.runner.build_wheel(folder, out)
+        self.runner.build_wheel(folder, out, constraints)
         built = sorted(out.glob("*.whl"))
         if len(built) != 1:
             raise PipelineError(
@@ -455,19 +510,65 @@ class Pipeline:
             "wheel": f"{sha256}/{built[0].name}",
             "sha256": sha256,
             "resolved": resolved,
+            "build": build,
         }
+
+    def build_pins(self, folder, scratch):
+        """The build dependencies of the project in ``folder``, pinned with hashes, as wheels
+        only: ``[build-system] requires`` of its pyproject.toml, else setuptools (PEP 517's
+        default). A backend that asks for more while it builds fails the build."""
+        try:
+            project = tomllib.loads(
+                (folder / "pyproject.toml").read_text(encoding="utf-8")
+            )
+        except FileNotFoundError:
+            project = {}
+        except (OSError, ValueError) as error:
+            raise PipelineError(f"its pyproject.toml can't be read: {error}") from None
+        requires = (project.get("build-system") or {}).get(
+            "requires", DEFAULT_BUILD_REQUIRES
+        )
+        if not isinstance(requires, list) or not all(
+            isinstance(r, str) for r in requires
+        ):
+            raise PipelineError(
+                "[build-system] requires of its pyproject.toml isn't a list"
+            )
+        for text in requires:
+            try:
+                requirement = Requirement(text)
+            except InvalidRequirement:
+                raise PipelineError(
+                    f"its build requirement {text!r} isn't readable"
+                ) from None
+            if requirement.url:
+                raise PipelineError(f"its build requirement {text!r} is a URL")
+        wanted = scratch / "build.in"
+        wanted.write_text("".join(f"{text}\n" for text in requires), encoding="utf-8")
+        none = scratch / "build-none.txt"
+        none.write_text("", encoding="utf-8")
+        lines = requirement_lines(self.runner.compile(wanted, none))
+        for line in lines:
+            check_line(line)
+        return lines
 
     def pinned_line(self, entry):
         """The hashed requirement line that installs ``entry``'s own wheel."""
         if entry.get("requirement"):
-            return entry["requirement"]
-        wheel = self.wheels / str(entry.get("wheel"))
-        if not entry.get("wheel") or not wheel.is_file():
+            return check_line(entry["requirement"])
+        if not WHEEL_PATH.fullmatch(str(entry.get("wheel", ""))):
+            raise PipelineError(f"{entry.get('wheel')!r} is no wheel of wheels/")
+        if not SHA256.fullmatch(str(entry.get("sha256", ""))):
+            raise PipelineError(f"{entry.get('sha256')!r} is no SHA-256 hash")
+        wheel = self.wheels / entry["wheel"]
+        if not wheel.is_file():
             raise PipelineError(f"the wheel {wheel} is missing")
         name = canonicalize_name(wheel.name.split("-", 1)[0])
         return f"{name} @ {wheel.as_uri()} --hash=sha256:{entry['sha256']}"
 
     def _install_lines(self, venv, lines, name):
+        for line in lines:
+            check_line(line)
         requirements = venv.parent / f"{name}.txt"
         requirements.write_text("\n".join(lines) + "\n", encoding="utf-8")
         self.runner.install(venv, requirements)
@@ -641,7 +742,40 @@ class Pipeline:
 
     # --- the operations
 
-    def install(self, source_text, *, app=None, installed_by="", taken=()):
+    @contextmanager
+    def locked(self):
+        """Hold the lock of ``extensions/``: one install, removal or sync at a time.
+        ``PipelineError`` when another one runs."""
+        folder = lockfile.extensions_dir(self.data_dir)
+        folder.mkdir(parents=True, exist_ok=True)
+        with open(folder / ".pipeline.lock", "a") as stream:
+            try:
+                fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise PipelineError(
+                    "another taflor extension command is running: try again when it is done"
+                ) from None
+            try:
+                yield
+            finally:
+                fcntl.flock(stream, fcntl.LOCK_UN)
+
+    def install(self, source_text, **options):
+        """``_install`` under the lock."""
+        with self.locked():
+            return self._install(source_text, **options)
+
+    def remove(self, app):
+        """``_remove`` under the lock."""
+        with self.locked():
+            return self._remove(app)
+
+    def sync(self, config_sources):
+        """``_sync`` under the lock."""
+        with self.locked():
+            return self._sync(config_sources)
+
+    def _install(self, source_text, *, app=None, installed_by="", taken=()):
         """Install the extension of ``source_text`` next to those the lock has, resolving the
         dependencies of all of them anew. ``app`` names its Django app when the package doesn't
         announce it. ``taken``: the apps ``taflor.toml`` sets, which the UI can't replace.
@@ -710,7 +844,7 @@ class Pipeline:
         finally:
             shutil.rmtree(scratch, ignore_errors=True)
 
-    def remove(self, app):
+    def _remove(self, app):
         """Take ``app`` out of the lock and build the venv without it. Its tables must be gone
         before (``taflor extension remove`` does that). Returns its entry."""
         lock = lockfile.read_lock(self.data_dir)
@@ -726,7 +860,7 @@ class Pipeline:
         return entry
 
     def rebuild(self, lock, *, reuse=False):
-        """Build the venv for ``lock`` and write the lock. ``reuse`` installs the lock's
+        """Build the venv for ``lock`` and write the lock (the caller holds ``locked``). ``reuse`` installs the lock's
         dependency pins as they are, else they are resolved anew. An extension that no longer
         fits is marked incompatible with the reason, and the rest goes in without it. Returns
         ``(lock, refused)``."""
@@ -741,7 +875,7 @@ class Pipeline:
         finally:
             shutil.rmtree(scratch, ignore_errors=True)
 
-    def sync(self, config_sources):
+    def _sync(self, config_sources):
         """Bring the venv in line with ``[extensions.sources]`` of taflor.toml and the lock, at
         the start (the image's entrypoint) or after an update:
 

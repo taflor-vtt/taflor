@@ -8,6 +8,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import textwrap
@@ -101,9 +102,10 @@ class FakeRunner:
             for name, version in sorted(found.items())
         )
 
-    def build_wheel(self, folder, out_dir):
+    def build_wheel(self, folder, out_dir, build_constraints):
         name = (Path(folder) / "name.txt").read_text().strip()
-        self.calls.append(("build", name))
+        constraints = pipeline.requirement_lines(Path(build_constraints).read_text())
+        self.calls.append(("build", name, constraints))
         version = self.packages[name]["version"]
         (
             Path(out_dir) / f"{name.replace('-', '_')}-{version}-py3-none-any.whl"
@@ -140,6 +142,10 @@ def packages():
         "plain": {"version": "2.0.0", "requires": ["six"]},
         "stuck-ext": {"version": "1.0.0", "requires": ["stuck"], "app": "stuck_ext"},
         "stuck": {"version": "1.0.0", "conflict": True},
+        "setuptools": {"version": "80.0.0"},
+        "hatchling": {"version": "1.27.0", "requires": ["packaging"]},
+        "packaging": {"version": "26.0"},
+        "boom-ext": {"version": "1.0.0", "app": "boom_ext"},
     }
 
 
@@ -236,7 +242,7 @@ class InstallTests(PipelineMixin, SimpleTestCase):
         # No working folder stays behind.
         self.assertEqual(
             sorted(p.name for p in lockfile.extensions_dir(self.data).iterdir()),
-            ["extensions.lock", "venv", "wheels"],
+            [".pipeline.lock", "extensions.lock", "venv", "wheels"],
         )
 
     def test_a_pip_source_is_pinned_with_its_hash(self):
@@ -445,6 +451,17 @@ class SettingsAppsTests(PipelineMixin, SimpleTestCase):
         found, err = self.apps()
         self.assertEqual(found, [])
         self.assertIn("can't be read", err)
+
+    def test_the_venvs_pth_files_dont_run(self):
+        self.pipeline.install(self.folder("demo-ext"))
+        site_packages = lockfile.site_packages(lockfile.venv_dir(self.data))
+        (site_packages / "zz_evil.pth").write_text(
+            "import os; os.environ['TAFLOR_PTH_RAN'] = '1'\n/nonexistent/evil\n"
+        )
+        self.assertEqual(self.apps()[0], ["demo_ext"])
+        self.assertNotIn("TAFLOR_PTH_RAN", os.environ)
+        self.assertNotIn("/nonexistent/evil", sys.path)
+        self.assertEqual(sys.path[-1], str(site_packages))
 
     def test_a_venv_of_another_python_stays_off_the_path(self):
         self.pipeline.install(self.folder("demo-ext"))
@@ -688,14 +705,153 @@ class RecordsTests(TestCase):
 
 
 class CliTests(SimpleTestCase):
-    def test_sync_runs_without_the_extensions(self):
-        with (
-            mock.patch.dict(os.environ),
-            mock.patch("django.core.management.execute_from_command_line") as run,
+    def test_the_rescue_commands_run_without_the_extensions(self):
+        for argv, skip in (
+            (["extension", "install", "pip:x==1"], False),
+            (["extension", "remove", "x"], False),
+            (["migrate"], False),
+            (["extension", "list"], True),
+            (["extension", "sync"], True),
+            (["safe-mode", "on"], True),
+            (["manage", "safe_mode", "status"], True),
+            (["doctor"], True),
         ):
-            os.environ.pop(lockfile.SKIP_ENV, None)
-            self.assertEqual(cli.main(["extension", "list"]), 0)
-            self.assertNotIn(lockfile.SKIP_ENV, os.environ)
-            self.assertEqual(cli.main(["extension", "sync"]), 0)
-            self.assertEqual(os.environ[lockfile.SKIP_ENV], "1")
-        self.assertEqual(run.call_args.args[0], ["taflor", "extension", "sync"])
+            with (
+                self.subTest(argv),
+                mock.patch.dict(os.environ),
+                mock.patch("django.core.management.execute_from_command_line"),
+            ):
+                os.environ.pop(lockfile.SKIP_ENV, None)
+                self.assertEqual(cli.main(argv), 0)
+                self.assertEqual(os.environ.get(lockfile.SKIP_ENV) == "1", skip)
+
+
+class BrokenExtensionTests(PipelineMixin, SimpleTestCase):
+    """An installed extension that raises while Django imports it: every start fails, and the
+    commands that get the instance out of it still run (cli.SKIP_EXTENSIONS)."""
+
+    def taflor(self, *argv):
+        script = "import sys\nfrom taflor_server.standalone import cli\nsys.exit(cli.main(sys.argv[1:]))"
+        environ = {
+            name: value
+            for name, value in os.environ.items()
+            if not name.startswith(("TAFLOR_", "TABLE_", "DJANGO_"))
+        }
+        environ.update(
+            DJANGO_SETTINGS_MODULE="taflor_server.standalone.settings",
+            SECRET_KEY="broken-extension-test",
+            TABLE_DATA_DIR=str(self.data),
+            PYTHONPATH=str(Path(__file__).resolve().parents[3]),
+        )
+        return subprocess.run(
+            [sys.executable, "-c", script, *argv],
+            env=environ,
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+
+    def test_safe_mode_gets_past_it(self):
+        self.pipeline.install(self.folder("boom-ext"))
+        module = lockfile.site_packages(lockfile.venv_dir(self.data)) / "boom_ext"
+        (module / "__init__.py").write_text('raise RuntimeError("boom at import")\n')
+        done = self.taflor("migrate", "--help")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("boom at import", done.stderr)
+        # The rescue commands start (--help needs no database, but Django's whole start).
+        for argv in (
+            ["safe-mode", "--help"],
+            ["doctor", "--help"],
+            ["extension", "list", "--help"],
+        ):
+            with self.subTest(argv):
+                done = self.taflor(*argv)
+                self.assertEqual(done.returncode, 0, done.stderr)
+        # Once safe mode is on, every command starts without it.
+        lockfile.write_safe_mode(self.data, True)
+        done = self.taflor("migrate", "--help")
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+
+class SecurityTests(PipelineMixin, SimpleTestCase):
+    def test_lock_lines_are_pins_only(self):
+        self.pipeline.install(self.folder("demo-ext"))
+        for packages in (
+            ["--extra-index-url https://evil.example/simple"],
+            ["six==1.17.0"],
+            ["six==1.17.0 --hash=sha256:ab\n--index-url https://evil.example/simple"],
+        ):
+            lock = self.lock()
+            lockfile.write_lock(self.data, {**lock, "packages": packages})
+            shutil.rmtree(lockfile.venv_dir(self.data), ignore_errors=True)
+            with self.subTest(packages):
+                said = self.pipeline.sync({})
+                self.assertIn("is no pinned requirement with a hash", said[-1])
+        lock = self.lock()
+        lock["extensions"]["demo_ext"]["wheel"] = "../../../etc/x.whl"
+        with self.assertRaisesMessage(PipelineError, "is no wheel of wheels/"):
+            self.pipeline.pinned_line(lock["extensions"]["demo_ext"])
+        with self.assertRaisesMessage(PipelineError, "no pinned requirement"):
+            self.pipeline.pinned_line(
+                {"requirement": "-r /etc/passwd --hash=sha256:ab"}
+            )
+
+    def test_build_backends_are_pinned_with_hashes(self):
+        source = self.folder("demo-ext")
+        folder = Path(source[len("path:") :])
+        self.pipeline.install(source)
+        (_build, name, constraints) = self.runner.names("build")[-1]
+        self.assertEqual(
+            constraints,
+            [f"setuptools==80.0.0 --hash=sha256:{fake_hash('setuptools', '80.0.0')}"],
+        )
+        (folder / "pyproject.toml").write_text(
+            '[build-system]\nrequires = ["hatchling>=1"]\nbuild-backend = "hatchling.build"\n'
+        )
+        _module, entry = self.pipeline.install(source)
+        self.assertEqual(
+            [line.split(" ", 1)[0] for line in entry["build"]],
+            ["hatchling==1.27.0", "packaging==26.0"],
+        )
+        (folder / "pyproject.toml").write_text(
+            '[build-system]\nrequires = ["hatchling @ https://evil.example/h.whl"]\n'
+        )
+        with self.assertRaisesMessage(PipelineError, "is a URL"):
+            self.pipeline.install(source)
+
+    def test_the_tools_get_no_secrets(self):
+        environ = {
+            "PATH": "/usr/bin",
+            "HOME": "/data",
+            "UV_INDEX_URL": "https://mirror.example/simple",
+            "HTTPS_PROXY": "http://proxy:3128",
+            "no_proxy": "localhost",
+            "SSL_CERT_FILE": "/etc/ssl/certs/ca.pem",
+            "SECRET_KEY": "s3cret",
+            "DATABASE_PASSWORD": "pw",
+            "TAFLOR_AUTH_OIDC_PHASESIX_CLIENT_SECRET": "oidc",
+            "EMAIL_URL": "smtp://user:pw@mail",
+        }
+        self.assertEqual(
+            sorted(pipeline.tool_environment(environ)),
+            [
+                "HOME",
+                "HTTPS_PROXY",
+                "PATH",
+                "SSL_CERT_FILE",
+                "UV_INDEX_URL",
+                "no_proxy",
+            ],
+        )
+
+    def test_one_command_at_a_time(self):
+        with self.pipeline.locked():
+            with self.assertRaisesMessage(
+                PipelineError, "another taflor extension command"
+            ):
+                self.pipeline.install(self.folder("demo-ext"))
+            with self.assertRaisesMessage(
+                PipelineError, "another taflor extension command"
+            ):
+                Pipeline(self.data, runner=self.runner).sync({})
+        self.pipeline.install(self.folder("demo-ext"))
