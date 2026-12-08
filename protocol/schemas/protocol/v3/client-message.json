@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://taflor.org/schemas/protocol/v3/client-message.json",
   "title": "Any client → server message of protocol v3",
-  "description": "Dispatches on 'type' to the schema of that message (SPEC §6.6). Namespaced messages x.<id>.<name> are checked here only for the envelope; their payload schema comes from the plugin manifest or the server extension (SPEC §6.6, §7.3).",
+  "description": "Dispatches on 'type' to the schema of that message (SPEC §6.6). Namespaced messages x.<id>.<name> are checked here for their envelope (common.json namespacedClient); their payload's schema comes from the plugin manifest or the server extension (SPEC §6.6, §7.3).",
   "type": "object",
   "required": [
     "type"
@@ -659,6 +659,21 @@
       },
       "then": {
         "$ref": "https://taflor.org/schemas/protocol/v3/client/view.pull.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "pattern": "^x\\."
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/namespacedClient"
       }
     }
   ]

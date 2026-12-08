@@ -40,6 +40,7 @@ export default {
 | `local` | `get(key)`, `set(key, value)`: per-device JSON values in `localStorage`, namespaced (`table.plugin.<id>.<key>`) |
 | `ui` | `notify(message, level)` and the mount points: `addMenu`, `contextMenu`, `hud`, `settings`, `looks`, `inspector`, `drawer`, `modal` ([mount points](../plugins.md#mounts)) |
 | `tools` | `register(def) → unregister`, `activate(id) → boolean`, `deactivate(id)`, `isActive(id)` ([tools](../plugins.md#tools)) |
+| `messages` | `send(name, payload) → Promise`, `on(name, fn(payload, {by})) → off`: the plugin's own namespaced messages `x.<id>.<name>` ([below](#messages)) |
 | `dispose(fn)` | runs `fn` when the plugin stops, in reverse order |
 | `log` | `warn`, `error`: the console, tagged with the plugin id |
 
@@ -48,11 +49,41 @@ reported, and past the error budget (20 errors within 60 s) the plugin is switch
 page load.
 
 !!! note "Not in plugin API 1.0 yet"
-    The design (SPEC §7.5) also has `objects`, `table`, `selection`, `camera`, `messages`,
-    `sound` and `documents`. They come with later API versions. Until then a plugin can't write
-    objects, table data or plugin messages, and reads the camera or the selection only through
+    The design (SPEC §7.5) also has `objects`, `table`, `selection`, `camera`, `sound`,
+    `documents` and `messages.query`. They come with later API versions. Until then a plugin can't
+    write objects or table data, and reads the camera or the selection only through
     hooks (`selection.changed`, `camera.settled`, `object.*`). A system's sheet reaches its
     documents through the [sheet protocol](sheet-protocol.md).
+
+## Messages { #messages }
+
+A plugin talks to the other users at its table, and to its server extension, through messages it
+declares in its manifest's `messages` ([Manifest](manifest.md)). `ctx.messages` adds the plugin's
+id: `ctx.messages.send("gull-cry", payload)` sends `x.sea-pack.gull-cry`, and a plugin hears only
+its own messages.
+
+The server checks every message: the plugin or extension is enabled for the game, the message is
+declared, the sender's role is one of its `roles`, the socket stays within its `rate` (10 a
+second without one, never more than 50), and the payload is at most 64 KiB as JSON and valid
+against its schema. A message has one of two modes in 1.0:
+
+- `relay`: the server sends it to `all` (the sender too), the `gm` or the `others`, and nothing
+  is kept. `on(name, fn)` gets `fn(payload, {by})`, `by` the sender's user id (null for an
+  anonymous viewer).
+- `command`: a server extension registers it (`api.registry.messages`, [Server API](server-api.md#registry)),
+  and its handler is the authority. What it changes reaches the table as any change does.
+
+`send` resolves once the server took the message: with the command's reply, or undefined. It
+rejects with a `MessageError`, whose `code` is the refusal's (`message.unregistered`,
+`plugin.disabled`, `role.denied`, `role.viewer`, `rate.limited`, `payload.invalid`,
+`payload.too_large`, or the extension's own `x.<id>.<reason>`), or null when the message could not
+be sent (no connection, no answer within 15 s). Nothing is queued while the table is offline. A
+viewer sends the messages whose `roles` name `viewer`.
+
+`query` (an answer from another user) comes with 1.x: a manifest may declare one, and the server
+refuses it with `message.unregistered` until then. On an offline page `OfflineSync` is the
+authority: it relays and checks the role and rate, and the payload only where the page gives it a
+check. A command needs the server.
 
 ## `@taflor/api` { #api-module }
 

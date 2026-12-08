@@ -22,6 +22,8 @@ Fixture details of this runner:
   (``TableHost.table_capabilities``), and ``docs`` with a ``system``.
 - ``policies`` replace the host's policies (``TableHost.policies``) for the
   scenario (FORMAT.md, Fixture).
+- ``messages`` are the namespaced messages the game's plugins declare
+  (``plugin_messages.declared``) for the scenario, each schema given inline.
 - ``denied`` seats are users without a seat at a game that is not public.
   An ``anonymous`` viewer makes the game public, so a scenario can't have
   both.
@@ -47,7 +49,7 @@ from unittest import mock
 from django.contrib.auth.models import AnonymousUser
 from taflor_protocol import PROTOCOL_VERSION, conformance_system_dir, validator
 
-from taflor_server import bundled, fog, locks, protocol, table_settings
+from taflor_server import bundled, fog, locks, plugin_messages, protocol, table_settings
 from taflor_server.documents import access as document_access
 from taflor_server.documents import fanout, schemas, store
 from taflor_server.host import (
@@ -308,6 +310,23 @@ class Run:
 
     # The fixture
 
+    @staticmethod
+    def messages_of(fixture):
+        """``{type: MessageSpec}`` of the fixture's ``messages``."""
+        found = {}
+        for entry in fixture.get("messages", ()):
+            owner, name = entry["type"].split(".")[1:]
+            read = {"schema.json": json.dumps(entry["schema"]).encode()}.get
+            spec = plugin_messages.spec_of(
+                owner,
+                {**entry, "name": name, "schema": "schema.json"},
+                read,
+            )
+            if spec is None:
+                raise ScenarioError(f"the message {entry['type']} can't be used")
+            found[spec.type] = spec
+        return found
+
     def play(self):
         host = get_host()
         if self.seat_user is None:
@@ -318,9 +337,13 @@ class Run:
                 )
         fixture = self.scenario["fixture"]
         policies = [DataKeyPolicy(**policy) for policy in fixture.get("policies", ())]
+        messages = self.messages_of(fixture)
         with contextlib.ExitStack() as stack:
             stack.enter_context(
                 mock.patch.object(host, "policies", lambda table: list(policies))
+            )
+            stack.enter_context(
+                mock.patch.object(plugin_messages, "declared", lambda lock: messages)
             )
             stack.enter_context(
                 mock.patch.object(

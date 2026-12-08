@@ -1,5 +1,5 @@
 """The registries of the server extensions (SPEC §9.3): ``object_kinds``, ``object_shape``,
-``data_policies``, ``capabilities``, ``doc_kinds``, ``token_providers``,
+``data_policies``, ``capabilities``, ``doc_kinds``, ``messages``, ``token_providers``,
 ``library_providers``, ``dice_systems`` and ``auth_methods``. The listeners are signals
 (``hooks``). An extension reaches
 them as ``api.registry`` (§9.4) and registers in its ``AppConfig.ready``::
@@ -33,26 +33,32 @@ plugin's extension may bring the Python form of its dice (``dice_systems``), whi
 ``DefaultHost.dice_system`` gives for the games of that system.
 """
 
+import json
 import logging
 import re
+from pathlib import Path
 
 import taflor_protocol
 
-from taflor_server import extensions
+from taflor_server import extensions, plugin_messages
 from taflor_server.capabilities import Capability
 from taflor_server.host import DataKeyPolicy
 
 logger = logging.getLogger(__name__)
 
+Message = plugin_messages.Message
+
 __all__ = [
     "Capability",
     "DataKeyPolicy",
+    "Message",
     "auth_methods",
     "capabilities",
     "data_policies",
     "dice_systems",
     "doc_kinds",
     "library_providers",
+    "messages",
     "object_kinds",
     "object_shape",
     "token_providers",
@@ -579,11 +585,134 @@ class AuthMethods(Registry):
         return self.entries()
 
 
+class Messages(Registry):
+    """``messages``: namespaced messages ``x.<id>.<name>`` of an extension (§6.6).
+
+    ``register(message_type, handler=None, *, mode="command", roles, schema, to=None,
+    rate=None, extension)``:
+
+    - ``message_type`` is ``x.<id>.<name>``, ``<id>`` the extension's id or its plugin.
+    - ``mode`` is ``command``, whose ``handler(message)`` gets a ``plugin_messages.Message``
+      and is the authority: it runs in one transaction, refuses with ``api.ProtocolError``
+      (codes ``x.<id>.<reason>`` for its own reasons) and returns a reply (JSON) or None. Or
+      ``relay`` without a handler, to ``to`` (``all``, ``gm`` or ``others``). ``query`` comes
+      with 1.x.
+    - ``roles`` are the roles that may send it (``gm``, ``player``, ``viewer``), ``schema`` the
+      payload's JSON Schema, a dict or a path in the extension's app folder, with the bounds of
+      a plugin kind's ``dataSchema``, and ``rate`` ``"<n>/s"`` or ``"<n>/m"`` per socket.
+
+    A message is the game's when the extension is enabled for it (``extensions.enabled_ids``).
+    """
+
+    name = "messages"
+
+    def register(
+        self,
+        message_type,
+        handler=None,
+        *,
+        mode="command",
+        roles,
+        schema,
+        to=None,
+        rate=None,
+        extension,
+    ):
+        ext = self._accepts(extension)
+        if ext is None:
+            return None
+        match = (
+            plugin_messages.TYPE_RE.fullmatch(message_type)
+            if isinstance(message_type, str)
+            else None
+        )
+        if match is None or match[1] not in _prefixes(ext):
+            names = " or ".join(f"x.{p}.<name>" for p in sorted(_prefixes(ext)))
+            return self._refuse(
+                ext, f"{message_type!r} is no message of its own, those are {names}"
+            )
+        problems = []
+        if mode == "query":
+            problems.append("query messages come with 1.x")
+        elif mode == "command":
+            if not callable(handler):
+                problems.append("a command needs a handler")
+            if to is not None:
+                problems.append("to is for relay messages")
+        elif mode == "relay":
+            if handler is not None:
+                problems.append("a relay message has no handler")
+            if (to or "all") not in plugin_messages.TARGETS:
+                problems.append("to is all, gm or others")
+        else:
+            problems.append("the mode is command or relay")
+        roles = (
+            frozenset(roles)
+            if isinstance(roles, (list, tuple, set, frozenset))
+            else None
+        )
+        if not roles or not roles <= set(plugin_messages.ROLES):
+            problems.append("the roles are gm, player or viewer")
+        parsed = plugin_messages.parse_rate(rate)
+        if parsed is None:
+            problems.append("the rate is '<n>/s' or '<n>/m'")
+        schema, schema_problems = self._schema(ext, schema)
+        problems += schema_problems
+        if problems:
+            return self._refuse(ext, f"{message_type}: {'; '.join(problems)}")
+        validator, schema_problems = plugin_messages.schema_validator(schema)
+        if schema_problems:
+            return self._refuse(
+                ext, f"{message_type}: its schema: {'; '.join(schema_problems)}"
+            )
+        spec = plugin_messages.MessageSpec(
+            message_type,
+            match[1],
+            mode,
+            roles,
+            validator,
+            to=(to or "all") if mode == "relay" else None,
+            rate=parsed,
+            handler=handler,
+        )
+        return spec if self._add(ext, {message_type: spec}) else None
+
+    @staticmethod
+    def _schema(ext, schema):
+        """``(schema, problems)``: a dict as it is, a path read from the extension's app."""
+        if isinstance(schema, dict):
+            return schema, []
+        if not isinstance(schema, str):
+            return None, ["the schema is a dict or a path"]
+        from django.apps import apps
+
+        try:
+            folder = Path(apps.get_app_config(ext.app_label).path).resolve()
+        except LookupError:
+            folder = None
+        file = None if folder is None else (folder / schema).resolve()
+        if file is None or not file.is_relative_to(folder) or not file.is_file():
+            return None, [f"the schema {schema} is no file of the extension"]
+        try:
+            return json.loads(file.read_bytes()), []
+        except ValueError:
+            return None, [f"the schema {schema} is no JSON"]
+
+    def spec(self, message_type, lock):
+        """The ``MessageSpec`` of ``message_type`` if an extension enabled with ``lock``
+        registered it."""
+        entry = self._entries.get(message_type)
+        if entry is None or entry[0] not in extensions.enabled_ids(lock):
+            return None
+        return entry[1]
+
+
 object_kinds = ObjectKinds()
 object_shape = ObjectShape()
 data_policies = DataPolicies()
 capabilities = Capabilities()
 doc_kinds = DocKinds()
+messages = Messages()
 token_providers = Providers(
     "token_providers",
     ("kinds", "list", "resolve", "image", "apply_token_patch", "policies"),
@@ -599,6 +728,7 @@ ALL = (
     data_policies,
     capabilities,
     doc_kinds,
+    messages,
     token_providers,
     library_providers,
     dice_systems,

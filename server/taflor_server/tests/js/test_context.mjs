@@ -13,8 +13,10 @@ const { FrameScheduler } = await import("../../static/table/js/plugins/frame.js"
 const { Registries, RegistryError, REGISTRY_NAMES } = await import("../../static/table/js/plugins/registry.js");
 const { Mounts } = await import("../../static/table/js/plugins/mounts.js");
 const { Tools } = await import("../../static/table/js/tools.js");
+const { pluginMessages } = await import("../../static/table/js/plugins/messages.js");
+const { Emitter } = await import("../../static/table/js/Emitter.js");
 
-const MEMBERS = ["plugin", "me", "access", "host", "registry", "frame", "hooks", "perf", "prefs", "local", "ui", "tools", "dispose", "log"];
+const MEMBERS = ["plugin", "me", "access", "host", "registry", "frame", "hooks", "perf", "prefs", "local", "ui", "tools", "messages", "dispose", "log"];
 
 /** A frame scheduler whose frames the test runs (`frames.run(time)`). */
 function frames() {
@@ -424,4 +426,38 @@ test("pluginFileUrl: a plain path behind a folder skips the URL parsing and gets
   assert.throws(() => pluginFileUrl("plain", "/static/table/plugins/plain", "a.css", "1"), /is not a path inside the plugin/);
   assert.equal(pluginFileUrl("plain", "plugins/plain/", "a.css", "1"), "plugins/plain/a.css?v=1");
   assert.throws(() => pluginFileUrl("plain", "", "a.css", "1"), /the plugin's folder is unknown/);
+});
+
+test("messages: the plugin's own x.<id>.<name>, sent through the page's sync and heard until it stops", async () => {
+  const sync = new Emitter();
+  /** @type {unknown[][]} */
+  const sent = [];
+  /** @type {any} */ (sync).sendMessage = async (/** @type {string} */ type, /** @type {unknown} */ payload) => (sent.push([type, payload]), { segments: 4 });
+  /** @type {string[]} */
+  const guarded = [];
+  const guard = (/** @type {string} */ where, /** @type {Function} */ fn) => (guarded.push(where), fn);
+  const { ctx, revoke } = make({ id: "sea-pack" }, { bundled: false, guard, messages: pluginMessages(/** @type {any} */ (sync)) });
+  assert.deepEqual(await ctx.messages.send("gull-cry", { loud: true }), { segments: 4 });
+  assert.deepEqual(await ctx.messages.send("gull-cry"), { segments: 4 });
+  assert.deepEqual(sent, [["x.sea-pack.gull-cry", { loud: true }], ["x.sea-pack.gull-cry", null]]);
+  /** @type {unknown[][]} */
+  const heard = [];
+  ctx.messages.on("gull-cry", (/** @type {unknown} */ payload, /** @type {any} */ from) => heard.push([payload, from.by]));
+  assert.deepEqual(guarded, ["message"]);
+  sync.emit("message", { type: "x.sea-pack.gull-cry", payload: 1, by: 3 });
+  sync.emit("message", { type: "x.other.gull-cry", payload: 2, by: 3 });
+  sync.emit("message", { type: "x.sea-pack.other", payload: 3, by: 3 });
+  assert.deepEqual(heard, [[1, 3]]);
+  assert.throws(() => ctx.messages.send("x.sea-pack.gull-cry"), /is no message name/);
+  assert.throws(() => ctx.messages.on("gull-cry", "nope"), /takes a function/);
+  await revoke();
+  sync.emit("message", { type: "x.sea-pack.gull-cry", payload: 4, by: 3 });
+  assert.deepEqual(heard, [[1, 3]]);
+  assert.throws(() => ctx.messages.send("gull-cry"), /was stopped/);
+});
+
+test("messages: a page without a sync for them rejects a send and hears nothing", async () => {
+  const { ctx } = make();
+  await assert.rejects(ctx.messages.send("hello"), (/** @type {any} */ error) => error.code === "message.unregistered");
+  assert.equal(typeof ctx.messages.on("hello", () => {}), "function");
 });

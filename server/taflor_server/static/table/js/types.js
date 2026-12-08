@@ -794,6 +794,10 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  *   answer or its `error`); rejects when it can't be sent or nothing answers (SyncClient only)
  * @property {(message: Record<string, any>) => boolean} [send]  send a message that needs no
  *   answer, live only (SyncClient only)
+ * @property {(type: string, payload: unknown) => Promise<unknown>} [sendMessage]  a namespaced
+ *   message `x.<id>.<name>` (SPEC §6.6): resolves with a command's reply (undefined for a relay)
+ *   once the authority took it, rejects with its refusal (`plugins/messages.js` `MessageError`).
+ *   Not queued while offline: it rejects
  * @property {<K extends keyof SyncEvents>(event: K, handler: (payload: SyncEvents[K]) => void) => () => void} on
  */
 

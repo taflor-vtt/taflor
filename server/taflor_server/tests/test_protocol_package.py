@@ -38,12 +38,19 @@ class ProtocolPackageTests(SimpleTestCase):
 
     def test_every_refusal_names_a_known_code(self):
         # A code written out where a refusal is raised or sent, instead of a
-        # constant, is still one of the list.
+        # constant, is still one of the list, or a plugin's x.<id>.<reason>
+        # (the test extension's command refusals).
         package = Path(taflor_server.__file__).parent
         pattern = re.compile(r"""\bcode=["']([^"']+)["']""")
+        plugin_code = taflor_protocol.schema("common/v1.json")["$defs"]["errorCode"][
+            "pattern"
+        ]
         for path in package.rglob("*.py"):
             if "tests" in path.parts:
                 continue
             for code in pattern.findall(path.read_text()):
                 with self.subTest(path=path.name, code=code):
-                    self.assertIn(code, protocol.ERROR_CODES)
+                    if code.startswith("x."):
+                        self.assertRegex(code, plugin_code)
+                    else:
+                        self.assertIn(code, protocol.ERROR_CODES)

@@ -8,14 +8,15 @@
  * const target = {
  *   // The users of the fixture's seats: seat ref → user id (null for an anonymous visitor).
  *   async users(seats) {},
- *   // Set up the table with the objects (seat refs resolved), the game's system, documents and
- *   // combat (FORMAT.md, Fixture; their seat refs resolved, object and document refs as given),
+ *   // Set up the table with the objects (seat refs resolved), the game's system, documents,
+ *   // combat and namespaced messages (FORMAT.md, Fixture; their seat refs resolved, object and
+ *   // document refs as given),
  *   // connect the seats with `connect` true in the order given, and return fixture object and
  *   // document ref → id. From then on the target reports every message a seat receives with
  *   // `deliver(seat, message)`, and a closed socket with `close(seat, code)`; a seat closed
  *   // while connecting is closed before `open` returns. A target that can't build a fixture
  *   // throws.
- *   async open({ table, seats, policies, objects, system, documents, combat }, { deliver, close }) {},
+ *   async open({ table, seats, policies, objects, system, documents, combat, messages }, { deliver, close }) {},
  *   // The seat sends the message (refs resolved).
  *   async send(seat, message) {},
  *   async shut() {}, // optional: the scenario is over
@@ -275,7 +276,7 @@ export async function runScenario(scenario, target, { timeout = 2000, settle = 5
     return { ref, ...fields, ...(owner === undefined ? {} : { owner: refs.resolve(owner) }) };
   });
   const ids = await target.open(
-    { table: fixture.table || {}, seats, policies: fixture.policies || [], objects, system: fixture.system ?? null, documents, combat: fixture.combat ?? null },
+    { table: fixture.table || {}, seats, policies: fixture.policies || [], objects, system: fixture.system ?? null, documents, combat: fixture.combat ?? null, messages: fixture.messages || [] },
     { deliver, close },
   );
   // `all`: the seats still at the table once everyone connected (not the ones closed meanwhile).

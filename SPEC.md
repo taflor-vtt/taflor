@@ -887,7 +887,9 @@ Documents (capability `docs`, §5.5):
 Namespaced messages (plugins and extensions; SAS3 L-C5, L-C11):
 
 - Wire type `x.<id>.<name>`; `<name>` is a short name (§7.3). The server MUST refuse them unless plugin or extension `<id>` is enabled for the game (a server extension whose descriptor names a `plugin` is enabled for a game exactly when that plugin is in the game's lock; one without `plugin` is instance-wide and enabled for every game, §9.2), the message is registered (by the plugin manifest's `messages`, §7.3, or a server extension's `messages` registry entry, §9.3), the payload is valid against the declared schema (≤64 KiB) and the sender's role may send it.
-- Three delivery modes, declared per message: `relay` (server validates and broadcasts to `all`, `gm` or `others`; ephemeral), `query` (request/response to the GM or one user, relayed by the server, with timeout; 1.x, §14.5), `command` (handled by the extension's server handler, which is the authority). A plugin manifest declares only `relay` and `query`; `command` needs a server extension.
+- Three delivery modes, declared per message: `relay` (server validates and broadcasts to `all`, `gm` or `others`; ephemeral), `query` (request/response to the GM or one user, relayed by the server, with timeout; 1.x, §14.5), `command` (handled by the extension's server handler, which is the authority). A plugin manifest declares only `relay` and `query`; `command` needs a server extension. Until 1.x the server refuses a `query` message with `message.unregistered` (OD-29).
+- The client sends `{"type": "x.<id>.<name>", "payload": …, "request": …}` with no other keys (`payload` defaults to null). A relay reaches its recipients as `{"type": "x.<id>.<name>", "payload": …, "by": <user id or null>}` (`by` is the sender, null for an anonymous viewer): `all` is every socket at the table, the sender's too, `gm` the game masters' sockets, `others` every socket but the sender's. A command's handler runs in one transaction and MAY return a reply, JSON of at most 64 KiB, or refuse with an error code (a core code or `x.<id>.<reason>`). Its changes reach the table as any change does. A message with `request` is answered with `{"type": "message.done", "request": …, "reply": …}` (`reply` only from a command that returned one) or with the refusal.
+- Refusals, checked in this order: `message.unregistered` (no such message, a `query`, or a plugin that is installed but off for the game), `plugin.disabled` (a bundled plugin or an active server extension that is off for the game), `role.viewer` or `role.denied`, `payload.invalid` (unknown keys), `rate.limited`, then `payload.too_large` and `payload.invalid` for the payload.
 
 Diagnostics:
 
@@ -896,7 +898,7 @@ Diagnostics:
 ```
 
 - `plugin.error` (client → server) reports errors caught by the plugin loader's guards (§7.4). `where` names the guard: `activate`, `deactivate`, `render`, `frame` (per-frame callbacks, §7.10.3), `menu`, `tool`, `message`, `hook`, or for an object kind (§7.7) `attach` (a bundled kind's attach and what it returns, D21), `offline` (its offline rules) or `dragHandle`. `count` (default 1) is the number of identical errors the loader folded into this report since its last one. Every role, viewers included, MAY send it. The server MUST rate-limit it per socket (default 10 per minute, extra reports are dropped silently), MUST truncate `message` (default 500 characters), MUST NOT broadcast it, and records it for the health screen (§11.1).
-- Rate limits: per socket and message, declared as `"<n>/s"` or `"<n>/m"` (e.g. `"20/s"`), with a default ceiling the server enforces.
+- Rate limits: per socket and message, declared as `"<n>/s"` or `"<n>/m"` (e.g. `"20/s"`), with a default ceiling the server enforces. Taflor's default is 10 a second for a message without `rate`, its ceiling 50 a second.
 
 ### 6.7 Visibility and fan-out
 

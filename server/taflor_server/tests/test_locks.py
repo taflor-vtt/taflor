@@ -522,6 +522,9 @@ class PageTests(LockTestCase):
 
     def test_an_installed_plugin_costs_one_query_on_the_page(self):
         url = reverse("table:detail", kwargs={"pk": self.table.pk})
+        # A first request fills what a host caches per process (the standalone
+        # host's time zone), so both counts below start warm.
+        self.client.get(url)
         with CaptureQueriesContext(connection) as with_plugin:
             self.client.get(url)
         Game.objects.filter(pk=self.game.pk).update(settings={})

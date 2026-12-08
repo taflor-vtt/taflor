@@ -66,7 +66,7 @@ from django.db.models import Q
 from django.urls import NoReverseMatch, reverse
 from django.utils.translation import gettext as _
 
-from taflor_server import bundled, manifests, plugin_kinds, protocol
+from taflor_server import bundled, manifests, plugin_kinds, plugin_messages, protocol
 from taflor_server.installs import semver, sources, staging, validate
 from taflor_server.installs.policy import policy
 from taflor_server.installs.storage import plugins_root, plugins_storage
@@ -205,6 +205,7 @@ class Lock:
         self._ids = {}
         self._data = {}
         self._kinds = None
+        self._messages = None
 
     @property
     def is_default(self):
@@ -309,6 +310,27 @@ class Lock:
                     found.update(member_files(member).kinds)
             self._kinds = found
         return self._kinds
+
+    def messages(self):
+        """``{type: MessageSpec}`` of the namespaced messages the game's plugins declare
+        (§6.6): those of the bundled plugins the game has on and of its installed plugins
+        (``plugin_messages``)."""
+        if self.members is None:
+            return plugin_messages.bundled_messages()
+        if self._messages is None:
+            every_bundled = plugin_messages.bundled_messages()
+            found = {}
+            for member in self.members:
+                if member.bundled:
+                    found.update(
+                        (name, spec)
+                        for name, spec in every_bundled.items()
+                        if spec.owner == member.id
+                    )
+                else:
+                    found.update(member_files(member).messages)
+            self._messages = found
+        return self._messages
 
     @cached_property
     def installed(self):
@@ -859,8 +881,9 @@ class InstalledFiles:
     the entry loads (``preloads``, paths, the entry left out), the data files
     (``data``, paths), whether the entry graph imports ``@taflor/api``, the
     declared names by registry (``names``, ``{registry: (name, ...)}``) and
-    the data files' defs by registry (``defs``, ``{registry: {name: def}}``)
-    and the object kinds (``kinds``, ``{kind: KindSpec}``).
+    the data files' defs by registry (``defs``, ``{registry: {name: def}}``),
+    the object kinds (``kinds``, ``{kind: KindSpec}``) and the namespaced
+    messages (``messages``, ``{type: MessageSpec}``).
     Nothing in it depends on a request or the URL the files are served at."""
 
     problems: tuple
@@ -871,6 +894,7 @@ class InstalledFiles:
     imports_api: bool = False
     defs: dict = field(default_factory=dict)
     kinds: dict = field(default_factory=dict)
+    messages: dict = field(default_factory=dict)
 
     @property
     def entry_integrity(self):
@@ -1089,6 +1113,7 @@ def _files_of(contents):
         imports_api=imports_api,
         defs=defs,
         kinds=plugin_kinds.from_manifest(manifest["id"], manifest, contents.get),
+        messages=plugin_messages.from_manifest(manifest["id"], manifest, contents.get),
     )
 
 
