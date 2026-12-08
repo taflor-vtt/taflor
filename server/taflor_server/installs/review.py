@@ -6,6 +6,8 @@ what grew between two versions of a plugin (SAS3 L-C12).
 the tier a newer version adds. An update that grows any of them needs confirming again.
 """
 
+import json
+
 from taflor_server.installs.policy import TIERS
 from taflor_server.installs.validate import MODULE_WARNING
 
@@ -115,10 +117,39 @@ def _dice(spec):
     }
 
 
+def _names(registry, contribution, files):
+    """The short names ``contribution`` adds to ``registry`` (§7.3), in the manifest's order:
+    a list as it is, the ``names`` of ``{"names", "data"}``, else the keys of its data file in
+    ``files``. ``objectKinds`` maps names to specs. The data file's path when its names can't
+    be read."""
+    if not isinstance(contribution, dict):
+        return contribution
+    if registry == "objectKinds" or not set(contribution) <= {"names", "data"}:
+        return sorted(contribution)
+    if isinstance(contribution.get("names"), list):
+        return contribution["names"]
+    path = contribution.get("data")
+    try:
+        data = json.loads((files or {})[path])
+    except (KeyError, TypeError, ValueError):
+        data = None
+    return list(data) if isinstance(data, dict) and data else [path]
+
+
 def summary(
-    manifest, *, tier, source, sha256, verified, size=None, modules=(), warnings=()
+    manifest,
+    *,
+    tier,
+    source,
+    sha256,
+    verified,
+    size=None,
+    modules=(),
+    warnings=(),
+    files=None,
 ):
-    """The review of one plugin (§10.5) as a dict of plain values, for a screen or the CLI."""
+    """The review of one plugin (§10.5) as a dict of plain values, for a screen or the CLI.
+    ``files``: the plugin's validated files, for the names of a data-only contribution."""
     contributes = manifest.get("contributes") or {}
     return {
         "id": manifest.get("id"),
@@ -131,7 +162,7 @@ def summary(
         "requires": _dependencies(manifest.get("requires")),
         "conflicts": _dependencies(manifest.get("conflicts")),
         "contributes": {
-            registry: sorted(entries) if isinstance(entries, dict) else entries
+            registry: _names(registry, entries, files)
             for registry, entries in sorted(contributes.items())
         },
         "permissions": [
