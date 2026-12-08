@@ -46,8 +46,8 @@ pbta-system/
     └── test_pbta_system.mjs
 ```
 
-A system needs `api` and `protocol`. `types`, `dice`, `migrations` and `extends` are allowed only in
-a system. Everything the sheet page loads lies in the `frames` folder.
+A system needs `api`, the plugin API versions it works with. `dice` and `extends` are allowed only
+in a system, and a client plugin may use `types` and `migrations` only for its own state documents. Everything the sheet page loads lies in the `frames` folder.
 
 ## Document types { #types }
 

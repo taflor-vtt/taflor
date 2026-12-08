@@ -1,6 +1,6 @@
 ---
 id: plugin-api
-summary: The ctx object a plugin's activate gets in plugin API 1.0 as built in Taflor 0.3.0, member by member, and the @taflor/api module.
+summary: "The ctx object a plugin's activate gets in plugin API 1.0, member by member, and the @taflor/api module."
 kind: reference
 since: 0.3.0
 applies_to: pre-release
@@ -29,14 +29,14 @@ export default {
 | member | what |
 |---|---|
 | `plugin` | `id`, `version`, `settings` (the lock's, read-only), `assetUrl(path)` (a file of the plugin, versioned), `t(key, vars)` (its labels) |
-| `me` | `userId`, `role`, `isGm`; live, read-only |
+| `me` | `userId`, `role`, `isGm`, live and read-only |
 | `access` | `may(kind, what)`, `mayEdit(object)`, `seesHidden`, `readOnly`, `on("change", fn)` |
 | `host` | the page's host providers and capabilities, read-only |
 | `registry` | one [registry](registries.md) per name: `register(shortName, def) → unregister`, `get`, `resolve`, `list`, `on("change", fn)` |
 | `frame` | `request(callback(time, dt), {fps?, perfKey?, still?}) → cancel`: the shared per-frame scheduler |
 | `hooks` | `on`, `filter`, `provide` ([Hooks](hooks.md)) |
 | `perf` | `enabled(key)` (a plugin key or a core switch), `reduced`, `on("change", fn)` |
-| `prefs` | `get(key)`, `set(key, value) → Promise`: the user's preferences the server keeps; in 0.3.0 only the bundled plugins' picks (token frame, ping, cursor, trail, dice skin and effects). Other keys read `undefined`, and `set` throws |
+| `prefs` | `get(key)`, `set(key, value) → Promise`: the user's preferences the server keeps, only the bundled plugins' picks (token frame, ping, cursor, trail, dice skin and effects). Other keys read `undefined`, and `set` rejects them |
 | `local` | `get(key)`, `set(key, value)`: per-device JSON values in `localStorage`, namespaced (`table.plugin.<id>.<key>`) |
 | `ui` | `notify(message, level)` and the mount points: `addMenu`, `contextMenu`, `hud`, `settings`, `looks`, `inspector`, `drawer`, `modal` ([mount points](../plugins.md#mounts)) |
 | `tools` | `register(def) → unregister`, `activate(id) → boolean`, `deactivate(id)`, `isActive(id)` ([tools](../plugins.md#tools)) |
@@ -47,11 +47,12 @@ Every handler a plugin gives `ctx` runs through its guard: an error is caught, l
 reported, and past the error budget (20 errors within 60 s) the plugin is switched off for the
 page load.
 
-!!! note "Not in 0.3.0"
+!!! note "Not in plugin API 1.0 yet"
     The design (SPEC §7.5) also has `objects`, `table`, `selection`, `camera`, `messages`,
-    `sound` and `documents`. They come with later versions of the client; a plugin can't write
-    objects, table data or plugin messages yet, nor read the camera or the selection except
-    through hooks (`selection.changed`, `camera.settled`, `object.*`).
+    `sound` and `documents`. They come with later API versions. Until then a plugin can't write
+    objects, table data or plugin messages, and reads the camera or the selection only through
+    hooks (`selection.changed`, `camera.settled`, `object.*`). A system's sheet reaches its
+    documents through the [sheet protocol](sheet-protocol.md).
 
 ## `@taflor/api` { #api-module }
 
@@ -60,4 +61,4 @@ page load.
 | `API_VERSION` | stable |
 | `Emitter` | stable: a small event emitter, `on(event, handler) → off` and `emit(event, payload)` |
 | type definitions (`Plugin`, `PluginContext`, `EffectDef`, `PathStyle`, ...) | stable within 1.x, except those marked experimental |
-| `effects`, `frames`, `paths`, `pings`, `kinds`, `TableObject` | **experimental**: they may change within API 1.x ([details](../plugins.md#api-module)) |
+| `effects`, `frames`, `paths`, `pings`, `kinds`, `TableObject` | experimental: they may change within API 1.x ([details](../plugins.md#api-module)) |
