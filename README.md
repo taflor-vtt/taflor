@@ -2,17 +2,20 @@
 
 A self-hosted, plugin-based virtual tabletop for role-playing games: a shared table with maps,
 tokens, fog of war, dice and notes in the browser. Taflor runs standalone or inside a host
-application; [PhaseSix](https://phasesix.org) is the first host.
+application. [PhaseSix](https://phasesix.org) is to be its first host.
 
-Taflor is in development: the core was taken over from PhaseSix's virtual table and is being made
-independent of it. The releases are listed in [CHANGELOG.md](CHANGELOG.md). Their packages are on
-PyPI (`taflor-server`, `taflor-protocol`), and the JSON Schemas are served at
-[taflor.org/schemas](https://taflor.org/schemas/manifest/v2.json). From 0.8.0 Taflor also runs on a
-server of its own, from the container image `lorebase.eu/sven/taflor`
-([Self-hosting](https://taflor.org/docs/hosting/)). Since 0.9.0 its games have simple
-characters and NPCs, which the table offers as tokens. Since 0.11.0 a game system is a plugin too,
-with document types, sheets in sandboxed frames and declarative dice. The design
-is in [SPEC.md](SPEC.md), the documentation at [taflor.org/docs](https://taflor.org/docs/).
+The core was taken over from PhaseSix's virtual table and made independent of it. 1.0 is the
+first standalone release: Taflor runs on a server of its own, from the container image
+`lorebase.eu/sven/taflor` ([Self-hosting](https://taflor.org/docs/hosting/)), or as Django apps in
+a host project. Effects, skins, dice, tools and game systems are plugins. A system plugin brings
+document types, sheets in sandboxed frames and declarative dice. Server extensions add object
+kinds, commands, login methods and listeners to the server, and players can log in through OpenID
+Connect. What 1.0 leaves for 1.x is in SPEC §14.5.
+
+The releases are listed in [CHANGELOG.md](CHANGELOG.md). Their packages are on PyPI
+(`taflor-server`, `taflor-protocol`), and the JSON Schemas are served at
+[taflor.org/schemas](https://taflor.org/schemas/manifest/v2.json). The design is in
+[SPEC.md](SPEC.md), the documentation at [taflor.org/docs](https://taflor.org/docs/).
 
 ## Layout
 
