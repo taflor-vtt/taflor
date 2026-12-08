@@ -28,8 +28,11 @@ from taflor_server.routing import websocket_urlpatterns
 from taflor_server.standalone import drain, restart
 from taflor_server.standalone.accounts.middleware import GameAccountSocketMiddleware
 
-# Each worker reads its installed plugins' files at start, off the first table page.
-locks.warm_in_background()
+# Each worker reads its installed plugins' files at start, off the first table page. The test
+# settings switch it off: a test that imports this module would otherwise query the database
+# from a thread of its own (TAFLOR_WARM_PLUGINS).
+if getattr(settings, "TAFLOR_WARM_PLUGINS", True):
+    locks.warm_in_background()
 
 if settings.DEBUG:
     # Development without a web server in front: hypercorn serves the static files too.

@@ -3,8 +3,9 @@
 #
 # Every push: checks (the locked dependencies: Python 3.14, Django 6.1, with the packaging smoke
 # of the package unit), types (tsc --checkJs), api-surface (the public API against the last
-# release), process-model (the Redis channel layer and cache), dco on pull requests. Nightly also:
-# latest (the newest Python and every dependency at its newest release, Django included).
+# release), process-model (the Redis channel layer and cache), browser (the browser smoke in
+# Chromium), dco on pull requests. Nightly also: latest (the newest Python and every dependency at
+# its newest release, Django included) and browser-firefox (the browser smoke in Firefox).
 name: ci
 
 on:
@@ -184,6 +185,74 @@ jobs:
       # lint rule doesn't turn this job red.
       - name: Server and protocol tests
         run: scripts/check.sh tests server protocol
+
+  # The browser smoke (SPEC §13.4, scripts/browser-smoke.sh): the checkout's standalone served as
+  # in production, with a GM, a player and a viewer at one table in headless Chromium (Debian's,
+  # driven by the testkit's pinned playwright-core). Create, move and hide, a reconnect, the
+  # reload after a protocol change, and no console errors.
+  browser:
+    runs-on: docker
+    container:
+      image: python:3.14-trixie
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+    env:
+      DATABASE_HOST: postgres
+      DATABASE_USER: postgres
+      DATABASE_PASSWORD: postgres
+      DATABASE_NAME: taflor_ci
+    steps:
+      - name: Node for the actions
+        run: apt-get update --quiet && apt-get install --yes --quiet --no-install-recommends nodejs
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - uses: https://code.forgejo.org/actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Tools (uv, Chromium)
+        run: |
+          apt-get update --quiet && apt-get install --yes --quiet --no-install-recommends chromium fonts-liberation
+          pip install --quiet "uv==$UV_VERSION"
+          chromium --version
+      - name: Dependencies
+        run: cd server && uv sync --frozen
+      - name: Browser smoke
+        run: scripts/check.sh tests browser
+
+  # The same smoke in Firefox, nightly: Playwright's build of it, which the pinned playwright-core
+  # downloads with the system libraries it needs.
+  browser-firefox:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: docker
+    container:
+      image: python:3.14-trixie
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+    env:
+      DATABASE_HOST: postgres
+      DATABASE_USER: postgres
+      DATABASE_PASSWORD: postgres
+      DATABASE_NAME: taflor_ci
+    steps:
+      - name: Node for the actions
+        run: apt-get update --quiet && apt-get install --yes --quiet --no-install-recommends nodejs
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - uses: https://code.forgejo.org/actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Tools (uv, Firefox)
+        run: |
+          pip install --quiet "uv==$UV_VERSION"
+          cd testkit && npm ci --no-audit --no-fund && npx playwright-core install --with-deps firefox
+      - name: Dependencies
+        run: cd server && uv sync --frozen
+      - name: Browser smoke in Firefox
+        run: scripts/browser-smoke.sh firefox
 
   dco:
     if: github.event_name == 'pull_request'

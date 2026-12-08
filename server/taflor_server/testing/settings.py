@@ -42,6 +42,10 @@ MIDDLEWARE = [entry for entry in MIDDLEWARE if entry != SETUP_MIDDLEWARE]  # noq
 # tests switch them on with fixtures.
 TAFLOR_PLUGIN_BUNDLES = "off"
 
+# The standalone's ASGI module warms the installed plugins in a thread at import (standalone.asgi).
+# A test that imports it would query the database from there, outside its transaction.
+TAFLOR_WARM_PLUGINS = False
+
 # The stand-in host (SPEC §12.1): a game platform's models and ``StandInHost`` for the
 # host-specific tests, which switch to it with ``override_settings(TABLE_HOST=...)``. Only
 # the test settings install it, and only from the repository: the wheel and the sdist leave
