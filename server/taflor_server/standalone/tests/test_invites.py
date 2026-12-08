@@ -3,12 +3,13 @@ page, and ``i/<token>/`` lets its follower join by logging in or with a new
 game account."""
 
 import re
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.template.loader import render_to_string
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from taflor_server.standalone.invites.views import InviteGone, join
 from taflor_server.standalone.models import (
@@ -23,6 +24,7 @@ from taflor_server.standalone.tests.test_host import (
     HOST,
     StandaloneWorld,
 )
+from taflor_server.templatetags.taflor_text import one_full_stop
 from taflor_server.testing.fixtures import make_user
 
 PASSWORD = "a-long-password-1"
@@ -368,3 +370,40 @@ class TwoPlayersJoinTests(InviteTestCase):
         self.log_in(self.gm)
         self.assertContains(self.client.get("/g/nordlicht/"), "Cara")
         self.assertContains(self.client.get("/g/nordlicht/"), "bert")
+
+
+class InviteTermsTests(SimpleTestCase):
+    """The sentence with the invite's end has one full stop, also where the time ends on one."""
+
+    def terms(self, lang, end):
+        class Stub:
+            expires_at = end
+
+            def get_role_display(self):
+                return "player"
+
+        with translation.override(lang), timezone.override("UTC"):
+            text = render_to_string(
+                "taflor_standalone/invite_terms.html", {"invite": Stub()}
+            )
+        return " ".join(text.split())
+
+    def test_an_english_time_ends_the_sentence_with_its_own_full_stop(self):
+        afternoon = datetime(2026, 12, 15, 16, 58, tzinfo=UTC)
+        self.assertEqual(
+            self.terms("en", afternoon),
+            "Who follows it joins as player. It works until 12/15/2026 4:58 p.m.",
+        )
+        self.assertTrue(
+            self.terms("en", afternoon.replace(hour=9)).endswith("9:58 a.m.")
+        )
+        self.assertTrue(
+            self.terms("de", afternoon).endswith("Er gilt bis 15.12.2026 16:58.")
+        )
+
+    def test_the_filter_keeps_an_ellipsis_and_other_endings(self):
+        self.assertEqual(one_full_stop("until 4 p.m.."), "until 4 p.m.")
+        self.assertEqual(one_full_stop("until 4 p.m..\n"), "until 4 p.m.\n")
+        self.assertEqual(one_full_stop("and so on..."), "and so on...")
+        self.assertEqual(one_full_stop("until 16:58."), "until 16:58.")
+        self.assertEqual(one_full_stop(""), "")

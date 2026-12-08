@@ -3,7 +3,8 @@ title: A player rolls an expression; everyone sees it, the sender's copy answers
 description: >-
   roll goes through the game's dice system, or the core's standard rolls without one. Every seat
   gets dice.rolled with the dice system's ext (an object, {} without a system); only the sender's
-  copy carries the request tag. A viewer may not roll.
+  copy carries the request tag. A roll without an actor is the roller's own: no name, no actor and
+  the roller's colour, so the dice log names the player who rolled. A viewer may not roll.
 capability: dice
 protocol: 3
 spec: ["§6.3", "§6.6", "§8.5"]
@@ -23,6 +24,9 @@ steps:
         request: r1
         roll_string: 2d6+1
         header: Attack
+        roller: null
+        actor: null
+        color_user_id: "@alice"
         by_user_id: "@alice"
         total: "@*"
         roll_id: "@=roll"
@@ -30,7 +34,7 @@ steps:
         ext: "@*"
   - expect:
       to: [gm, vera]
-      message: {type: dice.rolled, roll_id: "@roll", roll_string: 2d6+1, by_user_id: "@alice", ext: "@*", request: "@absent"}
+      message: {type: dice.rolled, roll_id: "@roll", roll_string: 2d6+1, roller: null, actor: null, color_user_id: "@alice", by_user_id: "@alice", ext: "@*", request: "@absent"}
   - send:
       from: vera
       message: {type: roll, request: r2, expression: d20}

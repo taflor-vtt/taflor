@@ -88,6 +88,11 @@ class RollTests(TableSocketTestMixin, TestCase):
         rolled = self.answer(player, "dice.rolled")
         self.assertIsNone(rolled["actor"])
         self.assertIsNone(rolled["roller"])
+        # In the roller's own colour: the dice log names the player by it (DiceLog._roller).
+        self.assertEqual(
+            (rolled["color_user_id"], rolled["by_user_id"]),
+            (self.player.pk, self.player.pk),
+        )
         self.assertEqual(rolled["header"], "")
         self.assertNotIn("request", rolled)
 

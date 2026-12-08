@@ -1,2 +1,2 @@
-{% load i18n %}{% blocktranslate with role=invite.get_role_display %}Who follows it joins as {{ role }}.{% endblocktranslate %}
-{% if invite.expires_at %}{% blocktranslate with end=invite.expires_at|date:"SHORT_DATETIME_FORMAT" %}It works until {{ end }}.{% endblocktranslate %}{% else %}{% translate "It works until it is revoked." %}{% endif %}
+{% load i18n taflor_text %}{% blocktranslate with role=invite.get_role_display %}Who follows it joins as {{ role }}.{% endblocktranslate %}
+{% if invite.expires_at %}{% filter one_full_stop %}{% blocktranslate with end=invite.expires_at|date:"SHORT_DATETIME_FORMAT" %}It works until {{ end }}.{% endblocktranslate %}{% endfilter %}{% else %}{% translate "It works until it is revoked." %}{% endif %}
