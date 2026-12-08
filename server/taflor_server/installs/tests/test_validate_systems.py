@@ -150,6 +150,20 @@ class SystemProblemsTest(SimpleTestCase):
             "token.initiative in table-plugin.json: '/agility'",
         )
 
+    def test_initial_data_fits_the_schema(self):
+        def with_initial(initial):
+            types = hero()
+            types["actor"]["hero"]["initialData"] = initial
+            types["actor"]["hero"]["title"] = {"en": "Hero", "de": "Held"}
+            return system(types)
+
+        validate.check(with_initial({"dex": 2, "hp": {"value": 5}}))
+        self.refused(
+            with_initial({"dex": "quick"}),
+            "types.actor.hero.initialData in table-plugin.json",
+            "/dex",
+        )
+
     def test_migrations_one_per_version_in_order(self):
         text = self.refused(
             system(hero(4), migrations=[migration(3), migration(2), migration(5)]),

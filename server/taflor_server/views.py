@@ -498,9 +498,13 @@ class TableDetailView(TemplateView):
             providers["rolls"] = {
                 "url": reverse("table:dice_log", kwargs={"pk": table.pk})
             }
-        # The access dialog of documents (§5.5): the GM's, on tables with docs.
-        if "docs" in capabilities and self.role == ROLE_GM:
-            providers["docs"] = {"accessUrl": doc_access_url(table)}
+        # On tables with docs (§5.5): the subtypes the user may create (the "New …" entries
+        # of the Add menu), and the GM's access dialog of documents.
+        if "docs" in capabilities and participant:
+            docs = {"creatable": doc_creatable(table.game, self.plugin_lock, self.role)}
+            if self.role == ROLE_GM:
+                docs["accessUrl"] = doc_access_url(table)
+            providers["docs"] = docs
         return {
             "table_id": table.pk,
             "ws_url": websocket_url(self.request, f"/ws/table/{table.pk}/"),
@@ -581,6 +585,20 @@ def doc_access_url(table):
     return reverse(
         "table:doc_access", kwargs={"pk": table.pk, "doc": uuid.UUID(int=0)}
     ).replace("/00000000-0000-0000-0000-000000000000/", "/{id}/")
+
+
+def doc_creatable(game, lock, role):
+    """``host.docs.creatable``: ``[{system, type, subtype, title?}]`` of the subtypes of
+    ``game``'s system ``role`` may create (``schemas.creatable``)."""
+    from taflor_server.documents import schemas
+
+    found = []
+    for entry in schemas.creatable(game, lock, role):
+        item = {"system": entry.system, "type": entry.type, "subtype": entry.subtype}
+        if entry.title:
+            item["title"] = entry.title
+        found.append(item)
+    return found
 
 
 def frames_url(member):

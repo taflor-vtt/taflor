@@ -539,10 +539,18 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  */
 
 /**
- * The document routes of the table's own screens (`host.docs`, the GM's on a table with docs).
+ * What the table's own screens need of documents (`host.docs`, on a table with docs).
  * @typedef {Object} DocsProvider
- * @property {(id: string) => Promise<DocAccess>} access  who owns a document and who may read
- *   or write it, and the game's members (`protocol/v3/doc-access.json`)
+ * @property {CreatableType[]} creatable  the subtypes the user may create (SPEC §5.5): the "New …"
+ *   entries of the Add menu
+ * @property {(id: string) => Promise<DocAccess>} [access]  the GM's only: who owns a document and
+ *   who may read or write it, and the game's members (`protocol/v3/doc-access.json`)
+ */
+
+/**
+ * A subtype of the game's system the user may create, with its title by language (empty
+ * without one).
+ * @typedef {{system: string, type: string, subtype: string, title: Record<string, string>}} CreatableType
  */
 
 /**

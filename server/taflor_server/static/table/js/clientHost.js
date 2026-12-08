@@ -50,6 +50,26 @@ function list(value) {
   return Array.isArray(value) ? value : [];
 }
 
+/** A plugin id or a short name, as `common/v1.json` has them. */
+const NAME = /^[a-z0-9][a-z0-9-]{0,31}$/;
+
+/**
+ * `host.docs.creatable`: the subtypes the user may create, the malformed ones left out.
+ * @param {unknown} value
+ * @returns {import("./types.js").CreatableType[]}
+ */
+function creatableTypes(value) {
+  return list(value).flatMap((item) => {
+    if (!isObject(item)) return [];
+    const { system, type, subtype, title } = item;
+    if (![system, type, subtype].every((name) => typeof name === "string" && NAME.test(name))) return [];
+    /** @type {Record<string, string>} */
+    const titles = {};
+    if (isObject(title)) for (const [lang, label] of Object.entries(title)) if (typeof label === "string" && label) titles[lang] = label;
+    return [{ system: String(system), type: String(type), subtype: String(subtype), title: titles }];
+  });
+}
+
 /**
  * The four keys of `host.sheets` (SPEC §7.14): the alias of the host's own sheets, for its
  * sources of any provider but `docs`, with the kinds each key opens and what it is opened for: a
@@ -244,10 +264,11 @@ export function readClientHost(config, { readOnly = () => false } = {}) {
       };
     }
   }
-  if (isObject(host.docs) && text(host.docs.accessUrl)?.includes("{id}")) {
-    const accessUrl = String(host.docs.accessUrl);
+  if (isObject(host.docs)) {
+    const accessUrl = text(host.docs.accessUrl)?.includes("{id}") ? String(host.docs.accessUrl) : null;
     clientHost.docs = {
-      access: (id) => http.get(accessUrl.replace("{id}", encodeURIComponent(id))),
+      creatable: creatableTypes(host.docs.creatable),
+      ...(accessUrl ? { access: (id) => http.get(accessUrl.replace("{id}", encodeURIComponent(id))) } : {}),
     };
   }
   if (isObject(host.rolls) && text(host.rolls.url)) {
