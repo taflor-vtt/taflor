@@ -10529,3 +10529,7 @@ msgstr "es passt an der Stelle %(path)s nicht zum Schema"
 #, python-format
 msgid "it lacks %(path)s, which the schema requires"
 msgstr "ihm fehlt %(path)s, das das Schema verlangt"
+
+#: standalone/characters/views.py
+msgid "d20 roll"
+msgstr "W20-Wurf"

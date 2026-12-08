@@ -345,14 +345,19 @@ def sheet_roll(request, game, pk):
     if is_initiative:
         spec = initiative_spec(character)
         expression, description, label = spec.expression, spec.label, spec.label
+        header = _("Initiative")
     else:
         expression, description = d20_expression(character), ""
         label = _("1d20%(bonus)s") % {"bonus": bonus}
+        header = _("d20 roll")
     result = DICE.evaluate(DICE.parse(expression), {}, random.SystemRandom())
+    # The dice log names the character and the roll, as for a roll at the table.
     api.broadcast_game_roll(
         game,
         result,
         request.user,
+        name=character.name,
+        header=header,
         description=description,
         actor=character.ref,
         record=True,
