@@ -2,7 +2,7 @@
 import { kinds } from "@taflor/api";
 
 import { DIE_KIND, readDie } from "./DieObject.js";
-import { t, tOr } from "./labels.js";
+import { registryLabel, t, tOr } from "./labels.js";
 
 /** @typedef {import("@taflor/api").TableObject} TableObject */
 /** @typedef {import("../../static/table/js/access.js").Access} Access */
@@ -155,13 +155,13 @@ function select(options) {
 function fillSkinOptions(select) {
   const value = select.value;
   select.replaceChildren();
-  for (const { group, label, names } of kinds.dice.skinGroups()) {
+  for (const { group, names } of kinds.dice.skinGroups()) {
     const optgroup = document.createElement("optgroup");
-    optgroup.label = label ? tOr(label, group ?? "") : tOr("dice.family.other", "Other");
+    optgroup.label = group ? registryLabel("groups", group) : tOr("dice.family.other", "Other");
     for (const name of names) {
       const option = document.createElement("option");
       option.value = name;
-      option.textContent = tOr(kinds.dice.skinLabel(name), name);
+      option.textContent = registryLabel("diceSkins", name, kinds.dice.skinLabel(name));
       optgroup.append(option);
     }
     select.append(optgroup);

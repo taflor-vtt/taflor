@@ -34,7 +34,14 @@ export function readLibraries(list) {
     for (const kind of Array.isArray(item.keep) ? item.keep : []) {
       if (!kind || typeof kind.kind !== "string" || !kind.kind) continue;
       const objects = Array.isArray(kind.objects) ? kind.objects.filter((/** @type {unknown} */ name) => typeof name === "string") : null;
-      keep.push({ kind: kind.kind, label: typeof kind.label === "string" && kind.label ? kind.label : kind.kind, ...(objects ? { objects } : {}) });
+      keep.push({
+        kind: kind.kind,
+        label: typeof kind.label === "string" && kind.label ? kind.label : kind.kind,
+        ...(objects ? { objects } : {}),
+        // Only a false switch counts (since 0.12.0); left out, both are on.
+        ...(kind.preselect === false ? { preselect: false } : {}),
+        ...(kind.battlemaps === false ? { battlemaps: false } : {}),
+      });
     }
     const label = typeof item.label === "string" && item.label ? item.label : item.id;
     const kept = readKept(item.kept);
@@ -94,14 +101,18 @@ export function folderPath(entry) {
 
 /**
  * Where an object of a kind can be kept: every library's keep kinds that take it (all object
- * kinds when a keep kind names none), in the libraries' order.
+ * kinds when a keep kind names none), in the libraries' order. On the map layer (a battlemap),
+ * only the kinds that keep battlemaps (`battlemaps` not false).
  * @param {LibraryInfo[]} libraries
  * @param {string} objectKind
+ * @param {string} [layer]  the object's layer; an upload's is none
  * @returns {{library: LibraryInfo, kind: LibraryKeepKind}[]}
  */
-export function keepTargets(libraries, objectKind) {
+export function keepTargets(libraries, objectKind, layer) {
   return libraries.flatMap((library) =>
-    library.keep.filter((kind) => !kind.objects || kind.objects.includes(objectKind)).map((kind) => ({ library, kind })),
+    library.keep
+      .filter((kind) => (!kind.objects || kind.objects.includes(objectKind)) && !(layer === "map" && kind.battlemaps === false))
+      .map((kind) => ({ library, kind })),
   );
 }
 

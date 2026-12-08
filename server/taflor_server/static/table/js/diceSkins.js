@@ -132,6 +132,24 @@ export function diceSkinLabel(name) {
 }
 
 /**
+ * A skin's name as the pickers show it: its label in its owner's labels (`Registry.label`), else
+ * the core's `dice.skin.<name>`, else the name.
+ * @param {string} name
+ */
+export function diceSkinText(name) {
+  return SKINS.label(name, `dice.skin.${shortName(name)}`);
+}
+
+/**
+ * The text of a skin picker group (its label in its owner's labels), or null for none.
+ * @param {string | null} group
+ * @returns {string | null}
+ */
+export function diceSkinGroupText(group) {
+  return group === null || !registries.groups.has(group) ? null : registries.groups.label(group);
+}
+
+/**
  * The skin of a name: the registry's entry, the default's for an unknown name (R-2), and
  * without any registered skin the default's plain look. Stored data keeps its name.
  * @param {string | null | undefined} name

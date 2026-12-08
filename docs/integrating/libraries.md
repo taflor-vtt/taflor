@@ -35,7 +35,9 @@ since the list was loaded.
 ## Keeping a picture as an NPC { #keep }
 
 A game master often drops a picture on the table first and decides later that it is a character.
-`keep_kinds` offers *Keep as Character…* for pictures, and `keep_as` does it:
+`keep_kinds` offers *Keep as Character…* for pictures, and `keep_as` does it. Its `preselect: false`
+makes the upload dialog start with *Don't keep*, since most pictures a game master uploads aren't
+characters, and `battlemaps: false` keeps [battlemaps](../glossary.md#battlemap) out of it:
 
 ```python
 --8<-- "library.py:keep_as"

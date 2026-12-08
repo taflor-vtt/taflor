@@ -10,7 +10,8 @@ import { icon } from "./objects/icons.js";
  * prefilled from the file name, empty for a pasted picture or a file whose name says nothing,
  * like "image.png"). When a library of the host keeps pictures (SPEC §6.9, §8.6), one choice
  * above the rows keeps them in the same step as the upload: as one of the kinds the libraries
- * keep pictures as, or not at all ("Don't keep"). The first kind is the default, and the device
+ * keep pictures as, or not at all ("Don't keep"). The first kind is the default (unless the host
+ * says not to start with it, `preselect: false`, then "Don't keep"), and the device
  * remembers the choice for the next upload once the dialog is confirmed. With several pictures
  * each row has its own choice too, set by the one above until changed. Audio and video are
  * listed with their name too and stay on the table only; other files are listed as refused and
@@ -55,7 +56,7 @@ export function keepValue(target) {
 
 /**
  * The keep choice to start with: the remembered one when it is still offered, else the first
- * target (or "Don't keep" without targets).
+ * target the host lets the dialog start with (`preselect` not false), else "Don't keep".
  * @param {KeepTarget[]} targets
  * @returns {string}
  */
@@ -69,7 +70,8 @@ export function rememberedKeep(targets) {
     }
   }
   if (stored === KEEP_NONE || targets.some((target) => keepValue(target) === stored)) return /** @type {string} */ (stored);
-  return targets.length ? keepValue(targets[0]) : KEEP_NONE;
+  const first = targets.find((target) => target.kind.preselect !== false);
+  return first ? keepValue(first) : KEEP_NONE;
 }
 
 /** @param {string} choice */

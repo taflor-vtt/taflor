@@ -1140,12 +1140,14 @@ body.is-transforming .table-step-arrows {
   letter-spacing: 0.04em;
 }
 
+/* The name under the token: at most the token's width, so the names of tokens side by side on a
+   grid never overlap (a long one ends in "…"); the hovered or selected token shows more of it. */
 .table-token__name {
   position: absolute;
   top: calc(100% + 4px * var(--token-scale, 1));
   left: 50%;
-  max-width: 180%;
-  padding: calc(1px * var(--token-scale, 1)) calc(7px * var(--token-scale, 1));
+  max-width: 100%;
+  padding: calc(1px * var(--token-scale, 1)) calc(5px * var(--token-scale, 1));
   overflow: hidden;
   color: var(--table-text);
   font-size: calc(12px * var(--token-scale, 1));
@@ -1175,6 +1177,11 @@ body.is-transforming .table-step-arrows {
 .table-token__health[hidden],
 .table-token__name[hidden] {
   display: none;
+}
+
+.table-object:hover > .table-token .table-token__name,
+.table-object.is-selected > .table-token .table-token__name {
+  max-width: 240%;
 }
 
 .table-token__health-fill {
@@ -4818,6 +4825,17 @@ body:has(.table-root) {
   gap: 10px;
 }
 
+/* The link to the game's management screens: the accent, not the browser's dark blue. */
+.table-settings__manage {
+  color: var(--table-accent-text);
+  overflow-wrap: anywhere;
+}
+
+.table-settings__manage:hover,
+.table-settings__manage:focus-visible {
+  color: var(--table-text);
+}
+
 .table-settings__hint {
   margin: 0;
   font-size: 12px;
@@ -6177,6 +6195,18 @@ body:has(.table-root) {
   }
 }
 
+/* A player's character badge (top left, 58 px high from 52 px down) and a centred tracker meet
+   on narrower screens: the tracker goes below the badge, the sound hint with it. */
+@media (max-width: 1200px) {
+  .table-root:has(.table-character-badge-wrap:not([hidden])) .table-combat {
+    top: 118px;
+  }
+
+  .table-root.has-combat:has(.table-character-badge-wrap:not([hidden])) .table-hud__sound {
+    top: 210px;
+  }
+}
+
 /* Phones: avatars only, the cards on a row of their own, the controls below them. */
 @media (max-width: 576px) {
   .table-combat {
@@ -6240,6 +6270,15 @@ body:has(.table-root) {
 
   .table-combat__entry {
     top: calc(100% + 6px);
+  }
+
+  /* The badge is 54 px high here. */
+  .table-root:has(.table-character-badge-wrap:not([hidden])) .table-combat {
+    top: 112px;
+  }
+
+  .table-root.has-combat:has(.table-character-badge-wrap:not([hidden])) .table-hud__sound {
+    top: 204px;
   }
 }
 

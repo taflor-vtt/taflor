@@ -413,5 +413,5 @@ let menus = 0;
 
 /** @param {TokenFrame} frame */
 function frameName(frame) {
-  return t(/** @type {any} */ (TOKEN_FRAMES.get(frame)?.label ?? `frame.${shortName(frame)}`));
+  return TOKEN_FRAMES.label(frame, `frame.${shortName(frame)}`);
 }

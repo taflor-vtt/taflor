@@ -370,7 +370,7 @@ test("ctx.registry lists every registry; each view is made once, when the plugin
   }, TypeError);
   assert.equal(ctx.registry.tokenFrames, ctx.registry.tokenFrames);
   assert.ok(Object.isFrozen(ctx.registry.tokenFrames));
-  assert.deepEqual(Object.keys(ctx.registry.tokenFrames), ["register", "get", "resolve", "list", "on"]);
+  assert.deepEqual(Object.keys(ctx.registry.tokenFrames), ["register", "get", "resolve", "list", "label", "on"]);
   // A plugin may wrap it or build on it: the views are the same.
   assert.equal(new Proxy(ctx.registry, {}).tokenFrames, ctx.registry.tokenFrames);
   assert.equal(Object.create(ctx.registry).notePapers, ctx.registry.notePapers);

@@ -117,6 +117,10 @@ class AdventureLibraryTests(LibraryTestMixin, TableSocketTestMixin, TestCase):
             {"kind": "scroll", "objects": ["image", None]},
             {"kind": "handout", "objects": ("image",)},
             {"kind": "anything"},
+            {"kind": "careful", "preselect": False, "battlemaps": False},
+            {"kind": "plain", "preselect": True, "battlemaps": True},
+            {"kind": "odd", "preselect": "no"},
+            {"kind": "odd", "battlemaps": 0},
         ]
         with (
             mock.patch.object(standin_host.AdventureLibrary, "keep_kinds", declared),
@@ -129,9 +133,17 @@ class AdventureLibraryTests(LibraryTestMixin, TableSocketTestMixin, TestCase):
             [
                 {"kind": "handout", "label": "handout", "objects": ["image"]},
                 {"kind": "anything", "label": "anything"},
+                # Since 0.12.0: only a false switch goes to the page; true is the default.
+                {
+                    "kind": "careful",
+                    "label": "careful",
+                    "preselect": False,
+                    "battlemaps": False,
+                },
+                {"kind": "plain", "label": "plain"},
             ],
         )
-        self.assertEqual(len(logs.records), 7)
+        self.assertEqual(len(logs.records), 9)
         self.assertIn("'adventure'", logs.output[0])
         # Not a list at all: no keep kinds, the page still loads.
         with (
@@ -709,6 +721,21 @@ class KeepAsTests(LibraryTestMixin, TableSocketTestMixin, TestCase):
         response = self.keep(location, "location", "")
         self.assertEqual(response.json()["kept"]["kind"], "location")
         self.assertEqual(Location.objects.get().name, location.name)
+
+    def test_a_battlemap_is_kept_only_as_a_kind_that_keeps_battlemaps(self):
+        self.image.layer = TableObject.LAYER_MAP
+        self.image.save(update_fields=["layer"])
+        kinds = [
+            {"kind": "handout", "label": "Handout", "battlemaps": False},
+            {"kind": "location", "label": "Location"},
+        ]
+        with mock.patch.object(standin_host.AdventureLibrary, "keep_kinds", kinds):
+            response = self.keep(self.image, "handout")
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(response.json()["code"], "payload.invalid")
+            self.assertFalse(Handout.objects.filter(name="Kept").exists())
+            # Without the switch, as before 0.12.0: kept.
+            self.assertEqual(self.keep(self.image, "location").status_code, 200)
 
     def test_an_image_on_the_table_is_kept_through_the_endpoint_and_broadcast(self):
         gm = self.join(self.gm)

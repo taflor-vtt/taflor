@@ -348,7 +348,9 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
 /**
  * A library of the host as the page config names it (SPEC §6.9): `keep` lists what it keeps the
  * table's objects as, each `objects` the object kinds it takes (any without).
- * @typedef {{kind: string, label: string, objects?: string[]}} LibraryKeepKind
+ * `preselect: false`: the upload dialog starts with "Don't keep"; `battlemaps: false`: not for an
+ * object of the map layer (both since 0.12.0, left out when true).
+ * @typedef {{kind: string, label: string, objects?: string[], preselect?: false, battlemaps?: false}} LibraryKeepKind
  * `kept`: what the library kept of the table's objects, by object id (the GM's page config,
  * `LibraryProvider.kept`), without the field when the host doesn't say.
  * @typedef {{id: string, label: string, keep: LibraryKeepKind[],

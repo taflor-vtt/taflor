@@ -170,6 +170,45 @@ test("a kind's fieldsets (KindDef.inspector) join the inspector for its objects"
   }
 });
 
+test("Escape closes the open drawer, from the table or inside the drawer, and the table gets the focus", () => {
+  const mounts = new Mounts();
+  const root = new Element("div");
+  let focused = 0;
+  const drawers = new Drawers({ root, mounts, focusTable: () => (focused += 1) });
+  const picker = { open: false };
+  mounts.drawers.register("tokens", { label: "Tokens", open: () => (picker.open = true), close: () => (picker.open = false), isOpen: () => picker.open });
+  assert.equal(drawers.closeOpen(), false, "nothing open: Escape goes on");
+  drawers.show("tokens");
+  assert.equal(drawers.closeOpen(), true, "the table's Escape chain");
+  assert.equal(picker.open, false);
+
+  const key = (/** @type {string} */ name, extra = {}) => {
+    let prevented = false;
+    return { event: { key: name, defaultPrevented: false, isComposing: false, preventDefault: () => (prevented = true), ...extra }, prevented: () => prevented };
+  };
+  drawers.show("tokens");
+  const other = key("a");
+  drawers.escapeKey(/** @type {any} */ (other.event));
+  assert.equal(picker.open, true, "another key does nothing");
+  const taken = key("Escape", { defaultPrevented: true });
+  drawers.escapeKey(/** @type {any} */ (taken.event));
+  assert.equal(picker.open, true, "an Escape a field took (a menu in the drawer) stays its own");
+  const escape = key("Escape");
+  drawers.escapeKey(/** @type {any} */ (escape.event));
+  assert.equal(picker.open, false, "in the picker's search field");
+  assert.ok(escape.prevented());
+  assert.equal(focused, 1, "the table has the focus again");
+
+  // A plugin's drawer closes with Escape inside it too.
+  const ui = mounts.forPlugin({ id: "weather" });
+  ui.drawer.open({ id: "forecast", label: "Forecast", mount: () => {} });
+  const panel = root.children.at(-1);
+  assert.equal(panel.listeners?.keydown?.length, 1);
+  panel.listeners.keydown[0](key("Escape").event);
+  assert.equal(drawers.openId, null);
+  assert.equal(mounts.drawers.has("weather:forecast"), false);
+});
+
 test("one drawer at a time: a plugin's opens in the pickers' place, closes with its gate, its button or the plugin", () => {
   const mounts = new Mounts();
   const root = new Element("div");

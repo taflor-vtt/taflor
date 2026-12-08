@@ -35,6 +35,8 @@ const REMEMBER_DELAY_MS = 150;
  * @property {() => boolean} [secret]  the user is the GM, so "only you see this" is true (default)
  * @property {(object: GmInfoObject) => number} [recall]  where its text was left scrolled (px)
  * @property {(object: GmInfoObject, top: number) => void} [remember]
+ * @property {(object: GmInfoObject, saved: boolean) => void} [formEnded]  the form ended with Save
+ *   (true) or Cancel (false)
  */
 
 /**
@@ -379,12 +381,17 @@ export class GmInfoCard {
     if (name !== initial.name) patch.name = name;
     this.editing = false;
     if (Object.keys(patch).length) this.actions.save(object, patch);
+    this.actions.formEnded?.(object, true);
     this.render();
     this.place();
   }
 
   _cancel() {
+    const object = this.object;
     this.editing = false;
+    if (object) this.actions.formEnded?.(object, false);
+    // A new GM info left unsaved goes (`formEnded`), and its card with it.
+    if (!this.object) return;
     this.render();
     this.place();
   }

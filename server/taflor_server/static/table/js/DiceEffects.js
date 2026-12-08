@@ -85,6 +85,15 @@ export function diceEffectLabel(name) {
 }
 
 /**
+ * An effect's name as the pickers show it: its label in its owner's labels (`Registry.label`),
+ * else the core's `dice.effect.<name>`, else the name.
+ * @param {string} name
+ */
+export function diceEffectText(name) {
+  return EFFECTS.label(name, `dice.effect.${shortName(name)}`);
+}
+
+/**
  * Call `handler` once after effects or groups were registered or dropped (a plugin activates or
  * stops after the pickers are built); several changes at a time give one call.
  * @param {() => void} handler

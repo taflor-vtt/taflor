@@ -1,0 +1,1 @@
+On a phone the table no longer opens at a tiny zoom like 18 %. Showing everything (the Home key, the zoom percentage, a table without a start view) stops at 50 % there, or where the table fills the screen, and centres on the tokens. A measurement's label shrinks with the scene below 50 % zoom, so it no longer covers what it measures.

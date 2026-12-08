@@ -32,7 +32,7 @@ export default {
 | `me` | `userId`, `role`, `isGm`, live and read-only |
 | `access` | `may(kind, what)`, `mayEdit(object)`, `seesHidden`, `readOnly`, `on("change", fn)` |
 | `host` | the page's host providers and capabilities, read-only |
-| `registry` | one [registry](registries.md) per name: `register(shortName, def) → unregister`, `get`, `resolve`, `list`, `on("change", fn)` |
+| `registry` | one [registry](registries.md) per name: `register(shortName, def) → unregister`, `get`, `resolve`, `list`, `label(id)` (the entry's label as text, read in its owner's labels), `on("change", fn)` |
 | `frame` | `request(callback(time, dt), {fps?, perfKey?, still?}) → cancel`: the shared per-frame scheduler |
 | `hooks` | `on`, `filter`, `provide` ([Hooks](hooks.md)) |
 | `perf` | `enabled(key)` (a plugin key or a core switch), `reduced`, `on("change", fn)` |

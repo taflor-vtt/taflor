@@ -1,0 +1,1 @@
+Escape closes the token and prop pickers and a plugin's side drawer, with the focus on the table (after the selection) or inside the drawer, its search field included. The table then has the focus again.

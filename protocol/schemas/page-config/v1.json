@@ -139,7 +139,15 @@
                           "properties": {
                             "kind": {"type": "string", "minLength": 1},
                             "label": {"type": "string"},
-                            "objects": {"type": "array", "items": {"type": "string"}}
+                            "objects": {"type": "array", "items": {"type": "string"}},
+                            "preselect": {
+                              "description": "Optional (since 0.12.0): false, the upload dialog starts with \"Don't keep\" instead of this kind (the device still remembers the last confirmed choice). Left out: true.",
+                              "type": "boolean"
+                            },
+                            "battlemaps": {
+                              "description": "Optional (since 0.12.0): false, the client offers no keeping as this kind for an object of the map layer (a battlemap), and keep/ refuses it. Left out: true.",
+                              "type": "boolean"
+                            }
                           }
                         }
                       },
