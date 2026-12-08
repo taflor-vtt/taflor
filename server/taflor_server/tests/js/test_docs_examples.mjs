@@ -18,7 +18,7 @@ const { hooks } = await import("../../static/table/js/plugins/hooks.js");
 
 // The lantern example's own tests (shown in docs/extending/testing.md) run with these.
 await import("../../../../docs/examples/plugins/lantern/tests/test_lantern.mjs");
-// And the example system's (shown in docs/how-to/systems.md): its manifest, schema, dice classes
+// And the example system's (shown in docs/extending/systems.md): its manifest, schema, dice classes
 // and its sheet page against a scripted table.
 await import("../../../../docs/examples/plugins/pbta-system/tests/test_pbta_system.mjs");
 

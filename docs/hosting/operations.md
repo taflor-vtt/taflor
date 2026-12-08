@@ -329,7 +329,7 @@ which has no such limit.
 Taflor checks the whole archive before it writes anything: its size, its entries, every record
 and every file, which it checks as an upload. A refused archive leaves nothing behind. The page
 takes archives up to 2,000 MB, and `taflor.toml`'s `[import]` changes the limits
-([the standalone reference](../reference/standalone.md)).
+([the standalone reference](settings-reference.md)).
 
 ## Upgrade { #upgrade }
 
