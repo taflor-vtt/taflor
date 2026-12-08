@@ -111,7 +111,13 @@ send the change to every open table, and it returns a reply for the sender.
 
 `add` creates a clock centred where the game master clicked. `tick` fills one segment (`by` 1) or
 clears one (`by` -1), and refuses with `x.clocks.full` or `x.clocks.empty` when there is none left
-to fill or clear. A refusal rolls back what the handler changed.
+to fill or clear. A refusal rolls back what the handler changed. `tick` reads the clock, adds to
+it and writes it back, so it takes the table's lock first (`api.table_lock`): two game masters who
+tick at once then wait for each other, and neither tick is lost.
+
+These commands are for the game master only, who sees every object. `api.get_object` gives hidden
+objects too, so a command for players refuses an object with `hidden_from_players` as
+`object.unknown` ([Messages](server-extensions.md#messages)).
 
 ## The plugin { #plugin }
 

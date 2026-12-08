@@ -20,9 +20,11 @@ exclude_docs: |
   /includes/
   assets.md
 
-# A link to a heading that doesn't exist fails the strict build.
+# A link to a page or a heading that doesn't exist fails the strict build, and so does a
+# relative link to something that is no page or file of the docs (the internal link check, G6).
 validation:
   anchors: warn
+  unrecognized_links: warn
 
 nav:
   - Home: index.md

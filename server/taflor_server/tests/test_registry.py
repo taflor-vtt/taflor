@@ -20,6 +20,7 @@ from taflor_server import (
     shaping,
 )
 from taflor_server.host import DataKeyPolicy
+from taflor_server.models import TableObject
 from taflor_server.testing.extension.apps import COUNTER
 from taflor_server.tests.utils import add_extension, create_table_world
 
@@ -339,6 +340,23 @@ class EnabledTests(SimpleTestCase):
             self.assertFalse(protocol.kind_available("pbta:clock"))
             self.assertFalse(protocol.kind_creatable("pbta:clock"))
 
+    def test_api_extension_enabled_asks_for_a_tables_game(self):
+        add_extension(self, "pbta", plugin="pbta")
+        add_extension(self, "broken", status=extensions.INCOMPATIBLE)
+        table = SimpleNamespace(game_id=7, game="game 7")
+        with locks.using(lock_with("pbta", game_pk=7)):
+            self.assertTrue(api.extension_enabled(table, "pbta"))
+            self.assertTrue(api.extension_enabled(table, "test-extension"))
+            self.assertFalse(api.extension_enabled(table, "broken"))
+            self.assertFalse(api.extension_enabled(table, "nothing"))
+        # Another game's lock is no answer: the table's own game's is resolved.
+        with (
+            locks.using(lock_with("pbta", game_pk=8)),
+            mock.patch.object(locks, "resolve", return_value=lock_with()) as resolve,
+        ):
+            self.assertFalse(api.extension_enabled(table, "pbta"))
+        resolve.assert_called_once_with("game 7")
+
     def test_the_test_extension_counts_everywhere(self):
         self.assertEqual(extensions.enabled_ids(lock_with()), {"test-extension"})
         with locks.using(lock_with()):
@@ -387,6 +405,77 @@ class CounterTests(TestCase):
             api.update_object(self.table, counter.pk, {"data": {"count": 102}})
         with self.assertRaises(api.ProtocolError):
             api.update_object(self.table, counter.pk, {"width": 10, "layer": "map"})
+
+    def test_its_clean_gets_only_data_that_matches_the_schema(self):
+        # clean_counter computes ``count % step``: a text there would be a TypeError, an
+        # internal error, before the schema check ran first.
+        for data in ({"count": "ten"}, {"step": "3", "count": 9}, {"count": None}):
+            with self.subTest(data=data):
+                with self.assertRaisesMessage(api.ProtocolError, "doesn't match"):
+                    self.create(data=data)
+        counter = self.create()
+        for data in ({"count": "ten"}, {"step": "3", "count": 9}):
+            with self.subTest(data=data):
+                with self.assertRaisesMessage(api.ProtocolError, "doesn't match"):
+                    api.update_object(self.table, counter.pk, {"data": data})
+
+    def test_data_its_clean_changes_is_checked_again(self):
+        spec = registry.object_kinds.entries()[COUNTER]
+        overflow = mock.patch.object(
+            spec, "clean", lambda patch, obj: {**patch, "data": {"count": 1000}}
+        )
+        counter = self.create()
+        with overflow:
+            with self.assertRaisesMessage(api.ProtocolError, "doesn't match"):
+                self.create()
+            with self.assertRaisesMessage(api.ProtocolError, "doesn't match"):
+                api.update_object(self.table, counter.pk, {"data": {"count": 1}})
+        self.assertEqual(api.get_object(self.table, counter.pk).data["count"], 0)
+
+    def test_data_its_clean_changes_in_place_is_checked_again(self):
+        def in_place(patch, obj):
+            patch["data"]["count"] = 1000
+            return patch
+
+        spec = registry.object_kinds.entries()[COUNTER]
+        before = TableObject.objects.filter(table=self.table).count()
+        with mock.patch.object(spec, "clean", in_place):
+            with self.assertRaisesMessage(api.ProtocolError, "doesn't match"):
+                self.create(data={"count": 1})
+        self.assertEqual(TableObject.objects.filter(table=self.table).count(), before)
+
+    def test_a_nested_change_its_clean_makes_in_place_is_checked_again(self):
+        # A kind with nested data, whose cleaner changes a value deep inside the patch.
+        add_extension(self, "pbta")
+        schema = {
+            "type": "object",
+            "properties": {
+                "track": {
+                    "type": "object",
+                    "properties": {"mark": {"type": "integer"}},
+                }
+            },
+        }
+
+        def deep(patch, obj):
+            if obj is not None:
+                patch["data"]["track"]["mark"] = "bad"
+            return patch
+
+        registry.object_kinds.register(
+            "pbta:track", schema=schema, clean=deep, extension="pbta"
+        )
+        track = api.create_object(
+            self.table,
+            self.gm,
+            "pbta:track",
+            {"x": 0, "y": 0, "data": {"track": {"mark": 1}}},
+        )
+        with self.assertRaisesMessage(api.ProtocolError, "doesn't match"):
+            api.update_object(self.table, track.pk, {"data": {"track": {"mark": 2}}})
+        self.assertEqual(
+            api.get_object(self.table, track.pk).data["track"], {"mark": 1}
+        )
 
     def test_its_shape_and_policy(self):
         counter = self.create(data={"count": 99, "secret": "a trap"})

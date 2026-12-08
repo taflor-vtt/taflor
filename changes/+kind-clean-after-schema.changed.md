@@ -1,0 +1,1 @@
+An extension's object kind now runs its `clean(patch, obj)` after the schema check instead of before it, so a cleaner gets only data of the types its schema promises, and a wrong type is refused as `data doesn't match` instead of failing as an internal error. Data a cleaner changes is checked again.

@@ -86,6 +86,9 @@ TICK_SCHEMA = {
 
 def tick(message):
     """Fills or clears one segment and replies with the number filled."""
+    # It reads, adds and writes: the table's lock, held until the handler's transaction ends,
+    # keeps a second tick from reading the clock in between.
+    api.table_lock(message.table)
     clock = api.get_object(message.table, message.payload["id"])
     if clock.kind != KIND:
         raise api.ProtocolError("that is no clock", code="x.clocks.no-clock")

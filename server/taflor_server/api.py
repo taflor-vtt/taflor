@@ -42,7 +42,8 @@ versions it works with as a PEP 440 range (§9.2).
 - Pages without a socket: ``offline_config`` for a sandbox and
   ``preview_config`` for a preview.
 - Server extensions register their object kinds, shapes, data-key policies,
-  capabilities and document kinds in ``registry`` (SPEC §9.3).
+  capabilities and document kinds in ``registry`` (SPEC §9.3), and ask
+  whether they count in a table's game with ``extension_enabled``.
 
 Changes reach the connected clients after the transaction commits, in the
 object shape of protocol version 3 (SPEC §6.5). What the host adds to that
@@ -134,6 +135,7 @@ __all__ = [
     "delete_object",
     "docs",
     "documents",
+    "extension_enabled",
     "get_object",
     "hooks",
     "initiative_of",
@@ -216,6 +218,16 @@ def table_lock(table):
             "SELECT pg_advisory_xact_lock(%s::integer, %s::integer)",
             [LOCK_NAMESPACE, table.pk],
         )
+
+
+def extension_enabled(table, extension_id):
+    """Whether the server extension ``extension_id`` counts in ``table``'s game:
+    it is active, and if its descriptor names a ``plugin``, the game has that
+    plugin enabled. The listener hooks (``hooks``) fire for every game, so a
+    receiver of an extension with a ``plugin`` asks this first."""
+    from taflor_server import extensions
+
+    return extension_id in extensions.enabled_for_table(table)
 
 
 def sync_source(ref, values, *, keys=None, for_table=None, dry_run=False):

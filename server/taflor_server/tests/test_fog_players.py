@@ -638,6 +638,9 @@ class FoggedSocketTests(TableSocketTestMixin, TestCase):
             (upserted["object"]["id"], upserted["object"]["x"]), (note, 130)
         )
 
+    # An interval no test run outlasts: under load the previews may be handled more than the
+    # real 40 ms apart, and would then pass for that reason alone.
+    @mock.patch("taflor_server.consumers.PREVIEW_MIN_INTERVAL", 3600)
     def test_a_preview_out_of_the_fog_is_never_thinned_out(self):
         gm, _objects = self.join(self.gm)
         player, _objects = self.join(self.player)
@@ -646,13 +649,14 @@ class FoggedSocketTests(TableSocketTestMixin, TestCase):
             {"type": "object.preview", "id": note, "patch": {"x": 780, "y": 780}}
         )
         self.assertEqual(player.receive_json_from()["type"], "object.deleted")
-        # At once, well within PREVIEW_MIN_INTERVAL.
+        # Within PREVIEW_MIN_INTERVAL.
         gm.send_json_to(
             {"type": "object.preview", "id": note, "patch": {"x": 200, "y": 200}}
         )
         self.assertEqual(player.receive_json_from()["type"], "object.upserted")
         self.assertEqual(player.receive_json_from()["type"], "object.preview")
 
+    @mock.patch("taflor_server.consumers.PREVIEW_MIN_INTERVAL", 3600)
     def test_previews_in_the_fog_are_thinned_out_like_any(self):
         gm, _objects = self.join(self.gm)
         other_tab, _objects = self.join(self.gm)

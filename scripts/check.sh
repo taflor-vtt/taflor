@@ -19,7 +19,8 @@
 # browser smoke in headless Chromium, scripts/browser-smoke.sh: GM, player and viewer at a table
 # of the checkout's standalone).
 # Quick checks: ruff check, ruff format --check, makemigrations --check, lint-imports, reuse lint,
-# the version copies (scripts/version.py) and the changelog fragments (changes/).
+# the version copies (scripts/version.py), the changelog fragments (changes/) and the docs' code
+# references (scripts/doc_refs.py).
 #
 # Environment: DATABASE_* as for the server (SPEC §5.7; libpq's defaults when unset).
 # CHECK_SLOT (set by claude-herdr, unique among the runs at a time) names the test databases;
@@ -175,6 +176,11 @@ check_imports() {
     uv_run lint-imports
 }
 
+check_doc_refs() {
+    # Every file path and symbol the docs and SPEC.md name exists (SPEC §13.1, G6).
+    python3 "$root/scripts/doc_refs.py" check
+}
+
 check_reuse() {
     (cd "$root" && uvx --quiet --from "reuse==$REUSE_VERSION" reuse lint)
 }
@@ -186,6 +192,7 @@ quick() {
     step "reuse" check_reuse
     step "version" check_version
     step "changelog" check_changelog
+    step "doc refs" check_doc_refs
 }
 
 # --- units -------------------------------------------------------------------------------------
