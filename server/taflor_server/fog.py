@@ -98,6 +98,26 @@ def wire(stored):
     return {"cols": cols, "rows": rows, "explored": explored}
 
 
+def readable_mask(stored):
+    """Whether ``stored`` is a ``fog_explored`` that ``Mask.of`` reads: empty,
+    or a header with at most ``SAMPLES`` × ``SAMPLES`` samples and exactly
+    their bits, zlib-compressed. For stored masks from elsewhere (an import)."""
+    if not stored:
+        return True
+    if len(stored) < HEADER.size:
+        return False
+    cols, rows = HEADER.unpack_from(stored)
+    if not (1 <= cols <= SAMPLES and 1 <= rows <= SAMPLES):
+        return False
+    size = (cols * rows + 7) // 8
+    decompressor = zlib.decompressobj()
+    try:
+        data = decompressor.decompress(stored[HEADER.size :], size + 1)
+    except zlib.error:
+        return False
+    return len(data) == size and decompressor.eof and not decompressor.unused_data
+
+
 class Mask:
     """The explored samples of a map: bit ``row * cols + col`` of ``bits``."""
 

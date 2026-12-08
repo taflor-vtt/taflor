@@ -52,7 +52,7 @@ from django.db.models import Q
 from django.utils.translation import gettext as _
 from taflor_protocol import validator
 
-from taflor_server import bundled, conf, locks
+from taflor_server import bundled, conf, fog, locks
 from taflor_server.documents import access, errors, migrations, schemas, store
 from taflor_server.documents.limits import limits as document_limits
 from taflor_server.host import get_host
@@ -360,9 +360,14 @@ def _object_problems(plan, item, where):
         )
     if item["fog_explored"] is not None:
         try:
-            base64.b64decode(item["fog_explored"], validate=True)
+            explored = base64.b64decode(item["fog_explored"], validate=True)
         except (binascii.Error, ValueError):
             problems.append(_("%(where)s: its fog is no base64") % {"where": where})
+        else:
+            if not fog.readable_mask(explored):
+                problems.append(
+                    _("%(where)s: its explored fog is not readable") % {"where": where}
+                )
     if item["source"] is not None and item["kind"] != TableObject.KIND_TOKEN:
         problems.append(_("%(where)s: only tokens have a source") % {"where": where})
     kind = item["kind"] if item["kind"].startswith("media:") else _IMAGE
@@ -751,13 +756,17 @@ def _write_tables(archive, plan, game, user, files, documents):
                 fog_explored=base64.b64decode(item["fog_explored"])
                 if item["fog_explored"]
                 else b"",
-                fogged=item["fogged"],
+                # Worked out below: the archive's flag held for the source
+                # game's controllers and owners, which the import drops.
+                fogged=False,
                 created_by=user,
             )
             files.save(obj.file, item["file"])
             ids[item["id"]] = obj.pk
             objects.append(obj)
         TableObject.objects.bulk_create(objects, batch_size=1000)
+        fog.lock(table)
+        fog.refresh_fogged(table)
         report.objects += len(objects)
         if found["combat"] is not None:
             _write_combat(table, found["combat"], ids)

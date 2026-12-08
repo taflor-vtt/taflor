@@ -10,8 +10,8 @@ The new rule only adds to the old one: an object whose centre is in the fog has 
 there. So this migration only sets ``fogged`` and never clears it. It leaves out what the fog
 never hides or what the rule didn't change: map-layer objects, GM info, tokens, dice, objects
 with controllers, and objects linked to a token source. Whether a source has owners is the
-host's to say, which a migration can't ask. Such objects are tokens in practice, and the server
-fixes any other at the next change in its area.
+host's to say, which a migration can't ask. Only tokens link a source (creates and imports
+refuse one on any other kind), and the rule for tokens didn't change.
 
 It goes table by table, only through tables with a battlemap whose fog is on, and reads the
 objects in chunks, so memory stays bounded however large the game is. The geometry below is

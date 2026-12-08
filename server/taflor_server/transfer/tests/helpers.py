@@ -12,7 +12,7 @@ from django.core.files.base import ContentFile
 from django.test import override_settings
 from PIL import Image
 
-from taflor_server import protocol
+from taflor_server import fog, protocol
 from taflor_server.documents.tests.helpers import GM, DocumentsMixin, character
 from taflor_server.locks import Lock
 from taflor_server.models import Combat, Combatant, PluginRecord, TableObject
@@ -20,6 +20,17 @@ from taflor_server.testing.fixtures import make_object
 from taflor_server.uploads import save_file
 
 SHA = "ab" * 32
+
+
+def explored_mask():
+    """The explored fog of the 800 × 600 map: its top left 200 × 200 px."""
+    mask = fog.Mask.for_box(800, 600)
+    for row in range(64):
+        mask.bits |= ((1 << 64) - 1) << (row * mask.cols)
+    return mask.encode()
+
+
+EXPLORED = explored_mask()
 
 
 def png(color=(200, 40, 40), size=(8, 6)):
@@ -115,7 +126,7 @@ class GameMixin(DocumentsMixin):
             width=800,
             height=600,
             data={"grid": {"size": 50}, "fog": {"enabled": True}},
-            fog_explored=bytes([1, 2, 3, 255]),
+            fog_explored=EXPLORED,
             fogged=True,
             created_by=self.gm,
         )
