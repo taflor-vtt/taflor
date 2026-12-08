@@ -8,6 +8,13 @@ import { Table } from "../Table.js";
 import { demoCombat, demoObjects, demoProps, demoSources } from "./demoObjects.js";
 
 const params = new URLSearchParams(window.location.search);
+/** The dev game's dice: plain rolls and two named ones, as a system plugin's `dice`. */
+const DEMO_DICE_SPEC = {
+  rolls: {
+    act: { expression: "2d6", label: { en: "Act", de: "Handeln" } },
+    check: { expression: "d20", label: { en: "Check", de: "Probe" } },
+  },
+};
 // `?viewer`: the read-only table of a non-member; `?denied` the access dialog (`&anon`: with
 // "Log in"); `?preview`: read-only with everything the GM sees (a master table's preview);
 // `?locked`: the GM's table, locked (`table.access.setLocked(false)` in the console unlocks it);
@@ -68,6 +75,7 @@ const sync = new OfflineSync({
   props: demoProps(),
   // `?frame=vine`: the GM's and Sir Aldric's player's (user 2) token frame.
   looks: { gm: params.get("frame") || "classic", frames: { 2: params.get("frame") || "classic" } },
+  diceSpec: DEMO_DICE_SPEC,
 });
 const root = /** @type {HTMLElement} */ (document.getElementById("table-root"));
 const members = [
@@ -88,6 +96,16 @@ const table = new Table(root, {
     backUrl: "#campaign",
     // `?skin=<plugin>:<name>`: a registered skin, as a host's `host.theme.skin`.
     skin: params.get("skin") || "",
+    // The dice log with this page's rolls and its roll field (`?realDice`: the game rolls real
+    // dice, `?noRoller`: the host has it off).
+    rolls: { page: async () => ({ records: [], cursor: null }) },
+    dice: {
+      roller: !params.has("noRoller"),
+      manualRolls: params.has("realDice") ? "all" : "none",
+      game: "dev",
+      notation: "spec",
+      spec: DEMO_DICE_SPEC,
+    },
   }),
 });
 if (locked) table.access.setLocked(true);

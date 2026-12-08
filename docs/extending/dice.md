@@ -47,6 +47,13 @@ The protocol, in `taflor_server.host`:
 | `evaluate(plan, context, rng)` | a `RollResult`. Draw with `rng` (`randint`, `random`), never with a generator of your own |
 | `initiative(record, token)` | an `InitiativeSpec` (`expression`, `tiebreak`), or `None` to have the tracker ask for it |
 
+The [dice log](../glossary.md#dice-log)'s roll field (since 0.12.0, where the host switches it
+on) splits what a player types before it sends it: `2d6+1 Go aggro` reaches `parse` as `2d6+1`,
+and "Go aggro" becomes the roll's label, which the tray and the dice log show as its header. So
+this example's `move` stays empty for a typed roll. It still gets the move from a sheet that sends
+it in the expression. The field can't check a roll against your own `DiceSystem`: it sends what
+was typed, and your `ValueError` shows in the field as "this cannot be rolled".
+
 `context` is the roll's context as the sender gave it, plus `context["taflor"] = {"actor",
 "token"}`, which the server checked. Every other key comes from the player's browser, so check it:
 a minimum a player sends is only the player's claim.

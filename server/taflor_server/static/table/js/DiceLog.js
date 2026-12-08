@@ -30,12 +30,20 @@ const ENTRY_FIELDS = /** @type {const} */ (["roll_id", "at", "roller", "actor", 
 export class DiceLog {
   /** @param {{root: HTMLElement, rolls: RollLogSource,
    *   onChange?: (state: {available: boolean, open: boolean, unread: number}) => void,
-   *   onDismiss?: () => void}} options  `rolls`: the host's roll log (`host.rolls`).
-   *   `onDismiss`: its close button closed it (focus goes back) */
-  constructor({ root, rolls, onChange, onDismiss }) {
+   *   onDismiss?: () => void, onEscape?: () => void,
+   *   roller?: (() => {element: HTMLElement, focus: () => void, refreshTarget: () => void}) | null}} options
+   *   `rolls`: the host's roll log (`host.rolls`). `onDismiss`: its close button closed it (focus
+   *   goes back); `onEscape`: Escape inside it closed it (focus goes to the table). `roller`
+   *   builds the roll field at its bottom (DiceRoller), the first time it opens */
+  constructor({ root, rolls, onChange, onDismiss, onEscape, roller = null }) {
     this.rolls = rolls;
     this.onChange = onChange || (() => {});
     this.onDismiss = onDismiss || (() => {});
+    this.onEscape = onEscape || this.onDismiss;
+    this.makeRoller = roller;
+    /** The roll field, built when the log first opens (the page's start stays as it was). */
+    /** @type {{element: HTMLElement, focus: () => void, refreshTarget: () => void} | null} */
+    this.roller = null;
     /** @type {Map<string, LogEntry>} */
     this.entries = new Map();
     /** @type {Map<string, HTMLElement>} */
@@ -106,6 +114,14 @@ export class DiceLog {
       this.setOpen(false);
       this.onDismiss();
     });
+    // Escape anywhere in the panel, the roll field included, closes it.
+    this.element.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.setOpen(false);
+      this.onEscape();
+    });
     this.older.addEventListener("click", () => this.loadOlder());
     this.retry.addEventListener("click", () => {
       if (this.errorAction === "older") void this.loadOlder();
@@ -117,8 +133,31 @@ export class DiceLog {
   setOpen(open) {
     this.open = open;
     if (open) this.unread = 0;
+    if (open && this.enabled && this.makeRoller && !this.roller) {
+      this.roller = this.makeRoller();
+      this.element.append(this.roller.element);
+    }
+    if (open) this.roller?.refreshTarget();
     this.element.hidden = !(this.enabled && open);
     this._changed();
+  }
+
+  /** Whether the log has a roll field (the host switched it on). */
+  get hasRoller() {
+    return !!this.makeRoller;
+  }
+
+  /** Open the log with the cursor in its roll field (the key `T`). Whether there is one to open. */
+  openRoller() {
+    if (!this.enabled || !this.makeRoller) return false;
+    this.setOpen(true);
+    this.roller?.focus();
+    return true;
+  }
+
+  /** The selection changed: the roll field says anew for whom it rolls. */
+  refreshTarget() {
+    if (this.open) this.roller?.refreshTarget();
   }
 
   toggle() {

@@ -431,6 +431,8 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * @property {{character?: string, foe?: string, pet?: string, vehicle?: string, origins: string[]}} [sheets]
  *   sheet and panel pages (gm and players)
  * @property {{url: string}} [rolls]  the roll log, with the capability `rolls`
+ * @property {Record<string, any>} [dice]  the roll field's switch, the game's real dice and how
+ *   rolls are read (since 0.12.0, `diceRoller.readDiceConfig`)
  * @property {{url: string}} [props]  the table's 3D props (GM)
  * @property {{url: string, initial: TablePreferences,
  *   dice: {url: string, initial: DicePreferences}}} [prefs]  the user's preferences (GET, POST a partial update)
@@ -475,6 +477,8 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * @property {SheetsProvider} [sheets]
  * @property {DocsProvider} [docs]
  * @property {RollsProvider} [rolls]
+ * @property {import("./diceRolls.js").DiceConfig} [dice]  the dice log's roll field and the
+ *   game's real dice (since 0.12.0), for the GM and the players of a table with dice
  * @property {PropsProvider} [props]
  * @property {PrefsProvider | null} prefs
  * @property {FilesProvider | null} files

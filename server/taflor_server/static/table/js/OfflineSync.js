@@ -3,6 +3,7 @@ import { AUDIO_KIND, DIE_KIND, MARKER_KIND, MEASURE_KIND, PATH_KIND, VIDEO_KIND 
 import { IMAGE_PATTERN, patternDef, readPattern } from "./clothPatterns.js";
 import { readDie } from "./diceModels.js";
 import { Emitter } from "./Emitter.js";
+import { roll as specRoll } from "./diceSpec.js";
 import { rollExpression, rollFields } from "./diceSystems.js";
 import { ERROR, refusal } from "./errorCodes.js";
 import { t } from "./i18n.js";
@@ -110,7 +111,9 @@ export class OfflineSync extends Emitter {
    * @param {{table: TableInfo, me?: Me, objects?: Partial<ObjectData>[], sources?: TokenSource[],
    *   combat?: import("./OfflineCombat.js").CombatSeed | null, rollOnSite?: boolean,
    *   props?: import("./types.js").PropDef[], looks?: import("./types.js").TableLooks,
-   *   capabilities?: readonly string[], name?: string | null}} options  `capabilities`: what the
+   *   capabilities?: readonly string[], name?: string | null, diceSpec?: Record<string, any> | null}} options
+   *   `diceSpec`: the game's declarative dice spec, whose named rolls (`@name`) `roll` rolls as
+   *   the server's `SpecSystem` does; `capabilities`: what the
    *   table offers (`OFFLINE_CAPABILITIES`, without `players` for a master plot's table); `name`:
    *   the user's name in the presence list (null: shown as a visitor; always null without a
    *   `user_id`, as the server's anonymous entries); `props`: the
@@ -129,8 +132,10 @@ export class OfflineSync extends Emitter {
     looks = { gm: "classic", frames: {} },
     capabilities = OFFLINE_CAPABILITIES,
     name = null,
+    diceSpec = null,
   }) {
     super();
+    this.diceSpec = diceSpec;
     this.capabilities = [...capabilities];
     // The server's table always has its settings complete and `ext` (SPEC §6.4).
     const settings = table.settings || {};
@@ -310,7 +315,10 @@ export class OfflineSync extends Emitter {
       }
       name = source.name;
     }
-    const result = typeof expression === "string" ? rollExpression(expression) : null;
+    // A named roll of the game's spec as the server's SpecSystem rolls it; the rest by the
+    // browser's dice system.
+    const named = typeof expression === "string" && expression.trim().startsWith("@") && this.diceSpec;
+    const result = typeof expression !== "string" ? null : named ? specRoll(this.diceSpec ?? {}, expression) : rollExpression(expression);
     if (!result) {
       this._reply({ type: "error", ...refusal("this cannot be rolled") });
       return;

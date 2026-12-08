@@ -1,6 +1,6 @@
 ---
 id: dice
-summary: Rolls from character sheets and the dice log, dice lying on the table, and the dice skins and effects each person chooses.
+summary: Rolls from character sheets and the dice log's roll field, the dice log, dice lying on the table, and the dice skins and effects each person chooses.
 kind: how-to
 since: 0.1.0
 applies_to: pre-release
@@ -8,10 +8,10 @@ applies_to: pre-release
 
 # Dice { #dice }
 
-Taflor has two kinds of dice. Rolls from a character's sheet are rolled by the server, shown to
-everyone and kept in the game's [dice log](../glossary.md#dice-log). Dice on the table are objects
-like a token: you place them, roll them and turn them to a value by hand, and nothing keeps a
-record of them.
+Taflor has two kinds of dice. Rolls from a character's sheet or typed into the dice log are rolled
+by the server, shown to everyone and kept in the game's [dice log](../glossary.md#dice-log). Dice
+on the table are objects like a token: you place them, roll them and turn them to a value by hand,
+and nothing keeps a record of them.
 
 ## Rolls from a sheet { #rolls }
 
@@ -41,6 +41,41 @@ for example "Dice log: 3 new rolls".
 
 The dice log belongs to the game, so it shows the rolls of all its tables and is still there after
 a reload.
+
+## Typing a roll { #roll-field }
+
+The dice log has a field at its bottom to type a roll into. Press ++t++ on the table to open the
+dice log with the cursor in the field, and ++esc++ to close it again. The standalone server has
+the field. A site that embeds Taflor decides whether its tables have it.
+
+Type the dice and, after them, what the roll is for, then press ++enter++ or click *Roll*:
+
+- `2d6+1 Go aggro` rolls two six-sided dice plus 1, with "Go aggro" as its label.
+- `d20` rolls one twenty-sided die.
+- `2d6 + 1` with spaces is the same roll as `2d6+1`.
+
+Like a roll from a sheet, everyone sees it and it goes into the dice log. A roll the game can't
+read doesn't go out. The field says so, and *?* next to it shows how the game writes its rolls.
+With a game [system](../glossary.md#system), that can be more than plus and minus:
+
+- `4d6kh3` keeps the three highest dice.
+- `2d6!` rolls a die again when it shows its highest face, and adds it.
+- `6d10>=8` counts the dice that show 8 or more.
+
+A system's own rolls are buttons above the field, such as *Act*. A click rolls one. To add a
+number to it, type its name with `@` and the number, such as `@act+1`.
+
+Your last ten typed rolls are buttons above the field too. A click puts one back in the field, a
+double click rolls it again. Your browser keeps them for each game, so they are still there
+tomorrow on the same device.
+
+When you select one token of your own character, the field says "For" and the character's name,
+and the roll is that character's: the dice land on the token, and the dice log names the
+character. Tick *Roll as myself* to roll as yourself instead. The game master can roll this way
+for any character, NPC or foe.
+
+When the game master has set the game to roll real dice for everything, the field gives way to a
+line that says so. Roll your own dice and tell the table the result.
 
 ## Dice on the table { #table-dice }
 

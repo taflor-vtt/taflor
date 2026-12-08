@@ -1,4 +1,5 @@
 // @ts-check
+import { readDiceConfig } from "./diceRolls.js";
 import { fetchJson } from "./http.js";
 import { t } from "./i18n.js";
 import { isLibraryEntry, keptInfo, readLibraries } from "./library.js";
@@ -282,6 +283,8 @@ export function readClientHost(config, { readOnly = () => false } = {}) {
       },
     };
   }
+  const dice = readDiceConfig(host.dice);
+  if (dice) clientHost.dice = dice;
   if (isObject(host.props) && text(host.props.url)) {
     const url = String(host.props.url);
     clientHost.props = {
@@ -374,13 +377,15 @@ export function readPlugins(config) {
 /**
  * The ClientHost of a table without a server: its providers are the offline sync's, its
  * preferences apply to the page and are stored nowhere unless `prefs` names an endpoint (the dev
- * harness reads them from a static file). An offline table has no library, no roll log and no
- * sheets.
+ * harness reads them from a static file). An offline table has no library and no sheets, and a
+ * roll log and the dice log's roll field only where `rolls` and `dice` give them (the dev
+ * harness: a log of this page's rolls).
  * @param {OfflineProviders} sync
  * @param {{members?: {userId: number, name: string}[], gmIds?: number[], role?: Role, locked?: boolean,
  *   loginUrl?: string | null, backUrl?: string | null, maxUploadMb?: number, skin?: string,
  *   prefs?: TablePreferences | null | {url: string, csrfToken: string, initial: TablePreferences | null},
- *   dicePrefs?: DicePreferences | null | {url: string, csrfToken: string, initial: DicePreferences | null}}} [options]
+ *   dicePrefs?: DicePreferences | null | {url: string, csrfToken: string, initial: DicePreferences | null},
+ *   rolls?: import("./types.js").RollsProvider, dice?: Record<string, any>}} [options]
  *   `members`: the players to name (pings, markers); `role`: overrides the sync's (a denied page);
  *   `prefs` (and `dicePrefs`, which needs it): the initial values, or an endpoint; left out, the
  *   table has no Appearance (no Dice) settings; `skin`: a `skins` entry, `<plugin>:<name>`, as a
@@ -412,6 +417,8 @@ export function offlineClientHost(sync, options = {}) {
         : { ...preferences(options.prefs), dice: options.dicePrefs === undefined ? null : preferences(options.dicePrefs) },
     files: null,
     theme: { skin: typeof options.skin === "string" ? options.skin : "" },
+    ...(options.rolls ? { rolls: options.rolls } : {}),
+    ...(options.dice ? { dice: /** @type {import("./diceRolls.js").DiceConfig} */ (readDiceConfig(options.dice)) } : {}),
     i18n: { lang: "en" },
     capabilities: new Set(),
   };

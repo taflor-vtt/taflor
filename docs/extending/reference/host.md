@@ -224,11 +224,11 @@ gives the host's part, a fragment with only these keys:
 |---|---|
 | `identity.backUrl`, `identity.backLabel` | the way back to the host's pages and its text. The page also renders it as a link for browsers without JavaScript |
 | `identity.links` | more links beside the way back, `[{"url", "label"}]`: a preview of the table, say. Rendered next to the back link. A denied user gets none |
-
 | `identity.myActors` | the user's own characters: `[{"id", "name", "image_url"?, "full_image_url"?}]`. Only the GM and players get it |
 | `identity.me.locked` | the table opens locked (a master table) |
 | `host.sheets` | the sheet and panel pages (§7.14): URL templates `character`, `foe`, `pet` and `vehicle` with `{id}` (a character's id, or the token's id for the others), and `origins`, the origins the sheets may come from besides the table's own. `v1: true` (since 0.11) greets the host's sheets with the sheet protocol v1, and `kinds` (since 0.11) names more sheets by provider and kind: `[{"provider", "kind", "url", "by"}]`, `url` with `{id}`, the source's id for `"by": "source"` or the token's for `"by": "token"`. The provider `docs` is never the host's. Only the GM and players get it. A kind without a URL has no panel. This is the sheet contract, in place of `SheetProvider` |
 | `host.theme` | `{"skin": "<plugin>:<name>"}`, a skins registry entry, or an empty `skin` for the core's own look. Without it, the page wears the skin the game's GM chose on the Games screen (`Game.skin`, since 0.9.0) |
+| `host.dice` | `{"roller": true}` (since 0.12.0) gives the [dice log](../../glossary.md#dice-log) its roll field, where the GM and the players type rolls. Without it there is none, the page config has no `host.dice`, and the key T stays free for your tools and plugins. The rolls go through the socket's `roll` with your `DiceSystem`, like a sheet's. Only the GM and players get it. The core adds the game's `manual_rolls` and how your dice system reads a roll (`notation`). With your own `DiceSystem` the browser can't check a roll before it sends it, and your refusal shows in the field |
 
 `backUrl` and every link's `url` are a path or an http(s) URL. Another scheme (`javascript:`,
 `data:`) raises `ImproperlyConfigured`, as the other keys do.
