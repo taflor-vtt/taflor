@@ -34,9 +34,15 @@ move NPCs through the fog without giving anything away.
 ## What the fog hides { #hiding }
 
 The fog hides from players what only the game master controls: NPC tokens, and the game master's
-notes, images, measurements, paths and 3D objects. The players' own tokens, notes and paths are
-never hidden, and neither are maps. An object counts as in the fog when its middle lies in the
-fog. A long path whose middle lies in explored ground stays visible along its whole length.
+notes, images, measurements, paths and 3D objects. The players' own tokens, everything a player
+draws or places, and maps are never hidden.
+
+Tokens and dice count as in the fog when their middle lies in it. Every other object is hidden as
+soon as any part of it reaches into unexplored ground, and stays hidden until all of it is
+explored. A part that reaches beyond the edge of the map doesn't count. So a road the game master
+draws into the dark stays hidden until the players have explored all of it. To show it earlier,
+give a player control of it ([What players may do](player-permissions.md#controlled-by)), or draw
+it on a map without fog.
 
 ![A player's view: only the ground around the player characters is explored](img/fog-player.png)
 

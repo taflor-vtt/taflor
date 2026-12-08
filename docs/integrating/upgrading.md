@@ -33,9 +33,15 @@ Refused rolls now count toward the roll limit.
 
 ### Migrations { #migrations-0-11 }
 
-`manage.py migrate` adds four empty tables: `table.0007_documents` (Document, DocumentAccess,
-DocumentMigration) and `table.0008_roll_records` (RollRecord). No existing row changes, and nothing
-migrates `TableObject`. The admin shows the new models read-only.
+`manage.py migrate` adds five empty tables: `table.0007_documents` (Document, DocumentAccess,
+DocumentMigration), `table.0008_roll_records` (RollRecord) and `table.0009_game_import_jobs`
+(GameImportJob). The admin shows the new models read-only.
+
+`table.0010_fog_long_objects` is the only one that touches existing rows. Fog of war now hides
+every object but tokens and dice as soon as any part of it reaches into unexplored fog, where 0.10
+went by the object's centre ([Fog of war](../using/fog-of-war.md#hiding)). The migration sets
+`TableObject.fogged` once for the objects the new rule hides, table by table and only on tables
+with fog. It changes no other column and has no reverse.
 
 ### Dice from system plugins and the core's roll log { #declarative-dice }
 

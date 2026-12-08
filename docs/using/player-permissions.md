@@ -67,4 +67,5 @@ Lock battlemaps and backgrounds once they are set up.
 ## Fog of war { #fog }
 
 On a battlemap with [fog of war](fog-of-war.md), what only the game master controls is hidden
-while it lies in the unexplored part, and appears when the players' tokens come near.
+while it lies in the unexplored part, and appears once the players have explored it. What a
+player controls is never hidden ([Fog of war](fog-of-war.md#hiding)).
