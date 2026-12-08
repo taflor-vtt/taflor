@@ -41,6 +41,7 @@ from taflor_server import (
     preferences,
     props,
     protocol,
+    registry,
     shaping,
     table_settings,
 )
@@ -474,14 +475,16 @@ class TableDetailView(TemplateView):
         identity["me"].update(fragment.get("identity", {}).get("me", {}))
         csrf_token = get_token(self.request)
         providers = {}
-        if host.token_providers(table):
+        if registry.token_providers_for(table, host):
             providers["tokens"] = {
                 "sourcesUrl": reverse("table:sources", kwargs={"pk": table.pk}),
                 "portraitUrl": object_url("table:portrait", table),
             }
         # The host's libraries (§6.9): the GM browses them, adds from them and
         # keeps table objects as what ``keep`` lists.
-        libraries = host.library_providers(table) if self.role == ROLE_GM else []
+        libraries = (
+            registry.library_providers_for(table, host) if self.role == ROLE_GM else []
+        )
         if libraries:
             # What each library kept of the table's objects (``kept``): the
             # ids are read once, for the libraries that answer it.
@@ -775,7 +778,7 @@ class TableSourcesView(JsonRefusalsMixin, View):
             if key.startswith("filter.")
         }
         kinds, entries = [], []
-        for provider in host.token_providers(table):
+        for provider in registry.token_providers_for(table, host):
             provider_kinds = provider.kinds(table)
             for source_kind in provider_kinds:
                 kinds.append(
@@ -993,7 +996,7 @@ def upload_keep(request, table, content_type, layer):
     if not library_id:
         raise LibraryError(INVALID_CODE, _("Choose the library to keep it in."), 400)
     provider = next(
-        (p for p in get_host().library_providers(table) if p.id == library_id), None
+        (p for p in registry.library_providers_for(table) if p.id == library_id), None
     )
     if provider is None:
         raise LibraryError(UNKNOWN_CODE, _("No such library."), 404)
@@ -1299,7 +1302,12 @@ class TableLibraryView(View):
                     403,
                 )
             library = next(
-                (p for p in host.library_providers(table) if p.id == provider), None
+                (
+                    p
+                    for p in registry.library_providers_for(table, host)
+                    if p.id == provider
+                ),
+                None,
             )
             if library is None:
                 raise LibraryError(UNKNOWN_CODE, _("No such library."), 404)

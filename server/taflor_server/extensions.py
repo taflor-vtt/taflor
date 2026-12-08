@@ -299,6 +299,17 @@ def enabled(lock):
     return {extension.id: extension.version for extension in _enabled(lock)}
 
 
+def enabled_for_table(table):
+    """``enabled_ids`` for ``table``'s game: with the current lock when it is that game's
+    (a socket's, set per message), else with the game's lock, resolved here."""
+    from taflor_server import locks
+
+    lock = locks.current()
+    if lock is None or lock.game_pk != table.game_id:
+        lock = locks.resolve(table.game)
+    return enabled_ids(lock)
+
+
 def enabled_ids(lock):
     """The ids of the active extensions a game with the plugin lock ``lock`` has, as a set.
     ``lock`` None stands for the bundled plugins, as ``locks.current()`` without a game."""

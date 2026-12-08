@@ -113,6 +113,9 @@ def broadcast(table, groups=("gm", "players")):
             )
 
     transaction.on_commit(send)
+    from taflor_server import hooks
+
+    hooks.send(hooks.combat_changed, table=table)
 
 
 def lock(table):

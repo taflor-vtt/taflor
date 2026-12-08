@@ -28,6 +28,12 @@ export function loadSchemas() {
   return schemas;
 }
 
+/** @returns {Map<string, object>} the server hook catalogue (SPEC §9.3), keyed by name */
+export function serverHooks() {
+  const data = JSON.parse(readFileSync(join(here, "data", "server-hooks.json"), "utf8"));
+  return new Map(data.hooks.map((entry) => [entry.name, entry]));
+}
+
 /** @returns {Map<string, object>} the capability catalogue (SPEC §6.4), keyed by name */
 export function capabilities() {
   const data = JSON.parse(readFileSync(join(here, "data", "capabilities.json"), "utf8"));

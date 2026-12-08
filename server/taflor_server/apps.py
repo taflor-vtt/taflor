@@ -20,6 +20,7 @@ class TableConfig(AppConfig):
             client_ip,
             csp,
             file_cleanup,  # noqa: F401
+            hooks,
             host,  # noqa: F401
             showcase_guard,  # noqa: F401
         )
@@ -34,3 +35,6 @@ class TableConfig(AppConfig):
         from taflor_server import extensions
 
         extensions.all_extensions()
+        # The listener hooks (§9.3): the model signals connect on import, the document
+        # store's listener here.
+        hooks.connect_store()

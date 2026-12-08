@@ -829,10 +829,13 @@ class DefaultHost:
         return None
 
     def dice_system(self, table):
-        """The declarative spec of the game's system plugin (§8.1, §8.5):
-        a plugin of kind ``system`` with the game's ``system`` id in its
-        lock. None for any other id, a host's own system included: the core
-        then rolls plain ``NdS±M`` (``dice.roll_expression``)."""
+        """The dice of the game's system plugin (§8.1, §8.5): a plugin of
+        kind ``system`` with the game's ``system`` id in its lock. Its server
+        extension's ``DiceSystem`` (``registry.dice_systems``) where it has
+        one, else its declarative spec. None for any other id, a host's own
+        system included: the core then rolls plain ``NdS±M``
+        (``dice.roll_expression``). A host that overrides this keeps its own
+        system, and one that falls back to ``super()`` gets the plugin's."""
         from taflor_server import dice_spec
 
         return dice_spec.game_system(table)
@@ -928,9 +931,19 @@ class DefaultHost:
     # Helpers on top of the interface, for the core.
 
     def token_provider(self, table, provider_id):
-        """The token source provider ``provider_id`` of ``table``, or None."""
+        """The token source provider ``provider_id`` of ``table``, or None: the host's and
+        the server extensions' (``registry.token_providers_for``). The core finds a
+        provider through this and ``resolve``. A host that overrides either keeps the
+        extensions' providers only by merging them the same way."""
+        from taflor_server import registry
+
         return next(
-            (p for p in self.token_providers(table) if p.id == provider_id), None
+            (
+                p
+                for p in registry.token_providers_for(table, self)
+                if p.id == provider_id
+            ),
+            None,
         )
 
     def resolve(self, table, ref):
@@ -941,10 +954,13 @@ class DefaultHost:
         return provider.resolve(table, ref)
 
     def policies(self, table) -> list[DataKeyPolicy]:
-        """The data-key policies of ``table``'s token source providers."""
+        """The data-key policies of ``table``'s token source providers, the server
+        extensions' included (``registry.token_providers_for``)."""
+        from taflor_server import registry
+
         return [
             policy
-            for provider in self.token_providers(table)
+            for provider in registry.token_providers_for(table, self)
             for policy in provider.policies()
         ]
 

@@ -289,12 +289,13 @@ def game_system(table):
 
     A plugin of kind ``system`` whose id is the game's ``system``, in the
     game's lock: its spec (``dice``, or none: the plain rolls with its
-    grammar). Any other id, also one whose plugin is of another kind (a host
-    system such as PhaseSix's, with a client plugin of the same id), gives
-    None. The lock is the socket's when it serves this game
+    grammar), or the ``DiceSystem`` a server extension of the plugin
+    registered (``registry.dice_systems``, §8.5), which takes the spec's place.
+    Any other id, also one whose plugin is of another kind (a host system such
+    as PhaseSix's, with a client plugin of the same id), gives None. The lock is the socket's when it serves this game
     (``locks.current``), else resolved, which costs no query for a game that
     stores no lock."""
-    from taflor_server import bundled, locks
+    from taflor_server import bundled, locks, registry
 
     game = getattr(table, "game", None)
     system_id = getattr(game, "system", "")
@@ -311,6 +312,9 @@ def game_system(table):
         if member.id == system_id:
             if member.kind != "system":
                 return None
+            python = registry.dice_systems.of_plugin(member.id)
+            if python is not None:
+                return python
             return system_of(member.id, member.version, member.manifest.get("dice"))
     return None
 

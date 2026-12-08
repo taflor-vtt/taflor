@@ -27,7 +27,7 @@ from django.db.models.functions import Cast, Length
 from django.utils import timezone
 from django.utils.translation import ngettext
 
-from taflor_server import plugin_kinds
+from taflor_server import hooks, plugin_kinds
 from taflor_server.models import TableObject
 
 #: The work of one object (``migrations.REQUEST_WORK``'s units) besides its bytes and the
@@ -110,7 +110,7 @@ def recheck(game, lock, plugin_id, version):
         count * OBJECT_WORK + (totals["size"] or 0) // migrations.BYTES_PER_WORK
     ):
         raise _too_much(game, plugin_id, version, count)
-    changed, unfit = [], 0
+    changed, rewritten, unfit = [], [], 0
     for obj in (
         mine.select_for_update(of=("self",)).select_related("table").order_by("pk")
     ):
@@ -131,6 +131,8 @@ def recheck(game, lock, plugin_id, version):
                 obj.unfit = True
                 changed.append(obj)
         elif obj.unfit or data != obj.data:
+            if data != obj.data:
+                rewritten.append(obj)
             obj.unfit = False
             obj.data = data
             changed.append(obj)
@@ -141,6 +143,9 @@ def recheck(game, lock, plugin_id, version):
         TableObject.objects.bulk_update(
             changed, ["unfit", "data", "modified_at"], batch_size=500
         )
+        # A new version that rewrote an object's data changed it. One only marked or
+        # cleared ``unfit``, which the server derives, didn't.
+        hooks.objects_changed(rewritten, ["unfit", "data", "modified_at"])
         api.publish_objects(changed)
     return count, unfit
 

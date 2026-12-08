@@ -471,8 +471,19 @@ def record_roll(table, user, actor, result, message, token=None, visibility="all
     nothing without a log."""
     log = get_host().roll_log(table)
     if log is not None:
+        from taflor_server import hooks
+
         entry = log_entry(message, token)
         log.record(table.game, table, user, actor, result, visibility, entry)
+        hooks.send(
+            hooks.roll_recorded,
+            table=table,
+            user=user,
+            actor=actor,
+            result=result,
+            entry=entry,
+            visibility=visibility,
+        )
 
 
 def roll_history(table, user, cursor=None):

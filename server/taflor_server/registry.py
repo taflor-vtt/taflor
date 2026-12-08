@@ -1,5 +1,7 @@
-"""The registries of the server extensions (SPEC §9.3), part 1: ``object_kinds``,
-``object_shape``, ``data_policies``, ``capabilities`` and ``doc_kinds``. An extension reaches
+"""The registries of the server extensions (SPEC §9.3): ``object_kinds``, ``object_shape``,
+``data_policies``, ``capabilities``, ``doc_kinds``, ``token_providers``,
+``library_providers``, ``dice_systems`` and ``auth_methods``. The listeners are signals
+(``hooks``). An extension reaches
 them as ``api.registry`` (§9.4) and registers in its ``AppConfig.ready``::
 
     from taflor_server import api
@@ -21,8 +23,14 @@ Every entry belongs to the extension named by ``extension``, its descriptor's ``
 - An ``extension`` that names no extension at all raises ``LookupError``: there is nothing to
   mark failed, and the mistake shows at the first start.
 - An extension whose descriptor names a ``plugin`` is enabled only in the games that use that
-  plugin (``extensions.enabled_ids``). Its object kinds, shapes and data-key policies apply only
-  there. The capabilities and document kinds are catalogues, and are the same everywhere.
+  plugin (``extensions.enabled_ids``). Its object kinds, shapes, data-key policies and
+  providers apply only there, and its dice system in the games of that system. The capabilities, document kinds and authentication methods
+  are catalogues, and are the same everywhere.
+
+A table's token source and library providers are the host's followed by those of the
+extensions enabled for its game (``token_providers_for``, ``library_providers_for``). A system
+plugin's extension may bring the Python form of its dice (``dice_systems``), which
+``DefaultHost.dice_system`` gives for the games of that system.
 """
 
 import logging
@@ -39,11 +47,15 @@ logger = logging.getLogger(__name__)
 __all__ = [
     "Capability",
     "DataKeyPolicy",
+    "auth_methods",
     "capabilities",
     "data_policies",
+    "dice_systems",
     "doc_kinds",
+    "library_providers",
     "object_kinds",
     "object_shape",
+    "token_providers",
 ]
 
 #: A short name (``common/v1.json`` ``$defs/shortName``): the part after ``<id>:`` or ``<id>.``.
@@ -429,14 +441,185 @@ class DocKinds(Registry):
             docs.unregister_creator(entry.kind)
 
 
+class Providers(Registry):
+    """``token_providers`` and ``library_providers``: providers (§8.4, §8.6) with an ``id``.
+
+    ``register(provider, *, extension)`` takes a ``TokenSourceProvider`` or a
+    ``LibraryProvider`` (``api.host``'s protocols). Ids are unique among the extensions, and a
+    provider whose id the host's list of a table has already is left out of that table's list
+    and logged once: the host's never gives way.
+    """
+
+    #: The methods a provider must have.
+    methods = ()
+
+    def __init__(self, name, methods):
+        super().__init__()
+        self.name = name
+        self.methods = methods
+        self._shadowed = set()
+
+    def register(self, provider, *, extension):
+        ext = self._accepts(extension)
+        if ext is None:
+            return None
+        provider_id = getattr(provider, "id", None)
+        if not isinstance(provider_id, str) or not provider_id:
+            return self._refuse(ext, f"the provider {provider!r} has no id")
+        missing = [m for m in self.methods if not callable(getattr(provider, m, None))]
+        if missing:
+            return self._refuse(
+                ext, f"the provider {provider_id} lacks {', '.join(missing)}"
+            )
+        return provider if self._add(ext, {provider_id: provider}) else None
+
+    def for_table(self, table, host_providers):
+        """``host_providers`` (the host's list for ``table``) followed by the providers of the
+        extensions enabled for its game, without those whose id the host's list has."""
+        if not self._entries:
+            return list(host_providers)
+        merged = list(host_providers)
+        taken = {getattr(provider, "id", None) for provider in merged}
+        for provider_id, provider in self.entries(
+            extensions.enabled_for_table(table)
+        ).items():
+            if provider_id in taken:
+                if provider_id not in self._shadowed:
+                    self._shadowed.add(provider_id)
+                    logger.warning(
+                        "%s: the host has a provider %s already, the server extension "
+                        "%s's is left out",
+                        self.name,
+                        provider_id,
+                        self.owner(provider_id),
+                    )
+                continue
+            merged.append(provider)
+        return merged
+
+
+class DiceSystems(Registry):
+    """``dice_systems``: the Python form of a system plugin's dice (§8.5).
+
+    ``register(system, *, extension)`` takes a ``DiceSystem`` (``id``, ``spec``, ``parse``,
+    ``evaluate``, ``initiative``) from an extension whose descriptor names a plugin of kind
+    ``system``, one per plugin. ``DefaultHost.dice_system`` gives it, in place of the plugin's
+    declarative ``dice``, for a game whose ``system`` is that plugin
+    (``dice_spec.game_system``). A host that overrides ``dice_system`` keeps its own. Since a
+    game has one system, there is no second provider for its dice.
+
+    A bundled plugin of another kind is refused here. For an installed plugin the kind is only
+    known in a game's lock: there a plugin of another kind is never the game's system, so its
+    extension's dice system is not used.
+    """
+
+    name = "dice_systems"
+    methods = ("parse", "evaluate", "initiative")
+
+    def register(self, system, *, extension):
+        from taflor_server import bundled
+
+        ext = self._accepts(extension)
+        if ext is None:
+            return None
+        if ext.plugin is None:
+            return self._refuse(
+                ext,
+                "a dice system belongs to a system plugin, and the descriptor names none",
+            )
+        plugin = next((p for p in bundled.plugins() if p.id == ext.plugin), None)
+        if plugin is not None and plugin.kind != "system":
+            return self._refuse(
+                ext,
+                f"a dice system belongs to a system plugin, and {ext.plugin} is of kind "
+                f"{plugin.kind}",
+            )
+        missing = [m for m in self.methods if not callable(getattr(system, m, None))]
+        if not isinstance(getattr(system, "id", None), str) or missing:
+            return self._refuse(ext, f"{system!r} is no DiceSystem")
+        return system if self._add(ext, {ext.plugin: system}) else None
+
+    def of_plugin(self, plugin_id):
+        """The dice system an active extension of ``plugin_id`` brings, or None."""
+        if not self._entries:
+            return None
+        return self.entries().get(plugin_id)
+
+
+class AuthMethods(Registry):
+    """``auth_methods``: login methods (§4.2) an extension adds, ``<id>:<name>``.
+
+    ``register(method, *, extension)`` takes an object with ``id`` and ``label``, and the rest
+    of the ``AuthMethod`` interface of §4.2. This is the slot only: the login pages take their
+    methods from the instance's authentication, which reads ``methods()``.
+    """
+
+    name = "auth_methods"
+
+    def register(self, method, *, extension):
+        ext = self._accepts(extension)
+        if ext is None:
+            return None
+        method_id = getattr(method, "id", None)
+        prefix, colon, short = (
+            method_id.partition(":") if isinstance(method_id, str) else ("", "", "")
+        )
+        if (
+            not colon
+            or prefix not in _prefixes(ext)
+            or not SHORT_NAME_RE.fullmatch(short)
+        ):
+            return self._refuse(ext, f"{method_id!r} is no method id of its own")
+        if not isinstance(getattr(method, "label", None), str):
+            return self._refuse(ext, f"the method {method_id} has no label")
+        return method if self._add(ext, {method_id: method}) else None
+
+    def methods(self):
+        """``{id: method}`` of the active extensions' methods, in registration order."""
+        return self.entries()
+
+
 object_kinds = ObjectKinds()
 object_shape = ObjectShape()
 data_policies = DataPolicies()
 capabilities = Capabilities()
 doc_kinds = DocKinds()
+token_providers = Providers(
+    "token_providers",
+    ("kinds", "list", "resolve", "image", "apply_token_patch", "policies"),
+)
+library_providers = Providers("library_providers", ("browse", "add", "keep_as", "kept"))
+dice_systems = DiceSystems()
+auth_methods = AuthMethods()
 
 #: Every registry, for ``drop``.
-ALL = (object_kinds, object_shape, data_policies, capabilities, doc_kinds)
+ALL = (
+    object_kinds,
+    object_shape,
+    data_policies,
+    capabilities,
+    doc_kinds,
+    token_providers,
+    library_providers,
+    dice_systems,
+    auth_methods,
+)
+
+
+def token_providers_for(table, host=None):
+    """``table``'s token source providers: the host's, then the enabled extensions'."""
+    from taflor_server.host import get_host
+
+    host = host or get_host()
+    return token_providers.for_table(table, host.token_providers(table))
+
+
+def library_providers_for(table, host=None):
+    """``table``'s library providers: the host's, then the enabled extensions'."""
+    from taflor_server.host import get_host
+
+    host = host or get_host()
+    return library_providers.for_table(table, host.library_providers(table))
 
 
 def drop(extension):

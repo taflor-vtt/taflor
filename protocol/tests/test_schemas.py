@@ -431,6 +431,16 @@ class Schemas(unittest.TestCase):
         listed = manifest["properties"]["permissions"]["items"]["properties"]["name"]
         self.assertEqual(listed["enum"], names)
 
+    def test_server_hook_catalogue(self):
+        # SPEC §9.3: server-hooks.json, valid, one entry per name.
+        data = json.loads(
+            (ROOT / "data" / "server-hooks.json").read_text(encoding="utf-8")
+        )
+        tp.validator("hooks/server/v1.json").validate(data)
+        names = [entry["name"] for entry in data["hooks"]]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertEqual(list(tp.server_hooks()), names)
+
     def test_hook_catalogue(self):
         # SPEC §7.10.2: hooks.json, valid, one entry per name, payload schemas that resolve.
         from referencing import Registry, Resource
