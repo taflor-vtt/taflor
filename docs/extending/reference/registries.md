@@ -59,7 +59,7 @@ built.
 | `groups` | no | - | `{label, order}`: picker groups, ids `<catalogue>-<group>` (`effect-magic`) |
 | `sheetKinds` | no | - | `{kind, url, origins, provider?, sandboxed?, plugin?}`: `url` a string with `{ref}` for the URL-encoded JSON of the sheet's source reference, or a function of the reference. `provider` defaults to `docs`. The loader registers a manifest's `sheets` here as `<plugin>:<kind>`, sandboxed, below the plugin's frames folder (since 0.11) |
 | `tokenOverlays` | no | - | `{label, render(token, element), slot?, key?, hiddenBy?, when?(token)}`, drawn since 0.8.0 ([Token overlays](#token-overlays)) |
-| `objectKinds` | no | fallback object | the browser half of an object kind (`Class`, `label`, ...); the server half is `contributes.objectKinds.<name>` in the manifest ([Object kinds](../plugins.md#object-kinds)) |
+| `objectKinds` | no | fallback object | the browser half of an object kind (`Class`, `label`, ...); the server half is `contributes.objectKinds.<name>` in the manifest ([Object kinds](../object-kinds.md)) |
 
 ## Token overlays { #token-overlays }
 

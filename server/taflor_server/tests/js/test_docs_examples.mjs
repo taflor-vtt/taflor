@@ -15,9 +15,12 @@ const { Tools } = await import("../../static/table/js/tools.js");
 const { Access } = await import("../../static/table/js/access.js");
 const { diceKinds, rollSummary } = await import("../../static/table/js/diceResult.js");
 const { hooks } = await import("../../static/table/js/plugins/hooks.js");
+const { cssId } = await import("../../static/table/js/plugins/ids.js");
 
 // The lantern example's own tests (shown in docs/extending/testing.md) run with these.
 await import("../../../../docs/examples/plugins/lantern/tests/test_lantern.mjs");
+// The content example's (shown in docs/extending/content-plugins.md).
+await import("../../../../docs/examples/plugins/sea-patterns/tests/test_sea_patterns.mjs");
 // And the example system's (shown in docs/extending/systems.md): its manifest, schema, dice classes
 // and its sheet page against a scripted table.
 await import("../../../../docs/examples/plugins/pbta-system/tests/test_pbta_system.mjs");
@@ -79,6 +82,11 @@ test("ink-cobalt: a skin brings data and CSS, no code", async () => {
   try {
     assertRegisteredAsDeclared(mounted.registry, manifest);
     assert.equal(mounted.registry.registry("noteInks").get("ink-cobalt:cobalt").label, "ink.cobalt");
+    // The page writes the id into data-note-ink as cssId() makes it ("--" for ":"), and the
+    // example's stylesheet selects that value: with the stored id it would match no element.
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(new URL("inks.css", `file://${dir}`), "utf8");
+    assert.ok(css.includes(`[data-note-ink="${cssId("ink-cobalt:cobalt")}"]`), css);
   } finally {
     await mounted.unmount();
   }

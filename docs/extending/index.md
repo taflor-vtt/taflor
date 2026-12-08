@@ -32,17 +32,22 @@ Taflor lists the tiers.
 
 ## Pages in this part { #pages }
 
-Guides:
+The guides go from plugins without code to plugins with code, each kind building on the one
+before:
 
-- [Your first plugin](first-plugin.md)
-- [Writing a plugin](plugins.md): manifest, `ctx`, registries, menus, tools, hooks and frames
-- [Skins](skins.md), [Content plugins](content-plugins.md) and [Object kinds](object-kinds.md)
-- [Systems](systems.md) and [Dice in the browser](dice.md)
-- [Testing a plugin](testing.md)
-- [Publishing a plugin](publishing.md)
+- [Your first plugin](first-plugin.md): a content plugin from an empty folder to a table
+- [Content plugins](content-plugins.md): data files and pictures for the table's catalogues
+- [Skins](skins.md): CSS and fonts, new inks and papers, and a look for the whole table
+- [Client plugins](plugins.md): JavaScript for the table page, with registries, menus, tools,
+  hooks and effects
+- [Object kinds](object-kinds.md): kinds of objects of your own
+- [Systems](systems.md) and [Dice in the browser](dice.md): the rules of a game
+- [Testing a plugin](testing.md) and [Publishing a plugin](publishing.md)
 - [Loading and isolation](loading-and-isolation.md): how the table loads plugins and contains
   their errors
 - [Server extensions](server-extensions.md), not available yet
+
+[Examples](examples/index.md) shows a complete plugin of each kind with every file.
 
 Reference:
 

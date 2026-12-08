@@ -15,9 +15,9 @@ copyright: >-
 # design/ holds the design specification, which is not published for now. includes/ holds the
 # glossary's hover definitions, which every page gets appended (pymdownx.snippets, below).
 exclude_docs: |
-  examples/
-  design/
-  includes/
+  /examples/
+  /design/
+  /includes/
   assets.md
 
 nav:
@@ -69,9 +69,9 @@ nav:
       - Overview: extending/index.md
       - Guides:
           - Your first plugin: extending/first-plugin.md
-          - Writing a plugin: extending/plugins.md
-          - Skins: extending/skins.md
           - Content plugins: extending/content-plugins.md
+          - Skins: extending/skins.md
+          - Client plugins: extending/plugins.md
           - Object kinds: extending/object-kinds.md
           - Systems: extending/systems.md
           - Dice in the browser: extending/dice.md
@@ -79,6 +79,12 @@ nav:
           - Publishing a plugin: extending/publishing.md
           - Loading and isolation: extending/loading-and-isolation.md
           - Server extensions: extending/server-extensions.md
+      - Examples:
+          - Overview: extending/examples/index.md
+          - Content plugin: extending/examples/content.md
+          - Skin: extending/examples/skin.md
+          - Client plugin: extending/examples/client.md
+          - Game system: extending/examples/system.md
       - Reference:
           - Overview: extending/reference/index.md
           - Manifest: extending/reference/manifest.md
@@ -205,17 +211,22 @@ plugins:
           - hosting/settings-reference.md: "The standalone image and compose.yaml. Every environment variable, the entrypoint's commands, the volume, the health check, mail, the operator file taflor.toml with its presets, the instance settings with their TAFLOR_ variables, and the management pages."
         Extending Taflor:
           - extending/index.md: "Writing plugins and systems for Taflor: the plugin kinds and tiers, guides, testing, publishing and the reference of every interface."
-          - extending/first-plugin.md: "A small client plugin from an empty folder to a running table."
-          - extending/plugins.md: "Writing a client or skin plugin for Taflor - the manifest, the entry module and ctx, registries, menus and other mount points, tools and keys, hooks, per-frame drawing, the experimental @taflor/api helpers and bundling the code into one module for release."
-          - extending/skins.md: "Writing a skin: table skins, skin tokens and dice colours."
-          - extending/content-plugins.md: "Plugins that bring only data and pictures: marker styles, papers, cloth patterns and more."
-          - extending/object-kinds.md: "Adding an object kind of your own, its data schema and the fields players may change."
+          - extending/first-plugin.md: "A first plugin from an empty folder to a table: two cloth patterns as a content plugin, packed as a zip, installed into a game and changed again."
+          - extending/plugins.md: "Writing a client plugin, a plugin with JavaScript for the table page: the manifest, the entry module and ctx, labels, registries, menus and other mount points, tools and keys, hooks, drawing every frame, the @taflor/api helpers and bundling for release."
+          - extending/skins.md: "Writing a skin plugin: stylesheets and fonts, new inks, papers, fonts and trails, a look for the whole table with skin tokens and defaults, and the colours of the dice effects."
+          - extending/content-plugins.md: "Plugins that bring only data and pictures: the catalogues a data file can fill, cloth patterns and marker styles, labels, the files a content plugin may contain and the checks at install."
+          - extending/object-kinds.md: "Adding an object kind in a client plugin: the half the server enforces in the manifest, the browser half in code, the data schema and its limits, what players may change, and what happens when the plugin is off."
           - extending/systems.md: "Dice systems in Taflor 0.3.0 - the server's DiceSystem and RollResult (with ext), the roll log, the browser's diceSystems registry, and the dice.classify and dice.summary providers of a system's client plugin."
           - extending/dice.md: "Dice providers in the browser: classifying and summarising rolls for a system."
           - extending/testing.md: "Testing a Taflor plugin with @taflor/testkit - mountPlugin, the manifest validator, the registry and namespace checks, effects and the perf probe - and running the protocol conformance suite against a server or host."
           - extending/publishing.md: "Packing a plugin as a zip, offering it by manifest URL or in a catalogue, and hashes."
           - extending/loading-and-isolation.md: "How plugins fit into Taflor - plugin kinds and trust tiers, the skin rule, namespaces, loading and rollback, failure isolation and the performance rules."
           - extending/server-extensions.md: "Extending the Taflor server with Django apps. Placeholder until milestone M4."
+          - extending/examples/index.md: "Complete example plugins, one per kind, with every file: a content plugin, two skins, a client plugin and a game system."
+          - extending/examples/content.md: "The content plugin sea-patterns with every file: manifest, data file, SVG tiles, labels and tests."
+          - extending/examples/skin.md: "Two skin plugins with every file: ink-cobalt adds an ink for text labels, harbour-skin a look for the whole table."
+          - extending/examples/client.md: "The client plugin lantern with every file: manifest, entry module with a table effect, a menu entry and a tool, labels and tests."
+          - extending/examples/system.md: "The game system pbta-system with every file: manifest, character schema, sheet page and tests."
           - extending/reference/index.md: "Where Taflor's reference lives - the registries, hooks, plugin API and bundled plugins pages, and the schemas and catalogues they come from."
           - extending/reference/manifest.md: "Every field of table-plugin.json."
           - extending/reference/plugin-api.md: "The ctx object a plugin's activate gets in plugin API 1.0 as built in Taflor 0.3.0, member by member, and the @taflor/api module."
