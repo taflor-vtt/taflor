@@ -81,6 +81,9 @@
         "classes": {
           "$ref": "https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/classes"
         },
+        "summary": {
+          "$ref": "https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/summary"
+        },
         "dice": {
           "$ref": "https://taflor.org/schemas/protocol/v3/server/dice.rolled.json#/properties/dice"
         },

@@ -19,7 +19,7 @@ import { userColor } from "./userColors.js";
 const GAP_PAGES = 5;
 /** The fields of a live `dice.rolled` its log entry keeps (`dice.LOG_ENTRY_FIELDS`), and `pet`. */
 const ENTRY_FIELDS = /** @type {const} */ (["roll_id", "at", "roller", "actor", "color_user_id", "by_user_id", "header",
-  "description", "roll_string", "modifier", "total", "classes", "dice", "ext", "pet"]);
+  "description", "roll_string", "modifier", "total", "classes", "summary", "dice", "ext", "pet"]);
 
 /**
  * A private, read-only view of the server-authorized campaign roll history. It starts closed;

@@ -22,7 +22,7 @@
       "items": {
         "$ref": "#/$defs/class"
       },
-      "description": "Classes of a roll by its result. Every class whose range holds goes into the roll's classes, in this order. The first one with a label is the line under the total (the declarative dice.summary)."
+      "description": "Classes of a roll by its result. Every class whose range holds goes into the roll's classes, in this order. The label of the first one that has a label is the line under the total (the declarative dice.summary): the server sends it with the roll as its summary, in every language it has (SPEC §8.5)."
     },
     "rolls": {
       "type": "object",

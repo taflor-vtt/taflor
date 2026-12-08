@@ -148,6 +148,7 @@ class RollBroadcastTests(TestCase):
                 "modifier": 2,
                 "total": 16,
                 "classes": [],
+                "summary": None,
                 "dice": [
                     {"value": 6, "sides": 6, "exploded": False},
                     {"value": 5, "sides": 6, "exploded": False},
@@ -301,6 +302,48 @@ class RollBroadcastTests(TestCase):
         )
         (player_entry,) = dice.roll_history(self.table, self.player)["records"]
         self.assertEqual(player_entry["ext"], ext)
+
+    def test_the_summary_goes_with_the_roll_into_its_log_entry(self, group_send):
+        result = self.result(1, 2)
+        # A host's DiceSystem without one: none.
+        self.assertIsNone(dice.roll_message(result, self.gm)["summary"])
+        result.summary = {"en": "  Miss\n ", "de": "Fehlschlag"}
+        message = dice.roll_message(result, self.gm)
+        self.assertEqual(message["summary"], {"en": "Miss", "de": "Fehlschlag"})
+        token = self.token(hidden=True)
+        self.broadcast(message, token=token)
+        sent = self.sent(group_send)
+        # Not the roll's identity: players get it for a hidden token too.
+        self.assertEqual(sent[self.table.players_group]["summary"]["en"], "Miss")
+        entry = dice.log_entry(message, token)
+        self.assertEqual(entry["summary"], {"en": "Miss", "de": "Fehlschlag"})
+        self.host.rolls.record(
+            self.game, self.table, self.gm, self.wolf, result, "all", entry
+        )
+        (player_entry,) = dice.roll_history(self.table, self.player)["records"]
+        self.assertEqual(player_entry["summary"]["de"], "Fehlschlag")
+        self.assertIsNone(player_entry["roller"])
+
+    def test_a_summary_is_text_per_language_with_english(self, group_send):
+        long = "x" * (dice.SUMMARY_MAX + 10)
+        cut = dice.clean_summary({"en": long})["en"]
+        self.assertEqual((len(cut), cut[-1]), (dice.SUMMARY_MAX, "…"))
+        self.assertEqual(
+            dice.clean_summary({"en": "Hit", "pt-BR": "Acerto"}),
+            {"en": "Hit", "pt-BR": "Acerto"},
+        )
+        for summary in (
+            "Hit",
+            {"de": "Treffer"},
+            {"en": ""},
+            {"en": "  "},
+            {"en": 5},
+            {"en": "Hit", "EN": "Hit"},
+            {"en": "Hit", 1: "x"},
+            {"en": "Hit", **{f"l{index:02d}"[:3]: "x" for index in range(40)}},
+        ):
+            with self.subTest(summary=summary), self.assertRaises(ValueError):
+                dice.clean_summary(summary)
 
     def test_ext_is_json_keyed_by_dice_system_ids_and_capped(self, group_send):
         self.assertEqual(dice.clean_ext(None), {})

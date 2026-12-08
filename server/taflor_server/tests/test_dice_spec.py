@@ -52,6 +52,7 @@ class VectorTests(SimpleTestCase):
                     expected["dice"],
                 )
                 self.assertEqual(result.classes, expected["classes"])
+                self.assertEqual(result.summary, expected.get("summary"))
                 self.assertEqual(result.detail["modifier"], expected["modifier"])
                 self.assertEqual(result.detail.get("dropped"), expected.get("dropped"))
                 self.assertEqual(result.expression, vector["expression"].strip())

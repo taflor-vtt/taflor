@@ -201,3 +201,40 @@ test("the log keeps a live roll's ext; browser rolls carry a system's valid ext"
     assert.deepEqual(rollFields(/** @type {any} */ (roll())).ext, {}, String(Object.values(bad ?? {})[0]).slice(0, 40));
   }
 });
+
+test("a declarative system's class label is the line, in the page's language, unless a provider has one (SPEC §8.5)", async (t) => {
+  const { readFileSync } = await import("node:fs");
+  const { evaluate, parse } = await import("../../static/table/js/diceSpec.js");
+  // The PbtA example system: 2d6, a miss up to 6, a weak hit 7 to 9, a strong hit from 10.
+  const manifest = JSON.parse(readFileSync(new URL("../../../../docs/examples/plugins/pbta-system/table-plugin.json", import.meta.url), "utf8"));
+  const roll = (/** @type {number[]} */ faces) => {
+    const draws = faces.map((face) => (face - 1) / 6);
+    const result = /** @type {any} */ (evaluate(manifest.dice, parse(manifest.dice, "2d6"), () => /** @type {number} */ (draws.shift())));
+    return wire({ roll_id: faces.join("-"), total: result.total, classes: result.classes, summary: result.summary, ext: {} });
+  };
+  const lang = document.documentElement.lang;
+  t.after(() => {
+    document.documentElement.lang = lang;
+    hooks.dropOwner("pbta");
+  });
+  document.documentElement.lang = "en";
+  const lines = [[1, 2], [3, 4], [6, 6]].map((faces) => {
+    const payload = roll(faces);
+    return [summaryOf(card(payload), "dice-card__summary")?.textContent, summaryOf(logRow(payload), "table-dice-log__summary")?.textContent];
+  });
+  assert.deepEqual(lines, [["Miss", "Miss"], ["Weak hit, at a cost", "Weak hit, at a cost"], ["Strong hit", "Strong hit"]]);
+  document.documentElement.lang = "de-AT";
+  assert.equal(rollSummary(roll([5, 5])), "Voller Erfolg", "the base language");
+  document.documentElement.lang = "fr";
+  assert.equal(rollSummary(roll([1, 1])), "Miss", "else English");
+  // A system plugin's provider still has the say; with nothing to say, the label shows.
+  let own = /** @type {string | null} */ ("Mark XP");
+  hooks.provide("dice.summary", () => own, "pbta");
+  assert.equal(rollSummary(roll([1, 1])), "Mark XP");
+  own = null;
+  assert.equal(rollSummary(roll([1, 1])), "Miss");
+  // Rolls from older servers and host systems have none.
+  hooks.dropOwner("pbta");
+  assert.equal(rollSummary(wire({ summary: undefined })), null);
+  assert.equal(rollSummary(wire({ summary: { de: "nur Deutsch" } })), null);
+});

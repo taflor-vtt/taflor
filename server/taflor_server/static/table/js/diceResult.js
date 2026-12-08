@@ -117,21 +117,39 @@ function classifier() {
 export const SUMMARY_MAX = 200;
 
 /**
- * The system's line about a roll from its `dice.summary` provider (SPEC §7.10.2), for under the
- * total; null without a provider, when it has nothing to say or throws. Asked when the roll is
- * shown, so each reader gets their own language. Plain text: the caller sets it as
- * `textContent`. Longer lines are cut to `SUMMARY_MAX` characters.
+ * The line about a roll under its total: the system's `dice.summary` provider's (SPEC §7.10.2),
+ * asked when the roll is shown, so each reader gets their own language. Without a provider, or
+ * when it has nothing to say or throws, the roll's own `summary` (a declarative spec's first
+ * labelled class, SPEC §8.5) in the page's language, else its base language, else English. Null
+ * when neither has a line. Plain text: the caller sets it as `textContent`. Longer lines are cut
+ * to `SUMMARY_MAX` characters.
  * @param {DiceRoll | Record<string, any>} roll
  * @returns {string | null}
  */
 export function rollSummary(roll) {
-  if (typeof hooks.provider("dice.summary") !== "function") return null;
-  const text = hooks.callProvider("dice.summary", null, frozenCopy(roll));
+  const own = typeof hooks.provider("dice.summary") === "function" ? hooks.callProvider("dice.summary", null, frozenCopy(roll)) : null;
+  const text = typeof own === "string" && own.trim() ? own : localized(roll?.summary);
   if (typeof text !== "string") return null;
   const line = text.replace(/\s+/g, " ").trim();
   if (!line) return null;
   const chars = [...line];
   return chars.length > SUMMARY_MAX ? `${chars.slice(0, SUMMARY_MAX - 1).join("").trimEnd()}…` : line;
+}
+
+/**
+ * A `{lang: text}` in the page's language, else its base language, else English; null for
+ * anything else.
+ * @param {unknown} texts
+ * @returns {string | null}
+ */
+function localized(texts) {
+  if (!texts || typeof texts !== "object" || Array.isArray(texts)) return null;
+  const byLang = /** @type {Record<string, unknown>} */ (texts);
+  const lang = globalThis.document?.documentElement?.lang || "en";
+  for (const key of [lang, lang.split("-")[0], "en"]) {
+    if (typeof byLang[key] === "string") return /** @type {string} */ (byLang[key]);
+  }
+  return null;
 }
 
 /**

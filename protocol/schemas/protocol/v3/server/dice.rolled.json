@@ -87,6 +87,17 @@
       },
       "description": "System-defined result classes for the tray: fail, success, crit, …"
     },
+    "summary": {
+      "anyOf": [
+        {
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/localizedText"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Since 0.11.0: RollResult.summary, the line under the total in every language it has. A declarative spec's is the label of the first of the roll's classes that has one (SPEC §8.5); null or absent: none. The client shows it in the reader's language when the system's dice.summary provider gives no line."
+    },
     "dice": {
       "type": "array",
       "items": {

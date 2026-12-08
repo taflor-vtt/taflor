@@ -173,11 +173,16 @@ class SpecSystem:
             total=total,
             classes=self.classes(total),
             detail=detail,
+            summary=self.summary(total),
         )
 
     def classes(self, total):
         """The names of the spec's classes whose range holds ``total``, in
         the spec's order."""
+        return [entry["name"] for entry in self._holding(total)]
+
+    def _holding(self, total):
+        """The spec's classes (with a name) whose range holds ``total``."""
         found = []
         for entry in self.spec.get("classes") or ():
             if not isinstance(entry, dict) or not isinstance(entry.get("total"), dict):
@@ -188,8 +193,19 @@ class SpecSystem:
                 continue
             if isinstance(high, int) and total > high:
                 continue
-            found.append(entry.get("name"))
-        return [name for name in found if isinstance(name, str)]
+            if isinstance(entry.get("name"), str):
+                found.append(entry)
+        return found
+
+    def summary(self, total):
+        """The label of the first of the spec's classes whose range holds
+        ``total`` and that has one, as a copy, or None: the line under the
+        total (the declarative ``dice.summary``)."""
+        for entry in self._holding(total):
+            label = entry.get("label")
+            if isinstance(label, dict) and label:
+                return dict(label)
+        return None
 
     def initiative(self, record, token):
         """The source's own spec when its provider gives one, else the
