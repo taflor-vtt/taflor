@@ -229,19 +229,19 @@ export function isEffectKind(kind) {
 /**
  * Fill an effect picker: "none" first, then every registered effect under its group's heading
  * (groups in their order, effects in the order they were registered), and again once per batch
- * of registry changes (`perBatch`). The picker keeps its value where it can.
+ * of registry changes (`perBatch`). The picker keeps its value where it can. Labels are read in
+ * their owners' labels (`Registry.label`), so an installed plugin's effects show its own texts.
  * @param {HTMLSelectElement} select
- * @param {(key: string) => string} translate
+ * @param {(key: string) => string} translate  the core's labels, for "none"
  */
 export function appendEffectOptions(select, translate) {
   const fill = () => {
     const value = select.value;
     select.replaceChildren(new Option(translate("effect.none"), "none"));
     for (const { group, entries } of TABLE_EFFECTS.grouped(registries.groups)) {
-      const label = group ? registries.groups.get(group)?.label : null;
       const optgroup = document.createElement("optgroup");
-      optgroup.label = label ? translate(label) : "";
-      for (const { id, def } of entries) optgroup.append(new Option(translate(def.label), id));
+      optgroup.label = group ? registries.groups.label(group) : "";
+      for (const { id } of entries) optgroup.append(new Option(TABLE_EFFECTS.label(id), id));
       select.append(optgroup);
     }
     if (value) select.value = value;

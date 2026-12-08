@@ -491,6 +491,10 @@ class SheetTests(PageTestCase):
         self.assertEqual(roll.user, self.player)
         self.assertEqual(roll.entry["total"], 22)
         self.assertEqual(roll.entry["classes"], ["crit"])
+        # The dice log names the character and the roll, not "GM" and "Roll".
+        self.assertEqual(
+            (roll.entry["roller"], roll.entry["header"]), (self.anna.name, "d20 roll")
+        )
         self.assertEqual(
             [str(m) for m in get_messages(response.wsgi_request)], ["1d20+2: 22"]
         )
@@ -515,6 +519,10 @@ class SheetTests(PageTestCase):
         self.assertFalse(Combatant.objects.filter(token=outside).exists())
         (roll,) = RollRecord.objects.filter(game=self.game)
         self.assertEqual(roll.entry["total"], 13)
+        self.assertEqual(
+            (roll.entry["roller"], roll.entry["header"], roll.entry["description"]),
+            (self.anna.name, "Initiative", "Initiative (1d20+2)"),
+        )
 
     def test_a_bad_roll_is_refused(self):
         response = self.post("sheet_roll", {"roll": "3d6"})

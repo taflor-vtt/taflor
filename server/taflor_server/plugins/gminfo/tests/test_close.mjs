@@ -202,3 +202,48 @@ test("with the focus on the card the arrows pan, M measures, and Delete deletes 
   table._onKeyDown(keyEvent("Delete", dom.viewport, { code: "Delete" }));
   assert.equal(deleted, 1);
 });
+
+test("a new GM info whose form closes unsaved isn't kept; a saved, an older or a filled one is", () => {
+  globalThis.document ??= /** @type {any} */ ({ activeElement: null });
+  /** A GmInfos with its card's form open on `openId`, and what got deleted. */
+  const infos = (/** @type {string} */ openId, /** @type {string | null} */ unsaved, data = {}) => {
+    const deleted = [];
+    const objects = new Map([[openId, { id: openId, pin: null, data: { name: "", data }, setOpen() {} }]]);
+    const self = /** @type {any} */ ({
+      openId,
+      _unsaved: unsaved,
+      card: {
+        isOpen: true,
+        editing: true,
+        element: { contains: () => false },
+        hide() {
+          this.isOpen = false;
+          this.editing = false;
+        },
+      },
+      table: { sync: { delete: (/** @type {string} */ id) => deleted.push(id) }, selection: { remove() {} }, viewport: { focus() {} } },
+      get: (/** @type {string} */ id) => objects.get(id),
+      _watchChrome() {},
+      schedule() {},
+    });
+    self.close = GmInfos.prototype.close;
+    self._discardUnsaved = GmInfos.prototype._discardUnsaved;
+    return { self, deleted };
+  };
+  // × or Escape on the form of one just added: it goes.
+  const added = infos("new", "new");
+  added.self.close();
+  assert.deepEqual(added.deleted, ["new"]);
+  assert.equal(added.self._unsaved, null);
+  // Cancel ends the form (formEnded false): it goes, and its card closes.
+  const cancelled = infos("new", "new");
+  cancelled.self.card.editing = false;
+  cancelled.self._discardUnsaved("new");
+  assert.deepEqual(cancelled.deleted, ["new"]);
+  assert.equal(cancelled.self.card.isOpen, false);
+  // Saved once (formEnded true clears `_unsaved`), an older one, one with text: kept.
+  for (const [what, kept] of /** @type {const} */ ([["saved", infos("new", null)], ["older", infos("old", "new")], ["filled", infos("new", "new", { text: "Trap" })]])) {
+    kept.self.close();
+    assert.deepEqual(kept.deleted, [], what);
+  }
+});

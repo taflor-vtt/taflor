@@ -103,7 +103,7 @@ export class PatternControls {
       swatch.className = "table-pattern__swatch";
       swatch.dataset.pattern = cssId(key);
       swatch.setAttribute("role", "radio");
-      const label = def ? t(def.label) : t("pattern.image");
+      const label = def ? clothPatterns().label(key) : t("pattern.image");
       swatch.title = label;
       swatch.setAttribute("aria-label", label);
       const sample = document.createElement("span");

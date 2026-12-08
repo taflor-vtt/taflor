@@ -1,5 +1,6 @@
 // @ts-check
 import { Emitter } from "../Emitter.js";
+import { labelFrom, tOr } from "../i18n.js";
 import { frozenCopy } from "./hooks.js";
 import { entryId, shortName } from "./ids.js";
 import { skinDefProblem } from "./skinDefs.js";
@@ -260,6 +261,22 @@ export class Registry extends Emitter {
     return [...this._entries.values()];
   }
 
+  /**
+   * The text of `id`'s label as pickers show it: its def's `label` read in its owner's labels, else
+   * the core's, else as it is (`labelFrom`, SPEC §7.13), so an installed plugin's keys show its own
+   * texts. Without a label (or an entry), the core's text of `fallback`, else the id.
+   * @param {unknown} id
+   * @param {string} [fallback]  a core label key (`frame.<name>`); the id when missing
+   * @returns {string}
+   */
+  label(id, fallback) {
+    const entry = this._entry(id);
+    const label = /** @type {any} */ (entry?.def)?.label;
+    if (entry && typeof label === "string" && label) return labelFrom(entry.owner, label);
+    const text = typeof id === "string" ? id : "";
+    return tOr(fallback ?? text, text);
+  }
+
   /** @returns {string[]} */
   ids() {
     return [...this._entries.keys()];
@@ -495,6 +512,7 @@ export class Registries {
         get: (/** @type {string} */ id) => registry.get(id),
         resolve: (/** @type {string | null | undefined} */ id) => registry.resolve(id),
         list: () => registry.list(),
+        label: (/** @type {string} */ id, /** @type {string | undefined} */ fallback) => registry.label(id, fallback),
         on: (/** @type {"change"} */ event, /** @type {(change: RegistryChange) => void} */ handler) => registry.on(event, handler),
       });
       views.set(name, view);

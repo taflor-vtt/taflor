@@ -2,7 +2,6 @@
 import { shortName } from "../plugins/ids.js";
 import { CORE_OWNER, RegistryError, registries } from "../plugins/registry.js";
 import { SVG_NS } from "../svg.js";
-import { t } from "../i18n.js";
 import { isTrailPlayerColor } from "../trailColors.js";
 import { userColor } from "../userColors.js";
 
@@ -87,8 +86,7 @@ export function resolveMarkerStyle(group, style) {
  * @param {string} style
  */
 export function markerStyleLabel(style) {
-  const def = markerStyleRegistry().get(style);
-  return t(typeof def?.label === "string" ? def.label : `marker.style.${shortName(style)}`);
+  return markerStyleRegistry().label(style, `marker.style.${shortName(style)}`);
 }
 
 /**

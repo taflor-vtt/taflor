@@ -141,7 +141,7 @@ export class MapPanel {
     const registry = fogStyles();
     const ids = registry.ids();
     const ordered = [...ids.filter((id) => registry.owner(id) !== CORE_OWNER), ...ids.filter((id) => registry.owner(id) === CORE_OWNER)];
-    this.fogStyleSelect.replaceChildren(...ordered.map((id) => new Option(t(/** @type {any} */ (registry.get(id)?.label ?? `fog.style.${shortName(id)}`)), id)));
+    this.fogStyleSelect.replaceChildren(...ordered.map((id) => new Option(registry.label(id, `fog.style.${shortName(id)}`), id)));
     if (value) this.fogStyleSelect.value = value;
   }
 

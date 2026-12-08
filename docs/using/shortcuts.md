@@ -21,7 +21,7 @@ Keys don't act while you type in a text field.
 | ++plus++ and ++minus++ | zoom in and out | everyone |
 | ++home++ | show everything on the table | everyone |
 | ++m++ | ruler on and off ([Measuring and drawing](measuring-and-drawing.md#ruler)) | game master and players |
-| ++esc++ | closes one thing: a menu, the ruler, a running drag, the character panel or the selection, the topmost first | everyone |
+| ++esc++ | closes one thing: a menu, the ruler, a running drag, the character panel, the selection or the token or prop picker, the topmost first. In a picker's search field it closes the picker | everyone |
 | ++ctrl+c++, ++ctrl+v++ | copy the selected objects and paste them at the pointer. ++ctrl+v++ also adds a picture from the clipboard (game master) | game master, and players for what they may create |
 | ++delete++ or ++backspace++ | deletes the selected objects | game master, and players for what they may delete |
 | ++r++ with the pointer over a die | rolls the die | who may roll it ([Dice](dice.md#table-dice)) |

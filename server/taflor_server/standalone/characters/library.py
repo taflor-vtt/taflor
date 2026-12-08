@@ -67,13 +67,17 @@ class CharacterLibrary:
 
     @property
     def keep_kinds(self):
-        """Pictures only. Built per call, in the GM's language: the core takes
-        a label only as a plain text."""
+        """Pictures only, and not battlemaps: a map is no character. An upload
+        starts with "Don't keep", since most pictures aren't characters. Built
+        per call, in the GM's language: the core takes a label only as a plain
+        text."""
         return [
             {
                 "kind": KIND,
                 "label": _("Character"),
                 "objects": [api.KIND_IMAGE],
+                "preselect": False,
+                "battlemaps": False,
             }
         ]
 

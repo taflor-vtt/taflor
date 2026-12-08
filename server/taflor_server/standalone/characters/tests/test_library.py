@@ -188,7 +188,16 @@ class LibraryTests(CharactersWorld, TestCase):
         self.assertEqual(library["id"], "characters")
         self.assertEqual(
             library["keep"],
-            [{"kind": "character", "label": "Character", "objects": ["image"]}],
+            # Not a battlemap, and an upload starts with "Don't keep".
+            [
+                {
+                    "kind": "character",
+                    "label": "Character",
+                    "objects": ["image"],
+                    "preselect": False,
+                    "battlemaps": False,
+                }
+            ],
         )
         self.assertEqual(library["kept"], {str(self.picture.pk): self.described(mira)})
         self.log_in(self.player)

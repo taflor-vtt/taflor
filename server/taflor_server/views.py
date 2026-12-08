@@ -1059,11 +1059,14 @@ def library_count(entry, asked):
 
 def library_keep_kinds(provider):
     """A library's ``keep_kinds`` (``LibraryProvider``) for the page config:
-    ``[{"kind", "label", "objects"?}]``, empty without them.
+    ``[{"kind", "label", "objects"?, "preselect"?, "battlemaps"?}]``, empty
+    without them. ``preselect`` and ``battlemaps`` are passed on only when
+    False (the default is True).
 
     A malformed entry (not a dict, no ``kind`` text, a ``label`` that is not text,
-    ``objects`` that are not a list of texts) is left out and logged, so that a
-    host's mistake costs its keep action, not the table page."""
+    ``objects`` that are not a list of texts, ``preselect`` or ``battlemaps``
+    that are not booleans) is left out and logged, so that a host's mistake
+    costs its keep action, not the table page."""
     declared = getattr(provider, "keep_kinds", None) or ()
     if not isinstance(declared, (list, tuple)):
         logger.warning(
@@ -1102,10 +1105,20 @@ def _keep_kind(entry):
         or not all(isinstance(item, str) and item for item in objects)
     ):
         return None
+    flags = {key: entry.get(key, True) for key in KEEP_KIND_FLAGS}
+    if not all(isinstance(value, bool) for value in flags.values()):
+        return None
     kind = {"kind": name, "label": label or name}
     if objects:
         kind["objects"] = list(objects)
+    kind.update({key: False for key, value in flags.items() if not value})
     return kind
+
+
+#: A keep kind's optional switches, True by default (since 0.12.0):
+#: ``preselect``, the upload dialog starts with the kind; ``battlemaps``, an
+#: object of the map layer (a battlemap) can be kept as it.
+KEEP_KIND_FLAGS = ("preselect", "battlemaps")
 
 
 def library_kept(provider, table, object_ids):
@@ -1328,6 +1341,17 @@ class TableLibraryView(View):
         obj = TableObject.objects.filter(table=self.table, pk=object_id).first()
         if obj is None:
             raise LibraryError(UNKNOWN_CODE, _("No such object."), 404)
+        entry = next(
+            (k for k in library_keep_kinds(self.library) if k["kind"] == kind), None
+        )
+        if (
+            entry is not None
+            and entry.get("battlemaps") is False
+            and obj.layer == TableObject.LAYER_MAP
+        ):
+            raise LibraryError(
+                INVALID_CODE, _("The library doesn't keep battlemaps as this."), 400
+            )
         try:
             kept = operations.keep_from_table(
                 self.table,

@@ -57,7 +57,7 @@ export const dieKind = {
 export default {
   /** @param {any} ctx */
   activate(ctx) {
-    useLabels(ctx.plugin.t);
+    useLabels(ctx.plugin.t, ctx.registry);
     ctx.registry.objectKinds.register(DIE_NAME, dieKind);
     // The skins and their groups come with other plugins, which may start later. Through `ctx`
     // the listeners are the plugin's: guarded, and gone when it stops. One redraw per task.

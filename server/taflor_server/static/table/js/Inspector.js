@@ -382,10 +382,10 @@ export class Inspector {
   _fillImageFrames() {
     const options = [...this.imageFrameSelect.options];
     for (const option of options.slice(options.findIndex((option) => option.value === "none") + 1)) option.remove();
-    for (const { id, def } of IMAGE_FRAMES.list()) {
+    for (const { id } of IMAGE_FRAMES.list()) {
       const option = document.createElement("option");
       option.value = id;
-      option.textContent = t(/** @type {any} */ (def.label));
+      option.textContent = IMAGE_FRAMES.label(id);
       this.imageFrameSelect.append(option);
     }
   }
@@ -420,7 +420,7 @@ export class Inspector {
     /** @param {HTMLSelectElement} control @param {import("./plugins/registry.js").Registry<{label: string}>} registry */
     const fill = (control, registry) => {
       const value = control.value;
-      const options = pickerIds(registry).map((id) => new Option(t(/** @type {any} */ (registry.get(id)?.label ?? id)), id));
+      const options = pickerIds(registry).map((id) => new Option(registry.label(id), id));
       control.replaceChildren(/** @type {HTMLOptionElement} */ (control.options[0]), ...options);
       control.value = value;
     };
@@ -430,7 +430,7 @@ export class Inspector {
     const tiles = [];
     const inks = noteInks();
     for (const ink of pickerIds(inks)) {
-      const name = t(/** @type {any} */ (inks.get(ink)?.label ?? ink));
+      const name = inks.label(ink);
       const tile = document.createElement("label");
       tile.className = "table-inspector__ink";
       tile.dataset.noteInk = cssId(ink);
@@ -800,7 +800,7 @@ export class Inspector {
     else {
       const ink = /** @type {NoteInk | ""} */ (shared("ink"));
       for (const [value, radio] of this.inkInputs) radio.checked = value === ink;
-      this.inkName.textContent = ink ? t(/** @type {any} */ (noteInks().get(ink)?.label ?? ink)) : "–";
+      this.inkName.textContent = ink ? noteInks().label(ink) : "–";
     }
   }
 

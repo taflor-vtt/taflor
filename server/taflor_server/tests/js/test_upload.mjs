@@ -66,7 +66,7 @@ const revoked = [];
 URL.createObjectURL = (blob) => `blob:${blob.name}`;
 URL.revokeObjectURL = (url) => revoked.push(url);
 
-const { defaultName, fileKind, KEEP_NONE, KeepAsPrompt, keepValue, MAX_NAME, nameProblem, UploadDialog } = await import(
+const { defaultName, fileKind, KEEP_NONE, KeepAsPrompt, keepValue, MAX_NAME, nameProblem, rememberedKeep, UploadDialog } = await import(
   "../../static/table/js/UploadDialog.js"
 );
 // The size formats made (one decimal, as the Uploader's), counted: the Uploader makes its own
@@ -376,6 +376,18 @@ const pick = (dialog, value) => {
   input.checked = true;
   input.listeners.change[0]();
 };
+
+test("a host's preselect: false starts the dialog with the next kind, or with Don't keep; a remembered choice still wins", () => {
+  stored.clear();
+  const careful = (/** @type {any} */ target) => ({ ...target, kind: { ...target.kind, preselect: false } });
+  // Without the switch, as before 0.12.0: the first kind.
+  assert.equal(rememberedKeep(targets), keepValue(targets[0]));
+  assert.equal(rememberedKeep([careful(targets[0]), targets[1]]), keepValue(targets[1]));
+  assert.equal(rememberedKeep([careful(targets[0])]), KEEP_NONE, "the standalone characters library: Don't keep");
+  stored.set("table:keep-as", keepValue(targets[0]));
+  assert.equal(rememberedKeep([careful(targets[0])]), keepValue(targets[0]), "the device remembers the last confirmed choice");
+  stored.clear();
+});
 
 test("the dialog offers to keep the pictures, as the first kind unless the device remembers another", async () => {
   stored.clear();

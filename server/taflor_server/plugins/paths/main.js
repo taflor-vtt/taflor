@@ -98,7 +98,7 @@ export const pathKind = {
 /** @type {import("@taflor/api").Plugin} */
 export default {
   activate(ctx) {
-    useLabels(ctx.plugin.t);
+    useLabels(ctx.plugin.t, ctx.registry);
     pluginRegistry = /** @type {PathRegistries} */ (/** @type {unknown} */ (ctx.registry));
     ctx.registry.objectKinds.register(PATH_NAME, pathKind);
     Object.entries(STYLES).forEach(([id, def], index) => {

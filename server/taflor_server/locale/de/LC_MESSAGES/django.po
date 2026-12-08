@@ -10654,3 +10654,11 @@ msgstr[1] ""
 "Die Prüfung von %(count)s Objekten aus %(plugin)s dauert länger, als eine "
 "Seite das Spiel sperren darf. Führe sie auf dem Server aus: taflor plugin "
 "enable %(plugin)s --version %(version)s --game %(game)s"
+
+#: standalone/characters/views.py
+msgid "d20 roll"
+msgstr "W20-Wurf"
+
+#: views.py
+msgid "The library doesn't keep battlemaps as this."
+msgstr "Diese Bibliothek legt Kampfkarten nicht so ab."

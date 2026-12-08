@@ -202,6 +202,42 @@ test("Text sends only what the user may set: the label style's defaults do the r
   assert.deepEqual((await created(gmTable())).data, { ...remembered, style: "label", text: "" });
 });
 
+test("Note: the new note is selected and its text edited once it arrives, as a label's", async () => {
+  const { NoteObject } = await import("../../static/table/js/objects/NoteObject.js");
+  const table = gmTable();
+  const editing = [];
+  const note = Object.assign(Object.create(NoteObject.prototype), {
+    data: { id: "fresh", kind: "note", data: { text: "" } },
+    element: { isConnected: true },
+    startEditing: () => editing.push("fresh"),
+  });
+  /** @type {any[]} */
+  const listeners = [];
+  let arrived = false;
+  table.store.get = (id) => (arrived && id === "fresh" ? note : null);
+  table.store.on = (event, listener) => {
+    if (event === "added") listeners.push(listener);
+    return () => listeners.splice(listeners.indexOf(listener), 1);
+  };
+  table.sync = { create: async () => "fresh" };
+  table.looks = { get: () => ({}) };
+  table.access.mayEditContent = () => true;
+  const frame = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = (fn) => (fn(0), 0);
+  globalThis.window.setTimeout = () => 0;
+  try {
+    await table.addNote({ x: 0, y: 0 });
+    assert.deepEqual(editing, [], "not yet on the table");
+    arrived = true;
+    for (const listener of [...listeners]) listener(note);
+    assert.deepEqual([...table.selection.ids], ["fresh"]);
+    assert.deepEqual(editing, ["fresh"]);
+    assert.equal(listeners.length, 0, "the listener goes once it ran");
+  } finally {
+    globalThis.requestAnimationFrame = frame;
+  }
+});
+
 test("a plugin's entry without when shows to whoever may write, never on a read-only table", () => {
   const table = gmTable();
   const menu = menuFor(table);

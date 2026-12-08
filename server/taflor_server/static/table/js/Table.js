@@ -537,7 +537,7 @@ export class Table {
       onError: (message) => this.hud.notify(message, "error"),
     });
     /** The side drawer the pickers open in, and the plugins' drawers (`ui.drawer`). */
-    this.drawers = new Drawers({ root, mounts: this.mounts });
+    this.drawers = new Drawers({ root, mounts: this.mounts, focusTable: () => this.viewport.focus({ preventScroll: true }) });
     /** The host's libraries the user may use (the GM's; none offline). */
     this.libraries = host.library?.providers || [];
     this.libraryPicker = new LibraryPicker({
@@ -1226,25 +1226,20 @@ export class Table {
     this.hud.setCharacter(!!panel && this.myCharacters.length > 0, ownOpen);
   }
 
-  /** Zoom and pan so that every object is visible. */
+  /**
+   * Zoom and pan so that every object is visible. On a phone, where that can be tiny, the camera
+   * stays at a zoom that shows the objects and centres on the tokens (`fitView`).
+   */
   fitAll() {
     const objects = this.store.all();
     if (!objects.length) {
       this.camera.fitTo({ x: -400, y: -300, width: 800, height: 600 });
       return;
     }
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
-    for (const object of objects) {
-      const box = worldBounds(object);
-      minX = Math.min(minX, box.minX);
-      minY = Math.min(minY, box.minY);
-      maxX = Math.max(maxX, box.maxX);
-      maxY = Math.max(maxY, box.maxY);
-    }
-    this.camera.fitTo({ x: minX, y: minY, width: maxX - minX, height: maxY - minY });
+    const all = boundsOf(objects);
+    const tokens = objects.filter((object) => object.kind === "token");
+    const focus = tokens.length ? boundsOf(tokens) : null;
+    this.camera.fitTo(all, focus ? { x: focus.x + focus.width / 2, y: focus.y + focus.height / 2 } : undefined);
   }
 
   /**
@@ -1891,17 +1886,19 @@ export class Table {
   }
 
   /**
-   * Create an empty note centred on a world position.
+   * Create an empty note centred on a world position; it is selected and its text edited once it
+   * arrives, as a label's.
    * @param {{x: number, y: number}} at
    */
-  addNote(at) {
+  async addNote(at) {
     if (!this.access.may("note", "create")) return;
-    this.sync.create("note", {
+    const id = await this.sync.create("note", {
       x: Math.round(at.x - NOTE_SIZE.width / 2),
       y: Math.round(at.y - NOTE_SIZE.height / 2),
       ...NOTE_SIZE,
       data: { ...this.access.allowedLook("note", this.looks.get("note")), text: "" },
     });
+    if (id) this._editWhenAdded(id);
   }
 
   /**
@@ -1923,7 +1920,14 @@ export class Table {
       height,
       data,
     });
-    if (!id) return;
+    if (id) this._editWhenAdded(id);
+  }
+
+  /**
+   * Select the new note `id` and edit its text, with the focus in it, once it is on the table.
+   * @param {string} id
+   */
+  _editWhenAdded(id) {
     const ready = () => {
       const object = this.store.get(id);
       if (!(object instanceof NoteObject)) return false;
@@ -2026,7 +2030,7 @@ export class Table {
    */
   keepActions(object) {
     if (!this.access.mayManage || !this.host.library || this.keptObjects.has(object.id)) return [];
-    const targets = keepTargets(this.libraries, object.kind);
+    const targets = keepTargets(this.libraries, object.kind, object.data.layer);
     const named = new Set(targets.map((target) => target.library.id)).size > 1;
     return targets.map((target) => ({ label: keepLabel(target, named), run: () => this.keepInLibrary(object, target) }));
   }
@@ -2160,6 +2164,8 @@ export class Table {
         close: () => picker.toggle(false),
         isOpen: () => picker.isOpen,
       }, CORE_OWNER);
+      // Escape in the picker (its search field too) closes it.
+      picker.element.addEventListener("keydown", (event) => this.drawers.escapeKey(event));
     }
   }
 
@@ -2341,6 +2347,12 @@ export class Table {
       },
     });
 
+    core("drawer", {
+      slot: "background",
+      // Escape on the table closes the open drawer (the token or prop picker), after the
+      // selection.
+      escape: () => this.drawers.closeOpen(),
+    });
     core("marquee", {
       slot: "background",
       pointerDown: (event) => {
@@ -2932,4 +2944,24 @@ function labelFont(object) {
     // Not a font the browser can check: measure as it is.
     return "";
   }
+}
+
+/**
+ * The world rectangle around objects (their rotated bounds).
+ * @param {import("./types.js").ObjectData[]} objects  at least one
+ * @returns {{x: number, y: number, width: number, height: number}}
+ */
+function boundsOf(objects) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const object of objects) {
+    const box = worldBounds(object);
+    minX = Math.min(minX, box.minX);
+    minY = Math.min(minY, box.minY);
+    maxX = Math.max(maxX, box.maxX);
+    maxY = Math.max(maxY, box.maxY);
+  }
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 }

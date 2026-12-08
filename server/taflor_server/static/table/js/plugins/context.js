@@ -232,6 +232,7 @@ export function createContext(entry, services) {
       get: one.get,
       resolve: one.resolve,
       list: one.list,
+      label: one.label,
       on: (/** @type {"change"} */ event, /** @type {Function} */ handler) => {
         live();
         return tracked(one.on(event, /** @type {any} */ (guard("hook", handler))));
