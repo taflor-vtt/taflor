@@ -1,1 +1,0 @@
-A game import checks the objects of a plugin that the archive leaves out but this instance has installed, against that plugin's newest version, and stores them as that check cleans them. Objects that version wouldn't take stay placeholders with their data, as in the game they came from, and the import's report counts them per plugin. Before, all of them came in unchecked.
