@@ -297,6 +297,7 @@ def review(staged):
         size=checked.size if checked is not None else None,
         modules=checked.modules if checked is not None else (),
         warnings=checked.warnings if checked is not None else (),
+        files=checked.files if checked is not None else None,
     )
     info["version"] = staged.version
     info["game"] = staged.game.key if staged.game is not None else None

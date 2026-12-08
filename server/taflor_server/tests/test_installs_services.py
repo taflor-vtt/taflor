@@ -21,6 +21,7 @@ from django.test.utils import CaptureQueriesContext
 import taflor_server
 from taflor_server.installs import fetch as net
 from taflor_server.installs import game_scope, services, staging
+from taflor_server.installs import review as reviews
 from taflor_server.installs.fetch import FetchError
 from taflor_server.installs.policy import STANDALONE_DEFAULTS
 from taflor_server.installs.services import OPERATOR, Refused
@@ -491,6 +492,39 @@ class SourceTests(ServiceTestCase):
 
 
 class ReviewAndVersionTests(ServiceTestCase):
+    def test_the_review_lists_the_names_each_registry_gets(self):
+        manifest = {
+            "contributes": {
+                "clothPatterns": {"names": ["waves", "dots"], "data": "patterns.json"},
+                "noteInks": {"data": "inks.json"},
+                "pingStyles": ["ripple"],
+                "objectKinds": {"clock": {"dataSchema": "clock.json"}},
+            }
+        }
+        files = {"inks.json": b'{"teal": {}, "rust": {}}'}
+        info = reviews.summary(
+            manifest,
+            tier="content",
+            source={},
+            sha256="",
+            verified=False,
+            files=files,
+        )
+        self.assertEqual(
+            info["contributes"],
+            {
+                "clothPatterns": ["waves", "dots"],
+                "noteInks": ["teal", "rust"],
+                "objectKinds": ["clock"],
+                "pingStyles": ["ripple"],
+            },
+        )
+        # Without the files, a data-only contribution shows its data file.
+        info = reviews.summary(
+            manifest, tier="content", source={}, sha256="", verified=False
+        )
+        self.assertEqual(info["contributes"]["noteInks"], ["inks.json"])
+
     def test_an_update_shows_what_grew(self):
         self.installed(
             module("1.0.0", permissions=[{"name": "sound", "reason": "bells"}])

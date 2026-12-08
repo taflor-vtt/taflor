@@ -94,11 +94,15 @@ of the page, and in English where a language is missing.
 
 ## Installing it in a game { #install }
 
-Pack the folder as a zip:
+Pack the folder as a zip, in the folder above it:
 
 ```sh
-zip -r sea-patterns.zip sea-patterns
+zip -r sea-patterns.zip sea-patterns -x 'sea-patterns/tests/*'
 ```
+
+The `-x` keeps a `tests/` folder out of the zip, as the finished example has one ([Testing a
+plugin](testing.md)). Test modules are code, and a plugin with code isn't content any more: a game
+master couldn't install it.
 
 At a table of your game, open *Settings*, tab *Table*, and click *Plugins and skin of this game*.
 On the game's page, click *Install a plugin into this game*, choose the zip and click *Fetch and
@@ -113,8 +117,8 @@ taflor plugin install sea-patterns.zip --game <game key>
 taflor plugin enable sea-patterns --game <game key>
 ```
 
-Reload the table. Under *Settings*, tab *Table*, *Show a pattern* now offers *Waves* and *Dots*
-after the bundled patterns.
+Reload the table. Under *Settings*, tab *Table*, the section *Pattern* now offers *Waves* and
+*Dots* after the bundled patterns.
 
 ![The table cloth with the Waves pattern, and Waves and Dots at the end of the pattern list](img/sea-patterns-waves.png)
 
@@ -136,8 +140,17 @@ taflor plugin link /path/to/sea-patterns
 ```
 
 The instance then serves the plugin straight from the folder, as version `0.0.0-dev+<time>`, and
-the browser doesn't cache its files: a reload shows each change. After a change to the manifest,
-link it again.
+the browser doesn't cache its files. The command prints that version. The link belongs to the
+instance, and your game still uses the zip you installed into it. Switch that off and the linked
+version on:
+
+```sh
+taflor plugin disable sea-patterns --game <game key>
+taflor plugin enable sea-patterns --version <version> --game <game key>
+```
+
+From then on a reload of the table shows each change. After a change to the manifest, link it
+again and enable the new version the same way.
 
 ## Next steps { #next }
 

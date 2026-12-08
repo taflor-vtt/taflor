@@ -37,9 +37,10 @@ jobs:
         with:
           node-version: "26"
       # gettext: test_german runs makemessages to check that the German catalogue matches the code.
-      - name: Tools (uv, gettext)
+      # zip: test_first_plugin runs the tutorial's zip command.
+      - name: Tools (uv, gettext, zip)
         run: |
-          apt-get update --quiet && apt-get install --yes --quiet --no-install-recommends gettext
+          apt-get update --quiet && apt-get install --yes --quiet --no-install-recommends gettext zip
           pip install --quiet "uv==$UV_VERSION"
           node --version && uv --version && xgettext --version | head -1
       - name: Dependencies
