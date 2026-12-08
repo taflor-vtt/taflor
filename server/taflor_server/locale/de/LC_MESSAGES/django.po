@@ -10409,6 +10409,11 @@ msgstr "%(where)s: Der Nebel ist kein Base64"
 
 #: transfer/importer.py
 #, python-format
+msgid "%(where)s: its explored fog is not readable"
+msgstr "%(where)s: Der erkundete Nebel lässt sich nicht lesen"
+
+#: transfer/importer.py
+#, python-format
 msgid "%(where)s: only tokens have a source"
 msgstr "%(where)s: Nur Tokens haben eine Quelle"
 

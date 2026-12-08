@@ -1,20 +1,29 @@
 """Importing a game archive (``transfer.importer``, SPEC §11.4): a round trip gives an equal
 game, and every rule of an untrusted archive refuses it without leaving rows or files."""
 
+import base64
 import io
 import json
 import shutil
 import tempfile
 import zipfile
+import zlib
 from pathlib import Path
 from unittest import mock
 
 from django.test import TestCase, override_settings
 
+from taflor_server import fog
 from taflor_server.models import Combat, Document, Game, Table, TableObject
 from taflor_server.transfer import export, importer
 from taflor_server.transfer.archive import ImportRefused
-from taflor_server.transfer.tests.helpers import GameMixin, parts, png, read_archive
+from taflor_server.transfer.tests.helpers import (
+    EXPLORED,
+    GameMixin,
+    parts,
+    png,
+    read_archive,
+)
 
 
 def zip_of(files, compression=zipfile.ZIP_DEFLATED):
@@ -117,6 +126,8 @@ class RoundTripTest(ImportMixin, TestCase):
             for item in part["objects"]:
                 names[item.pop("id")] = item["name"]
                 item.pop("file")
+                # Worked out again on import (FogImportTest).
+                item.pop("fogged")
                 if item["source"] and item["source"]["provider"] == "docs":
                     item["source"].pop("id")
                 elif item["source"]:
@@ -158,7 +169,7 @@ class RoundTripTest(ImportMixin, TestCase):
         self.assertEqual(objects.get(name="Foe").data, {})
         combat = Combat.objects.get(table__game=game)
         self.assertEqual(combat.active.token.name, "Foe")
-        self.assertEqual(objects.get(kind="map").fog_explored, bytes([1, 2, 3, 255]))
+        self.assertEqual(objects.get(kind="map").fog_explored, EXPLORED)
 
     def test_a_key_of_ones_own(self):
         game = self.run_import(self.archive_bytes(), key="harbour", name="Hafen").game
@@ -697,3 +708,96 @@ class ObjectChecksTest(ImportMixin, TestCase):
         )
         files["export.json"] = json.dumps(found["export.json"]).encode()
         self.assertRefused(zip_of(files), "weather@1.0.0")
+
+
+class FogImportTest(ImportMixin, TestCase):
+    """The import works out which objects are in the fog: the archive's flags
+    held for the source game's controllers and owners, which it drops, and
+    archives from before 0.11 bring flags of the centre rule. The map is
+    800 × 600 px at 0, 0, its top left 200 × 200 px explored."""
+
+    def setUp(self):
+        super().setUp()
+        self.files = read_archive(self.archive_bytes())
+
+    with_objects = ObjectChecksTest.with_objects
+
+    def fogged(self, report):
+        return {
+            obj.name: obj.fogged
+            for obj in TableObject.objects.filter(table__game=report.game)
+        }
+
+    def test_the_flags_come_from_the_fog_not_from_the_archive(self):
+        line = {"nodes": [{"x": 0, "y": 10}, {"x": 400, "y": 10}]}
+        box = {"x": 20, "y": 40, "width": 400, "height": 20, "fogged": False}
+        report = self.run_import(
+            self.with_objects(
+                # A player's path in the source game: controlled, so never
+                # fogged there. Its centre (220) lies just in the fog.
+                (TableObject.KIND_PATH, line, {**box, "name": "trail"}),
+                # Archived under the centre rule: its centre (100) is explored,
+                # its far end isn't.
+                (
+                    TableObject.KIND_MEASURE,
+                    {"shape": "line"},
+                    {**box, "x": -100, "y": 100, "name": "ruler"},
+                ),
+                # A player character's token in the fog: owned in the source
+                # game, its source is dropped here.
+                (
+                    TableObject.KIND_TOKEN,
+                    {},
+                    {
+                        "name": "scout",
+                        "layer": "tokens",
+                        "x": 500,
+                        "y": 400,
+                        "width": 50,
+                        "height": 50,
+                        "fogged": False,
+                        "source": {"provider": "fake", "kind": "character", "id": "9"},
+                    },
+                ),
+                # Flagged in the archive but on explored ground.
+                (
+                    TableObject.KIND_NOTE,
+                    {"text": "Here"},
+                    {
+                        "name": "clue",
+                        "x": 20,
+                        "y": 20,
+                        "width": 100,
+                        "height": 100,
+                        "fogged": True,
+                    },
+                ),
+            )
+        )
+        fogged = self.fogged(report)
+        self.assertEqual(
+            [fogged[name] for name in ("trail", "ruler", "scout", "clue")],
+            [True, True, True, False],
+        )
+        scout = TableObject.objects.get(table__game=report.game, name="scout")
+        self.assertIsNone(scout.source)
+        self.assertFalse(scout.controlled_by.exists())
+        # The map itself never is.
+        self.assertFalse(fogged["Docks"])
+
+    def test_explored_fog_that_doesnt_read_is_refused(self):
+        found = parts(self.files)
+        part = found["tables/1.json"]
+        battlemap = next(item for item in part["objects"] if item["kind"] == "map")
+        for broken in (b"\x00\x01", b"\x01\x00\x01\x00not zlib", fog_header(300, 1)):
+            battlemap["fog_explored"] = base64.b64encode(broken).decode()
+            files = dict(self.files)
+            files["tables/1.json"] = json.dumps(part).encode()
+            self.assertRefused(zip_of(files), "its explored fog is not readable")
+
+
+def fog_header(cols, rows):
+    """A mask of more samples than a map has, all explored."""
+    return fog.HEADER.pack(cols, rows) + zlib.compress(
+        b"\xff" * ((cols * rows + 7) // 8)
+    )

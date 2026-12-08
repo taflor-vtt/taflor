@@ -306,3 +306,51 @@ test("explored fog that doesn't decode starts unexplored, with a warning", async
     console.warn = warn;
   }
 });
+
+test("long objects: a path, measure, image or note is fogged when any part of its box is, a token or die by its centre (M3-15)", async () => {
+  const { isFogged, emptyMask } = await import("../../static/table/js/objects/fog.js");
+  // A 400 × 400 fog map with its left half explored (x < 200).
+  const mask = emptyMask({ cols: 256, rows: 256 });
+  for (let row = 0; row < 256; row++) mask.bits.fill(0xff, row * 32, row * 32 + 16);
+  const map = { id: "m1", kind: "image", layer: "map", x: 0, y: 0, z: 0, width: 400, height: 400, rotation: 0, controlled_by: [], data: { grid: { enabled: true, size: 10 }, fog: { enabled: true } } };
+  const object = (id, kind, x, y, width, height, rotation = 0) => ({ id, kind, layer: kind === "token" ? "tokens" : "objects", x, y, width, height, rotation, z: 1, controlled_by: [], data: {} });
+  const fogged = (objects, ...items) => items.map((item) => isFogged([...objects, ...items], item, (id) => (id === "m1" ? mask : null), () => false));
+  const items = [
+    // Centre at x 120 (explored), the far end at 230 in the fog.
+    object("path", "paths:path", 10, 40, 220, 20),
+    object("ruler", "measure:measure", 20, 100, 200, 8),
+    object("image", "image", 150, 150, 60, 60),
+    object("note", "note", 20, 300, 100, 60),
+    // A thin measure turned 90°: its box stands upright in the explored half.
+    object("upright", "measure:measure", 50, 200, 200, 4, 90),
+    // Upright at x 170 to 174 it would be explored; turned 30° its ends reach x 127 and 217.
+    object("turned", "measure:measure", 170, 200, 4, 180, 30),
+    // Tokens and dice reach into the fog, but their centre is explored.
+    object("token", "token", 170, 20, 50, 50),
+    object("die", "dice:die", 170, 80, 40, 40),
+  ];
+  assert.deepEqual(fogged([map], ...items), [true, true, true, false, false, true, false, false]);
+  // An object that ends at the edge of the explored half touches the fog but isn't in it.
+  assert.deepEqual(fogged([map], object("edge", "note", 100, 20, 100, 40)), [false]);
+  // A map without fog above covers the unexplored part: nothing there is fogged.
+  const cover = { ...map, id: "m2", z: 1, x: 190, width: 210, data: { grid: { enabled: true, size: 10 } } };
+  assert.deepEqual(fogged([map, cover], items[0], items[2]), [false, false]);
+  // A map above without a grid is no battlemap and covers nothing.
+  const picture = { ...cover, id: "m3", data: {} };
+  assert.deepEqual(fogged([map, picture], items[0]), [true]);
+});
+
+test("a player's state leaves out a path that reaches into the fog (M3-15)", async () => {
+  const { deflateSync } = await import("node:zlib");
+  const bits = new Uint8Array((256 * 256) / 8);
+  for (let row = 0; row < 256; row++) bits.fill(0xff, row * 32, row * 32 + 16);
+  const wire = { cols: 256, rows: 256, explored: deflateSync(bits).toString("base64") };
+  const scene = () => [
+    { id: "m1", kind: "image", layer: "map", x: 0, y: 0, width: 400, height: 400, fog: wire, data: { grid: { enabled: true, size: 10 }, fog: { enabled: true } } },
+    { id: "road", kind: "paths:path", layer: "objects", x: 10, y: 40, width: 220, height: 20, data: { nodes: [{ x: 0, y: 10 }, { x: 220, y: 10 }] } },
+    { id: "lane", kind: "paths:path", layer: "objects", x: 10, y: 100, width: 150, height: 20, data: { nodes: [{ x: 0, y: 10 }, { x: 150, y: 10 }] } },
+  ];
+  const player = new OfflineSync({ table: { id: 1 }, me: { user_id: 2, is_gm: false }, objects: scene(), sources });
+  const seen = await stateOf(player);
+  assert.deepEqual(seen.objects.map((object) => object.id).sort(), ["lane", "m1"]);
+});
