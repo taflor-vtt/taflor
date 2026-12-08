@@ -16,9 +16,9 @@ reminders and the outline of a session.
 ## Notes { #notes-on-paper }
 
 1. Click *Add*, then *Note*, or right-click the empty table and choose *Add a note here*. A new
-   note appears in the middle of your view.
-2. Double-click the note and type the text. Notes understand Markdown: `## Heading`, `**bold**`,
-   `*italic*`, `- list` and `> quote`.
+   note appears in the middle of your view, ready for its text.
+2. Type the text. Notes understand Markdown: `## Heading`, `**bold**`, `*italic*`, `- list` and
+   `> quote`. To change it later, double-click the note.
 3. Click beside the note, or press ++esc++, to finish.
 
 ![A note with its look in the inspector](img/notes-note.png)
@@ -52,8 +52,8 @@ their browsers.
    pin with the heading "GM info" appears, and its form opens.
 2. Fill in the *Heading*, choose an *Icon* (*Info*, *Clue*, *Person*, *Secret*, *Creature* or
    *Danger*) and write the *Text (Markdown)*.
-3. Click *Save*, or press ++ctrl+enter++. The pin stays even if you close the form without
-   saving, with its default heading.
+3. Click *Save*, or press ++ctrl+enter++. If you close the form of a new pin without saving
+   (*Cancel*, ++esc++ or the cross), the pin goes again.
 
 *Show as a section* makes the GM info the heading of a part of the table, such as a chapter or a
 room. Its heading stays readable when you zoom out, and the pins near it fold into it.

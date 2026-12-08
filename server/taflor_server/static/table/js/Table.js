@@ -1891,17 +1891,19 @@ export class Table {
   }
 
   /**
-   * Create an empty note centred on a world position.
+   * Create an empty note centred on a world position; it is selected and its text edited once it
+   * arrives, as a label's.
    * @param {{x: number, y: number}} at
    */
-  addNote(at) {
+  async addNote(at) {
     if (!this.access.may("note", "create")) return;
-    this.sync.create("note", {
+    const id = await this.sync.create("note", {
       x: Math.round(at.x - NOTE_SIZE.width / 2),
       y: Math.round(at.y - NOTE_SIZE.height / 2),
       ...NOTE_SIZE,
       data: { ...this.access.allowedLook("note", this.looks.get("note")), text: "" },
     });
+    if (id) this._editWhenAdded(id);
   }
 
   /**
@@ -1923,7 +1925,14 @@ export class Table {
       height,
       data,
     });
-    if (!id) return;
+    if (id) this._editWhenAdded(id);
+  }
+
+  /**
+   * Select the new note `id` and edit its text, with the focus in it, once it is on the table.
+   * @param {string} id
+   */
+  _editWhenAdded(id) {
     const ready = () => {
       const object = this.store.get(id);
       if (!(object instanceof NoteObject)) return false;

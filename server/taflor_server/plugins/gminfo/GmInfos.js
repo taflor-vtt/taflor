@@ -87,7 +87,13 @@ export class GmInfos {
       secret: () => table.access.isGm,
       recall: (object) => this.scrolls.get(table.store.table?.id, object.id),
       remember: (object, top) => this.scrolls.set(table.store.table?.id, object.id, top),
+      formEnded: (object, saved) => {
+        if (saved && object.id === this._unsaved) this._unsaved = null;
+        else if (!saved) this._discardUnsaved(object.id);
+      },
     });
+    /** @type {string | null} a GM info `add` made whose form was never saved: it goes if the form ends without */
+    this._unsaved = null;
     /** @type {string | null} the open pin's id */
     this.openId = null;
     /** @type {string | null} the pin `focus` flies to: its card follows it until the camera settles */
@@ -203,7 +209,12 @@ export class GmInfos {
       this._placeCard();
       return;
     }
-    if (this.openId && this.openId !== id) this.get(this.openId)?.setOpen(false);
+    if (this.openId && this.openId !== id) {
+      const left = this.openId;
+      this.get(left)?.setOpen(false);
+      // Another pin's card takes the place of a new GM info's unsaved form.
+      if (this.card.editing) this._discardUnsaved(left, false);
+    }
     this.openId = id;
     object.setOpen(true);
     this.card.show(object, editing);
@@ -228,16 +239,36 @@ export class GmInfos {
   /** Close the card; whether one was open. */
   close() {
     if (!this.card.isOpen) return false;
-    this.get(this.openId)?.setOpen(false);
-    const pin = this.get(this.openId)?.pin;
+    const id = this.openId;
+    const unsaved = this.card.editing && id !== null && id === this._unsaved;
+    this.get(id)?.setOpen(false);
+    const pin = this.get(id)?.pin;
     const hadFocus = this.card.element.contains(document.activeElement);
     this.openId = null;
     this._flyingTo = null;
     this.card.hide();
     this._watchChrome(false);
-    if (hadFocus) (pin?.isConnected ? pin : this.table.viewport).focus({ preventScroll: true });
+    // A new GM info whose form closes unsaved isn't kept.
+    if (unsaved && id) this._discardUnsaved(id, false);
+    if (hadFocus) ((!unsaved && pin?.isConnected) ? pin : this.table.viewport).focus({ preventScroll: true });
     this.schedule();
     return true;
+  }
+
+  /**
+   * Delete the GM info `add` made if its form ended without a save and it still has no heading
+   * and no text; with `closing`, its card closes too.
+   * @param {string} id
+   * @param {boolean} [closing]
+   */
+  _discardUnsaved(id, closing = true) {
+    if (id !== this._unsaved) return;
+    this._unsaved = null;
+    const object = this.get(id);
+    if (!object || object.data.name || (object.data.data?.text || "").trim()) return;
+    this.table.sync.delete(id);
+    this.table.selection.remove(id);
+    if (closing && this.openId === id) this.close();
   }
 
   /**
@@ -299,6 +330,8 @@ export class GmInfos {
     if (!this.shown) this.setShown(true);
     const id = await this.table.sync.create(GM_INFO_KIND, { x: Math.round(at.x), y: Math.round(at.y), data: {} });
     if (!id) return;
+    // Until its form is saved: Cancel, × or Escape take it away again (`_discardUnsaved`).
+    this._unsaved = id;
     const ready = () => {
       if (!this.get(id)) return false;
       this.table.selection.set([id]);

@@ -47,8 +47,10 @@ export class MarkerTool {
     if (!choice || !table.access.mayPlaceMarkers) return;
     const name = kinds.markers.styleLabel(choice.style);
     const size = this.size(choice.group, at);
-    // No stored name: every client labels it by its style in its own language (`labelMarker`).
+    // Named by its style, as a measurement or a path is named by its kind (the inspector, the
+    // layers and the search show it); a rename keeps the given name.
     const id = await table.sync.create(MARKER_KIND, {
+      name,
       x: Math.round(at.x - size / 2),
       y: Math.round(at.y - size / 2),
       width: size,
@@ -76,9 +78,8 @@ export class MarkerTool {
     if (!choice || !current || !table.access.mayEdit(current)) return;
     /** @type {Record<string, any>} */
     const patch = { data: choice };
-    // A name a marker got automatically before is dropped, so the new style labels it; a name
-    // someone gave it stays.
-    if (current.data.name && current.data.name === kinds.markers.styleLabel(current.data.data.style)) patch.name = "";
+    // A name the marker got from its style follows the new style; a name someone gave it stays.
+    if (current.data.name && current.data.name === kinds.markers.styleLabel(current.data.data.style)) patch.name = kinds.markers.styleLabel(choice.style);
     table.sync.update(current.id, patch);
   }
 

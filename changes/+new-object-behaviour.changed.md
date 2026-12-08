@@ -1,0 +1,1 @@
+New objects from *Add*: a note opens with its text ready to type, as text does. A new GM info that is closed without saving (*Cancel*, Escape or the cross) is taken away again instead of staying with its default heading. A new marker is named after its style, like a measurement or a path, and a marker named so takes the new style's name when restyled.

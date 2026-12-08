@@ -165,7 +165,7 @@ test("the marker tool (S4-E9c): Add and the empty table's menu open the picker, 
     await placed;
     await tick();
     assert.deepEqual(mounted.reports, []);
-    assert.deepEqual(created.splice(0), [[MARKER_KIND, { x: 68, y: 68, width: 64, height: 64, data: { group: "position", style: "markers:pin" } }]]);
+    assert.deepEqual(created.splice(0), [[MARKER_KIND, { name: "Pin", x: 68, y: 68, width: 64, height: 64, data: { group: "position", style: "markers:pin" } }]]);
     assert.deepEqual([selected.splice(0), notices.splice(0)], [[["new-marker"]], ["Placed marker: Pin"]]);
     assert.equal(page._modalOpen(), false);
 

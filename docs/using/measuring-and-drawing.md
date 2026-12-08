@@ -85,7 +85,8 @@ A marker is a small sign on the table: a pin, a target, a treasure chest, fire o
 1. Click *Add*, then *Marker…*, or right-click the empty table and choose *Place a marker here…*.
 2. Choose a group: *Position* for signs such as *Pin*, *Banner* or *Waypoint*, *Effect* for
    animated ones such as *Fire*, *Mist* or *Portal*.
-3. Choose the style. The marker is placed.
+3. Choose the style. The marker is placed, named after its style. You can rename it in the
+   [inspector](the-table.md#inspector).
 
 Everyone but viewers can place markers. With *Show in navigation* on, the marker is listed under
 *Markers* in everyone's *Saved views*, so a click takes them there ([Moving
