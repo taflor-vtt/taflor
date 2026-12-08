@@ -194,13 +194,11 @@ class PageConfigTests(TestCase):
             ],
             [self.player.pk, self.other_player.pk],
         )
-        # Every provider the stand-in has: tokens, libraries (the GM's), the roll log, and
-        # the dice, whose roll field the stand-in leaves off.
-        self.assertFalse(config["host"]["dice"]["roller"])
+        # Every provider the stand-in has: tokens, libraries (the GM's), the roll log. No
+        # host.dice: the stand-in leaves the roll field off.
         self.assertEqual(
             sorted(config["host"]),
             [
-                "dice",
                 "files",
                 "i18n",
                 "library",

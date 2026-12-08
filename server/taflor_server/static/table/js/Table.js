@@ -2224,6 +2224,26 @@ export class Table {
   }
 
   /**
+   * The view tool's key for the roll field: T opens the dice log with the cursor in it. Only
+   * where the host switches the field on (`host.dice.roller`), so elsewhere T stays free for a
+   * host's or a plugin's tool (D12).
+   *
+   * @returns {import("./tools.js").KeyBinding[]}
+   */
+  _rollerKeys() {
+    if (!this.diceLog?.hasRoller) return [];
+    return [
+      {
+        key: "t",
+        run: (event) => {
+          if (!this.diceLog?.openRoller()) return false;
+          event.preventDefault();
+        },
+      },
+    ];
+  }
+
+  /**
    * Register the core's tools (SPEC §7.8), in chain order: a press goes to them until one takes
    * it, a key to their keys, Escape to their `escape` (the first that closes something). Each
    * keeps its place of the fixed chains before them (`test_input_order.mjs`):
@@ -2425,14 +2445,7 @@ export class Table {
             this.fitAll();
           },
         },
-        {
-          // The dice log with the cursor in its roll field, where there is one.
-          key: "t",
-          run: (event) => {
-            if (!this.diceLog?.openRoller()) return false;
-            event.preventDefault();
-          },
-        },
+        ...this._rollerKeys(),
         { key: "+", mod: "any", run: () => this._zoomStep(ZOOM_STEP) },
         { key: "=", mod: "any", run: () => this._zoomStep(ZOOM_STEP) },
         { key: "-", mod: "any", run: () => this._zoomStep(1 / ZOOM_STEP) },
