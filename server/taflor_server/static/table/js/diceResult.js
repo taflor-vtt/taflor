@@ -59,6 +59,32 @@ export function rolledDice(roll) {
 }
 
 /**
+ * The dice of a roll in the order the tray's card and the dice log show them: highest first, as
+ * PhaseSix's table showed them (its rolls came sorted from `apps.characters.dice`). Each run of
+ * dice with the same sides, a term of the roll ("3d6" in "3d6+1d20"), is sorted on its own, so the
+ * terms keep their order. An exploded die moves as a whole, by its sum. Equal values keep the
+ * order they were thrown in. A new list: the 3D dice keep the order of the throw.
+ * @param {RolledDie[]} dice  `rolledDice(roll)`
+ * @returns {RolledDie[]}
+ */
+export function sortedDice(dice) {
+  /** @type {RolledDie[]} */
+  const sorted = [];
+  /** @type {RolledDie[]} */
+  let run = [];
+  const close = () => {
+    sorted.push(...run.sort((a, b) => b.value - a.value));
+    run = [];
+  };
+  for (const die of dice) {
+    if (run.length && run[0].sides !== die.sides) close();
+    run.push(die);
+  }
+  close();
+  return sorted;
+}
+
+/**
  * The chain a stored die names (`{value, chain}`), when it adds up to its value and has more
  * than one face; else null.
  * @param {any} face
@@ -169,13 +195,14 @@ function rankOf(classes) {
 
 /**
  * A roll's dice as the dice log writes them: one number per die, an exploded die as its sum
- * ("8", not "6 + 2"), marked like the result card's chips. `chain` keeps the single throws of
- * an exploded die ("6 + 2") for its tooltip, empty for a die that did not explode.
+ * ("8", not "6 + 2"), marked like the result card's chips, in the card's order (`sortedDice`).
+ * `chain` keeps the single throws of an exploded die ("6 + 2") for its tooltip, empty for a die
+ * that did not explode.
  * @param {Pick<DiceRoll, "dice"> & Record<string, any>} roll  a `dice.rolled` or a dice log entry
  * @returns {{text: string, kind: DieKind, chain: string}[]}
  */
 export function logDice(roll) {
-  const dice = rolledDice(roll);
+  const dice = sortedDice(rolledDice(roll));
   const kinds = diceKinds(roll, dice);
   return dice.map((die, index) => ({
     text: String(die.value),

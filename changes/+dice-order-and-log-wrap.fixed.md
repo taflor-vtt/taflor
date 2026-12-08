@@ -1,0 +1,1 @@
+The result card after a roll and the dice log list the dice highest first again, as the PhaseSix table did: each kind of die in a roll on its own, a die that exploded by its sum. In the dice log, a long row of dice wraps instead of squeezing the roll's label into a narrow column.
