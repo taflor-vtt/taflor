@@ -10220,6 +10220,23 @@ msgstr[1] "Importiert mit %(counter)s Tischen und %(documents)s Dokumenten."
 msgid "These plugins aren't installed here. Their objects keep their data and show as placeholders until you install them:"
 msgstr "Diese Plugins sind hier nicht installiert. Ihre Objekte behalten ihre Daten und erscheinen als Platzhalter, bis du sie installierst:"
 
+#: templates/taflor_manage/_import_status.html:18
+msgid ""
+"Objects of plugins this game has off that the version installed here "
+"wouldn't take. They keep their data and show as placeholders, as in the game "
+"they came from:"
+msgstr ""
+"Objekte von Plugins, die in diesem Spiel aus sind und die die hier "
+"installierte Version nicht annehmen würde. Sie behalten ihre Daten und "
+"erscheinen als Platzhalter, wie in dem Spiel, aus dem sie kommen:"
+
+#: templates/taflor_manage/_import_status.html:18
+#, python-format
+msgid "%(plugin)s: %(counter)s object"
+msgid_plural "%(plugin)s: %(counter)s objects"
+msgstr[0] "%(plugin)s: %(counter)s Objekt"
+msgstr[1] "%(plugin)s: %(counter)s Objekte"
+
 #: templates/taflor_manage/_import_status.html
 #, python-format
 msgid "%(plugin)s: %(used)s instead of %(wanted)s"
