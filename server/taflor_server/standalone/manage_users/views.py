@@ -26,6 +26,7 @@ from taflor_server.manage.access import manage_view
 from taflor_server.manage.views import render_page
 from taflor_server.models import Game
 from taflor_server.standalone.accounts import sessions
+from taflor_server.standalone.accounts.methods import DEFAULT_METHODS
 from taflor_server.standalone.manage_users.forms import AUTH_METHODS, AuthMethodsForm
 from taflor_server.standalone.models import (
     GameAccount,
@@ -38,7 +39,6 @@ from taflor_server.standalone.models import (
 
 #: Accounts per page of the admin's list.
 USERS_PAGE_SIZE = 50
-DEFAULT_METHODS = ["password", "game-account"]
 SESSIONS_END = "sessions.end"
 SETTING_CHANGE = "setting.change"
 

@@ -41,7 +41,7 @@ from taflor_server import api, bundled
 from taflor_server.manage.csp import strict_policy
 from taflor_server.models import Game, localized
 from taflor_server.standalone import checks, time_zone
-from taflor_server.standalone.accounts.views import DEFAULT_METHODS
+from taflor_server.standalone.accounts.methods import DEFAULT_METHODS
 from taflor_server.standalone.games.views import create_game
 from taflor_server.standalone.invites.forms import InviteForm
 from taflor_server.standalone.models import (

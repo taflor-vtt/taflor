@@ -36,7 +36,14 @@ class AppTests(TestCase):
         self.assertEqual(config.name, "taflor_server.standalone")
         self.assertEqual(
             {model.__name__ for model in config.get_models()},
-            {"Membership", "Invite", "GameAccount", "InstanceSetting", "UserSession"},
+            {
+                "Membership",
+                "Invite",
+                "GameAccount",
+                "InstanceSetting",
+                "UserSession",
+                "ExternalIdentity",
+            },
         )
         # The core's models don't point at them: a host without the app
         # (only "taflor_server" installed) loses nothing.

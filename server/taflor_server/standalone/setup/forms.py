@@ -12,7 +12,8 @@ from django.utils.translation import gettext_lazy as _
 from taflor_server import api
 from taflor_server.models import Table
 from taflor_server.standalone import operator
-from taflor_server.standalone.models import instance_setting_lock
+from taflor_server.standalone.accounts import methods
+from taflor_server.standalone.models import instance_setting, instance_setting_lock
 
 #: The instance settings the instance step writes, by field.
 INSTANCE_KEYS = {
@@ -179,10 +180,10 @@ class AuthForm(LockableForm):
     def changed_settings(self):
         if self.fields["game_accounts"].disabled:
             return {}
-        methods = ["password"]
-        if self.cleaned_data["game_accounts"]:
-            methods.append("game-account")
-        return {AUTH_METHODS: methods}
+        # The OIDC providers' entries stay as they are.
+        current = instance_setting(AUTH_METHODS, methods.DEFAULT_METHODS) or []
+        on = self.cleaned_data["game_accounts"]
+        return {AUTH_METHODS: methods.switch(current, methods.GAME_ACCOUNT, on)}
 
 
 class FirstGameForm(forms.Form):

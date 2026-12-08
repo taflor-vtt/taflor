@@ -1,7 +1,8 @@
 """Fetching from the network without opening the server to SSRF (SPEC §10.1, RK-13).
 
-The plugin sources (``installs.sources``) and the admin's 3D prop import
-(``prop_import``) fetch through ``fetch``. Every request:
+The plugin sources (``installs.sources``), the admin's 3D prop import
+(``prop_import``) and the OIDC login (``standalone.accounts.oidc``) fetch
+through ``fetch``. Every request:
 
 - is https only, on port 443, unless its host is on the caller's LAN allowlist
   (``private_hosts``, a LAN catalogue), which may use another port,
@@ -12,7 +13,8 @@ The plugin sources (``installs.sources``) and the admin's 3D prop import
   for the certificate check. Nothing resolves the name a second time when it
   connects, so a DNS answer that changes in between (rebinding) can't move the
   connection to another address,
-- checks every redirect hop the same way, up to ``MAX_REDIRECTS``,
+- checks every redirect hop the same way, up to ``MAX_REDIRECTS``. A POST
+  (``form``) follows no redirect, so its body never goes to another address,
 - caps the body, by its Content-Length first and then while it streams, and
   the whole fetch's time, however slowly the bytes arrive: a timer shuts the
   socket down at the deadline, in the TLS handshake, the headers or the body,
@@ -36,7 +38,7 @@ import ssl
 import threading
 import time
 from dataclasses import dataclass
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urlencode, urljoin, urlsplit
 
 import certifi
 import urllib3
@@ -260,12 +262,13 @@ class _Response:
         self.response.close()
 
 
-def _open(target, headers, deadline):
-    """Send the GET of ``target`` to its checked address and return the
-    response unread (``status``, ``headers``, ``read1``, ``timed_out``,
-    ``close``). TLS checks the certificate against the host name, and SNI
-    carries it, while the socket goes to ``target.address``. At the
-    ``deadline`` (``time.monotonic``) the socket is shut down."""
+def _open(target, headers, deadline, method="GET", body=None):
+    """Send the request (a GET, or ``method`` with ``body``) of ``target`` to
+    its checked address and return the response unread (``status``,
+    ``headers``, ``read1``, ``timed_out``, ``close``). TLS checks the
+    certificate against the host name, and SNI carries it, while the socket
+    goes to ``target.address``. At the ``deadline`` (``time.monotonic``) the
+    socket is shut down."""
     watchdog = _Watchdog(deadline - time.monotonic())
     pool = _Pool(
         host=str(target.address),
@@ -280,8 +283,9 @@ def _open(target, headers, deadline):
     )
     try:
         response = pool.urlopen(
-            "GET",
+            method,
             target.path,
+            body=body,
             headers={**headers, "Host": target.host_header},
             redirect=False,
             preload_content=False,
@@ -316,10 +320,12 @@ def fetch(
     secret_hosts=None,
     hosts=None,
     private_hosts=(),
+    form=None,
 ):
     """The body of ``url`` as bytes, after every check of the module docstring.
 
-    ``headers`` go with every request. ``secret_headers`` go with the first
+    With ``form`` (a dict) the request is a POST of the form, URL-encoded,
+    and a redirect is an error. ``headers`` go with every request. ``secret_headers`` go with the first
     request only, when its host is in ``secret_hosts`` (None: any host the
     caller allows), and never after a redirect. ``hosts`` is the allowlist
     of host names and suffixes (None: any public host), ``private_hosts``
@@ -338,8 +344,20 @@ def fetch(
             **(headers or {}),
             **secrets,
         }
-        response = _open(target, sent, deadline)
+        if form is None:
+            response = _open(target, sent, deadline)
+        else:
+            sent["Content-Type"] = "application/x-www-form-urlencoded"
+            response = _open(
+                target, sent, deadline, method="POST", body=urlencode(form).encode()
+            )
         try:
+            if response.status in REDIRECTS and form is not None:
+                raise FetchError(
+                    _("%(url)s answered with status %(status)s.")
+                    % {"url": url, "status": response.status},
+                    status=response.status,
+                )
             if response.status in REDIRECTS:
                 location = response.headers.get("Location", "")
                 if not location:

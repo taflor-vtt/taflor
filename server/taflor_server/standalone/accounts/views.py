@@ -13,14 +13,9 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
 
 from taflor_server.models import Game
-from taflor_server.standalone.accounts import sessions
+from taflor_server.standalone.accounts import methods, sessions
 from taflor_server.standalone.accounts.backends import is_game_account
 from taflor_server.standalone.accounts.forms import GameLoginForm
-from taflor_server.standalone.models import instance_setting
-
-#: The auth methods an instance offers unless ``auth.methods`` says otherwise
-#: (SPEC §4.2; the setup wizard sets it).
-DEFAULT_METHODS = ["password", "game-account"]
 
 
 def game_page(game):
@@ -29,7 +24,7 @@ def game_page(game):
 
 def game_accounts_on():
     """Whether the instance offers game accounts (``auth.methods``)."""
-    return "game-account" in (instance_setting("auth.methods", DEFAULT_METHODS) or [])
+    return methods.GAME_ACCOUNT in methods.configured()
 
 
 @sensitive_post_parameters("password")

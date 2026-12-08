@@ -2,8 +2,10 @@
 page, and ``i/<token>/`` lets the link's follower join.
 
 The follower joins as a member with the invite's role, by logging in (any
-account of the instance, ``LOGIN_URL``) or by creating a game account for the
-game. Invites never make an instance account. An unknown, expired, revoked
+account of the instance, ``LOGIN_URL``), by creating a game account for the
+game, or by logging in at an OIDC provider that is on. Only that last way
+makes an instance account, since the invite admits the person
+(``accounts.oidc_views``). An unknown, expired, revoked
 or used up token gets one neutral page. Tokens are 32 random bytes, so
 nobody guesses one, and the page needs no rate limit.
 
@@ -26,6 +28,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
+from taflor_server.standalone.accounts import methods
 from taflor_server.standalone.accounts.views import game_accounts_on
 from taflor_server.standalone.games.views import game_login_required, gm_membership
 from taflor_server.standalone.invites.forms import GameAccountForm, InviteForm
@@ -106,6 +109,15 @@ def follow(request, token):
                 )
                 return redirect("games:game", game.key)
     back = urlencode({"next": request.get_full_path()})
+    # An OIDC login that follows the invite joins at once and may make the account (§4.2).
+    other_logins = (
+        [
+            (method.label, method.login_url(request, invite=token))
+            for method in methods.oidc_methods()
+        ]
+        if not user.is_authenticated
+        else []
+    )
     return render(
         request,
         "taflor_standalone/invite.html",
@@ -117,6 +129,7 @@ def follow(request, token):
             # A game account of this game whose membership a GM removed.
             "own_game_account": account is not None and account.game_id == game.pk,
             "login_url": f"{resolve_url(settings.LOGIN_URL)}?{back}",
+            "other_logins": other_logins,
             "game_login_url": f"{reverse('accounts:login', args=[game.key])}?{back}"
             if form is not None
             else None,
