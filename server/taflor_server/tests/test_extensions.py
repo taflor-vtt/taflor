@@ -128,6 +128,23 @@ class CheckTests(SimpleTestCase):
         self.assertIn("taken", loaded[2].reasons[0])
         self.assertEqual([ext.id for ext in extensions.active()], ["pbta"])
 
+    def test_a_descriptor_that_raises_fails_only_its_extension(self):
+        class Broken:
+            label = name = "broken_table"
+
+            @property
+            def table_extension(self):
+                raise RuntimeError("boom")
+
+        with self.assertLogs("taflor_server.extensions", "ERROR"):
+            loaded = extensions.load([Broken(), app(DESCRIPTOR)])
+        self.addCleanup(extensions.load)
+        self.assertEqual(
+            [(ext.id, ext.status) for ext in loaded],
+            [("broken_table", "failed"), ("pbta", "active")],
+        )
+        self.assertIn("RuntimeError('boom')", loaded[0].reasons[0])
+
 
 class LoadedTests(TestCase):
     def test_the_test_extension_is_active_and_mounted(self):
@@ -149,14 +166,29 @@ class LoadedTests(TestCase):
         missing = extensions.check(
             app(DESCRIPTOR, label="gone", id="gone", urls="no_such_module.urls")
         )
+        # The package instead of its urls module: it imports but has no urlpatterns.
+        package = extensions.check(
+            app(
+                DESCRIPTOR,
+                label="pkg",
+                id="pkg",
+                urls="taflor_server.testing.extension",
+            )
+        )
         with (
-            mock.patch.object(extensions, "_extensions", [good, old, missing]),
+            mock.patch.object(extensions, "_extensions", [good, old, missing, package]),
             self.assertLogs("taflor_server.extensions", "ERROR"),
         ):
             patterns = extensions.url_patterns()
         self.assertEqual([str(pattern.pattern) for pattern in patterns], ["x/pbta/"])
-        self.assertEqual(missing.status, extensions.FAILED)
-        self.assertIn("don't import", missing.reasons[0])
+        for extension, error in (
+            (missing, "ModuleNotFoundError"),
+            (package, "patterns"),
+        ):
+            with self.subTest(extension.id):
+                self.assertEqual(extension.status, extensions.FAILED)
+                self.assertIn("can't be mounted", extension.reasons[0])
+                self.assertIn(error, extension.reasons[0])
 
     def test_state_lists_what_the_games_lock_enables(self):
         instance_wide = extensions.check(app(DESCRIPTOR, id="clocks", label="clocks"))

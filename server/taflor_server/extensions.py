@@ -223,7 +223,22 @@ def load(app_configs=None):
     taken = set(bundled.plugin_ids())
     found = []
     for app_config in apps.get_app_configs() if app_configs is None else app_configs:
-        extension = check(app_config, taken)
+        try:
+            extension = check(app_config, taken)
+        # An app's descriptor is third-party code too (a property may raise), and one broken
+        # extension must not stop the start.
+        except Exception as error:  # noqa: BLE001
+            logger.exception(
+                "The server extension of %s can't be checked", app_config.name
+            )
+            extension = Extension(
+                id=app_config.label,
+                version="",
+                app_label=app_config.label,
+                app_name=app_config.name,
+                descriptor={},
+            )
+            extension.fail(FAILED, f"its descriptor can't be checked: {error!r}")
         if extension is None:
             continue
         taken.add(extension.id)
@@ -270,7 +285,9 @@ def enabled(lock):
 
 def url_patterns():
     """The URL patterns of the active extensions' ``urls``, each at ``x/<id>/``. An extension
-    whose module fails to import is marked ``failed`` and left out."""
+    whose module fails to import, or has no ``urlpatterns`` Django can read, is marked
+    ``failed`` and left out, since Django's URL check would otherwise stop ``migrate`` and the
+    start."""
     from django.urls import include, path
 
     patterns = []
@@ -279,15 +296,18 @@ def url_patterns():
         if not module:
             continue
         try:
-            included = include(module)
+            mounted = path(f"{URL_PREFIX}{extension.id}/", include(module))
+            # Reading them raises ImproperlyConfigured when the module has no patterns,
+            # such as a package named instead of its urls module.
+            list(mounted.url_patterns)
         # Any error of a third party's module, so the others still load.
         except Exception as error:  # noqa: BLE001
-            extension.fail(FAILED, f"its urls {module!r} don't import: {error!r}")
+            extension.fail(FAILED, f"its urls {module!r} can't be mounted: {error!r}")
             logger.exception(
-                "The server extension %s's urls don't import", extension.id
+                "The server extension %s's urls can't be mounted", extension.id
             )
             continue
-        patterns.append(path(f"{URL_PREFIX}{extension.id}/", included))
+        patterns.append(mounted)
     return patterns
 
 
