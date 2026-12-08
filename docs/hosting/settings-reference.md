@@ -199,6 +199,7 @@ them, and the environment and `taflor.toml` lock them as usual:
 | `plugins.github_token` | text | a token for GitHub's API, against its rate limit | none |
 | `security.safe_mode` | flag | tables load only the bundled plugins, and from the next start the server extensions of `taflor extension install` stay out. `TABLE_SAFE_MODE` sets it too | false |
 | `extensions.ui_install` | flag | whether the management screen may install and remove server extensions. The `hosted` preset turns it off | true |
+| `extensions.git_hosts` | list | the hosts the management screen installs git sources of server extensions from. Names (`github.com`) and suffixes (`.example.org`). Empty allows pip sources only | `github.com`, `gitlab.com`, `codeberg.org` |
 
 The game import (SPEC §11.4) has limits of its own, because games with maps outgrow the plugin
 limits. Only the environment and `taflor.toml` set them:

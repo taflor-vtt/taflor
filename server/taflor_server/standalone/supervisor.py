@@ -16,6 +16,7 @@ SIGTERM and SIGINT stop hypercorn the same way, and the supervisor exits with it
 does a hypercorn that ends on its own: the container's restart policy takes over, as before.
 """
 
+import fcntl
 import logging
 import os
 import signal
@@ -88,7 +89,9 @@ class Supervisor:
 
     def start(self):
         environ = {**os.environ, restart.SUPERVISOR_ENV: self.id}
-        self.child = subprocess.Popen(self.command, env=environ)
+        # Its own process group: a SIGKILL reaches its workers too (``stop``), and a Ctrl+C in
+        # the terminal reaches only the supervisor, which stops hypercorn in order.
+        self.child = subprocess.Popen(self.command, env=environ, start_new_session=True)
         self.started = time.time()
         restart.drain_path(self.id, self.data_dir).unlink(missing_ok=True)
 
@@ -104,8 +107,18 @@ class Supervisor:
                 self.child.wait(STOP_SECONDS)
             except subprocess.TimeoutExpired:
                 logger.warning("hypercorn didn't stop in %s s: killed", STOP_SECONDS)
-                self.child.kill()
-        return self.child.wait()
+                self.kill_group()
+        code = self.child.wait()
+        # Workers that outlived hypercorn would keep the port.
+        self.kill_group()
+        return code
+
+    def kill_group(self):
+        """SIGKILL to what is left of hypercorn's process group."""
+        try:
+            os.killpg(self.child.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
 
     def wait(self, seconds):
         """Sleep ``seconds``, or less when hypercorn ends or a signal stops the supervisor."""
@@ -148,6 +161,8 @@ class Supervisor:
         self.save_state()
         self.write(f"Restart requested by {asked.get('by') or 'the operator'}.")
         failure = self.prepare()
+        if self.stopping is not None:
+            return
         if failure:
             self.status, self.detail = restart.FAILED, failure
             self.save_state()
@@ -164,22 +179,62 @@ class Supervisor:
     def prepare(self):
         """Run the sync and the migrations of the next start. The reason when one fails, else
         an empty text. A failed sync leaves the extensions it couldn't build out and goes on,
-        as at a start of the image."""
-        for args, needed in ((("extension", "sync"), False), (("migrate",), True)):
+        as at a start of the image.
+
+        Under the lock ``restart/.prepare.lock``: the supervisors that share the data directory
+        get the same request, and one after the other they find the migrations applied."""
+        folder = restart.folder(self.data_dir)
+        folder.mkdir(parents=True, exist_ok=True)
+        with open(folder / ".prepare.lock", "a") as stream:
+            while True:
+                try:
+                    fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    self.wait(0.5)
+                    if self.stopping is not None:
+                        return "stopped"
             try:
-                done = subprocess.run(
-                    taflor_command(*args),
-                    capture_output=True,
-                    text=True,
-                    timeout=PREPARE_SECONDS,
-                    check=False,
-                )
-            except subprocess.TimeoutExpired:
-                output, code = f"took longer than {PREPARE_SECONDS} s", -1
-            else:
-                output, code = (done.stdout + done.stderr).strip(), done.returncode
-            if output:
-                self.write(output)
-            if code != 0 and needed:
-                return f"taflor {' '.join(args)} failed: {output[-DETAIL_CHARS:]}"
+                for args, needed in (
+                    (("extension", "sync"), False),
+                    (("migrate",), True),
+                ):
+                    code, output = self.step(args)
+                    if output:
+                        self.write(output)
+                    if self.stopping is not None:
+                        return "stopped"
+                    if code != 0 and needed:
+                        return (
+                            f"taflor {' '.join(args)} failed: {output[-DETAIL_CHARS:]}"
+                        )
+            finally:
+                fcntl.flock(stream, fcntl.LOCK_UN)
         return ""
+
+    def step(self, args):
+        """Run ``taflor <args>``: ``(exit code, output)``. A signal to the supervisor stops it,
+        and so does ``PREPARE_SECONDS``."""
+        process = subprocess.Popen(
+            taflor_command(*args),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+        deadline = time.monotonic() + PREPARE_SECONDS
+        while True:
+            try:
+                output, _ = process.communicate(timeout=0.5)
+                return process.returncode, output.strip()
+            except subprocess.TimeoutExpired:
+                if self.stopping is None and time.monotonic() < deadline:
+                    continue
+            process.terminate()
+            try:
+                output, _ = process.communicate(timeout=STOP_SECONDS)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                output, _ = process.communicate()
+            if self.stopping is None:
+                output = f"{output}\ntook longer than {PREPARE_SECONDS} s"
+            return -1, output.strip()

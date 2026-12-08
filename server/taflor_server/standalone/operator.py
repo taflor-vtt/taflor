@@ -101,6 +101,8 @@ KEYS = {
     "extensions.enabled": Key("list", file_only=True),
     "extensions.sources": Key("sources", file_only=True),
     "extensions.ui_install": Key("bool"),
+    # The hosts the management UI installs git sources from (https, public addresses only).
+    "extensions.git_hosts": Key("list"),
     # The game import (§11.4): read from env and the file only, never the database.
     "import.max_archive_mb": Key("int"),
     "import.max_uncompressed_mb": Key("int"),

@@ -14,16 +14,11 @@ the image's entrypoint runs it before each start.
 import os
 import sys
 
-from django.apps import apps
 from django.conf import settings
-from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
-from django.db import connection
-from django.db.migrations.recorder import MigrationRecorder
 
-from taflor_server.installs import audit
 from taflor_server.standalone import operator
-from taflor_server.standalone.ext_install import lockfile, records
+from taflor_server.standalone.ext_install import actions, lockfile, records
 from taflor_server.standalone.ext_install.pipeline import Pipeline, PipelineError
 
 RESTART = (
@@ -100,18 +95,12 @@ class Command(BaseCommand):
     # -- subcommands --------------------------------------------------------------------------
 
     def do_install(self, *, source, app, **options):
-        module, entry = self.pipeline().install(
+        module, entry = actions.install(
             source,
             app=app,
             installed_by="taflor extension install",
             taken=operator_apps(),
-        )
-        records.installed(module, entry)
-        audit.record(
-            "extension.install",
-            target=module,
-            detail={"source": entry["source"], "version": entry["version"]},
-            sha256=records.lock_hash(entry),
+            runner=self.runner,
         )
         self.stdout.write(
             f"Installed {entry['distribution']} {entry['version']} as {module}."
@@ -125,59 +114,39 @@ class Command(BaseCommand):
         self.stdout.write(RESTART)
 
     def do_remove(self, *, app, keep_data, no_backup, yes, **options):
-        lock = lockfile.read_lock(settings.TABLE_DATA_DIR)
-        entry = lock["extensions"].get(app)
-        if entry is None:
-            raise CommandError(
-                f"{app} isn't installed (taflor extension list).", returncode=1
-            )
-        if entry.get("origin") == lockfile.ORIGIN_OPERATOR:
-            raise CommandError(
-                f"taflor.toml installs {app}: take it out of [extensions] there.",
-                returncode=1,
-            )
+        actions.entry_of(app)
         if not keep_data:
-            self.drop_tables(app, backup=not no_backup, yes=yes)
-        self.pipeline().remove(app)
-        records.removed(app)
-        audit.record(
-            "extension.remove",
-            target=app,
-            detail={"source": entry.get("source", ""), "keep_data": keep_data},
+            try:
+                drops = actions.has_tables(app)
+            except actions.NotLoaded as error:
+                raise CommandError(
+                    f"{error}. Pass --keep-data to remove it and leave its tables in the "
+                    "database.",
+                    returncode=1,
+                ) from None
+            if drops and not yes:
+                self.confirm(app)
+        actions.remove(
+            app,
+            keep_data=keep_data,
+            backup=not no_backup,
+            out=self.stdout,
+            runner=self.runner,
         )
         self.stdout.write(f"Removed {app}.")
         self.stdout.write(RESTART)
 
-    def drop_tables(self, app, *, backup, yes):
-        """Unapply ``app``'s migrations (§10.7), after a backup unless ``backup`` is false."""
-        config = next(
-            (config for config in apps.get_app_configs() if config.name == app), None
-        )
-        if config is None:
+    def confirm(self, app):
+        """Ask before the tables of ``app`` go (§10.7)."""
+        if not sys.stdin.isatty():
             raise CommandError(
-                f"{app} isn't loaded in this process (safe mode is on, or it can't be "
-                "imported), so its tables can't be dropped. Pass --keep-data to remove it "
-                "and leave its tables in the database.",
+                f"Removing {app} drops its tables. Pass --yes to confirm without a "
+                "terminal, or --keep-data to keep them.",
                 returncode=1,
             )
-        applied = MigrationRecorder(connection).applied_migrations()
-        if not any(label == config.label for label, _name in applied):
-            return
-        if not yes:
-            if not sys.stdin.isatty():
-                raise CommandError(
-                    f"Removing {app} drops its tables. Pass --yes to confirm without a "
-                    "terminal, or --keep-data to keep them.",
-                    returncode=1,
-                )
-            answer = input(f"Removing {app} drops its tables. Go on? [y/N] ")
-            if answer.strip().lower() not in {"y", "yes"}:
-                raise CommandError("Nothing removed.", returncode=1)
-        if backup:
-            call_command("backup", stdout=self.stdout, stderr=self.stderr)
-        call_command(
-            "migrate", config.label, "zero", interactive=False, stdout=self.stdout
-        )
+        answer = input(f"Removing {app} drops its tables. Go on? [y/N] ")
+        if answer.strip().lower() not in {"y", "yes"}:
+            raise CommandError("Nothing removed.", returncode=1)
 
     def do_list(self, **options):
         lock = lockfile.read_lock(settings.TABLE_DATA_DIR)

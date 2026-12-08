@@ -160,9 +160,13 @@ def pending_changes():
     loaded = lockfile.LOADED
     if loaded is None:
         return []
-    apps, lock, safe = lockfile.wanted(
-        settings.TABLE_DATA_DIR, operator.operator_file(), os.environ
-    )
+    data_dir = settings.TABLE_DATA_DIR
+    apps, lock, safe = lockfile.wanted(data_dir, operator.operator_file(), os.environ)
+    # An app the next start can't import stays out then, as now: no pending change (review
+    # E5). The extensions screen names it.
+    venv = lockfile.current_venv(data_dir)
+    also = [lockfile.site_packages(venv)] if venv and lockfile.fits(venv, lock) else []
+    apps = [app for app in apps if lockfile.importable(app, also)]
     return changes(loaded, apps, lock, safe)
 
 

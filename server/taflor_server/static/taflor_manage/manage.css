@@ -409,3 +409,15 @@ section.manage-banner form {
 .manage .manage-button--quiet {
   color: var(--manage-quiet-text);
 }
+/* The output of a failed job (the Server extensions screen): tool messages, kept as they are. */
+.manage-output {
+  max-height: 20rem;
+  margin: 0.5rem 0;
+  padding: 0.75rem;
+  overflow: auto;
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--manage-subtle);
+  border-radius: 6px;
+}

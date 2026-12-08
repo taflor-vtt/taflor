@@ -42,6 +42,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from importlib import metadata
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.utils import canonicalize_name
@@ -235,15 +236,30 @@ class Runner:
             ],
         )
 
-    def clone(self, url, ref, dest):
-        """Clone ``url`` at ``ref`` into ``dest``: the commit it is at."""
+    def clone(self, url, ref, dest, address=None):
+        """Clone ``url`` at ``ref`` into ``dest``: the commit it is at. With ``address`` (an
+        install from the management UI) git connects only to that address, over https only,
+        and follows no redirect: the address was checked to be public before."""
+        options = ["-c", "protocol.allow=never", "-c", "protocol.https.allow=always"]
+        if address is not None:
+            host = urlsplit(url).hostname
+            pinned = f"[{address}]" if ":" in address else address
+            options += [
+                "-c",
+                "http.followRedirects=false",
+                "-c",
+                f"http.curloptResolve={host}:443:{pinned}",
+            ]
         if COMMIT.fullmatch(ref):
-            self._run(self.git_path, ["clone", "--quiet", "--", url, str(dest)])
+            self._run(
+                self.git_path, [*options, "clone", "--quiet", "--", url, str(dest)]
+            )
             self._run(self.git_path, ["checkout", "--quiet", ref], cwd=dest)
         else:
             self._run(
                 self.git_path,
                 [
+                    *options,
                     "clone",
                     "--quiet",
                     "--depth",
@@ -355,8 +371,13 @@ def core_packages(exclude=()):
 
 
 def installed_distribution(site_packages, name):
-    for dist in metadata.distributions(path=[str(site_packages)]):
-        if canonicalize_name(dist.metadata.get("Name", "")) == name:
+    """The distribution ``name`` in ``site_packages``, read from its ``.dist-info`` folder each
+    time. Not ``metadata.distributions(path=…)``: it caches a folder's listing by the folder's
+    mtime, and two installs within one tick of the file system's clock leave the mtime as it
+    was, so the second package wouldn't be seen (a flaky test on CI)."""
+    for info in sorted(Path(site_packages).glob("*.dist-info")):
+        dist = metadata.PathDistribution(info)
+        if canonicalize_name(dist.metadata.get("Name", "") or "") == name:
             return dist
     raise PipelineError(f"{name} isn't in the venv after its install")
 
@@ -446,9 +467,10 @@ class Pipeline:
 
     # --- a source to a pin
 
-    def pin(self, source, scratch):
+    def pin(self, source, scratch, address=None):
         """The lock fields of ``source``: ``requirement`` (pip) or ``wheel`` with ``sha256``,
-        and ``resolved``, what the source was at."""
+        and ``resolved``, what the source was at. ``address``: the only address a git source
+        may be cloned from (``Runner.clone``)."""
         if source.kind == "pip":
             requirements = scratch / "pin.in"
             requirements.write_text(source.requirement + "\n", encoding="utf-8")
@@ -465,7 +487,9 @@ class Pipeline:
             }
         if source.kind == "git":
             checkout = scratch / "checkout"
-            commit = self.runner.clone(source.url, source.ref, checkout)
+            commit = self.runner.clone(
+                source.url, source.ref, checkout, address=address
+            )
             folder = checkout
             resolved = {
                 "type": "git",
@@ -596,7 +620,7 @@ class Pipeline:
         None resolves them anew under the core of this process. An entry whose wheel doesn't
         install or whose requirements don't fit the core is refused, and the others still go
         in. ``PipelineError`` when the dependencies of the rest can't be resolved together."""
-        core = core_packages(exclude=[self.venv, scratch])
+        core = core_packages(exclude=[lockfile.extensions_dir(self.data_dir), scratch])
         venv = scratch / "venv"
         found, refused, dists = {}, {}, {}
         self.runner.make_venv(venv)
@@ -684,18 +708,34 @@ class Pipeline:
                 ) from None
 
     def swap(self, scratch, lock):
-        """Put the venv built in ``scratch`` in place of the old one, with its marker."""
+        """Make the venv built in ``scratch`` the current one, with its marker: it moves to
+        ``venvs/`` and the ``venv`` link points at it in one rename. A running server keeps
+        the venv it started with (``lockfile.use_venv``)."""
         new = scratch / "venv"
         marker = {**lockfile.built_for(), "lock": lockfile.content_hash(lock)}
         (new / "taflor.json").write_text(
             json.dumps(marker, indent=2) + "\n", encoding="utf-8"
         )
-        old = self.venv.with_name("venv.old")
-        shutil.rmtree(old, ignore_errors=True)
-        if self.venv.exists():
-            os.replace(self.venv, old)
-        os.replace(new, self.venv)
-        shutil.rmtree(old, ignore_errors=True)
+        (new / lockfile.IN_USE).touch()
+        venvs = lockfile.venvs_dir(self.data_dir)
+        venvs.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+        target = Path(tempfile.mkdtemp(prefix=f"{stamp}-", dir=venvs))
+        os.replace(new, target)
+        self.unlink_venv()
+        link = self.venv.with_name(".venv.new")
+        link.unlink(missing_ok=True)
+        link.symlink_to(Path("venvs") / target.name)
+        os.replace(link, self.venv)
+        lockfile.prune_venvs(self.data_dir)
+
+    def unlink_venv(self):
+        """Take a ``venv`` folder of an earlier release out of the way, which is a folder and
+        not the link: into ``venvs/``, where ``prune_venvs`` deletes it."""
+        if self.venv.is_dir() and not self.venv.is_symlink():
+            venvs = lockfile.venvs_dir(self.data_dir)
+            venvs.mkdir(parents=True, exist_ok=True)
+            os.replace(self.venv, Path(tempfile.mkdtemp(prefix="earlier-", dir=venvs)))
 
     def _finish(self, scratch, lock, built):
         """Mark what ``built`` refused as incompatible, swap the venv in, write the lock and
@@ -775,11 +815,14 @@ class Pipeline:
         with self.locked():
             return self._sync(config_sources)
 
-    def _install(self, source_text, *, app=None, installed_by="", taken=()):
+    def _install(
+        self, source_text, *, app=None, installed_by="", taken=(), address=None
+    ):
         """Install the extension of ``source_text`` next to those the lock has, resolving the
         dependencies of all of them anew. ``app`` names its Django app when the package doesn't
         announce it. ``taken``: the apps ``taflor.toml`` sets, which the UI can't replace.
-        Returns ``(app, entry)``; ``PipelineError`` refuses the install and changes nothing."""
+        ``address``: see ``pin``. Returns ``(app, entry)``; ``PipelineError`` refuses the
+        install and changes nothing."""
         source = parse_source(source_text)
         if app is not None and not APP.fullmatch(app):
             raise PipelineError(f"{app!r} is no Python module path")
@@ -789,7 +832,7 @@ class Pipeline:
             entry = {
                 "origin": lockfile.ORIGIN_UI,
                 "source": source.text,
-                **self.pin(source, scratch),
+                **self.pin(source, scratch, address=address),
             }
             distribution, version, announced = self.inspect(entry, scratch)
             module = app or announced
@@ -947,8 +990,10 @@ class Pipeline:
         if not extensions:
             if changed:
                 lockfile.write_lock(self.data_dir, {**lock, "packages": []})
-            if self.venv.exists():
-                shutil.rmtree(self.venv)
+            if self.venv.exists() or self.venv.is_symlink():
+                self.unlink_venv()
+                self.venv.unlink(missing_ok=True)
+                lockfile.prune_venvs(self.data_dir)
                 said.append("no extensions are installed: removed their venv")
             return said
         if not changed and not updated and lockfile.venv_fits(self.data_dir, lock):

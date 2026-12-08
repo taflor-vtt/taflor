@@ -57,11 +57,12 @@ class Connection:
         return message
 
     async def send(self, message):
+        if self.closed:
+            # The drain closed it: what the consumer still sends has nowhere to go.
+            return
         if message["type"] == "websocket.accept":
             self.accepted = True
         elif message["type"] == "websocket.close":
-            if self.closed:
-                return
             self.closed = True
         await self._send(message)
 

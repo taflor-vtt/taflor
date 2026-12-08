@@ -22,7 +22,7 @@ from django.test import SimpleTestCase, TestCase, override_settings
 
 from taflor_server.models import AuditEntry, ExtensionRecord
 from taflor_server.standalone import cli, operator
-from taflor_server.standalone.ext_install import lockfile, pipeline, records
+from taflor_server.standalone.ext_install import actions, lockfile, pipeline, records
 from taflor_server.standalone.ext_install.pipeline import Pipeline, PipelineError
 from taflor_server.standalone.management.commands import extension as extension_command
 from taflor_server.standalone.models import InstanceSetting, instance_setting
@@ -111,8 +111,8 @@ class FakeRunner:
             Path(out_dir) / f"{name.replace('-', '_')}-{version}-py3-none-any.whl"
         ).write_bytes(f"{name} {version}".encode())
 
-    def clone(self, url, ref, dest):
-        self.calls.append(("clone", url, ref))
+    def clone(self, url, ref, dest, address=None):
+        self.calls.append(("clone", url, ref) + ((address,) if address else ()))
         Path(dest).mkdir(parents=True)
         (Path(dest) / "name.txt").write_text(url.rsplit("/", 1)[1])
         return "c0ffee" * 6 + "abcd"
@@ -161,6 +161,7 @@ class PipelineMixin:
         self.addCleanup(core.stop)
         path = list(sys.path)
         self.addCleanup(sys.path.__setitem__, slice(None), path)
+        self.addCleanup(setattr, lockfile, "_used", None)
 
     def folder(self, name):
         folder = self.data.parent / f"{self.data.name}-src-{name}"
@@ -242,7 +243,7 @@ class InstallTests(PipelineMixin, SimpleTestCase):
         # No working folder stays behind.
         self.assertEqual(
             sorted(p.name for p in lockfile.extensions_dir(self.data).iterdir()),
-            [".pipeline.lock", "extensions.lock", "venv", "wheels"],
+            [".pipeline.lock", "extensions.lock", "venv", "venvs", "wheels"],
         )
 
     def test_a_pip_source_is_pinned_with_its_hash(self):
@@ -277,6 +278,21 @@ class InstallTests(PipelineMixin, SimpleTestCase):
             self.pipeline.install(self.folder("stuck-ext"))
         self.assertEqual(self.lock(), before)
         self.assertTrue(lockfile.venv_fits(self.data, before))
+
+    def test_a_package_installed_within_one_clock_tick_is_found(self):
+        # Two installs into one folder within one tick of the file system's clock leave its
+        # mtime unchanged, which importlib.metadata's listing cache doesn't notice (CI flake).
+        site_packages = Path(tempfile.mkdtemp(dir=self.data))
+        for name in ("first", "second"):
+            info = site_packages / f"{name}-1.0.dist-info"
+            if name == "second":
+                before = os.stat(site_packages)
+            info.mkdir()
+            (info / "METADATA").write_text(f"Name: {name}\nVersion: 1.0\n")
+            if name == "second":
+                os.utime(site_packages, ns=(before.st_atime_ns, before.st_mtime_ns))
+            dist = pipeline.installed_distribution(site_packages, name)
+            self.assertEqual(dist.metadata["Name"], name)
 
     def test_a_package_without_an_app_needs_one_named(self):
         with self.assertRaisesMessage(PipelineError, "--app <module>"):
@@ -326,7 +342,7 @@ class SyncTests(PipelineMixin, SimpleTestCase):
     def test_a_missing_venv_comes_back_from_the_lock_as_it_is(self):
         self.pipeline.install(self.folder("demo-ext"))
         lock = self.lock()
-        shutil.rmtree(lockfile.venv_dir(self.data))
+        lockfile.venv_dir(self.data).unlink()
         self.runner.calls.clear()
         said = self.pipeline.sync({})
         self.assertIn("built the extensions' venv", said[-1])
@@ -408,7 +424,7 @@ class SettingsAppsTests(PipelineMixin, SimpleTestCase):
         self.config.write_text('[extensions]\nenabled = ["json"]\n')
         found, err = self.apps()
         self.assertEqual((found, err), (["json", "demo_ext"], ""))
-        site_packages = str(lockfile.site_packages(lockfile.venv_dir(self.data)))
+        site_packages = str(lockfile.site_packages(lockfile.current_venv(self.data)))
         self.assertEqual(sys.path[-1], site_packages)
         # Once only, and after the core's own entries.
         self.apps()
@@ -461,7 +477,35 @@ class SettingsAppsTests(PipelineMixin, SimpleTestCase):
         self.assertEqual(self.apps()[0], ["demo_ext"])
         self.assertNotIn("TAFLOR_PTH_RAN", os.environ)
         self.assertNotIn("/nonexistent/evil", sys.path)
-        self.assertEqual(sys.path[-1], str(site_packages))
+        self.assertEqual(sys.path[-1], str(site_packages.resolve()))
+
+    def test_a_running_server_keeps_its_venv_until_it_restarts(self):
+        # Review E5: an install while the server runs gives it a new venv, and the old one,
+        # which the server loaded from, stays until no process holds it.
+        self.pipeline.install(self.folder("demo-ext"))
+        self.assertEqual(self.apps()[0], ["demo_ext"])
+        first = lockfile.current_venv(self.data)
+        self.assertEqual(sys.path[-1], str(lockfile.site_packages(first)))
+        self.pipeline.install(self.folder("boom-ext"))
+        second = lockfile.current_venv(self.data)
+        self.assertNotEqual(first, second)
+        self.assertTrue(first.is_dir())
+        self.assertEqual(lockfile.venv_dir(self.data).readlink().parts[0], "venvs")
+        # This process lets go of it once it uses the new one (as after a restart).
+        self.apps()
+        self.assertEqual(lockfile.prune_venvs(self.data), [first.name])
+        self.assertFalse(first.exists())
+        self.assertTrue(second.is_dir())
+
+    def test_a_venv_folder_of_an_earlier_release_is_replaced(self):
+        venv = lockfile.venv_dir(self.data)
+        lockfile.site_packages(venv).mkdir(parents=True)
+        self.pipeline.install(self.folder("demo-ext"))
+        self.assertTrue(venv.is_symlink())
+        self.assertEqual(
+            [p.name for p in lockfile.venvs_dir(self.data).iterdir()],
+            [lockfile.current_venv(self.data).name],
+        )
 
     def test_a_venv_of_another_python_stays_off_the_path(self):
         self.pipeline.install(self.folder("demo-ext"))
@@ -595,22 +639,34 @@ class CommandTests(PipelineMixin, TestCase):
             "source": "path:/x",
         }
         lockfile.write_lock(self.data, lock)
+        held = []
+        real_locked = Pipeline.locked
+
+        def locked(pipeline_):
+            held.append("lock")
+            return real_locked(pipeline_)
+
         with (
-            mock.patch.object(extension_command, "call_command") as called,
             mock.patch.object(
-                extension_command.MigrationRecorder,
+                actions,
+                "call_command",
+                side_effect=lambda *args, **kw: held.append(args),
+            ) as called,
+            mock.patch.object(
+                actions.MigrationRecorder,
                 "applied_migrations",
                 return_value={("test_extension", "0001_initial"): None},
             ),
-            mock.patch.object(Pipeline, "remove") as remove,
+            mock.patch.object(Pipeline, "locked", locked),
+            mock.patch.object(Pipeline, "_remove") as remove,
         ):
             with self.assertRaisesMessage(CommandError, "Pass --yes"):
                 self.run_command("remove", LOADED)
             called.assert_not_called()
             self.run_command("remove", LOADED, "--yes")
+        # The lock first, then the backup and migrate zero (review E4).
         self.assertEqual(
-            [c.args for c in called.call_args_list],
-            [("backup",), ("migrate", "test_extension", "zero")],
+            held, ["lock", ("backup",), ("migrate", "test_extension", "zero")]
         )
         remove.assert_called_once_with(LOADED)
 
@@ -783,7 +839,7 @@ class SecurityTests(PipelineMixin, SimpleTestCase):
         ):
             lock = self.lock()
             lockfile.write_lock(self.data, {**lock, "packages": packages})
-            shutil.rmtree(lockfile.venv_dir(self.data), ignore_errors=True)
+            lockfile.venv_dir(self.data).unlink(missing_ok=True)
             with self.subTest(packages):
                 said = self.pipeline.sync({})
                 self.assertIn("is no pinned requirement with a hash", said[-1])

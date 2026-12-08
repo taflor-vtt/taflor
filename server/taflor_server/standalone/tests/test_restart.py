@@ -3,6 +3,7 @@ required" banner with its pending changes, the supervisor of ``taflor serve`` an
 websockets it closes first."""
 
 import asyncio
+import fcntl
 import json
 import os
 import shutil
@@ -103,7 +104,8 @@ class BannerTests(DataDirMixin, StandaloneWorld, TestCase):
         self.addCleanup(loaded.stop)
         self.log_in(self.admin)
 
-    def install(self, app="a_ext", version="1.0"):
+    def install(self, app="json", version="1.0"):
+        # json: an app the next start can import (restart.pending_changes checks).
         lockfile.write_lock(self.data, lock_with(**{app: (version, "a" * 64)}))
 
     def page(self):
@@ -112,12 +114,17 @@ class BannerTests(DataDirMixin, StandaloneWorld, TestCase):
     def test_no_banner_without_changes(self):
         self.assertNotIn("Restart required", self.page())
 
+    def test_an_app_that_cant_be_imported_is_no_pending_change(self):
+        # Review E5: it stays out at the next start as now, so a restart changes nothing.
+        self.install("no_such_extension_anywhere")
+        self.assertNotIn("Restart required", self.page())
+
     def test_the_banner_lists_the_changes_with_its_button(self):
         self.install()
         os.environ[restart.SUPERVISOR_ENV] = "sup1"
         html = self.page()
         self.assertIn("Restart required.", html)
-        self.assertIn("<li>a_ext 1.0 is installed and loads.</li>", html)
+        self.assertIn("<li>json 1.0 is installed and loads.</li>", html)
         self.assertIn(f'action="{REQUEST}"', html)
         self.assertIn('name="next" value="/manage/dashboard/"', html)
         # On every screen of the management UI.
@@ -287,24 +294,82 @@ class SupervisorTests(DataDirMixin, SimpleTestCase):
         )
 
     def test_prepare_runs_sync_then_migrate(self):
-        done = [
-            subprocess.CompletedProcess([], 1, "sync failed\n", ""),
-            subprocess.CompletedProcess([], 0, "No migrations to apply.\n", ""),
-        ]
-        with mock.patch.object(supervisor.subprocess, "run", side_effect=done) as run:
+        with mock.patch.object(
+            self.sup,
+            "step",
+            side_effect=[(1, "sync failed"), (0, "No migrations to apply.")],
+        ) as step:
             self.assertEqual(self.sup.prepare(), "")
         self.assertEqual(
-            [call.args[0][-2:] for call in run.call_args_list],
-            [["extension", "sync"], ["taflor_server.standalone.cli", "migrate"]],
+            [call.args[0] for call in step.call_args_list],
+            [("extension", "sync"), ("migrate",)],
         )
-        done = [
-            subprocess.CompletedProcess([], 0, "", ""),
-            subprocess.CompletedProcess([], 1, "", "ImproperlyConfigured: x"),
-        ]
-        with mock.patch.object(supervisor.subprocess, "run", side_effect=done):
+        with mock.patch.object(
+            self.sup, "step", side_effect=[(0, ""), (1, "ImproperlyConfigured: x")]
+        ):
             self.assertIn(
                 "taflor migrate failed: ImproperlyConfigured", self.sup.prepare()
             )
+
+    def test_a_step_runs_a_taflor_command_and_a_signal_stops_it(self):
+        with mock.patch.object(
+            supervisor,
+            "taflor_command",
+            side_effect=lambda *args: [sys.executable, "-c", "print('done')"],
+        ):
+            self.assertEqual(self.sup.step(("migrate",)), (0, "done"))
+        sleeper = [sys.executable, "-c", "import time; time.sleep(30)"]
+        with mock.patch.object(supervisor, "taflor_command", return_value=sleeper):
+            threading.Timer(0.3, self.sup.on_signal, (signal.SIGTERM, None)).start()
+            started = time.monotonic()
+            code, _output = self.sup.step(("migrate",))
+        self.assertEqual(code, -1)
+        self.assertLess(time.monotonic() - started, 10)
+
+    def test_prepare_waits_for_another_supervisor(self):
+        # Review E5: supervisors of one data directory migrate one after the other.
+        folder = restart.folder(self.data)
+        folder.mkdir(parents=True, exist_ok=True)
+        other = open(folder / ".prepare.lock", "a")
+        self.addCleanup(other.close)
+        fcntl.flock(other, fcntl.LOCK_EX)
+        order = []
+
+        def release():
+            order.append("other done")
+            fcntl.flock(other, fcntl.LOCK_UN)
+
+        threading.Timer(0.4, release).start()
+        with mock.patch.object(
+            self.sup, "step", side_effect=lambda args: order.append(args) or (0, "")
+        ):
+            self.assertEqual(self.sup.prepare(), "")
+        self.assertEqual(order, ["other done", ("extension", "sync"), ("migrate",)])
+
+    def test_hypercorns_workers_go_with_it(self):
+        # Review E5: hypercorn runs in its own process group, and what is left of the group
+        # after it ended is killed, so no worker keeps the port.
+        script = (
+            "import subprocess, sys, time\n"
+            "worker = subprocess.Popen([sys.executable, '-c', "
+            "'import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(60)'])\n"
+            "print(worker.pid, flush=True)\n"
+            "time.sleep(60)\n"
+        )
+        sup = supervisor.Supervisor(
+            [sys.executable, "-c", script], self.data, write=self.lines.append
+        )
+        sup.start()
+        self.addCleanup(lambda: sup.child.poll() is None and sup.kill_group())
+        self.assertEqual(os.getpgid(sup.child.pid), sup.child.pid)
+        time.sleep(0.5)
+        with mock.patch.object(supervisor, "STOP_SECONDS", 0.5):
+            sup.stop()
+        time.sleep(0.2)
+        members = subprocess.run(
+            ["pgrep", "-g", str(sup.child.pid)], capture_output=True, text=True
+        ).stdout.split()
+        self.assertEqual(members, [])
 
     def test_run_ends_with_hypercorn_and_on_a_signal(self):
         ending = supervisor.Supervisor(

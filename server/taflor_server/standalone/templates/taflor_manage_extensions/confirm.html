@@ -1,0 +1,23 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Install an extension" %}{% endblock %}
+{% block heading %}{% translate "Install an extension" %}{% endblock %}
+{% block content %}
+  <form class="manage-card manage-form" method="post" action="{% url 'standalone_extensions:install' %}">{% csrf_token %}
+    <input type="hidden" name="confirm_step" value="1">
+    {{ form.source.as_hidden }}{{ form.app.as_hidden }}
+    <dl class="manage-facts">
+      <dt>{% translate "Source" %}</dt><dd><code>{{ form.source.value }}</code></dd>
+      {% if parsed.kind == "git" %}<dt>{% translate "Repository" %}</dt><dd><code>{{ parsed.url }}</code></dd><dt>{% translate "Tag or commit" %}</dt><dd><code>{{ parsed.ref }}</code></dd>{% endif %}
+      {% if form.app.value %}<dt>{% translate "Django app" %}</dt><dd><code>{{ form.app.value }}</code></dd>{% endif %}
+    </dl>
+    <h2>{% translate "Before you install" %}</h2>
+    <ul>
+      <li>{% translate "A server extension runs with all the rights of the server: it can read and change every game, account and file of this instance. It can't be sandboxed." %}</li>
+      {% if parsed.kind == "git" %}<li>{% translate "The server clones the repository and builds a package from it. The build runs code of the repository on this server." %}</li>{% else %}<li>{% translate "The server downloads the package and its dependencies from the package index, with their hashes." %}</li>{% endif %}
+      <li>{% translate "It loads at the next restart, which applies its migrations to the database." %}{% if supervised %} {% translate "The restart closes the tables' connections for a few seconds. They connect again on their own." %}{% else %} {% translate "This server isn't run by taflor serve, so restart every Taflor process yourself." %}{% endif %}</li>
+    </ul>
+    {% include "taflor_manage/plugins/_checkbox.html" with field=form.confirm %}
+    <div class="manage-actions"><button type="submit" class="manage-button">{% translate "Install" %}</button><a href="{% url 'standalone_extensions:list' %}">{% translate "Cancel" %}</a></div>
+  </form>
+{% endblock %}
