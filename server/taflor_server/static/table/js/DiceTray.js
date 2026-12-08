@@ -1,6 +1,6 @@
 // @ts-check
 import { cssId } from "./plugins/ids.js";
-import { chainText, diceKinds, rolledDice, rollRank, rollSummary } from "./diceResult.js";
+import { chainText, diceKinds, rolledDice, rollRank, rollSummary, sortedDice } from "./diceResult.js";
 import { playDiceEffect, tintColor } from "./DiceEffects.js";
 import { motionReduced } from "./effectSettings.js";
 import { BOX_FACE_AXES as FACE_AXES, D6_RADIUS, faceValues, roundedBox, skinMaterial, skinTexture } from "./diceModels.js";
@@ -1025,10 +1025,12 @@ export class DiceTray {
 
   /**
    * @param {ActiveRoll} roll
-   * @param {RolledDie[]} dice  all dice of the roll
+   * @param {RolledDie[]} thrown  all dice of the roll, in the order they were thrown
    */
-  _showCard(roll, dice) {
+  _showCard(roll, thrown) {
     const { payload } = roll;
+    // Highest first, as the dice log lists them. The 3D dice stay where they landed.
+    const dice = sortedDice(thrown);
     const kinds = diceKinds(payload, dice);
     const rank = rollRank(payload);
     const card = document.createElement("div");

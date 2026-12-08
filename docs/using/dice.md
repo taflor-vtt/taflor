@@ -21,7 +21,7 @@ and 1d20 plus the initiative bonus ([Characters](characters.md#sheet)). A game
 
 The server rolls the dice, so nobody can change a result. Everyone at the game's tables sees the
 dice tumble onto the table, in the dice skin and with the effects of the person who rolled, and
-then the result. The roll goes into the dice log.
+then the result, with the dice highest first. The roll goes into the dice log.
 
 On the standalone server, a roll is a number of dice of one size plus or minus a number, such as
 `1d20+3`. A single d20 that shows 20 is a critical, one that shows 1 a fumble, and both stand out

@@ -2711,10 +2711,11 @@ body.is-transforming .table-step-arrows {
 .table-dice-log__body { min-height: 0; overflow: auto; border-top: 1px solid rgba(var(--table-accent-rgb), 0.2); }
 .table-dice-log__status { margin: 8px 12px; color: var(--table-muted); font-size: 12px; }
 .table-dice-log__list { margin: 0; padding: 0; list-style: none; }
+/* The label keeps at least 45 % of the row: the dice next to it wrap instead of squeezing it. */
 .table-dice-log__row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(45%, 1fr) minmax(0, auto);
   gap: 2px 8px;
   padding: 8px 12px 8px 15px;
   font-size: 12px;
@@ -2735,7 +2736,7 @@ body.is-transforming .table-step-arrows {
 .table-dice-log__detail,
 .table-dice-log__row small { color: var(--table-muted); }
 .table-dice-log__head time { white-space: nowrap; font-size: 11px; }
-.table-dice-log__detail { min-width: 0; overflow-wrap: anywhere; }
+.table-dice-log__detail { min-width: 0; overflow-wrap: anywhere; text-align: end; }
 /* One number per die, coloured like the result card's chips (and the character page's roll list):
    below the minimum muted, a success in the text colour, criticals in theirs. An exploded die's
    throws are its tooltip (DiceLog._row). */
