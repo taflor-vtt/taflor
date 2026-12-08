@@ -537,7 +537,7 @@ export class Table {
       onError: (message) => this.hud.notify(message, "error"),
     });
     /** The side drawer the pickers open in, and the plugins' drawers (`ui.drawer`). */
-    this.drawers = new Drawers({ root, mounts: this.mounts });
+    this.drawers = new Drawers({ root, mounts: this.mounts, focusTable: () => this.viewport.focus({ preventScroll: true }) });
     /** The host's libraries the user may use (the GM's; none offline). */
     this.libraries = host.library?.providers || [];
     this.libraryPicker = new LibraryPicker({
@@ -2160,6 +2160,8 @@ export class Table {
         close: () => picker.toggle(false),
         isOpen: () => picker.isOpen,
       }, CORE_OWNER);
+      // Escape in the picker (its search field too) closes it.
+      picker.element.addEventListener("keydown", (event) => this.drawers.escapeKey(event));
     }
   }
 
@@ -2341,6 +2343,12 @@ export class Table {
       },
     });
 
+    core("drawer", {
+      slot: "background",
+      // Escape on the table closes the open drawer (the token or prop picker), after the
+      // selection.
+      escape: () => this.drawers.closeOpen(),
+    });
     core("marquee", {
       slot: "background",
       pointerDown: (event) => {

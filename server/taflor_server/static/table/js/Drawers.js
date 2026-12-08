@@ -16,11 +16,13 @@ import { button } from "./ui.js";
  */
 export class Drawers {
   /**
-   * @param {{root: HTMLElement, mounts: Mounts}} options
+   * @param {{root: HTMLElement, mounts: Mounts, focusTable?: () => void}} options
+   *   `focusTable`: give the table the focus back (a drawer closed with Escape)
    */
-  constructor({ root, mounts }) {
+  constructor({ root, mounts, focusTable }) {
     this.root = root;
     this.mounts = mounts;
+    this.focusTable = focusTable ?? null;
     /**
      * The open plugin drawer: its id, panel and teardown.
      * @type {{id: string, element: HTMLElement, dispose: (() => void) | null} | null}
@@ -53,6 +55,18 @@ export class Drawers {
     }
     if (def.open) def.open();
     else if (this.current?.id !== id) this._openPlugin(id, def);
+  }
+
+  /**
+   * Close the open drawer (Escape), and say whether there was one.
+   * @returns {boolean}
+   */
+  closeOpen() {
+    const id = this.openId;
+    const def = id === null ? undefined : this.mounts.drawers.get(id);
+    if (id === null || !def) return false;
+    this._close(id, def);
+    return true;
   }
 
   /** Close every drawer. */
@@ -101,6 +115,7 @@ export class Drawers {
     element.className = "table-panel table-token-picker table-drawer";
     element.dataset.mount = id;
     element.setAttribute("aria-label", def.label);
+    element.addEventListener("keydown", (event) => this.escapeKey(event));
     const header = document.createElement("div");
     header.className = "table-token-picker__header";
     const title = document.createElement("div");
@@ -115,6 +130,18 @@ export class Drawers {
     this.current = { id, element, dispose: null };
     const dispose = def.mount?.(body);
     if (this.current?.id === id) this.current.dispose = typeof dispose === "function" ? dispose : null;
+  }
+
+  /**
+   * Escape with the focus in a drawer (its search field too) closes it, and the table gets the
+   * focus back.
+   * @param {KeyboardEvent} event
+   */
+  escapeKey(event) {
+    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+    if (!this.closeOpen()) return;
+    event.preventDefault();
+    this.focusTable?.();
   }
 
   /** Take the plugin's drawer off the table; its teardown runs (`Mounts.forPlugin` contains it). */
