@@ -8,7 +8,7 @@ from django.test import RequestFactory, TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from taflor_server import api
+from taflor_server import api, bundled, registry
 from taflor_server.host import get_host
 from taflor_server.models import Combatant, RollRecord, TableObject
 from taflor_server.standalone.characters.dice import DICE
@@ -22,7 +22,8 @@ from taflor_server.standalone.characters.tests.world import (
 from taflor_server.testing.fixtures import make_object
 from taflor_server.testing.sockets import TableSocketTestMixin, receive_until
 from taflor_server.tests.test_page_config import page_config
-from taflor_server.tests.utils import has_message
+from taflor_server.tests.test_registry_providers import Dice, system_plugin
+from taflor_server.tests.utils import add_extension, has_message
 
 
 def app_queries(queries):
@@ -45,6 +46,17 @@ class HostTests(CharactersWorld, TestCase):
         self.assertEqual(self.host.token_providers(self.table), [PROVIDER])
         self.assertIs(self.host.dice_system(self.table), DICE)
         self.assertIn("rolls", self.host.table_capabilities(self.table))
+
+    def test_a_system_plugins_python_dice_roll_in_its_games(self):
+        # SPEC §9.2: the pbta extension brings its dice. The app's d20 rules stay for the
+        # standard system, a game of pbta rolls the extension's system.
+        add_extension(self, "pbta", plugin="pbta")
+        system = registry.dice_systems.register(Dice(), extension="pbta")
+        plugins = [system_plugin("standard"), system_plugin("pbta")]
+        with mock.patch.object(bundled, "plugins", return_value=plugins):
+            self.assertIs(self.host.dice_system(self.table), DICE)
+            self.table.game.system = "pbta"
+            self.assertIs(self.host.dice_system(self.table), system)
 
     def test_the_gm_sees_npcs_marked_and_players_nothing(self):
         goblin = self.token(self.goblin)

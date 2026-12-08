@@ -604,9 +604,6 @@ def _fit_problem(member, members):
             )
     if member.bundled:
         return None
-    problem = _dice_slot_problem(member, members)
-    if problem:
-        return problem
     for conflict in member.manifest.get("conflicts", ()):
         other = members.get(conflict["id"])
         if other is not None and _satisfies(other.version, conflict["version"]):
@@ -628,35 +625,6 @@ def _fit_problem(member, members):
                     % {"plugin": member.id, "id": other.id},
                 )
     return None
-
-
-def _dice_slot_problem(member, members):
-    """A game has one dice system (§8.5, §9.3): when server extensions of two of its plugins
-    bring one each, the plugin later by id can't be with the other. A conflict, so enabling
-    it is refused."""
-    from taflor_server import registry
-
-    if not registry.dice_systems or registry.dice_systems.of_plugin(member.id) is None:
-        return None
-    other = next(
-        (
-            other_id
-            for other_id in sorted(members)
-            if other_id < member.id
-            and registry.dice_systems.of_plugin(other_id) is not None
-        ),
-        None,
-    )
-    if other is None:
-        return None
-    return (
-        CONFLICT,
-        _(
-            "%(plugin)s and %(other)s both bring a dice system with their server "
-            "extensions, and a game has one."
-        )
-        % {"plugin": member.id, "other": other},
-    )
 
 
 def _order(members):

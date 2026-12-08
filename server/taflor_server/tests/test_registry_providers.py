@@ -1,15 +1,15 @@
 """The server extensions' registries, part 2 (SPEC §9.3): token source and library providers
-after the host's, the dice system slot of a game and the slot for authentication methods."""
+after the host's, the Python dice of a system plugin and the slot for authentication methods."""
 
 from types import SimpleNamespace
 from unittest import mock
 
 from django.test import SimpleTestCase, TestCase
 
-from taflor_server import dice, extensions, locks, registry
-from taflor_server.host import DataKeyPolicy, RollResult, get_host
+from taflor_server import bundled, dice, extensions, locks, registry
+from taflor_server.host import DataKeyPolicy, DefaultHost, RollResult, get_host
 from taflor_server.testing.fakehost import FakeProvider
-from taflor_server.tests.utils import add_extension, create_table_world
+from taflor_server.tests.utils import add_extension, create_table_world, fresh_host
 
 #: A bundled plugin a game may switch off: the plugin of the extensions below.
 PLUGIN = "sea-pack"
@@ -120,59 +120,77 @@ class ProviderTests(TestCase):
         self.assertIn("registered by pbta-more", twice.reasons[0])
 
 
+def system_plugin(plugin_id, kind="system"):
+    return SimpleNamespace(
+        id=plugin_id,
+        version="1.0.0",
+        kind=kind,
+        manifest={"id": plugin_id, "kind": kind, "dice": {}},
+    )
+
+
 class DiceSystemTests(TestCase):
+    """An extension's ``DiceSystem`` is the Python form of its system plugin's dice (§8.5)."""
+
     @classmethod
     def setUpTestData(cls):
         create_table_world(cls)
 
-    def test_an_extensions_dice_system_rolls_in_its_plugins_games(self):
-        add_extension(self, "pbta", plugin=PLUGIN)
-        system = Dice()
-        registry.dice_systems.register(system, extension="pbta")
-        self.assertIs(registry.dice_system_for(self.table), system)
-        self.assertEqual(dice.roll_expression(self.table, "2d6").total, 6)
-        locks.disable(self.game, PLUGIN)
-        self.table.game.refresh_from_db()
-        self.assertIsNot(registry.dice_system_for(self.table), system)
+    def setUp(self):
+        self.host = fresh_host()
+        add_extension(self, "pbta", plugin="pbta")
+        self.system = registry.dice_systems.register(Dice(), extension="pbta")
+        self.table.game.system = "pbta"
+        plugins = mock.patch.object(
+            bundled,
+            "plugins",
+            return_value=[system_plugin("standard"), system_plugin("pbta")],
+        )
+        plugins.start()
+        self.addCleanup(plugins.stop)
 
-    def test_a_dice_system_needs_a_plugin(self):
-        ext = add_extension(self, "pbta")
+    def test_it_takes_the_place_of_the_plugins_spec(self):
+        self.assertIs(DefaultHost().dice_system(self.table), self.system)
+        self.assertEqual(dice.roll_expression(self.table, "2d6").total, 6)
+
+    def test_only_in_a_game_of_that_system(self):
+        self.table.game.system = "standard"
+        self.assertEqual(DefaultHost().dice_system(self.table).id, "standard")
+
+    def test_a_host_with_its_own_system_keeps_it(self):
+        own = Dice()
+        self.host.dice_system = lambda table: own
+        self.assertIs(get_host().dice_system(self.table), own)
+
+    def test_a_plugin_of_another_kind_is_never_the_games_system(self):
+        with mock.patch.object(
+            bundled, "plugins", return_value=[system_plugin("pbta", "client")]
+        ):
+            self.assertIsNone(DefaultHost().dice_system(self.table))
+
+
+class DiceRegistrationTests(SimpleTestCase):
+    def test_a_dice_system_needs_a_system_plugin(self):
+        ext = add_extension(self, "loose")
         with self.assertLogs("taflor_server.registry", "ERROR"):
-            registry.dice_systems.register(Dice(), extension="pbta")
-        self.assertIn("belongs to a plugin", ext.reasons[0])
-        ext = add_extension(self, "pbta-other", plugin=PLUGIN)
+            registry.dice_systems.register(Dice(), extension="loose")
+        self.assertIn("belongs to a system plugin", ext.reasons[0])
+        ext = add_extension(self, "sea-dice", plugin=PLUGIN)
         with self.assertLogs("taflor_server.registry", "ERROR"):
-            registry.dice_systems.register(object(), extension="pbta-other")
+            registry.dice_systems.register(Dice(), extension="sea-dice")
+        self.assertIn(f"{PLUGIN} is of kind client", ext.reasons[0])
+        ext = add_extension(self, "standard-dice", plugin="standard")
+        with self.assertLogs("taflor_server.registry", "ERROR"):
+            registry.dice_systems.register(object(), extension="standard-dice")
         self.assertIn("no DiceSystem", ext.reasons[0])
 
-
-class DiceSlotTests(SimpleTestCase):
-    """Two plugins whose extensions both bring a dice system don't fit in one game."""
-
-    def member(self, plugin_id):
-        return SimpleNamespace(
-            id=plugin_id, version="1.0.0", manifest={}, bundled=False
-        )
-
-    def test_the_later_plugin_is_the_conflict(self):
-        add_extension(self, "pbta-dice", plugin="pbta")
-        add_extension(self, "dnd-dice", plugin="dnd")
-        registry.dice_systems.register(Dice(), extension="pbta-dice")
-        registry.dice_systems.register(Dice(), extension="dnd-dice")
-        members = {"dnd": self.member("dnd"), "pbta": self.member("pbta")}
-        self.assertIsNone(locks._fit_problem(members["dnd"], members))
-        code, message = locks._fit_problem(members["pbta"], members)
-        self.assertEqual(code, locks.CONFLICT)
-        self.assertIn("pbta and dnd both bring a dice system", message)
-        # Without the other, it fits.
-        self.assertIsNone(
-            locks._fit_problem(members["pbta"], {"pbta": members["pbta"]})
-        )
-
-    def test_without_extensions_nothing_changes(self):
-        members = {"dnd": self.member("dnd"), "pbta": self.member("pbta")}
-        with mock.patch.object(registry, "dice_systems", registry.DiceSystems()):
-            self.assertIsNone(locks._fit_problem(members["pbta"], members))
+    def test_one_per_plugin(self):
+        add_extension(self, "pbta", plugin="pbta")
+        twice = add_extension(self, "pbta-more", plugin="pbta")
+        registry.dice_systems.register(Dice(), extension="pbta")
+        with self.assertLogs("taflor_server.registry", "ERROR"):
+            registry.dice_systems.register(Dice(), extension="pbta-more")
+        self.assertIn("registered by pbta", twice.reasons[0])
 
 
 class AuthMethodTests(SimpleTestCase):

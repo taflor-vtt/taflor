@@ -109,7 +109,9 @@ def objects_created(objects):
 
 def objects_changed(objects, fields):
     """``object_changed`` for objects saved together (``bulk_update``)."""
-    if object_changed.has_listeners() and not set(fields) <= DERIVED_FIELDS:
+    if object_changed.has_listeners() and not set(fields) <= DERIVED_FIELDS | {
+        "modified_at"
+    }:
         for obj in objects:
             send(
                 object_changed, type(obj), obj=obj, table_id=obj.table_id, fields=fields

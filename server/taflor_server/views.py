@@ -653,7 +653,7 @@ def dice_page_config(table, host):
         "manualRolls": dice.manual_rolls(table),
         "game": str(table.game_id),
     }
-    system = registry.dice_system_for(table, host)
+    system = host.dice_system(table)
     if system is None:
         config["notation"] = "standard"
     elif isinstance(system, dice_spec.SpecSystem):

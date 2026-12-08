@@ -118,7 +118,7 @@ class HookTests(TestCase):
         with self.captureOnCommitCallbacks(execute=True):
             note.fogged = True
             note.save(update_fields=["fogged", "modified_at"])
-            hooks.objects_changed([note], ["unfit"])
+            hooks.objects_changed([note], ["unfit", "modified_at"])
         self.assertEqual(heard.calls, [])
 
     def test_combat_and_rolls(self):

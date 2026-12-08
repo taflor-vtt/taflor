@@ -9,7 +9,7 @@ from unittest import mock
 from django.core.management import call_command
 from django.test import TestCase
 
-from taflor_server import kind_recheck, locks, operations
+from taflor_server import hooks, kind_recheck, locks, operations
 from taflor_server.documents import migrations
 from taflor_server.locks import LockRefused
 from taflor_server.models import Game, TableObject
@@ -82,6 +82,20 @@ class RecheckTests(InstallMixin, TestCase):
         self.assertEqual(self.stored(self.bright), (False, {"glow": 2}))
         self.assertEqual(self.sent, [self.bright.pk], "only what changed goes out")
         self.assertEqual(kind_recheck.unfit_counts(self.game), {})
+
+    def test_a_rewrite_of_the_data_is_an_object_change(self):
+        # The listener hook (§9.3): the lamp that got the new default changed, the one only
+        # marked unfit didn't.
+        heard = []
+
+        def listen(sender, obj, fields, **kwargs):
+            heard.append((obj.pk, fields))
+
+        hooks.object_changed.connect(listen, weak=False)
+        self.addCleanup(hooks.object_changed.disconnect, listen)
+        with self.captureOnCommitCallbacks(execute=True):
+            locks.pin(self.game_now(), "glow", "2.0.0")
+        self.assertEqual(heard, [(self.dim.pk, ["unfit", "data", "modified_at"])])
 
     def test_objects_kept_while_off_are_checked_when_it_comes_back(self):
         locks.disable(self.game_now(), "glow")

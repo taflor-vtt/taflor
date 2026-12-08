@@ -23,13 +23,14 @@ Every entry belongs to the extension named by ``extension``, its descriptor's ``
 - An ``extension`` that names no extension at all raises ``LookupError``: there is nothing to
   mark failed, and the mistake shows at the first start.
 - An extension whose descriptor names a ``plugin`` is enabled only in the games that use that
-  plugin (``extensions.enabled_ids``). Its object kinds, shapes, data-key policies, providers
-  and dice system apply only there. The capabilities, document kinds and authentication methods
+  plugin (``extensions.enabled_ids``). Its object kinds, shapes, data-key policies and
+  providers apply only there, and its dice system in the games of that system. The capabilities, document kinds and authentication methods
   are catalogues, and are the same everywhere.
 
 A table's token source and library providers are the host's followed by those of the
-extensions enabled for its game (``token_providers_for``, ``library_providers_for``). Its dice
-system is the one of an enabled extension, else the host's (``dice_system_for``).
+extensions enabled for its game (``token_providers_for``, ``library_providers_for``). A system
+plugin's extension may bring the Python form of its dice (``dice_systems``), which
+``DefaultHost.dice_system`` gives for the games of that system.
 """
 
 import logging
@@ -498,26 +499,40 @@ class Providers(Registry):
 
 
 class DiceSystems(Registry):
-    """``dice_systems``: the dice system of a game (§8.5), a provider slot.
+    """``dice_systems``: the Python form of a system plugin's dice (§8.5).
 
     ``register(system, *, extension)`` takes a ``DiceSystem`` (``id``, ``spec``, ``parse``,
-    ``evaluate``, ``initiative``). Only an extension with a descriptor ``plugin`` has one, and
-    it is the dice system of every game that uses that plugin, in place of the host's. One
-    system per plugin. Two plugins whose extensions both bring one can't be on in one game: the
-    plugin lock leaves out the later of them (``locks``, a ``conflict``), so enabling it is
-    refused.
+    ``evaluate``, ``initiative``) from an extension whose descriptor names a plugin of kind
+    ``system``, one per plugin. ``DefaultHost.dice_system`` gives it, in place of the plugin's
+    declarative ``dice``, for a game whose ``system`` is that plugin
+    (``dice_spec.game_system``). A host that overrides ``dice_system`` keeps its own. Since a
+    game has one system, there is no second provider for its dice.
+
+    A bundled plugin of another kind is refused here. For an installed plugin the kind is only
+    known in a game's lock: there a plugin of another kind is never the game's system, so its
+    extension's dice system is not used.
     """
 
     name = "dice_systems"
     methods = ("parse", "evaluate", "initiative")
 
     def register(self, system, *, extension):
+        from taflor_server import bundled
+
         ext = self._accepts(extension)
         if ext is None:
             return None
         if ext.plugin is None:
             return self._refuse(
-                ext, "a dice system belongs to a plugin, and the descriptor names none"
+                ext,
+                "a dice system belongs to a system plugin, and the descriptor names none",
+            )
+        plugin = next((p for p in bundled.plugins() if p.id == ext.plugin), None)
+        if plugin is not None and plugin.kind != "system":
+            return self._refuse(
+                ext,
+                f"a dice system belongs to a system plugin, and {ext.plugin} is of kind "
+                f"{plugin.kind}",
             )
         missing = [m for m in self.methods if not callable(getattr(system, m, None))]
         if not isinstance(getattr(system, "id", None), str) or missing:
@@ -526,15 +541,9 @@ class DiceSystems(Registry):
 
     def of_plugin(self, plugin_id):
         """The dice system an active extension of ``plugin_id`` brings, or None."""
-        return self.entries().get(plugin_id)
-
-    def for_table(self, table):
-        """The dice system of an extension enabled for ``table``'s game, or None. With two
-        (both plugins bundled, which the lock doesn't leave out), the first plugin's by id."""
         if not self._entries:
             return None
-        found = self.entries(extensions.enabled_for_table(table))
-        return found[min(found)] if found else None
+        return self.entries().get(plugin_id)
 
 
 class AuthMethods(Registry):
@@ -611,13 +620,6 @@ def library_providers_for(table, host=None):
 
     host = host or get_host()
     return library_providers.for_table(table, host.library_providers(table))
-
-
-def dice_system_for(table, host=None):
-    """``table``'s dice system: an enabled extension's, else the host's ``dice_system``."""
-    from taflor_server.host import get_host
-
-    return dice_systems.for_table(table) or (host or get_host()).dice_system(table)
 
 
 def drop(extension):

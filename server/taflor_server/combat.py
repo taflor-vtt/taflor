@@ -215,9 +215,7 @@ def initiative_spec(token, shaper=None):
     when its initiative is rolled, never for a table's state."""
     shaper = shaper or shaping.Shaper(token.table)
     record = with_initiative(token.table, shaper.record(token), shaper.host)
-    from taflor_server import registry
-
-    system = registry.dice_system_for(token.table, shaper.host)
+    system = shaper.host.dice_system(token.table)
     if system is not None:
         spec = system.initiative(record, token)
         if spec is not None:

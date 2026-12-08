@@ -349,9 +349,9 @@ games an extension counts in are on [Server extensions](../server-extensions.md#
 | `data_policies` | `register(*policies, extension)` | `DataKeyPolicy` objects for the extension's kinds or for keys it adds to other kinds. A key the core has a policy for is refused, and so is `ext` |
 | `capabilities` | `register(capability, *, extension)` | a `Capability` named `<id>.<name>`, with the message types it gates and the kinds a table without it doesn't create. Whether a table offers it is the host's `table_capabilities` |
 | `doc_kinds` | `register(entry, *, creator=None, extension)` | an `api.docs.KindDoc` for one of the extension's kinds, and an `api.docs.Creator` subclass of the same kind when the documents may create its objects |
-| `token_providers` | `register(provider, *, extension)` | a `TokenSourceProvider` ([Host interface](host.md)). A table lists the host's providers first, then those of the extensions enabled for its game. A provider whose id the host's list has is left out of that table's list and logged once |
+| `token_providers` | `register(provider, *, extension)` | a `TokenSourceProvider` ([Host interface](host.md)). A table lists the host's providers first, then those of the extensions enabled for its game. A provider whose id the host's list has is left out of that table's list and logged once. The core finds a provider through `DefaultHost.token_provider` and `resolve`, so a host that overrides them has to merge the extensions' providers itself |
 | `library_providers` | `register(provider, *, extension)` | a `LibraryProvider`, merged after the host's in the same way |
-| `dice_systems` | `register(system, *, extension)` | a `DiceSystem`, only from an extension whose descriptor names a `plugin`, one per plugin. It rolls in every game that uses the plugin, in place of the host's `dice_system`. Two plugins whose extensions both bring one don't fit in one game: the plugin lock leaves out the later by id, so enabling it is refused |
+| `dice_systems` | `register(system, *, extension)` | a `DiceSystem`, the Python form of a system plugin's dice: only from an extension whose descriptor names a plugin of kind `system`, one per plugin. `DefaultHost.dice_system` gives it in place of the plugin's declarative `dice` for a game whose `Game.system` is that plugin. A host that overrides `dice_system` keeps its own, one that falls back to `super()` gets it |
 | `auth_methods` | `register(method, *, extension)` | a login method with `id` (`<id>:<name>`) and `label`, and the rest of the `AuthMethod` interface. The slot holds it, and the login pages read `registry.auth_methods.methods()` |
 
 Each call returns what it registered, or None when it left it out.
@@ -385,6 +385,9 @@ def count_moves(sender, obj, table_id, fields, **kwargs):
 | `roll_recorded` | a roll was kept in the game's roll log | `table`, `user`, `actor`, `result`, `entry`, `visibility` |
 | `doc_changed` | a document of the store was created, changed, deleted or given other access | `document`, `action`, `deleted` |
 | `member_joined` | a logged-in user opened their first socket at a table | `table`, `user` |
+
+The receivers run in the request or the socket that made the change, after the commit, so a slow
+one slows that request. Keep them short and hand longer work to a queue.
 
 `objects_duplicated` (below) is a signal of its own: it runs inside the transaction and can refuse
 the copy.

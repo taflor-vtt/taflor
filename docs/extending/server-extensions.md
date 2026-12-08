@@ -95,6 +95,7 @@ same for all of them:
 - An `extension` that names no installed extension raises `LookupError` at startup, so a typo
   shows at once.
 - An extension with a `plugin` counts only in the games that use the plugin: its object kinds,
-  shapes, data-key policies, providers and dice system apply only there. Elsewhere its objects are kept and sent
+  shapes, data-key policies and providers apply only there. A dice system belongs to a plugin of
+  kind `system` and rolls in the games of that system. Elsewhere its objects are kept and sent
   unchanged, like those of a plugin that is off.
 

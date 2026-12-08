@@ -302,13 +302,10 @@ def roll_expression(table, expression, context=None):
     """Roll ``expression`` at ``table``: a ``RollResult``. ValueError when
     it can't be rolled.
 
-    The table's dice system (a server extension's or the host's,
-    ``registry.dice_system_for``) parses and evaluates it, with ``context``
+    The host's dice system parses and evaluates it, with ``context``
     (``clean_context``, ``{}`` without one), when there is one; without,
     the core rolls ``NdS`` and ``NdS±M`` (no exploding)."""
-    from taflor_server import registry
-
-    system = registry.dice_system_for(table)
+    system = get_host().dice_system(table)
     if system is not None:
         return system.evaluate(system.parse(expression), context or {}, random)
     match = STANDARD_ROLL.match(expression or "")
@@ -339,9 +336,7 @@ def manual_rolls(table):
     if value not in MANUAL_ROLLS:
         logger.warning("The host's manual_rolls answered %r, read as none", value)
         value = "none"
-    from taflor_server import registry
-
-    forced = getattr(registry.dice_system_for(table, host), "manual_rolls", None)
+    forced = getattr(host.dice_system(table), "manual_rolls", None)
     if forced in MANUAL_ROLLS and rank(forced) > rank(value):
         value = forced
     return value
