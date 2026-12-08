@@ -546,6 +546,13 @@ class DiceSystems(Registry):
         return self.entries().get(plugin_id)
 
 
+#: The prefixes of the host's own login methods (§4.2): no extension's method takes them, even an
+#: extension with such an id, so ``oidc:<name>`` always means an OIDC provider.
+RESERVED_METHOD_PREFIXES = frozenset(
+    {"oidc", "password", "game-account", "host-session"}
+)
+
+
 class AuthMethods(Registry):
     """``auth_methods``: login methods (§4.2) an extension adds, ``<id>:<name>``.
 
@@ -567,6 +574,7 @@ class AuthMethods(Registry):
         if (
             not colon
             or prefix not in _prefixes(ext)
+            or prefix in RESERVED_METHOD_PREFIXES
             or not SHORT_NAME_RE.fullmatch(short)
         ):
             return self._refuse(ext, f"{method_id!r} is no method id of its own")

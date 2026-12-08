@@ -18,7 +18,13 @@ from django.utils import timezone
 
 from taflor_server.models import AuditEntry
 from taflor_server.standalone import operator
-from taflor_server.standalone.accounts import limits, methods, oidc, providers
+from taflor_server.standalone.accounts import (
+    limits,
+    methods,
+    oidc,
+    oidc_views,
+    providers,
+)
 from taflor_server.standalone.manage_users.forms import AuthMethodsForm
 from taflor_server.standalone.models import (
     ExternalIdentity,
@@ -197,6 +203,12 @@ class FlowTestCase(TestCase):
             user=user, issuer=ISSUER, subject=subject, provider="example"
         )
 
+    def flow(self, url):
+        """The flow the authorization URL ``url`` started, as the cache keeps it."""
+        state = parse_qs(urlsplit(url).query)["state"][0]
+        browser = self.client.cookies[oidc.COOKIE].value
+        return cache.get(oidc._flow_key(browser, state))
+
 
 class StartTests(FlowTestCase):
     def test_the_start_asks_for_a_code_with_pkce_state_and_nonce(self):
@@ -216,19 +228,39 @@ class StartTests(FlowTestCase):
         self.assertEqual(query["code_challenge_method"], "S256")
         self.assertGreaterEqual(len(query["state"]), 32)
         self.assertGreaterEqual(len(query["nonce"]), 32)
-        [flow] = self.client.session[oidc.SESSION_KEY].values()
+        flow = self.flow(url)
         self.assertEqual(flow["next"], "/g/nordlicht/")
         self.assertNotIn(flow["verifier"], url)
 
-    def test_a_foreign_next_is_dropped(self):
-        self.start("?next=https://evil.example.com/")
-        [flow] = self.client.session[oidc.SESSION_KEY].values()
-        self.assertEqual(flow["next"], "")
+    def test_the_flow_waits_in_the_cache_without_a_session(self):
+        answer = self.client.get(START)
+        cookie = answer.cookies[oidc.COOKIE]
+        self.assertEqual(cookie["path"], "/auth/")
+        self.assertTrue(cookie["httponly"])
+        self.assertEqual(cookie["samesite"], "Lax")
+        self.assertEqual(int(cookie["max-age"]), oidc.FLOW_SECONDS)
+        self.assertNotIn("sessionid", answer.cookies)
+        self.assertIsNotNone(self.flow(answer["Location"]))
+        # A second start keeps the browser's value.
+        again = self.client.get(START)
+        self.assertEqual(again.cookies[oidc.COOKIE].value, cookie.value)
 
-    def test_at_most_five_flows_wait(self):
-        for _ in range(7):
-            self.start()
-        self.assertEqual(len(self.client.session[oidc.SESSION_KEY]), oidc.MAX_FLOWS)
+    def test_a_flow_of_another_browser_is_refused(self):
+        query = self.idp.authorize(self.start())
+        self.client.cookies[oidc.COOKIE] = "x" * 48
+        answer = self.client.get(CALLBACK, query)
+        self.assertContains(answer, "already used", status_code=400)
+
+    def test_a_foreign_next_is_dropped(self):
+        self.assertEqual(
+            self.flow(self.start("?next=https://evil.example.com/"))["next"], ""
+        )
+
+    def test_a_next_is_a_path_not_a_url_name(self):
+        self.client.force_login(User.objects.create_user("bert"))
+        # redirect() would read "logout" as a URL name.
+        answer = self.client.get(START + "?next=logout")
+        self.assertEqual(answer["Location"], "logout")
 
     def test_a_logged_in_user_goes_straight_on(self):
         self.client.force_login(User.objects.create_user("bert"))
@@ -236,14 +268,23 @@ class StartTests(FlowTestCase):
         self.assertRedirects(answer, "/g/nordlicht/", fetch_redirect_response=False)
         self.assertEqual(self.idp.requests, [])
 
-    def test_a_discovery_with_another_issuer_is_refused(self):
-        self.idp.discovery = lambda: {
-            **FakeIdP.discovery(self.idp),
-            "issuer": "https://x.org",
-        }
-        answer = self.client.get(START)
-        self.assertEqual(answer.status_code, 502)
-        self.assertContains(answer, "issuer doesn", status_code=502)
+    def test_a_discovery_with_another_issuer_is_refused_and_logged(self):
+        self.idp.discovery_extra = {"issuer": "https://x.org"}
+        with self.assertLogs(oidc_views.logger, "INFO") as logged:
+            answer = self.client.get(START)
+        self.assertContains(answer, "set up correctly", status_code=502)
+        self.assertIn("names the issuer 'https://x.org'", logged.output[0])
+
+    def test_a_provider_that_is_down_is_asked_again_after_a_while(self):
+        self.idp.fail("discovery", 503)
+        for _ in range(3):
+            self.assertContains(self.client.get(START), "be reached", status_code=502)
+        self.assertEqual(self.idp.hits("discovery"), 1)
+        self.idp.fail("discovery", None)
+        # As if FAILED_SECONDS passed.
+        cache.delete(oidc._cache_key("discovery-failed", ISSUER))
+        self.assertEqual(self.client.get(START).status_code, 302)
+        self.assertEqual(self.idp.hits("discovery"), 2)
 
     def test_game_accounts_never_reach_the_oidc_pages(self):
         game = make_game(key="nordlicht")
@@ -399,8 +440,12 @@ class TokenCheckTests(FlowTestCase):
     def test_a_flow_works_once(self):
         query = self.idp.authorize(self.start())
         self.assertEqual(self.client.get(CALLBACK, query).status_code, 302)
+        browser = self.client.cookies[oidc.COOKIE].value
         self.client.logout()
-        self.assertRefused(self.client.get(CALLBACK, query), "already used")
+        self.client.cookies[oidc.COOKIE] = browser
+        with self.assertLogs(oidc_views.logger, "INFO") as logged:
+            self.assertRefused(self.client.get(CALLBACK, query), "already used")
+        self.assertIn("no flow for this state", logged.output[0])
         self.assertRefused(
             self.client.get(CALLBACK, {"code": "x", "state": "made-up"}), "already used"
         )
@@ -432,7 +477,7 @@ class TokenCheckTests(FlowTestCase):
 
     def test_an_unsigned_token_is_refused(self):
         url = self.start()
-        flow = next(iter(self.client.session[oidc.SESSION_KEY].values()))
+        flow = self.flow(url)
         provider = methods.oidc_provider("example")
         token = unsigned_token(
             {
@@ -453,18 +498,21 @@ class TokenCheckTests(FlowTestCase):
     def test_rotated_keys_are_fetched_again(self):
         self.log_in()
         self.client.logout()
-        self.idp.key = rsa_key("key-2")
+        self.idp.rotate()
         self.assertEqual(self.log_in().status_code, 302)
-        fetched = [
-            url for _m, url, _h, _f in self.idp.requests if url.endswith("/jwks")
-        ]
-        self.assertEqual(len(fetched), 2)
+        self.assertEqual(self.idp.hits("jwks"), 2)
+
+    def test_keys_that_dont_import_are_not_kept(self):
+        # A JSON document without keys.
+        self.idp.discovery_extra = {"jwks_uri": self.idp.url("discovery")}
+        self.assertContains(self.log_in(), "set up correctly", status_code=400)
+        self.assertIsNone(cache.get(oidc._cache_key("jwks", ISSUER)))
 
     def test_a_refused_code_counts_and_too_many_failures_wait(self):
-        self.idp.token_status = 400
+        self.idp.fail("token", 400)
         for _ in range(limits.FAILURES):
             self.assertRefused(self.log_in(), "accept")
-        self.idp.token_status = 200
+        self.idp.fail("token", None)
         answer = self.client.get(CALLBACK, {"code": "x", "state": "y"})
         self.assertEqual(answer.status_code, 429)
         self.assertEqual(self.client.get(START).status_code, 429)
@@ -475,7 +523,7 @@ class TokenCheckTests(FlowTestCase):
             CALLBACK, {"error": "access_denied", "state": query["state"]}
         )
         self.assertRefused(answer, "log you in")
-        self.idp.token_status = 503
+        self.idp.fail("token", 503)
         for _ in range(limits.FAILURES + 1):
             self.assertRefused(self.log_in(), "be reached")
         self.assertFalse(limits.blocked(self.client.get(START).wsgi_request, None))

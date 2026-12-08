@@ -1,0 +1,45 @@
+{% extends "taflor_standalone/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Your logins" %} · Taflor{% endblock %}
+{% block back %}<p class="taflor-back"><a href="/">{% translate "Your games" %}</a></p>{% endblock %}
+{% block in_page_title %}{% translate "Your logins" %}{% endblock %}
+{% block in_page_subtitle %}{{ user.get_username }}{% endblock %}
+{% block content %}
+  <h2>{% translate "Password" %}</h2>
+  {% if has_password %}
+    <p>{% translate "You can log in with your name and password." %}</p>
+    <p class="taflor-actions-row"><a class="taflor-button taflor-button--plain" href="{% url 'password_change' %}">{% translate "Change password" %}</a></p>
+  {% else %}
+    <p>{% translate "Your account has no password. You log in through another site below." %}</p>
+  {% endif %}
+
+  <h2>{% translate "Logins at other sites" %}</h2>
+  {% if identities %}
+    <ul class="taflor-list">
+      {% for identity in identities %}
+        <li>
+          <span><strong>{{ identity.label }}</strong>
+          <span class="taflor-muted">{% blocktranslate with date=identity.created_at|date:"Y-m-d" %}connected on {{ date }}{% endblocktranslate %}{% if not identity.works %} · {% translate "this site's login is off here" %}{% endif %}</span></span>
+          <div class="taflor-row-actions">
+            {% if identity.removable %}
+              <form method="post" action="{% url 'account_disconnect' identity.pk %}">{% csrf_token %}<button type="submit" class="taflor-button taflor-button--quiet" aria-label="{% blocktranslate with name=identity.label %}Disconnect your {{ name }} login{% endblocktranslate %}">{% translate "Disconnect" %}</button></form>
+            {% else %}
+              <span class="taflor-muted">{% translate "Your only way to log in, so it stays." %}</span>
+            {% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>{% translate "No login at another site is connected." %}</p>
+  {% endif %}
+
+  {% if connectable %}
+    <p>{% translate "Connect a login at another site, then you can log in here with it as well." %}</p>
+    <div class="taflor-actions-row">
+      {% for method in connectable %}
+        <form method="post" action="{% url 'oidc:connect' method.provider.name %}">{% csrf_token %}<button type="submit" class="taflor-button">{% blocktranslate with name=method.label %}Connect {{ name }}{% endblocktranslate %}</button></form>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}

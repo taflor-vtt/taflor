@@ -3,13 +3,14 @@
 Django's ``django.contrib.auth.urls`` with the same names, except that the login links the
 password reset and the reset pages are the instance's own (``reset``): offered only with
 ``EMAIL_URL``, and never for game accounts. The password change indexes the session's new
-key (``sessions.index``).
+key (``sessions.index``). ``logins/`` is the account page with the linked logins at OIDC
+providers (``logins``).
 """
 
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from taflor_server.standalone.accounts import reset, sessions
+from taflor_server.standalone.accounts import logins, reset, sessions
 
 
 class PasswordChangeView(auth_views.PasswordChangeView):
@@ -28,6 +29,8 @@ class PasswordChangeView(auth_views.PasswordChangeView):
 urlpatterns = [
     path("login/", reset.LoginView.as_view(), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    path("logins/", logins.logins, name=logins.LOGINS),
+    path("logins/<int:pk>/disconnect/", logins.disconnect, name="account_disconnect"),
     path(
         "password_change/",
         PasswordChangeView.as_view(),

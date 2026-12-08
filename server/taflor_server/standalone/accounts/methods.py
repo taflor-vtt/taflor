@@ -10,21 +10,31 @@ without it nobody could manage the instance.
 - ``oidc:<name>``: the login at an OIDC provider of ``accounts.providers``, under
   ``auth/oidc:<name>/`` (``oidc_views``). Providers can change while the server runs, so one
   pattern serves them all.
+- ``<extension>:<name>``: a method an active server extension registered in
+  ``api.registry.auth_methods`` (§9.3). Its ``urls()`` are mounted under ``auth/<id>/`` once, at
+  the start, as the extensions' own URLs are. It is on while ``auth.methods`` lists it, which the
+  Users screen switches, and its pages answer 404 while it is off (``_guarded``).
 
-The list lives here until the extension registry's ``auth_methods`` entry (§9.3) takes it over:
-then extensions add their methods there.
+The login and invite pages offer the methods that are on besides the password and game accounts
+(``other_logins``).
 """
 
+import functools
+import logging
 from typing import Protocol
 from urllib.parse import urlencode
 
 from django.conf import settings
+from django.http import Http404
 from django.shortcuts import resolve_url
-from django.urls import include, path, reverse
+from django.urls import URLPattern, URLResolver, include, path, reverse
 from django.utils.translation import gettext_lazy as _
 
+from taflor_server import registry
 from taflor_server.standalone.accounts import providers as provider_config
 from taflor_server.standalone.models import instance_setting
+
+logger = logging.getLogger(__name__)
 
 SETTING = "auth.methods"
 PASSWORD = "password"
@@ -110,19 +120,33 @@ def configured():
 
 def switch(current, method_id, on):
     """``auth.methods`` after switching ``method_id`` on or off: ``password`` first, the other
-    entries of ``current`` (an OIDC provider's, too) kept in their order."""
-    kept = [method for method in current if method not in (PASSWORD, method_id)]
-    return [PASSWORD] + kept + ([method_id] if on else [])
+    entries of ``current`` (an OIDC provider's, too) kept in their order, a new one last."""
+    kept = [
+        method
+        for method in dict.fromkeys(current)
+        if method != PASSWORD and (on or method != method_id)
+    ]
+    if on and method_id not in kept and method_id != PASSWORD:
+        kept.append(method_id)
+    return [PASSWORD] + kept
+
+
+def extension_methods():
+    """``{id: method}`` of the active server extensions' methods (``registry.auth_methods``)."""
+    return registry.auth_methods.methods()
 
 
 def enabled_methods():
     """The methods that are on, in the order ``auth.methods`` lists them: an ``oidc:<name>``
-    only while its provider exists. Unknown ids are left out."""
+    only while its provider exists, an extension's only while the extension is active. Unknown
+    ids are left out."""
     known = {PASSWORD: PasswordMethod(), GAME_ACCOUNT: GameAccountMethod()}
     listed = configured()
     if any(method.startswith(provider_config.METHOD_PREFIX) for method in listed):
         for provider in provider_config.providers().values():
             known[provider.method_id] = OidcMethod(provider)
+    for method_id, method in extension_methods().items():
+        known.setdefault(method_id, method)
     return [known[method] for method in dict.fromkeys(listed) if method in known]
 
 
@@ -134,6 +158,28 @@ def enabled(method_id):
 def oidc_methods():
     """The OIDC methods that are on, for the login and invite pages."""
     return [method for method in enabled_methods() if isinstance(method, OidcMethod)]
+
+
+def other_logins(request, next="", *, invite=None, back=None):
+    """``(label, url)`` of the methods that are on besides the password and game accounts, for
+    the login and invite pages. An OIDC login goes on to ``next`` and takes the invite token,
+    so it can make the account the invite admits. An extension's method knows no invites: it
+    comes back to ``back`` (the invite page) or ``next``."""
+    buttons = []
+    for method in enabled_methods():
+        if method.id in (PASSWORD, GAME_ACCOUNT):
+            continue
+        try:
+            if isinstance(method, OidcMethod):
+                url = method.login_url(request, next, invite=invite)
+            else:
+                url = method.login_url(request, back or next)
+        except Exception:  # noqa: BLE001 - an extension's method fails alone
+            logger.exception("The login method %s has no login URL", method.id)
+            continue
+        if url:
+            buttons.append((str(method.label), url))
+    return buttons
 
 
 def oidc_provider(name):
@@ -155,3 +201,70 @@ urlpatterns = [
 for _method in (PasswordMethod(), GameAccountMethod()):
     if _method.urls():
         urlpatterns.append(path(f"{_method.id}/", include(_method.urls())))
+
+
+def _only_while_on(view, method_id):
+    @functools.wraps(view)
+    def guarded(request, *args, **kwargs):
+        if not enabled(method_id):
+            raise Http404
+        return view(request, *args, **kwargs)
+
+    return guarded
+
+
+def _guarded(patterns, method_id):
+    """``patterns`` with every view wrapped so it answers 404 while ``method_id`` is off: an
+    extension's method that isn't switched on can't log anyone in through its own pages."""
+    guarded = []
+    for entry in patterns:
+        if isinstance(entry, URLResolver):
+            guarded.append(
+                URLResolver(
+                    entry.pattern,
+                    _guarded(entry.url_patterns, method_id),
+                    entry.default_kwargs,
+                    entry.app_name,
+                    entry.namespace,
+                )
+            )
+        else:
+            guarded.append(
+                URLPattern(
+                    entry.pattern,
+                    _only_while_on(entry.callback, method_id),
+                    entry.default_args,
+                    entry.name,
+                )
+            )
+    return guarded
+
+
+def _extension_patterns():
+    """``auth/<id>/`` of each active extension's method that has pages, which answer only while
+    the method is on. A method whose ``urls()`` fails takes its extension down, as a failed
+    ``urls`` module does (§9.2)."""
+    from taflor_server import extensions
+
+    patterns = []
+    for method_id, method in extension_methods().items():
+        try:
+            urls = list(method.urls() or [])
+            if urls:
+                patterns.append(
+                    path(f"{method_id}/", include(_guarded(urls, method_id)))
+                )
+        except Exception as error:  # noqa: BLE001 - a third party's code
+            owner = registry.auth_methods.owner(method_id)
+            logger.exception("The login method %s's pages can't be mounted", method_id)
+            extension = extensions.get(owner) if owner else None
+            if extension is not None:
+                extensions.fail_later(
+                    extension, f"the login method {method_id}'s urls fail: {error!r}"
+                )
+            if owner:
+                registry.drop(owner)
+    return patterns
+
+
+urlpatterns += _extension_patterns()

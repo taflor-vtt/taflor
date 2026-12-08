@@ -27,7 +27,7 @@ own look, which its skin sets.
 | *Install* | admin, GM | installs a plugin from a catalogue, a GitHub repository, a manifest URL, a zip archive or a folder on the server. A GM installs content, and skins where allowed, into a game they lead |
 | *Games* | admin, GM | the games with their keys and tables. *New game*, *Import a game* ([Backup and restore](backup.md#import)) and a game's page with its plugins, skin, system, documents, export and archive ([Managing a game](../using/managing-a-game.md)) |
 | *Systems* | admin, GM | the installed [systems](../glossary.md#system), which games use them, how many documents they hold and the last migration of those documents |
-| *Users* | admin, GM | accounts, sessions, game accounts and invites ([Users and sign-in](users.md#users-screen)) |
+| *Users* | admin, GM | accounts, sessions, sign-in methods and OIDC providers, game accounts and invites ([Users and sign-in](users.md#users-screen)) |
 | *Security* | admin | where plugins may come from, which tiers may be installed, what game masters may install, the catalogues, the origins plugins may add to the page's security policy, the origin of plugin frames, and safe mode |
 | *Audit log* | admin, GM | installs, updates, enable changes, setting changes and logins, with who, when, what and which hash. Filters by action, person, game and date. A GM sees the rows of their own games |
 

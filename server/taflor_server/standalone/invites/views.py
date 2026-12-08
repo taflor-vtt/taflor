@@ -109,12 +109,10 @@ def follow(request, token):
                 )
                 return redirect("games:game", game.key)
     back = urlencode({"next": request.get_full_path()})
-    # An OIDC login that follows the invite joins at once and may make the account (§4.2).
+    # An OIDC login that follows the invite joins at once and may make the account (§4.2). An
+    # extension's login comes back to this page.
     other_logins = (
-        [
-            (method.label, method.login_url(request, invite=token))
-            for method in methods.oidc_methods()
-        ]
+        methods.other_logins(request, invite=token, back=request.get_full_path())
         if not user.is_authenticated
         else []
     )

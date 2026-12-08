@@ -30,7 +30,7 @@ This module imports no models at import time: the operator file's parser checks 
 import logging
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
 logger = logging.getLogger(__name__)
@@ -51,13 +51,14 @@ MAX_LABEL = 80
 @dataclass(frozen=True)
 class Provider:
     """A provider as the login uses it. ``locked`` names who set it in the operator file
-    (``"taflor.toml"`` or ``"preset <name>"``), None for one from the database."""
+    (``"taflor.toml"`` or ``"preset <name>"``), None for one from the database. The secret is
+    left out of the ``repr``, so no error page or log shows it."""
 
     name: str
     label: str
     issuer: str
     client_id: str
-    client_secret: str
+    client_secret: str = field(repr=False)
     scopes: tuple
     create_accounts: bool
     locked: str | None = None
@@ -87,7 +88,8 @@ def _text(data, field, *, required, limit=MAX_TEXT):
     return value.strip()
 
 
-def _issuer(value):
+def check_issuer(value):
+    """``value`` when it is an https URL without user, query or fragment, else ``ValueError``."""
     parts = urlsplit(value)
     if (
         parts.scheme != "https"
@@ -128,7 +130,7 @@ def clean(name, data, *, secret_allowed):
     try:
         cleaned = {
             "label": _text(data, "label", required=False, limit=MAX_LABEL) or name,
-            "issuer": _issuer(_text(data, "issuer", required=True)),
+            "issuer": check_issuer(_text(data, "issuer", required=True)),
             "client_id": _text(data, "client_id", required=True),
             "client_secret": _text(data, "client_secret", required=False),
         }

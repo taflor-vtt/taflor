@@ -1,6 +1,7 @@
 """``password_url`` for the page headers (``table/base.html``, the management UI's base): the
 logged-in user's password page. A game account's is its game's (``accounts:password_change``),
-an instance account's the site's (``password_change``). Empty for a visitor. Telling a game
+an instance account's the site's (``password_change``). Empty for a visitor and for an account
+without a password (made by an OIDC login): its logins are on its account page. Telling a game
 account costs a query only for a ``ga+`` name (``is_game_account``), and only when a header
 asks."""
 
@@ -17,6 +18,8 @@ def _password_url(user):
         return reverse(
             "accounts:password_change", args=[user._taflor_game_account.game.key]
         )
+    if not user.has_usable_password():
+        return ""
     return reverse("password_change")
 
 
