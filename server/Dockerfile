@@ -59,9 +59,10 @@ FROM python:3.14-slim
 # pg_dump and pg_restore for `taflor backup`, from the client stage above: libpq's Kerberos and
 # LDAP libraries from Debian, libpq and the two programs from that stage. git and uv for
 # `taflor extension` (SPEC §9.5): uv builds an extension from git or a folder into a wheel and
-# installs the extensions into /data/extensions/venv.
+# installs the extensions into /data/extensions/venv. tini as PID 1 (see ENTRYPOINT).
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends libgssapi-krb5-2 libldap2 git ca-certificates \
+        tini \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
 COPY --from=pgclient /usr/lib/x86_64-linux-gnu/libpq.so.5* /usr/lib/x86_64-linux-gnu/
@@ -93,5 +94,9 @@ VOLUME /data
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
     CMD ["python", "/usr/local/lib/taflor/healthcheck.py"]
-ENTRYPOINT ["/usr/local/lib/taflor/entrypoint.sh"]
+# tini is PID 1: it reaps the processes whose parent ended, such as the workers of a hypercorn
+# that `taflor serve` restarts, which would stay zombies of a PID 1 that never waits for them,
+# and passes the signals on to the entrypoint. -s makes it a subreaper where it isn't PID 1
+# (`docker run --init`).
+ENTRYPOINT ["/usr/bin/tini", "-s", "--", "/usr/local/lib/taflor/entrypoint.sh"]
 CMD ["serve"]

@@ -231,6 +231,33 @@ class RequestTests(DataDirMixin, StandaloneWorld, TestCase):
 SLEEPER = [sys.executable, "-c", "import time; time.sleep(60)"]
 
 
+def live_members(group, seconds=5):
+    """The processes of process group ``group`` that still run, after waiting up to
+    ``seconds`` for them to go. A zombie is left out: it holds no port and no file, and only
+    PID 1 can reap an orphan (the image's tini does, a CI container's PID 1 may not)."""
+    end = time.monotonic() + seconds
+    while True:
+        members = [
+            pid
+            for pid in subprocess.run(
+                ["pgrep", "-g", str(group)], capture_output=True, text=True
+            ).stdout.split()
+            if _state(pid) not in (None, "Z")
+        ]
+        if not members or time.monotonic() > end:
+            return members
+        time.sleep(0.1)
+
+
+def _state(pid):
+    """The state letter of process ``pid`` (``R``, ``S``, ``Z`` ...), or None when it's gone."""
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_text()
+    except OSError:
+        return None
+    return stat.rpartition(")")[2].split()[0]
+
+
 class SupervisorTests(DataDirMixin, SimpleTestCase):
     def setUp(self):
         super().setUp()
@@ -369,11 +396,7 @@ class SupervisorTests(DataDirMixin, SimpleTestCase):
         time.sleep(0.5)
         with mock.patch.object(supervisor, "STOP_SECONDS", 0.5):
             sup.stop()
-        time.sleep(0.2)
-        members = subprocess.run(
-            ["pgrep", "-g", str(sup.child.pid)], capture_output=True, text=True
-        ).stdout.split()
-        self.assertEqual(members, [])
+        self.assertEqual(live_members(sup.child.pid), [])
 
     def test_a_hypercorn_that_ends_takes_its_workers_along(self):
         # Review E6: hypercorn ending on its own leaves no worker that keeps the port.
@@ -389,11 +412,7 @@ class SupervisorTests(DataDirMixin, SimpleTestCase):
         )
         with mock.patch("signal.signal"):
             self.assertEqual(sup.run(), 4)
-        time.sleep(0.2)
-        members = subprocess.run(
-            ["pgrep", "-g", str(sup.child.pid)], capture_output=True, text=True
-        ).stdout.split()
-        self.assertEqual(members, [])
+        self.assertEqual(live_members(sup.child.pid), [])
 
     def test_run_ends_with_hypercorn_and_on_a_signal(self):
         ending = supervisor.Supervisor(

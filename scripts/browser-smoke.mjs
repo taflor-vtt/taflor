@@ -136,19 +136,26 @@ try {
   await gm.page.mouse.down();
   await gm.page.mouse.move(from.x + 120, from.y + 80, { steps: 8 });
   await gm.page.mouse.up();
-  const to = await objectCentre(gm.page, note);
-  check(Math.hypot(to.x - from.x, to.y - from.y) > 60, `the GM's drag didn't move the note (${JSON.stringify({ from, to })})`);
+  // Each page draws the move in a later frame, on a busy machine some frames later: wait for it.
+  const moved = (page, at) =>
+    page
+      .waitForFunction(
+        ({ id, at }) => {
+          const element = document.querySelector(`[data-object-id="${id}"]`);
+          if (!element) return false;
+          const box = element.getBoundingClientRect();
+          return Math.hypot(box.x + box.width / 2 - at.x, box.y + box.height / 2 - at.y) > 60;
+        },
+        { id: note, at },
+        { timeout: TIMEOUT_MS },
+      )
+      .then(
+        () => true,
+        () => false,
+      );
+  check(await moved(gm.page, from), `the GM's drag didn't move the note (${JSON.stringify({ from, to: await objectCentre(gm.page, note) })})`);
   for (const [role, page] of /** @type {const} */ ([["player", player.page], ["viewer", viewer.page]])) {
-    await page.waitForFunction(
-      ({ id, at }) => {
-        const element = document.querySelector(`[data-object-id="${id}"]`);
-        if (!element) return false;
-        const box = element.getBoundingClientRect();
-        return Math.hypot(box.x + box.width / 2 - at.x, box.y + box.height / 2 - at.y) > 60;
-      },
-      { id: note, at: start[role] },
-      { timeout: TIMEOUT_MS },
-    );
+    check(await moved(page, start[role]), `the ${role} didn't see the note move`);
   }
   log("the GM moved the note, and the player and the viewer see it move");
 
