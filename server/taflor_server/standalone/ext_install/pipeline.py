@@ -811,9 +811,12 @@ class Pipeline:
             return self._remove(app)
 
     def sync(self, config_sources):
-        """``_sync`` under the lock."""
+        """``_sync`` under the lock. Then the venvs that only stopped servers held go: a sync
+        runs before every start, so they don't wait for the next install."""
         with self.locked():
-            return self._sync(config_sources)
+            said = self._sync(config_sources)
+            lockfile.prune_venvs(self.data_dir)
+            return said
 
     def _install(
         self, source_text, *, app=None, installed_by="", taken=(), address=None

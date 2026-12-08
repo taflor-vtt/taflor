@@ -10,7 +10,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import DatabaseError
 
 from taflor_server.standalone import checks
-from taflor_server.standalone.ext_install import records
+from taflor_server.standalone.ext_install import lockfile, records
 from taflor_server.standalone.setup import state
 from taflor_server.standalone.supervisor import Supervisor
 
@@ -120,6 +120,8 @@ class Command(BaseCommand):
     def exec(self, command):
         """Run ``command`` under the supervisor until it ends, and exit with its exit code (a
         test replaces this)."""
+        # The supervisor loads no extension code: its venv may go once hypercorn uses a newer.
+        lockfile.release_venv()
         code = Supervisor(command, settings.TABLE_DATA_DIR, write=self.say).run()
         sys.exit(code)
 

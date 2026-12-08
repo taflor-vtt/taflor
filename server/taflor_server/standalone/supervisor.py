@@ -27,6 +27,7 @@ import uuid
 from pathlib import Path
 
 from taflor_server.standalone import restart
+from taflor_server.standalone.ext_install import lockfile
 
 logger = logging.getLogger(__name__)
 
@@ -144,6 +145,8 @@ class Supervisor:
                 code = self.child.poll()
                 if code is not None:
                     self.write(f"hypercorn ended with exit code {code}.")
+                    # Workers that outlived it would keep the port.
+                    self.kill_group()
                     return code
                 if self.stopping is not None:
                     return self.stop()
@@ -175,6 +178,8 @@ class Supervisor:
         self.start()
         self.status = restart.RUNNING
         self.save_state()
+        # The venv the stopped hypercorn held is free now, unless another process holds it.
+        lockfile.prune_venvs(self.data_dir)
 
     def prepare(self):
         """Run the sync and the migrations of the next start. The reason when one fails, else

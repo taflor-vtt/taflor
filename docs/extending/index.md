@@ -10,9 +10,9 @@ applies_to: pre-release
 
 This part is for people who write [plugins](../glossary.md#plugin) for Taflor: new dice, effects,
 skins, tools, object kinds or the rules of a game system. A plugin is a folder with a manifest
-`table-plugin.json` and data, CSS, pages or JavaScript. It never contains server code. Most of the
-table itself is made of [bundled plugins](../glossary.md#bundled-plugin) that use the same
-interfaces.
+`table-plugin.json` and data, CSS, pages or JavaScript. It never contains server code, which goes
+into a [server extension](server-extensions.md). Most of the table itself is made of [bundled
+plugins](../glossary.md#bundled-plugin) that use the same interfaces.
 
 ## Plugin kinds and tiers { #kinds }
 
@@ -45,7 +45,9 @@ before:
 - [Testing a plugin](testing.md) and [Publishing a plugin](publishing.md)
 - [Loading and isolation](loading-and-isolation.md): how the table loads plugins and contains
   their errors
-- [Server extensions](server-extensions.md), not available yet
+- [Server extensions](server-extensions.md): Django apps that extend the server, and [Your first
+  server extension](first-server-extension.md), a server extension with its plugin from the
+  package to a table
 
 [Examples](examples/index.md) shows a complete plugin of each kind with every file.
 

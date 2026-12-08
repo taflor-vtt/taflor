@@ -1,0 +1,9 @@
+{
+  "kind.clock": "Clock",
+  "menu.add": "Add a clock with {segments} segments",
+  "menu.fill": "Fill a segment",
+  "menu.clear": "Clear a segment",
+  "error.full": "The clock is full.",
+  "error.empty": "The clock is empty.",
+  "error.other": "The clock didn't change: {reason}"
+}

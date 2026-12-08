@@ -117,6 +117,16 @@ def use_venv(data_dir, lock):
     return None
 
 
+def release_venv():
+    """Let go of the venv ``use_venv`` holds for this process, for a process that loads no
+    more extension code: ``taflor serve``'s supervisor, so the venv it started with goes once
+    hypercorn has moved on to a newer one."""
+    global _used
+    if _used is not None:
+        _used[1].close()
+        _used = None
+
+
 def prune_venvs(data_dir):
     """Delete the venvs below ``venvs/`` that aren't current and that no process holds
     (``use_venv``). The names of those deleted."""

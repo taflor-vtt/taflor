@@ -1,0 +1,32 @@
+{
+  "$schema": "https://taflor.org/schemas/manifest/v2.json",
+  "manifestVersion": 2,
+  "id": "clocks",
+  "version": "1.0.0",
+  "kind": "client",
+  "title": {"en": "Clocks", "de": "Fortschrittsuhren"},
+  "description": {"en": "Progress clocks the game master fills segment by segment: the example of the tutorial Your first server extension."},
+  "license": "CC0-1.0",
+  "api": "^1.0",
+  "entry": "main.js",
+  "labels": {"en": "i18n/en.json", "de": "i18n/de.json"},
+  "requires": [
+    {"id": "clocks", "version": "^1.0", "type": "server-extension", "reason": "creates and fills the clocks on the server"}
+  ],
+  "permissions": [
+    {"name": "messages", "reason": "asks the server extension to add and fill clocks"}
+  ],
+  "contributes": {
+    "objectKinds": {
+      "clock": {
+        "layer": "objects",
+        "unit": "px",
+        "minSize": 48,
+        "maxSize": 240,
+        "defaults": {"width": 96, "height": 96, "data": {"segments": 4, "filled": 0}},
+        "playerFields": {"create": false, "update": []},
+        "dataSchema": "data/clock.schema.json"
+      }
+    }
+  }
+}

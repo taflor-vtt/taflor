@@ -19,6 +19,7 @@ table uses, so they work with the Taflor version these docs describe.
 | [Skin](skin.md) | `ink-cobalt`, `harbour-skin` | skin | an ink with its CSS, and a look for the whole table |
 | [Client plugin](client.md) | `lantern` | client | a table effect, a menu entry and a tool with a key |
 | [Game system](system.md) | `pbta-system` | system | a character type, a sheet and named rolls |
+| [Your first server extension](../first-server-extension.md) | `clocks` | client, with a server extension | an object kind and two commands on the server, drawn by the plugin |
 
 Every Taflor release carries the examples as zips, without their tests:
 `example-<id>-<version>.zip` under

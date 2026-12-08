@@ -251,6 +251,8 @@ class SupervisorTests(DataDirMixin, SimpleTestCase):
         return restart.read_json(restart.state_path(self.sup.id, self.data))
 
     def test_a_request_restarts_hypercorn(self):
+        stale = lockfile.venvs_dir(self.data) / "20261201-000000-old"
+        stale.mkdir(parents=True)
         self.sup.start()
         self.sup.save_state()
         first = self.sup.child
@@ -271,6 +273,8 @@ class SupervisorTests(DataDirMixin, SimpleTestCase):
         self.assertIsNotNone(first.poll())
         self.assertIsNot(self.sup.child, first)
         self.assertIsNone(self.sup.child.poll())
+        # Review E6: the venv the stopped hypercorn held goes after the restart.
+        self.assertFalse(stale.exists())
         # The drain file is there while hypercorn stops, and gone with the new one.
         self.assertEqual(drained, [False, True])
         self.assertFalse(restart.drain_path(self.sup.id, self.data).exists())
@@ -365,6 +369,26 @@ class SupervisorTests(DataDirMixin, SimpleTestCase):
         time.sleep(0.5)
         with mock.patch.object(supervisor, "STOP_SECONDS", 0.5):
             sup.stop()
+        time.sleep(0.2)
+        members = subprocess.run(
+            ["pgrep", "-g", str(sup.child.pid)], capture_output=True, text=True
+        ).stdout.split()
+        self.assertEqual(members, [])
+
+    def test_a_hypercorn_that_ends_takes_its_workers_along(self):
+        # Review E6: hypercorn ending on its own leaves no worker that keeps the port.
+        script = (
+            "import subprocess, sys\n"
+            "worker = subprocess.Popen([sys.executable, '-c', "
+            "'import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(60)'])\n"
+            "print(worker.pid, flush=True)\n"
+            "raise SystemExit(4)\n"
+        )
+        sup = supervisor.Supervisor(
+            [sys.executable, "-c", script], self.data, write=self.lines.append
+        )
+        with mock.patch("signal.signal"):
+            self.assertEqual(sup.run(), 4)
         time.sleep(0.2)
         members = subprocess.run(
             ["pgrep", "-g", str(sup.child.pid)], capture_output=True, text=True
