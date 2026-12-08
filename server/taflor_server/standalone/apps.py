@@ -21,7 +21,8 @@ class StandaloneConfig(AppConfig):
         from django.contrib.auth.signals import user_logged_in
         from django.db.models.signals import post_delete, post_save, pre_save
 
-        from taflor_server.standalone import manage_users, operator
+        from taflor_server.manage import banners
+        from taflor_server.standalone import manage_users, operator, restart
         from taflor_server.standalone.accounts import sessions
         from taflor_server.standalone.ext_install import records
         from taflor_server.standalone.models import (
@@ -44,6 +45,8 @@ class StandaloneConfig(AppConfig):
                 sender=InstanceSetting,
                 dispatch_uid=f"taflor_safe_mode_marker_{signal is post_save}",
             )
+        # "Restart required" above every management screen (SPEC §10.7).
+        banners.register("restart", restart.banner)
         # Every login: its session in the index, its row in the audit log.
         user_logged_in.connect(
             sessions.logged_in, dispatch_uid="taflor_standalone_logged_in"

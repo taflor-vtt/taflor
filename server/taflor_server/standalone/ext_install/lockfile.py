@@ -27,6 +27,7 @@ import json
 import os
 import sys
 import tomllib
+from dataclasses import dataclass
 from importlib.util import find_spec
 from pathlib import Path
 
@@ -213,16 +214,11 @@ def settings_apps(data_dir, config_path, environ=None):
     Puts the venv's site-packages last on ``sys.path`` when the venv was built for this Python,
     this Taflor and this lock. An app that can't be found is left out with a message on stderr,
     so the instance still starts."""
+    global LOADED
     environ = os.environ if environ is None else environ
     if environ.get(SKIP_ENV, "").strip().lower() in TRUE:
         return []
-    enabled, _sources, config_safe = operator_extensions(config_path)
-    apps = list(enabled)
-    lock = read_lock(data_dir)
-    if not safe_mode(data_dir, config_safe, environ):
-        for app, entry in lock["extensions"].items():
-            if entry.get("origin") == ORIGIN_UI and entry.get("status") != INCOMPATIBLE:
-                apps.append(app)
+    apps, lock, safe = wanted(data_dir, config_path, environ)
     venv = venv_dir(data_dir)
     if venv_fits(data_dir, lock):
         add_to_path(site_packages(venv))
@@ -240,7 +236,37 @@ def settings_apps(data_dir, config_path, environ=None):
             )
             continue
         found.append(app)
+    LOADED = Loaded(found, lock, safe)
     return found
+
+
+@dataclass(frozen=True)
+class Loaded:
+    """What this process loaded at its start: the extensions' ``apps``, the ``lock`` they came
+    from, and whether ``safe`` mode left the lock's out. ``restart.pending_changes`` compares it
+    with ``wanted`` now."""
+
+    apps: list
+    lock: dict
+    safe: bool
+
+
+#: The ``Loaded`` of this process, None when ``settings_apps`` didn't run or skipped.
+LOADED = None
+
+
+def wanted(data_dir, config_path, environ):
+    """``(apps, lock, safe)``: the apps a start would load now, before the check that each can
+    be imported, the lock read, and whether safe mode is on. No side effects."""
+    enabled, _sources, config_safe = operator_extensions(config_path)
+    apps = list(enabled)
+    lock = read_lock(data_dir)
+    safe = safe_mode(data_dir, config_safe, environ)
+    if not safe:
+        for app, entry in lock["extensions"].items():
+            if entry.get("origin") == ORIGIN_UI and entry.get("status") != INCOMPATIBLE:
+                apps.append(app)
+    return list(dict.fromkeys(apps)), lock, safe
 
 
 def add_to_path(folder):

@@ -1,0 +1,13 @@
+{% load i18n %}{% for banner in banners %}
+  <section class="manage-banner manage-banner-{{ banner.level }}" role="status" aria-label="{{ banner.title }}">
+    <p><strong>{{ banner.title }}</strong>{% if banner.text %} {{ banner.text }}{% endif %}</p>
+    {% if banner.items %}<ul>{% for item in banner.items %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+    {% if banner.action %}
+      <form method="post" action="{{ banner.action }}">{% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        {% for name, value in banner.hidden.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+        <button type="submit">{{ banner.action_label }}</button>
+      </form>
+    {% endif %}
+  </section>
+{% endfor %}

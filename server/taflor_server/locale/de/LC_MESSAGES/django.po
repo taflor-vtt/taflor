@@ -11162,3 +11162,53 @@ msgstr "Ungültige Antwort."
 #, python-format
 msgid "%(plugin)s needs the server extension %(id)s %(range)s, and this server has %(version)s."
 msgstr "%(plugin)s braucht die Server-Erweiterung %(id)s %(range)s, dieser Server hat %(version)s."
+
+msgid "Safe mode goes on: the installed server extensions stay out."
+msgstr "Der abgesicherte Modus wird eingeschaltet: Die installierten Servererweiterungen werden nicht geladen."
+
+msgid "Safe mode goes off: the installed server extensions load again."
+msgstr "Der abgesicherte Modus wird ausgeschaltet: Die installierten Servererweiterungen werden wieder geladen."
+
+#, python-format
+msgid "%(app)s %(version)s is installed and loads."
+msgstr "%(app)s %(version)s ist installiert und wird geladen."
+
+#, python-format
+msgid "%(app)s is updated to %(version)s."
+msgstr "%(app)s wird auf %(version)s aktualisiert."
+
+#, python-format
+msgid "%(app)s is removed."
+msgstr "%(app)s wird entfernt."
+
+msgid "The server is restarting."
+msgstr "Der Server startet neu."
+
+msgid "The tables connect again on their own. Reload this page in a moment."
+msgstr "Die Spieltische verbinden sich von selbst wieder. Lade diese Seite gleich neu."
+
+msgid "The restart failed."
+msgstr "Der Neustart ist fehlgeschlagen."
+
+#, python-format
+msgid "The server runs on as before. %(detail)s Fix it, then restart again."
+msgstr "Der Server läuft unverändert weiter. %(detail)s Behebe den Fehler und starte den Server dann erneut neu."
+
+msgid "Restart required."
+msgstr "Neustart nötig."
+
+msgid "These changes take effect when the server starts again:"
+msgstr "Diese Änderungen gelten, sobald der Server neu startet:"
+
+msgid "This server isn't run by taflor serve, so restart every Taflor process yourself."
+msgstr "Dieser Server läuft nicht unter taflor serve. Starte deshalb jeden Taflor-Prozess selbst neu."
+
+msgid ""
+"The button restarts the processes that share this data directory. Restart "
+"replicas elsewhere yourself."
+msgstr ""
+"Der Knopf startet die Prozesse neu, die dieses Datenverzeichnis teilen. "
+"Replikate an anderer Stelle startest du selbst neu."
+
+msgid "Restart now"
+msgstr "Jetzt neu starten"
