@@ -1,1 +1,0 @@
-On a phone or a narrow window, a player's character badge no longer covers the first entries and the round of the combat tracker: while the badge is shown, the tracker sits below it on screens up to 1200 px wide.

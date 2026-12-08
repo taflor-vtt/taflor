@@ -1,1 +1,0 @@
-Taflor's own pages (the standalone home and game pages, the setup wizard, the login and password pages and the management screens) follow the browser's light or dark setting (`prefers-color-scheme`), with a text contrast of at least 4.5:1 in both. The table page keeps its skin's look.

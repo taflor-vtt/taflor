@@ -6,6 +6,36 @@ release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 0.12.0 (2026-12-08)
+
+### Added
+
+- A library's keep kinds take two optional switches. With `preselect: false` the upload dialog starts with "Don't keep" instead of that kind. With `battlemaps: false` a battlemap can't be kept as it. The standalone server's characters library sets both, so an upload there starts with "Don't keep" and a battlemap no longer offers "Keep as Character…".
+- Game masters do more on the standalone game page: they delete a table after a confirmation page, make a member a second game master (or a player or viewer again), and set a new password for a player's game account. Each change is in the game's audit log. A game keeps at least one game master. Hosts get `api.delete_table(table)`, which also closes the table's open sockets.
+- Taflor's own pages (the standalone home and game pages, the setup wizard, the login and password pages and the management screens) follow the browser's light or dark setting (`prefers-color-scheme`), with a text contrast of at least 4.5:1 in both. The table page keeps its skin's look.
+- The dice log has a roll field. Type a roll such as `2d6+1 Go aggro` and the server rolls it for everyone, with the words after the dice as its label. The key T opens it. The field checks a roll against the game's dice rules before it sends it, shows a system's named rolls as buttons and keeps your last ten rolls per game in the browser. With one of your tokens selected, the roll is that character's. A game that rolls real dice for everything gets a line that says so instead. The standalone server has the field. A host switches it on with `host.dice.roller` in its page config (since 0.12.0), which also carries the game's `manual_rolls`.
+- The game master can show an image object on the table to everyone with *Show image to everyone*, in its context menu or the inspector, as with a character's picture. It works only for an image the players see already: not for a hidden one or one in unexplored fog of war, and it closes when the image is hidden, goes into the fog or is deleted. Protocol 3's `showcase.show` takes an image object's `id` as well as a `source`.
+- When a plugin's version in a game changes (switched on again, updated, rolled back), the server checks the game's objects of that plugin's kinds against the new version. Objects it refuses stay on the table as placeholders with their data, marked `unfit` in the protocol's object, copies of them included, and the game's page counts them per plugin. Imports keep such objects the same way instead of refusing the archive. A game too large for a page is checked with `taflor plugin enable <id> --version <version> --game <key>`, and `taflor plugin recheck <id>` checks the games after you change a version that `taflor.toml` forces.
+
+### Changed
+
+- Hosts upgrading from 0.11: breaking for installations without Docker that never set `TABLE_DATA_DIR`. Their data (uploads, backups, `taflor.toml`, static files, setup token) is in `.data` inside the virtual environment's `site-packages`, and Taflor no longer starts that way: move that folder out before you install the new version or make a new virtual environment, set `TABLE_DATA_DIR` to the new place and run `collectstatic` again ("Upgrading", "From 0.11 or earlier"). The error names the folder. Outside the image, Taflor now refuses to start without `TABLE_DATA_DIR`, except with `DEBUG`, where it defaults to `~/.local/share/taflor`. `taflor serve` and `taflor doctor` create the data directory, doctor no longer fails before the first start, and its fix fits a pip install. Hypercorn's "ASGI Framework Lifespan error" warning at every start is gone. The setup wizard shows the invite link only once.
+- New objects from *Add*: a note opens with its text ready to type, as text does. A new GM info that is closed without saving (*Cancel*, Escape or the cross) is taken away again instead of staying with its default heading. A new marker is named after its style, like a measurement or a path, and a marker named so takes the new style's name when restyled.
+- The token picker's heading says "Tokens" instead of "Campaign tokens", on every host. Hosts that called it a campaign's tokens now show "Tokens" too.
+
+### Fixed
+
+- A drag into the fog no longer shows players where the dragged object goes: once a preview would lie in unexplored fog, the players lose the object as when it moves there, and get it back when the drag comes out again. This includes a path whose node is dragged into the fog. A path created through the API or a plugin with a curve outside its box gets its box grown to the curve, so the fog hides the whole stroke.
+- Escape closes the token and prop pickers and a plugin's side drawer, with the focus on the table (after the selection) or inside the drawer, its search field included. The table then has the focus again.
+- On a phone or a narrow window, a player's character badge no longer covers the first entries and the round of the combat tracker: while the badge is shown, the tracker sits below it on screens up to 1200 px wide.
+- On a phone the table no longer opens at a tiny zoom like 18 %. Showing everything (the Home key, the zoom percentage, a table without a start view) stops at 50 % there, or where the table fills the screen, and centres on the tokens. A measurement's label shrinks with the scene below 50 % zoom, so it no longer covers what it measures.
+- Rolls from the standalone character sheet show the character's name and the roll ("Initiative", "d20 roll") in the dice log, not "GM" and "Roll".
+- The "Plugins and skin of this game" link in Settings > Table has the table's accent colour instead of the browser's dark blue, which was hard to read on the dark panel.
+- The standalone pages show times (an invite's end, the audit log) in the instance's time zone from the setup wizard, in the format of the page's language. The setup wizard's invite step shows its link again after a reload, and its finish step no longer leads back to it. A new game account that joins through an invite is welcomed like a site account. The page header links the password page, the game page links its management screen for its GMs and admins, and "Your games" links the management. The login and password pages now have the standalone pages' style.
+- The table's pickers show an installed plugin's registry labels in its own words, not as raw keys such as "pattern.waves". Cloth patterns, table and image effects, frames, papers, fonts, inks, fog styles, trails, cursors, pings, marker styles, dice skins and effects, path styles, motions and markers, and their group headings all read a label in its owner's labels first, then the core's. Plugins get the same through `ctx.registry.<name>.label(id)`.
+- Token names no longer overlap when tokens stand side by side: a name is at most as wide as its token and ends in "…" when it is longer. Hover over a token or select it to see more of its name.
+
+
 ## 0.11.0 (2026-12-08)
 
 ### Security
