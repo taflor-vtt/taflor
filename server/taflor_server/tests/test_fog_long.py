@@ -9,7 +9,7 @@ from django.apps import apps
 from django.test import SimpleTestCase, TestCase
 from django.utils import translation
 
-from taflor_server import fog, operations
+from taflor_server import fog, operations, protocol
 from taflor_server.models import TableObject
 from taflor_server.testing.sockets import TableSocketTestMixin, receive_until
 from taflor_server.tests.test_fog import GRID, allow, battlemap
@@ -68,6 +68,20 @@ class UnexploredUnderTests(SimpleTestCase):
         self.assertEqual({col for col, _row in found}, {128, 129})
         self.assertEqual(self.samples([(-50, -50), (-10, -50), (-10, -10)]), [])
         self.assertEqual(self.samples([(300, 0), (400, 0), (400, 10), (300, 10)]), [])
+
+    def test_the_corners_of_a_turned_box_are_its_outline(self):
+        # Everything is explored but rows 85 to 120 right of x 150. A square
+        # turned by 30° crosses them between its top and right corner, which
+        # both lie on explored samples.
+        mask = fog.Mask.for_box(256, 256)
+        mask.bits = (1 << 256 * 256) - 1
+        for row in range(85, 121):
+            mask.bits &= ~(((1 << 106) - 1) << (row * 256 + 150))
+        square = fog.Box(100, 100, 100, 100, 30)
+        quad = [protocol._to_local(self.map, *p) for p in protocol._corners(square)]
+        found = set(mask.unexplored_under(quad, 256, 256))
+        self.assertIn((160, 100), found)
+        self.assertNotIn((210, 100), found)
 
 
 @mock.patch("taflor_server.protocol.group_send")
@@ -220,6 +234,70 @@ class LongObjectTests(TestCase):
         cover.save()
         fog.refresh_fogged(self.table)
         self.assertTrue(self.fogged(road))
+
+
+def box_fogged_by_every_sample(fog_maps, box):
+    """``FogMaps.box_fogged`` the long way: every unexplored sample under the
+    box, looked up at its point, without leaving out covered ones."""
+    corners = protocol._corners(box)
+    for fog_map in fog_maps.maps:
+        if fog_map.pk not in fog_maps.fog_ids or not protocol._grid_size(fog_map):
+            continue
+        mask = fog_maps._mask(fog_map)
+        quad = [protocol._to_local(fog_map, *corner) for corner in corners]
+        for col, row in mask.unexplored_under(quad, fog_map.width, fog_map.height):
+            point = fog._point_of(box, fog_map, mask, col, row)
+            if protocol.battlemap_at(fog_maps.maps, *point) is fog_map:
+                return True
+    return False
+
+
+class StackedMapsTests(TestCase):
+    """Gridded maps over a fog map: the samples they cover are left out of
+    ``box_fogged`` at once, with the same answers as looking up each one."""
+
+    @classmethod
+    def setUpTestData(cls):
+        fog_world(cls)
+        map_layer = {"layer": TableObject.LAYER_MAP, "data": {"grid": GRID}}
+        # An upright map over the right half, a turned one over the lower
+        # middle and a small one on top of both.
+        cls.right = thing(
+            cls, TableObject.KIND_MAP, 600, 0, 400, 1000, z=5, **map_layer
+        )
+        thing(
+            cls, TableObject.KIND_MAP, 200, 500, 500, 300, z=6, rotation=25, **map_layer
+        )
+        thing(cls, TableObject.KIND_MAP, 550, 450, 150, 150, z=7, **map_layer)
+
+    def test_the_answers_match_looking_up_every_sample(self):
+        fog_maps = fog.FogMaps(self.table)
+        answers = []
+        for rotation in (0, 30, 135):
+            for x in range(-100, 1000, 160):
+                for y in range(-100, 1000, 160):
+                    for width, height in ((40, 40), (300, 30), (150, 250)):
+                        box = fog.Box(x, y, width, height, rotation)
+                        expected = box_fogged_by_every_sample(fog_maps, box)
+                        answers.append(expected)
+                        self.assertEqual(
+                            fog_maps.box_fogged(box), expected, (x, y, width, height)
+                        )
+        self.assertIn(True, answers)
+        self.assertIn(False, answers)
+
+    def test_a_large_box_under_a_map_above_looks_up_few_samples(self):
+        fog_maps = fog.FogMaps(self.table)
+        # About 23,000 unexplored samples, all under the right map.
+        box = fog.Box(650, 50, 300, 900, 0)
+        with mock.patch.object(
+            protocol, "battlemap_at", wraps=protocol.battlemap_at
+        ) as lookup:
+            self.assertFalse(fog_maps.box_fogged(box))
+        self.assertEqual(lookup.call_count, 0)
+        self.assertFalse(box_fogged_by_every_sample(fog_maps, box))
+        # Reaching past the map above it is in the fog again.
+        self.assertTrue(fog_maps.box_fogged(fog.Box(550, 50, 400, 100, 0)))
 
 
 class LongObjectSocketTests(TableSocketTestMixin, TestCase):
@@ -376,3 +454,26 @@ class RefreshMigrationTests(TestCase):
         self.assertFalse(fogged[second.pk])
         # The server's own rule finds nothing left to change.
         self.assertEqual(fog.refresh_fogged(self.table), {})
+
+    def test_0013_fogs_turned_objects_whose_fog_the_old_outline_missed(self):
+        # The layout of ``test_the_corners_of_a_turned_box_are_its_outline``
+        # on the 1000 px fog map, 1000 / 256 px a sample: its corners and
+        # centre are explored, part of its right side isn't.
+        mask = fog.Mask.for_box(1000, 1000)
+        mask.bits = (1 << 256 * 256) - 1
+        for row in range(85, 121):
+            mask.bits &= ~(((1 << 106) - 1) << (row * 256 + 150))
+        self.map.fog_explored = mask.encode()
+        self.map.save()
+        side = 100 * 1000 / 256
+        square = thing(self, TableObject.KIND_NOTE, side, side, side, side, rotation=30)
+        self.assertTrue(fog.FogMaps(self.table).box_fogged(square))
+        TableObject.objects.filter(table=self.table).update(fogged=False)
+
+        importlib.import_module(
+            "taflor_server.migrations.0013_fog_turned_objects"
+        ).long_objects.fog_long_objects(apps, None)
+
+        square.refresh_from_db()
+        self.assertTrue(square.fogged)
+        self.assertNotIn(square.pk, fog.refresh_fogged(self.table))

@@ -1331,14 +1331,21 @@ def battlemap_at(maps, x, y, exclude=None, grid_sizes=None):
 
 
 def _corners(obj):
-    """The world corners of ``obj``'s rotated box."""
+    """The world corners of ``obj``'s rotated box, in order around it (top
+    left, top right, bottom right, bottom left before the rotation), so they
+    make its outline."""
     cx, cy = obj.x + obj.width / 2, obj.y + obj.height / 2
     angle = math.radians(obj.rotation)
     cos, sin = math.cos(angle), math.sin(angle)
+    half_width, half_height = obj.width / 2, obj.height / 2
     return [
         (cx + dx * cos - dy * sin, cy + dx * sin + dy * cos)
-        for dx in (-obj.width / 2, obj.width / 2)
-        for dy in (-obj.height / 2, obj.height / 2)
+        for dx, dy in (
+            (-half_width, -half_height),
+            (half_width, -half_height),
+            (half_width, half_height),
+            (-half_width, half_height),
+        )
     ]
 
 

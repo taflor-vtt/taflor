@@ -51,6 +51,9 @@ from taflor_server.models import TableObject
 
 # Samples along the long side of a map's mask.
 SAMPLES = 256
+# World px a sample keeps from the edge of a gridded map above it to count as
+# covered (``FogMaps._covered``), against rounding in the transforms.
+COVER_MARGIN = 0.01
 # The reveal range without ``data.fog.range``, in cells of the map's grid.
 DEFAULT_RANGE_CELLS = 6
 # ``fog_explored`` starts with the mask's cols and rows.
@@ -206,13 +209,15 @@ class Mask:
             self.bits, self._bytes = bits, None
         return changed
 
-    def unexplored_under(self, quad, width, height):
+    def unexplored_under(self, quad, width, height, skip=None):
         """The unexplored samples ``(col, row)`` that the convex polygon ``quad``
-        (points in the local frame of a ``width`` × ``height`` map) overlaps.
+        (points in order around it, in the local frame of a ``width`` ×
+        ``height`` map) overlaps.
 
         A sample counts when the polygon covers part of it, not only its
         centre, so a thin object (a measure, a path one sample wide) finds the
-        samples it crosses. Touching an edge is no overlap.
+        samples it crosses. Touching an edge is no overlap. ``skip`` is bytes
+        laid out like the mask's: a sample whose bit is set there is left out.
         """
         step_x, step_y = width / self.cols, height / self.rows
         ys = [point[1] for point in quad]
@@ -229,11 +234,36 @@ class Mask:
             start, end = row * self.cols + first, row * self.cols + last + 1
             run = int.from_bytes(self._data()[start >> 3 : (end + 7) >> 3], "little")
             full = (1 << (end - start)) - 1
+            if skip is not None:
+                run |= int.from_bytes(skip[start >> 3 : (end + 7) >> 3], "little")
             missing = ~(run >> (start & 7)) & full
             while missing:
                 low = missing & -missing
                 yield first + low.bit_length() - 1, row
                 missing ^= low
+
+
+def _covered_samples(outline, cols, rows, step_x, step_y, reach):
+    """The samples of a mask (``cols`` × ``rows``, ``step_x`` × ``step_y``
+    local px each) whose square of ``reach`` around the centre lies inside the
+    convex ``outline`` (points in the map's local frame), as mask bits.
+
+    Within a band the inside of a convex polygon is where it is inside on
+    both edges of the band, so each row takes the overlap of the two lines.
+    """
+    bits = 0
+    for row in range(rows):
+        middle = (row + 0.5) * step_y
+        low = _band_span(outline, middle - reach, middle - reach)
+        high = _band_span(outline, middle + reach, middle + reach)
+        if low is None or high is None:
+            continue
+        left, right = max(low[0], high[0]), min(low[1], high[1])
+        first = max(0, math.ceil((left + reach) / step_x - 0.5))
+        last = min(cols - 1, math.floor((right - reach) / step_x - 0.5))
+        if first <= last:
+            bits |= ((1 << (last - first + 1)) - 1) << (row * cols + first)
+    return bits
 
 
 def _band_span(polygon, y0, y1):
@@ -424,7 +454,8 @@ class Box:
 class FogMaps:
     """A table's battlemaps with their fog, for many lookups in one operation.
 
-    Each fog map's mask is decoded once, on its first lookup.
+    Each fog map's mask is decoded once, on its first lookup, and the
+    samples that gridded maps above it cover (``_covered``) are found once.
     """
 
     def __init__(self, table):
@@ -432,6 +463,7 @@ class FogMaps:
         self.fog_ids = {obj.pk for obj in self.maps if fog_settings(obj)["enabled"]}
         self._masks = {}
         self._areas = {}
+        self._covers = {}
 
     def _mask(self, battlemap):
         mask = self._masks.get(battlemap.pk)
@@ -444,6 +476,41 @@ class FogMaps:
         if area is None:
             area = self._areas[obj.pk] = area_of(obj)
         return area
+
+    def _covered(self, index, battlemap):
+        """The samples of the fog map ``battlemap`` (``self.maps[index]``)
+        that a gridded map above it covers with room to spare, as bytes laid
+        out like its mask.
+
+        ``box_fogged`` tests a sample at the point of the box nearest to its
+        centre. That point lies within half a sample's diagonal of the
+        centre, so a sample counts as covered when the square of that reach
+        (plus ``COVER_MARGIN``) lies on one map above. There the battlemap is
+        never ``battlemap``, and the test can skip the sample.
+        """
+        covered = self._covers.get(battlemap.pk)
+        if covered is None:
+            mask = self._mask(battlemap)
+            step_x = battlemap.width / mask.cols
+            step_y = battlemap.height / mask.rows
+            reach = math.hypot(step_x, step_y) / 2 + COVER_MARGIN
+            bits = 0
+            for other in self.maps[:index]:
+                if not protocol._grid_size(other) or not _overlaps(
+                    self._area(battlemap), self._area(other)
+                ):
+                    continue
+                outline = [
+                    protocol._to_local(battlemap, *corner)
+                    for corner in protocol._corners(other)
+                ]
+                bits |= _covered_samples(
+                    outline, mask.cols, mask.rows, step_x, step_y, reach
+                )
+            covered = self._covers[battlemap.pk] = bits.to_bytes(
+                (mask.cols * mask.rows + 7) // 8, "little"
+            )
+        return covered
 
     def fogged_at(self, x, y):
         """Whether world point x/y lies in unexplored fog of the battlemap there."""
@@ -459,7 +526,9 @@ class FogMaps:
         the battlemap there.
 
         Per fog map, the samples the box overlaps; an unexplored one counts
-        where the map is the battlemap (no gridded map above it there).
+        where the map is the battlemap (no gridded map above it there). The
+        samples a map above covers (``_covered``) are left out at once, so a
+        large box under a map above doesn't look up every one of them.
         """
         if not self.fog_ids:
             return False
@@ -478,8 +547,9 @@ class FogMaps:
             ]
             quad = [protocol._to_local(battlemap, *corner) for corner in corners]
             mask = self._mask(battlemap)
+            skip = self._covered(index, battlemap) if above else None
             for col, row in mask.unexplored_under(
-                quad, battlemap.width, battlemap.height
+                quad, battlemap.width, battlemap.height, skip
             ):
                 if not above:
                     return True

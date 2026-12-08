@@ -1,0 +1,1 @@
+A turned path, measure, image or note whose unexplored part lay between its corners could stay visible to players although the fog covered it. The server now finds every sample under a turned box, and migration `table.0013` checks the objects saved before.
