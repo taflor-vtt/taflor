@@ -14,13 +14,15 @@ from django.utils.translation import gettext_lazy as _
 @dataclass(frozen=True)
 class Section:
     """A screen: ``url_name`` is its URL's name, ``gm`` whether a GM who isn't an instance
-    admin sees it (for their own games, §11.1). ``order`` sorts the navigation."""
+    admin sees it (for their own games, §11.1), ``importer`` whether a user who may import a
+    game sees it (§11.4). ``order`` sorts the navigation."""
 
     key: str
     title: str
     url_name: str
     gm: bool = False
     order: int = 100
+    importer: bool = False
 
 
 _sections = {}
@@ -41,7 +43,9 @@ def visible(access):
         (
             section
             for section in _sections.values()
-            if access.is_admin or (section.gm and access.led_game_ids)
+            if access.is_admin
+            or (section.gm and access.led_game_ids)
+            or (section.importer and access.may_import)
         ),
         key=lambda section: (section.order, section.key),
     )
@@ -52,7 +56,7 @@ register(Section("plugins", _("Plugins"), "manage:plugins", gm=True, order=20))
 register(
     Section("plugins_install", _("Install"), "manage:plugin_install", gm=True, order=30)
 )
-register(Section("games", _("Games"), "manage:games", gm=True, order=40))
+register(Section("games", _("Games"), "manage:games", gm=True, order=40, importer=True))
 register(Section("systems", _("Systems"), "manage:systems", gm=True, order=45))
 register(Section("security", _("Security"), "manage:security", order=70))
 register(Section("audit", _("Audit log"), "manage:audit", gm=True, order=90))

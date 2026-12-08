@@ -24,6 +24,7 @@ TABLES = {
     "table_documentaccess",
     "table_documentmigration",
     "table_game",
+    "table_gameimportjob",
     "table_plugininstalljob",
     "table_pluginrecord",
     "table_removedpluginversion",

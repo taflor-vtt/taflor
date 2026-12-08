@@ -196,6 +196,15 @@ only the environment and `taflor.toml` set them:
 | `plugins.github_token` | text | a token for GitHub's API, against its rate limit | none |
 | `security.safe_mode` | flag | tables load only the bundled plugins. `TABLE_SAFE_MODE` sets it too | false |
 
+The game import (SPEC §11.4) has limits of its own, because games with maps outgrow the plugin
+limits. Only the environment and `taflor.toml` set them:
+
+| key | type | what it is | default |
+|---|---|---|---|
+| `import.max_archive_mb` | number | the largest game archive in MB. An upload stops once it passes this | `2000` |
+| `import.max_uncompressed_mb` | number | what an archive's entries may unpack to together, in MB | `4000` |
+| `import.max_entries` | number | how many entries an archive may have | `20000` |
+
 Each server process reads an installed plugin version's files once: at install, and when it starts
 (`taflor serve`, in a thread of its own). Installed files never change, so it doesn't read them
 again. After `taflor plugin remove`, the other processes keep what they read until they restart.

@@ -12,9 +12,10 @@ from django.core.files.base import ContentFile
 from django.test import override_settings
 from PIL import Image
 
+from taflor_server import protocol
 from taflor_server.documents.tests.helpers import GM, DocumentsMixin, character
 from taflor_server.locks import Lock
-from taflor_server.models import Combat, Combatant, TableObject
+from taflor_server.models import Combat, Combatant, PluginRecord, TableObject
 from taflor_server.testing.fixtures import make_object
 from taflor_server.uploads import save_file
 
@@ -57,17 +58,33 @@ class GameMixin(DocumentsMixin):
         super().setUp()
         media = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, media, True)
+        self.media_root = media
         self.enterContext(override_settings(MEDIA_ROOT=media))
         # Installed plugins carry a real sha256.
         self.locks[self.game.pk] = Lock(
             members=[replace(m, sha256=SHA) for m in self.locks[self.game.pk].members],
             game_pk=self.game.pk,
         )
+        self.named_locks["main"] = self.locks[self.game.pk]
+
+    def install_records(self):
+        """``PluginRecord`` rows for ``pbta`` and ``clocks``, as installed for the instance, and
+        their lock under the name ``main`` (``settings["test-lock"]``)."""
+        for plugin_id, manifest in self.manifests.items():
+            PluginRecord.objects.create(
+                plugin_id=plugin_id,
+                version=manifest["version"],
+                kind=manifest["kind"],
+                tier="iframe",
+                sha256=SHA,
+                manifest=manifest,
+                source={"type": "zip"},
+            )
 
     def build(self):
         """The game's content; the records by name."""
         game = self.game
-        game.settings = {"plugins": {"clocks": {"size": 6}}}
+        game.settings = {"clock-size": 6, "test-lock": "main"}
         game.public_view = True
         game.save()
         rook = self.create(name="Rook", data=character(harm=2, look="pale"))
@@ -87,7 +104,7 @@ class GameMixin(DocumentsMixin):
             name="Harbour",
             background_color="#123456",
             settings={"cursors": False},
-            start_view={"x": 1, "y": 2, "zoom": 1.5},
+            start_view={"x": 1, "y": 2, "scale": 1.5},
         )
         save_file(table.cloth_image, "cloth.png", ContentFile(png((0, 0, 200))))
         battlemap = make_object(
@@ -125,7 +142,13 @@ class GameMixin(DocumentsMixin):
             table,
             kind=TableObject.KIND_MARKER,
             layer=TableObject.LAYER_TOKENS,
-            data={"color": "#ff0000"},
+            width=protocol.MARKER_SIZE,
+            height=protocol.MARKER_SIZE,
+            data={
+                "group": "position",
+                "style": protocol.marker_styles()["position"][0],
+                "color": "#ff0000",
+            },
             created_by=self.bob,
         )
         combat = Combat.objects.create(table=table, round=2, started=True)

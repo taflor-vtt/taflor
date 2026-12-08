@@ -232,6 +232,13 @@ def unbounded():
         _budget.reset(token)
 
 
+def budget_spent():
+    """Whether the run's budget is used up: a refusal then means "too much here", not a
+    document that doesn't migrate."""
+    budget = _budget.get()
+    return budget is not None and budget.left is not None and budget.left < 0
+
+
 def _too_much(game, system, version, count):
     from taflor_server.locks import LockRefused
 

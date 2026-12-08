@@ -45,7 +45,7 @@ from django.utils.module_loading import import_string
 from taflor_server import capabilities
 
 if TYPE_CHECKING:
-    from taflor_server.models import Table, TableObject
+    from taflor_server.models import Game, Table, TableObject
 
 # -- roles (§4.3) -----------------------------------------------------------
 
@@ -753,6 +753,18 @@ class TableHost(Protocol):
         ``"none"``, since an imported game has none of a host's own links."""
         ...
 
+    def may_import_game(self, user) -> bool:
+        """Whether ``user`` may import a game: whoever may create games
+        (§4.3). Asked only when the host offers import. Optional since
+        0.11.0: ``DefaultHost`` says no."""
+        ...
+
+    def game_imported(self, game: "Game", user) -> None:
+        """A game was imported for ``user``, inside the import's
+        transaction: the host links its own records, and makes ``user`` the
+        game's GM. Optional since 0.11.0."""
+        ...
+
 
 class DefaultHost:
     """The core's defaults for every host method. Stable since 0.5: a
@@ -875,6 +887,13 @@ class DefaultHost:
     def offers_import(self):
         """Whether the screens and the CLI offer game import."""
         return self.game_transfer() in (TRANSFER_IMPORT, TRANSFER_BOTH)
+
+    def may_import_game(self, user):
+        """Nobody: the core offers no import."""
+        return False
+
+    def game_imported(self, game, user):
+        """Nothing to link."""
 
     # The management UI (§11). Not part of ``TableHost``: a host adds them when it has them.
 
