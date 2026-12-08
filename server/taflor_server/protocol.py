@@ -1359,6 +1359,106 @@ def battlemap_under_box(maps, obj, exclude=None, grid_sizes=None):
     return None
 
 
+#: How far a path's curve may reach out of its box before the server grows
+#: the box (``grown_path_box``): the client fits the box to the curve, and
+#: both are rounded to 2 decimals.
+PATH_BOX_SLACK = 0.5
+
+
+def path_segments(nodes, closed):
+    """A path's cubic segments ``(p0, p1, p2, p3)`` of ``(x, y)`` points, as
+    ``segments`` in ``static/table/js/objects/pathGeometry.js``."""
+    count = len(nodes) if closed and len(nodes) > 2 else len(nodes) - 1
+    result = []
+    for index in range(count):
+        a, b = nodes[index], nodes[(index + 1) % len(nodes)]
+        out, into = a.get("out"), b.get("in")
+        result.append(
+            (
+                (a["x"], a["y"]),
+                (a["x"] + out[0], a["y"] + out[1]) if out else (a["x"], a["y"]),
+                (b["x"] + into[0], b["y"] + into[1]) if into else (b["x"], b["y"]),
+                (b["x"], b["y"]),
+            )
+        )
+    return result
+
+
+def _cubic_extrema(p0, p1, p2, p3):
+    """The parameters in (0, 1) where one coordinate of a cubic turns."""
+    a = -p0 + 3 * p1 - 3 * p2 + p3
+    b = 2 * (p0 - 2 * p1 + p2)
+    c = p1 - p0
+    if abs(a) < 1e-12:
+        roots = [-c / b] if abs(b) > 1e-12 else []
+    else:
+        disc = b * b - 4 * a * c
+        roots = []
+        if disc >= 0:
+            root = math.sqrt(disc)
+            roots = [(-b + root) / (2 * a), (-b - root) / (2 * a)]
+    return [t for t in roots if 0 < t < 1]
+
+
+def path_curve_bounds(nodes, closed):
+    """``(left, top, right, bottom)`` of a path's curve (not of its handles)
+    in box-local px, as ``curveBounds`` in ``pathGeometry.js``."""
+    xs = [node["x"] for node in nodes]
+    ys = [node["y"] for node in nodes]
+    for cubic in path_segments(nodes, closed):
+        for axis in (0, 1):
+            for t in _cubic_extrema(*(point[axis] for point in cubic)):
+                u = 1 - t
+                weights = (u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t)
+                xs.append(sum(w * p[0] for w, p in zip(weights, cubic, strict=True)))
+                ys.append(sum(w * p[1] for w, p in zip(weights, cubic, strict=True)))
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def grown_path_box(box, nodes, closed):
+    """A path's box ``(x, y, width, height, rotation)`` grown to cover its
+    curve, and its nodes rebased into it, or None when the curve lies within
+    the box already.
+
+    The client fits a path's box to its curve (``fitBox``), but a path from
+    the API or a plugin may come with a box that leaves part of the stroke
+    out, and the fog decides by the box. The box only grows, and the curve
+    stays where it is on the table, its rotation included.
+    """
+    x, y, width, height, rotation = box
+    left, top, right, bottom = path_curve_bounds(nodes, closed)
+    slack = PATH_BOX_SLACK
+    if (
+        left >= -slack
+        and top >= -slack
+        and right <= width + slack
+        and bottom <= height + slack
+    ):
+        return None
+    left, top = min(0.0, left), min(0.0, top)
+    right, bottom = max(width, right), max(height, bottom)
+    grown_width, grown_height = right - left, bottom - top
+    # The new centre in the old local frame, turned into world space.
+    dx = left + grown_width / 2 - width / 2
+    dy = top + grown_height / 2 - height / 2
+    angle = math.radians(rotation or 0)
+    cos, sin = math.cos(angle), math.sin(angle)
+    centre_x = x + width / 2 + dx * cos - dy * sin
+    centre_y = y + height / 2 + dx * sin + dy * cos
+    grown = (
+        _number("x", round(centre_x - grown_width / 2, 2)),
+        _number("y", round(centre_y - grown_height / 2, 2)),
+        _number("width", round(grown_width, 2)),
+        _number("height", round(grown_height, 2)),
+        rotation,
+    )
+    rebased = [
+        {**node, "x": round(node["x"] - left, 2), "y": round(node["y"] - top, 2)}
+        for node in nodes
+    ]
+    return grown, rebased
+
+
 def scaled_path_nodes(nodes, sx, sy):
     """A path's nodes and handles scaled with its box, rounded to 2 decimals."""
 
@@ -1879,6 +1979,27 @@ def set_showcase(table, showcase):
     message = {"type": "showcase", "showcase": showcase}
     group_send(table.gm_group, message)
     group_send(table.players_group, message)
+
+
+def hide_from_players(table, object_id):
+    """Tell the players ``object_id`` is gone, as when it moves into the fog:
+    a preview took it there."""
+    group_send(table.players_group, {"type": "object.deleted", "id": str(object_id)})
+
+
+def show_to_players(table, object_id):
+    """Give the players ``object_id`` back as it is stored, unless it is hidden
+    from them: a preview that took it into the fog came out again, or ended."""
+    obj = (
+        TableObject.objects.filter(table=table, pk=object_id)
+        .select_related("table")
+        .prefetch_related("controlled_by")
+        .first()
+    )
+    if obj is None or obj.hidden_from_players:
+        return
+    shape = shaping.Shaper(table).shape(obj, False, obj.controller_ids())
+    group_send(table.players_group, {"type": "object.upserted", "object": shape})
 
 
 def broadcast_preview(table, object_id, hidden, patch, user_id, exclude):

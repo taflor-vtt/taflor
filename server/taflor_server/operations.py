@@ -525,7 +525,27 @@ def _new_object(table, user, kind, patch):
         created_by=user,
         **{**protocol.CREATE_DEFAULTS.get(kind, {}), **patch},
     )
+    if kind == TableObject.KIND_PATH:
+        grown = grown_path(protocol._box(obj), related["data"])
+        if grown is not None:
+            box, related["data"] = grown
+            for field, value in zip(protocol.TRANSFORM_FIELDS, box, strict=True):
+                setattr(obj, field, value)
     return obj, related
+
+
+def grown_path(box, data):
+    """A path's box ``(x, y, width, height, rotation)`` and ``data`` with its
+    box grown to cover the curve (``protocol.grown_path_box``), so the fog
+    decides by the whole stroke; None when the box covers it already."""
+    nodes = data.get("nodes") if isinstance(data, dict) else None
+    if not nodes:
+        return None
+    grown = protocol.grown_path_box(box, nodes, data.get("closed") is True)
+    if grown is None:
+        return None
+    box, nodes = grown
+    return box, {**data, "nodes": nodes}
 
 
 def _announce_new(objects):
@@ -1119,6 +1139,16 @@ def clean_object_patch(table, obj, patch, fields):
             patch["data"] = protocol.measure_data(obj.data, patch["data"])
     if obj.kind == TableObject.KIND_PATH and "data" in patch:
         patch["data"] = protocol.path_data(obj.data, patch["data"])
+    if obj.kind == TableObject.KIND_PATH and {"data", "width", "height"} & set(patch):
+        # New nodes or a new size: the box still covers the curve.
+        box = tuple(
+            patch.get(field, getattr(obj, field)) for field in protocol.TRANSFORM_FIELDS
+        )
+        grown = grown_path(box, patch.get("data", obj.data))
+        if grown is not None:
+            box, data = grown
+            patch.update(zip(protocol.TRANSFORM_FIELDS[:4], box[:4], strict=True))
+            patch["data"] = {**patch.get("data", {}), "nodes": data["nodes"]}
     if obj.kind == TableObject.KIND_PROP and "data" in patch:
         patch["data"] = props.prop_data(table, obj.data, patch["data"])
     if obj.kind == TableObject.KIND_NOTE and "data" in patch:

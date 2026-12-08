@@ -179,6 +179,10 @@ class TableConsumer(WebsocketConsumer):
     def connect(self):
         self.language = self.get_language()
         self.table = None
+        # The objects the players were told are gone because this socket's
+        # preview took them into the fog: they get them back when a preview
+        # comes out, the move commits or the socket closes.
+        self.preview_fogged = set()
         self.plugin_lock = None
         self.docs = None
         user = self.scope.get("user")
@@ -220,8 +224,11 @@ class TableConsumer(WebsocketConsumer):
         self.removed = False
         # object id -> monotonic time of the last accepted preview
         self.preview_times = {}
-        # object id -> (expires, hidden from players, kind, error message or None)
+        # object id -> (expires, hidden from players, kind, fog test or None,
+        # error message or None)
         self.preview_checks = {}
+        # (expires, fog.FogMaps) for the previews' fog test.
+        self.preview_fog = None
         # monotonic times of the last accepted pings
         self.ping_times = deque(maxlen=PING_LIMIT)
         # monotonic times of the last accepted die sets and rolls
@@ -286,6 +293,12 @@ class TableConsumer(WebsocketConsumer):
             )
         if self.table is not None and self.docs is not None:
             self.docs.leave()
+        if self.table is not None:
+            # A drag that ends with the socket: the players see the object
+            # where it is again.
+            for object_id in self.preview_fogged:
+                protocol.show_to_players(self.table, object_id)
+            self.preview_fogged.clear()
 
     def send_json(self, content):
         self.send(text_data=json.dumps(content))
@@ -631,6 +644,10 @@ class TableConsumer(WebsocketConsumer):
             self.preview_checks.pop(obj.pk, None)
         for token in carried:
             self.preview_checks.pop(token.pk, None)
+        # The players got the object as it is now (broadcast_upserted).
+        self.preview_fogged.discard(obj.pk)
+        for token in carried:
+            self.preview_fogged.discard(token.pk)
 
     def preview_object(self, content):
         """Forward a drag preview, throttled and without a query per message.
@@ -639,6 +656,11 @@ class TableConsumer(WebsocketConsumer):
         dropped whenever this socket hears that the object changed, so a
         player's previews may follow a switched ``edit_all`` that much late;
         the final ``object.update`` reads it afresh.
+
+        Players don't get a preview that the fog would hide (``fog``: by the
+        rule of ``fog.is_fogged``, a path by its previewed nodes too): the
+        first one into the fog tells them the object is gone, like a move
+        into the fog, and the first one out of it gives it back to them.
         """
         try:
             object_id = uuid.UUID(str(content.get("id")))
@@ -647,9 +669,12 @@ class TableConsumer(WebsocketConsumer):
         now = time.monotonic()
         # Refused previews always get their error; only allowed ones are
         # thinned out.
-        hidden, kind = self.check_preview(object_id, now)
+        hidden, kind, fog_test = self.check_preview(object_id, now)
+        was_fogged = object_id in self.preview_fogged
         last = self.preview_times.get(object_id)
-        if last is not None and now - last < PREVIEW_MIN_INTERVAL:
+        # A preview out of the fog is never thinned out: the players get the
+        # object back with it.
+        if last is not None and now - last < PREVIEW_MIN_INTERVAL and not was_fogged:
             return
         patch = content.get("patch")
         # A path's previews may carry its nodes, so others see vertex drags live.
@@ -670,9 +695,45 @@ class TableConsumer(WebsocketConsumer):
         if len(self.preview_times) >= PREVIEW_CACHE_SIZE:
             self.preview_times.clear()
         self.preview_times[object_id] = now
-        protocol.broadcast_preview(
-            self.table, object_id, hidden, patch, self.user.pk, self.channel_name
+        fogged = (
+            not hidden
+            and fog_test is not None
+            and self.preview_in_fog(kind, fog_test, patch, now)
         )
+        if fogged and not was_fogged:
+            self.preview_fogged.add(object_id)
+            protocol.hide_from_players(self.table, object_id)
+        elif was_fogged and not fogged:
+            self.preview_fogged.discard(object_id)
+            protocol.show_to_players(self.table, object_id)
+        protocol.broadcast_preview(
+            self.table,
+            object_id,
+            hidden or fogged,
+            patch,
+            self.user.pk,
+            self.channel_name,
+        )
+
+    def preview_in_fog(self, kind, fog_test, patch, now):
+        """Whether the object (``fog_test``: its stored box and whether it is a
+        closed path) would lie in unexplored fog after ``patch``. The table's
+        fog maps are read once per ``PREVIEW_CACHE_SECONDS``, and again after
+        this socket heard that a map-layer object changed."""
+        box, closed = fog_test
+        box = tuple(
+            patch.get(field, value)
+            for field, value in zip(protocol.TRANSFORM_FIELDS, box, strict=True)
+        )
+        nodes = patch.get("data", {}).get("nodes")
+        if nodes:
+            # A vertex drag: the box as the commit will fit it to the curve.
+            grown = protocol.grown_path_box(box, nodes, closed)
+            if grown is not None:
+                box = grown[0]
+        if self.preview_fog is None or self.preview_fog[0] < now:
+            self.preview_fog = (now + PREVIEW_CACHE_SECONDS, fog.FogMaps(self.table))
+        return self.preview_fog[1].fogged(kind, fog.Box(*box))
 
     def check_kind_offered(self, kind):
         """Refuse objects of a kind this table's capabilities leave out
@@ -683,29 +744,35 @@ class TableConsumer(WebsocketConsumer):
             )
 
     def check_preview(self, object_id, now):
-        """Whether players can't see the object, and its kind; raise if this user
-        may not move it."""
+        """Whether players can't see the object, its kind and its fog test
+        (``preview_in_fog``; None for an object the fog never hides); raise if
+        this user may not move it."""
         check = self.preview_checks.get(object_id)
         if check is None or check[0] < now:
             try:
                 obj = self.get_object({"id": str(object_id)})
                 protocol.check_kind_available(obj.kind)
                 self.check_player_may_move(obj)
+                fog_test = None
+                if not obj.hidden_from_players and not fog.never_fogged(obj):
+                    closed = isinstance(obj.data, dict) and obj.data.get("closed")
+                    fog_test = (protocol._box(obj), closed is True)
                 check = (
                     now + PREVIEW_CACHE_SECONDS,
                     obj.hidden_from_players,
                     obj.kind,
+                    fog_test,
                     None,
                 )
             except ProtocolError as error:
-                check = (now + PREVIEW_CACHE_SECONDS, False, None, error)
+                check = (now + PREVIEW_CACHE_SECONDS, False, None, None, error)
             if len(self.preview_checks) >= PREVIEW_CACHE_SIZE:
                 self.preview_checks.clear()
             self.preview_checks[object_id] = check
-        _expires, hidden, kind, error = check
+        _expires, hidden, kind, fog_test, error = check
         if error is not None:
             raise ProtocolError(str(error), code=error.code)
-        return hidden, kind
+        return hidden, kind, fog_test
 
     def create_object(self, content):
         """Create an object; with a ``request`` tag the sender alone also hears
@@ -1510,8 +1577,14 @@ class TableConsumer(WebsocketConsumer):
         changed = None
         if message["type"] == "object.upserted":
             changed = message["object"]["id"]
+            if message["object"].get("layer") == TableObject.LAYER_MAP:
+                # A map moved, or its fog changed: the previews read the fog anew.
+                self.preview_fog = None
         elif message["type"] == "object.deleted":
             changed = message["id"]
+            self.preview_fog = None
         if changed is not None:
             self.preview_checks.pop(uuid.UUID(changed), None)
+            # The players got the object as it is now.
+            self.preview_fogged.discard(uuid.UUID(changed))
         self.send_json(message)
