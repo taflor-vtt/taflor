@@ -355,12 +355,14 @@ export class SyncClient extends Emitter {
   }
 
   /**
-   * Show a token source's image to everyone, or hide it. Not queued while offline: a late
-   * showcase would surprise everyone.
-   * @param {import("./types.js").SourceRef | null} source
+   * Show a token source's image or an image object (`{object: id}`) to everyone, or hide it. Not
+   * queued while offline: a late showcase would surprise everyone.
+   * @param {import("./types.js").ShowcaseTarget | null} target
    */
-  showcase(source) {
-    this._send(source ? { type: "showcase.show", source } : { type: "showcase.hide" });
+  showcase(target) {
+    if (!target) this._send({ type: "showcase.hide" });
+    else if ("object" in target) this._send({ type: "showcase.show", id: target.object });
+    else this._send({ type: "showcase.show", source: target });
   }
 
   /**

@@ -2,11 +2,10 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://taflor.org/schemas/protocol/v3/client/showcase.show.json",
   "title": "showcase.show (client → server)",
-  "description": "Show a token source's whole picture to everyone (GM only); the server resolves name and picture from the reference (SPEC §5.4).",
+  "description": "Show a token source's whole picture ('source', resolved by the server from the reference, SPEC §5.4) or an image object of the table ('id') to everyone (GM only). The server refuses an image players don't see: hidden, in unexplored fog or with unexplored fog over it.",
   "type": "object",
   "required": [
-    "type",
-    "source"
+    "type"
   ],
   "properties": {
     "type": {
@@ -14,6 +13,21 @@
     },
     "source": {
       "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/sourceRef"
+    },
+    "id": {
+      "$ref": "https://taflor.org/schemas/protocol/v3/common.json#/$defs/objectId"
     }
-  }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "source"
+      ]
+    },
+    {
+      "required": [
+        "id"
+      ]
+    }
+  ]
 }

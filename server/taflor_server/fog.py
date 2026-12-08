@@ -154,6 +154,10 @@ class Mask:
         data = self.bits.to_bytes((self.cols * self.rows + 7) // 8, "little")
         return HEADER.pack(self.cols, self.rows) + zlib.compress(data)
 
+    def fully_explored(self):
+        """Whether every sample is explored."""
+        return self.bits == (1 << self.cols * self.rows) - 1
+
     def explored_at(self, battlemap, x, y):
         """Whether the sample of ``battlemap`` under world point x/y is explored.
 
@@ -593,6 +597,11 @@ def refresh_fogged(table, area=None):
         pks = [pk for pk, now in changes.items() if now is value]
         if pks:
             TableObject.objects.filter(pk__in=pks).update(fogged=value)
+    # ``fogged`` is written without a save: a showcased image may have gone
+    # into the fog, or under it on the map layer.
+    from taflor_server import showcase_guard
+
+    showcase_guard.recheck(table.pk)
     return changes
 
 

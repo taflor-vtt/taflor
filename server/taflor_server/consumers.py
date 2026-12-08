@@ -1067,12 +1067,19 @@ class TableConsumer(WebsocketConsumer):
         )
 
     def show_showcase(self, content):
-        """Show a source's whole picture to everyone (GM only).
+        """Show a source's whole picture or an image object to everyone (GM
+        only).
 
         The picture is the provider's for the GM (``source``: a reference,
-        ``protocol.source_showcase``); the client never names a URL.
+        ``protocol.source_showcase``) or the image's own file (``id``: an
+        image object of this table that players see,
+        ``protocol.object_showcase``); the client never names a URL.
         """
         self.require_gm()
+        if "id" in content and "source" not in content:
+            obj = self.get_object(content)
+            protocol.set_showcase(self.table, protocol.object_showcase(obj), obj)
+            return
         try:
             ref = SourceRef.from_dict(content.get("source"))
             showcase = protocol.source_showcase(self.table, self.user, ref)

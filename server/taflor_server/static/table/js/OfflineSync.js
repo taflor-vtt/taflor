@@ -260,13 +260,25 @@ export class OfflineSync extends Emitter {
 
   /**
    * Like the consumer, but with the picker's (cropped) image: there is no whole image offline.
-   * @param {import("./types.js").SourceRef | null} ref
+   * An image object shows its own picture while players see it.
+   * @param {import("./types.js").ShowcaseTarget | null} ref
    */
   showcase(ref) {
     if (this._viewerRefused()) return;
     /** @type {import("./types.js").ShowcaseData | null} */
     let showcase = null;
-    if (ref) {
+    if (ref && "object" in ref) {
+      const image = this.objects.get(ref.object);
+      if (!image || image.kind !== "image" || !image.url) {
+        this._reply({ type: "error", ...refusal("unknown object", ERROR.objectUnknown) });
+        return;
+      }
+      if (image.hidden || image.fogged) {
+        this._reply({ type: "error", ...refusal("players don't see all of this image: reveal it to them first", ERROR.roleDenied) });
+        return;
+      }
+      showcase = { key: crypto.randomUUID(), kind: "image", name: image.name, image_url: image.url };
+    } else if (ref) {
       const source = this._sourceFor(ref);
       if (!source) {
         this._reply({ type: "error", ...refusal("Unknown token source") });

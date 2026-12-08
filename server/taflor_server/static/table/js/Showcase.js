@@ -225,6 +225,8 @@ export class Showcase {
     const caption = document.createElement("figcaption");
     caption.className = "table-showcase__name";
     caption.textContent = showcase.name;
+    // An image object may have no name.
+    caption.hidden = !showcase.name;
     card.append(caption);
     card.dataset.kind = showcase.kind;
     this.stage.append(card);

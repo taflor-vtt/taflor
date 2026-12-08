@@ -739,6 +739,10 @@ def table_labels() -> dict[str, str]:
         "showcase.close": pgettext("table", "Close"),
         "showcase.hideAll": pgettext("table", "Hide for everyone"),
         "showcase.showAll": pgettext("table", "Show to players"),
+        "showcase.title": pgettext("table", "Showcase"),
+        "showcase.hiddenHint": pgettext(
+            "table", "Players don't see this image. Show it to them on the table first."
+        ),
         "add.library": pgettext("table", "From the library"),
         "library.title": pgettext("table", "Add from the library"),
         "library.search": pgettext("table", "Search the library"),

@@ -10742,3 +10742,25 @@ msgstr "In diesem Spiel wird mit echten Würfeln gewürfelt. Würfle am Tisch un
 msgctxt "table"
 msgid "The roll didn't go through. Try again."
 msgstr "Der Wurf ist nicht angekommen. Versuch es noch einmal."
+
+#: protocol.py
+msgid "only an image can be shown to everyone"
+msgstr "Allen zeigen kannst du nur ein Bild."
+
+#: protocol.py
+msgid "this image has no picture to show"
+msgstr "Zu diesem Bild gibt es keine Datei, die du zeigen könntest."
+
+#: protocol.py
+msgid "players don't see all of this image: reveal it to them first"
+msgstr "Die Spieler sehen dieses Bild nicht ganz. Deck es zuerst für sie auf."
+
+#: labels.py
+msgctxt "table"
+msgid "Showcase"
+msgstr "Allen zeigen"
+
+#: labels.py
+msgctxt "table"
+msgid "Players don't see this image. Show it to them on the table first."
+msgstr "Die Spieler sehen dieses Bild nicht. Deck es zuerst auf dem Tisch für sie auf."

@@ -2,7 +2,7 @@
 import { cssId } from "./plugins/ids.js";
 import { LazyFill, perBatch } from "./batch.js";
 import { FramePicker } from "./FramePicker.js";
-import { IMAGE_KINDS } from "./GmActions.js";
+import { IMAGE_KINDS, showcaseImageOf } from "./GmActions.js";
 import { t } from "./i18n.js";
 import { readImageEffect } from "./ImageEffects.js";
 import { icon } from "./objects/icons.js";
@@ -70,10 +70,12 @@ export class Inspector {
    * @param {{root: HTMLElement, store: ObjectStore, selection: Selection, actions: GmActions,
    *   players: Player[], camera?: Camera, onError?: (message: string) => void,
    *   keepActions?: (object: TableObject) => {label: string, run: () => void}[],
-   *   keptOf?: (object: TableObject) => {name: string, url: string | null} | null, mounts?: Mounts}} options
+   *   keptOf?: (object: TableObject) => {name: string, url: string | null} | null,
+   *   onShowcase?: ((image: TableObject) => void) | null, mounts?: Mounts}} options
    *   `keepActions`: what the host's libraries can keep an object as ("Keep as …"), none for most
    *   objects; `keptOf`: what a library kept of the object, if the table knows it, shown
-   *   instead of the keep buttons.
+   *   instead of the keep buttons; `onShowcase`: shows an image to everyone (the GM's "Show
+   *   image to everyone" of a single image), none without a showcase.
    *   What shows follows the store's `access`: the whole panel for who manages the table; for a
    *   player the look controls the GM allows for the notes they control, or, while players edit
    *   everything, the whole panel for objects they may move, but for the GM's fields
@@ -88,6 +90,7 @@ export class Inspector {
     onError = () => {},
     keepActions = () => [],
     keptOf = () => null,
+    onShowcase = null,
     mounts = new Mounts(),
   }) {
     this.mounts = mounts;
@@ -104,6 +107,7 @@ export class Inspector {
     this.onError = onError;
     this.keepActions = keepActions;
     this.keptOf = keptOf;
+    this.onShowcase = onShowcase;
     this.camera = camera || null;
     this.store = store;
     this.selection = selection;
@@ -334,6 +338,27 @@ export class Inspector {
       }
     });
     this.imageFrameGroup.append(imageFrameLegend, field(t("imageFrame.title"), this.imageFrameSelect), imageFrameHint);
+
+    // "Show image to everyone" for a single image (the GM's): off, with a hint, while players
+    // don't see it.
+    this.showcaseGroup = document.createElement("fieldset");
+    this.showcaseGroup.className = "table-panel__group table-inspector__showcase table-inspector__gm";
+    const showcaseLegend = document.createElement("legend");
+    showcaseLegend.textContent = t("showcase.title");
+    /** The image the group shows for. @type {TableObject | null} */
+    this.showcaseImage = null;
+    this.showcaseButton = button(t("menu.showcase"), () => {
+      const image = this.showcaseImage && this.store.get(this.showcaseImage.id);
+      if (image && showcaseImageOf(image)) this.onShowcase?.(image);
+    }, "table-panel__button");
+    this.showcaseHint = document.createElement("p");
+    this.showcaseHint.className = "table-panel__muted";
+    this.showcaseHint.id = "table-inspector-showcase-hint";
+    this.showcaseHint.textContent = t("showcase.hiddenHint");
+    const showcaseRow = document.createElement("div");
+    showcaseRow.className = "table-panel__row";
+    showcaseRow.append(this.showcaseButton);
+    this.showcaseGroup.append(showcaseLegend, showcaseRow, this.showcaseHint);
 
     // "Keep as …" for an object a library keeps (the GM's).
     this.keepGroup = document.createElement("fieldset");
@@ -613,6 +638,19 @@ export class Inspector {
         show: (images) => {
           const frames = new Set(images.map((image) => readImageFrame(image.data.data) || "none"));
           setValue(this.imageFrameSelect, frames.size === 1 ? [...frames][0] : "", true);
+        },
+      }],
+      ["showcase", {
+        kind: "image",
+        element: this.showcaseGroup,
+        when: (objects, access) => objects.length === 1 && gm(access) && !!this.onShowcase && !!objects[0].data.url,
+        show: ([image]) => {
+          this.showcaseImage = image;
+          const seen = showcaseImageOf(image);
+          this.showcaseButton.disabled = !seen;
+          this.showcaseHint.hidden = seen;
+          if (seen) this.showcaseButton.removeAttribute("aria-describedby");
+          else this.showcaseButton.setAttribute("aria-describedby", this.showcaseHint.id);
         },
       }],
       ["keep", {

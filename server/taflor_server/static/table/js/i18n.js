@@ -602,6 +602,8 @@ const ENGLISH = {
   "showcase.close": "Close",
   "showcase.hideAll": "Hide for everyone",
   "showcase.showAll": "Show to players",
+  "showcase.title": "Showcase",
+  "showcase.hiddenHint": "Players don't see this image. Show it to them on the table first.",
   "add.library": "From the library",
   "library.title": "Add from the library",
   "library.search": "Search the library",

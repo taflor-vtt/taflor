@@ -281,6 +281,7 @@ test("locking the table closes every gate, and unlocking opens them again", () =
   table.pullPlayers({ x: 0, y: 0 });
   table.ping({ x: 0, y: 0 });
   table.showcaseSource({ kind: "character", id: 1 });
+  table.showcaseImage(note);
   table.convertObjects(["n"], GMINFO_KIND);
   assert.equal(table._pasteObjects(JSON.stringify({ taflor_table: 1, ids: ["n"] }), { x: 0, y: 0 }), true);
   assert.deepEqual([note.data.x, note.data.hidden], [undefined, false]);
