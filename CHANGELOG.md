@@ -6,6 +6,13 @@ release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 0.12.2 (2026-12-08)
+
+### Fixed
+
+- A turned path, measure, image or note whose unexplored part lay between its corners could stay visible to players although the fog covered it. The server now finds every sample under a turned box, and migration `table.0013` checks the objects saved before.
+
+
 ## 0.12.1 (2026-12-08)
 
 ### Fixed
