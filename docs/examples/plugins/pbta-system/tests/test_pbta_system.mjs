@@ -57,7 +57,7 @@ test("the dice classes: 6 or less a miss, 7 to 9 a weak hit, 10 or more a strong
 async function openSheet(t, { lang = "en", data = {} } = {}) {
   const byId = new Map();
   for (const id of ["sheet", "name", "look", "stats-title", "stats", "harm-title", "harm", "result"]) {
-    const element = new Element(id === "sheet" ? "main" : "div");
+    const element = new Element(id === "sheet" ? "main" : id === "name" ? "input" : "div");
     element.id = id;
     byId.set(id, element);
   }
@@ -104,7 +104,7 @@ test("the sheet shows its character, and a stat rolls 2d6 plus the stat", async 
   const { byId, requests, answers } = await openSheet(t);
   assert.deepEqual(requests.slice(0, 2).map((message) => message.type), ["ready", "doc.get"]);
   assert.deepEqual(requests[0].caps, ["refresh", "theme"]);
-  assert.equal(byId.get("name").textContent, "Dremmer");
+  assert.equal(byId.get("name").value, "Dremmer");
   assert.equal(byId.get("look").hidden, false);
   const stats = byId.get("stats").children;
   assert.deepEqual(stats.map((button) => button.textContent), ["Cool+1", "Hard-1", "Hot0", "Sharp+2"]);
@@ -142,6 +142,25 @@ test("harm left outside 0 to max shows as no harm or a full clock", async (t) =>
   assert.equal(above.byId.get("harm").getAttribute("aria-label"), "Harm 0 of 6");
   const below = await openSheet(t, { data: { harm: { left: -2, max: 6 } } });
   assert.equal(pressed(below.byId), 6);
+});
+
+test("the name field renames the character with doc.update", async (t) => {
+  const { byId, requests, answers } = await openSheet(t);
+  const name = byId.get("name");
+  assert.equal(name.getAttribute("aria-label"), "Name");
+  answers.set("doc.update", (message) => ({ type: "doc.update.result", doc: { ...character(), name: "Wren", revision: message.base + 1 } }));
+  const change = (value) => name.listeners.change.forEach((fn) => fn({ target: { value } }));
+  change("  Wren  ");
+  await settle();
+  const updates = requests.filter((message) => message.type === "doc.update");
+  assert.deepEqual(updates.map((message) => message.patch), [[{ op: "replace", path: "/name", value: "Wren" }]]);
+  assert.equal(name.value, "Wren");
+  // Empty or unchanged: nothing is sent, and the field shows the name again.
+  change("   ");
+  change("Wren");
+  await settle();
+  assert.equal(requests.filter((message) => message.type === "doc.update").length, 1);
+  assert.equal(name.value, "Wren");
 });
 
 test("a conflict tells the player and reads the character again", async (t) => {
