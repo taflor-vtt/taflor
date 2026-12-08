@@ -116,6 +116,8 @@ taflor plugin enable sea-patterns --game <game key>
 Reload the table. Under *Settings*, tab *Table*, *Show a pattern* now offers *Waves* and *Dots*
 after the bundled patterns.
 
+![The table cloth with the Waves pattern, and Waves and Dots at the end of the pattern list](img/sea-patterns-waves.png)
+
 If the install refuses the plugin, it lists every problem, one line each, with the file and the
 field. Fix them and install again.
 
