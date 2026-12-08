@@ -29,7 +29,7 @@ it with `uv python install 3.14`.
     ```sh
     sudo useradd --system --home-dir /var/lib/taflor --create-home taflor
     sudo -u taflor python3.14 -m venv /var/lib/taflor/venv
-    sudo -u taflor /var/lib/taflor/venv/bin/pip install "taflor-server==0.12.0"
+    sudo -u taflor /var/lib/taflor/venv/bin/pip install "taflor-server==0.12.1"
     ```
 
 3. Create `/etc/taflor/taflor.env`, readable for root and the taflor user only, and write the

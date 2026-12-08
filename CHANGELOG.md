@@ -6,6 +6,13 @@ release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 0.12.1 (2026-12-08)
+
+### Fixed
+
+- Hosts upgrading from 0.12.0: the migration `table.0012` gives the `unfit` column of table objects, added in 0.12.0, a database default (`false`). Without it, code of an older release, which leaves the column out, couldn't create table objects during a rolling deploy or after a rollback. It changes only the column's default and runs at once.
+
+
 ## 0.12.0 (2026-12-08)
 
 ### Added

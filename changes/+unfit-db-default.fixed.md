@@ -1,1 +1,0 @@
-Hosts upgrading from 0.12.0: the migration `table.0012` gives the `unfit` column of table objects, added in 0.12.0, a database default (`false`). Without it, code of an older release, which leaves the column out, couldn't create table objects during a rolling deploy or after a rollback. It changes only the column's default and runs at once.
