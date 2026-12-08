@@ -41,6 +41,8 @@ versions it works with as a PEP 440 range (§9.2).
   its form with ``max_upload_bytes``, ``MAX_IMAGE_SIDE`` and ``DEFAULT_SIZES``.
 - Pages without a socket: ``offline_config`` for a sandbox and
   ``preview_config`` for a preview.
+- Server extensions register their object kinds, shapes, data-key policies,
+  capabilities and document kinds in ``registry`` (SPEC §9.3).
 
 Changes reach the connected clients after the transaction commits, in the
 object shape of protocol version 3 (SPEC §6.5). What the host adds to that
@@ -82,6 +84,7 @@ from taflor_server import (
     presence,
     props,
     protocol,
+    registry,
     rolls,
     saved_views,
     shaping,
@@ -143,6 +146,7 @@ __all__ = [
     "people",
     "place_free",
     "preview_config",
+    "registry",
     "remove_battlemap",
     "remove_combatant",
     "remove_files_on_error",

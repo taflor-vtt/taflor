@@ -10,8 +10,9 @@ applies_to: pre-release
 
 !!! note "Not complete yet"
     Server extensions arrive with milestone M4, together with the "first server extension"
-    tutorial. So far the server reads and checks their descriptors and mounts their URLs. The
-    registries, the installs and the management screen follow.
+    tutorial. So far the server reads and checks their descriptors, mounts their URLs and has the
+    first registries. Messages, providers, dice systems, the installs and the management screen
+    follow.
 
 A server extension is an ordinary Django app, installed from pip, a Git URL or a local path. It runs
 with the server's full rights, talks to the core only through `taflor_server.api` and its
@@ -50,4 +51,51 @@ version, or a `protocol` list without its protocol, makes it *incompatible*. Suc
 stays off: its URLs aren't mounted and no table lists it. The server still starts, logs a warning
 and shows the reason on the management screens' dashboard. Django has loaded the app all the same,
 since it is in `INSTALLED_APPS`.
+
+## The registries { #registries }
+
+An extension adds to the core through the registries of `api.registry`, in its `AppConfig.ready`.
+Each call names the extension with `extension`, its descriptor's `id`:
+
+```python
+from django.apps import AppConfig
+
+
+class PbtaConfig(AppConfig):
+    name = "pbta_table"
+    table_extension = {...}
+
+    def ready(self):
+        from taflor_server import api
+
+        registry = api.registry
+        registry.object_kinds.register(
+            "pbta:clock",
+            {"defaults": {"width": 64, "height": 64, "data": {"segments": 4, "filled": 0}}},
+            schema=CLOCK_SCHEMA,
+            clean=clean_clock,
+            extension="pbta",
+        )
+        registry.data_policies.register(
+            registry.DataKeyPolicy("pbta:clock", "secret", writable_by="gm", visible_to="gm"),
+            extension="pbta",
+        )
+        registry.object_shape.register(clock_meta, extension="pbta")
+```
+
+[Server API](reference/server-api.md#registry) lists what each registry takes. The rules are the
+same for all of them:
+
+- An extension that isn't active registers nothing. Its `ready()` runs all the same, and the
+  registries leave out what it registers and log it.
+- An entry belongs to the extension that registers it. A name the core or another extension has
+  already is a conflict, and so is a name outside the extension's own: object kinds are
+  `<id>:<name>`, capabilities `<id>.<name>`, where `<id>` is the extension's id or the plugin its
+  descriptor names. A conflict fails the extension that registers it. Everything it registered
+  goes again, the dashboard shows the reason, and the server keeps running.
+- An `extension` that names no installed extension raises `LookupError` at startup, so a typo
+  shows at once.
+- An extension with a `plugin` counts only in the games that use the plugin: its object kinds,
+  shapes and data-key policies apply only there. Elsewhere its objects are kept and sent
+  unchanged, like those of a plugin that is off.
 

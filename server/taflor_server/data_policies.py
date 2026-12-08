@@ -6,7 +6,8 @@ for one key of one object the first that covers it wins:
 
 1. the host's token source providers (``TokenSourceProvider.policies``, e.g.
    a character's ``health``), cached per table by ``shaping``;
-2. server extensions (``register``, the ``data_policies`` registry of §9.3);
+2. server extensions enabled for the table's game (``registry.data_policies``, §9.3), for
+   their kinds and for keys they add to other kinds;
 3. the core's own keys (``CORE_POLICIES``).
 
 Keys under ``data.ext.<plugin>`` are the plugin's namespace: they need no
@@ -94,34 +95,33 @@ CORE_POLICIES = (
     *_keys(TableObject.KIND_DIE, ("sides",)),
 )
 
-_registered = []
+_CORE_NAMES = frozenset((policy.kind, policy.key) for policy in CORE_POLICIES)
 
 
-def register(*policies):
-    """Add a server extension's policies (``DataKeyPolicy``) for its kinds or
-    for keys it adds to core kinds; they win over the core's."""
-    for policy in policies:
-        if not isinstance(policy, DataKeyPolicy):
-            raise TypeError(f"not a DataKeyPolicy: {policy!r}")
-        if policy.key == EXT:
-            raise ValueError("data.ext belongs to the plugins (§5.3)")
-    _registered.extend(policies)
+def core_names():
+    """The ``(kind, key)`` pairs the core has policies for: an extension can't take them."""
+    return _CORE_NAMES
 
 
-def registered():
-    """The server extensions' policies."""
-    return tuple(_registered)
+def registered(enabled=None):
+    """The server extensions' policies, of those in ``enabled`` (ids; all with None)."""
+    from taflor_server import registry
+
+    return registry.data_policies.policies(enabled)
 
 
-def for_writes(provider_policies):
+def for_writes(provider_policies, enabled):
     """Every policy that decides a write, in the order of precedence: the
-    providers', the extensions', the core's."""
-    return (*provider_policies, *_registered, *CORE_POLICIES)
+    providers', the extensions' in ``enabled`` (ids, ``Shaper.extensions``),
+    the core's."""
+    return (*provider_policies, *registered(enabled), *CORE_POLICIES)
 
 
-def for_shaping(provider_policies):
-    """The policies that can hide a key from players: the providers' and the
-    extensions'. The core's hide nothing (``test_data_policies`` checks it)."""
-    if not _registered:
+def for_shaping(provider_policies, enabled):
+    """The policies that can hide a key from players: the providers' and those
+    of the extensions in ``enabled``. The core's hide nothing
+    (``test_data_policies`` checks it)."""
+    extensions = registered(enabled)
+    if not extensions:
         return provider_policies
-    return [*provider_policies, *_registered]
+    return [*provider_policies, *extensions]

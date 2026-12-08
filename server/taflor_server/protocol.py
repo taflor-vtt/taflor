@@ -164,58 +164,57 @@ ERROR_CODES = frozenset(
     }
 )
 PLUGIN_ID = re.compile(PLUGIN_ID_RE.removeprefix("^").removesuffix("$"))
-_extra_kinds = set()
-
-
-def register_object_kind(kind):
-    """Make a server extension's object kind (``<plugin>:<name>``, §5.2)
-    available: objects of it may be created (by the GM, or by players who
-    edit everything) and changed; its policies go to
-    ``data_policies.register``."""
-    plugin, colon, name = kind.partition(":")
-    if not colon or not PLUGIN_ID.fullmatch(plugin) or not name:
-        raise ValueError(f"a plugin's object kind is <plugin>:<name>: {kind!r}")
-    _extra_kinds.add(kind)
 
 
 def kind_available(kind):
     """Whether objects of ``kind`` may be created and changed: the core's
-    kinds, the bundled base plugins', the registered ones and the plugin
-    kinds of the current game's lock (``locks.kinds``, §7.7). Objects of
-    other kinds (a plugin that is gone or off) are kept and sent unchanged
+    kinds, the bundled base plugins', the server extensions' enabled for the
+    current game (``registry.object_kinds``) and the plugin kinds of the
+    current game's lock (``locks.kinds``, §7.7). Objects of other kinds (a
+    plugin or extension that is gone or off) are kept and sent unchanged
     (§5.2)."""
     return (
         kind in TableObject.CORE_KINDS
         or kind in TableObject.BUNDLED_KINDS
-        or kind in _extra_kinds
         or kind_spec(kind) is not None
     )
 
 
 def kind_creatable(kind):
     """Whether ``object.create`` makes objects of ``kind``: the core kinds
-    but images and maps (uploaded), the registered ones and the plugin
+    but images and maps (uploaded), the server extensions' and the plugin
     kinds of the current game's lock."""
     return kind in CREATE_KINDS or (
-        isinstance(kind, str) and (kind in _extra_kinds or kind_spec(kind) is not None)
+        isinstance(kind, str) and kind_spec(kind) is not None
     )
 
 
 def kind_spec(kind):
-    """The ``plugin_kinds.KindSpec`` of the plugin kind ``kind`` in the
-    current game's lock, or None (a core, base or extension kind, or one the
-    game doesn't have). The core, base and extension kinds don't read the
-    lock."""
+    """The ``plugin_kinds.KindSpec`` of ``kind`` for the current game: a
+    server extension's (``registry.object_kinds``, enabled for the game),
+    else the plugin kind in the game's lock, else None (a core or base kind,
+    or one the game doesn't have)."""
     if (
         not isinstance(kind, str)
         or kind in TableObject.CORE_KINDS
         or kind in TableObject.BUNDLED_KINDS
-        or kind in _extra_kinds
     ):
         return None
-    from taflor_server import locks
+    from taflor_server import locks, registry
 
-    return locks.kinds().get(kind)
+    lock = locks.current()
+    return registry.object_kinds.spec(kind, lock) or locks.kinds().get(kind)
+
+
+def kind_specs():
+    """``{kind: KindSpec}`` of every kind ``kind_spec`` knows for the current
+    game: the plugin kinds of its lock, and the server extensions' over them."""
+    from taflor_server import extensions, locks, registry
+
+    found = dict(locks.kinds())
+    lock = locks.current()
+    found.update(registry.object_kinds.entries(extensions.enabled_ids(lock)))
+    return found
 
 
 def check_kind_available(kind):
@@ -234,7 +233,7 @@ def data_policies(table, kind, source):
     patch to them goes to ``apply_token_patch`` (``controller``) unless the
     provider declared them otherwise."""
     shaper = shaping.Shaper(table)
-    found = policies_for(policy_registry.for_writes(shaper.policies()), kind, source)
+    found = policies_for(shaper.write_policies(), kind, source)
     record = shaper.record(source) if source else None
     for key in record.mirrored_keys if record is not None else ():
         found.setdefault(key, DataKeyPolicy(kind, key))
@@ -1719,12 +1718,10 @@ def carry_tokens_on(battlemap, before, include_hidden=True):
     table = battlemap.table
     box_changed = _box(before) != _box(battlemap)
     maps = [before if obj.pk == battlemap.pk else obj for obj in _battlemaps(table)]
-    # Plugin kinds with carriedByMaps (§7.7): "token" ones as tokens,
-    # "measure" ones as measures.
-    from taflor_server import locks
-
+    # Plugin and extension kinds with carriedByMaps (§7.7): "token" ones as
+    # tokens, "measure" ones as measures.
     carried_kinds = {
-        kind: spec.carried for kind, spec in locks.kinds().items() if spec.carried
+        kind: spec.carried for kind, spec in kind_specs().items() if spec.carried
     }
     as_tokens = tuple(kind for kind, how in carried_kinds.items() if how == "token")
     sizes = {battlemap.pk: _grid_size(before) or _grid_size(battlemap)}

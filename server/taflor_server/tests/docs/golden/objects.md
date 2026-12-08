@@ -138,6 +138,10 @@ Nothing here yet.
 
 * [d20 die](/tables/<table>/objects/<object-5>.md) - dice:die, d20 showing 17, skin dice-skins:bronze, cell 12,0 (x 800, y 0), 64×64 px
 
+## Counters
+
+Nothing here yet.
+
 ## Other
 
 * [Relic](/tables/<table>/objects/<object-6>.md) - gone:thing, cell -4,-4 (x -200, y -200), 50×50 px

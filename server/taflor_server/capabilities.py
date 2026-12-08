@@ -6,7 +6,8 @@ A table without a capability refuses the client messages it gates with the
 error code ``capability.missing``, and refuses to create objects of the kinds
 it gates. ``CATALOGUE`` is ``capabilities.json`` of ``@taflor/protocol``
 (``taflor_protocol.capabilities()``).
-Server extensions add theirs with ``register``, named ``<id>.<name>`` (§9.3).
+Server extensions add theirs through ``registry.capabilities``, named ``<id>.<name>`` (§9.3),
+which calls ``register``.
 """
 
 import re
@@ -76,6 +77,12 @@ def register(capability):
     if known is not None and known != capability:
         raise ValueError(f"capability {capability.name!r} is registered already")
     _registry[capability.name] = capability
+
+
+def unregister(name):
+    """Take back an extension's capability ``name`` (it failed, or a test is done)."""
+    if name not in NAMES:
+        _registry.pop(name, None)
 
 
 def known():

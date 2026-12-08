@@ -484,10 +484,13 @@ _CountedValidator = validators.extend(
 
 
 class KindSpec:
-    """One plugin object kind (§7.7) as the server enforces it."""
+    """One plugin object kind (§7.7) as the server enforces it. A server extension's kind
+    (``registry.object_kinds``) may have a ``clean(patch, obj)`` of its own, which runs before
+    the schema check (``clean_new``, ``check_update``)."""
 
-    def __init__(self, kind, plugin, spec, schema):
+    def __init__(self, kind, plugin, spec, schema, clean=None):
         self.kind = kind
+        self.clean = clean
         self.plugin = plugin
         self.layer = spec.get("layer", TableObject.LAYER_OBJECTS)
         self.unit = spec.get("unit", "px")
@@ -693,10 +696,12 @@ def check_layer(spec, patch):
 
 def clean_new(spec, patch):
     """A new object's cleaned ``patch`` checked for ``spec``: its layer, and
-    its data with the kind's default data under it."""
+    its data with the kind's default data under it, after the kind's ``clean``."""
     check_layer(spec, patch)
     patch["layer"] = spec.layer
     patch["data"] = {**spec.default_data, **patch.get("data", {})}
+    if spec.clean is not None:
+        patch = spec.clean(patch, None)
     check_data(spec, patch["data"])
     return patch
 
@@ -720,7 +725,8 @@ def complete_new(table, spec, patch, maps=None):
 def check_update(table, spec, obj, patch):
     """A change of an object of ``spec``'s kind: the layer stays the kind's,
     a ``fixedSize`` kind keeps its size, a new size is clamped to the
-    kind's limits, and the data after the change must match the schema."""
+    kind's limits, the kind's ``clean`` runs, and the data after the change
+    must match the schema."""
     from taflor_server.protocol import ProtocolError
 
     check_layer(spec, patch)
@@ -736,6 +742,8 @@ def check_update(table, spec, obj, patch):
         for side in ("width", "height"):
             if side in patch:
                 patch[side] = _clamped(spec, patch[side], cell)
+    if spec.clean is not None:
+        patch = spec.clean(patch, obj)
     if "data" in patch:
         # As ``protocol.set_fields`` merges it.
         check_data(spec, {**(obj.data or {}), **patch["data"]})

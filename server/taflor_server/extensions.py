@@ -15,7 +15,8 @@ don't list it. Django has imported the app and run its ``ready`` all the same, s
 ``urls`` of an active extension are mounted at ``x/<id>/`` of the core's URLs
 (``url_patterns``). A URL module that fails to import makes the extension ``failed`` too.
 
-``enabled(lock)`` gives ``state.extensions`` (§6.4): the active extensions a game's tables have,
+What an active extension registers in the registries of §9.3 is ``registry``'s. ``enabled(lock)``
+gives ``state.extensions`` (§6.4): the active extensions a game's tables have,
 ``{id: version}``. One whose descriptor names a ``plugin`` is enabled exactly when that plugin
 is in the game's lock. One without is enabled for every game (§6.6).
 """
@@ -272,15 +273,23 @@ def get(extension_id):
     return next((ext for ext in active() if ext.id == extension_id), None)
 
 
+def _enabled(lock):
+    from taflor_server import bundled
+
+    plugins = set(bundled.plugin_ids() if lock is None else lock.ids())
+    return [ext for ext in active() if ext.plugin is None or ext.plugin in plugins]
+
+
 def enabled(lock):
     """``state.extensions`` (§6.4) for a game with the plugin lock ``lock``: ``{id: version}``
     of the active extensions its tables have."""
-    plugins = set(lock.ids())
-    return {
-        extension.id: extension.version
-        for extension in active()
-        if extension.plugin is None or extension.plugin in plugins
-    }
+    return {extension.id: extension.version for extension in _enabled(lock)}
+
+
+def enabled_ids(lock):
+    """The ids of the active extensions a game with the plugin lock ``lock`` has, as a set.
+    ``lock`` None stands for the bundled plugins, as ``locks.current()`` without a game."""
+    return frozenset(extension.id for extension in _enabled(lock))
 
 
 def url_patterns():
@@ -306,6 +315,9 @@ def url_patterns():
             logger.exception(
                 "The server extension %s's urls can't be mounted", extension.id
             )
+            from taflor_server import registry
+
+            registry.drop(extension.id)
             continue
         patterns.append(mounted)
     return patterns

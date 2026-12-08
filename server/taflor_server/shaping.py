@@ -3,7 +3,10 @@
 An object's wire shape (protocol v3, SPEC §6.5) needs three things from the
 host: the record of its source (``owner``, the token picture), the host's
 ``meta`` (``TableHost.extend_object``) and the data-key policies of the
-table's providers. Moves, previews and cursors must not call the host
+table's providers. The server extensions enabled for the table's game add to
+``meta`` and to the policies (``registry.object_shape``,
+``registry.data_policies``, §9.3), and their ``meta`` is cached with the
+host's. Moves, previews and cursors must not call the host
 (§5.8), so these live in the cache (shared between processes with Redis):
 
 - records per table and source reference,
@@ -32,7 +35,7 @@ import json
 
 from django.core.cache import cache
 
-from taflor_server import conf, data_policies
+from taflor_server import conf, data_policies, registry
 from taflor_server.host import SourceRef, get_host
 
 
@@ -58,7 +61,9 @@ def record_key(table_id, ref):
 def meta_key(object_id, for_gm):
     """The cache key of an object's meta for the GM or for players: one each,
     so a shape asks the host only for its own role."""
-    return f"taflor:meta:{object_id}:{'gm' if for_gm else 'players'}"
+    # v2: the whole meta, the extensions' parts with the host's (0.13.0). Before, the
+    # host's part alone, which a process of this version must not read as the whole.
+    return f"taflor:meta:v2:{object_id}:{'gm' if for_gm else 'players'}"
 
 
 def meta_keys(object_id):
@@ -96,6 +101,7 @@ class Shaper:
         self._host = host
         self._records = {}
         self._policies = None
+        self._extensions = None
 
     @property
     def host(self):
@@ -113,10 +119,30 @@ class Shaper:
             self._policies = policies
         return self._policies
 
+    def extensions(self):
+        """The ids of the server extensions enabled for the table's game
+        (``extensions.enabled_ids``): with the current lock when it is the
+        game's, else with the game's lock, resolved once."""
+        if self._extensions is None:
+            from taflor_server import extensions, locks
+
+            lock = locks.current()
+            if lock is None or lock.game_pk != self.table.game_id:
+                lock = locks.resolve(self.table.game)
+            self._extensions = extensions.enabled_ids(lock)
+        return self._extensions
+
+    def write_policies(self):
+        """Every policy that decides a write (``data_policies.for_writes``)."""
+        enabled = self.extensions() if registry.data_policies else ()
+        return data_policies.for_writes(self.policies(), enabled)
+
     def shaping_policies(self):
         """The policies that can hide data keys from players: the host's and
         the server extensions' (``data_policies.for_shaping``)."""
-        return data_policies.for_shaping(self.policies())
+        if not registry.data_policies:
+            return self.policies()
+        return data_policies.for_shaping(self.policies(), self.extensions())
 
     def record(self, item):
         """The ``SourceRecord`` of an object's source, of a ``source`` dict
@@ -144,18 +170,22 @@ class Shaper:
         return record
 
     def meta(self, obj, for_gm):
-        """``{host id: …}`` for ``obj``'s shape, or None. The host is asked
-        for the role being shaped only, and each role's answer is cached on
-        its own (``meta_key``)."""
+        """``{host id: …, extension id: …}`` for ``obj``'s shape, or None. The
+        host and the extensions are asked for the role being shaped only, and
+        each role's answer is cached on its own (``meta_key``). A host's id
+        that is an extension's too keeps the host's part."""
         key = meta_key(obj.pk, for_gm)
         cached = cache.get(key)
         if cached is None or cached[0] != obj.source:
-            cached = (obj.source, self.host.extend_object(obj, for_gm) or {})
+            meta = {}
+            if registry.object_shape:
+                meta.update(registry.object_shape.meta(obj, for_gm, self.extensions()))
+            extra = self.host.extend_object(obj, for_gm)
+            if extra:
+                meta[getattr(self.host, "id", "host")] = extra
+            cached = (obj.source, meta)
             cache.set(key, cached, cache_seconds())
-        extra = cached[1]
-        if not extra:
-            return None
-        return {getattr(self.host, "id", "host"): extra}
+        return cached[1] or None
 
     def owner_user_ids(self, item):
         """The owners of an object's source (or of a ``source`` dict)."""

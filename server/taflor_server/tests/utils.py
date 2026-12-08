@@ -325,3 +325,37 @@ def plugin_ids(plugin, registry):
     return tuple(
         name for name in bundled.ids(registry) if name.startswith(f"{plugin}:")
     )
+
+
+def add_extension(test, extension_id, *, plugin=None, status="active"):
+    """A server extension ``extension_id`` beside the test extension for the rest of ``test``
+    (``extensions.all_extensions``), with ``status``. What it registers goes afterwards."""
+    from unittest import mock
+
+    from taflor_server import extensions, registry
+
+    descriptor = {
+        "id": extension_id,
+        "version": "1.0.0",
+        "api": ">=1.0,<2",
+        "protocol": [3],
+    }
+    if plugin is not None:
+        descriptor["plugin"] = plugin
+    label = extension_id.replace("-", "_")
+    extension = extensions.Extension(
+        id=extension_id,
+        version="1.0.0",
+        app_label=label,
+        app_name=label,
+        descriptor=descriptor,
+    )
+    if status != extensions.ACTIVE:
+        extension.fail(status, "a test says so")
+    patcher = mock.patch.object(
+        extensions, "_extensions", [*extensions.all_extensions(), extension]
+    )
+    patcher.start()
+    test.addCleanup(patcher.stop)
+    test.addCleanup(registry.drop, extension_id)
+    return extension

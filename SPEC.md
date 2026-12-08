@@ -1898,15 +1898,16 @@ class PbtaConfig(AppConfig):
 
     def ready(self):
         from taflor_server import api
-        api.registry.dice_systems.register(PbtaDice())
-        api.registry.messages.register("x.pbta.move", handle_move, mode="command", roles={"gm", "player"}, schema="schemas/move.json")
-        api.registry.object_kinds.register("pbta:clock", clean=clean_clock, defaults={"segments": 4}, schema="schemas/clock.json")
+        api.registry.dice_systems.register(PbtaDice(), extension="pbta")
+        api.registry.messages.register("x.pbta.move", handle_move, mode="command", roles={"gm", "player"}, schema="schemas/move.json", extension="pbta")
+        api.registry.object_kinds.register("pbta:clock", {"defaults": {"data": {"segments": 4}}}, schema=CLOCK_SCHEMA, clean=clean_clock, extension="pbta")
 ```
 
 - `api` uses PEP 440 range syntax here and npm semver syntax in plugin manifests (`"^1.2"`, §7.3), each the native syntax of its ecosystem. Both mean the same versions of `API_VERSION`s on their side.
 - Required: `id`, `version`, `api` and `protocol`. Unknown fields are refused with an error naming the field; extension-specific extras go only in fields named `x-<name>`, which the core ignores (§3.7). The JSON Schema is `extension/v1.json` in `@taflor/protocol`. A `descriptorVersion` field comes with the first change of the descriptor.
 - At startup the core MUST check `api` and `protocol` for every extension. An incompatible extension is not activated, and the management interface shows why. The process keeps running. (SAS3 L-C2)
 - The registries are reached through `api` (`api.registry`), the only module an extension imports (§9.4). An extension's `ready()` runs whether or not the check passed, because Django loads every app in `INSTALLED_APPS`, so a registry MUST refuse or ignore what an inactive extension registers.
+- Every registration names its extension (`extension="<id>"`), and the entry belongs to it. A name the core or another extension has already is a conflict, and so is a name outside the extension's own (`<id>:<name>` for kinds, `<id>.<name>` for capabilities, where `<id>` is the extension's id or its descriptor's `plugin`). A conflict fails the extension that registers it: all it registered goes again, and the management interface shows why. An `extension` that names no extension raises at startup.
 - Its `urls` are mounted at `x/<id>/` below the core's URLs (`taflor_server.urls`), so a host that includes those under a prefix gets them under the same prefix.
 
 ### 9.3 Registries
@@ -1926,6 +1927,8 @@ class PbtaConfig(AppConfig):
 | `hooks` | listeners, filters and providers on core events | below |
 | `doc_kinds` | document kinds for the docs/MCP layer (OD-3) | §12.3 |
 | `urls` | mounted at `/x/<id>/` | descriptor |
+
+An extension with a descriptor `plugin` counts only in the games that use the plugin (§9.2): its object kinds, `object_shape` and `data_policies` apply only there. `capabilities` and `doc_kinds` are catalogues and the same in every game.
 
 Hooks follow three roles (SAS3 L-C10):
 
