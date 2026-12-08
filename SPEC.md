@@ -880,6 +880,7 @@ Diagnostics:
 
 - The server is authoritative: every change MUST be validated, permission-checked and persisted before it is broadcast.
 - Players and viewers MUST NOT receive objects hidden by the GM, objects in unexplored fog, GM info, `visible_to: gm` keys, GM-only `meta`, or documents below their access level, in `state`, in broadcasts, in previews, in combat snapshots or in roll messages (a roll MUST NOT point at a hidden token). When an object becomes hidden for them, they get `object.deleted`.
+- An object is in unexplored fog when part of it lies on an unexplored part of a battlemap with fog on (the topmost battlemap there): a token or a die when its centre does, any other object when any part of its box does, so a path, measure, image or note that reaches into the fog shows players nothing of the hidden part. Map-layer objects, tokens of owned sources (§5.4) and objects with controllers are never in the fog. Players know what they control, and a player controls what they create, so their own drawings stay in sight of all players: they show nothing of the hidden map.
 - Broadcast groups: GM sockets, player+viewer sockets, per-user sockets. Every broadcast MUST pass the per-socket membership re-check (§4.3).
 - Default throttles (MAY be configured): pings 3 per 2 s, die sets/rolls 5 per 2 s, tossed objects 24 per 2 s, cursors and rulers 20/s, object previews 25/s per socket, document updates 10/s per socket, document reads (`doc.subscribe` and `doc.get` together) 10/s per socket.
 

@@ -1,6 +1,7 @@
 // @ts-check
-import { battlemapAt, readGrid, toLocal } from "./grid.js";
+import { battlemapAt, readGrid, toLocal, toWorld } from "./grid.js";
 import { kindDef } from "./kind.js";
+import { DIE_KIND } from "./kindIds.js";
 import { SOURCE_KINDS, sourceKind, sourceOf } from "../objectSource.js";
 import { fogStyles } from "./fogStyles/index.js";
 
@@ -31,6 +32,11 @@ export const MASK_SIDE = 256;
 export const DEFAULT_RANGE_CELLS = 6;
 /** Largest reveal range, in the grid's unit (the server's limit). */
 export const MAX_RANGE = 1000;
+/**
+ * Pieces that stand on one spot: in the fog when their centre is (`fog.CENTRE_KINDS`). Every
+ * other kind is in the fog when any part of its box is.
+ */
+export const CENTRE_KINDS = ["token", DIE_KIND];
 
 /**
  * A map's fog settings, completed.
@@ -226,9 +232,102 @@ export function revealsFog(object, isPc) {
 }
 
 /**
+ * The unexplored samples `[col, row]` that a convex polygon in the map's local frame overlaps
+ * (`fog.Mask.unexplored_under`): a sample counts when the polygon covers part of it, so a thin
+ * object finds the samples it crosses. Touching an edge is no overlap.
+ * @param {FogMask} mask
+ * @param {number} width  the map's size
+ * @param {number} height
+ * @param {{x: number, y: number}[]} quad
+ * @returns {Generator<[number, number]>}
+ */
+export function* unexploredUnder(mask, width, height, quad) {
+  const sx = width / mask.cols;
+  const sy = height / mask.rows;
+  const ys = quad.map((point) => point.y);
+  const top = Math.max(0, Math.floor(Math.min(...ys) / sy));
+  const bottom = Math.min(mask.rows - 1, Math.ceil(Math.max(...ys) / sy) - 1);
+  for (let r = top; r <= bottom; r++) {
+    const span = bandSpan(quad, r * sy, (r + 1) * sy);
+    if (!span) continue;
+    const first = Math.max(0, Math.floor(span[0] / sx));
+    const last = Math.min(mask.cols - 1, Math.ceil(span[1] / sx) - 1);
+    for (let c = first; c <= last; c++) if (!isExplored(mask, c, r)) yield [c, r];
+  }
+}
+
+/**
+ * `[min x, max x]` of a convex polygon between y0 and y1, or null when it misses the band.
+ * @param {{x: number, y: number}[]} polygon
+ * @param {number} y0
+ * @param {number} y1
+ * @returns {[number, number] | null}
+ */
+function bandSpan(polygon, y0, y1) {
+  const xs = polygon.filter((p) => y0 <= p.y && p.y <= y1).map((p) => p.x);
+  polygon.forEach((a, i) => {
+    const b = polygon[(i + 1) % polygon.length];
+    for (const band of [y0, y1]) {
+      if ((a.y - band) * (b.y - band) < 0) xs.push(a.x + ((band - a.y) * (b.x - a.x)) / (b.y - a.y));
+    }
+  });
+  return xs.length ? [Math.min(...xs), Math.max(...xs)] : null;
+}
+
+/**
+ * The world rectangle around a box, `[left, top, right, bottom]`.
+ * @param {import("./grid.js").Transform} box
+ */
+function areaOf(box) {
+  const corners = [toWorld(box, 0, 0), toWorld(box, box.width, 0), toWorld(box, box.width, box.height), toWorld(box, 0, box.height)];
+  const xs = corners.map((p) => p.x);
+  const ys = corners.map((p) => p.y);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+
+/**
+ * @param {number[]} a
+ * @param {number[]} b
+ */
+function overlaps(a, b) {
+  return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+}
+
+/**
+ * Whether any part of an object's box lies in unexplored fog of the battlemap there
+ * (`fog.FogMaps.box_fogged`): per fog map the samples the box overlaps, and an unexplored one
+ * counts where that map is the battlemap (no gridded map above it there).
+ * @param {ObjectData[]} objects  the table
+ * @param {ObjectData} object
+ * @param {(mapId: string) => FogMask | null | undefined} maskOf
+ */
+function boxFogged(objects, object, maskOf) {
+  const box = { x: object.x, y: object.y, width: object.width, height: object.height, rotation: object.rotation || 0 };
+  const area = areaOf(box);
+  const corners = [toWorld(box, 0, 0), toWorld(box, box.width, 0), toWorld(box, box.width, box.height), toWorld(box, 0, box.height)];
+  const skip = (/** @type {ObjectData} */ other) => other.id === object.id;
+  for (const map of objects) {
+    if (map.id === object.id || !activeFog(map) || !overlaps(area, areaOf(map))) continue;
+    const covered = objects.some((other) => other !== map && other.layer === "map" && other.z >= map.z && readGrid(other.data)?.enabled && overlaps(area, areaOf(other)));
+    const mask = maskOf(map.id) ?? emptyMask(maskSize(map.width, map.height));
+    const quad = corners.map((corner) => toLocal(map, corner.x, corner.y));
+    for (const [c, r] of unexploredUnder(mask, map.width, map.height, quad)) {
+      if (!covered) return true;
+      // The point of the box nearest to the sample's centre: is the map the battlemap there?
+      const centre = toWorld(map, ((c + 0.5) * map.width) / mask.cols, ((r + 0.5) * map.height) / mask.rows);
+      const local = toLocal(box, centre.x, centre.y);
+      const point = toWorld(box, Math.min(Math.max(local.x, 0), box.width), Math.min(Math.max(local.y, 0), box.height));
+      if (battlemapAt(objects, point.x, point.y, skip)?.map === map) return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Whether the fog hides an object (the server's `fogged`): players don't know it already (no
- * map-layer object, no player character's or pet's token, no controllers), and its centre lies
- * on a battlemap with fog on (the topmost one there) at an unexplored sample.
+ * map-layer object, no player character's or pet's token, no controllers), and it lies on a
+ * battlemap with fog on (the topmost one there) at an unexplored sample: tokens and dice
+ * (`CENTRE_KINDS`) by their centre, everything else by any part of its box.
  * @param {Iterable<ObjectData>} objects  the table
  * @param {ObjectData} object
  * @param {(mapId: string) => FogMask | null | undefined} maskOf  a fog map's explored mask
@@ -239,6 +338,7 @@ export function isFogged(objects, object, maskOf, isPc) {
   if (kindDef(object.kind).gmOnly) return false;
   if (object.layer === "map" || sourceKind(object) === SOURCE_KINDS.pet || object.controlled_by.length > 0) return false;
   if (isPcToken(object, isPc)) return false;
+  if (!CENTRE_KINDS.includes(object.kind)) return boxFogged([...objects], object, maskOf);
   const x = object.x + object.width / 2;
   const y = object.y + object.height / 2;
   const found = battlemapAt(objects, x, y, (other) => other.id === object.id);

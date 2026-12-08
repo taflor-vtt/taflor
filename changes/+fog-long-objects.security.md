@@ -1,0 +1,3 @@
+Fog of war no longer shows players the hidden part of an object that reaches into it. Before, the fog hid an object only when its centre lay in unexplored fog, so a GM's path, measure, image or note drawn from explored ground into the fog stayed visible to players along its whole length. Now any part in the fog hides the whole object until all of it is explored. Tokens and dice still go by their centre.
+
+Hosts upgrading from 0.10: migration `0010_fog_long_objects` puts the objects that reach into unexplored fog into it once, table by table, so existing tables don't keep showing them to players. It only sets the flag on objects, changes no other column and has no reverse.

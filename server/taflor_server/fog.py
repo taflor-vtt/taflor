@@ -20,10 +20,14 @@ radius. ``operations`` calls the reveals when such a token is placed or
 moved, when fog is switched on or its range grows (``newly_revealing``), and
 on a reset.
 
-An object whose centre lies in unexplored fog is ``fogged`` (``is_fogged``)
-and never reaches players, like a hidden one, unless players already know
-it: map-layer objects, player characters' and pets' tokens and everything a
-player controls stay in sight. The fog hides only what the GM controls alone.
+An object in unexplored fog is ``fogged`` (``is_fogged``) and never reaches
+players, like a hidden one, unless players already know it: map-layer
+objects, player characters' and pets' tokens and everything a player controls
+stay in sight. The fog hides only what the GM controls alone. Tokens and dice
+(``CENTRE_KINDS``) are in the fog when their centre is, as the battlemap rule
+places them by their centre. Every other object is in the fog when any part
+of its box is (``FogMaps.box_fogged``): a path, a measure, an image or a note
+drawn from explored ground into the fog would show players the hidden part.
 
 ``fogged`` depends on other rows (the maps and their masks), so every
 transaction that changes a fog input or works ``fogged`` out takes the
@@ -53,6 +57,9 @@ DEFAULT_RANGE_CELLS = 6
 HEADER = struct.Struct(">HH")
 # The objects that may belong to players through their source.
 LINKED = Q(source__isnull=False)
+# Pieces that stand on one spot: in the fog when their centre is. Every other
+# kind is in the fog when any part of its box is.
+CENTRE_KINDS = frozenset((TableObject.KIND_TOKEN, TableObject.KIND_DIE))
 # The first key of a table's fog lock (``lock``); the second is the table's pk.
 LOCK_NAMESPACE = 0x464F47
 
@@ -137,10 +144,14 @@ class Mask:
             return False
         col = min(self.cols - 1, int(local_x * self.cols / battlemap.width))
         row = min(self.rows - 1, int(local_y * self.rows / battlemap.height))
+        index = row * self.cols + col
+        return bool(self._data()[index >> 3] >> (index & 7) & 1)
+
+    def _data(self):
+        """The bits as bytes, made on the first lookup."""
         if self._bytes is None:
             self._bytes = self.bits.to_bytes((self.cols * self.rows + 7) // 8, "little")
-        index = row * self.cols + col
-        return bool(self._bytes[index >> 3] >> (index & 7) & 1)
+        return self._bytes
 
     def reveal(self, battlemap, start, end, radius):
         """Explore the samples within ``radius`` of the segment ``start``–``end``.
@@ -170,6 +181,46 @@ class Mask:
         if changed:
             self.bits, self._bytes = bits, None
         return changed
+
+    def unexplored_under(self, quad, width, height):
+        """The unexplored samples ``(col, row)`` that the convex polygon ``quad``
+        (points in the local frame of a ``width`` × ``height`` map) overlaps.
+
+        A sample counts when the polygon covers part of it, not only its
+        centre, so a thin object (a measure, a path one sample wide) finds the
+        samples it crosses. Touching an edge is no overlap.
+        """
+        step_x, step_y = width / self.cols, height / self.rows
+        ys = [point[1] for point in quad]
+        top = max(0, math.floor(min(ys) / step_y))
+        bottom = min(self.rows - 1, math.ceil(max(ys) / step_y) - 1)
+        for row in range(top, bottom + 1):
+            span = _band_span(quad, row * step_y, (row + 1) * step_y)
+            if span is None:
+                continue
+            first = max(0, math.floor(span[0] / step_x))
+            last = min(self.cols - 1, math.ceil(span[1] / step_x) - 1)
+            if first > last:
+                continue
+            start, end = row * self.cols + first, row * self.cols + last + 1
+            run = int.from_bytes(self._data()[start >> 3 : (end + 7) >> 3], "little")
+            full = (1 << (end - start)) - 1
+            missing = ~(run >> (start & 7)) & full
+            while missing:
+                low = missing & -missing
+                yield first + low.bit_length() - 1, row
+                missing ^= low
+
+
+def _band_span(polygon, y0, y1):
+    """``(min x, max x)`` of the convex ``polygon`` between y0 and y1, or None
+    when it misses the band."""
+    xs = [x for x, y in polygon if y0 <= y <= y1]
+    for (ax, ay), (bx, by) in zip(polygon, polygon[1:] + polygon[:1], strict=True):
+        for band in (y0, y1):
+            if (ay - band) * (by - band) < 0:
+                xs.append(ax + (band - ay) * (bx - ax) / (by - ay))
+    return (min(xs), max(xs)) if xs else None
 
 
 def _capsule_span(ax, ay, bx, by, radius, y):
@@ -337,6 +388,15 @@ def changes_fog(before, after):
     )
 
 
+class Box:
+    """A transform ``(x, y, width, height, rotation)`` for the geometry of
+    ``protocol`` (``_corners``, ``_to_local``, ``_to_world``)."""
+
+    def __init__(self, x, y, width, height, rotation):
+        self.x, self.y, self.width, self.height = x, y, width, height
+        self.rotation = rotation or 0
+
+
 class FogMaps:
     """A table's battlemaps with their fog, for many lookups in one operation.
 
@@ -347,6 +407,19 @@ class FogMaps:
         self.maps = protocol._battlemaps(table)
         self.fog_ids = {obj.pk for obj in self.maps if fog_settings(obj)["enabled"]}
         self._masks = {}
+        self._areas = {}
+
+    def _mask(self, battlemap):
+        mask = self._masks.get(battlemap.pk)
+        if mask is None:
+            mask = self._masks[battlemap.pk] = Mask.of(battlemap)
+        return mask
+
+    def _area(self, obj):
+        area = self._areas.get(obj.pk)
+        if area is None:
+            area = self._areas[obj.pk] = area_of(obj)
+        return area
 
     def fogged_at(self, x, y):
         """Whether world point x/y lies in unexplored fog of the battlemap there."""
@@ -355,32 +428,94 @@ class FogMaps:
         battlemap = protocol.battlemap_at(self.maps, x, y)
         if battlemap is None or battlemap.pk not in self.fog_ids:
             return False
-        mask = self._masks.get(battlemap.pk)
-        if mask is None:
-            mask = self._masks[battlemap.pk] = Mask.of(battlemap)
-        return not mask.explored_at(battlemap, x, y)
+        return not self._mask(battlemap).explored_at(battlemap, x, y)
+
+    def box_fogged(self, box):
+        """Whether any part of ``box`` (a ``Box``) lies in unexplored fog of
+        the battlemap there.
+
+        Per fog map, the samples the box overlaps; an unexplored one counts
+        where the map is the battlemap (no gridded map above it there).
+        """
+        if not self.fog_ids:
+            return False
+        corners = protocol._corners(box)
+        area = area_of(box)
+        for index, battlemap in enumerate(self.maps):
+            if battlemap.pk not in self.fog_ids or not protocol._grid_size(battlemap):
+                continue
+            if not _overlaps(area, self._area(battlemap)):
+                continue
+            # The gridded maps above it that may cover part of the box.
+            above = [
+                other
+                for other in self.maps[:index]
+                if protocol._grid_size(other) and _overlaps(area, self._area(other))
+            ]
+            quad = [protocol._to_local(battlemap, *corner) for corner in corners]
+            mask = self._mask(battlemap)
+            for col, row in mask.unexplored_under(
+                quad, battlemap.width, battlemap.height
+            ):
+                if not above:
+                    return True
+                point = _point_of(box, battlemap, mask, col, row)
+                if protocol.battlemap_at(self.maps, *point) is battlemap:
+                    return True
+        return False
+
+    def fogged(self, kind, box):
+        """Whether an object of ``kind`` at ``box`` lies in unexplored fog:
+        by its centre for ``CENTRE_KINDS``, else by any part of its box."""
+        if kind in CENTRE_KINDS:
+            return self.fogged_at(*centre(box))
+        return self.box_fogged(box)
+
+
+def _overlaps(a, b):
+    """Whether two world rectangles ``(left, top, right, bottom)`` overlap."""
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def _point_of(box, battlemap, mask, col, row):
+    """The world point of ``box`` nearest to the centre of sample (col, row)
+    of ``battlemap``: where the box covers that sample, or next to it."""
+    sample = protocol._to_world(
+        battlemap,
+        (col + 0.5) * battlemap.width / mask.cols,
+        (row + 0.5) * battlemap.height / mask.rows,
+    )
+    local_x, local_y = protocol._to_local(box, *sample)
+    return protocol._to_world(
+        box,
+        min(max(local_x, 0), box.width),
+        min(max(local_y, 0), box.height),
+    )
 
 
 def is_fogged(table, obj, fog_maps=None):
-    """Whether the fog hides ``obj``: its centre lies in unexplored fog of the
-    battlemap there, and players don't know it already (no map-layer object,
-    nothing owned by players, no controllers). GM info is never fogged."""
+    """Whether the fog hides ``obj``: it lies in unexplored fog of the
+    battlemap there (``FogMaps.fogged``), and players don't know it already
+    (no map-layer object, nothing owned by players, no controllers). GM info
+    is never fogged."""
     if (
         obj.layer == TableObject.LAYER_MAP
         or obj.kind == TableObject.KIND_GMINFO
         or is_owned(obj)
     ):
         return False
-    if not (fog_maps or FogMaps(table)).fogged_at(*centre(obj)):
+    if not (fog_maps or FogMaps(table)).fogged(obj.kind, obj):
         return False
     return not obj.controlled_by.exists()
 
 
 def refresh_fogged(table, area=None):
-    """Bring ``fogged`` up to date for the objects whose centre lies in ``area``.
+    """Bring ``fogged`` up to date for the objects that reach into ``area``.
 
     ``area`` is a world rectangle ``(left, top, right, bottom)`` (``area_of``),
-    None for the whole table. Saves the changes; returns ``{pk: fogged}`` of
+    None for the whole table. An object reaches into it when its box may: its
+    centre lies within the area grown by ``(width + height) / 2``, more than
+    half its diagonal. Saves the changes; returns ``{pk: fogged}`` of
     the objects that changed. Map-layer objects and GM info (players never see
     it anyway) are left alone.
     """
@@ -389,9 +524,13 @@ def refresh_fogged(table, area=None):
     )
     if area is not None:
         left, top, right, bottom = area
+        # x + width / 2 ± (width + height) / 2, and likewise down.
         objects = objects.alias(
-            cx=F("x") + F("width") / 2, cy=F("y") + F("height") / 2
-        ).filter(cx__gte=left, cx__lte=right, cy__gte=top, cy__lte=bottom)
+            low_x=F("x") - F("height") / 2,
+            high_x=F("x") + F("width") + F("height") / 2,
+            low_y=F("y") - F("width") / 2,
+            high_y=F("y") + F("height") + F("width") / 2,
+        ).filter(high_x__gte=left, low_x__lte=right, high_y__gte=top, low_y__lte=bottom)
     fog_maps = FogMaps(table)
     if not fog_maps.fog_ids:
         # Without fog nothing is fogged: only stale flags change.
@@ -401,19 +540,21 @@ def refresh_fogged(table, area=None):
     )
     rows = objects.annotate(controlled=Exists(controllers)).values_list(
         "pk",
+        "kind",
         "x",
         "y",
         "width",
         "height",
+        "rotation",
         "fogged",
         "source",
         "controlled",
     )
     shaper = shaping.Shaper(table)
     changes = {}
-    for pk, x, y, width, height, fogged, source, controlled in rows:
+    for pk, kind, x, y, width, height, rotation, fogged, source, controlled in rows:
         known = controlled or (bool(source) and shaper.is_owned(source))
-        now = not known and fog_maps.fogged_at(x + width / 2, y + height / 2)
+        now = not known and fog_maps.fogged(kind, Box(x, y, width, height, rotation))
         if now != fogged:
             changes[pk] = now
     for value in (True, False):
