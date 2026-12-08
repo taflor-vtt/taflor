@@ -11157,3 +11157,8 @@ msgstr "Die Nutzdaten passen bei %(path)s nicht zu %(type)s."
 #: taflor_server/plugin_messages.py
 msgid "invalid reply"
 msgstr "Ungültige Antwort."
+
+#: taflor_server/locks.py
+#, python-format
+msgid "%(plugin)s needs the server extension %(id)s %(range)s, and this server has %(version)s."
+msgstr "%(plugin)s braucht die Server-Erweiterung %(id)s %(range)s, dieser Server hat %(version)s."

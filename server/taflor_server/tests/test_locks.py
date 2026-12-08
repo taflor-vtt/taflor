@@ -15,13 +15,13 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from taflor_protocol import validator
 
-from taflor_server import api, bundled, importmap, locks
+from taflor_server import api, bundled, extensions, importmap, locks
 from taflor_server.installs import staging, validate
 from taflor_server.installs.storage import plugins_root
 from taflor_server.installs.tests.archives import plugin
 from taflor_server.models import Game, PluginRecord
 from taflor_server.testing.fixtures import make_game
-from taflor_server.tests.utils import create_table_world
+from taflor_server.tests.utils import add_extension, create_table_world
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "plugins"
 STATE_ITEM = (
@@ -314,6 +314,48 @@ class RefusalTests(LockTestCase):
                 settings={"plugins": {"off": [target], "pins": {}}}
             )
             self.assertIn(target, locks.resolve(self.reload()).ids())
+
+
+class ExtensionRequirementTests(LockTestCase):
+    """``requires`` with ``type: "server-extension"`` (§7.3, §9.2): the extension is active,
+    in range and enabled for the game."""
+
+    @staticmethod
+    def needs(extension_id, version="^1.0"):
+        return [{"id": extension_id, "version": version, "type": "server-extension"}]
+
+    def test_an_extension_this_server_lacks_or_has_failed(self):
+        self.install(code_plugin("glow", requires=self.needs("pbta")))
+        message = self.refused(locks.MISSING, locks.enable, self.game, "glow")
+        self.assertIn("pbta", message)
+        add_extension(self, "pbta", status=extensions.FAILED)
+        self.refused(locks.MISSING, locks.enable, self.game, "glow")
+
+    def test_an_instance_wide_extension_in_range(self):
+        add_extension(self, "pbta")
+        self.install(code_plugin("glow", requires=self.needs("pbta")))
+        self.install(code_plugin("spark", requires=self.needs("pbta", "^2.0")))
+        self.assertIn("glow", locks.enable(self.game, "glow").ids())
+        message = self.refused(locks.RANGE, locks.enable, self.game, "spark")
+        self.assertIn("1.0.0", message)
+
+    def test_the_plugins_own_extension_even_with_its_id(self):
+        # A system plugin and its extension share the id: no cycle, no order.
+        add_extension(self, "glow", plugin="glow")
+        self.install(code_plugin("glow", requires=self.needs("glow")))
+        lock = locks.enable(self.game, "glow")
+        self.assertIn("glow", lock.ids())
+        self.assertIn("glow", extensions.enabled_ids(lock))
+
+    def test_an_extension_of_another_plugin_comes_with_that_plugin(self):
+        add_extension(self, "pbta", plugin="spark")
+        self.install(code_plugin("spark"))
+        self.install(code_plugin("glow", requires=self.needs("pbta")))
+        self.refused(locks.MISSING, locks.enable, self.game, "glow")
+        locks.enable(self.game, "spark")
+        self.assertIn("glow", locks.enable(self.game, "glow").ids())
+        # Switching spark off would take the extension and so glow with it.
+        self.refused(locks.NEEDED, locks.disable, self.game, "spark")
 
 
 class ReadTimeTests(LockTestCase):

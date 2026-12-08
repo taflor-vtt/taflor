@@ -180,6 +180,33 @@ class RefusalTests(Sockets):
         (player,) = self.joined(self.player)
         self.refused(player, {"type": "x.pbta.move"}, "plugin.disabled")
 
+    def test_an_extension_named_apart_from_its_plugin(self):
+        # The extension pbta-rules belongs to the plugin sea-pack: on with it, off without it.
+        add_extension(self, "pbta-rules", plugin=PLUGIN)
+        registry.messages.register(
+            "x.pbta-rules.move",
+            lambda message: None,
+            roles=["player"],
+            schema={},
+            extension="pbta-rules",
+        )
+        (player,) = self.joined(self.player)
+        self.refused(player, {"type": "x.pbta-rules.nothing"}, "message.unregistered")
+        player.send_json_to({"type": "x.pbta-rules.move", "request": "m1"})
+        self.assertEqual(
+            self.got(player, "message.done"),
+            [{"type": "message.done", "request": "m1"}],
+        )
+        locks.disable(self.game, PLUGIN)
+        (player,) = self.joined(self.player)
+        self.refused(player, {"type": "x.pbta-rules.move"}, "plugin.disabled")
+
+    def test_an_instance_wide_extension_is_on_everywhere(self):
+        (player,) = self.joined(self.player)
+        self.refused(
+            player, {"type": "x.test-extension.nothing"}, "message.unregistered"
+        )
+
 
 class CommandTests(Sockets):
     def setUp(self):

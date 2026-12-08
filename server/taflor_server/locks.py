@@ -601,11 +601,10 @@ def _fit_problem(member, members):
     is missing or out of range, or a conflict. ``(code, message)`` or None."""
     for need in member.manifest.get("requires", ()):
         if need.get("type", "plugin") != "plugin":
-            return (
-                MISSING,
-                _("%(plugin)s needs the server extension %(id)s.")
-                % {"plugin": member.id, "id": need["id"]},
-            )
+            problem = _extension_problem(member, need, members)
+            if problem:
+                return problem
+            continue
         other = members.get(need["id"])
         if other is None:
             return (
@@ -649,12 +648,48 @@ def _fit_problem(member, members):
     return None
 
 
+def _extension_problem(member, need, members):
+    """Why the server extension ``need`` (a ``requires`` entry) is missing for ``member``
+    among ``members``, or None. It has to be active on this server, at a version in the
+    range, and enabled for the game: one whose descriptor names a plugin only with that
+    plugin (``member`` itself or another of ``members``), as ``extensions.enabled_ids``
+    says (§9.2)."""
+    from taflor_server import extensions
+
+    extension = extensions.get(need["id"])
+    if extension is None or (
+        extension.plugin is not None
+        and extension.plugin != member.id
+        and extension.plugin not in members
+    ):
+        return (
+            MISSING,
+            _("%(plugin)s needs the server extension %(id)s.")
+            % {"plugin": member.id, "id": need["id"]},
+        )
+    if not _satisfies(extension.version, need["version"]):
+        return (
+            RANGE,
+            _(
+                "%(plugin)s needs the server extension %(id)s %(range)s, and this server has %(version)s."
+            )
+            % {
+                "plugin": member.id,
+                "id": need["id"],
+                "range": need["version"],
+                "version": extension.version,
+            },
+        )
+    return None
+
+
 def _order(members):
     """``(members in §7.4 order, [])``, or ``(None, cycle ids)``."""
     before = {plugin_id: set() for plugin_id in members}
     for member in members.values():
         for need in member.manifest.get("requires", ()):
-            if need["id"] in members:
+            # A server extension orders nothing, even one with a plugin's id.
+            if need.get("type", "plugin") == "plugin" and need["id"] in members:
                 before[member.id].add(need["id"])
         for other in member.manifest.get("loadAfter", ()):
             if other in members:

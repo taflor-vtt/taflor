@@ -1025,7 +1025,7 @@ top-level fields named `x-<name>` (lower case letters, digits and `-`), which th
 | `license`, `homepage` | string, URL | `license` SHOULD be an SPDX id |
 | `api` | semver range | REQUIRED for `client` and `system` |
 | `protocol` | `[int]` | the `PROTOCOL_VERSION`s it works with, as in the server extension descriptor (§9.2); REQUIRED when the plugin declares `messages` |
-| `requires`, `recommends`, `conflicts` | `[{id, version, reason?, type?: "plugin"\|"server-extension"}]` | enforced at enable time (SAS3 L-C4) |
+| `requires`, `recommends`, `conflicts` | `[{id, version, reason?, type?: "plugin"\|"server-extension"}]` | enforced at enable time (SAS3 L-C4). A required server extension MUST be active on the server, at a version in the range, and enabled for the game: one whose descriptor names a `plugin` only together with that plugin (§9.2). A server extension orders nothing in the load order |
 | `loadAfter` | `[id]` | ordering hint without a dependency |
 | `entry` | path | the ES module with `export default {activate, deactivate?}`; REQUIRED for in-page code |
 | `styles` | `[path]` | CSS files loaded with the plugin; makes the plugin at least T1 (§10.4) |

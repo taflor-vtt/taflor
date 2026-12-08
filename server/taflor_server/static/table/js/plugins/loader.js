@@ -815,12 +815,13 @@ export function assetVersion(entry) {
 }
 
 /**
- * The ids a lock entry requires.
+ * The plugin ids a lock entry requires (not the server extensions).
  * @param {PluginLockEntry} entry
  * @returns {string[]}
  */
 function requires(entry) {
-  return (entry.manifest?.requires ?? []).map((item) => item.id);
+  // The plugins it needs: a server extension it needs is the server's to check (the lock).
+  return (entry.manifest?.requires ?? []).filter((item) => (item.type ?? "plugin") === "plugin").map((item) => item.id);
 }
 
 /** @returns {Pick<Storage, "getItem" | "setItem" | "removeItem"> | null} */

@@ -34,7 +34,7 @@ not leave it.
 | `homepage` | no | URL | the plugin's page |
 | `api` | for `client` and `system` | semver range | the plugin API versions it works with, such as `"^1.0"` |
 | `protocol` | with `messages` | list of integers | the table protocol versions it works with, such as `[3]` |
-| `requires` | no | list | plugins or server extensions it needs: `{id, version, reason?, type?}`, `type` being `plugin` (the default) or `server-extension`. Checked when a game switches it on |
+| `requires` | no | list | plugins or server extensions it needs: `{id, version, reason?, type?}`, `type` being `plugin` (the default) or `server-extension`. Checked when a game switches it on. A server extension has to be active on the server, in range, and enabled for the game: one that belongs to a plugin only when the game has that plugin on too |
 | `recommends` | no | list | the same shape, for plugins that go well with it |
 | `conflicts` | no | list | the same shape, for plugins it can't run with |
 | `loadAfter` | no | list of ids | plugins to start before this one, without depending on them |
