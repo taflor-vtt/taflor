@@ -314,6 +314,10 @@
 .taflor-members .taflor-role select {
   min-height: 2.25rem;
   font: inherit;
+  color: var(--taflor-text);
+  background: var(--taflor-surface);
+  border: 1px solid var(--taflor-input-border);
+  border-radius: 0.3rem;
 }
 .taflor-members .taflor-role .taflor-button,
 .taflor-row-actions .taflor-button {

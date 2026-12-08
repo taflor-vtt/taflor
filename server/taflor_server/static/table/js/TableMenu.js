@@ -10,6 +10,7 @@ import { LAYERS } from "./types.js";
 import { SOURCE_KINDS, sourceKind, sourceOf } from "./objectSource.js";
 import { hideSwitches, hideSwitchHint, hideSwitchLabel, hideSwitchTokens } from "./objects/tokenOverlays.js";
 import { CORE_OWNER } from "./plugins/registry.js";
+import { showcaseImageOf } from "./GmActions.js";
 
 /** The "open" entry of a token's sheet, by its source's kind (foes otherwise). */
 const OPEN_LABELS = /** @type {Record<string, import("./i18n.js").LabelKey>} */ ({
@@ -254,14 +255,17 @@ export class TableMenu {
   }
 
   /**
-   * "Show image to everyone" for a single token made from a source with an image.
+   * "Show image to everyone" for a single token made from a source with an image, or a single
+   * image players see (the server checks that again, and the fog over a battlemap).
    * @param {TableObject[]} objects
    * @returns {MenuItem[]}
    */
   showcaseItems(objects) {
-    const source = objects.length === 1 ? showcaseSourceOf(objects[0]) : null;
-    if (!source || this.table.isMaster) return [];
-    return [{ label: t("menu.showcase"), action: () => this.table.showcaseSource(source), separator: true }];
+    if (objects.length !== 1 || this.table.isMaster) return [];
+    const source = showcaseSourceOf(objects[0]);
+    if (source) return [{ label: t("menu.showcase"), action: () => this.table.showcaseSource(source), separator: true }];
+    if (!showcaseImageOf(objects[0])) return [];
+    return [{ label: t("menu.showcase"), action: () => this.table.showcaseImage(objects[0]), separator: true }];
   }
 
   /**

@@ -395,7 +395,7 @@ part of the conformance suite (§13.2, in-process JS runner).
   delete(id), duplicate(ids, x, y), convert(ids, to),
   updateTable(patch), setSavedViews(views),
   ping(x, y), ruler(from, to), rulerClear(), cursor(x, y), cursorLeave(), pullView(rect, c),
-  showcase(source|null), combat(request), die(id, action, value?), fogReset(id), removeBattlemap(id),
+  showcase(source|{object}|null), combat(request), die(id, action, value?), fogReset(id), removeBattlemap(id),
   send(type, payload, {request?}),     // "x.<plugin>.<name>" only (§6.6, §7.11)
   doc(type, payload) → Promise,        // "doc.*" (§6.6), used by ctx.documents
   on("message"|"status"|"queued"|"protocol", fn) → unsubscribe,
@@ -839,7 +839,7 @@ Core server → client: `state`, `protocol`, `error`, `object.upserted|deleted|p
 
 Changes from v1 in the core set (the schemas have every field):
 
-- `object.create` takes the token's `source` (`{provider, kind, id}`, §5.4; GM only) instead of v1's four link ids, and `showcase.show` takes `{source}`. The server resolves name, picture and owner.
+- `object.create` takes the token's `source` (`{provider, kind, id}`, §5.4; GM only) instead of v1's four link ids, and `showcase.show` takes `{source}` or, since 0.12.0, an image object's `{id}`. The server resolves name, picture and owner. It refuses an image players don't see: hidden, in unexplored fog, or a battlemap whose own fog isn't explored everywhere.
 - `showcase` is `{key, kind, name, image_url}` or null: `key` is new for every showcase, `kind` a plain label the host chooses, `image_url` null for a name-only card.
 - `roll {request?, expression, label?, description?, actor?, token?, context?}` (new, capability `dice`) rolls through the game's dice system: the server parses `expression` with `DiceSystem.parse` (§8.5). Without a dice system the core rolls standard expressions itself (`NdS`, `NdS±M`, §5.8). `label` becomes the header (at most 200 characters) and `description` the line under it (at most 2,000).
   - `actor` MUST be a source the sender owns (any source for a GM).

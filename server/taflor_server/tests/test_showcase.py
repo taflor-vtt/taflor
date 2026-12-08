@@ -1,17 +1,25 @@
-"""The GM's image showcase: a token source's whole picture, shown to everyone."""
+"""The GM's image showcase: a token source's whole picture or an image object,
+shown to everyone."""
 
 from unittest import mock
 
 from django.core.cache import cache
+from django.core.files.base import ContentFile
 from django.test import TestCase
 from django.urls import reverse
 
-from taflor_server import protocol
-from taflor_server.models import Table
+from taflor_server import fog, protocol
+from taflor_server.models import Table, TableObject
 from taflor_server.shaping import shape
 from taflor_server.testing.fixtures import make_game, make_object
 from taflor_server.testing.sockets import TableSocketTestMixin
-from taflor_server.tests.utils import add_source, create_table_world, make_public
+from taflor_server.tests.test_fog import GRID
+from taflor_server.tests.utils import (
+    add_source,
+    create_table_world,
+    image_bytes,
+    make_public,
+)
 
 INN = "/media/sources/inn.png"
 INN_PORTRAIT = "/media/sources/inn-portrait.png"
@@ -243,3 +251,169 @@ class ShowcaseTests(TableSocketTestMixin, TestCase):
             socket.receive_output(), {"type": "websocket.close", "code": 4403}
         )
         socket.disconnect()
+
+
+class ImageShowcaseTests(TableSocketTestMixin, TestCase):
+    """An image object of the table, shown by its id: only one players see."""
+
+    @classmethod
+    def setUpTestData(cls):
+        create_table_world(cls)
+        cls.letter = cls.image(name="Letter")
+
+    @classmethod
+    def image(cls, table=None, **fields):
+        obj = TableObject(table=table or cls.table, kind="image", **fields)
+        obj.file.save("letter.png", ContentFile(image_bytes()), save=False)
+        obj.save()
+        return obj
+
+    def setUp(self):
+        super().setUp()
+        cache.delete(protocol._showcase_key(self.table))
+
+    def join(self, user):
+        socket = self.sockets.open(self.table, user)
+        connected, _code = socket.connect()
+        self.assertTrue(connected)
+        self.assertEqual(socket.receive_json_from()["type"], "state")
+        return socket
+
+    def show(self, socket, obj_id):
+        socket.send_json_to({"type": "showcase.show", "id": str(obj_id)})
+        return socket.receive_json_from()
+
+    def assert_refused(self, gm, player, obj_id, code):
+        message = self.show(gm, obj_id)
+        self.assertEqual((message["type"], message["code"]), ("error", code))
+        self.assertTrue(player.receive_nothing())
+        self.assertIsNone(protocol.get_showcase(self.table))
+        return message
+
+    def test_gm_shows_an_image_to_everyone(self):
+        gm = self.join(self.gm)
+        player = self.join(self.player)
+
+        message = self.show(gm, self.letter.pk)
+
+        showcase = message["showcase"]
+        self.assertEqual(
+            {**showcase, "key": ""},
+            {
+                "key": "",
+                "kind": "image",
+                "name": "Letter",
+                "image_url": self.letter.file.url,
+            },
+        )
+        self.assertEqual(player.receive_json_from(), message)
+        self.assertEqual(protocol.get_showcase(self.table), showcase)
+        # A player who joins later gets it with the state; hide reaches everyone.
+        later = self.sockets.open(self.table, self.other_player)
+        self.assertTrue(later.connect()[0])
+        self.assertEqual(later.receive_json_from()["showcase"], showcase)
+        gm.send_json_to({"type": "showcase.hide"})
+        self.assertIsNone(gm.receive_json_from()["showcase"])
+        self.assertIsNone(player.receive_json_from()["showcase"])
+
+    def test_players_and_viewers_may_not_show_an_image(self):
+        gm = self.join(self.gm)
+        player = self.join(self.player)
+        player.send_json_to({"type": "showcase.show", "id": str(self.letter.pk)})
+        error = player.receive_json_from()
+        self.assertEqual(
+            (error["message"], error["code"]),
+            ("only the game master may do this", protocol.ROLE_DENIED),
+        )
+        # At a public game a stranger watches as a viewer, who changes nothing.
+        make_public(self)
+        viewer = self.join(self.stranger)
+        viewer.send_json_to({"type": "showcase.show", "id": str(self.letter.pk)})
+        self.assertEqual(viewer.receive_json_from()["code"], protocol.ROLE_VIEWER)
+        self.assertTrue(gm.receive_nothing())
+        self.assertIsNone(protocol.get_showcase(self.table))
+
+    def test_hidden_images_and_gm_info_stay_with_the_gm(self):
+        gm = self.join(self.gm)
+        player = self.join(self.player)
+        hidden = self.image(name="Secret map", hidden=True)
+        info = TableObject.objects.create(
+            table=self.table, kind=TableObject.KIND_GMINFO, name="Plan"
+        )
+        message = self.assert_refused(gm, player, hidden.pk, protocol.ROLE_DENIED)
+        self.assertEqual(
+            message["message"],
+            "players don't see all of this image: reveal it to them first",
+        )
+        self.assertEqual(
+            self.assert_refused(gm, player, info.pk, protocol.PAYLOAD_INVALID)[
+                "message"
+            ],
+            "only an image can be shown to everyone",
+        )
+        # Shown again once the GM reveals it.
+        TableObject.objects.filter(pk=hidden.pk).update(hidden=False)
+        self.assertEqual(self.show(gm, hidden.pk)["showcase"]["name"], "Secret map")
+
+    def test_only_images_of_this_table_with_a_picture(self):
+        gm = self.join(self.gm)
+        player = self.join(self.player)
+        note = TableObject.objects.create(table=self.table, kind="note", name="Note")
+        token = TableObject.objects.create(
+            table=self.table, kind="token", layer="tokens", name="Token"
+        )
+        blank = TableObject.objects.create(table=self.table, kind="image", name="Blank")
+        elsewhere = self.image(Table.objects.create(game=self.game, name="Other"))
+        for obj_id, code in (
+            (note.pk, protocol.PAYLOAD_INVALID),
+            (token.pk, protocol.PAYLOAD_INVALID),
+            (blank.pk, protocol.PAYLOAD_INVALID),
+            (elsewhere.pk, protocol.OBJECT_UNKNOWN),
+            ("not-a-uuid", protocol.OBJECT_UNKNOWN),
+        ):
+            with self.subTest(obj_id=obj_id):
+                self.assert_refused(gm, player, obj_id, code)
+
+    def test_the_fog_keeps_what_players_havent_explored(self):
+        """An image in unexplored fog, and a battlemap image whose own fog
+        isn't explored everywhere, are refused; a fully explored one shows."""
+        gm = self.join(self.gm)
+        player = self.join(self.player)
+        battlemap = self.image(
+            name="Cellar",
+            layer=TableObject.LAYER_MAP,
+            width=1000,
+            height=1000,
+            data={"grid": GRID, "fog": {"enabled": True}},
+        )
+        handout = self.image(name="Note in the dark", x=800, y=800, width=50, height=50)
+        fog.refresh_fogged(self.table)
+        handout.refresh_from_db()
+        self.assertTrue(handout.fogged)
+
+        self.assert_refused(gm, player, handout.pk, protocol.ROLE_DENIED)
+        self.assert_refused(gm, player, battlemap.pk, protocol.ROLE_DENIED)
+        # A map-layer object is never fogged: players get it, so it shows.
+        floor_plan = self.image(
+            name="Floor plan",
+            layer=TableObject.LAYER_MAP,
+            x=800,
+            y=800,
+            width=50,
+            height=50,
+        )
+        fog.refresh_fogged(self.table)
+        self.assertEqual(self.show(gm, floor_plan.pk)["showcase"]["name"], "Floor plan")
+        player.receive_json_from()
+
+        mask = fog.Mask.for_box(battlemap.width, battlemap.height)
+        mask.bits = (1 << mask.cols * mask.rows) - 1
+        self.assertTrue(mask.fully_explored())
+        TableObject.objects.filter(pk=battlemap.pk).update(fog_explored=mask.encode())
+        self.assertEqual(self.show(gm, battlemap.pk)["showcase"]["name"], "Cellar")
+        # Fog switched off: nothing is left to explore.
+        TableObject.objects.filter(pk=battlemap.pk).update(
+            fog_explored=b"", data={"grid": GRID, "fog": {"enabled": False}}
+        )
+        player.receive_json_from()
+        self.assertEqual(self.show(gm, battlemap.pk)["showcase"]["name"], "Cellar")

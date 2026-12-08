@@ -379,6 +379,11 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  */
 
 /**
+ * What the GM shows everyone: a token source's whole image, or an image object of the table.
+ * @typedef {SourceRef | {object: string}} ShowcaseTarget
+ */
+
+/**
  * The image the GM shows everyone (`showcase.show`); the server resolves name and image.
  * @typedef {Object} ShowcaseData
  * @property {string} key  new for every showcase
@@ -763,9 +768,10 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  *   whether it went out (SyncClient only)
  * @property {(views: SavedView[]) => void} setSavedViews  replace this user's own saved views
  *   (not viewers); all of this user's sockets get `saved_views.updated` (dropped while offline)
- * @property {(source: SourceRef | null) => void} showcase
- *   show a token source's image to everyone (`showcase.show` with `source`), or hide it with null
- *   (GM only; dropped while offline)
+ * @property {(target: ShowcaseTarget | null) => void} showcase
+ *   show a token source's image (`showcase.show` with `source`) or an image object players see
+ *   (`{object: id}`, `showcase.show` with `id`) to everyone, or hide it with null (GM only;
+ *   dropped while offline)
  * @property {(request: CombatRequest) => void} combat  change the combat; everyone gets the new
  *   snapshot (dropped while offline)
  * @property {(readOnly: boolean) => void} [setReadOnly]  the table became read-only for the user,

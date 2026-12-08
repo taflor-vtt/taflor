@@ -663,6 +663,10 @@
      "kind": "character",
      "id": "12"
     }
+   },
+   {
+    "type": "showcase.show",
+    "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03"
    }
   ],
   "invalid": [
@@ -681,6 +685,31 @@
       "provider": "phasesix",
       "id": "12"
      }
+    }
+   },
+   {
+    "why": "neither source nor id",
+    "data": {
+     "type": "showcase.show"
+    }
+   },
+   {
+    "why": "both source and id",
+    "data": {
+     "type": "showcase.show",
+     "id": "6f1c9a2b-1d3e-4f5a-9b6c-7d8e9f0a1b03",
+     "source": {
+      "provider": "phasesix",
+      "kind": "character",
+      "id": "12"
+     }
+    }
+   },
+   {
+    "why": "id not a uuid",
+    "data": {
+     "type": "showcase.show",
+     "id": "12"
     }
    }
   ]

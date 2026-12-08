@@ -1854,6 +1854,33 @@ def source_showcase(table, user, ref):
     return new_showcase(ref.kind, record.name, url or None)
 
 
+def object_showcase(obj):
+    """The showcase of the image object ``obj``: its own file, under its name
+    (``{key, kind: "image", name, image_url}``).
+
+    Players get it, so it shows only what they see on the table already.
+    ProtocolError for any other kind, an image without a file, an image
+    players don't see (hidden or in unexplored fog, ``hidden_from_players``)
+    and a battlemap image whose own fog isn't explored everywhere (players
+    see it under the fog).
+    """
+    from taflor_server import fog
+
+    if obj.kind != obj.KIND_IMAGE:
+        raise ProtocolError(_("only an image can be shown to everyone"))
+    url = obj.get_url()
+    if not url:
+        raise ProtocolError(_("this image has no picture to show"))
+    if obj.hidden_from_players or (
+        fog.is_active(obj) and not fog.Mask.of(obj).fully_explored()
+    ):
+        raise ProtocolError(
+            _("players don't see all of this image: reveal it to them first"),
+            code=ROLE_DENIED,
+        )
+    return new_showcase(obj.KIND_IMAGE, obj.name, url)
+
+
 def new_showcase(kind, name, image_url):
     """A showcase payload (§6.6): the ``key`` is new for every showcase, so
     clients tell a new one from the same one again."""

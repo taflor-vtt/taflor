@@ -154,6 +154,10 @@ class Mask:
         data = self.bits.to_bytes((self.cols * self.rows + 7) // 8, "little")
         return HEADER.pack(self.cols, self.rows) + zlib.compress(data)
 
+    def fully_explored(self):
+        """Whether every sample is explored."""
+        return self.bits == (1 << self.cols * self.rows) - 1
+
     def explored_at(self, battlemap, x, y):
         """Whether the sample of ``battlemap`` under world point x/y is explored.
 

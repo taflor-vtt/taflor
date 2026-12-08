@@ -435,6 +435,7 @@ export class Table {
       onError: (message) => this.hud.notify(message, "error"),
       keepActions: (object) => this.keepActions(object),
       keptOf: (object) => this.keptObjects.get(object.id) ?? null,
+      onShowcase: (object) => this.showcaseImage(object),
       mounts: this.mounts,
     });
     this.menu = new ContextMenu(root);
@@ -1414,6 +1415,15 @@ export class Table {
   showcaseSource(source) {
     if (!this.access.mayManage) return;
     this.sync.showcase(source);
+  }
+
+  /**
+   * Show an image object to everyone (GM only; the server refuses one players don't see).
+   * @param {TableObject} object
+   */
+  showcaseImage(object) {
+    if (!this.access.mayManage) return;
+    this.sync.showcase({ object: object.id });
   }
 
   /**

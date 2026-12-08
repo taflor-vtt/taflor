@@ -18,6 +18,17 @@ import { arrangePositions } from "./selectionGeometry.js";
 export const IMAGE_KINDS = new Set(["image", "map"]);
 
 /**
+ * Whether the showcase can show `object` itself: an image with a picture that players see (the
+ * server checks that again, and the fog over a battlemap image).
+ * @param {TableObject} object
+ * @returns {boolean}
+ */
+export function showcaseImageOf(object) {
+  const { kind, url, hidden, fogged } = object.data;
+  return kind === "image" && !!url && !hidden && !fogged;
+}
+
+/**
  * GM operations on one or more objects, shared by the inspector and the context menu. Every
  * change is shown locally at once and sent as `object.update` (unless it is only a preview).
  * On a read-only table (the store's `access`) none of them does anything.

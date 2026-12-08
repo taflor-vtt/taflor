@@ -75,4 +75,6 @@ card.
 ## Handouts { #handouts }
 
 Taflor has no separate handout object. Prepare a handout as a note or an image, hide it with *Hide
-from players*, and show it when the players find it.
+from players*, and show it when the players find it. To put an image handout in front of everyone,
+show it on the table first, then choose *Show image to everyone* in its context menu or the
+inspector ([Showing a picture to everyone](images-and-media.md#showcase)).
