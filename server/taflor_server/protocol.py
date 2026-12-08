@@ -1825,12 +1825,16 @@ def broadcast_deleted(table, object_id, was_hidden):
 SHOWCASE_SECONDS = 12 * 60 * 60
 
 
-def _showcase_key(table):
-    return f"table:{table.pk}:showcase"
+def _showcase_key(table_id):
+    return f"table:{table_id}:showcase"
 
 
-def _showcase_object_key(table_id):
-    return f"table:{table_id}:showcase:object"
+def _cached_showcase(table_id):
+    """The cached ``{"showcase": payload, "object": {id, file} | None}``, or
+    None. The showcase and the image it watches share one cache entry, so an
+    eviction drops both together, never the watch alone."""
+    value = cache.get(_showcase_key(table_id))
+    return value if isinstance(value, dict) and "showcase" in value else None
 
 
 def get_showcase(table):
@@ -1840,14 +1844,18 @@ def get_showcase(table):
     process and every reconnect sees it; it doesn't need to survive a cache
     flush.
     """
-    return cache.get(_showcase_key(table))
+    value = _cached_showcase(table.pk)
+    return value["showcase"] if value else None
 
 
 def showcase_object(table_id):
     """The image object the current showcase shows, as ``set_showcase`` kept
     it: ``{key, id, file}`` (the showcase's key, the object's pk as text and
     its file's name), or None while it shows no object."""
-    return cache.get(_showcase_object_key(table_id))
+    value = _cached_showcase(table_id)
+    if not value or not value.get("object"):
+        return None
+    return {"key": value["showcase"]["key"], **value["object"]}
 
 
 def source_showcase(table, user, ref):
@@ -1927,17 +1935,17 @@ def set_showcase(table, showcase, obj=None):
     """Show ``showcase`` (``source_showcase``, ``object_showcase``) to
     everyone, or hide it. ``obj`` is the image object it shows, if any:
     ``showcase_guard`` watches it and hides the showcase when players no
-    longer see the image, it goes or its file changes."""
-    object_key = _showcase_object_key(table.pk)
+    longer see the image, it goes or its file changes. Both go into one
+    cache entry (``_cached_showcase``)."""
     if showcase is None:
-        cache.delete_many([_showcase_key(table), object_key])
+        cache.delete(_showcase_key(table.pk))
     else:
-        cache.set(_showcase_key(table), showcase, timeout=SHOWCASE_SECONDS)
-        if obj is None:
-            cache.delete(object_key)
-        else:
-            watched = {"key": showcase["key"], "id": str(obj.pk), "file": obj.file.name}
-            cache.set(object_key, watched, timeout=SHOWCASE_SECONDS)
+        watched = None if obj is None else {"id": str(obj.pk), "file": obj.file.name}
+        cache.set(
+            _showcase_key(table.pk),
+            {"showcase": showcase, "object": watched},
+            timeout=SHOWCASE_SECONDS,
+        )
     message = {"type": "showcase", "showcase": showcase}
     group_send(table.gm_group, message)
     group_send(table.players_group, message)

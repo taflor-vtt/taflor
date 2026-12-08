@@ -48,7 +48,7 @@ class ShowcaseTests(TableSocketTestMixin, TestCase):
 
     def setUp(self):
         super().setUp()
-        cache.delete(protocol._showcase_key(self.table))
+        cache.delete(protocol._showcase_key(self.table.pk))
 
     def join(self, user):
         socket = self.sockets.open(self.table, user)
@@ -237,8 +237,8 @@ class ShowcaseTests(TableSocketTestMixin, TestCase):
         with mock.patch.object(protocol, "cache") as fake_cache:
             protocol.set_showcase(self.table, showcase)
         fake_cache.set.assert_called_once_with(
-            protocol._showcase_key(self.table),
-            showcase,
+            protocol._showcase_key(self.table.pk),
+            {"showcase": showcase, "object": None},
             timeout=12 * 60 * 60,
         )
 
@@ -276,7 +276,7 @@ class ImageShowcaseTests(TableSocketTestMixin, TestCase):
 
     def setUp(self):
         super().setUp()
-        cache.delete(protocol._showcase_key(self.table))
+        cache.delete(protocol._showcase_key(self.table.pk))
 
     def join(self, user):
         socket = self.sockets.open(self.table, user)
@@ -519,6 +519,40 @@ class ImageShowcaseClosesTests(TableSocketTestMixin, TestCase):
         with self.captureOnCommitCallbacks(execute=True):
             self.letter.file.save("other.png", ContentFile(image_bytes()))
         self.assert_closed()
+
+    def test_the_watch_and_the_showcase_are_one_cache_entry(self):
+        """The watched image lives in the showcase's own cache entry: an
+        eviction (LocMemCache's cull, Redis' maxmemory) drops both at once,
+        so no showcase is ever left without its watch."""
+        showcase = self.show(self.letter)
+        key = protocol._showcase_key(self.table.pk)
+        self.assertEqual(
+            cache.get(key),
+            {
+                "showcase": showcase,
+                "object": {"id": str(self.letter.pk), "file": self.letter.file.name},
+            },
+        )
+        self.assertEqual(
+            protocol.showcase_object(self.table.pk),
+            {
+                "key": showcase["key"],
+                "id": str(self.letter.pk),
+                "file": self.letter.file.name,
+            },
+        )
+        # The state carries the payload only.
+        later = self.sockets.open(self.table, self.other_player)
+        self.assertTrue(later.connect()[0])
+        self.assertEqual(later.receive_json_from()["showcase"], showcase)
+        later.disconnect()
+        # Evicted: the showcase and its watch are gone together.
+        cache.delete(key)
+        self.assertIsNone(protocol.get_showcase(self.table))
+        self.assertIsNone(protocol.showcase_object(self.table.pk))
+        # A value of the old shape (a bare payload) counts as no showcase.
+        cache.set(key, showcase)
+        self.assertIsNone(protocol.get_showcase(self.table))
 
     def test_other_changes_keep_it(self):
         """A move beside the fog, a new name, another object's change and a
