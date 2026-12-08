@@ -1,6 +1,6 @@
 ---
 id: testing-plugins
-summary: Testing a Taflor plugin with @taflor/testkit - mountPlugin, the manifest validator, the registry and namespace checks, effects and the perf probe - and running the protocol conformance suite against a server or host.
+summary: "Testing a Taflor plugin with @taflor/testkit: mountPlugin, the manifest validator, the registry and namespace checks, effects and the perf probe, and running the protocol conformance suite against a server or host."
 kind: how-to
 since: 0.3.0
 applies_to: pre-release
@@ -8,9 +8,9 @@ applies_to: pre-release
 
 # Testing a plugin { #testing-plugins }
 
-`@taflor/testkit` starts a plugin the way the table page does - the manifest checked, its data
-registered, then `activate(ctx)` with the real context, registries and loader - but in Node,
-without a browser. Every bundled plugin is tested with it, and the checks it runs on yours are the
+`@taflor/testkit` starts a plugin the way the table page does: it checks the manifest, registers
+the data, then calls `activate(ctx)` with the real context, registries and loader. It does that in
+Node, without a browser. Every bundled plugin is tested with it, and the checks it runs on yours are the
 same ones.
 
 !!! note "Not published on npm"
@@ -71,10 +71,10 @@ The checks:
 - `assertOwnNamespace(mounted, manifest)` - nothing written outside the plugin's namespace: no
   registry entry under another id, no `data.ext.<other>` in its object writes.
 - `runEffect(def, {frames})` - plays a `tableEffects` def on a fake canvas as the core's engine
-  does; returns `{frames, avgMs, maxMs, calls}`.
+  does, and returns `{frames, avgMs, maxMs, calls}`.
 - `perfProbe({budgetMs})` - a frame scheduler on simulated frames that times `ctx.frame` callbacks
-  for real: `run(frames)`, `stat(owner)`, `assertWithinBudget(owner)`. `mountPlugin` uses one;
-  it's `mounted.probe`.
+  for real: `run(frames)`, `stat(owner)`, `assertWithinBudget(owner)`. `mountPlugin` uses one,
+  `mounted.probe`.
 - `fakeTable()`, `fakeStore()`, `fakeCamera()` - a real `Table` prototype without the DOM, for
   bundled kinds that attach to the table.
 
@@ -106,7 +106,7 @@ A mounted plugin has hooks of its own: a test that wants the page's dice tray to
 
 ## The protocol conformance suite { #conformance }
 
-The conformance suite is for **servers and hosts**, not plugins: it checks that a table authority
+The conformance suite is for servers and hosts, not plugins: it checks that a table authority
 answers the protocol as specified. The scenarios live in `@taflor/protocol`
 (`protocol/conformance/v3/<capability>/*.yaml`, format in `protocol/conformance/FORMAT.md`): a
 fixture with seats and objects, then steps that `send`, `expect`, `never` and `expectClose`. A
@@ -114,10 +114,10 @@ server or host claims a capability only if it passes that capability's scenarios
 
 Two runners exist:
 
-- **Python, in-process**, against `taflor_server`: `taflor_server.testing.conformance.run_scenario`,
+- Python, in-process, against `taflor_server`: `taflor_server.testing.conformance.run_scenario`,
   which `server/taflor_server/tests/test_conformance.py` runs for every scenario. A host that
   replaces Taflor's (PhaseSix, for example) runs the same tests with its own host.
-- **JavaScript**: `runScenario(scenario, target)` of `protocol/conformance.js`, with
+- JavaScript: `runScenario(scenario, target)` of `protocol/conformance.js`, with
   `loadScenarios()` and the message validators. The client plays every scenario against its
   offline authority, `OfflineSync`
   (`server/taflor_server/tests/js/test_conformance_offline.mjs`), which lists the scenarios only a

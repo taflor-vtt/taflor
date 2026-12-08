@@ -19,7 +19,7 @@ server's list (`bundled.plugin_ids()`), so it always matches the release.
 
 <!-- generated: bundled-plugins -->
 
-`?safe` (GM only) starts a table with the bundled plugins alone; `?safe=all` without any.
+`?safe` (GM only) starts a table with the bundled plugins alone, `?safe=all` without any.
 
 `sea-pack`, the seafaring content of 15 catalogues in one plugin, is the reference for plugins
 that contribute to several registries.

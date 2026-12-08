@@ -1,6 +1,6 @@
 ---
 id: host-interface
-summary: The server's host interface - TableHost, the providers, the dice system and roll log, the page config v1, the API functions a host calls and the settings it sets - with the contract of each part and what is stable since 0.5.
+summary: "The server's host interface: TableHost, the providers, the dice system and roll log, the page config v1, the API functions a host calls and the settings it sets - with the contract of each part and what is stable since 0.5."
 kind: reference
 since: 0.6.0
 applies_to: pre-release
@@ -172,9 +172,9 @@ rows there. The rows go with their game. A deleted user or table leaves them wit
 
 The core calls `RollLog.record` once per roll, before the roll goes out to the table:
 
-- a roll from the dice tray (`roll`);
-- each token's initiative roll of a `combat.roll`, one call per token that rolled;
-- `api.broadcast_roll(..., record=True)`;
+- a roll from the dice tray (`roll`)
+- each token's initiative roll of a `combat.roll`, one call per token that rolled
+- `api.broadcast_roll(..., record=True)`
 - `api.broadcast_game_roll(..., record=True)`, once for all the tables, with the first of them
   by name as `table` (of the chosen ones when the host passes `tables=`).
 

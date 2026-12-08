@@ -1,6 +1,6 @@
 ---
 id: offline-pages
-summary: The host's preview and sandbox pages - their template, the #table-config element, the stylesheets and scripts, the bar's switch, hint and roll button, and what api.offline_config and api.preview_config fill in.
+summary: "The host's preview and sandbox pages: their template, the #table-config element, the stylesheets and scripts, the bar's switch, hint and roll button, and what api.offline_config and api.preview_config fill in."
 kind: how-to
 since: 0.6.0
 applies_to: pre-release

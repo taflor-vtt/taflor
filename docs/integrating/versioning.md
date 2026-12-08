@@ -73,25 +73,24 @@ How they relate to the product version:
 A host that embeds Taflor pins one exact release, as PhaseSix will in its `uv.lock`, from PyPI
 with hashes or from the tag on lorebase (§14.4). With such a pin it can rely on this:
 
-- **The tag doesn't move.** `X.Y.Z` always names the same commit. Its `VERSION` is `X.Y.Z`, and
+- The tag doesn't move: `X.Y.Z` always names the same commit. Its `VERSION` is `X.Y.Z`, and
   the release job builds the packages from that commit and publishes their sha256 sums.
-- **Client and server match.** The static files of the client are part of the wheel, so
+- Client and server match: the static files of the client are part of the wheel, so
   `collectstatic` installs the client of the same release, and the protocol versions agree.
-- **The public surface is `taflor_server.api`** (and the `TableHost` interface it implements).
+- The public surface is `taflor_server.api` (and the `TableHost` interface it implements).
   Imports from anywhere else in `taflor_server` may break in any release.
   [Host interface](../extending/reference/host.md) lists what is stable since 0.5: it changes only as an
   announced break in a MINOR release.
-- **PATCH releases are safe to take:** no change to an interface, no breaking change, no
+- PATCH releases are safe to take: no change to an interface, no breaking change, no
   migration that changes existing data in a way the release before didn't expect.
-- **Every other change is in the changelog**, with breaking changes marked, deprecations with
+- Every other change is in the changelog, with breaking changes marked, deprecations with
   their `since` and `until`, and new interface versions named. Upgrading means reading the
   sections between the two releases, bumping the pin, `manage.py migrate` and `collectstatic`.
   [Upgrading a host](upgrading.md) says what to check for each minor release.
-- **Migrations are append-only once released**, from the release that freezes the initial
-  migration (`0001_taflor_initial`, planned for 0.2.0) on. Before that, the initial migration
-  may still be regenerated, and no host should run it on data it wants to keep.
-- **Development is table-first:** a change that needs both sides lands in Taflor first,
-  backwards-compatible, in a release; the host then bumps its pin and adapts (§14.4).
+- Released migrations are append-only: a release adds migrations and never changes one that
+  an earlier release shipped, `0001_taflor_initial` included.
+- Development is table-first: a change that needs both sides lands in Taflor first,
+  backwards-compatible, in a release. The host then bumps its pin and adapts (§14.4).
 
 What a pin doesn't give: before 1.0, a MINOR release may break the server API, with the changelog
 saying how. Hosts take MINOR releases deliberately, not automatically.

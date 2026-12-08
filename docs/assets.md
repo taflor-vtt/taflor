@@ -4,7 +4,7 @@ Every bundled third-party asset (fonts, icons, libraries, patterns, sounds, imag
 source and licence (SPEC §3.1). An asset without a known source is replaced or removed
 before the first public release.
 
-This is a stub. It starts with the assets whose status was decided at the cut; the remaining
+This is a stub. It starts with the assets whose status was decided at the cut. The remaining
 bundled assets still need entries.
 
 ## Entries
@@ -17,7 +17,7 @@ bundled assets still need entries.
 ## Website
 
 The product page and the docs site (`website/`) serve two fonts of their own. Both come from the
-fontsource npm packages, latin subset, variable woff2; the licence texts sit next to them.
+fontsource npm packages, latin subset, variable woff2. The licence texts sit next to them.
 
 | file | source | licence |
 |---|---|---|

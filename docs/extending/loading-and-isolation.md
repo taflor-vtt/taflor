@@ -1,6 +1,6 @@
 ---
 id: plugins-explained
-summary: How plugins fit into Taflor - plugin kinds and trust tiers, the skin rule, namespaces, loading and rollback, failure isolation and the performance rules.
+summary: "How plugins fit into Taflor: plugin kinds and trust tiers, the skin rule, namespaces, loading and rollback, failure isolation and the performance rules."
 kind: explanation
 since: 0.3.0
 applies_to: pre-release
@@ -23,7 +23,7 @@ third-party plugin uses, so a bundled plugin and yours are written the same way.
 
 ## Plugin kinds and tiers { #kinds-and-tiers }
 
-A plugin is a folder with a manifest, `table-plugin.json`. Its `kind` says what it contains; the
+A plugin is a folder with a manifest, `table-plugin.json`. Its `kind` says what it contains. Its
 tier says what it can do in the browser, and so how much an admin has to trust it.
 
 | kind | contains | tier |
@@ -31,17 +31,17 @@ tier says what it can do in the browser, and so how much an admin has to trust i
 | `content` | JSON data and assets only: no `entry`, no `styles`, no sheets | T0 |
 | `skin` | CSS and fonts, plus data, but no JavaScript | T1 |
 | `client` | an ES module (`entry`) that runs in the table page, plus data and CSS | T3 |
-| `system` | a game system: entity schemas, sheets, dice; T2 with sheets in sandboxed frames only, T3 with in-page code | T2 or T3 |
+| `system` | a game system: document types, sheets and dice. T2 with sheets in sandboxed frames only, T3 with in-page code | T2 or T3 |
 
-**The skin rule.** A pack of data and CSS without code is a `skin`, not a `client` plugin: the
-bundled `papers` and `trails` plugins are skins. Declare `client` only when the plugin has a real
+A pack of data and CSS without code is a `skin`, not a `client` plugin: the bundled `papers` and
+`trails` plugins are skins. Declare `client` only when the plugin has a real
 module. The rule is checked: the manifest schema refuses `entry`, `sheets`, `frames` and `csp` in
 a skin (and anything but data in a content plugin), on the server and in the testkit, and the
 page's loader refuses a content or skin plugin that names an entry, without importing it.
 
 Data files are limited to seven registries, whose defs the core checks and uses as text, numbers,
 ids and asset URLs, never as markup or code (see [Registries](reference/registries.md), column
-"data file"); the server and the loader refuse a data file for any other registry. Every other
+"data file"). The server and the loader refuse a data file for any other registry. Every other
 registry takes defs from code only.
 
 The install pipeline (SPEC §10.4) computes the tier from what a plugin's folder actually holds,
@@ -49,11 +49,11 @@ not from its manifest: an `entry` or any JS outside `frames/` is T3, sheets are 
 
 ## Names and namespaces { #namespaces }
 
-A plugin registers **short names** (`glow`); the core stores them as `<plugin>:<name>`
+A plugin registers short names (`glow`), and the core stores them as `<plugin>:<name>`
 (`lantern:glow`). Its labels, its per-device keys, its Performance switches, its menu entries and
 tools are namespaced the same way, by the core, so plugin code never writes the prefix and can't
 write another plugin's names. A name has to be declared in the manifest's `contributes` before
-the code registers it; an undeclared name throws.
+the code registers it, and an undeclared name throws.
 
 A bare name always belongs to the core: its own entries (the `classic` token frame, the `ripple`
 ping) and reserved values such as `none`. Everything a plugin owns is `<plugin>:<name>`, its
@@ -68,10 +68,10 @@ of a missing kind show as a plain fallback object, and their data stays.
 ## Loading and rollback { #loading }
 
 The server resolves the plugins of a table into a lock (load order: `requires` and `loadAfter`,
-then kind - `system`, `client`, `skin`, `content` - then id). The page then:
+then kind in the order `system`, `client`, `skin`, `content`, then id). The page then:
 
-1. registers every plugin's data (data files, styles, labels, Performance switches) **before any
-   code runs**, so code that needs a content plugin finds its entries;
+1. registers every plugin's data (data files, styles, labels, Performance switches) before any
+   code runs, so code that needs a content plugin finds its entries
 2. imports each `entry` and calls `activate(ctx)`, one plugin at a time, in lock order. `activate`
    has 5 seconds.
 
@@ -90,7 +90,7 @@ Every call from the core into plugin code goes through a guard: render and frame
 builders, tool handlers, hook handlers, mounts. A thrown error is caught, logged with the plugin
 id and reported to the server (`plugin.error`, rate-limited). A plugin that throws more than 20
 times within 60 seconds is switched off for this page load, and the GM is told. A broken filter is
-skipped; the chain goes on with the value it was given.
+skipped, and the chain goes on with the value it was given.
 
 ## Performance rules { #performance }
 

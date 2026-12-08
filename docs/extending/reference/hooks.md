@@ -1,6 +1,6 @@
 ---
 id: hooks
-summary: The client hook catalogue of plugin API 1.0 - every hook a plugin can listen to, filter or provide, generated from protocol/data/hooks.json.
+summary: "The client hook catalogue of plugin API 1.0: every hook a plugin can listen to, filter or provide, generated from protocol/data/hooks.json."
 kind: reference
 since: 0.3.0
 applies_to: pre-release
@@ -17,12 +17,12 @@ A plugin uses a hook through `ctx.hooks` in the role the catalogue gives it:
 | provider | `ctx.hooks.provide(name, impl)` | an exclusive slot; a second provider throws, naming both plugins, and its plugin's activation is rolled back |
 
 A name outside the catalogue, or a hook used in another role, is refused. Each call returns what
-removes the handler; all of them go when the plugin stops. Payloads are frozen copies. No hook
+removes the handler, and all of them go when the plugin stops. Payloads are frozen copies. No hook
 fires per frame, during drags, or while a full state is applied. The catalogue is data:
-`protocol/data/hooks.json` in `@taflor/protocol`, with each hook's payload schema; the table
+`protocol/data/hooks.json` in `@taflor/protocol`, with each hook's payload schema. The table
 below is generated from it.
 
 <!-- generated: hooks -->
 
 Server hooks (for server extensions, snake_case names such as `object_changed`) are a separate
-catalogue; they run once per change on the server, not per browser.
+catalogue. They run once per change on the server, not per browser.

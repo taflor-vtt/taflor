@@ -1,6 +1,6 @@
 ---
 id: registries
-summary: Every registry a Taflor plugin can fill - its def shape, its fallback for unknown ids, and whether a data file may fill it (the allowlist for content and skin plugins).
+summary: "Every registry a Taflor plugin can fill: its def shape, its fallback for unknown ids, and whether a data file may fill it (the allowlist for content and skin plugins)."
 kind: reference
 since: 0.3.0
 applies_to: pre-release
@@ -14,18 +14,18 @@ column says yes, from a JSON file: `"contributes": {"noteInks": {"names": ["coba
 "inks.json"}}`). Stored ids are `<plugin>:<name>`. Each registry has `register`, `get`, `resolve`,
 `list` and `on("change", fn)`.
 
-- **Data file.** Data files are limited to the registries whose defs the core checks and keeps
-  inert - used as text, numbers, ids and asset URLs, never as markup or code. The server refuses
+- Data file: data files are limited to the registries whose defs the core checks and keeps
+  inert, used as text, numbers, ids and asset URLs, never as markup or code. The server refuses
   a manifest, and the loader a plugin, that gives any other registry a data file. A `content` or
   `skin` plugin has no code (the manifest schema and the loader refuse its `entry`), so data files
   are all it can bring. Each data file has a schema, `content/v1/<registry>.json` of
   `@taflor/protocol`, and an install refuses a file that doesn't match it, naming the entry and
   field.
-- **Fallback.** A reader that meets an unknown id (a plugin switched off) uses the fallback,
+- Fallback: a reader that meets an unknown id (a plugin switched off) uses the fallback,
   without changing what is stored. A registry without one shows nothing for an unknown id. A
   bare fallback (`classic`, `none`) is the core's own entry or a reserved value. A bundled
   plugin's is `<plugin>:<name>`, like every id a plugin owns.
-- **perfKey.** Animated defs name a Performance switch; every `tableEffects` def is animated.
+- perfKey: animated defs name a Performance switch, and every `tableEffects` def is animated.
 
 This table is checked against the manifest schema and the server's allowlist when the docs are
 built.
@@ -127,7 +127,7 @@ takes effect when the token next renders.
 
 A `skins` def sets the core's custom properties, and only these. Each value must match its type
 exactly, or the def is refused and the plugin fails to start: nothing in a skin reaches the CSS as
-`url()`, `var()`, a second declaration or markup. `stylesheet` is a `.css` file of the plugin;
+`url()`, `var()`, a second declaration or markup. `stylesheet` is a `.css` file of the plugin.
 `defaults` names a token frame and a cloth pattern by their full id (`token-frames:rivets`,
 `cloth-patterns:planks`). The table page applies the skin the host names in its page config
 (`host.theme.skin`): its tokens on the table's root and its stylesheet. Its `defaults` go where
@@ -146,10 +146,10 @@ wins.
 --8<-- "plugins/harbour-skin/skins.json"
 ```
 
-**Dice event colours.** A skin's stylesheet may colour the dice effects with `--dice-<event>` on
+A skin's stylesheet may colour the dice effects with `--dice-<event>` on
 the dice layer (`one`, `six`, `explode`, `crit`, `megacrit`). Write them as `#rrggbb`: the effects
 read the value as one opaque colour, and a translucent colour or anything that isn't a colour falls
 back to the event's own colour.
 
 Labels (`label`) are keys in the registering plugin's own label catalogue. A def's file fields
-(a cloth pattern's `tile`) are paths inside the plugin; the loader turns them into URLs.
+(a cloth pattern's `tile`) are paths inside the plugin, and the loader turns them into URLs.
