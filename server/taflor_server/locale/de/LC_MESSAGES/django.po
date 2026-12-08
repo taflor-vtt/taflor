@@ -10519,3 +10519,8 @@ msgstr "es ist zu groß, um es gegen das Schema zu prüfen"
 #, python-format
 msgid "it doesn't fit the schema at %(path)s"
 msgstr "es passt an der Stelle %(path)s nicht zum Schema"
+
+#: installs/validate.py
+#, python-format
+msgid "it lacks %(path)s, which the schema requires"
+msgstr "ihm fehlt %(path)s, das das Schema verlangt"

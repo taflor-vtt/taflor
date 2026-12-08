@@ -163,6 +163,23 @@ class SystemProblemsTest(SimpleTestCase):
             "types.actor.hero.initialData in table-plugin.json",
             "/dex",
         )
+        # A key the schema requires names its path, also inside an object.
+        required = {
+            "type": "object",
+            "properties": {"hp": {"type": "object", "required": ["max"]}},
+            "required": ["notes"],
+        }
+        types = hero()
+        types["actor"]["hero"]["initialData"] = {"hp": {"max": 5}}
+        self.refused(
+            system(types, schema=required),
+            "initialData in table-plugin.json: it lacks /notes, which the schema requires",
+        )
+        types["actor"]["hero"]["initialData"] = {"hp": {"value": 5}, "notes": ""}
+        self.refused(
+            system(types, schema=required),
+            "it lacks /hp/max, which the schema requires",
+        )
 
     def test_migrations_one_per_version_in_order(self):
         text = self.refused(

@@ -3,10 +3,13 @@ for HTTP, ``GameAccountSocketMiddleware`` for the table socket.
 
 A game account gets 403 on every path but these:
 
-- static files, uploads (``MEDIA_URL``, served to everyone anyway) and
-  ``/plugins/``, a game-scoped plugin (``/plugins/g/<game>/``) of its game only;
+- static files, uploads (``MEDIA_URL``, served to everyone anyway),
+  ``/plugins/``, a game-scoped plugin (``/plugins/g/<game>/``) of its game only,
+  and the frame pages of installed plugins (``/plugin-frames/<id>/<version>/…``,
+  a sheet's page, served to everyone anyway: only instance-wide plugins have them);
 - an invite link (``i/<token>/``): its page refuses a game account of
   another game, but tells it how to accept the invite (log out first);
+- ``/favicon.ico``, which every browser asks for on every page;
 - the logout and the game-account pages (``g/<game>/login/`` of any game, so
   someone else can log in on a shared computer; the password change of its own);
 - ``/g/<game>/…`` of its game;
@@ -40,6 +43,8 @@ _GAME_PLUGIN = re.compile(r"^/plugins/g/(?P<game>[^/]+)/")
 _TABLE_SOCKET = re.compile(r"^/ws/table/(?P<table>\d+)/$")
 #: The core's ``table`` URLs that hold the user's own settings, no game's.
 _PER_USER = {"dice_prefs", "prefs", "csp_report"}
+#: The core's ``table`` URLs of no game and no user: an installed plugin's frame pages.
+_SHARED = {"plugin_frame"}
 
 
 def game_account_of(user):
@@ -82,12 +87,16 @@ def path_allowed(account, path):
         found = resolve(path)
     except Resolver404:
         return False
-    if (found.namespace, found.url_name) in {("", "logout"), ("invites", "follow")}:
+    if (found.namespace, found.url_name) in {
+        ("", "logout"),
+        ("", "favicon"),
+        ("invites", "follow"),
+    }:
         return True
     if found.namespace == "table":
         if "pk" in found.kwargs:
             return _own_table(account, found.kwargs["pk"])
-        return found.url_name in _PER_USER
+        return found.url_name in _PER_USER or found.url_name in _SHARED
     return False
 
 
