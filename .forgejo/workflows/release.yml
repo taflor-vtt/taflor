@@ -70,11 +70,11 @@ jobs:
       - uses: https://code.forgejo.org/actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-      # gettext: test_german runs makemessages to check that the German catalogue matches the code
-      # (as in ci.yml).
-      - name: Tools (uv, gettext)
+      # gettext: test_german runs makemessages to check that the German catalogue matches the code;
+      # zip: the tutorial tests run the pages' zip commands (as in ci.yml).
+      - name: Tools (uv, gettext, zip)
         run: |
-          apt-get install --yes --quiet --no-install-recommends gettext
+          apt-get install --yes --quiet --no-install-recommends gettext zip
           pip install --quiet "uv==$UV_VERSION"
       - name: The tag is the version in VERSION, and the checkout is the tag
         run: |
