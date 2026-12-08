@@ -71,10 +71,11 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
       # gettext: test_german runs makemessages to check that the German catalogue matches the code;
-      # zip: the tutorial tests run the pages' zip commands (as in ci.yml).
-      - name: Tools (uv, gettext, zip)
+      # zip: the tutorial tests run the pages' zip commands; chromium: `check.sh full` runs the
+      # browser smoke (as ci.yml's checks and browser jobs).
+      - name: Tools (uv, gettext, zip, chromium)
         run: |
-          apt-get install --yes --quiet --no-install-recommends gettext zip
+          apt-get install --yes --quiet --no-install-recommends gettext zip chromium fonts-liberation
           pip install --quiet "uv==$UV_VERSION"
       - name: The tag is the version in VERSION, and the checkout is the tag
         run: |
