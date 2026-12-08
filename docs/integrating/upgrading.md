@@ -1,6 +1,6 @@
 ---
 id: upgrading
-summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7, from 0.7 to 0.8, from 0.8 to 0.9 and from 0.10 to 0.11.
+summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7, from 0.7 to 0.8, from 0.8 to 0.9, from 0.10 to 0.11 and from 0.12 to 1.0.
 kind: how-to
 since: 0.6.0
 applies_to: pre-release
@@ -13,6 +13,100 @@ Moving the pin always takes the same steps: read the changelog sections between 
 bump the pin, run `manage.py migrate` and `manage.py collectstatic`. This page adds what a host
 checks for each minor release. In the changelog, the entries a host has to look at start with
 "Hosts upgrading from X.Y:".
+
+## From 0.12 to 1.0 { #from-0-12 }
+
+1.0 brings server extensions: Django apps that add to the server through `taflor_server.api`,
+in a host as on a standalone instance ([Server extensions](../extending/server-extensions.md)).
+A host without extensions runs as before. Run `manage.py migrate` and `collectstatic` as always,
+and check your overrides of `token_provider`, `resolve` and `policies` (the second section). That section is
+the only one a host may have to act on.
+
+### Migrations { #migrations-1-0 }
+
+`manage.py migrate` adds one empty table, `table.0014_extension_records` (ExtensionRecord). Only
+the standalone server writes it, with the extensions it installed, so in a host it stays empty.
+`taflor_standalone.0004` (ExternalIdentity, the logins at OIDC providers) belongs to the standalone server's own app,
+`taflor_server.standalone`, which only the standalone settings install. A host doesn't run it.
+
+### Token providers from extensions { #extension-providers }
+
+Extensions register token source providers and library providers in `api.registry`. A table lists
+the host's first, then those of the extensions enabled for its game, and leaves out an
+extension's provider whose id the host already has. Libraries need nothing from you: the core
+merges them after `library_providers`.
+
+For tokens, the core finds a provider through `DefaultHost.token_provider(table, provider_id)` and
+`DefaultHost.resolve(table, ref)`, and the data-key policies through `DefaultHost.policies(table)`.
+All three now merge the extensions' providers. If you override one of them, fall back to `super()`
+for the ids you don't handle yourself:
+
+```python
+def token_provider(self, table, provider_id):
+    if provider_id == "phasesix":
+        return self.characters
+    return super().token_provider(table, provider_id)
+```
+
+Without that, the extensions' tokens are listed in the picker but don't resolve at your tables. A
+host that only implements `token_providers` gets the merge without changes.
+
+### Dice: your own system stays yours { #dice-1-0 }
+
+An extension of a system plugin may register the Python form of its dice in
+`api.registry.dice_systems` (SPEC §8.5). `DefaultHost.dice_system` gives it for a game whose
+`Game.system` is that plugin, in place of the plugin's declarative `dice`. A host that overrides
+`dice_system` keeps its own dice. One that falls back to `super()` gets the extension's for those
+games.
+
+### The registries replace private functions { #registries }
+
+`api.registry` holds what an extension adds: object kinds, object shapes, data-key policies,
+capabilities, document kinds, token and library providers, dice systems, login methods and
+namespaced messages ([Server API](../extending/reference/server-api.md#registry)). Each entry
+names its extension. The private functions they replace are gone: `register` of
+`taflor_server.data_policies` and `register_object_kind` of `taflor_server.protocol`. They were
+never exported from `taflor_server.api`, so a host that kept to the API didn't call them. A
+host that did registers through `api.registry` now, from a server extension of its own.
+
+`api.API_VERSION` is the server API's version, `"1.0.0"`. An extension names the range it works
+with, and from 1.0 on the API follows the rules of [Versioning](versioning.md).
+
+### Listener hooks and extension_enabled { #hooks-1-0 }
+
+`api.hooks` has Django signals that the core sends after a change commits: tables and objects
+created, changed and deleted, combat changes, recorded rolls, document changes and users joining
+a table ([Listener hooks](../extending/reference/server-api.md#hooks)). They fire for your tables
+too, also for changes your host makes through `api`. A receiver can't change or stop anything.
+
+The signals come from every game. `api.extension_enabled(table, extension_id)` says whether an
+extension counts in a table's game, so the receiver of an extension with a `plugin` asks it
+first.
+
+### Namespaced messages { #messages-1-0 }
+
+Plugins talk through messages `x.<id>.<name>` (`ctx.messages`), your host's own plugins included.
+A `relay` needs no server code: the plugin declares it in its manifest, and the server passes it
+on to the table, the game masters or the others. A `command` needs a handler, which an extension
+registers in `api.registry.messages` ([Messages](../extending/server-extensions.md#messages)). The
+server checks the role, the rate and the payload's schema, and answers with `message.done`.
+
+A handler runs with the operations of `api`, which act as the game master. `api.get_object` also
+returns hidden objects, so a command that players may send treats an object with
+`hidden_from_players` as unknown (`object.unknown`), as the socket does. The table's `state` lists
+the extensions enabled for its game in `extensions`.
+
+### Extensions in a host { #extensions-in-a-host }
+
+The server reads the descriptor `table_extension` of every app in `INSTALLED_APPS` at the start,
+checks its `api` range and `protocol` list, and mounts the URLs of each active extension at
+`x/<id>/` below Taflor's URLs. In a host, you add an extension to `INSTALLED_APPS` yourself and run
+its migrations. `taflor extension install` and the *Server extensions* screen belong to the
+standalone server.
+
+`api.registry.auth_methods` holds the login methods of extensions. The standalone server's login
+pages offer them. A host's login is its own, and the registry doesn't change it. The method ids
+`password`, `game-account`, `host-session` and `oidc:<name>` are reserved for the host.
 
 ## From 0.10 to 0.11 { #from-0-10 }
 

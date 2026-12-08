@@ -268,7 +268,7 @@ plugins:
           - integrating/testing-a-host.md: "Testing a host's class, providers and table behaviour with taflor_server.testing, socket tests without an event loop, FakeHost for code that needs no host, and the protocol conformance suite."
           - integrating/checklist.md: "The checklist of the walkthrough. What an integrator replaces, what the characters app leaves to StandaloneHost and to DefaultHost's defaults and why, how to test a host, and what a platform such as PhaseSix does differently."
           - integrating/versioning.md: "How Taflor is versioned and released, how the product version relates to the protocol, API and manifest versions, and what a host that pins a version can rely on."
-          - integrating/upgrading.md: "What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7, from 0.7 to 0.8, from 0.8 to 0.9 and from 0.10 to 0.11."
+          - integrating/upgrading.md: "What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7, from 0.7 to 0.8, from 0.8 to 0.9, from 0.10 to 0.11 and from 0.12 to 1.0."
 
 # Tables generated from the repository (bundled plugins, hooks) and checked against it
 # (registries), so they cannot drift.
