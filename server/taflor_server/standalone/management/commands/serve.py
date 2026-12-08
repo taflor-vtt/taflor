@@ -9,6 +9,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import DatabaseError
 
 from taflor_server.standalone import checks
+from taflor_server.standalone.ext_install import records
 from taflor_server.standalone.setup import state
 
 #: The exit code of a refused configuration (EX_USAGE), as the image's entrypoint had it.
@@ -74,6 +75,8 @@ class Command(BaseCommand):
             )
         try:
             token = state.ensure_token()
+            # The server extensions' rows, as this start loaded them (SPEC §9.5).
+            records.sync()
             # The audit log keeps 365 days (SPEC §11.1); a start is the standalone's schedule.
             call_command("taflor_audit_prune", stdout=self.stdout)
         except DatabaseError as error:

@@ -53,6 +53,9 @@ from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
+from taflor_server.standalone.ext_install.lockfile import (
+    settings_apps as extension_apps,
+)
 from taflor_server.standalone.mail import email_settings
 
 
@@ -283,6 +286,14 @@ TABLE_DATA_DIR = Path(
 )
 # The operator file (SPEC §2.1): taflor.toml in TABLE_DATA_DIR unless TAFLOR_CONFIG names one.
 TAFLOR_CONFIG = os.environ.get("TAFLOR_CONFIG", "")
+
+# The server extensions (SPEC §9.5): those [extensions] enabled of taflor.toml names, then those
+# extensions.lock has from `taflor extension install`, unless safe mode leaves the latter out
+# (§10.11). Their venv in TABLE_DATA_DIR/extensions/ goes last on sys.path.
+EXTENSION_APPS = extension_apps(
+    TABLE_DATA_DIR, TAFLOR_CONFIG or TABLE_DATA_DIR / "taflor.toml"
+)
+INSTALLED_APPS += EXTENSION_APPS
 
 # Mail, only for the password reset of instance accounts (taflor_server.standalone.mail).
 EMAIL_URL = os.environ.get("EMAIL_URL", "")

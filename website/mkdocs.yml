@@ -63,6 +63,7 @@ nav:
           - Users and sign-in: hosting/users.md
           - OIDC login: hosting/oidc-login.md
           - Plugins: hosting/plugins.md
+          - Server extensions: hosting/extensions.md
           - Management screens: hosting/management-screens.md
           - Backup and restore: hosting/backup.md
           - Upgrading: hosting/upgrading.md
@@ -209,6 +210,7 @@ plugins:
           - hosting/configuration.md: "Where settings come from: the .env file, the operator file taflor.toml, presets and instance settings, mail for the password reset, and outgoing connections."
           - hosting/users.md: "Instance accounts and game accounts, instance admins, who may create games, the Users screen, sessions and passwords."
           - hosting/oidc-login.md: "Letting people log in with their account at another site, such as PhaseSix: an OpenID Connect provider, its redirect URI, the client secret, who gets an account, and connected logins."
+          - hosting/extensions.md: "Installing server extensions on a standalone instance: taflor extension, [extensions] in taflor.toml, where the files go, upgrades, safe mode and removing an extension."
           - hosting/plugins.md: "For instance admins: installing a plugin from the management pages, what the review screen shows, the four trust tiers, and what plugins.locked and required mean."
           - hosting/management-screens.md: "The screens under /manage/ for instance admins and game masters, and what stays in the Django admin, including 3D objects."
           - hosting/backup.md: "Backing up and restoring a whole instance, and exporting and importing single games."

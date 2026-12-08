@@ -57,10 +57,13 @@ RUN apt-get update \
 # --- the image
 FROM python:3.14-slim
 # pg_dump and pg_restore for `taflor backup`, from the client stage above: libpq's Kerberos and
-# LDAP libraries from Debian, libpq and the two programs from that stage.
+# LDAP libraries from Debian, libpq and the two programs from that stage. git and uv for
+# `taflor extension` (SPEC §9.5): uv builds an extension from git or a folder into a wheel and
+# installs the extensions into /data/extensions/venv.
 RUN apt-get update \
-    && apt-get install --yes --no-install-recommends libgssapi-krb5-2 libldap2 \
+    && apt-get install --yes --no-install-recommends libgssapi-krb5-2 libldap2 git ca-certificates \
     && rm -rf /var/lib/apt/lists/*
+COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
 COPY --from=pgclient /usr/lib/x86_64-linux-gnu/libpq.so.5* /usr/lib/x86_64-linux-gnu/
 COPY --from=pgclient /usr/lib/postgresql/18/bin/pg_dump /usr/lib/postgresql/18/bin/pg_restore \
     /usr/local/bin/
@@ -76,6 +79,8 @@ ENV PATH=/venv/bin:$PATH \
     DJANGO_SETTINGS_MODULE=taflor_server.standalone.settings \
     TABLE_DATA_DIR=/data \
     TAFLOR_IMAGE=1 \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_NO_CACHE=1 \
     STATIC_ROOT=/var/lib/taflor/static
 # The static files belong to the image's version, so they live in the image, not in /data.
 # collectstatic reads no secret and no database; the key only satisfies the settings.

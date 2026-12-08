@@ -7188,6 +7188,30 @@ msgid "plugin records"
 msgstr "Plugin-Einträge"
 
 #: models.py
+msgid "app"
+msgstr "App"
+
+#: models.py
+msgid "app label"
+msgstr "App-Label"
+
+#: models.py
+msgid "extension id"
+msgstr "Erweiterungs-ID"
+
+#: models.py
+msgid "origin"
+msgstr "Herkunft"
+
+#: models.py
+msgid "extension record"
+msgstr "Erweiterungs-Eintrag"
+
+#: models.py
+msgid "extension records"
+msgstr "Erweiterungs-Einträge"
+
+#: models.py
 msgid "Can manage the instance"
 msgstr "Darf die Instanz verwalten"
 

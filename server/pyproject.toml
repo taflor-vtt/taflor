@@ -41,6 +41,9 @@ dependencies = [
     # signature. The requests go through installs.fetch, not an HTTP client of authlib's.
     "authlib>=1.9",
     "joserfc>=1.8",
+    # The server extensions' install (taflor_server.standalone.ext_install, SPEC §9.5): their
+    # requirements and versions, read as pip reads them.
+    "packaging>=24",
 ]
 
 # The standalone instance's operator commands (taflor_server/standalone/cli.py, SPEC §2.6).
