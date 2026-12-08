@@ -944,7 +944,10 @@ class TableUploadView(JsonRefusalsMixin, View):
         if not name:
             name = posixpath.splitext(upload.name)[0]
         try:
-            keep, notice = upload_keep(request, table, upload.content_type)
+            # An upload has neither kind nor fields, so it lands on the model's
+            # default layer, never the map layer.
+            layer = TableObject._meta.get_field("layer").default
+            keep, notice = upload_keep(request, table, upload.content_type, layer)
         except LibraryError as error:
             return self.error(error.message, status=error.status, code=error.code)
         try:
@@ -974,13 +977,15 @@ class TableUploadView(JsonRefusalsMixin, View):
         return refusal_response(code, message, status)
 
 
-def upload_keep(request, table, content_type):
+def upload_keep(request, table, content_type, layer):
     """What an upload asks to keep (``keep_library``, ``keep_as``), as
     ``(keep, notice)``: ``keep`` is ``(provider, kind)`` for
     ``create_file_object`` or None, ``notice`` the text for a file the kind
-    doesn't take. ``LibraryError``: ``keep_as`` without ``keep_library``, or a
-    kind the library doesn't keep (``payload.invalid``), a library the table
-    doesn't have (``object.unknown``)."""
+    doesn't take. ``layer`` is the layer the new object gets. ``LibraryError``:
+    ``keep_as`` without ``keep_library``, a kind the library doesn't keep, or
+    one that doesn't keep battlemaps for an object on the map layer
+    (``payload.invalid``), a library the table doesn't have
+    (``object.unknown``)."""
     kind = (request.POST.get("keep_as") or "").strip()
     if not kind or kind == KEEP_NOTHING:
         return None, None
@@ -995,6 +1000,7 @@ def upload_keep(request, table, content_type):
     entry = next((k for k in library_keep_kinds(provider) if k["kind"] == kind), None)
     if entry is None:
         raise LibraryError(INVALID_CODE, _("The library doesn't keep this."), 400)
+    refuse_battlemap_keep(entry, layer)
     content_type = (content_type or "").split(";")[0].strip().lower()
     prefix = content_type.split("/")[0]
     object_kind = TableObject.KIND_IMAGE if prefix == "image" else f"media:{prefix}"
@@ -1004,6 +1010,15 @@ def upload_keep(request, table, content_type):
             "table without being kept."
         ) % {"label": entry["label"]}
     return (provider, kind), None
+
+
+def refuse_battlemap_keep(entry, layer):
+    """``LibraryError`` (``payload.invalid``) when the keep kind ``entry`` says
+    ``"battlemaps": false`` and the object is on the map layer (``layer``)."""
+    if entry.get("battlemaps") is False and layer == TableObject.LAYER_MAP:
+        raise LibraryError(
+            INVALID_CODE, _("The library doesn't keep battlemaps as this."), 400
+        )
 
 
 def keep_refusal(error):
@@ -1396,14 +1411,8 @@ class TableLibraryView(View):
         entry = next(
             (k for k in library_keep_kinds(self.library) if k["kind"] == kind), None
         )
-        if (
-            entry is not None
-            and entry.get("battlemaps") is False
-            and obj.layer == TableObject.LAYER_MAP
-        ):
-            raise LibraryError(
-                INVALID_CODE, _("The library doesn't keep battlemaps as this."), 400
-            )
+        if entry is not None:
+            refuse_battlemap_keep(entry, obj.layer)
         try:
             kept = operations.keep_from_table(
                 self.table,

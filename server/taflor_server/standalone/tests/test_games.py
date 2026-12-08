@@ -5,7 +5,9 @@ import os
 from unittest import mock
 from urllib.parse import quote
 
+from django.db import connection, transaction
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from taflor_server import api, locks
@@ -334,6 +336,20 @@ class DeleteTableTests(StandaloneWorld, TestCase):
         self.log_in(self.gm)
         self.assertEqual(self.client.post(self.url(other)).status_code, 404)
         self.assertTrue(Table.objects.filter(pk=other.pk).exists())
+
+
+@override_settings(TABLE_HOST=HOST)
+class LockedMembersTests(StandaloneWorld, TestCase):
+    def test_the_members_are_locked_in_one_order(self):
+        """Every GM change locks the rows by pk, so two changes can't wait on each
+        other (a deadlock that PostgreSQL would end by aborting one)."""
+        with transaction.atomic(), CaptureQueriesContext(connection) as queries:
+            members = views.locked_members(self.game, self.gm)
+        (locking,) = [q["sql"] for q in queries if "FOR UPDATE" in q["sql"]]
+        table = connection.ops.quote_name(Membership._meta.db_table)
+        column = connection.ops.quote_name(Membership._meta.pk.column)
+        self.assertIn(f"ORDER BY {table}.{column} ASC", locking)
+        self.assertEqual([m.pk for m in members], sorted(m.pk for m in members))
 
 
 @override_settings(TABLE_HOST=HOST)

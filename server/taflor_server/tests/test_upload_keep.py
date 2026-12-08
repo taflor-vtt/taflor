@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, override_settings
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
 from taflor_server import api, shaping
@@ -26,6 +26,7 @@ from taflor_server.testing.standin.fixtures import (
 )
 from taflor_server.testing.standin.models import Handout, Location, Plot, TokenLink
 from taflor_server.tests.utils import media_bytes
+from taflor_server.views import LibraryError, upload_keep
 
 
 @standin
@@ -172,6 +173,22 @@ class UploadKeepTests(TableSocketTestMixin, TestCase):
         response = self.upload(**keep)
         self.assert_nothing_made(response, 400, "payload.invalid")
         self.assertEqual(response.json()["error"], "This table belongs to no plot.")
+
+    def test_a_kind_that_keeps_no_battlemaps_keeps_an_upload_off_the_map_layer(self):
+        kinds = [{"kind": "handout", "label": "Handout", "battlemaps": False}]
+        keep = {"keep_library": "adventure", "keep_as": "handout"}
+        with mock.patch.object(standin_host.AdventureLibrary, "keep_kinds", kinds):
+            # An upload never lands on the map layer, so it is kept.
+            response = self.upload(name="Poster", **keep)
+            self.assertEqual(response.status_code, 201, response.content)
+            self.assertEqual(response.json()["layer"], TableObject.LAYER_OBJECTS)
+            self.assertEqual(response.json()["kept"]["kind"], "handout")
+            # Should one go to the map layer, it is refused like the keep endpoint.
+            request = RequestFactory().post("/", keep)
+            with self.assertRaises(LibraryError) as refused:
+                upload_keep(request, self.table, "image/png", TableObject.LAYER_MAP)
+            self.assertEqual(refused.exception.code, "payload.invalid")
+            self.assertEqual(refused.exception.status, 400)
 
     def test_keeping_the_uploaded_object_again_is_already_kept(self):
         answer = self.upload(

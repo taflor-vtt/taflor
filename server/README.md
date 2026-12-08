@@ -91,6 +91,21 @@ same time its own `DATABASE_NAME`.
 
 The client tests run in node: `node --test 'taflor_server/tests/js/*.mjs'`.
 
+## Migrations
+
+Hosts run the migrations while replicas of the old release still serve, and may roll back to the
+old image afterwards. The old code then writes rows without the columns the new release added.
+So for a migration:
+
+- A column added to an existing table has a `db_default` (or `null=True`), not only a `default`.
+  Django's `default` fills the existing rows and then drops the column's default in the
+  database, so an old replica's insert fails.
+- Its table and column go into `ADDED_COLUMNS` in `taflor_server/tests/test_old_inserts.py`,
+  with the release that adds it. That test fails for an `AddField` that the list lacks and for a
+  listed column without a default in the database.
+- A released migration stays as it is. A fix comes as a new migration, as `table.0012` does for
+  `table.0011`.
+
 ## Checks
 
 `scripts/check.sh` in the repository root runs every check, for the team's `claude-herdr check`
