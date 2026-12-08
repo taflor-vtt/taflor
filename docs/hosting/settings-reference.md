@@ -9,8 +9,8 @@ applies_to: pre-release
 # Standalone image { #standalone }
 
 The standalone Taflor is the image `lorebase.eu/sven/taflor` (amd64 only), started with the
-`compose.yaml` of the repository's root. [Self-hosting](operations.md) shows how to run
-it. This page lists what you can set. Every variable goes into the `.env` next to `compose.yaml`.
+`compose.yaml` of the repository's root. [Installing with Docker](docker.md) shows how to
+run it. This page lists what you can set. Every variable goes into the `.env` next to `compose.yaml`.
 
 ## compose.yaml { #compose }
 
@@ -81,7 +81,7 @@ two.
 
 | variable | what | default |
 |---|---|---|
-| `EMAIL_URL` | the mail server for the password reset of instance accounts and `taflor doctor --send-test-mail`. Taflor sends no other mail: invites stay links, and game accounts get a new password from their GM | none: no mail, no reset |
+| `EMAIL_URL` | the mail server for the password reset of instance accounts and `taflor doctor --send-test-mail`. Taflor sends no other mail: invites stay links, and game accounts have no reset | none: no mail, no reset |
 
 `EMAIL_URL` takes three forms:
 
@@ -108,7 +108,7 @@ client.
 | variable | what | default |
 |---|---|---|
 | `DEBUG` | Django's debug mode. Never on a reachable instance | false |
-| `TABLE_HOST` | the dotted path of the `TableHost` (see [Host interface](../extending/reference/host.md)) | `taflor_server.host.DefaultHost` |
+| `TABLE_HOST` | the dotted path of the `TableHost` (see [Host interface](../extending/reference/host.md)) | `taflor_server.standalone.characters.host.CharactersHost` |
 
 ## The image { #image }
 
@@ -126,7 +126,7 @@ client.
 | command | what it does |
 |---|---|
 | `serve` (the default) | `taflor serve --migrate` on port 8000: checks the process model, applies the migrations, prints the setup token while setup is open, then serves with `TAFLOR_WORKERS` processes |
-| `migrate`, `createadmin`, `setup`, `doctor`, `backup`, `manage` | runs that command of `taflor` ([Commands](operations.md#commands)) |
+| `migrate`, `createadmin`, `setup`, `doctor`, `backup`, `plugin`, `safe-mode`, `game`, `manage` | runs that command of `taflor` ([The taflor command](commands.md)) |
 | anything else | runs as given, for example `sh` |
 
 In a running container, call `taflor` directly: `docker compose exec taflor taflor doctor`.
@@ -179,8 +179,8 @@ the log. Other `TAFLOR_` variables, such as `TAFLOR_WORKERS`, `TAFLOR_PLUGIN_BUN
 | `auth.methods` | list | wizard | the sign-in methods: `password`, and `game-account` while game accounts are on. Default: both |
 | `games.creators` | text | admin pages | who may create games: `users` (every instance account, the default) or `admins` |
 
-The install policy of plugins (SPEC §10.10) has keys of its own. Until the plugin screens arrive,
-only the environment and `taflor.toml` set them:
+The install policy of plugins (SPEC §10.10) has keys of its own. The *Security* screen sets most of
+them, and the environment and `taflor.toml` lock them as usual:
 
 | key | type | what it is | default |
 |---|---|---|---|
@@ -190,7 +190,7 @@ only the environment and `taflor.toml` set them:
 | `plugins.gm_may_install` | list | what a GM may install into their own game: `content`, `skin` | `content` |
 | `plugins.max_archive_mb` | number | the largest plugin archive in MB | `50` |
 | `plugins.game_quota_mb` | number | how many MB a game's own installs (the content packs and skins its GM installed) may take together on disk. Since 0.9.0 | `100` |
-| `plugins.preinstalled`, `plugins.required`, `plugins.locked` | list | the plugins to install at the start, to enable in every game, and to hold at their version. Taflor doesn't act on these three yet | none |
+| `plugins.preinstalled`, `plugins.required`, `plugins.locked` | list | the plugins to install at the start (`id@range`), to enable in every game, and to hold at their version ([Plugins](plugins.md#locked)) | none |
 | `plugins.plugin_csp` | text | whether plugins may add origins to the table page's policy: `allow` or `deny` | `allow` |
 | `plugins.frames_origin` | text | where plugin frames come from | the table's own host |
 | `plugins.github_token` | text | a token for GitHub's API, against its rate limit | none |
@@ -254,18 +254,13 @@ file. There is one preset so far:
 `[setup] preset` and `[setup] mode` come only from the file, never from the environment or the
 database.
 
-## Management pages { #manage }
+## Management screens { #manage }
 
-The management pages live under `/manage/` (SPEC §11). They load neither the table client nor a
-plugin, so they work while a plugin is broken and in safe mode, and they send a strict Content
-Security Policy of their own, as the setup wizard does: scripts and styles only from the instance,
-no frames. An instance admin is a superuser or has the permission
-`table.manage_instance`.
-
-| page | instance admin | GM |
-|---|---|---|
-| Dashboard (`/manage/dashboard/`): the versions of Taflor, the plugin API and the table protocol, the process model, the checks of `taflor doctor` and the channel layer, safe mode, and the plugin errors that players' browsers reported in the last seven days (at most 50) | yes | no |
-| Audit log (`/manage/audit/`): installs, updates, enable changes, setting changes and logins, with who, when, what and which hash, filtered by action, person, game and date | every row | the rows of the games they lead |
+The management screens live under `/manage/` (SPEC §11). They load neither the table client nor a
+plugin, and they send a strict Content Security Policy of their own, as the setup wizard does:
+scripts and styles only from the instance, no frames. An instance admin is a superuser or has the
+permission `table.manage_instance`. [Management screens](management-screens.md) describes each
+screen.
 
 The audit log keeps a row for 365 days. `taflor serve` deletes older rows at every start, so a
 standalone instance needs no scheduler. `taflor manage taflor_audit_prune --days N` does it by

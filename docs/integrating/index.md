@@ -42,9 +42,9 @@ include it from there, so what you read is the code as it is.
 
 ## Running it { #run }
 
-Start a standalone instance as [Self-hosting](../hosting/operations.md) describes, or follow
-[Your first table](../using/first-table.md) to the point where a game with a game master and a
-player exists.
+Start a standalone instance on your own computer ([Try it on your own
+computer](../hosting/docker.md#local)), run the setup wizard and invite a player, so that a game
+with a game master and a player exists.
 
 1. On the game's page, open *Characters* and create a character for the player and one without
    a player (an NPC).

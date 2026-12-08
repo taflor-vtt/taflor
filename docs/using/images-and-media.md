@@ -30,8 +30,8 @@ with ++ctrl+v++. A dropped file lands where you drop it.
 | audio | MP3, OGG, WAV, WEBM, M4A, AAC, FLAC |
 | video | MP4, WEBM, OGV |
 
-A file may have up to 50 MB, unless the instance's admin set another limit. Images larger than
-4096 pixels on their longest side are scaled down to that size.
+A file may have up to 50 MB. Images larger than 4096 pixels on their longest side are scaled down
+to that size.
 
 Where the game has a library that keeps pictures, the dialog offers *Keep in* and the library's
 name, to keep the image there as well as putting it on the table. On the standalone server that
