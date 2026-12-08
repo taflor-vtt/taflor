@@ -8,6 +8,7 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DatabaseError
 
+from taflor_server.standalone import checks
 from taflor_server.standalone.setup import state
 
 #: The exit code of a refused configuration (EX_USAGE), as the image's entrypoint had it.
@@ -65,6 +66,8 @@ class Command(BaseCommand):
                 returncode=EXIT_CONFIG,
             )
         self.check(display_num_errors=False)
+        # The setup token and the operator's files go there; a pip install starts without it.
+        checks.make_data_dir()
         if migrate:
             call_command(
                 "migrate", interactive=False, stdout=self.stdout, stderr=self.stderr

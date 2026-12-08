@@ -83,7 +83,8 @@ TITLES = {
 SESSION_TOKEN = "taflor-setup-token"
 SESSION_DONE = "taflor-setup-done"
 SESSION_GAME = "taflor-setup-game"
-#: The invite the wizard made and its link, ``{"pk", "link"}``, until setup finishes.
+#: The invite the wizard made, ``{"pk"}``, until setup finishes, and its ``link`` until the
+#: invite step has shown it once.
 SESSION_INVITE = "taflor-setup-invite"
 
 
@@ -385,10 +386,14 @@ def wizard_invite(request):
 @wizard_step("invite")
 def invite(request):
     """An invite link to the first game, made as on the game's page (``invites.forms``). The
-    step is done once the link exists. The session keeps the link until setup finishes, so a
-    reload, or a way back from a later step, shows it again and makes no second invite."""
+    step is done once the link exists. The session keeps the link until the step has shown it
+    once, and the invite until setup finishes, so a reload, or a way back from a later step,
+    makes no second invite."""
     game = first_game(request)
     invite, link = wizard_invite(request)
+    if link and request.method == "GET":
+        # Shown now, then forgotten: the session keeps no token longer than it must.
+        request.session[SESSION_INVITE] = {"pk": invite.pk}
     creating = "create" in request.POST and invite is None
     form = InviteForm(request.POST if creating else None)
     if request.method == "POST":

@@ -17,7 +17,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import SimpleTestCase, TestCase, override_settings
 
-from taflor_server.standalone import cli
+from taflor_server.standalone import checks, cli
 from taflor_server.standalone.management.commands import backup, serve
 from taflor_server.standalone.models import InstanceSetting
 from taflor_server.standalone.setup import state
@@ -133,6 +133,11 @@ class ServeTests(TempDataDirMixin, TestCase):
         )
         token = (self.data / "setup-token").read_text().strip()
         self.assertIn(token, out)
+        # A first start makes the data directory, as a pip install has none yet.
+        fresh = self.data / "fresh"
+        with override_settings(TABLE_DATA_DIR=fresh):
+            self.serve()
+        self.assertTrue((fresh / "setup-token").is_file())
         state.complete()
         out, command = self.serve("--bind", "0.0.0.0:9000")
         self.assertNotIn("setup token", out)
@@ -205,14 +210,32 @@ class DoctorTests(TempDataDirMixin, TestCase):
         self.assertIn("process model: single process", out)
         self.assertIn("setup: open", out)
 
+    def test_before_the_first_start_it_makes_the_data_dir(self):
+        target = self.data / "fresh"
+        with override_settings(TABLE_DATA_DIR=target, MEDIA_ROOT=target / "media"):
+            out = self.run_command("doctor")
+        self.assertTrue(target.is_dir())
+        self.assertIn(f"ok    data_dir    {target}", out)
+        self.assertTrue(any(line.startswith("ok    disk") for line in out.splitlines()))
+
     def test_a_failing_check_with_its_fix(self):
-        with override_settings(TABLE_DATA_DIR=self.data / "gone"):
-            out = io.StringIO()
-            with self.assertRaises(CommandError):
-                call_command("doctor", stdout=out)
-        text = out.getvalue()
-        self.assertIn("fail  data_dir", text)
-        self.assertIn("fix: Mount a volume", text)
+        # A data directory it can't make, such as below a folder of another user.
+        for image, fix in (
+            ("", "fix: Create the directory"),
+            ("1", "fix: Mount a volume"),
+        ):
+            with (
+                self.subTest(image=image),
+                override_settings(TABLE_DATA_DIR=self.data / "gone"),
+                mock.patch.object(checks, "make_data_dir"),
+                mock.patch.dict(os.environ, {"TAFLOR_IMAGE": image}),
+            ):
+                out = io.StringIO()
+                with self.assertRaises(CommandError):
+                    call_command("doctor", stdout=out)
+                text = out.getvalue()
+                self.assertIn("fail  data_dir", text)
+                self.assertIn(fix, text)
 
 
 class CreateAdminTests(TempDataDirMixin, TestCase):
@@ -497,3 +520,52 @@ class EntrypointTests(SimpleTestCase):
             with self.subTest(command):
                 done = self.run_entrypoint(command, "--help")
                 self.assertEqual(done.stdout, f"taflor {command} --help\n", done.stderr)
+
+
+class DataDirDefaultTests(SimpleTestCase):
+    """Where the data goes without TABLE_DATA_DIR (M3-17)."""
+
+    def test_a_checkout_keeps_it_next_to_manage_py(self):
+        from taflor_server.standalone.settings import default_data_dir
+
+        self.assertEqual(
+            default_data_dir(SERVER, debug=False, env={}), SERVER / ".data"
+        )
+
+    def test_an_installed_package_needs_it_outside_debug(self):
+        from taflor_server.standalone.settings import default_data_dir
+
+        site = Path(tempfile.mkdtemp(prefix="taflor-site-"))
+        self.addCleanup(shutil.rmtree, site, ignore_errors=True)
+        with self.assertRaises(ImproperlyConfigured) as raised:
+            default_data_dir(site, debug=False, env={})
+        self.assertIn("Set TABLE_DATA_DIR", str(raised.exception))
+        self.assertEqual(
+            default_data_dir(site, debug=True, env={"XDG_DATA_HOME": "/srv/xdg"}),
+            Path("/srv/xdg/taflor"),
+        )
+        self.assertEqual(
+            default_data_dir(site, debug=True, env={}),
+            Path.home() / ".local" / "share" / "taflor",
+        )
+
+
+class LifespanTests(SimpleTestCase):
+    def test_the_application_answers_the_lifespan_protocol(self):
+        from asgiref.sync import async_to_sync
+
+        from taflor_server.standalone.asgi import application
+
+        incoming = [{"type": "lifespan.startup"}, {"type": "lifespan.shutdown"}]
+        sent = []
+
+        async def receive():
+            return incoming.pop(0)
+
+        async def send(message):
+            sent.append(message["type"])
+
+        async_to_sync(application)({"type": "lifespan"}, receive, send)
+        self.assertEqual(
+            sent, ["lifespan.startup.complete", "lifespan.shutdown.complete"]
+        )

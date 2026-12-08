@@ -216,6 +216,12 @@ Rationale: in-memory channels and local-memory presence only hold within one pro
   setup-token                   # only until setup has finished
 ```
 
+Outside the image, an installed package MUST refuse to start without `TABLE_DATA_DIR` unless
+`DEBUG` is set (then `$XDG_DATA_HOME/taflor`, else `~/.local/share/taflor`). A checkout uses
+`.data` next to `manage.py`. The package's own folder is never the default, since a new virtual
+environment loses it (since 0.12.0). `taflor serve` and `taflor doctor` create the directory
+when it doesn't exist yet.
+
 Bundled plugins MUST resolve from the package (`taflor_server/plugins/<id>/`, or the host
 adapter's package) and MUST NOT be copied into `/data`. They ship with the
 image and are not installs, so `allow_tiers` (§10.10) does not apply to them.

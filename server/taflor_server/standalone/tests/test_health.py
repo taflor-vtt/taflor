@@ -61,9 +61,27 @@ class ChecksTests(TempDataDirMixin, TestCase):
     def test_data_dir_missing(self):
         with override_settings(TABLE_DATA_DIR=self.data / "gone"):
             result = checks.data_dir()
-        self.assertEqual(result.status, checks.FAIL)
-        self.assertIn("is not a directory", result.detail)
-        self.assertIn("/data", result.hint)
+            self.assertEqual(result.status, checks.FAIL)
+            self.assertIn("is not a directory", result.detail)
+            # A pip install's hint, and the image's.
+            self.assertIn("sudo install -d", result.hint)
+            self.assertIn("TABLE_DATA_DIR", result.hint)
+            with mock.patch.dict("os.environ", {"TAFLOR_IMAGE": "1"}):
+                self.assertIn("/data in the image", checks.data_dir().hint)
+
+    def test_make_data_dir(self):
+        target = self.data / "new" / "data"
+        with override_settings(TABLE_DATA_DIR=target):
+            checks.make_data_dir()
+            self.assertTrue(target.is_dir())
+            self.assertEqual(target.stat().st_mode & 0o777, 0o750)
+            self.assertEqual(checks.data_dir().status, checks.OK)
+        # One it can't create is left to the check, which names it.
+        blocker = self.data / "file"
+        blocker.write_text("")
+        with override_settings(TABLE_DATA_DIR=blocker / "data"):
+            checks.make_data_dir()
+            self.assertEqual(checks.data_dir().status, checks.FAIL)
 
     def test_media_root_holds_the_data_dir(self):
         for media_root in (self.data, self.data.parent):
@@ -116,6 +134,13 @@ class ChecksTests(TempDataDirMixin, TestCase):
                 result = checks.disk()
                 self.assertEqual(result.status, status)
                 self.assertIn("GB free", result.detail)
+
+    def test_disk_before_the_data_dir_exists(self):
+        # The volume it will be on: no failure before the first start.
+        with override_settings(TABLE_DATA_DIR=self.data / "not" / "yet"):
+            result = checks.disk()
+        self.assertNotEqual(result.status, checks.FAIL, result.detail)
+        self.assertIn("GB free", result.detail)
 
     @override_settings(REDIS_URL="")
     def test_redis_unused(self):

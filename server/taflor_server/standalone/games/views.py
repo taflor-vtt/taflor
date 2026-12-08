@@ -289,6 +289,8 @@ def locked_members(game, user):
         Membership.objects.select_for_update(of=("self",))
         .filter(game=game)
         .select_related("user__game_account")
+        # One order for every change, so two of them can't wait on each other.
+        .order_by("pk")
     )
     mine = next((m for m in members if m.user_id == user.pk), None)
     if mine is None or mine.role != ROLE_GM:

@@ -10577,8 +10577,11 @@ msgstr "Rolle von %(name)s"
 msgid "Set a new password for %(name)s"
 msgstr "Ein neues Passwort für %(name)s setzen"
 
-msgid "Copy the link and send it to the people you invite. This page shows it until you finish setup. After that Taflor keeps only a fingerprint of it, and no page shows it again."
-msgstr "Kopier den Link und schick ihn den Leuten, die du einlädst. Diese Seite zeigt ihn, bis du die Einrichtung abschließt. Danach speichert Taflor nur noch einen Fingerabdruck davon, und keine Seite zeigt ihn mehr."
+msgid "Copy the link now and send it to the people you invite. This page shows it only once. Taflor keeps only a fingerprint of it, and no page shows it again."
+msgstr "Kopier den Link jetzt und schick ihn den Leuten, die du einlädst. Diese Seite zeigt ihn nur einmal. Taflor speichert nur einen Fingerabdruck davon, und keine Seite zeigt ihn wieder."
+
+msgid "The invite link was shown once and isn't kept. If you lost it, make a new one on the game's page."
+msgstr "Der Einladungslink wurde einmal gezeigt und nicht gespeichert. Falls er verloren ist, erstell auf der Seite des Spiels einen neuen."
 
 #, python-format
 msgid "%(name)s has a new password. Their open sessions have ended. Tell them the new password yourself: Taflor sends it nowhere."
