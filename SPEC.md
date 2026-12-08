@@ -457,9 +457,10 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
   the host, by provider and kind: `url` has `{id}`, the source's id for `by: "source"` and the
   token's for `by: "token"`. Their origins join the page's `frame-src` as the four keys' do. A
   source of provider `docs` opens only a plugin's sheet (§7.14), never one of the host's.
-- `dice` (since 0.12.0) goes to the GM and the players of a table with the capability `dice`:
-  `roller`, whether the dice log has its roll field (the host's `host.dice.roller`, false
-  without it), `manualRolls`, the game's real dice (`dice.manual_rolls`, §8.5), `game`, the
+- `dice` (since 0.12.0) goes to the GM and the players of a table with the capability `dice`
+  where the host switches the dice log's roll field on (`host.dice.roller`). Without the switch
+  the page has no `dice`, and the core doesn't ask the host's dice system for the page.
+  `roller` is then true, `manualRolls`, the game's real dice (`dice.manual_rolls`, §8.5), `game`, the
   table's game, under which the browser keeps the user's last rolls, and `notation`, how the
   server reads a roll: `spec` by the game's declarative spec, with `spec` its `explode`,
   `success` and named `rolls`, `standard` the core's `NdS±M`, `host` the host's own dice system.

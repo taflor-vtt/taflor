@@ -504,11 +504,23 @@ class DicePageConfigTests(TestCase):
         self.client.force_login(user)
         return page_config(self.client.get(self.url))["host"].get("dice")
 
-    def test_without_the_host_the_roller_is_off(self):
+    def test_without_the_host_the_page_is_as_before(self):
+        # No host.dice and no call of the dice system for the page, whether
+        # the host says nothing or switches the field off.
+        for part in (None, {"host": {"dice": {"roller": False}}}):
+            with self.subTest(part=part):
+                if part is not None:
+                    self.host.pages[self.table.pk] = part
+                with mock.patch.object(self.host, "dice_system") as dice_system:
+                    self.assertIsNone(self.dice(self.gm))
+                dice_system.assert_not_called()
+
+    def test_with_the_roller_on_the_core_adds_the_games_dice(self):
+        self.host.pages[self.table.pk] = {"host": {"dice": {"roller": True}}}
         self.assertEqual(
             self.dice(self.gm),
             {
-                "roller": False,
+                "roller": True,
                 "manualRolls": "none",
                 "game": str(self.table.game_id),
                 "notation": "standard",
@@ -534,6 +546,7 @@ class DicePageConfigTests(TestCase):
         self.assertIsNone(self.dice(self.gm))
 
     def test_a_declarative_system_sends_its_named_rolls_a_host_system_none(self):
+        self.host.pages[self.table.pk] = {"host": {"dice": {"roller": True}}}
         spec = {
             "explode": True,
             "classes": [{"range": [10, None], "label": {"en": "Strong hit"}}],
@@ -575,11 +588,10 @@ class DefaultHostPageConfigTests(TestCase):
         self.assertEqual(config["identity"]["me"]["role"], "gm")
         self.assertEqual(
             sorted(config["host"]),
-            # The GM's link to the management screens' game page (§11.2) too,
-            # and the dice log's roll field, off (since 0.12.0).
-            ["dice", "files", "i18n", "manage", "prefs", "props", "theme"],
+            # The GM's link to the management screens' game page (§11.2) too.
+            # No roll field (host.dice, since 0.12.0): DefaultHost leaves it off.
+            ["files", "i18n", "manage", "prefs", "props", "theme"],
         )
-        self.assertEqual(config["host"]["dice"]["roller"], False)
         self.assertEqual(config["identity"]["myActors"], [])
         # Nobody else gets in.
         self.client.force_login(self.gm)

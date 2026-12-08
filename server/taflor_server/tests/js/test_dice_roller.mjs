@@ -344,3 +344,25 @@ test("the field rolls for the one selected token whose sheet the user may open",
   assert.equal(Table.prototype.rollTarget.call(table(["tok-2"])), null, "no source");
   assert.equal(Table.prototype.rollTarget.call(table([])), null);
 });
+
+const { Tools } = await import("../../static/table/js/tools.js");
+const { Access } = await import("../../static/table/js/access.js");
+
+test("T is the core's key only where the host switches the field on; elsewhere a plugin's T works", () => {
+  const rolls = { page: async () => ({ records: [], cursor: null }) };
+  const withField = new DiceLog({ root: new Element("div"), rolls, roller: () => new DiceRoller({ dice: dice(), lang: "en", storage: memoryStorage(), roll: async () => null }) });
+  const without = new DiceLog({ root: new Element("div"), rolls });
+  for (const [name, diceLog, taken] of [["on", withField, true], ["off", without, false], ["no log", null, false]]) {
+    const tools = new Tools();
+    tools.applyAccess(new Access({ role: "gm", me: { user_id: 1, is_gm: true } }));
+    // The core's view tool as `_mountTools` registers it, with the roll field's key or without.
+    tools.register("view", { slot: "background", keys: Table.prototype._rollerKeys.call({ diceLog }) });
+    const conflicts = [];
+    tools.on("conflict", (conflict) => conflicts.push(conflict));
+    const ran = [];
+    tools.forPlugin({ id: "aa" }).register({ id: "torch", slot: "draw", keys: [{ key: "t", run: () => ran.push("aa") }] });
+    tools.keyDown({ key: "t", code: "KeyT", ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, target: null, preventDefault() {} });
+    assert.deepEqual(conflicts.map((one) => [one.tool, one.key, one.with]), taken ? [["aa:torch", "T", "view"]] : [], name);
+    assert.deepEqual(ran, taken ? [] : ["aa"], name);
+  }
+});

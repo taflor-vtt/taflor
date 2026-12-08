@@ -515,12 +515,13 @@ class TableDetailView(TemplateView):
         # On tables with docs (§5.5): the subtypes the user may create (the "New …" entries
         # of the Add menu), and the GM's access dialog of documents.
         # The dice log's roll field (since 0.12.0): for the GM and the
-        # players of a table with dice, on where the host switches it on.
+        # players of a table with dice, where the host switches it on. A
+        # host that leaves it off gets no ``host.dice`` and no call of its
+        # dice system for the page, as before.
         host_part = fragment.get("host", {})
-        if "dice" in capabilities and participant:
-            providers["dice"] = dice_page_config(
-                table, host, host_part.get("dice", {}).get("roller", False)
-            )
+        roller = host_part.get("dice", {}).get("roller", False)
+        if roller and "dice" in capabilities and participant:
+            providers["dice"] = dice_page_config(table, host)
         if "docs" in capabilities and participant:
             docs = {"creatable": doc_creatable(table.game, self.plugin_lock, self.role)}
             if self.role == ROLE_GM:
@@ -634,10 +635,10 @@ def frames_url(member):
     return f"{origin}{path}" if origin else path
 
 
-def dice_page_config(table, host, roller):
-    """The page config's ``host.dice`` (since 0.12.0): ``roller``, whether
-    the dice log has the roll field (the host's ``host.dice.roller``, off
-    without it); ``manualRolls``, which rolls the game makes with real dice
+def dice_page_config(table, host):
+    """The page config's ``host.dice`` (since 0.12.0), for a host that
+    switches the roll field on: ``roller``, always true (a host without the
+    field gets no ``host.dice``); ``manualRolls``, which rolls the game makes with real dice
     (``dice.manual_rolls``); and ``notation``, how the server reads a roll,
     so the field can check one before it is sent: ``spec`` by the game's
     declarative spec (then ``spec``: its ``explode``, ``success`` and named
@@ -645,7 +646,7 @@ def dice_page_config(table, host, roller):
     dice system, which the browser can't read. ``game`` names the table's
     game, under which the browser keeps the user's last rolls."""
     config = {
-        "roller": bool(roller),
+        "roller": True,
         "manualRolls": dice.manual_rolls(table),
         "game": str(table.game_id),
     }
