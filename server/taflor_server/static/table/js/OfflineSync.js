@@ -469,11 +469,8 @@ export class OfflineSync extends Emitter {
       const map = this._revealBy(object, before.hidden ? null : { x: before.x + before.width / 2, y: before.y + before.height / 2 });
       if (map) changed.push(map.id);
     }
-    this._publish([...changed, ...this._refreshFogged()], visibility, { [object.id]: extras });
     // Players get a fresh snapshot when a combatant's token is hidden or shown.
-    if (before.hidden !== object.hidden && this.combatRules.state) {
-      this._reply({ type: "combat", combat: this.combatRules.snapshot() });
-    }
+    this._publishFogged(changed, visibility, { [object.id]: extras }, before.hidden !== object.hidden && this.combatRules.includes([object.id]));
   }
 
   /**
@@ -498,7 +495,7 @@ export class OfflineSync extends Emitter {
     this.fogMasks.delete(id);
     this._revealAround(map);
     this._storeFog(map);
-    this._publish([id, ...this._refreshFogged()], visibility);
+    this._publishFogged([id], visibility);
   }
 
   /**
@@ -531,7 +528,7 @@ export class OfflineSync extends Emitter {
     // The server sends `fog` only for map-layer objects and explored fog.
     delete map.fog;
     this.fogMasks.delete(id);
-    this._publish([id, ...this._refreshFogged()], visibility);
+    this._publishFogged([id], visibility);
   }
 
   /**
@@ -674,7 +671,7 @@ export class OfflineSync extends Emitter {
     }
     const visibility = this._visibility();
     for (const object of /** @type {ObjectData[]} */ (objects)) this.objects.set(object.id, conversion.converted(object, to));
-    this._publish([...ids, ...this._refreshFogged()], visibility);
+    this._publishFogged(ids, visibility);
     await new Promise((resolve) => window.setTimeout(resolve, 0));
     return ids;
   }
@@ -1032,8 +1029,7 @@ export class OfflineSync extends Emitter {
     this.objects.delete(id);
     this.fogMasks.delete(id);
     this._reply({ type: "object.deleted", id });
-    this._publish(this._refreshFogged(), visibility);
-    if (this.combatRules.dropToken(id)) this._reply({ type: "combat", combat: this.combatRules.snapshot() });
+    this._publishFogged([], visibility, {}, this.combatRules.dropToken(id));
   }
 
   /**
@@ -1193,7 +1189,7 @@ export class OfflineSync extends Emitter {
     if (reveal && activeFog(object) && this._revealAround(object)) this._storeFog(object);
     const map = reveal ? this._revealBy(object, null) : null;
     if (map) ids.push(map.id);
-    this._publish([...ids, ...this._refreshFogged()], visibility);
+    this._publishFogged(ids, visibility);
   }
 
   /**
@@ -1334,6 +1330,21 @@ export class OfflineSync extends Emitter {
    * Work out `fogged` for every object again.
    * @returns {string[]} the objects whose `fogged` changed
    */
+  /**
+   * `_publish` the objects `ids` and those whose fog changed (`_refreshFogged`). Like the
+   * server, everyone gets a fresh combat after that when the fog took a combatant in or out
+   * (players see no combatant in the fog), or when `combatChanged` says so.
+   * @param {string[]} ids
+   * @param {Map<string, boolean>} visibility  from before the change
+   * @param {Record<string, UpsertExtras>} [extras]
+   * @param {boolean} [combatChanged]
+   */
+  _publishFogged(ids, visibility, extras = {}, combatChanged = false) {
+    const fogChanged = this._refreshFogged();
+    this._publish([...ids, ...fogChanged], visibility, extras);
+    if (combatChanged || this.combatRules.includes(fogChanged)) this._reply({ type: "combat", combat: this.combatRules.snapshot() });
+  }
+
   _refreshFogged() {
     const objects = [...this.objects.values()];
     /** @type {string[]} */
