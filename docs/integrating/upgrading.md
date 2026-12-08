@@ -51,6 +51,20 @@ def token_provider(self, table, provider_id):
 Without that, the extensions' tokens are listed in the picker but don't resolve at your tables. A
 host that only implements `token_providers` gets the merge without changes.
 
+An override that doesn't call `super()` finds the provider in the merged list itself, with
+`api.registry.token_providers_for(table, self)`: your `token_providers(table)`, then the
+extensions' providers enabled for the table's game. `api.registry.library_providers_for(table,
+self)` does the same for libraries, for code of your own that looks up a library. Both take the
+host as an optional second argument, the configured host without it.
+
+```python
+def token_provider(self, table, provider_id):
+    for provider in api.registry.token_providers_for(table, self):
+        if provider.id == provider_id:
+            return provider
+    return None
+```
+
 ### Dice: your own system stays yours { #dice-1-0 }
 
 An extension of a system plugin may register the Python form of its dice in
