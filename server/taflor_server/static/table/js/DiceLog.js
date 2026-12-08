@@ -31,12 +31,15 @@ export class DiceLog {
   /** @param {{root: HTMLElement, rolls: RollLogSource,
    *   onChange?: (state: {available: boolean, open: boolean, unread: number}) => void,
    *   onDismiss?: () => void, onEscape?: () => void,
-   *   roller?: (() => {element: HTMLElement, focus: () => void, refreshTarget: () => void}) | null}} options
+   *   roller?: (() => {element: HTMLElement, focus: () => void, refreshTarget: () => void}) | null,
+   *   playerName?: (userId: number) => string | undefined}} options
    *   `rolls`: the host's roll log (`host.rolls`). `onDismiss`: its close button closed it (focus
    *   goes back); `onEscape`: Escape inside it closed it (focus goes to the table). `roller`
-   *   builds the roll field at its bottom (DiceRoller), the first time it opens */
-  constructor({ root, rolls, onChange, onDismiss, onEscape, roller = null }) {
+   *   builds the roll field at its bottom (DiceRoller), the first time it opens. `playerName`
+   *   names a player of the table by user id, for the rolls players make as themselves */
+  constructor({ root, rolls, onChange, onDismiss, onEscape, roller = null, playerName = () => undefined }) {
     this.rolls = rolls;
+    this.playerName = playerName;
     this.onChange = onChange || (() => {});
     this.onDismiss = onDismiss || (() => {});
     this.onEscape = onEscape || this.onDismiss;
@@ -222,9 +225,18 @@ export class DiceLog {
     return (typeof id === "string" || typeof id === "number") && String(id) ? String(id) : "";
   }
 
-  /** @param {LogEntry | undefined} entry */
+  /**
+   * Who rolled, as the row says it: the token or character rolled for (`roller`), else the player
+   * who rolled as themselves, else "GM". A roll as oneself has no source and the roller's own
+   * colour (`color_user_id` is `by_user_id`). A roll for a token hidden from this reader comes
+   * without `roller` and colour, so it stays "GM" and doesn't name the player behind it. The GM's
+   * own rolls aren't a player's: "GM" too.
+   * @param {LogEntry | undefined} entry
+   */
   _roller(entry) {
-    return entry?.roller || t("diceLog.gm");
+    if (entry?.roller) return entry.roller;
+    const own = entry != null && entry.actor == null && entry.by_user_id != null && entry.color_user_id === entry.by_user_id;
+    return (own && this.playerName(/** @type {number} */ (entry.by_user_id))) || t("diceLog.gm");
   }
 
   /** @param {LogEntry} entry */

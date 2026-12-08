@@ -640,6 +640,8 @@ export class Table {
           onChange: (state) => this.hud.setDiceLog(state),
           onDismiss: () => this.hud.diceLog.focus(),
           onEscape: () => this.viewport.focus({ preventScroll: true }),
+          // A player's roll as themselves names the player, as the tray's card does.
+          playerName: (userId) => this.playerNames.get(userId),
           // The roll field (since 0.12.0), where the host switches it on.
           roller: host.dice?.roller
             ? () =>

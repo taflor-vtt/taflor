@@ -149,3 +149,38 @@ test("a page that isn't a roll log page is a load error, not a crash", async () 
   assert.equal(log.errorAction, "latest");
   assert.equal(log.retry.hidden, false);
 });
+
+test("a row names who rolled: the character, the player rolling as themselves, else the GM", async () => {
+  const rolls = fakeRolls();
+  // Ann (7) is a player of the table. The GM (1) and a user who joined since (9) aren't on the list.
+  const players = new Map([[7, "Ann"]]);
+  const log = new DiceLog({ root: new Element("div"), rolls, playerName: (id) => players.get(id) });
+  log.setEnabled(true);
+  const actor = { provider: "docs", kind: "actor", id: "d4718b98" };
+  // From the history: a player's roll as herself, as `dice.roll_message` builds it (no name, no
+  // source, her own colour).
+  await rolls.answer(0, { records: [entry(hex(1), T, { by_user_id: 7, color_user_id: 7 })], cursor: null });
+  const rollerOf = (id) => rowOf(log, id).children[0].children[0].textContent;
+  assert.equal(rollerOf(hex(1)), "Ann");
+
+  const cases = [
+    // The same live, and the screen reader's line says it too.
+    [hex(2), { by_user_id: 7, color_user_id: 7 }, "Ann"],
+    // Her roll for her character names the character.
+    [hex(3), { roller: "Ann the Quick", actor, by_user_id: 7, color_user_id: 7 }, "Ann the Quick"],
+    // The GM rolls as themselves, and for an NPC.
+    [hex(4), { by_user_id: 1, color_user_id: 1 }, "GM"],
+    [hex(5), { roller: "Harbour master", actor, by_user_id: 1, color_user_id: null }, "Harbour master"],
+    // Her roll for a token hidden from this reader comes without name, source and colour: it
+    // doesn't name her.
+    [hex(6), { roller: null, actor: null, by_user_id: 7, color_user_id: null }, "GM"],
+    // A player the page doesn't know yet, and a host's roll without a user.
+    [hex(7), { by_user_id: 9, color_user_id: 9 }, "GM"],
+    [hex(8), { by_user_id: null, color_user_id: null }, "GM"],
+  ];
+  for (const [id, fields, name] of cases) {
+    log.addLive(live(entry(id, T + 1000, { header: "Search", total: 4, ...fields })));
+    assert.equal(rollerOf(id), name, JSON.stringify(fields));
+    assert.equal(log.announcement.textContent, `${name}: Search 4`);
+  }
+});
