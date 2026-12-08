@@ -38,7 +38,14 @@ The source is one of three kinds:
 
 The package names its Django app in the entry-point group `taflor.extensions`
 ([Server extensions](../extending/server-extensions.md#packaging)). For a package that doesn't,
-`--app <module>` names it.
+`--app <module>` names it. [Your first server extension](../extending/first-server-extension.md)
+installs an example from its folder.
+
+The package index is PyPI. For another index, or one in addition, set uv's `UV_INDEX_URL` or
+`UV_EXTRA_INDEX_URL` in the container's environment. Taflor passes uv's own variables, the proxy
+variables such as `HTTPS_PROXY` and the certificate paths on to uv and git, but not the server's
+secrets. The index has to give the hash of each wheel. A folder of wheels in `UV_FIND_LINKS`
+doesn't, and Taflor refuses a `pip:` source from there with "resolves to no single wheel".
 
 The extension's dependencies come only as wheels, so the image needs no compiler. Taflor resolves
 them with the versions of its own packages as constraints. A dependency that needs another version
@@ -72,7 +79,8 @@ The screen accepts fewer sources than `taflor extension install`:
 - `git+https://<host>/<path>@<tag or commit>` from a host that `extensions.git_hosts` lists
   (by default `github.com`, `gitlab.com` and `codeberg.org`). The host must resolve to public
   addresses only, and git connects to the address Taflor checked, over https, without
-  following redirects.
+  following redirects. Behind a proxy (`HTTPS_PROXY`) the proxy resolves the host itself, so
+  this pin of the address doesn't apply there.
 - No `path:` sources: a folder on the server is the operator's to install with
   `taflor extension install`.
 
@@ -150,7 +158,7 @@ Everything lives in `extensions/` in the data directory (`/data/extensions/` in 
 | `extensions.lock` | what is installed: per extension its source, the exact version or commit, the wheel's SHA-256 hash, and the dependencies with their hashes. `taflor extension` writes it, never `taflor.toml` |
 | `wheels/` | the wheels built from git and folder sources |
 | `venv` | a link to the Python environment the extensions are installed in. Taflor's own packages come first, so an extension can't replace them |
-| `venvs/` | the environments themselves. An install builds a new one, and a running server keeps the one it started with until it restarts. One that no process uses any more is deleted at the next install |
+| `venvs/` | the environments themselves. An install builds a new one, and a running server keeps the one it started with until it restarts. One that no process uses any more is deleted at the next restart with the banner's button, the next `taflor extension sync` (the image runs it at every start) or the next install |
 | `jobs/` | the installs and removals of the management screen, kept for a day |
 
 A backup of the data directory ([Backup and restore](backup.md)) includes these files. Leave them

@@ -497,6 +497,21 @@ class SettingsAppsTests(PipelineMixin, SimpleTestCase):
         self.assertFalse(first.exists())
         self.assertTrue(second.is_dir())
 
+    def test_the_supervisor_lets_go_and_a_sync_prunes(self):
+        # Review E6: the supervisor of taflor serve loads no extension code, so it lets go of
+        # its venv, and the sync before the next start deletes what no process holds.
+        self.pipeline.install(self.folder("demo-ext"))
+        self.apps()
+        first = lockfile.current_venv(self.data)
+        self.pipeline.install(self.folder("boom-ext"))
+        self.assertTrue(first.is_dir())
+        self.pipeline.sync({})
+        self.assertTrue(first.is_dir(), "this process still holds it")
+        lockfile.release_venv()
+        self.pipeline.sync({})
+        self.assertFalse(first.exists())
+        self.assertTrue(lockfile.current_venv(self.data).is_dir())
+
     def test_a_venv_folder_of_an_earlier_release_is_replaced(self):
         venv = lockfile.venv_dir(self.data)
         lockfile.site_packages(venv).mkdir(parents=True)

@@ -85,6 +85,7 @@ nav:
           - Publishing a plugin: extending/publishing.md
           - Loading and isolation: extending/loading-and-isolation.md
           - Server extensions: extending/server-extensions.md
+          - Your first server extension: extending/first-server-extension.md
       - Examples:
           - Overview: extending/examples/index.md
           - Content plugin: extending/examples/content.md
@@ -230,7 +231,8 @@ plugins:
           - extending/testing.md: "Testing a Taflor plugin with @taflor/testkit: mountPlugin, the manifest validator, the registry and namespace checks, effects and the perf probe, and running the protocol conformance suite against a server or host."
           - extending/publishing.md: "Publishing a plugin: the release archive, versions that never change, a GitHub release, a manifest URL for updates, a catalogue of several plugins, and how hashes make an install verified."
           - extending/loading-and-isolation.md: "How plugins fit into Taflor: plugin kinds and trust tiers, the skin rule, namespaces, loading and rollback, failure isolation and the performance rules."
-          - extending/server-extensions.md: "Extending the Taflor server with Django apps. Placeholder until milestone M4."
+          - extending/server-extensions.md: "Extending the Taflor server with a Django app: the package, the descriptor, the registries, commands and relays for its plugin, enablement per game, URLs, models and the listener hooks."
+          - extending/first-server-extension.md: "A first server extension: progress clocks as an object kind with two commands on the server and a client plugin that draws them, installed on a standalone instance and used at a table."
           - extending/examples/index.md: "Complete example plugins, one per kind, with every file: a content plugin, two skins, a client plugin and a game system."
           - extending/examples/content.md: "The content plugin sea-patterns with every file: manifest, data file, SVG tiles, labels and tests."
           - extending/examples/skin.md: "Two skin plugins with every file: ink-cobalt adds an ink for text labels, harbour-skin a look for the whole table."

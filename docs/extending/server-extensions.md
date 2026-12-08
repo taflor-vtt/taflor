@@ -1,6 +1,6 @@
 ---
 id: server-extensions
-summary: Extending the Taflor server with Django apps. Placeholder until milestone M4.
+summary: "Extending the Taflor server with a Django app: the package, the descriptor, the registries, commands and relays for its plugin, enablement per game, URLs, models and the listener hooks."
 kind: how-to
 since: 0.1.0
 applies_to: pre-release
@@ -8,18 +8,15 @@ applies_to: pre-release
 
 # Server extensions { #server-extensions }
 
-!!! note "Not complete yet"
-    Server extensions arrive with milestone M4, together with the "first server extension"
-    tutorial. So far the server reads and checks their descriptors, mounts their URLs, has the
-    registries and the listener hooks, and a standalone instance installs them with `taflor
-    extension`. Messages and the management screen follow.
-
 A server extension is an ordinary Django app, installed from pip, a Git URL or a local path. It runs
 with the server's full rights, talks to the core only through `taflor_server.api` and its
 registries, and needs a restart to activate. What a host implements and calls, and which of it is
 stable, is on [Host interface](reference/host.md). §9 of the [design
 specification](https://lorebase.eu/taflor/taflor/src/branch/main/SPEC.md) describes the extension
 descriptor, the hooks and the versioned server API.
+
+[Your first server extension](first-server-extension.md) builds a complete one step by step:
+progress clocks as an object kind with two commands, and the client plugin that draws them.
 
 ## Packaging { #packaging }
 
@@ -124,3 +121,81 @@ same for all of them:
   kind `system` and rolls in the games of that system. Elsewhere its objects are kept and sent
   unchanged, like those of a plugin that is off.
 
+## Messages { #messages }
+
+An extension and its plugin talk through namespaced messages `x.<id>.<name>`, where `<id>` is the
+extension's id or the plugin its descriptor names. The plugin sends them with
+[`ctx.messages`](reference/plugin-api.md#messages), the extension registers them with
+`registry.messages`:
+
+```python
+registry.messages.register(
+    "x.clocks.tick",
+    tick,
+    roles=["gm"],
+    schema=TICK_SCHEMA,
+    rate="10/s",
+    extension="clocks",
+)
+```
+
+Before a message reaches the extension, the server checks that the extension is on for the
+table's game, that the sender's role is one of `roles`, that the socket stays within `rate` (10 a
+second without one) and that the payload is at most 64 KiB and valid against `schema`. `schema` is
+a JSON Schema as a dict, or the path of a file in the app's folder.
+
+A message is one of two modes:
+
+- `command` (the default): `handler(message)` is the authority. It gets the message's `type`,
+  `payload`, `table`, `user` and `role`, and runs in one database transaction. It changes the table
+  through the [operations](reference/server-api.md#operations) of `api`, which send each change to
+  every open table, and returns a reply for the sender (JSON, at most 64 KiB) or None. It refuses
+  with `api.ProtocolError(text, code="x.<id>.<reason>")`, and the transaction rolls back what it
+  changed.
+- `relay`: no handler. The server passes the message on to `to`, which is `all` (the sender too),
+  `gm` or `others`, and keeps nothing.
+
+The operations act as the game master and check no role, so `roles` and the handler decide who may
+do what. `api.get_object` returns hidden objects too: a handler that players may call treats an
+object with `hidden_from_players` as unknown, as the socket does.
+
+## Enabled per game { #per-game }
+
+An extension without `plugin` in its descriptor is on in every game. One with `plugin` is on
+exactly in the games that have that plugin on. Its object kinds, shapes, data-key policies and
+messages exist only there, and a message to it from another game is refused with
+`plugin.disabled`. Its URLs are mounted for the whole server all the same.
+
+The plugin names its extension in its manifest's `requires`, with `"type": "server-extension"`
+([Manifest](reference/manifest.md)). A game can switch the plugin on only when the extension is
+active on the server and its version is in the range. Otherwise the game's page says, for example,
+"clocks needs the server extension clocks."
+
+## URLs and views { #urls }
+
+The module that `urls` names is mounted at `x/<id>/` below the server's URLs, on a standalone
+instance at `/x/<id>/`. Its views are ordinary Django views. They run outside a table's socket, so
+a view that changes a table checks the user first with `api.require_gm(table, user)` or the host's
+roles ([Server API](reference/server-api.md#operations)).
+
+## Models and migrations { #models }
+
+An extension may have models and migrations like any Django app. On a standalone instance the
+start after the install applies its migrations, and removing the extension can undo them after a
+backup ([Server extensions](../hosting/extensions.md#remove) in the hosting part). Name your
+tables after the app, as Django does by default, so they don't meet the core's.
+
+## Listener hooks { #hooks }
+
+The core sends Django signals once a change has committed: a table created or deleted, an object
+created, changed or deleted, a roll recorded and more. Connect receivers in `ready()`. The signals
+come from every game, also from the games where an extension with `plugin` is off.
+[Server API](reference/server-api.md#hooks) lists them with their arguments.
+
+## Installing and updating { #installing }
+
+An instance admin installs an extension from a package index or a tagged git repository on the
+management screen *Server extensions*, and the operator with `taflor extension install`, which also
+takes a folder ([Server extensions](../hosting/extensions.md) in the hosting part). A new version is
+a new install of the same app, and both take effect at the next restart. Publish each version
+once and never change it: the instance's lock pins the version and the wheel's hash.

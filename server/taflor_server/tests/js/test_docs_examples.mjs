@@ -24,6 +24,8 @@ await import("../../../../docs/examples/plugins/sea-patterns/tests/test_sea_patt
 // And the example system's (shown in docs/extending/systems.md): its manifest, schema, dice classes
 // and its sheet page against a scripted table.
 await import("../../../../docs/examples/plugins/pbta-system/tests/test_pbta_system.mjs");
+// And the client half of the server extension example's (docs/extending/first-server-extension.md).
+await import("../../../../docs/examples/plugins/clocks/tests/test_clocks.mjs");
 
 const example = (name) => fileURLToPath(new URL(`../../../../docs/examples/plugins/${name}/`, import.meta.url));
 
@@ -72,6 +74,24 @@ test("lantern: its effect, its menu entry and its tool", async () => {
     await mounted.unmount();
   }
   assert.equal(mounted.registry.registry("tableEffects").get("lantern:glow"), undefined, "everything goes with the plugin");
+});
+
+test("clocks: the game master's table menu adds clocks through the server extension", async () => {
+  const dir = example("clocks");
+  const manifest = readManifest(dir);
+  const mounts = new Mounts();
+  const mounted = await mountPlugin(manifest, { dir, mounts });
+  const sent = [];
+  mounted.sync.sendMessage = (type, payload) => (sent.push([type, payload]), Promise.resolve({ id: "c1" }));
+  try {
+    const [entry] = mounts.menuEntries(["table"]).filter((one) => one.owner === "clocks");
+    const items = entry.def.build({ target: null, selection: [], at: { x: 10.4, y: 20.6 }, access: null, client: {} });
+    assert.deepEqual(items.map((item) => item.label), [4, 6, 8].map((n) => `Add a clock with ${n} segments`));
+    await items[1].action();
+    assert.deepEqual(sent, [["x.clocks.add", { x: 10, y: 21, segments: 6 }]]);
+  } finally {
+    await mounted.unmount();
+  }
 });
 
 test("ink-cobalt: a skin brings data and CSS, no code", async () => {

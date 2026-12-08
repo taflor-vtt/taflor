@@ -1,0 +1,9 @@
+{
+  "kind.clock": "Fortschrittsuhr",
+  "menu.add": "Fortschrittsuhr mit {segments} Segmenten hinzufügen",
+  "menu.fill": "Ein Segment füllen",
+  "menu.clear": "Ein Segment leeren",
+  "error.full": "Die Uhr ist voll.",
+  "error.empty": "Die Uhr ist leer.",
+  "error.other": "Die Uhr hat sich nicht geändert: {reason}"
+}

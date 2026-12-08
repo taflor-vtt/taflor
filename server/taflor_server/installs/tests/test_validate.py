@@ -898,6 +898,8 @@ class ShippedPluginTests(SimpleTestCase):
         # The archives the release attaches (scripts/build-example-plugins.py), checked as an
         # install checks them.
         expected = {
+            # The client half of the server extension example: code, so T3.
+            "clocks": "module",
             "harbour-skin": "skin",
             "ink-cobalt": "skin",
             "lantern": "module",
