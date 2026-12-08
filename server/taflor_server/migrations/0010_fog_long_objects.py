@@ -16,7 +16,8 @@ refuse one on any other kind), and the rule for tokens didn't change.
 It goes table by table, only through tables with a battlemap whose fog is on, and reads the
 objects in chunks, so memory stays bounded however large the game is. The geometry below is
 this migration's own copy of ``fog.py`` and ``protocol.py`` as they were when it was written,
-working on the historical models. A test checks that it agrees with ``fog.refresh_fogged``.
+working on the historical models, with one fix from 0013: the corners of a box are taken in
+order around it. A test checks that it agrees with ``fog.refresh_fogged``.
 The reverse does nothing: the server sets the flags again as tables change.
 """
 
@@ -64,10 +65,16 @@ def corners(obj):
     cx, cy = obj.x + obj.width / 2, obj.y + obj.height / 2
     angle = math.radians(obj.rotation)
     cos, sin = math.cos(angle), math.sin(angle)
+    # In order around the box: they are the outline for ``unexplored_under``.
+    half_width, half_height = obj.width / 2, obj.height / 2
     return [
         (cx + dx * cos - dy * sin, cy + dx * sin + dy * cos)
-        for dx in (-obj.width / 2, obj.width / 2)
-        for dy in (-obj.height / 2, obj.height / 2)
+        for dx, dy in (
+            (-half_width, -half_height),
+            (half_width, -half_height),
+            (half_width, half_height),
+            (-half_width, half_height),
+        )
     ]
 
 
