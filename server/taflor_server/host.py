@@ -934,7 +934,7 @@ class DefaultHost:
         """The token source provider ``provider_id`` of ``table``, or None: the host's and
         the server extensions' (``registry.token_providers_for``). The core finds a
         provider through this and ``resolve``. A host that overrides either keeps the
-        extensions' providers only by merging them the same way."""
+        extensions' providers by looking in ``api.registry.token_providers_for(table, self)``."""
         from taflor_server import registry
 
         return next(

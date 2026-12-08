@@ -47,7 +47,30 @@ export const OFFLINE_PLUGIN_IDS = Object.freeze([
 ]);
 
 /** The manifest fields the page config sends (`bundled.PAGE_MANIFEST_FIELDS`). */
-const PAGE_MANIFEST_FIELDS = ["kind", "requires", "contributes", "performance", "styles", "labels"];
+const PAGE_MANIFEST_FIELDS = ["kind", "requires", "contributes", "performance", "styles", "labels", "sheets", "messages"];
+
+/**
+ * The namespaced messages the plugins' manifests declare (`messages`), by type
+ * (`x.<id>.<name>`), as `OfflineSync` checks them where it is the authority. Without a payload
+ * check: the page has no JSON Schema validator, and an offline page runs its own plugins.
+ * @param {readonly import("../types.js").PluginLockEntry[]} plugins
+ * @returns {Record<string, import("../OfflineSync.js").OfflineMessage>}
+ */
+export function offlineMessages(plugins) {
+  /** @type {Record<string, import("../OfflineSync.js").OfflineMessage>} */
+  const declared = {};
+  for (const plugin of plugins) {
+    for (const message of plugin.manifest?.messages ?? []) {
+      declared[`x.${plugin.id}.${message.name}`] = {
+        mode: message.mode,
+        roles: [...message.roles],
+        ...(message.to ? { to: message.to } : {}),
+        ...(message.rate ? { rate: message.rate } : {}),
+      };
+    }
+  }
+  return declared;
+}
 
 /**
  * @param {URL} tableDir  the URL of the core's `table/` folder (ending in "/")

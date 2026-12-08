@@ -400,7 +400,8 @@
             "performance": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/performance"},
             "styles": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/styles"},
             "labels": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/labels"},
-            "sheets": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/sheets"}
+            "sheets": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/sheets"},
+            "messages": {"$ref": "https://taflor.org/schemas/manifest/v2.json#/properties/messages"}
           }
         }
       },

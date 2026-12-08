@@ -14,7 +14,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from taflor_server.models import AuditEntry
-from taflor_server.standalone.accounts import oidc, oidc_views, providers
+from taflor_server.standalone.accounts import logins, oidc, oidc_views, providers
 from taflor_server.standalone.manage_users.forms import extension_field
 from taflor_server.standalone.models import ExternalIdentity, InstanceSetting
 from taflor_server.standalone.tests.fake_idp import ISSUER, FakeIdP
@@ -93,6 +93,20 @@ class AccountPageTests(OidcTestCase):
             )
         )
         self.assertFalse(ExternalIdentity.objects.exists())
+
+    def test_a_disconnect_that_lost_the_race_audits_nothing(self):
+        identity = self.link(self.bert)
+        may_go = logins.may_go
+
+        def first_one_won(*args):
+            # The other disconnect of the same login held the lock and deleted it.
+            ExternalIdentity.objects.filter(pk=identity.pk).delete()
+            return may_go(*args)
+
+        with mock.patch.object(logins, "may_go", first_one_won):
+            answer = self.client.post(reverse("account_disconnect", args=[identity.pk]))
+        self.assertRedirects(answer, LOGINS, fetch_redirect_response=False)
+        self.assertFalse(AuditEntry.objects.filter(action="identity.unlink").exists())
 
     def test_connecting_links_the_login_to_the_account(self):
         answer = self.connect(subject="bert-at-idp")

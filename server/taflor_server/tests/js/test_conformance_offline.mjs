@@ -206,6 +206,13 @@ class OfflineTarget {
           deliver(ref, message.type === "error" && room.request !== undefined ? { ...message, request: room.request } : message);
         }
       };
+      // A combat for the players alone (the server's `groups=("players",)`): each player seat its
+      // own snapshot, whoever made the change.
+      sync._refreshPlayersCombat = () => {
+        for (const [other, otherSync] of syncs) {
+          if (!otherSync.me.is_gm) deliver(other, { type: "combat", combat: otherSync.combatRules.snapshot() });
+        }
+      };
       // What the server sends to everyone else (previews, pings): the other seats, by role.
       sync._share = (message, { gm = true, players = true } = {}) => {
         for (const [other, otherSync] of syncs) {

@@ -4,7 +4,8 @@ description: >-
   It is the wolf's turn, and the wolf stands in unexplored fog. The GM's state lists it as active.
   The players' state leaves it out, and the active combatant is "hidden" for them. The GM moves
   the wolf into the explored corner: the players get a combat with it. Moved back into the fog,
-  it leaves their combat again.
+  it leaves their combat again. The GM gets no combat for either move: theirs lists the wolf all
+  along.
 capability: combat
 protocol: 3
 spec: ["§6.6", "§6.7"]
@@ -43,6 +44,9 @@ steps:
   - send:
       from: gm
       message: {type: object.update, id: "@wolf", patch: {x: 150, y: 150}}
+  - never:
+      to: gm
+      message: {type: combat}
   - expect:
       to: [alice, bob]
       message:

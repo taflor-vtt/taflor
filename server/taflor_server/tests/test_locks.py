@@ -165,6 +165,35 @@ class EnableTests(LockTestCase):
         self.assertRegex(page["asset_version"], r"^[0-9a-f]{12}$")
         _check(PAGE_ITEM, lock.page_entries())
 
+    def test_the_page_entry_carries_the_declared_messages(self):
+        # An offline page's OfflineSync learns them from there (plugins/offline.js).
+        message = {
+            "name": "cry",
+            "mode": "relay",
+            "roles": ["gm", "player"],
+            "schema": "messages/cry.json",
+            "rate": "5/s",
+        }
+        files = {
+            "main.js": MAIN,
+            "lib.js": LIB,
+            "messages/cry.json": {"type": "object"},
+        }
+        self.install(
+            plugin(
+                files,
+                id="glow",
+                version="1.0.0",
+                **CODE,
+                protocol=[3],
+                messages=[message],
+            )
+        )
+        lock = locks.enable(self.game, "glow")
+        page = next(entry for entry in lock.page_entries() if entry["id"] == "glow")
+        self.assertEqual(page["manifest"]["messages"], [message])
+        _check(PAGE_ITEM, lock.page_entries())
+
     def test_the_newest_version_unless_one_is_named(self):
         self.install(code_plugin("glow"))
         self.install(code_plugin("glow", "1.10.0"))
@@ -346,6 +375,18 @@ class ExtensionRequirementTests(LockTestCase):
         lock = locks.enable(self.game, "glow")
         self.assertIn("glow", lock.ids())
         self.assertIn("glow", extensions.enabled_ids(lock))
+
+    def test_no_bundled_plugin_requires_one(self):
+        # So the default lock, which isn't settled, never loads one without its extension: a
+        # host's own plugin counts as bundled (review E7).
+        from taflor_server.tests.test_host_plugins import host_plugins, load
+
+        root = host_plugins(self, ("host-rules", {"requires": self.needs("pbta")}))
+        with self.assertRaisesRegex(
+            bundled.BundledPluginError,
+            "host-rules: requires the server extension 'pbta'",
+        ):
+            load(root)
 
     def test_an_extension_of_another_plugin_comes_with_that_plugin(self):
         add_extension(self, "pbta", plugin="spark")

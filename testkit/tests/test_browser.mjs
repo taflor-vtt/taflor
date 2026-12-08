@@ -7,9 +7,12 @@
 // a real one.
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import test from "node:test";
 
-import { findChromium, watchConsole } from "../src/browser.js";
+import { findChromium, playwrightChromium, watchConsole } from "../src/browser.js";
 
 /** A page as the watcher sees it: console and pageerror events. */
 function fakePage(url) {
@@ -35,6 +38,20 @@ test("TAFLOR_CHROMIUM names the Chromium", (t) => {
   t.after(() => delete process.env.TAFLOR_CHROMIUM);
   process.env.TAFLOR_CHROMIUM = "/opt/chromium/chrome";
   assert.equal(findChromium(), "/opt/chromium/chrome");
+});
+
+test("Playwright's newest Chromium build, in either folder layout", (t) => {
+  const cache = mkdtempSync(path.join(tmpdir(), "taflor-pw-"));
+  t.after(() => rmSync(cache, { recursive: true, force: true }));
+  assert.equal(playwrightChromium(cache), null);
+  for (const [build, folder] of [["chromium-990", "chrome-linux"], ["chromium-1255", "chrome-linux64"], ["chromium_headless_shell-1300", "chrome-linux64"]]) {
+    mkdirSync(path.join(cache, build, folder), { recursive: true });
+    writeFileSync(path.join(cache, build, folder, "chrome"), "");
+  }
+  assert.equal(playwrightChromium(cache), path.join(cache, "chromium-1255", "chrome-linux64", "chrome"));
+  rmSync(path.join(cache, "chromium-1255"), { recursive: true });
+  assert.equal(playwrightChromium(cache), path.join(cache, "chromium-990", "chrome-linux", "chrome"));
+  assert.equal(playwrightChromium(path.join(cache, "missing")), null);
 });
 
 test("the watcher collects errors of open and later pages, once each", () => {

@@ -131,6 +131,15 @@ packages from a copy of what git tracks (`tracked-copy`, see below) with
 unless every code plugin in the wheel and the sdist has a fresh bundle. It needs uv and the
 bundler's esbuild.
 
+The browser unit (`scripts/check.sh run browser`, and in `full`; `claude-herdr check` runs it for
+every change under `server/`) is the browser smoke, `scripts/browser-smoke.sh`: the checkout's
+standalone served as in production, with a GM, a player and a viewer at one table in headless
+Chromium, driven by the testkit's pinned playwright-core (`npm ci` in `testkit/`). It takes about
+45 s. It needs a Chromium: the system's (`chromium`, on Debian `apt install chromium`), the one
+`TAFLOR_CHROMIUM` names, or Playwright's (`npx playwright-core install chromium` in `testkit/`).
+Without one the unit fails with "no Chromium". `scripts/browser-smoke.sh firefox` runs it in
+Playwright's Firefox (`npx playwright-core install firefox`), as CI does nightly.
+
 The website unit builds from a copy of what git tracks, as it is in the working tree
 (`scripts/check.sh tracked-copy DIR`): untracked files and empty directories in the checkout can't
 make the build pass where a clean checkout fails.
