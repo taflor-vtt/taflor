@@ -240,6 +240,28 @@
                 "url": {"type": "string", "description": "The table's roll history, paginated (GET)."}
               }
             },
+            "dice": {
+              "description": "Optional (since 0.12.0): the dice log's roll field, for the GM and the players of a table with the capability 'dice' (SPEC §3.5, §8.5).",
+              "type": "object",
+              "required": ["roller", "manualRolls", "notation", "game"],
+              "additionalProperties": false,
+              "properties": {
+                "roller": {"type": "boolean", "description": "Whether the dice log has the roll field: the host's host.dice.roller (TableHost.page_config), false without it."},
+                "manualRolls": {"enum": ["none", "initiative", "all"], "description": "Which rolls the game makes with real dice (TableHost.manual_rolls, raised by the dice system): with 'all' the field is replaced by a line that says so."},
+                "game": {"type": "string", "minLength": 1, "description": "The table's game: the browser keeps the user's last rolls per game."},
+                "notation": {"enum": ["spec", "standard", "host"], "description": "How the server reads a roll: 'spec' by the game's declarative spec (spec), 'standard' the core's NdS±M, 'host' the host's own dice system, which the browser can't check."},
+                "spec": {
+                  "description": "With notation 'spec': the parts of the game's dice spec (dice/v1.json) the field reads, its named rolls becoming buttons.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "explode": {"type": "boolean"},
+                    "success": {"type": "integer"},
+                    "rolls": {"type": "object"}
+                  }
+                }
+              }
+            },
             "props": {
               "type": "object",
               "required": ["url"],

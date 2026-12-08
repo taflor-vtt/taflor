@@ -10662,3 +10662,83 @@ msgstr "W20-Wurf"
 #: views.py
 msgid "The library doesn't keep battlemaps as this."
 msgstr "Diese Bibliothek legt Kampfkarten nicht so ab."
+
+#: labels.py
+msgctxt "table"
+msgid "Roll: dice and a label, such as 2d6+1 Attack"
+msgstr "Wurf: Würfel und eine Beschriftung, etwa 2W6+1 Angriff"
+
+#: labels.py
+msgctxt "table"
+msgid "2d6+1 Attack"
+msgstr "2W6+1 Angriff"
+
+#: labels.py
+msgctxt "table"
+msgid "How to write a roll"
+msgstr "So schreibst du einen Wurf"
+
+#: labels.py
+msgctxt "table"
+msgid "Dice as 2d6, d20 or 3w6, then + or - a number. 4d6kh3 keeps the 3 highest dice, 2d6! rolls a die again when it shows its highest face, 6d10>=8 counts the dice that show 8 or more."
+msgstr "Würfel als 2W6, W20 oder 3d6, dann + oder - eine Zahl. 4W6kh3 behält die 3 höchsten Würfel, 2W6! würfelt einen Würfel noch einmal, wenn er seine höchste Zahl zeigt, 6W10>=8 zählt die Würfel mit 8 oder mehr."
+
+#: labels.py
+msgctxt "table"
+msgid "The game's own rolls go by their name, such as {example}."
+msgstr "Die Würfe des Spiels gehen über ihren Namen, etwa {example}."
+
+#: labels.py
+msgctxt "table"
+msgid "Dice as 2d6 or d20, then + or - a number, such as 3d6+2."
+msgstr "Würfel als 2W6 oder W20, dann + oder - eine Zahl, etwa 3W6+2."
+
+#: labels.py
+msgctxt "table"
+msgid "Write the roll the way the game expects it, such as 3d6+2. The table tells you when the game can't read it."
+msgstr "Schreib den Wurf so, wie das Spiel ihn erwartet, etwa 3W6+2. Der Tisch sagt dir, wenn das Spiel ihn nicht lesen kann."
+
+#: labels.py
+msgctxt "table"
+msgid "Words after the roll become its label."
+msgstr "Wörter nach dem Wurf werden seine Beschriftung."
+
+#: labels.py
+msgctxt "table"
+msgid "The game can't read this roll. The ? button shows how to write one."
+msgstr "Diesen Wurf kann das Spiel nicht lesen. Der Knopf ? zeigt, wie du einen schreibst."
+
+#: labels.py
+msgctxt "table"
+msgid "The game's rolls"
+msgstr "Würfe des Spiels"
+
+#: labels.py
+msgctxt "table"
+msgid "Your last rolls"
+msgstr "Deine letzten Würfe"
+
+#: labels.py
+msgctxt "table"
+msgid "{roll}: click to put it in the field, double-click to roll it"
+msgstr "{roll}: Klick setzt ihn ins Feld, Doppelklick würfelt ihn"
+
+#: labels.py
+msgctxt "table"
+msgid "For {name}"
+msgstr "Für {name}"
+
+#: labels.py
+msgctxt "table"
+msgid "Roll as myself"
+msgstr "Als ich selbst würfeln"
+
+#: labels.py
+msgctxt "table"
+msgid "This game rolls real dice. Roll them at the table and say the result."
+msgstr "In diesem Spiel wird mit echten Würfeln gewürfelt. Würfle am Tisch und sag das Ergebnis."
+
+#: labels.py
+msgctxt "table"
+msgid "The roll didn't go through. Try again."
+msgstr "Der Wurf ist nicht angekommen. Versuch es noch einmal."

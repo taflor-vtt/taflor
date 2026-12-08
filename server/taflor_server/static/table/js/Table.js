@@ -13,6 +13,7 @@ import { setSkinPattern } from "./clothPatterns.js";
 import { CombatTracker } from "./CombatTracker.js";
 import { ContextMenu } from "./ContextMenu.js";
 import { DiceLog } from "./DiceLog.js";
+import { DiceRoller } from "./DiceRoller.js";
 import { ERROR } from "./errorCodes.js";
 import { TableSkin } from "./skin.js";
 import { KeepAsPrompt, UploadDialog } from "./UploadDialog.js";
@@ -637,6 +638,17 @@ export class Table {
           rolls: host.rolls,
           onChange: (state) => this.hud.setDiceLog(state),
           onDismiss: () => this.hud.diceLog.focus(),
+          onEscape: () => this.viewport.focus({ preventScroll: true }),
+          // The roll field (since 0.12.0), where the host switches it on.
+          roller: host.dice?.roller
+            ? () =>
+                new DiceRoller({
+                  dice: /** @type {import("./diceRolls.js").DiceConfig} */ (host.dice),
+                  lang: host.i18n?.lang || "en",
+                  roll: (request) => this.sendRoll(request),
+                  target: () => this.rollTarget(),
+                })
+            : null,
         })
       : null;
     if (this.diceLog) this.hud.diceLog.setAttribute("aria-controls", this.diceLog.element.id);
@@ -1227,6 +1239,47 @@ export class Table {
   }
 
   /**
+   * Send a roll of the dice log's roll field (socket `roll`, SPEC §6.6): null when it went
+   * through, else the refusal's words (the server's, or that it got no answer). An offline table
+   * rolls in the browser.
+   * @param {import("./DiceRoller.js").RollRequest} request
+   * @returns {Promise<string | null>}
+   */
+  async sendRoll(request) {
+    const sync = /** @type {any} */ (this.sync);
+    if (typeof sync.request === "function") {
+      try {
+        const answer = await sync.request({ type: "roll", ...request });
+        return answer?.type === "error" ? String(answer.message || t("diceRoller.noAnswer")) : null;
+      } catch {
+        return t("diceRoller.noAnswer");
+      }
+    }
+    if (typeof sync.roll === "function") {
+      sync.roll(request);
+      return null;
+    }
+    return t("diceRoller.noAnswer");
+  }
+
+  /**
+   * Whom the roll field rolls for: the one selected token, when it has a source the user may roll
+   * for (the GM any, a player their own, as `roll` checks), with its name; else nobody, and the
+   * roll is the user's own.
+   * @returns {import("./DiceRoller.js").RollTarget | null}
+   */
+  rollTarget() {
+    if (this.selection.size !== 1) return null;
+    const [id] = this.selection.ids;
+    const object = this.store.get(id);
+    if (!object || !this.access.mayOpenSheet(object)) return null;
+    const source = sourceOf(object.data);
+    if (!source) return null;
+    // Only the reference's three parts: the socket takes nothing else.
+    return { name: object.data.name || t("diceLog.roll"), actor: sourceRef(source.provider, source.kind, source.id), token: object.id };
+  }
+
+  /**
    * Zoom and pan so that every object is visible. On a phone, where that can be tiny, the camera
    * stays at a zoom that shows the objects and centres on the tokens (`fitView`).
    */
@@ -1535,6 +1588,7 @@ export class Table {
       for (const object of store.all()) {
         object.element.classList.toggle("is-selected", ids.includes(object.id));
       }
+      this.diceLog?.refreshTarget();
     });
     // The plugins' hooks (SPEC §7.10.2): never from "moved" or during a drag (P-1, P-7).
     bindTableHooks(hooks, { store, selection: this.selection, camera: this.camera });
@@ -2369,6 +2423,14 @@ export class Table {
           run: (event) => {
             event.preventDefault();
             this.fitAll();
+          },
+        },
+        {
+          // The dice log with the cursor in its roll field, where there is one.
+          key: "t",
+          run: (event) => {
+            if (!this.diceLog?.openRoller()) return false;
+            event.preventDefault();
           },
         },
         { key: "+", mod: "any", run: () => this._zoomStep(ZOOM_STEP) },

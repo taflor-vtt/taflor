@@ -2760,6 +2760,77 @@ body.is-transforming .table-step-arrows {
 .table-dice-log__summary { grid-column: 1 / -1; text-align: end; overflow-wrap: anywhere; }
 .table-dice-log__older { width: 100%; min-height: 36px; padding: 6px 12px; font-size: 12px; }
 .table-dice-log__older:disabled { cursor: wait; opacity: 0.65; }
+
+/* The roll field at the log's bottom (DiceRoller.js): the game's rolls and the user's last ones
+   as chips, the field with Roll and "?", the help and the hint. */
+.table-dice-roller {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 8px 10px 10px;
+  border-top: 1px solid rgba(var(--table-accent-rgb), 0.2);
+}
+.table-dice-roller__chips { display: flex; flex-wrap: wrap; gap: 4px; max-height: 64px; overflow: auto; }
+.table-dice-roller__chip {
+  max-width: 100%;
+  padding: 2px 8px;
+  overflow: hidden;
+  color: var(--table-text);
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: rgba(var(--table-white-rgb), 0.06);
+  border: 1px solid rgba(var(--table-accent-rgb), 0.3);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.table-dice-roller__chip.is-named { background: rgba(var(--table-accent-rgb), 0.16); }
+.table-dice-roller__chip:hover,
+.table-dice-roller__chip:focus-visible { background: rgba(var(--table-accent-rgb), 0.3); outline: none; }
+.table-dice-roller__for { display: flex; align-items: center; gap: 6px; color: var(--table-muted); font-size: 12px; }
+.table-dice-roller__for > span:first-child { margin-right: auto; overflow: hidden; color: var(--table-text); white-space: nowrap; text-overflow: ellipsis; }
+.table-dice-roller__row { display: flex; gap: 4px; margin: 0; }
+.table-dice-roller__input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  color: var(--table-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  background: rgba(var(--table-black-rgb), 0.25);
+  border: 1px solid rgba(var(--table-accent-rgb), 0.35);
+  border-radius: 6px;
+}
+.table-dice-roller__input:focus-visible { outline: 2px solid var(--table-accent); outline-offset: -1px; }
+.table-dice-roller__input[aria-invalid="true"] { border-color: var(--table-danger, #e5484d); }
+.table-dice-roller__roll,
+.table-dice-roller__help-button {
+  padding: 5px 10px;
+  color: var(--table-text);
+  font: inherit;
+  background: rgba(var(--table-accent-rgb), 0.18);
+  border: 1px solid rgba(var(--table-accent-rgb), 0.45);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.table-dice-roller__help-button { padding: 5px 9px; color: var(--table-muted); background: transparent; }
+.table-dice-roller__roll:hover:not(:disabled),
+.table-dice-roller__roll:focus-visible,
+.table-dice-roller__help-button:hover,
+.table-dice-roller__help-button:focus-visible { background: rgba(var(--table-accent-rgb), 0.32); outline: none; }
+.table-dice-roller__roll:disabled { cursor: wait; opacity: 0.65; }
+.table-dice-roller__help,
+.table-dice-roller__hint,
+.table-dice-roller__manual { margin: 0; font-size: 12px; overflow-wrap: anywhere; }
+.table-dice-roller__help,
+.table-dice-roller__manual { color: var(--table-muted); }
+.table-dice-roller__hint { color: var(--table-danger, #e5484d); }
+.table-dice-roller__hint:empty { display: none; }
+/* With the field the log gets taller, so its list keeps room. */
+.table-dice-log:has(> .table-dice-roller) { max-height: min(62vh, 540px); }
 .table-dice-log__announce {
   position: absolute;
   width: 1px;
@@ -2803,6 +2874,12 @@ body.is-transforming .table-step-arrows {
     border-radius: 12px 12px 8px 8px;
   }
   .table-dice-log__close { width: 44px; height: 44px; }
+  /* Touch: chips and buttons a finger hits; 16 px text, so the phone doesn't zoom into the field. */
+  .table-dice-log:has(> .table-dice-roller) { max-height: min(64dvh, 480px); }
+  .table-dice-roller__chip { min-height: 32px; font-size: 13px; }
+  .table-dice-roller__input { min-height: 40px; font-size: 16px; }
+  .table-dice-roller__roll,
+  .table-dice-roller__help-button { min-width: 44px; min-height: 40px; }
 }
 
 /* Switched off in the Performance tab (effectSettings.js): panels and bars no longer blur what

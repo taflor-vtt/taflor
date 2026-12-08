@@ -16,7 +16,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from taflor_protocol import validator
 
-from taflor_server import bundled, importmap, locks, views
+from taflor_server import bundled, dice_spec, importmap, locks, views
 from taflor_server.testing.fixtures import make_user
 from taflor_server.tests.utils import create_table_world, make_public
 
@@ -492,6 +492,76 @@ class PageRenderAssetsTests(TestCase):
         self.assertEqual(len(data), sum(map(len, preloads["data"].values())))
 
 
+class DicePageConfigTests(TestCase):
+    """``host.dice`` (since 0.12.0): the roll field's switch, the game's real
+    dice and how the server reads a roll, for the GM and the players."""
+
+    def setUp(self):
+        create_table_world(self)
+        self.url = reverse("table:detail", kwargs={"pk": self.table.pk})
+
+    def dice(self, user):
+        self.client.force_login(user)
+        return page_config(self.client.get(self.url))["host"].get("dice")
+
+    def test_without_the_host_the_roller_is_off(self):
+        self.assertEqual(
+            self.dice(self.gm),
+            {
+                "roller": False,
+                "manualRolls": "none",
+                "game": str(self.table.game_id),
+                "notation": "standard",
+            },
+        )
+
+    def test_the_host_switches_the_roller_on_for_the_gm_and_the_players(self):
+        self.host.pages[self.table.pk] = {"host": {"dice": {"roller": True}}}
+        self.game.settings = {"manual_rolls": "all"}
+        self.game.save()
+        for user in (self.gm, self.player):
+            with self.subTest(user=user):
+                dice = self.dice(user)
+                self.assertEqual(dice["roller"], True)
+                self.assertEqual(dice["manualRolls"], "all")
+        # Viewers roll nothing: no dice part, not even the host's.
+        make_public(self)
+        self.assertIsNone(self.dice(self.stranger))
+
+    def test_a_table_without_dice_has_no_roller(self):
+        self.host.pages[self.table.pk] = {"host": {"dice": {"roller": True}}}
+        self.host.capabilities[self.table.pk] = {"players"}
+        self.assertIsNone(self.dice(self.gm))
+
+    def test_a_declarative_system_sends_its_named_rolls_a_host_system_none(self):
+        spec = {
+            "explode": True,
+            "classes": [{"range": [10, None], "label": {"en": "Strong hit"}}],
+            "rolls": {"act": {"expression": "2d6", "label": {"en": "Act"}}},
+        }
+        system = dice_spec.SpecSystem("pbta", spec)
+        with mock.patch.object(self.host, "dice_system", return_value=system):
+            dice = self.dice(self.gm)
+        self.assertEqual(dice["notation"], "spec")
+        # Only what the field reads: not the classes.
+        self.assertEqual(dice["spec"], {"explode": True, "rolls": spec["rolls"]})
+        with mock.patch.object(self.host, "dice_system", return_value=object()):
+            dice = self.dice(self.gm)
+        self.assertEqual(dice["notation"], "host")
+        self.assertNotIn("spec", dice)
+
+    def test_a_host_dice_part_other_than_the_switch_is_refused(self):
+        self.client.force_login(self.gm)
+        for dice in ({"roller": "yes"}, {"notation": "spec"}, "on"):
+            with self.subTest(dice=dice):
+                self.host.pages[self.table.pk] = {"host": {"dice": dice}}
+                with (
+                    self.assertRaises(ImproperlyConfigured),
+                    self.assertLogs("django.request", "ERROR"),
+                ):
+                    self.client.get(self.url)
+
+
 class DefaultHostPageConfigTests(TestCase):
     def setUp(self):
         create_table_world(self)
@@ -505,9 +575,11 @@ class DefaultHostPageConfigTests(TestCase):
         self.assertEqual(config["identity"]["me"]["role"], "gm")
         self.assertEqual(
             sorted(config["host"]),
-            # The GM's link to the management screens' game page (§11.2) too.
-            ["files", "i18n", "manage", "prefs", "props", "theme"],
+            # The GM's link to the management screens' game page (§11.2) too,
+            # and the dice log's roll field, off (since 0.12.0).
+            ["dice", "files", "i18n", "manage", "prefs", "props", "theme"],
         )
+        self.assertEqual(config["host"]["dice"]["roller"], False)
         self.assertEqual(config["identity"]["myActors"], [])
         # Nobody else gets in.
         self.client.force_login(self.gm)

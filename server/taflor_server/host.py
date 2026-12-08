@@ -701,13 +701,15 @@ class TableHost(Protocol):
 
             {"identity": {"backUrl", "backLabel", "links", "myActors",
                           "me": {"locked"}},
-             "host": {"sheets", "theme"}}
+             "host": {"sheets", "theme", "dice": {"roller"}}}
 
         ``links`` are more links beside the way back, ``[{"url", "label"}]``
         (a preview of the table, say). ``backUrl`` and each ``url`` are a path
         or an http(s) URL. The core fills the rest from the
-        other methods. It gives ``myActors`` and ``sheets`` only to the GM
-        and the players, and refuses any other key (``ImproperlyConfigured``)."""
+        other methods. ``host.dice.roller`` (a boolean, since 0.12.0) gives the
+        dice log its roll field. It gives ``myActors``, ``sheets`` and
+        ``dice`` only to the GM and the players, and refuses any other key
+        (``ImproperlyConfigured``)."""
         ...
 
     def denied_links(self, request, table: "Table") -> dict:
