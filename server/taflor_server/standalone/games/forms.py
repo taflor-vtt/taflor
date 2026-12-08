@@ -3,6 +3,7 @@ from django.utils.translation import gettext_lazy as _
 
 from taflor_server import api
 from taflor_server.models import Table
+from taflor_server.standalone.models import Membership
 
 
 class GameForm(forms.Form):
@@ -30,6 +31,12 @@ class GameForm(forms.Form):
         if not name:
             raise forms.ValidationError(_("Give the game a name."))
         return name
+
+
+class RoleForm(forms.Form):
+    """A member's new role, on the game page."""
+
+    role = forms.ChoiceField(label=_("Role"), choices=Membership.Role.choices)
 
 
 class TableForm(forms.Form):

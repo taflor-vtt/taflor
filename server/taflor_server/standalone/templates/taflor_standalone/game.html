@@ -3,13 +3,15 @@
 {% block title %}{{ game.name }} · Taflor{% endblock %}
 {% block back %}{% if not user.game_account %}<p class="taflor-back"><a href="{% url 'games:home' %}">{% translate "Your games" %}</a></p>{% endif %}{% endblock %}
 {% block in_page_title %}{{ game.name }}{% endblock %}
-{% block in_page_subtitle %}{% blocktranslate with role=membership.get_role_display %}Your role: {{ role }}{% endblocktranslate %}{% endblock %}
+{% block in_page_subtitle %}{% blocktranslate with role=membership.get_role_display %}Your role: {{ role }}{% endblocktranslate %}{% if may_manage %} · <a href="{% url 'manage:game' game.key %}">{% translate "Manage" %}</a>{% endif %}{% endblock %}
 {% block content %}
   <section class="taflor-section" aria-labelledby="tables-heading">
     <h2 id="tables-heading">{% translate "Tables" %}</h2>
     {% if tables %}
       <ul class="taflor-list">
-        {% for table in tables %}<li><a href="{% url 'table:detail' table.pk %}">{{ table.name }}</a></li>{% endfor %}
+        {% for table in tables %}
+          <li><a href="{% url 'table:detail' table.pk %}">{{ table.name }}</a>{% if is_gm %} <a class="taflor-list-action" href="{% url 'games:delete_table' game.key table.pk %}" aria-label="{% blocktranslate with name=table.name %}Delete the table {{ name }}{% endblocktranslate %}">{% translate "Delete" %}</a>{% endif %}</li>
+        {% endfor %}
       </ul>
     {% else %}
       <p class="taflor-muted">{% translate "No tables yet." %}</p>
@@ -31,15 +33,30 @@
         {% for member in members %}
           <tr>
             <td>{{ member.name }}{% if member.is_me %} <span class="taflor-muted">({% translate "you" %})</span>{% endif %}</td>
-            <td>{{ member.role }}</td>
+            <td>
+              {% if member.role_form %}
+                <form method="post" action="{% url 'games:change_role' game.key member.user_id %}" class="taflor-role">
+                  {% csrf_token %}
+                  <select name="role" aria-label="{% blocktranslate with name=member.name %}Role of {{ name }}{% endblocktranslate %}">
+                    {% for value, label in member.role_form.fields.role.choices %}<option value="{{ value }}"{% if value == member.role_form.initial.role %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                  </select>
+                  <button type="submit" class="taflor-button taflor-button--plain">{% translate "Change" %}</button>
+                </form>
+              {% else %}{{ member.role }}{% endif %}
+            </td>
             {% if is_gm %}
               <td>
-                {% if member.removable %}
-                  <form method="post" action="{% url 'games:remove_member' game.key member.user_id %}">
-                    {% csrf_token %}
-                    <button type="submit" class="taflor-button taflor-button--quiet" aria-label="{% blocktranslate with name=member.name %}Remove {{ name }} from the game{% endblocktranslate %}">{% translate "Remove" %}</button>
-                  </form>
-                {% endif %}
+                <div class="taflor-row-actions">
+                  {% if member.password_settable %}
+                    <a class="taflor-button taflor-button--plain" href="{% url 'games:account_password' game.key member.user_id %}" aria-label="{% blocktranslate with name=member.name %}Set a new password for {{ name }}{% endblocktranslate %}">{% translate "New password" %}</a>
+                  {% endif %}
+                  {% if member.removable %}
+                    <form method="post" action="{% url 'games:remove_member' game.key member.user_id %}">
+                      {% csrf_token %}
+                      <button type="submit" class="taflor-button taflor-button--quiet" aria-label="{% blocktranslate with name=member.name %}Remove {{ name }} from the game{% endblocktranslate %}">{% translate "Remove" %}</button>
+                    </form>
+                  {% endif %}
+                </div>
               </td>
             {% endif %}
           </tr>

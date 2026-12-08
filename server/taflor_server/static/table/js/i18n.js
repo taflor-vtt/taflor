@@ -515,7 +515,7 @@ const ENGLISH = {
   "badge.fogged": "In fog of war",
   "badge.locked": "Locked",
   "tokens.open": "Tokens",
-  "tokens.title": "Campaign tokens",
+  "tokens.title": "Tokens",
   "tokens.search": "Search…",
   "tokens.reload": "Reload",
   "tokens.allKinds": "All kinds",

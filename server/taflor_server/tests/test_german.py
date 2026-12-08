@@ -103,6 +103,7 @@ class GermanTextTests(SimpleTestCase):
             same,
             {
                 "status.offline",
+                "tokens.title",
                 "media.pause",
                 "media.seek",
                 "inspector.name",

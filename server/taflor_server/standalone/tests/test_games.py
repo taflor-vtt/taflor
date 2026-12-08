@@ -8,10 +8,10 @@ from urllib.parse import quote
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from taflor_server import locks
-from taflor_server.models import Game, Table
+from taflor_server import api, locks
+from taflor_server.models import AuditEntry, Game, Table
 from taflor_server.standalone.games import views
-from taflor_server.standalone.models import Membership
+from taflor_server.standalone.models import GameAccount, Membership
 from taflor_server.standalone.tests.test_host import HOST, StandaloneWorld
 from taflor_server.testing.fixtures import make_user
 
@@ -278,3 +278,318 @@ class RemoveMemberTests(StandaloneWorld, TestCase):
         self.assertFalse(
             Membership.objects.filter(game=self.game, user=self.gm).exists()
         )
+
+
+GAME_BACKEND = "taflor_server.standalone.accounts.backends.GameAccountBackend"
+
+
+@override_settings(TABLE_HOST=HOST)
+class DeleteTableTests(StandaloneWorld, TestCase):
+    def url(self, table=None):
+        return reverse(
+            "games:delete_table", args=["nordlicht", (table or self.table).pk]
+        )
+
+    def test_the_gm_deletes_a_table_after_a_question(self):
+        self.log_in(self.gm)
+        game_page = self.client.get(reverse("games:game", args=["nordlicht"]))
+        self.assertContains(game_page, self.url())
+        response = self.client.get(self.url())
+        self.assertContains(response, "Delete the table Harbour?")
+        self.assertContains(response, "The table is empty.")
+        api.create_object(self.table, None, "note", {"x": 0, "y": 0})
+        self.assertContains(self.client.get(self.url()), "Its one object goes with it")
+        self.assertTrue(Table.objects.filter(pk=self.table.pk).exists())
+        with mock.patch("taflor_server.archived.close_deleted") as close:
+            with self.captureOnCommitCallbacks(execute=True):
+                response = self.client.post(self.url(), follow=True)
+        self.assertContains(response, "The table Harbour is deleted.")
+        self.assertFalse(Table.objects.filter(pk=self.table.pk).exists())
+        close.assert_called_once_with(
+            (f"table-{self.table.pk}-gm", f"table-{self.table.pk}-players")
+        )
+        entry = AuditEntry.objects.get(action="table.delete")
+        self.assertEqual(
+            (entry.actor, entry.target, entry.game, entry.detail),
+            (self.gm, "Harbour", self.game, {"table": self.table.pk}),
+        )
+
+    def test_only_the_games_gms(self):
+        for user in (self.player, self.viewer, self.account.user):
+            with self.subTest(user=user):
+                self.log_in(user)
+                self.assertEqual(self.client.get(self.url()).status_code, 403)
+                self.assertEqual(self.client.post(self.url()).status_code, 403)
+                game_page = self.client.get(reverse("games:game", args=["nordlicht"]))
+                self.assertNotContains(game_page, self.url())
+        for user in (self.stranger, self.other_gm):
+            with self.subTest(user=user):
+                self.log_in(user)
+                self.assertEqual(self.client.post(self.url()).status_code, 404)
+        self.assertTrue(Table.objects.filter(pk=self.table.pk).exists())
+        self.assertFalse(AuditEntry.objects.filter(action="table.delete").exists())
+
+    def test_a_table_of_another_game_is_unknown(self):
+        other = Table.objects.create(game=self.other_game, name="Quay")
+        self.log_in(self.gm)
+        self.assertEqual(self.client.post(self.url(other)).status_code, 404)
+        self.assertTrue(Table.objects.filter(pk=other.pk).exists())
+
+
+@override_settings(TABLE_HOST=HOST)
+class ChangeRoleTests(StandaloneWorld, TestCase):
+    def url(self, user):
+        return reverse("games:change_role", args=["nordlicht", user.pk])
+
+    def role(self, user):
+        return Membership.objects.get(game=self.game, user=user).role
+
+    def test_the_gm_makes_a_player_a_second_gm(self):
+        self.log_in(self.gm)
+        self.assertEqual(self.client.get(self.url(self.player)).status_code, 405)
+        with mock.patch.object(views.api, "members_changed") as changed:
+            response = self.client.post(
+                self.url(self.player), {"role": "gm"}, follow=True
+            )
+        self.assertContains(response, "player is now game master.")
+        self.assertEqual(self.role(self.player), "gm")
+        changed.assert_called_once_with(self.table)
+        entry = AuditEntry.objects.get(action="member.role")
+        self.assertEqual(
+            (entry.actor, entry.target, entry.game, entry.detail),
+            (
+                self.gm,
+                "player",
+                self.game,
+                {"user": self.player.pk, "from": "player", "to": "gm"},
+            ),
+        )
+        # The new GM leads too: they may change roles and delete tables.
+        self.log_in(self.player)
+        self.client.post(self.url(self.viewer), {"role": "player"})
+        self.assertEqual(self.role(self.viewer), "player")
+
+    def test_only_gms_change_roles(self):
+        for user in (self.player, self.viewer, self.account.user):
+            with self.subTest(user=user):
+                self.log_in(user)
+                # Not even their own: a player can't make themselves a GM.
+                for target in (user, self.viewer):
+                    response = self.client.post(self.url(target), {"role": "gm"})
+                    self.assertEqual(response.status_code, 403)
+        self.log_in(self.other_gm)
+        self.assertEqual(
+            self.client.post(self.url(self.player), {"role": "gm"}).status_code, 404
+        )
+        self.assertEqual(
+            Membership.objects.filter(game=self.game, role="gm").count(), 1
+        )
+        self.assertFalse(AuditEntry.objects.filter(action="member.role").exists())
+
+    def test_a_game_keeps_a_gm(self):
+        self.log_in(self.gm)
+        response = self.client.post(self.url(self.gm), {"role": "player"}, follow=True)
+        self.assertContains(response, "A game needs a game master.")
+        self.assertEqual(self.role(self.gm), "gm")
+        # The last GM's row has no role select.
+        page = self.client.get(reverse("games:game", args=["nordlicht"]))
+        self.assertNotContains(page, self.url(self.gm))
+        self.assertContains(page, self.url(self.player))
+        # With a second GM, a GM may step down, and then leads nothing.
+        Membership.objects.filter(user=self.player).update(role="gm")
+        self.client.post(self.url(self.gm), {"role": "player"})
+        self.assertEqual(self.role(self.gm), "player")
+        self.assertEqual(
+            self.client.post(self.url(self.viewer), {"role": "gm"}).status_code, 403
+        )
+
+    def test_a_gm_demoted_meanwhile_changes_nothing(self):
+        gm_membership = Membership.objects.get(user=self.gm)
+        self.log_in(self.player)
+        with mock.patch.object(views, "gm_membership", return_value=gm_membership):
+            response = self.client.post(self.url(self.player), {"role": "gm"})
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(self.role(self.player), "player")
+
+    def test_unknown_roles_and_members(self):
+        self.log_in(self.gm)
+        for role in ("admin", "denied", ""):
+            with self.subTest(role=role):
+                response = self.client.post(
+                    self.url(self.player), {"role": role}, follow=True
+                )
+                self.assertContains(
+                    response, "That role isn&#x27;t one a member can have."
+                )
+        self.assertEqual(self.role(self.player), "player")
+        self.assertEqual(
+            self.client.post(self.url(self.stranger), {"role": "gm"}).status_code, 404
+        )
+        self.assertFalse(Membership.objects.filter(user=self.stranger).exists())
+
+
+@override_settings(TABLE_HOST=HOST)
+class AccountPasswordTests(StandaloneWorld, TestCase):
+    NEW = "a-new-long-password-2"
+
+    def url(self, user):
+        return reverse("games:account_password", args=["nordlicht", user.pk])
+
+    def post(self, user, password=NEW, again=None):
+        return self.client.post(
+            self.url(user),
+            {"new_password1": password, "new_password2": again or password},
+        )
+
+    def test_the_gm_sets_a_new_password(self):
+        player_client = self.client_class()
+        player_client.force_login(self.account.user, backend=GAME_BACKEND)
+        self.log_in(self.gm)
+        page = self.client.get(reverse("games:game", args=["nordlicht"]))
+        self.assertContains(page, self.url(self.account.user))
+        self.assertContains(
+            self.client.get(self.url(self.account.user)), "A new password for Anna"
+        )
+        response = self.client.post(
+            self.url(self.account.user),
+            {"new_password1": self.NEW, "new_password2": self.NEW},
+            follow=True,
+        )
+        self.assertContains(response, "Anna has a new password.")
+        self.account.user.refresh_from_db()
+        self.assertTrue(self.account.user.check_password(self.NEW))
+        # The account's open session ended.
+        self.assertEqual(
+            player_client.get(reverse("games:game", args=["nordlicht"])).status_code,
+            302,
+        )
+        entry = AuditEntry.objects.get(action="game_account.password")
+        self.assertEqual(
+            (entry.actor, entry.target, entry.game, entry.detail),
+            (self.gm, "Anna", self.game, {"user": self.account.user_id}),
+        )
+        self.assertNotIn(self.NEW, str(entry.detail))
+
+    def test_the_password_validators_run(self):
+        self.log_in(self.gm)
+        response = self.post(self.account.user, "anna")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "too short")
+        response = self.post(self.account.user, self.NEW, "something-else-entirely")
+        self.assertEqual(response.status_code, 200)
+        self.account.user.refresh_from_db()
+        self.assertTrue(self.account.user.check_password("a-long-password-1"))
+
+    def test_only_the_games_gms(self):
+        for user in (self.player, self.viewer):
+            with self.subTest(user=user):
+                self.log_in(user)
+                self.assertEqual(self.post(self.account.user).status_code, 403)
+        self.log_in(self.other_gm)
+        self.assertEqual(self.post(self.account.user).status_code, 404)
+        self.account.user.refresh_from_db()
+        self.assertTrue(self.account.user.check_password("a-long-password-1"))
+        self.assertFalse(
+            AuditEntry.objects.filter(action="game_account.password").exists()
+        )
+
+    def test_only_game_accounts_that_dont_lead(self):
+        self.log_in(self.gm)
+        # An instance account has its own reset, a stranger's isn't the GM's to touch.
+        for user in (self.player, self.stranger):
+            with self.subTest(user=user):
+                self.assertEqual(self.post(user).status_code, 404)
+        # Another game's account.
+        elsewhere = GameAccount.create_account(
+            self.other_game, "Bo", "a-long-password-3"
+        )
+        Membership.objects.create(game=self.other_game, user=elsewhere.user)
+        self.assertEqual(self.post(elsewhere.user).status_code, 404)
+        # A fellow GM's account stays theirs, and a GM uses their own password page.
+        Membership.objects.filter(user=self.account.user).update(role="gm")
+        self.assertEqual(self.post(self.account.user).status_code, 404)
+        self.log_in(self.account.user)
+        self.assertEqual(self.post(self.account.user).status_code, 404)
+        self.account.user.refresh_from_db()
+        self.assertTrue(self.account.user.check_password("a-long-password-1"))
+
+    def test_a_game_account_that_leads_sets_one_for_a_player(self):
+        second = GameAccount.create_account(self.game, "Bo", "a-long-password-3")
+        Membership.objects.create(game=self.game, user=second.user)
+        Membership.objects.filter(user=self.account.user).update(role="gm")
+        self.log_in(self.account.user)
+        self.assertEqual(self.post(second.user).status_code, 302)
+        second.user.refresh_from_db()
+        self.assertTrue(second.user.check_password(self.NEW))
+
+
+@override_settings(TABLE_HOST=HOST)
+class ManageLinkTests(StandaloneWorld, TestCase):
+    def test_the_game_page_links_the_management_for_gms_and_admins(self):
+        manage = reverse("manage:game", args=["nordlicht"])
+        Membership.objects.create(game=self.game, user=self.admin, role="player")
+        page = reverse("games:game", args=["nordlicht"])
+        for user, shown in (
+            (self.gm, True),
+            (self.admin, True),
+            (self.player, False),
+            (self.account.user, False),
+        ):
+            with self.subTest(user=user):
+                self.log_in(user)
+                response = self.client.get(page)
+                (self.assertContains if shown else self.assertNotContains)(
+                    response, f'href="{manage}"'
+                )
+        # A game account that leads still stays out of the management UI.
+        Membership.objects.filter(user=self.account.user).update(role="gm")
+        self.log_in(self.account.user)
+        self.assertNotContains(self.client.get(page), f'href="{manage}"')
+
+    def test_your_games_links_the_management(self):
+        index = reverse("manage:index")
+        for user, shown in ((self.admin, True), (self.gm, True), (self.player, False)):
+            with self.subTest(user=user):
+                self.log_in(user)
+                response = self.client.get(reverse("games:home"))
+                (self.assertContains if shown else self.assertNotContains)(
+                    response, f'href="{index}"'
+                )
+
+
+@override_settings(TABLE_HOST=HOST)
+class HeaderTests(StandaloneWorld, TestCase):
+    def test_the_header_links_the_password_page(self):
+        self.log_in(self.player)
+        response = self.client.get(reverse("games:home"))
+        self.assertContains(response, 'href="/accounts/password_change/"')
+        self.log_in(self.account.user)
+        response = self.client.get(reverse("games:game", args=["nordlicht"]))
+        self.assertContains(response, 'href="/g/nordlicht/password/"')
+        self.assertNotContains(response, 'href="/accounts/password_change/"')
+        self.client.logout()
+        response = self.client.get(reverse("login"))
+        self.assertNotContains(response, "password_change")
+
+    def test_the_sites_password_page_is_the_instances_own(self):
+        self.player.set_password("password")
+        self.player.save()
+        self.log_in(self.player)
+        response = self.client.get(reverse("password_change"))
+        self.assertContains(response, "taflor_standalone/pages.css")
+        self.assertNotContains(response, "admin/css")
+        response = self.client.post(
+            reverse("password_change"),
+            {
+                "old_password": "password",
+                "new_password1": "a-new-long-password-2",
+                "new_password2": "a-new-long-password-2",
+            },
+            follow=True,
+        )
+        self.assertContains(response, "Password changed")
+
+    def test_the_login_pages_wear_the_pages_style(self):
+        for url in (reverse("login"), reverse("accounts:login", args=["nordlicht"])):
+            with self.subTest(url=url):
+                self.assertContains(self.client.get(url), "taflor_standalone/pages.css")

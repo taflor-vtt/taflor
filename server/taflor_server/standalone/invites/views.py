@@ -101,6 +101,9 @@ def follow(request, token):
                     form.add_error(field if field in form.fields else None, errors)
             else:
                 login(request, user, backend=GAME_BACKEND)
+                messages.success(
+                    request, _("You joined %(game)s.") % {"game": game.name}
+                )
                 return redirect("games:game", game.key)
     back = urlencode({"next": request.get_full_path()})
     return render(

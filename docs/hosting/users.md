@@ -40,8 +40,8 @@ By default every instance account may create games under *Your games*. The insta
 `games.creators` set to `admins` leaves that to the instance admins
 ([Configuration](configuration.md#instance-settings)). Game accounts never create games.
 
-A game's creator leads it as its game master. A second game master is set in `/admin/` under
-*Memberships*, with the role GM.
+A game's creator leads it as its game master. A game master makes a member a second game master
+on the game page ([Games](../using/games.md#roles)).
 
 ## Game accounts { #game-accounts }
 
@@ -51,8 +51,8 @@ on the *Users* screen, or leave `game-account` out of the instance setting `auth
 game accounts then can't log in any more.
 
 A game account logs in on its game's own login page, `/g/<game key>/login/`. It has no password
-reset: a player who forgot the password makes a new game account with another name through an
-invite link.
+reset by mail: a game master of its game sets a new password on the game page
+([Games](../using/games.md#account-password)), and the account's sessions end.
 
 ## The Users screen { #users-screen }
 
@@ -68,7 +68,8 @@ game masters those of their own games. Accounts and invites themselves are made 
 
 Every password has to pass the instance's rules: at least 8 characters, not a common password,
 not only digits and not too close to the account's name. An instance account changes its password
-at `/accounts/password_change/`, a game account at `/g/<game key>/password/`. When an instance
+at `/accounts/password_change/`, a game account at `/g/<game key>/password/`. *Change password* in
+the bar at the top of the pages links the right one. When an instance
 account lost its password:
 
 - with mail set up, the login page offers *Forgot your password?* ([Mail for the password

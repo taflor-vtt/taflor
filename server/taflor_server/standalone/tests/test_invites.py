@@ -217,6 +217,8 @@ class FollowTests(InviteTestCase):
         self.assertEqual(self.client.session["_auth_user_backend"], GAME_BACKEND)
         invite.refresh_from_db()
         self.assertEqual(invite.uses, 1)
+        # The game page greets them as it greets a site account that joins.
+        self.assertContains(self.client.get("/g/nordlicht/"), "You joined Nordlicht.")
 
     def test_a_refused_game_account_leaves_nothing(self):
         invite, token = self.invite()

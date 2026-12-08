@@ -704,6 +704,18 @@ def create_table(game, name, user=None):
     return operations.create_table(game, name, user)
 
 
+def delete_table(table):
+    """Delete ``table`` with its objects, saved views and combat. Their files go with
+    them once the transaction commits (``file_cleanup``), the roll log keeps its entries without the
+    table, and the table's open sockets close with 4403 once the transaction commits. The
+    caller checks who may (``require_gm`` or the host's own rule)."""
+    groups = (table.gm_group, table.players_group)
+    with transaction.atomic():
+        _lock_tables([table.pk])
+        table.delete()
+        transaction.on_commit(functools.partial(archived.close_deleted, groups))
+
+
 @locks.for_table
 def update_table(table, patch):
     """Apply a ``table.update`` patch (name, cloth, battlemap defaults,

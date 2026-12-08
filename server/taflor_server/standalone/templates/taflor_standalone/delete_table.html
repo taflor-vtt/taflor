@@ -1,0 +1,17 @@
+{% extends "taflor_standalone/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Delete table" %} · {{ game.name }} · Taflor{% endblock %}
+{% block back %}<p class="taflor-back"><a href="{% url 'games:game' game.key %}">{{ game.name }}</a></p>{% endblock %}
+{% block in_page_title %}{% blocktranslate with name=table.name %}Delete the table {{ name }}?{% endblocktranslate %}{% endblock %}
+{% block in_page_subtitle %}{{ game.name }}{% endblock %}
+{% block content %}
+  <p>{% if not objects %}{% translate "The table is empty." %}{% else %}{% blocktranslate count count=objects %}Its one object goes with it, with its pictures and maps.{% plural %}Its {{ count }} objects go with it, with their pictures and maps.{% endblocktranslate %}{% endif %}
+    {% translate "Whoever has the table open loses it at once. The dice log keeps its rolls. This can't be undone." %}</p>
+  <form method="post" class="taflor-form">
+    {% csrf_token %}
+    <div class="taflor-actions">
+      <button type="submit" class="taflor-button taflor-button--danger">{% translate "Delete table" %}</button>
+      <a class="taflor-button taflor-button--plain" href="{% url 'games:game' game.key %}">{% translate "Cancel" %}</a>
+    </div>
+  </form>
+{% endblock %}

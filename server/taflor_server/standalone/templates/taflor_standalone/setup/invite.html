@@ -4,9 +4,9 @@
   {% if not game %}
     <p>{% translate "Without a game there is nobody to invite yet. Game masters invite their players on the game's page." %}</p>
   {% elif link %}
-    <p>{% translate "Copy the link now and send it to the people you invite. Taflor keeps only a fingerprint of it, so this page is the only place it is shown." %}</p>
+    <p>{% translate "Copy the link and send it to the people you invite. This page shows it until you finish setup. After that Taflor keeps only a fingerprint of it, and no page shows it again." %}</p>
     <p><input type="text" class="taflor-invite-link" value="{{ link }}" readonly aria-label="{% translate "Invite link" %}"></p>
-    <p class="taflor-muted">{% blocktranslate with role=invite.get_role_display %}Who follows it joins as {{ role }}.{% endblocktranslate %}</p>
+    <p class="taflor-muted">{% include "taflor_standalone/invite_terms.html" %}</p>
   {% else %}
     <p>{% blocktranslate with name=game.name %}An invite link lets people join {{ name }}. You can create more links on the game's page later.{% endblocktranslate %}</p>
   {% endif %}

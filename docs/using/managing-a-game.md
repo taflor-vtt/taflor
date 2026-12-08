@@ -16,12 +16,15 @@ whole instance ([Management screens](../hosting/management-screens.md)).
 
 ## Opening the game's page { #open }
 
-At a table of the game, open *Settings*. In the tab *Table*, under *Game*, click *Plugins and skin
-of this game*. The game's page opens in a new tab.
+On the [game page](games.md#game-page), click *Manage* beside your role. At a table of the game,
+open *Settings* instead, and in the tab *Table*, under *Game*, click *Plugins and skin of this
+game*. The game's page opens in a new tab. *Management* on *Your games* opens the management
+screens at their start.
 
 The navigation of the management screens lists what you may open. A game master who isn't the
 instance's admin sees *Plugins*, *Install*, *Games*, *Systems* and *Audit log*, each limited to
-the games they lead.
+the games they lead. The *Audit log* lists the changes to those games: plugins, logins of their
+game accounts, deleted tables, role changes, removed members and new passwords for game accounts.
 
 ## Plugins { #plugins }
 

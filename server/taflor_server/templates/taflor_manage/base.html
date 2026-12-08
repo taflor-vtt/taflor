@@ -23,6 +23,9 @@
         </ul>
       </nav>
     {% endif %}
+    {% if user.is_authenticated and password_url %}
+      <a class="manage-password" href="{{ password_url }}">{% translate "Change password" %}</a>
+    {% endif %}
     {% url "logout" as logout_url %}
     {% if user.is_authenticated and logout_url %}
       <form class="manage-logout" method="post" action="{{ logout_url }}">{% csrf_token %}<button type="submit">{% translate "Log out" %}</button></form>
