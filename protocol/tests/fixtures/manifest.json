@@ -85,7 +85,17 @@
      "actor": {
       "character": {
        "schema": "schemas/character.json",
-       "schemaVersion": 1
+       "schemaVersion": 1,
+       "title": {
+        "en": "Character",
+        "de": "Charakter"
+       },
+       "initialData": {
+        "harm": {
+         "value": 10,
+         "max": 10
+        }
+       }
       },
       "npc": {
        "schema": "schemas/npc.json",
@@ -6726,6 +6736,180 @@
        "to": 2,
        "steps": []
       }
+     ]
+    }
+   },
+   {
+    "why": "initialData that is no object",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 1,
+        "title": {
+         "en": "Character",
+         "de": "Charakter"
+        },
+        "initialData": [
+         1
+        ]
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "success": 5,
+      "classes": [
+       {
+        "name": "crit",
+        "total": {
+         "min": 3
+        }
+       }
+      ]
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
+     ]
+    }
+   },
+   {
+    "why": "a subtype's title without en",
+    "data": {
+     "manifestVersion": 2,
+     "id": "dnd5e",
+     "version": "0.1.0",
+     "kind": "system",
+     "title": {
+      "en": "D&D 5e"
+     },
+     "api": "^1.0",
+     "types": {
+      "actor": {
+       "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 1,
+        "title": {
+         "de": "Charakter"
+        },
+        "initialData": {
+         "harm": {
+          "value": 10,
+          "max": 10
+         }
+        }
+       },
+       "npc": {
+        "schema": "schemas/npc.json",
+        "schemaVersion": 1
+       }
+      }
+     },
+     "sheets": [
+      {
+       "kind": "actor",
+       "url": "frames/sheet.html"
+      }
+     ],
+     "frames": "frames/",
+     "dice": {
+      "success": 5,
+      "classes": [
+       {
+        "name": "crit",
+        "total": {
+         "min": 3
+        }
+       }
+      ]
+     },
+     "extends": {
+      "id": "standard",
+      "version": "^1.0"
+     },
+     "migrations": [],
+     "dataPolicies": [
+      {
+       "kind": "token",
+       "key": "conditions",
+       "writable_by": "controller",
+       "visible_to": "all"
+      }
+     ],
+     "csp": {
+      "frame-src": [
+       "https://sheets.example.org"
+      ]
+     },
+     "needs": [
+      "docs"
+     ],
+     "messages": [
+      {
+       "name": "move",
+       "mode": "relay",
+       "to": "gm",
+       "roles": [
+        "gm",
+        "player"
+       ],
+       "schema": "schemas/move.json"
+      }
+     ],
+     "protocol": [
+      2
      ]
     }
    }

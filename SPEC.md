@@ -424,7 +424,7 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
 { table_id, ws_url, csrf_token, debug, labels, host_id,
   identity: { me: {userId, role, name, locked?}, members, gmIds, myActors, loginUrl?, backUrl?, backLabel?, links? },
   host: { tokens?: {sourcesUrl, portraitUrl}, library?: {url, providers}, sheets?: {character?, foe?,
-          pet?, vehicle?, origins, v1?, kinds?: [{provider, kind, url, by}]}, docs?: {accessUrl},
+          pet?, vehicle?, origins, v1?, kinds?: [{provider, kind, url, by}]}, docs?: {creatable, accessUrl?},
           rolls?: {url}, props: {url}, prefs: {url, initial, dice: {url, initial}},
           files: {uploadUrl, clothUrl, maxUploadMb}, theme: {skin}, i18n: {lang} },
   plugins: [ /* lock entries as in state.plugins, each with manifest?: {kind, requires,
@@ -447,6 +447,9 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
   the host, by provider and kind: `url` has `{id}`, the source's id for `by: "source"` and the
   token's for `by: "token"`. Their origins join the page's `frame-src` as the four keys' do. A
   source of provider `docs` opens only a plugin's sheet (§7.14), never one of the host's.
+- `docs.creatable` lists the subtypes of the game's system the user may create,
+  `[{system, type, subtype, title?}]`, for the GM and the players on a table with the capability
+  `docs`. The Add menu's "New …" entries come from it (§5.5).
 - `docs.accessUrl` is the GM's route to a document's access (§6.9), with `{id}` for the
   document. The core sets it on tables with the capability `docs` for the GM only, and the table
   offers the access dialog with it (§5.5).
@@ -628,6 +631,7 @@ class DocumentAccess(Model):
 - **Document schemas** have limits of their own, larger than an object kind's (§7.7) because a system's actors carry items, spells and abilities: at most 256 KiB per schema file and 8,192 expanded nodes, with the keywords an object kind's schema may use plus `x-taflor-limited`. The server validates within a step budget, so a document at the limits can't hold the server.
 - **Access:** GMs have level 3 on every document of their game. A player's level is the maximum of `default_access`, their `DocumentAccess` row and 3 for the owner. `default_access` counts for players only: a viewer gets only what a `DocumentAccess` row gives them, and an anonymous viewer of a public game (§4.3) gets no documents at all. `limited` (1) sees `name`, the picture and the keys of `data` whose property in the schema's top-level `properties` carries `"x-taflor-limited": true`, with everything below them. `observer` (2) reads everything, `owner` (3) writes and deletes. The server MUST shape every document per reader.
 - **Who creates:** the GM creates documents of every declared `(type, subtype)`. A player creates documents of the subtypes the system marks `playerCreatable` (a player character) and owns them. The GM's documents other than `plugin-state` ones have no owner and `default_access` 0, a player's have `default_access` 0, and the GM grants access afterwards. An embedded document's `parent` MUST be a document of the same game that the user may write.
+- **Starting data:** a new document's `data` is its subtype's starting data with the `data` its creator sends over it, key by key at the top level. The starting data is the subtype's `initialData` in the manifest (§7.3) or, without it, what the `default` values of its schema give. An install refuses `initialData` that doesn't fit the schema. A create refused for a value that only the starting data gave names the system and the subtype. The table's Add menu has a "New …" entry for every subtype the user may create, from the page configuration's `host.docs.creatable`: it sends `doc.create` with empty `data` and opens the new document's sheet.
 - **Setting access:** only the GM sets `owner`, `default_access` and the `DocumentAccess` rows, with `doc.access` (§6.6) or its HTTP twin (§6.9). `owner` and the users given levels MUST be members of the game, users with a role in it, else the change is refused with `payload.invalid`. The management interface's documents list (§11.1) and the table's access dialog both use them. The table offers that dialog only to the GM, only on tables with the capability `docs`, and only on document-backed sheets and tokens whose source is provider `docs`, so a table without `docs` keeps its token menu and panels as they are. An owner who is a player can't change access, and `doc.update` never touches it.
 - **Concurrency and patches:** updates carry the `revision` they are based on. A stale revision is refused with `doc.conflict` and the current revision. An access change (`doc.access`) gives the document and its embedded documents a new revision too, so a write based on the revision before it gets `doc.conflict`, and a reader can tell an older shape of the document from the one under the new access. A patch is an RFC 6902 JSON Patch of at most 100 operations on the object `{name, data}`: its paths are `/name` (`replace` and `test` only) or `/data` and below. `owner`, `default_access`, `system`, `type`, `subtype`, `parent`, `schema_version`, `revision` and the picture are never patched. The server checks the user's level before it evaluates a patch, so a `test` operation tells nothing to a user who may not write.
 - **Pictures:** a user who may write a document uploads its picture through `POST …/docs/<id>/image/` (§6.9), with the checks of §5.6. It goes out as `image_url`, to `limited` readers too. A URL in `data` is never used as a picture, so nobody can point a token at another site.
@@ -1009,7 +1013,7 @@ top-level fields named `x-<name>` (lower case letters, digits and `-`), which th
 | `csp` | `{directive: [origin]}` | extra origins the plugin needs (§10.9). Allowed directives: `frame-src` (T2 and up, for its sheet origins) and `connect-src`, `img-src`, `media-src`, `font-src` (T3 only). Values are origins (scheme, host, optional port): no wildcards, paths or keywords. Only `https`, except `http` for loopback hosts (`localhost`, `127.0.0.1`, `[::1]`) for plugin development. Never `script-src`, `style-src`, `default-src`, `worker-src`, `base-uri`, `form-action` or `frame-ancestors`. T0 and T1 plugins MUST NOT declare `csp` |
 | `sheets` | `[{kind, url, origins?}]` | sheet and panel pages (§7.14, §8.3). `kind` is the source kind the sheet opens (as `sheetKinds`), for documents their type (`actor`, §7.14). `url` is relative to the plugin root and inside `frames`, with `{ref}` replaced by the URL-encoded JSON of the sheet's source reference |
 | `frames` | path | the directory (e.g. `"frames/"`) holding the plugin's frame pages and everything they load (HTML, JS, CSS). Its files are served only on the frames path or origin (§10.8). REQUIRED when the plugin ships its own sheet pages |
-| `types` | `{<type>: {<subtype>: {schema, schemaVersion, playerCreatable?, token?}}}` | document types (§5.5, §8.2). Kind `system`, except `plugin-state` subtypes, which a `client` plugin MAY declare for its own state. `token` is for subtypes of `actor` (§8.4) |
+| `types` | `{<type>: {<subtype>: {schema, schemaVersion, playerCreatable?, title?, initialData?, token?}}}` | document types (§5.5, §8.2). Kind `system`, except `plugin-state` subtypes, which a `client` plugin MAY declare for its own state. `title` (`{lang: string}`) names the subtype in the table's "New …" entry, `initialData` is what a new document starts with (§5.5). `token` is for subtypes of `actor` (§8.4) |
 | `dice` | object | the declarative dice spec (§8.5), kind `system` only |
 | `migrations` | `[{type, subtype, to, steps}]` | document migrations (§5.5). Kind `system`, and kind `client` for its `plugin-state` subtypes |
 | `extends` | `{id, version}` | kind `system` only (§8.1) |
@@ -1672,7 +1676,7 @@ the reference for authors who contribute to several registries at once (SAS1 §1
 
 ### 8.2 Entities
 
-- A system declares its document types in the manifest's `types` (§7.3): per type and subtype the path of the data's JSON Schema, its `schemaVersion`, whether players may create such documents (`playerCreatable`) and, for subtypes of `actor`, the token mapping (`token`, §8.4). Every document has a subtype. The document store validates against these schemas (§5.5).
+- A system declares its document types in the manifest's `types` (§7.3): per type and subtype the path of the data's JSON Schema, its `schemaVersion`, whether players may create such documents (`playerCreatable`), its title (`title`), the data a new one starts with (`initialData`, §5.5) and, for subtypes of `actor`, the token mapping (`token`, §8.4). Every document has a subtype. The document store validates against these schemas (§5.5).
 
 ```json
 "types": {

@@ -63,7 +63,7 @@ import { StepArrows } from "./StepArrows.js";
 import { TableEffects } from "./TableEffects.js";
 import { soundGate } from "./SoundGate.js";
 import { readHealth } from "./objects/token.js";
-import { CHARACTER_KINDS, FOE_KINDS, isCharacter, sameSource, SOURCE_KINDS, sourceIdOf, sourceKind, sourceOf } from "./objectSource.js";
+import { CHARACTER_KINDS, FOE_KINDS, isCharacter, sameSource, SOURCE_KINDS, sourceIdOf, sourceKind, sourceOf, sourceRef } from "./objectSource.js";
 import { TokenObject } from "./objects/TokenObject.js";
 import { TokenMotionController } from "./TokenMotionController.js";
 import { IMAGE_FRAMES } from "./objects/imageFrames.js";
@@ -157,6 +157,7 @@ export const ADD_GROUPS = Object.freeze({
   content: "add.group.content",
   mark: "add.group.mark",
   sources: "add.group.sources",
+  documents: "add.group.documents",
 });
 /** Elements inside the table that handle their own pointer input. */
 const INTERACTIVE = "button, input, select, textarea, label, a, [contenteditable='true'], [contenteditable='plaintext-only']";
@@ -1041,7 +1042,7 @@ export class Table {
    * a table with the capability docs and a host that names the route.
    */
   mayDocAccess() {
-    return this.access.mayManage && !this.access.readOnly && this.host.capabilities.has("docs") && !!this.host.docs && typeof this.sync.request === "function";
+    return this.access.mayManage && !this.access.readOnly && this.host.capabilities.has("docs") && !!this.host.docs?.access && typeof this.sync.request === "function";
   }
 
   /**
@@ -1050,12 +1051,12 @@ export class Table {
    * @param {string} name
    */
   async openDocAccess(id, name) {
-    const docs = this.host.docs;
-    if (!this.mayDocAccess() || !docs) return;
+    const access = this.host.docs?.access;
+    if (!this.mayDocAccess() || !access) return;
     const { DocAccessDialog } = await import("./sheets/DocAccessDialog.js");
     this.docAccessDialog ??= new DocAccessDialog({
       root: this.root,
-      docs,
+      docs: { access },
       request: (message) => /** @type {any} */ (this.sync).request(message),
       notify: (message) => this.hud.notify(message, "error"),
     });
@@ -2117,7 +2118,7 @@ export class Table {
         mounts.addEntries().map(({ id, def, owner }) => ({
           id,
           label: def.label,
-          text: owner === CORE_OWNER ? undefined : def.label,
+          text: owner === CORE_OWNER ? def.text : def.label,
           icon: def.icon,
           group: def.group,
           when: () => !def.when || def.when(access) === true,
@@ -2413,7 +2414,54 @@ export class Table {
         when: () => gm() && this.libraries.length > 0,
         run: () => this.addFromLibrary(this.camera.center()),
       },
+      // "New <subtype>" for each subtype of the game's system the user may create (SPEC §5.5).
+      ...(this.host.docs?.creatable ?? []).map((item) => ({
+        id: `doc:${item.type}/${item.subtype}`,
+        label: "docs.new",
+        text: t("docs.new", { name: this._docTitle(item) }),
+        icon: "book",
+        group: "documents",
+        when: () => this.mayCreateDocuments(),
+        run: () => void this.createDocument(item),
+      })),
     ];
+  }
+
+  /** Whether the "New …" entries of documents show: on a table with docs, writable, online. */
+  mayCreateDocuments() {
+    return !this.access.readOnly && this.host.capabilities.has("docs") && typeof this.sync.request === "function";
+  }
+
+  /**
+   * What a subtype is called: its title in the page's language, else in English, else its name.
+   * @param {import("./types.js").CreatableType} item
+   */
+  _docTitle(item) {
+    const lang = this.host.i18n?.lang || "en";
+    return item.title[lang] || item.title[lang.split("-")[0]] || item.title.en || item.subtype;
+  }
+
+  /**
+   * Create a document of `item`'s subtype (`doc.create`) and open its sheet. The server gives it
+   * the subtype's starting data; a refusal shows in the HUD.
+   * @param {import("./types.js").CreatableType} item
+   */
+  async createDocument(item) {
+    if (!this.mayCreateDocuments()) return;
+    const doc = { system: item.system, type: item.type, subtype: item.subtype, name: t("docs.newName", { name: this._docTitle(item) }), data: {} };
+    /** @type {Record<string, any> | null} */
+    let reply = null;
+    try {
+      reply = await /** @type {any} */ (this.sync).request({ type: "doc.create", doc });
+    } catch {
+      reply = null;
+    }
+    if (reply?.type !== "doc.upserted" || typeof reply.doc?.id !== "string") {
+      const reason = typeof reply?.message === "string" && reply.message ? reply.message : t("docs.noAnswer");
+      this.hud.notify(t("docs.createFailed", { reason }), "error");
+      return;
+    }
+    this.openSheetRef(sourceRef("docs", reply.doc.type, reply.doc.id));
   }
 
   /**

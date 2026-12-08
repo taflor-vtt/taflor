@@ -37,6 +37,14 @@ test("the character schema takes a character and refuses a stat out of range", (
   assert.equal(validate(character({ harm: { left: 7 } }).data), false, "harm needs max");
 });
 
+test("a new character starts with every stat at 0 and six segments of harm left", () => {
+  const schema = JSON.parse(readFileSync(new URL("../schemas/character.json", import.meta.url), "utf8"));
+  const validate = new Ajv2020({ strict: false }).compile(schema);
+  const { initialData } = manifest.types.actor.character;
+  assert.equal(validate(initialData), true);
+  assert.deepEqual(initialData.harm, { left: 6, max: 6 });
+});
+
 test("the dice classes: 6 or less a miss, 7 to 9 a weak hit, 10 or more a strong hit", () => {
   const classOf = (total) => manifest.dice.classes.filter(({ total: range }) => (range.min ?? -Infinity) <= total && total <= (range.max ?? Infinity)).map(({ name }) => name);
   assert.deepEqual([2, 6, 7, 9, 10, 15].map(classOf), [["fail"], ["fail"], ["weak-hit"], ["weak-hit"], ["success"], ["success"]]);

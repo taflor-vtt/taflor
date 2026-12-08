@@ -886,6 +886,30 @@ def _schema_has(schema, tokens):
     return True
 
 
+def _initial_data_problem(schema, data):
+    """Why a subtype's ``initialData`` doesn't fit its schema, or None."""
+    from taflor_server.documents.limits import limits
+
+    try:
+        error = plugin_kinds.first_error(
+            plugin_kinds.counted_validator(schema),
+            data,
+            budget=plugin_kinds.CHECK_BUDGET,
+            max_depth=limits()["max_depth"],
+        )
+    except plugin_kinds.OutOfBudget:
+        return _("it is too large to check against the schema")
+    except protocol.ProtocolError as error:
+        return str(error)
+    if error is None:
+        return None
+    from taflor_server.documents.patch import pointer_of
+
+    return _("it doesn't fit the schema at %(path)s") % {
+        "path": pointer_of(list(error.absolute_path)) or "/"
+    }
+
+
 def system_problems(manifest, files):
     """The problems of a plugin's document types, migrations and other system parts (see
     the module)."""
@@ -921,6 +945,11 @@ def system_problems(manifest, files):
             errors.extend(_line(path, problem) for problem in problems)
             if problems:
                 continue
+            initial = declared.get("initialData")
+            if initial is not None:
+                problem = _initial_data_problem(schema, initial)
+                if problem:
+                    errors.append(_field(f"{label}.initialData", where, problem))
             token = declared.get("token") or {}
             pointers = [
                 (f"{label}.token.health.{part}", pointer)

@@ -198,7 +198,10 @@ class SheetProtocolPageConfigTests(TestCase):
                 },
             ),
         )
-        self.assertNotIn("docs", page_config(self.get(self.player))["host"])
+        # A player gets what they may create, without the GM's access route.
+        self.assertEqual(
+            page_config(self.get(self.player))["host"]["docs"], {"creatable": []}
+        )
         self.host.capabilities[self.table.pk] = {"players"}
         self.assertNotIn("docs", page_config(self.get(self.gm))["host"])
 

@@ -199,12 +199,28 @@
               }
             },
             "docs": {
-              "description": "Optional (since 0.11.0): the document routes the table's own screens use (SPEC §6.9), for the GM and only on a table with the capability 'docs'.",
+              "description": "Optional (since 0.11.0): what the table's own screens need of documents (SPEC §5.5, §6.9), for the GM and the players and only on a table with the capability 'docs'.",
               "type": "object",
-              "required": ["accessUrl"],
+              "required": ["creatable"],
               "additionalProperties": false,
               "properties": {
-                "accessUrl": {"$ref": "#/$defs/idTemplate", "description": "A document's access (GET, protocol/v3/doc-access.json); {id} is the document's id. The access dialog reads it and changes it with the socket's doc.access."}
+                "creatable": {
+                  "description": "The subtypes of the game's system the user may create, in the manifest's order: every declared one for the GM, the playerCreatable ones for a player. The Add menu has a 'New …' entry for each, which sends doc.create and opens the new document's sheet.",
+                  "type": "array",
+                  "maxItems": 200,
+                  "items": {
+                    "type": "object",
+                    "required": ["system", "type", "subtype"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "system": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"},
+                      "type": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"},
+                      "subtype": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/shortName"},
+                      "title": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/localizedText", "description": "The subtype's title in the manifest, if it has one."}
+                    }
+                  }
+                },
+                "accessUrl": {"$ref": "#/$defs/idTemplate", "description": "The GM's only: a document's access (GET, protocol/v3/doc-access.json); {id} is the document's id. The access dialog reads it and changes it with the socket's doc.access."}
               }
             },
             "rolls": {

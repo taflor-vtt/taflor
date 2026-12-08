@@ -26,6 +26,8 @@ import { CORE_OWNER, Registry, RegistryError, RESERVED_PLUGIN_IDS, SHORT_NAME_RE
  * An entry of the "Add" menu (§7.9).
  * @typedef {Object} AddMenuDef
  * @property {string} label  a label key of the core; a plugin's is its text (its own label, `t`)
+ * @property {string} [text]  a core entry's label as text, shown instead of `label`'s (a
+ *   subtype's title, "New character")
  * @property {string} [icon]
  * @property {string} [group]  a registered group (`addGroups`); entries of no known group come last
  * @property {(access: Access) => boolean} [when]  shown only while true; a plugin's entry without

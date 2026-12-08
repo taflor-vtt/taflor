@@ -28,6 +28,7 @@ A document embedded in another (``parent``) is embedded in a top-level document 
 system, has its parent's access, and goes with it.
 """
 
+import copy
 import json
 import logging
 import uuid
@@ -335,6 +336,36 @@ def _creator_rules(entry, user, role, owner, default_access, parent):
     )
 
 
+def _validate_new(entry, data, given, found_limits):
+    """``schemas.validate`` for a new document. A refusal when its creator sent no data, or
+    at a key they didn't send, is the starting data's (``create``)."""
+    try:
+        schemas.validate(entry, data, found_limits["max_depth"])
+    except errors.DocumentError as error:
+        path = error.fields.get("path")
+        try:
+            key = patch.parse_pointer(path)[1:2]
+        except ValueError:
+            key = []
+        # Nothing sent: whatever is wrong is the starting data's. Else only a value below a
+        # key the creator didn't send.
+        if error.code != errors.DOC_INVALID or (given and (not key or key[0] in given)):
+            raise
+        raise errors.invalid(
+            _(
+                "the starting data of %(type)s/%(subtype)s in %(system)s doesn't fit "
+                "its schema: %(problem)s"
+            )
+            % {
+                "type": entry.type,
+                "subtype": entry.subtype,
+                "system": entry.system,
+                "problem": error,
+            },
+            path=path,
+        ) from None
+
+
 def create(
     game,
     user,
@@ -352,7 +383,11 @@ def create(
     """A new document of ``game``, as ``user`` with ``role``, at the schema version the
     game's system has now. ``parent``: the id of a top-level document of the same system
     the user may write. ``owner`` (a user id or None) and ``default_access`` are the game
-    master's to give, and a player's new document is their own."""
+    master's to give, and a player's new document is their own.
+
+    The new document's data is the subtype's starting data (``Entry.initial_data``) with
+    ``data``'s keys over it, top-level key by top-level key. A refusal of a value that only
+    the starting data gave names the system: its starting data doesn't fit its schema."""
     _require_writer(role)
     found_limits = limits()
     if parent is not None:
@@ -378,8 +413,11 @@ def create(
         owner_pk, default_access = _creator_rules(
             entry, user, role, owner, default_access, parent_document
         )
+        given = data
+        if isinstance(data, dict):
+            data = {**copy.deepcopy(entry.initial_data), **data}
         size = _check_core(name, data, found_limits)
-        schemas.validate(entry, data, found_limits["max_depth"])
+        _validate_new(entry, data, given, found_limits)
         _check_quota(game, system, found_limits, documents=1, size=size)
         document = Document.objects.create(
             game=game,

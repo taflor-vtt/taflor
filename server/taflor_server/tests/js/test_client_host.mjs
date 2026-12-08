@@ -205,7 +205,25 @@ test("the sheet protocol's parts: host.sheets.v1 and kinds, the GM's docs access
   const requests = serve(context, [{ id: "d-1", owner: null, default_access: 1, users: [], members: [] }]);
   assert.equal((await host.docs?.access("d-1"))?.default_access, 1);
   assert.deepEqual(requests.map((request) => [request.method, request.url]), [["GET", "/api/v2/tables/7/docs/d-1/access/"]]);
-  assert.equal(readClientHost({ ...gmPage, host: { ...gmPage.host, docs: { accessUrl: "/no-id/" } } }).docs, undefined);
+  // A route without {id} is no access route.
+  assert.deepEqual(readClientHost({ ...gmPage, host: { ...gmPage.host, docs: { accessUrl: "/no-id/" } } }).docs, { creatable: [] });
+  assert.equal(readClientHost(gmPage).docs, undefined);
+});
+
+test("host.docs.creatable: the subtypes the user may create, malformed ones left out", () => {
+  const creatable = [
+    { system: "pbta", type: "actor", subtype: "character", title: { en: "Character", de: "", fr: 3 } },
+    { system: "pbta", type: "item", subtype: "move" },
+    { system: "Bad System", type: "actor", subtype: "npc" },
+    { system: "pbta", type: "actor" },
+    "pbta/actor/pet",
+  ];
+  const host = readClientHost({ ...gmPage, host: { ...gmPage.host, docs: { creatable } } });
+  assert.deepEqual(host.docs?.creatable, [
+    { system: "pbta", type: "actor", subtype: "character", title: { en: "Character" } },
+    { system: "pbta", type: "item", subtype: "move", title: {} },
+  ]);
+  assert.equal(host.docs?.access, undefined);
 });
 
 test("an offline host: the sync's providers, preferences for the page only", async () => {

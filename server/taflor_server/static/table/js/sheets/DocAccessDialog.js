@@ -66,7 +66,7 @@ export function accessChange(before, after) {
 
 export class DocAccessDialog extends TableDialog {
   /**
-   * @param {{root: HTMLElement, docs: import("../types.js").DocsProvider,
+   * @param {{root: HTMLElement, docs: {access: (id: string) => Promise<import("../types.js").DocAccess>},
    *   request: (message: Record<string, unknown>) => Promise<Record<string, any>>,
    *   notify: (message: string) => void}} options  `request`: the socket's, answered with
    *   `doc.upserted` or `error`; `notify`: the table's way of showing a refusal
