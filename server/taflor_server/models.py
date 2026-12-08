@@ -317,8 +317,10 @@ class TableObject(TimestampedModel):
     fogged = models.BooleanField(_("in fog of war"), default=False, editable=False)
     # Its data or layer failed its plugin kind's checks when the plugin's version in the
     # game last changed (``kind_recheck``): the table shows it as a fallback object.
+    # ``db_default`` too (0012): code of an older release leaves the column
+    # out of its INSERTs, during a rolling deploy or after a rollback.
     unfit = models.BooleanField(
-        _("doesn't fit its kind"), default=False, editable=False
+        _("doesn't fit its kind"), default=False, db_default=False, editable=False
     )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
