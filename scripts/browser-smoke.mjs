@@ -1,0 +1,210 @@
+// The browser smoke (SPEC §13.4, G9): a running standalone instance in a real browser, with a game
+// master, a player and a viewer at one table. scripts/browser-smoke.sh starts the instance, seeds
+// it (scripts/browser_smoke_seed.py) and runs this:
+//
+//   node scripts/browser-smoke.mjs --base http://127.0.0.1:8000 --seed seed.json [--browser firefox]
+//
+// The GM adds a note through the context menu, drags it and hides it from the players. The player
+// and the viewer see it come, move and go. The player's connection drops while the GM changes the
+// note and comes back with the change. A page whose JavaScript speaks an older protocol reloads
+// once and connects. No page logs an error. Each step prints one line; the first failure ends the
+// run with exit code 1.
+import { mkdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { parseArgs } from "node:util";
+
+import {
+  launchBrowser,
+  objectCentre,
+  objectElement,
+  objectIds,
+  TIMEOUT_MS,
+  waitConnected,
+  waitForNewObject,
+  waitForObject,
+  watchConsole,
+} from "../testkit/src/browser.js";
+
+const { values: args } = parseArgs({
+  options: {
+    base: { type: "string" },
+    seed: { type: "string" },
+    browser: { type: "string", default: "chromium" },
+  },
+});
+if (!args.base || !args.seed) throw new Error("usage: smoke.mjs --base URL --seed FILE [--browser chromium|firefox]");
+const base = args.base.replace(/\/$/, "");
+/** @type {{table: string, login: string, logins: Record<"gm" | "player" | "viewer", {username: string, password: string}>}} */
+const seed = JSON.parse(readFileSync(args.seed, "utf8"));
+const tableUrl = base + seed.table;
+
+/** What the GM writes in the note. */
+const NOTE_TEXT = "Smoke test note";
+/** Console errors the smoke causes on purpose; anything else fails it. */
+const ALLOWED = [];
+
+/** @param {string} text */
+const log = (text) => console.log(`smoke: ${text}`);
+/**
+ * @param {boolean} condition
+ * @param {string} message
+ */
+function check(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+/**
+ * With a folder (BROWSER_SMOKE_ARTIFACTS), a screenshot of every open page into it, for a failure.
+ * @param {string | undefined} folder
+ */
+async function screenshots(folder) {
+  if (!folder) return;
+  mkdirSync(folder, { recursive: true });
+  let number = 0;
+  for (const context of browser.contexts()) {
+    for (const page of context.pages()) {
+      number += 1;
+      await page.screenshot({ path: path.join(folder, `page-${number}.png`) }).catch(() => {});
+    }
+  }
+  console.error(`smoke: screenshots in ${folder}`);
+}
+
+const browser = await launchBrowser({ browser: /** @type {"chromium" | "firefox"} */ (args.browser) });
+/** @type {ReturnType<typeof watchConsole>[]} */
+const consoles = [];
+let failed = false;
+
+try {
+  // The player's socket goes through this route, so the smoke can cut it and let it come back.
+  const playerLink = { up: true, /** @type {Set<import("playwright-core").WebSocketRoute>} */ open: new Set() };
+
+  /**
+   * A context of its own for `role`, logged in through the login form, on the table.
+   * @param {"gm" | "player" | "viewer"} role
+   */
+  async function join(role) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "en-GB" });
+    consoles.push(watchConsole(context, { label: () => role }));
+    const page = await context.newPage();
+    if (role === "player") {
+      await page.routeWebSocket(/\/ws\//, (socket) => {
+        if (!playerLink.up) {
+          socket.close({ code: 1012, reason: "smoke: link down" });
+          return;
+        }
+        socket.connectToServer();
+        playerLink.open.add(socket);
+      });
+    }
+    await page.goto(`${base}${seed.login}?next=${encodeURIComponent(seed.table)}`);
+    await page.fill("input[name=username]", seed.logins[role].username);
+    await page.fill("input[name=password]", seed.logins[role].password);
+    await Promise.all([page.waitForURL(tableUrl, { timeout: TIMEOUT_MS }), page.press("input[name=password]", "Enter")]);
+    await waitConnected(page);
+    return { context, page };
+  }
+
+  const gm = await join("gm");
+  const player = await join("player");
+  const viewer = await join("viewer");
+  log("GM, player and viewer are at the table");
+
+  // Create: the GM's context menu on the empty table.
+  const before = await objectIds(gm.page);
+  const viewport = gm.page.locator(".table-viewport").first();
+  const area = await viewport.boundingBox();
+  check(area !== null, "the GM's table has no viewport");
+  await gm.page.mouse.click(area.x + area.width / 2, area.y + area.height / 2, { button: "right" });
+  await gm.page.getByRole("menuitem", { name: "Add a note here" }).click();
+  const note = await waitForNewObject(gm.page, before);
+  // The note opens for typing once the server has it (Table.addNote): write a text, then leave.
+  await gm.page.locator(`[data-object-id="${note}"].is-editing`).waitFor({ timeout: TIMEOUT_MS });
+  await gm.page.keyboard.type(NOTE_TEXT);
+  await gm.page.keyboard.press("Escape");
+  await gm.page.locator(`[data-object-id="${note}"].is-editing`).waitFor({ state: "detached", timeout: TIMEOUT_MS });
+  for (const page of [player.page, viewer.page]) {
+    await objectElement(page, note).getByText(NOTE_TEXT).waitFor({ timeout: TIMEOUT_MS });
+  }
+  log(`the GM added note ${note} and wrote in it, and the player and the viewer see it`);
+
+  // Move: the GM drags it. The others see it move by the same distance (the same zoom).
+  const start = { player: await objectCentre(player.page, note), viewer: await objectCentre(viewer.page, note) };
+  const from = await objectCentre(gm.page, note);
+  await gm.page.mouse.move(from.x, from.y);
+  await gm.page.mouse.down();
+  await gm.page.mouse.move(from.x + 120, from.y + 80, { steps: 8 });
+  await gm.page.mouse.up();
+  const to = await objectCentre(gm.page, note);
+  check(Math.hypot(to.x - from.x, to.y - from.y) > 60, `the GM's drag didn't move the note (${JSON.stringify({ from, to })})`);
+  for (const [role, page] of /** @type {const} */ ([["player", player.page], ["viewer", viewer.page]])) {
+    await page.waitForFunction(
+      ({ id, at }) => {
+        const element = document.querySelector(`[data-object-id="${id}"]`);
+        if (!element) return false;
+        const box = element.getBoundingClientRect();
+        return Math.hypot(box.x + box.width / 2 - at.x, box.y + box.height / 2 - at.y) > 60;
+      },
+      { id: note, at: start[role] },
+      { timeout: TIMEOUT_MS },
+    );
+  }
+  log("the GM moved the note, and the player and the viewer see it move");
+
+  // Hide: the GM's context menu on the note.
+  const at = await objectCentre(gm.page, note);
+  await gm.page.mouse.click(at.x, at.y, { button: "right" });
+  await gm.page.getByRole("menuitem", { name: "Hide from players" }).click();
+  await waitForObject(player.page, note, { present: false });
+  await waitForObject(viewer.page, note, { present: false });
+  check((await objectElement(gm.page, note).count()) === 1, "the GM no longer sees the hidden note");
+  log("the GM hid the note: the player and the viewer no longer see it, the GM does");
+
+  // Reconnect: the player's link drops, the GM shows the note again meanwhile, the link comes back.
+  playerLink.up = false;
+  for (const socket of playerLink.open) await socket.close({ code: 1012, reason: "smoke: link down" });
+  playerLink.open.clear();
+  await player.page.locator('[data-status="open"]').waitFor({ state: "detached", timeout: TIMEOUT_MS });
+  const hidden = await objectCentre(gm.page, note);
+  await gm.page.mouse.click(hidden.x, hidden.y, { button: "right" });
+  await gm.page.getByRole("menuitem", { name: "Show to players" }).click();
+  await waitForObject(viewer.page, note);
+  check((await objectElement(player.page, note).count()) === 0, "the player saw the note while offline");
+  playerLink.up = true;
+  await waitConnected(player.page, { timeout: 30000 });
+  await waitForObject(player.page, note);
+  log("the player's link dropped and came back with what the GM changed meanwhile");
+
+  // Version mismatch: a page whose JavaScript speaks protocol 2 is closed with 4426, reloads once,
+  // and the reload, with the server's JavaScript, connects.
+  const outdated = await viewer.context.newPage();
+  let patched = 0;
+  await outdated.route(/protocolVersion[^/]*\.js(\?.*)?$/, async (route) => {
+    if (patched > 0) return route.continue();
+    patched += 1;
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/PROTOCOL_VERSION = \d+/, "PROTOCOL_VERSION = 2");
+    await route.fulfill({ response, body });
+  });
+  let loads = 0;
+  outdated.on("load", () => (loads += 1));
+  await outdated.goto(tableUrl);
+  await outdated.waitForFunction(() => document.querySelector('[data-status="open"]') !== null, null, { timeout: 30000 });
+  check(patched === 1, "the page never loaded protocolVersion.js: the mismatch wasn't tested");
+  check(loads === 2, `the outdated page loaded ${loads} times, not twice`);
+  const note2 = await outdated.evaluate(() => sessionStorage.getItem("table.protocolReload"));
+  check(note2 === null, "the page kept its reload note after it matched");
+  log("an outdated page was closed with 4426, reloaded once and connected");
+
+  for (const watched of consoles) watched.assertClean(ALLOWED);
+  log(`no page logged an error (${args.browser})`);
+} catch (error) {
+  failed = true;
+  await screenshots(process.env.BROWSER_SMOKE_ARTIFACTS);
+  console.error(`smoke: FAILED: ${error instanceof Error ? error.stack ?? error.message : error}`);
+  const logged = consoles.flatMap((watched) => watched.errors);
+  if (logged.length) console.error(`smoke: what the pages logged:\n${logged.join("\n")}`);
+} finally {
+  await browser.close();
+}
+process.exit(failed ? 1 : 0);
