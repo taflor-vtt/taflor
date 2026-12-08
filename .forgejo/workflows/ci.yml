@@ -1,9 +1,10 @@
 # CI on lorebase (Forgejo Actions, SPEC §13.4). The checks themselves live in scripts/check.sh,
 # the same script the team's `claude-herdr check` hook runs.
 #
-# Every push: checks (the locked dependencies: Python 3.14, Django 6.1), types (tsc --checkJs),
-# process-model (the Redis channel layer and cache), dco on pull requests. Nightly also: latest
-# (the newest Python and every dependency at its newest release, Django included).
+# Every push: checks (the locked dependencies: Python 3.14, Django 6.1, with the packaging smoke
+# of the package unit), types (tsc --checkJs), api-surface (the public API against the last
+# release), process-model (the Redis channel layer and cache), dco on pull requests. Nightly also:
+# latest (the newest Python and every dependency at its newest release, Django included).
 name: ci
 
 on:
@@ -53,7 +54,9 @@ jobs:
           node --version && uv --version && xgettext --version | head -1
       - name: Dependencies
         run: cd server && uv sync --frozen
-      # Every unit but types, which has its own job.
+      # Every unit but types and surface, which have their own jobs. The package unit ends with the
+      # packaging smoke: the wheels in a fresh environment, migrated and served
+      # (scripts/package-smoke.sh).
       - name: Checks and tests
         run: scripts/check.sh run server client website protocol package
 
@@ -67,6 +70,27 @@ jobs:
       # with the TypeScript scripts/types pins.
       - name: tsc --checkJs
         run: scripts/check.sh tests types
+
+  # The public API against the last release (SPEC §13.4): the plugin API's .d.ts, the hook
+  # catalogues, the JSON Schemas and taflor_server.api. From 1.0 on a break or an addition fails
+  # without the matching version bump and changelog fragment (RELEASING.md, API surface).
+  api-surface:
+    runs-on: docker
+    container:
+      image: python:3.14-trixie
+    steps:
+      - name: Node for the actions
+        run: apt-get update --quiet && apt-get install --yes --quiet --no-install-recommends nodejs
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - uses: https://code.forgejo.org/actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: uv
+        run: pip install --quiet "uv==$UV_VERSION"
+      - name: Dependencies
+        run: cd server && uv sync --frozen
+      - name: API surface diff
+        run: scripts/check.sh tests surface
 
   # The multi-process model (SPEC §2.2): the server tests on the Redis channel layer and cache
   # that REDIS_URL switches on, each test process under keys of its own (testing/runner.py).
@@ -148,9 +172,11 @@ jobs:
         run: |
           apt-get update --quiet && apt-get install --yes --quiet --no-install-recommends gettext zip
           pip install --quiet "uv==$UV_VERSION"
-      # The lock file of this job only: every package at its newest release.
+      # The lock files of this job only: every package at its newest release, the protocol
+      # package's own (its tests run with protocol/uv.lock) as well as the server's.
       - name: Newest dependencies
         run: |
+          (cd protocol && uv lock --upgrade && uv sync --frozen)
           cd server && uv lock --upgrade && uv sync --frozen
           uv run --frozen python --version
           uv run --frozen python -m django --version

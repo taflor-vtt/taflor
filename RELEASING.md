@@ -10,7 +10,9 @@ documentation: [Versioning](https://taflor.org/docs/integrating/versioning/).
    the pull request is labelled `skip-changelog`. CI checks that.
 2. When main is ready, its tree passes the full check (`scripts/check.sh full`, the same
    checks as CI).
-3. `scripts/release.sh X.Y.Z` on an up-to-date main sets `VERSION` to `X.Y.Z`, compiles the
+3. `scripts/release.sh X.Y.Z` on an up-to-date main first runs the API surface check and stops
+   if it refuses the release ([API surface](#api-surface)). It then sets `VERSION` to `X.Y.Z`,
+   writes the release's surface as the new baseline, compiles the
    fragments into `CHANGELOG.md`, commits "Release X.Y.Z", creates the annotated tag `X.Y.Z` with
    the changelog section as its message, and starts the next development version
    (`X.(Y+1).0.dev0`, or a version given as the second argument). It never pushes. The release
@@ -25,6 +27,77 @@ documentation: [Versioning](https://taflor.org/docs/integrating/versioning/).
    Forgejo release ([Publishing](#publishing-and-its-secrets)). Next to them it builds the standalone image from
    `server/Dockerfile` and pushes it to `lorebase.eu/sven/taflor` as `X.Y.Z` and `latest`.
 5. Hosts that pin Taflor hear of the release with its number, date and a short summary.
+
+## API surface
+
+From 1.0 on, semver promises the public API (SPEC §13.4, [Versioning](https://taflor.org/docs/integrating/versioning/)).
+`scripts/api_surface.py check` compares it with the surface of the last release in
+`api-surface/baseline.json`. It runs in the CI job `api-surface` and in the `surface` unit of
+`scripts/check.sh`. The surface has five parts:
+
+| part | what it holds | version |
+|---|---|---|
+| `plugin-api` | the exports of `@taflor/api` and every declaration they reference, as the `.d.ts` that tsc generates (`scripts/types/plugin-surface.mjs`) | `API_VERSION` of `@taflor/api` |
+| `hooks` | the client hooks, `protocol/data/hooks.json` | `API_VERSION` of `@taflor/api` |
+| `server-api` | `taflor_server.api.__all__`, the modules it exports (`registry`, `docs`, `hooks`, ...) and the classes of `taflor_server.host`, with their signatures (`scripts/api_surface_server.py`) | `taflor_server.api.API_VERSION` |
+| `server-hooks` | the server hooks, `protocol/data/server-hooks.json` | `taflor_server.api.API_VERSION` |
+| `schemas` | the JSON Schemas under `protocol/schemas` | their path (`v1`, `v2`) |
+
+Descriptions, titles and comments don't count. The exports that `@taflor/api` marks experimental
+(`effects`, `frames`, `pings`, `kinds`, `paths`, `TableObject`, and typedefs whose description
+says so) are listed but never checked: they may change within API 1.x.
+
+Each change is either an addition or a break:
+
+- An addition is a new name, a new parameter with a default, or a new property, definition,
+  `enum` value or `oneOf`/`anyOf` alternative in a schema or hook. A new `if`/`then` branch in an
+  `allOf`, for a condition no branch had before, also counts: that is how the message schemas add
+  a message type. So does a schema that gets a later version (`content/v2/x.json` next to
+  `content/v1/x.json`): the old version may then change or go.
+- Everything else is a break: a removal, a renamed or reordered parameter, a changed default or
+  annotation, a new required field, a new constraint, any other change to a declaration of the
+  plugin API.
+
+The check refuses:
+
+- an addition, unless the interface's `API_VERSION` has a new MINOR (or MAJOR) against the
+  baseline.
+- a break, unless the interface's `API_VERSION` has a new MAJOR and Taflor's version a new MAJOR
+  too. The interface versions are independent of each other, so a break of the plugin API needs
+  no new MAJOR of the server API.
+- a break of a published schema. Publish its next version next to it instead.
+- any change on a patch line, where the version's MAJOR.MINOR equals the baseline's. A PATCH
+  release changes no interface.
+- additions without an `added` changelog fragment, and breaks without a `removed` or `changed`
+  one.
+
+The rules hold once the baseline is a 1.x release. Before that the check prints what it would
+refuse and passes, so 0.x releases may still break the API as the [Versioning](https://taflor.org/docs/integrating/versioning/) page allows.
+
+The check can't judge every change: a TypeScript declaration that gained an optional property is
+"changed" to it, and so is a breaking one. When a reviewer finds a change it calls a break
+compatible, they add it to `api-surface/reviewed.toml` with the digest the check printed and a
+reason. The check then counts it as an addition. If the entry changes again, the digest no longer
+matches and it needs a new review.
+
+### Updating the baseline
+
+`scripts/release.sh` does it: after `scripts/version.py set X.Y.Z` it runs
+`scripts/api_surface.py update X.Y.Z`, which writes the release's surface to
+`api-surface/baseline.json` and empties `reviewed.toml`. Both go into the release commit, so the
+tag carries the surface it promises and the next check compares with it. The update needs Node
+with `scripts/types`' packages (`npm ci`, release.sh runs it) and `server/`'s uv environment.
+
+To make a baseline by hand, for example of an older release, run the dump on a copy of its tree and
+set `release` yourself. 0.12.2's baseline was made this way:
+
+```sh
+git archive 0.12.2 | tar -x -C /tmp/taflor-0.12.2
+(cd /tmp/taflor-0.12.2/server && uv sync --frozen)
+scripts/api_surface.py dump --root /tmp/taflor-0.12.2 > /tmp/surface.json
+```
+
+`"release": "0.12.2"` then goes into the JSON before it replaces `api-surface/baseline.json`.
 
 ## Publishing and its secrets
 

@@ -1,0 +1,8 @@
+# Changes to the API surface that a reviewer accepted as compatible (scripts/api_surface.py).
+# The check counts each entry as an addition instead of a break, as long as the entry's digest
+# still matches: change it again and it needs a new review. A release empties this file.
+#
+# [[reviewed]]
+# entry = "server-api:create_object"
+# digest = "<the digest the check prints>"
+# reason = "a new keyword parameter with a default"
