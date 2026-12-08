@@ -1,0 +1,1 @@
+Conformance scenarios can start with explored fog of war, documents of the new `conformance` system plugin and a running combat (`taflor-protocol`, `conformance/FORMAT.md`). `run_scenario` takes a `seat` function, so a host can run the scenarios against its own class. The standalone host passes all of them.

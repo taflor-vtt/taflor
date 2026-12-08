@@ -1,0 +1,58 @@
+{
+  "$schema": "https://taflor.org/schemas/manifest/v2.json",
+  "manifestVersion": 2,
+  "id": "conformance",
+  "version": "1.0.0",
+  "kind": "system",
+  "title": {
+    "en": "Conformance system"
+  },
+  "description": {
+    "en": "The game system of the conformance scenarios that use documents (FORMAT.md, Fixture): characters with health, a look only limited readers see and notes, NPCs, gear and a state type, all with open data apart from the character. It has standard dice."
+  },
+  "api": "^1.0",
+  "protocol": [
+    3
+  ],
+  "dice": {},
+  "types": {
+    "actor": {
+      "character": {
+        "schema": "schemas/character.json",
+        "schemaVersion": 1,
+        "playerCreatable": true,
+        "title": {
+          "en": "Character"
+        },
+        "initialData": {
+          "health": {
+            "value": 10,
+            "max": 10
+          }
+        },
+        "token": {
+          "health": {
+            "value": "/health/value",
+            "max": "/health/max"
+          }
+        }
+      },
+      "npc": {
+        "schema": "schemas/open.json",
+        "schemaVersion": 1
+      }
+    },
+    "item": {
+      "gear": {
+        "schema": "schemas/open.json",
+        "schemaVersion": 1
+      }
+    },
+    "plugin-state": {
+      "notes": {
+        "schema": "schemas/open.json",
+        "schemaVersion": 1
+      }
+    }
+  }
+}

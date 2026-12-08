@@ -5,7 +5,7 @@ A scenario describes one behaviour of the table protocol that every server and h
 must, or must never, receive. Runners play the scenarios against a server: in process against
 `taflor_server`, over the network against any server started with `TABLE_CONFORMANCE=1`, and in
 process against `OfflineSync`. The two in-process runners exist (see "Runners" below); the
-network runner doesn't exist yet.
+network runner comes with 1.x (SPEC §14.5).
 
 Files live in `conformance/v<PROTOCOL_VERSION>/<capability>/<scenario>.yaml` and validate against
 the JSON Schema `https://taflor.org/schemas/conformance/v3/scenario.json`. A server claims a
@@ -58,9 +58,41 @@ steps:
 - `objects`: objects on the table before the first step, each with a `ref` and a `kind` (bare for a
   core kind, `<plugin>:<name>` for a plugin's, such as `dice:die`). Fields not given take the kind's
   defaults. `"@alice"` stands for the user id of seat `alice`.
+- `explored` (on a map-layer object): what of the map's fog of war is explored. `all`, or a list of
+  areas `{x, y, radius}` in world px: every sample of the map's mask whose centre lies within the
+  radius of the point. Without it nothing is explored. The fog itself is the map's `data` as usual
+  (`grid` and `fog.enabled`). Once every object is there, the objects in unexplored fog are in the
+  fog (SPEC §6.7), and the runner explores nothing more: the fixture says what is explored.
+- `system`: `conformance`, the game system of `conformance/system/` (below), which the documents
+  belong to. A table of a game with it has the capability `docs` by default.
+- `documents`: documents of the game (SPEC §5.5) before the first step, created as the game master
+  creates them: `ref`, `type`, `subtype`, `name`, and optionally `data` (over the subtype's
+  starting data), `owner` (a seat, `"@alice"`), `default_access` and `access` (levels 0 to 3: none,
+  limited, observer, owner; `access` by seat ref, `{bob: 1}`) and `parent` (an earlier document of
+  the fixture, `"@rook"`, which the new one is embedded in and takes its access from). A document
+  the store refuses is an error of the scenario. Needs `system`.
+- `combat`: a running combat (capability `combat`): `combatants` in join order, each a `token`
+  (`"@goblin"`, a fixture object of kind `token`) with an optional `initiative`, and optionally
+  `round` (default 1), `started` (default false) and `active` (the token whose turn it is). Of two
+  combatants with the same initiative the earlier one in the list goes first.
 
 Before the first step every seat with `connect` true connects, in the order given. The messages it
 receives from then on, `state` included, go into its inbox.
+
+### The conformance system
+
+`conformance/system/` is a system plugin (`table-plugin.json`, kind `system`, id `conformance`)
+that exists for the scenarios' documents. Its types:
+
+| type | subtype | data |
+|---|---|---|
+| `actor` | `character` | `health` `{value, max}` (starting data 10 of 10, mirrored to a token's health), `look` (shown to limited readers), `notes`. Players may create one |
+| `actor` | `npc` | open |
+| `item` | `gear` | open |
+| `plugin-state` | `notes` | open |
+
+It has standard dice. `taflor_protocol.conformance_system_dir()` and `conformanceSystemDir` of
+`index.js` give its folder.
 
 ## Steps
 
@@ -135,28 +167,41 @@ runner validates every message a seat actually receives against
 
 ### In-process Python (`taflor_server`)
 
-`taflor_server.testing.conformance.run_scenario(sockets, scenario)` plays a scenario against the
-real `TableConsumer` through the in-thread sockets of `taflor_server.testing.sockets`, on the
-test host (`FakeHost`). `taflor_server/tests/test_conformance.py` runs every scenario of
-`taflor_protocol.scenarios()` as one test of the server suite, named after it
-(`test_core__object_move`), so a failing scenario fails the suite:
+`taflor_server.testing.conformance.run_scenario(sockets, scenario, seat=None)` plays a scenario
+against the real `TableConsumer` through the in-thread sockets of `taflor_server.testing.sockets`,
+on the host `TABLE_HOST` names. `seat(table, user, role)` gives a seat its role; without it the
+runner takes the host's own `seat`, which the test host (`FakeHost`) has. Two test modules run
+every scenario of `taflor_protocol.scenarios()` as one test of the server suite each, named after
+it (`test_core__object_move`), so a failing scenario fails the suite:
+
+- `taflor_server/tests/test_conformance.py` on the test host (`FakeHost`),
+- `taflor_server/standalone/tests/test_conformance.py` on the standalone host (`StandaloneHost`),
+  where a seat is a membership of the table's game.
 
 ```
-cd server && uv run python manage.py test taflor_server.tests.test_conformance
+cd server && uv run python manage.py test taflor_server.tests.test_conformance \
+    taflor_server.standalone.tests.test_conformance
 ```
 
 - The sockets deliver every broadcast before a step reads an inbox, so the runner has no
   timeouts, and settling means delivering what is queued.
 - Every `send` is checked against `client-message.json` (a send that fails is a bug of the
   scenario, `ScenarioError`), every message a seat gets against `server-message.json`.
-- `policies` (Fixture) replace the data-key policies of the host's token source provider.
+- `policies` (Fixture) replace the host's data-key policies (`TableHost.policies`).
+- A table without `capabilities` has the host's (`TableHost.table_capabilities`), and `docs` with
+  a `system`.
 - A `denied` seat is a user without a seat at a game that isn't public. An `anonymous` viewer
   makes the game public, so a scenario can't have both.
 - A fixture object takes the server's create defaults for its kind (`protocol.CREATE_DEFAULTS`),
-  then the fields given.
+  then the fields given. A map's `explored` areas become its stored mask, and then
+  `fog.refresh_fogged` puts what lies in unexplored fog into it.
+- `system` puts the conformance system into the game's lock, installed for the instance, for the
+  length of the scenario. Documents are created through the document store, their per-seat
+  levels set with `documents.access.set_access`. Their changes go out at once, not every 250 ms.
+- A `combat` is stored as given.
 - A failure names the scenario, the step and the seat, and shows the seat's inbox after its last
   `expect`.
-- Scenarios the server doesn't pass yet go into `KNOWN_FAILURES` in the test module, with a
+- Scenarios a host doesn't pass yet go into `KNOWN_FAILURES` in its test module, with a
   reason. They run as expected failures, so one that starts passing fails the suite until it is
   taken off the list.
 
@@ -177,10 +222,14 @@ P2P authority can implement the same four.
 cd protocol && npm ci && cd ../server/taflor_server/tests && node --test js/test_conformance_offline.mjs
 ```
 
-- `OfflineSync` is one user's table: every seat gets its own, with its `me`, over one shared table,
-  and a change reaches every seat shaped for it, as the server's broadcasts do. Wire messages
-  become the `Sync` calls a `SyncClient` would make. A message `OfflineSync` has no call for gets
-  `type.unknown`.
+- `OfflineSync` is one user's table: every seat gets its own, with its `me`, over one shared table
+  (objects, fog, settings, showcase and combat), and a change reaches every seat shaped for it, as
+  the server's broadcasts do. Wire messages become the `Sync` calls a `SyncClient` would make. A
+  message `OfflineSync` has no call for gets `type.unknown`.
+- A map's `explored` areas become the explored fog it comes with (`fog`), and every seat's
+  `state` waits until it is read. A `combat` is the combat seed, with equal initiatives in the
+  fixture's order. `OfflineSync` has no data-key policies and no document store, so a scenario
+  with `policies`, `system` or `documents` fails there unless it is in `SERVER_ONLY`.
 - Messages arrive asynchronously, so an `expect` waits up to its timeout (2 s), and settling waits
   until no message has arrived for 50 ms.
 - Sends are checked against `client-message.json` (a failing send is a `ScenarioError`), received
@@ -188,8 +237,9 @@ cd protocol && npm ci && cd ../server/taflor_server/tests && node --test js/test
   `OfflineSync` doesn't send yet (none at the moment). Any other divergence fails the scenario,
   and a listed gap that no scenario meets any more fails the test run, so the list can't go stale.
 - `SERVER_ONLY` in the test lists the scenarios that can't run offline, with the reason, and they
-  are skipped: `core/gm-only-key` (no data-key policies offline) and `core/protocol-mismatch` (no
-  `?v=` handshake, no socket to close). The list must name scenarios that exist. `dice/roll`
+  are skipped: `core/gm-only-key` (no data-key policies offline), `core/protocol-mismatch` (no
+  `?v=` handshake, no socket to close) and `core/unset-frames` (no users' preferences offline, so
+  nothing says who chose no token frame). The list must name scenarios that exist. `dice/roll`
   runs offline: `OfflineSync.roll` rolls `NdS±M` like the core without a dice system.
 - `protocol/tests/conformance.test.js` checks the runner itself against a scripted target.
 

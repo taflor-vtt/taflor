@@ -109,14 +109,17 @@ A mounted plugin has hooks of its own: a test that wants the page's dice tray to
 The conformance suite is for servers and hosts, not plugins: it checks that a table authority
 answers the protocol as specified. The scenarios live in `@taflor/protocol`
 (`protocol/conformance/v3/<capability>/*.yaml`, format in `protocol/conformance/FORMAT.md`): a
-fixture with seats and objects, then steps that `send`, `expect`, `never` and `expectClose`. A
-server or host claims a capability only if it passes that capability's scenarios.
+fixture with seats, objects, explored fog, documents and a combat, then steps that `send`,
+`expect`, `never` and `expectClose`. A server or host claims a capability only if it passes that
+capability's scenarios.
 
 Two runners exist:
 
-- Python, in-process, against `taflor_server`: `taflor_server.testing.conformance.run_scenario`,
-  which `server/taflor_server/tests/test_conformance.py` runs for every scenario. A host that
-  replaces Taflor's (PhaseSix, for example) runs the same tests with its own host.
+- Python, in-process, against `taflor_server`: `taflor_server.testing.conformance.run_scenario`.
+  `server/taflor_server/tests/test_conformance.py` runs every scenario on the test host, and
+  `server/taflor_server/standalone/tests/test_conformance.py` on the standalone host. A host that
+  replaces Taflor's (PhaseSix, for example) runs the same tests with its own host class and a
+  `seat(table, user, role)` function that gives a user a role the way the host does.
 - JavaScript: `runScenario(scenario, target)` of `protocol/conformance.js`, with
   `loadScenarios()` and the message validators. The client plays every scenario against its
   offline authority, `OfflineSync`

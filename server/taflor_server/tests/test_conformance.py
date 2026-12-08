@@ -276,3 +276,296 @@ class MatcherTests(SimpleTestCase):
         for pattern in ("@*", "@=x", "@absent"):
             with self.subTest(pattern=pattern), self.assertRaises(ScenarioError):
                 substitute({"id": pattern}, self.refs, {})
+
+
+GRID = {"enabled": True, "size": 50, "offsetX": 0, "offsetY": 0}
+
+
+class FixtureTests(TableSocketTestMixin, TestCase):
+    """The fixture's explored fog, documents and combat, as the seats see them."""
+
+    def setUp(self):
+        super().setUp()
+        self.host = fresh_host()
+
+    def play(self, steps, **fixture):
+        scenario = {
+            "scenario": "probe",
+            "title": "probe",
+            "capability": "core",
+            "protocol": 3,
+            "fixture": {
+                "seats": {
+                    "gm": {"role": "gm"},
+                    "alice": {"role": "player"},
+                    "bob": {"role": "player"},
+                },
+                **fixture,
+            },
+            "steps": steps,
+        }
+        run_scenario(self.sockets, scenario)
+
+    def fog_map(self, explored):
+        return {
+            "ref": "cave",
+            "kind": "map",
+            "layer": "map",
+            "x": 0,
+            "y": 0,
+            "width": 1000,
+            "height": 1000,
+            "data": {"grid": GRID, "fog": {"enabled": True}},
+            "explored": explored,
+        }
+
+    def test_explored_areas_decide_what_players_get(self):
+        objects = [
+            self.fog_map([{"x": 100, "y": 100, "radius": 200}]),
+            {
+                "ref": "near",
+                "kind": "token",
+                "x": 50,
+                "y": 50,
+                "width": 50,
+                "height": 50,
+            },
+            {
+                "ref": "far",
+                "kind": "token",
+                "x": 800,
+                "y": 800,
+                "width": 50,
+                "height": 50,
+            },
+        ]
+        both = [{"id": "@near"}, {"id": "@far"}]
+        self.play(
+            [
+                {
+                    "expect": {
+                        "to": "gm",
+                        "message": {"type": "state", "objects": {"@contains": both}},
+                    }
+                },
+                {
+                    "expect": {
+                        "to": "alice",
+                        "message": {
+                            "type": "state",
+                            "objects": {
+                                "@contains": [{"id": "@near"}],
+                                "@excludes": [{"id": "@far"}],
+                            },
+                        },
+                    }
+                },
+            ],
+            objects=objects,
+        )
+
+    def test_all_explored_hides_nothing(self):
+        objects = [
+            self.fog_map("all"),
+            {
+                "ref": "far",
+                "kind": "token",
+                "x": 800,
+                "y": 800,
+                "width": 50,
+                "height": 50,
+            },
+        ]
+        self.play(
+            [
+                {
+                    "expect": {
+                        "to": "alice",
+                        "message": {
+                            "type": "state",
+                            "objects": {"@contains": [{"id": "@far"}]},
+                        },
+                    }
+                }
+            ],
+            objects=objects,
+        )
+
+    def test_only_a_map_has_explored_fog(self):
+        objects = [{"ref": "far", "kind": "token", "explored": "all"}]
+        with self.assertRaisesMessage(ScenarioError, "only a map-layer object"):
+            self.play(
+                [{"expect": {"to": "gm", "message": {"type": "state"}}}],
+                objects=objects,
+            )
+
+    def test_documents_with_their_access(self):
+        documents = [
+            {
+                "ref": "rook",
+                "type": "actor",
+                "subtype": "character",
+                "name": "Rook",
+                "data": {"look": "scarred", "notes": "owes the guild"},
+                "owner": "@alice",
+                "access": {"bob": 1},
+            },
+            {
+                "ref": "rope",
+                "type": "item",
+                "subtype": "gear",
+                "name": "Rope",
+                "parent": "@rook",
+            },
+        ]
+        get = {"type": "doc.get", "request": "r1", "id": "@rook"}
+        self.play(
+            [
+                {
+                    "expect": {
+                        "to": "all",
+                        "message": {
+                            "type": "state",
+                            "capabilities": {"@contains": ["docs"]},
+                        },
+                    }
+                },
+                {"send": {"from": "alice", "message": get}},
+                {
+                    "expect": {
+                        "to": "alice",
+                        "message": {
+                            "type": "doc.got",
+                            "doc": {
+                                "id": "@rook",
+                                "system": "conformance",
+                                "name": "Rook",
+                                "data": {
+                                    "health": {"value": 10, "max": 10},
+                                    "look": "scarred",
+                                    "notes": "owes the guild",
+                                },
+                            },
+                        },
+                    }
+                },
+                # A limited reader gets the look only.
+                {"send": {"from": "bob", "message": get}},
+                {
+                    "expect": {
+                        "to": "bob",
+                        "message": {
+                            "type": "doc.got",
+                            "doc": {
+                                "id": "@rook",
+                                "data": {"look": "scarred", "notes": "@absent"},
+                            },
+                        },
+                    }
+                },
+                # The embedded document has its parent's access.
+                {
+                    "send": {
+                        "from": "alice",
+                        "message": {**get, "request": "r2", "id": "@rope"},
+                    }
+                },
+                {
+                    "expect": {
+                        "to": "alice",
+                        "message": {
+                            "type": "doc.got",
+                            "doc": {"id": "@rope", "name": "Rope"},
+                        },
+                    }
+                },
+            ],
+            system="conformance",
+            documents=documents,
+        )
+
+    def test_a_document_the_store_refuses_is_the_scenarios_error(self):
+        documents = [
+            {
+                "ref": "rook",
+                "type": "actor",
+                "subtype": "character",
+                "name": "Rook",
+                "data": {"health": 3},
+            }
+        ]
+        with self.assertRaisesMessage(ScenarioError, "document rook"):
+            self.play(
+                [{"expect": {"to": "gm", "message": {"type": "state"}}}],
+                system="conformance",
+                documents=documents,
+            )
+
+    def test_documents_need_the_system(self):
+        documents = [
+            {"ref": "rook", "type": "actor", "subtype": "character", "name": "Rook"}
+        ]
+        with self.assertRaisesMessage(ScenarioError, "system"):
+            self.play(
+                [{"expect": {"to": "gm", "message": {"type": "state"}}}],
+                documents=documents,
+            )
+
+    def test_a_combat_in_its_order(self):
+        objects = [
+            {"ref": "wolf", "kind": "token", "x": 0, "y": 0},
+            {"ref": "mira", "kind": "token", "x": 200, "y": 0},
+            {"ref": "late", "kind": "token", "x": 400, "y": 0},
+        ]
+        combat = {
+            "round": 2,
+            "started": True,
+            "active": "@mira",
+            "combatants": [
+                {"token": "@late"},
+                {"token": "@wolf", "initiative": 12},
+                {"token": "@mira", "initiative": 12},
+            ],
+        }
+        self.play(
+            [
+                {
+                    "expect": {
+                        "to": "all",
+                        "message": {
+                            "type": "state",
+                            "combat": {
+                                "round": 2,
+                                "started": True,
+                                "active": "@mira",
+                                # Equal initiatives in the fixture's order, unrolled last.
+                                "combatants": [
+                                    {"token_id": "@wolf", "initiative": 12},
+                                    {"token_id": "@mira", "initiative": 12},
+                                    {
+                                        "token_id": "@late",
+                                        "initiative": None,
+                                        "rolled": False,
+                                    },
+                                ],
+                            },
+                        },
+                    }
+                }
+            ],
+            objects=objects,
+            combat=combat,
+        )
+
+    def test_a_combatant_is_a_token_of_the_fixture(self):
+        objects = [{"ref": "note", "kind": "note"}]
+        for combat, error in (
+            ({"combatants": [{"token": "@note"}]}, "is no token"),
+            ({"combatants": [{"token": "@ghost"}]}, "is no fixture object"),
+        ):
+            with self.subTest(error), self.assertRaisesMessage(ScenarioError, error):
+                self.play(
+                    [{"expect": {"to": "gm", "message": {"type": "state"}}}],
+                    objects=objects,
+                    combat=combat,
+                )

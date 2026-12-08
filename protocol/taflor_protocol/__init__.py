@@ -16,6 +16,7 @@ __all__ = [
     "PROTOCOL_VERSION",
     "capabilities",
     "conformance_dir",
+    "conformance_system_dir",
     "load_schemas",
     "scenarios",
     "schema",
@@ -52,6 +53,12 @@ def schema_dir():
 
 def conformance_dir():
     return _root("conformance")
+
+
+def conformance_system_dir():
+    """The folder of the ``conformance`` system plugin, which the scenarios' documents belong
+    to (conformance/FORMAT.md, Fixture)."""
+    return conformance_dir() / "system"
 
 
 @cache

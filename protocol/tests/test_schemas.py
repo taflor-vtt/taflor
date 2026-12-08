@@ -465,6 +465,7 @@ SPECIAL = {"@*", "@absent"}
 def scenario_refs(scenario):
     refs = set(scenario["fixture"]["seats"])
     refs |= {obj["ref"] for obj in scenario["fixture"].get("objects", [])}
+    refs |= {doc["ref"] for doc in scenario["fixture"].get("documents", [])}
     return refs
 
 
@@ -481,6 +482,24 @@ def walk(value):
 
 
 class Scenarios(unittest.TestCase):
+    def test_the_conformance_system_is_a_plugin(self):
+        # The system of the scenarios' documents: a manifest of manifestVersion 2, and the
+        # schemas it names are there.
+        folder = tp.conformance_system_dir()
+        manifest = json.loads((folder / "table-plugin.json").read_text())
+        errors = [
+            f"{e.json_path}: {e.message}"
+            for e in tp.validator("manifest/v2.json").iter_errors(manifest)
+        ]
+        self.assertEqual(errors, [])
+        self.assertEqual(manifest["kind"], "system")
+        for subtypes in manifest["types"].values():
+            for entry in subtypes.values():
+                self.assertTrue((folder / entry["schema"]).is_file(), entry["schema"])
+        # The value of the fixture's system.
+        fixture = tp.schema("conformance/v3/scenario.json")["$defs"]["fixture"]
+        self.assertEqual(fixture["properties"]["system"]["const"], manifest["id"])
+
     def scenarios(self):
         files = sorted(tp.conformance_dir().glob("v*/*/*.yaml"))
         self.assertGreaterEqual(len(files), 3)
@@ -512,8 +531,24 @@ class Scenarios(unittest.TestCase):
                 values = {}
                 for ref in seats:
                     values[ref] = 1000 + len(values)
-                for obj in scenario["fixture"].get("objects", []):
+                fixture = scenario["fixture"]
+                for obj in [*fixture.get("objects", []), *fixture.get("documents", [])]:
                     values[obj["ref"]] = str(uuid.uuid5(uuid.NAMESPACE_URL, obj["ref"]))
+                objects = {obj["ref"] for obj in fixture.get("objects", [])}
+                documents = [doc["ref"] for doc in fixture.get("documents", [])]
+                for index, doc in enumerate(fixture.get("documents", [])):
+                    if "owner" in doc:
+                        self.assertIn(doc["owner"][1:], seats, f"{doc['ref']}.owner")
+                    for seat in doc.get("access", {}):
+                        self.assertIn(seat, seats, f"{doc['ref']}.access")
+                    if "parent" in doc:
+                        self.assertIn(doc["parent"][1:], documents[:index], "parent")
+                combat = fixture.get("combat", {})
+                for token in [
+                    *(entry["token"] for entry in combat.get("combatants", [])),
+                    *([combat["active"]] if "active" in combat else []),
+                ]:
+                    self.assertIn(token[1:], objects, f"combat: {token}")
                 for obj in scenario["fixture"].get("objects", []):
                     for value in walk(obj):
                         if (
