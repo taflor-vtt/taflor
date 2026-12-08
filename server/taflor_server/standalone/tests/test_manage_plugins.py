@@ -190,6 +190,49 @@ class InstallAndReviewTests(ScreenTestCase):
         self.assertContains(listing, "Moss")
         self.assertContains(listing, record.sha256[:10])
 
+    def test_a_systems_review_shows_its_types_sheets_and_dice(self):
+        schema = {"type": "object", "properties": {"hp": {"type": "integer"}}}
+        files = plugin(
+            {"schemas/hero.json": schema, "frames/sheet.html": "<!doctype html>"},
+            id="saga",
+            kind="system",
+            api="^1.0",
+            frames="frames/",
+            types={
+                "actor": {
+                    "hero": {
+                        "schema": "schemas/hero.json",
+                        "schemaVersion": 2,
+                        "playerCreatable": True,
+                        "token": {"health": {"value": "/hp", "max": "/hp"}},
+                    }
+                }
+            },
+            migrations=[{"type": "actor", "subtype": "hero", "to": 2, "steps": []}],
+            sheets=[{"kind": "actor", "url": "frames/sheet.html?ref={ref}"}],
+            dice={
+                "rolls": {"act": {"expression": "2d6"}},
+                "classes": [{"name": "miss", "total": {"max": 6}}],
+            },
+        )
+        self.post_zip(files)
+        job = self.job()
+        self.assertEqual(job.status, PluginInstallJob.STAGED, job.message)
+        page = self.client.get(reverse("manage:plugin_job", args=[job.pk]))
+        self.assert_strict(page)
+        for text in (
+            "Document types",
+            "actor/hero",
+            "schema version 2",
+            "players create them",
+            "can be tokens",
+            "frames/sheet.html?ref={ref}",
+            "2d6",
+            "miss",
+        ):
+            self.assertContains(page, text)
+        self.assertNotContains(page, "Contributes")
+
     def test_a_module_needs_the_trust_checkbox(self):
         files = module(
             permissions=[{"name": "sound", "reason": "bells"}],

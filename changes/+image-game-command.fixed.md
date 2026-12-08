@@ -1,0 +1,1 @@
+The Docker image's entrypoint now passes `game` on to `taflor`, so `docker compose run --rm taflor game export <key>` and `game import` work like `plugin` and `backup`. Before, the image tried to start a program called `game`.

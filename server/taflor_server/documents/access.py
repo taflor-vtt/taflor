@@ -180,10 +180,12 @@ def set_access(
     (``users``: ``{user id: level}``, 0 removes the user's row) of a top-level document of
     ``game``. ``members``: the ids of the game's members (``TableHost.members``), the only
     users ``owner`` and ``users`` may name, else ``payload.invalid``. Only the game master
-    (``role``) may: anyone else gets ``doc.forbidden``, whatever the id. Returns
+    (``role``) may: a viewer gets ``role.viewer`` and no role ``role.denied``, as for
+    every write (SPEC §6.3), anyone else ``doc.forbidden``, whatever the id. Returns
     ``AccessChange``; the store's listeners get it after the commit."""
     from taflor_server.documents import store
 
+    store._require_writer(role)
     if role != ROLE_GM:
         raise errors.forbidden(_("only the game master sets access"))
     if default_access is not UNCHANGED:

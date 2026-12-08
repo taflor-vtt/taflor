@@ -215,3 +215,14 @@ class MediaTests(TempDataDirMixin, TestCase):
         pattern = media.urlpatterns_for("/uploads/files/")[0]
         self.assertIsNotNone(pattern.resolve("uploads/files/a/b.png"))
         self.assertIsNone(pattern.resolve("uploads/a.png"))
+
+
+class FaviconTests(TestCase):
+    def test_the_logo_answers_for_favicon_ico(self):
+        # Before setup too: the setup wizard's pages ask for it as well.
+        response = self.client.get("/favicon.ico")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "image/svg+xml")
+        self.assertIn(b"<svg", response.content)
+        self.assertIn("max-age=86400", response["Cache-Control"])
+        self.assertEqual(self.client.post("/favicon.ico").status_code, 405)

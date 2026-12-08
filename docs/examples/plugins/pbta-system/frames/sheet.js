@@ -68,7 +68,10 @@ function render() {
   $("harm-title").textContent = text.harm;
   $("stats").replaceChildren(...STATS.map((stat) => statButton(stat, Number(data.stats?.[stat] ?? 0))));
   const max = Number(data.harm?.max ?? 6);
-  const marked = max - Number(data.harm?.left ?? max);
+  // The schema can't say that left is at most max: a GM's edit may leave it above, and the
+  // clock then shows no harm instead of a negative count.
+  const left = Math.min(Math.max(Number(data.harm?.left ?? max), 0), max);
+  const marked = max - left;
   $("harm").setAttribute("aria-label", text.mark(marked, max));
   $("harm").replaceChildren(...Array.from({ length: max }, (_, index) => harmBox(index, marked, max)));
   $("sheet").setAttribute("aria-busy", "false");

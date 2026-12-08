@@ -1,0 +1,1 @@
+A game import checks the objects of a plugin that the archive leaves out but this instance has installed, against that plugin's newest version. Before, they came in unchecked, and a GM who turned the plugin on later got data it had never seen.

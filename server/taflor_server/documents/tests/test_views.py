@@ -198,6 +198,16 @@ class DocViewsTest(DocumentsMixin, TableSocketTestMixin, TestCase):
         self.set_access(self.gm, GM, sheet.pk, users={self.viewer.pk: access.OWNER})
         vera = self.as_user(self.viewer)
         self.assertRefusal(vera.delete(self.url(sheet.pk)), protocol.ROLE_VIEWER, 403)
+        # An access change too, as on the socket.
+        self.assertRefusal(
+            vera.post(
+                self.url(sheet.pk, "access"),
+                {"default_access": 2},
+                content_type="application/json",
+            ),
+            protocol.ROLE_VIEWER,
+            403,
+        )
         self.assertRefusal(
             vera.post(self.url(), {}, content_type="application/json"),
             protocol.PAYLOAD_INVALID,

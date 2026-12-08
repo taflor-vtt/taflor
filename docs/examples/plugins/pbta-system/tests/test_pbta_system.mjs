@@ -46,7 +46,7 @@ test("the dice classes: 6 or less a miss, 7 to 9 a weak hit, 10 or more a strong
  * The sheet page in a sandboxed frame, with a scripted table on the other side: `requests` are
  * the page's requests as the table got them, `answer(type, fn)` answers one type of them.
  */
-async function openSheet(t, { lang = "en" } = {}) {
+async function openSheet(t, { lang = "en", data = {} } = {}) {
   const byId = new Map();
   for (const id of ["sheet", "name", "look", "stats-title", "stats", "harm-title", "harm", "result"]) {
     const element = new Element(id === "sheet" ? "main" : "div");
@@ -82,7 +82,7 @@ async function openSheet(t, { lang = "en" } = {}) {
     addEventListener() {},
     createElement: (tag) => new Element(tag),
   };
-  answers.set("doc.get", () => ({ type: "doc.get.result", doc: character() }));
+  answers.set("doc.get", () => ({ type: "doc.get.result", doc: character(data) }));
   // A fresh copy of the page module for each sheet: query strings keep them apart.
   const loaded = import(`../frames/sheet.js?${Math.random()}`);
   deliver({ proto: "taflor-sheet", v: 1, type: "hello", versions: [1], origin: TABLE, ref, token: "t1", lang, theme: { skin: "", tokens: { "--table-accent": "#335" } } });
@@ -125,6 +125,15 @@ test("a click on the harm clock marks harm with doc.update, and the sheet shows 
   assert.equal(update.base, 4);
   assert.deepEqual(update.patch, [{ op: "replace", path: "/data/harm/left", value: 3 }]);
   assert.deepEqual(byId.get("harm").children.map((box) => box.getAttribute("aria-pressed")), ["true", "true", "true", "false", "false", "false"]);
+});
+
+test("harm left outside 0 to max shows as no harm or a full clock", async (t) => {
+  const pressed = (byId) => byId.get("harm").children.map((box) => box.getAttribute("aria-pressed") === "true").filter(Boolean).length;
+  const above = await openSheet(t, { data: { harm: { left: 9, max: 6 } } });
+  assert.equal(pressed(above.byId), 0);
+  assert.equal(above.byId.get("harm").getAttribute("aria-label"), "Harm 0 of 6");
+  const below = await openSheet(t, { data: { harm: { left: -2, max: 6 } } });
+  assert.equal(pressed(below.byId), 6);
 });
 
 test("a conflict tells the player and reads the character again", async (t) => {

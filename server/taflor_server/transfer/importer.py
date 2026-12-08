@@ -532,27 +532,74 @@ def _resolved_lock(plan):
     return game
 
 
+def _left_out_lock(plan):
+    """A lock with this instance's plugins that the new game's lock leaves out: the bundled
+    ones it has off and the newest version of each one installed for the instance that it
+    doesn't pin. Their objects are checked under it, so a GM who turns such a plugin on
+    later gets data its ``dataSchema`` took. None when the game's lock leaves none out."""
+    have = set(plan.lock.ids())
+    stored = plan.settings.get(locks.SETTINGS_KEY)
+    pins = dict(stored.get(locks.PINS) or {}) if isinstance(stored, dict) else {}
+    installed = (
+        PluginRecord.objects.filter(game=None, bundled=False)
+        .order_by()
+        .values_list("plugin_id", flat=True)
+        .distinct()
+    )
+    for plugin_id in sorted(set(installed) - have - set(pins)):
+        versions = _installed_versions(plugin_id)
+        if versions:
+            pins[plugin_id] = versions[0][0]
+    if set(pins) <= have and set(bundled.plugin_ids()) <= have:
+        return None
+    settings = {
+        **plan.settings,
+        locks.SETTINGS_KEY: {locks.OFF: [], locks.PINS: dict(sorted(pins.items()))},
+    }
+    wider = locks.resolve(
+        Game(key=plan.key, system=plan.meta["game"]["system"], settings=settings)
+    )
+    return wider if set(wider.ids()) - have else None
+
+
+def _left_out(kind, plan, wider):
+    """Whether ``kind`` is a kind of a plugin the game's lock leaves out and ``wider`` has."""
+    plugin, _colon, name = (
+        kind.partition(":") if isinstance(kind, str) else ("", "", "")
+    )
+    return (
+        wider is not None
+        and bool(name)
+        and plugin not in plan.lock.ids()
+        and plugin in wider.ids()
+    )
+
+
 def _check_table_data(archive, plan, game):
     """Every table's settings and every object's data as a create checks them
-    (``transfer.cleaning``), under the new game's lock."""
+    (``transfer.cleaning``), under the new game's lock. Objects of a plugin the lock leaves
+    out but this instance has are checked under ``_left_out_lock``."""
     problems = []
-    with locks.using(plan.lock):
-        for part in plan.meta["tables"]:
-            found = archive.json(part)
-            table = Table(game=game, settings={})
+    wider = _left_out_lock(plan)
+    for part in plan.meta["tables"]:
+        found = archive.json(part)
+        table = Table(game=game, settings={})
+        with locks.using(plan.lock):
             try:
                 cleaning.clean_table(table, found["table"])
             except ProtocolError as error:
                 problems.append(f"{part} table: {error}")
-            for item in found["objects"]:
+        for item in found["objects"]:
+            lock = wider if _left_out(item["kind"], plan, wider) else plan.lock
+            with locks.using(lock):
                 try:
                     cleaning.clean_object(table, item)
                 except ProtocolError as error:
                     problems.append(f"{part} object {item['id']}: {error}")
-                if len(problems) >= 50:
-                    break
             if len(problems) >= 50:
                 break
+        if len(problems) >= 50:
+            break
     if problems:
         message = _("Objects of the archive don't pass the table's checks.")
         if plan.report.missing:

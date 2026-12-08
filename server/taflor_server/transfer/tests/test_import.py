@@ -467,6 +467,78 @@ def clock_kinds():
     return {CLOCK: plugin_kinds.KindSpec(CLOCK, "clocks", spec, schema)}
 
 
+class LeftOutPluginTest(ImportMixin, TestCase):
+    """An archive whose lock leaves out a plugin the instance has installed: its objects are
+    checked against that plugin all the same (``importer._left_out_lock``)."""
+
+    def setUp(self):
+        super().setUp()
+        from taflor_server import locks
+        from taflor_server.locks import Lock
+
+        # The clocks' only document goes, so nothing in the archive needs the plugin.
+        self.records["note"].delete()
+        self.enterContext(
+            mock.patch.object(
+                Lock,
+                "kinds",
+                autospec=True,
+                side_effect=lambda lock: (
+                    clock_kinds() if "clocks" in lock.ids() else {}
+                ),
+            )
+        )
+        self.resolved = []
+        self.enterContext(
+            mock.patch.object(locks, "resolve", side_effect=self.resolve_by_pins)
+        )
+
+    def resolve_by_pins(self, game):
+        stored = (game.settings or {}).get("plugins") or {}
+        pins = stored.get("pins") or {}
+        self.resolved.append(sorted(pins))
+        return self.lock_with(*sorted(pins))
+
+    def without_clocks(self, *objects):
+        files = read_archive(self.archive_bytes())
+        found = parts(files)
+        found["export.json"]["lock"] = [
+            entry for entry in found["export.json"]["lock"] if entry["id"] != "clocks"
+        ]
+        files["export.json"] = json.dumps(found["export.json"]).encode()
+        part = found["tables/1.json"]
+        base = next(item for item in part["objects"] if item["kind"] == "map")
+        for number, data in enumerate(objects):
+            part["objects"].append(
+                {
+                    **base,
+                    "id": f"00000000-0000-4000-8000-{number:012d}",
+                    "kind": CLOCK,
+                    "name": "Clock",
+                    "layer": "objects",
+                    "file": None,
+                    "source": None,
+                    "fog_explored": None,
+                    "data": data,
+                }
+            )
+        files["tables/1.json"] = json.dumps(part).encode()
+        return zip_of(files)
+
+    def test_objects_of_an_installed_plugin_the_lock_leaves_out_are_checked(self):
+        refused = self.assertRefused(
+            self.without_clocks({"segments": 1}), "pass the table's checks"
+        )
+        self.assertIn("00000000-0000-4000-8000-000000000000", str(refused))
+        self.assertIn(["clocks", "pbta"], self.resolved)
+
+    def test_valid_ones_are_kept_and_the_plugin_stays_off(self):
+        report = self.run_import(self.without_clocks({"segments": 6}))
+        self.assertEqual(report.game.settings["plugins"]["pins"], {"pbta": "1.0.0"})
+        clock = TableObject.objects.get(table__game=report.game, kind=CLOCK)
+        self.assertEqual(clock.data, {"segments": 6})
+
+
 class ObjectChecksTest(ImportMixin, TestCase):
     """An archive's objects and table settings go through the checks a create runs
     (``transfer.cleaning``)."""
