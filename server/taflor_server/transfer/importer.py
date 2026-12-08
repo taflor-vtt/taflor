@@ -111,6 +111,10 @@ class Report:
     moved: list = field(default_factory=list)
     #: Token sources of providers whose records the archive doesn't hold.
     dropped_sources: int = 0
+    #: ``{"id@version": count}`` of objects of a plugin the new game leaves off that don't
+    #: fit this instance's newest version of it (``_left_out_lock``). They are kept as they
+    #: were, as fallbacks (§5.2), as in the game they came from.
+    unfit: dict = field(default_factory=dict)
 
     def as_dict(self):
         return {
@@ -123,6 +127,7 @@ class Report:
             "missing": self.missing,
             "moved": [list(item) for item in self.moved],
             "dropped_sources": self.dropped_sources,
+            "unfit": [[name, count] for name, count in sorted(self.unfit.items())],
         }
 
 
@@ -188,6 +193,9 @@ class _Plan:
     media: dict = field(default_factory=dict)
     #: ``{system: (archive version, (version, manifest))}`` of the plugins with documents.
     systems: dict = field(default_factory=dict)
+    #: ``{(table part, object id): fields}``: objects of a plugin the game's lock leaves out,
+    #: as the check under ``_left_out_lock`` cleaned them, for the write.
+    cleaned: dict = field(default_factory=dict)
     report: Report = field(default_factory=Report)
 
 
@@ -563,22 +571,27 @@ def _left_out_lock(plan):
 
 
 def _left_out(kind, plan, wider):
-    """Whether ``kind`` is a kind of a plugin the game's lock leaves out and ``wider`` has."""
+    """The member of ``wider`` whose plugin ``kind`` belongs to, when the game's lock leaves
+    that plugin out, else None."""
     plugin, _colon, name = (
         kind.partition(":") if isinstance(kind, str) else ("", "", "")
     )
-    return (
-        wider is not None
-        and bool(name)
-        and plugin not in plan.lock.ids()
-        and plugin in wider.ids()
-    )
+    if wider is None or not name or plugin in plan.lock.ids():
+        return None
+    return next((member for member in wider.members or () if member.id == plugin), None)
 
 
 def _check_table_data(archive, plan, game):
     """Every table's settings and every object's data as a create checks them
-    (``transfer.cleaning``), under the new game's lock. Objects of a plugin the lock leaves
-    out but this instance has are checked under ``_left_out_lock``."""
+    (``transfer.cleaning``), under the new game's lock.
+
+    An object of a plugin the lock leaves out but this instance has installed is checked
+    under ``_left_out_lock`` too. Data that passes is written as that check cleaned it.
+    Data that doesn't fit the installed version (a kind it dropped, a ``dataSchema`` it
+    changed) doesn't refuse the archive: the object came from a game that had the plugin
+    off, where it was a fallback, and it stays one, unchanged and counted in the report's
+    ``unfit``. Refusing would block an archive the GM can't fix, and dropping the objects
+    would lose them."""
     problems = []
     wider = _left_out_lock(plan)
     for part in plan.meta["tables"]:
@@ -590,8 +603,18 @@ def _check_table_data(archive, plan, game):
             except ProtocolError as error:
                 problems.append(f"{part} table: {error}")
         for item in found["objects"]:
-            lock = wider if _left_out(item["kind"], plan, wider) else plan.lock
-            with locks.using(lock):
+            member = _left_out(item["kind"], plan, wider)
+            if member is not None:
+                with locks.using(wider):
+                    try:
+                        plan.cleaned[(part, item["id"])] = cleaning.clean_object(
+                            table, item
+                        )
+                        continue
+                    except ProtocolError:
+                        name = f"{member.id}@{member.version}"
+                        plan.report.unfit[name] = plan.report.unfit.get(name, 0) + 1
+            with locks.using(plan.lock):
                 try:
                     cleaning.clean_object(table, item)
                 except ProtocolError as error:
@@ -720,7 +743,10 @@ def _write_tables(archive, plan, game, user, files, documents):
                 id=uuid.uuid4(),
                 table=table,
                 kind=item["kind"],
-                **cleaning.clean_object(table, item),
+                **(
+                    plan.cleaned.get((part, item["id"]))
+                    or cleaning.clean_object(table, item)
+                ),
                 source=source,
                 fog_explored=base64.b64decode(item["fog_explored"])
                 if item["fog_explored"]

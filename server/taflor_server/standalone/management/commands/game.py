@@ -124,6 +124,11 @@ class Command(BaseCommand):
             )
         for plugin_id, wanted, used in report.moved:
             self.stdout.write(f"{plugin_id}: {used} instead of {wanted}")
+        for plugin, count in sorted(report.unfit.items()):
+            self.stdout.write(
+                f"{plugin}: {count} objects the installed version wouldn't take, kept "
+                "as placeholders as in the game they came from."
+            )
         if report.dropped_sources:
             self.stdout.write(
                 f"{report.dropped_sources} tokens lost their link to a record of the old "
