@@ -113,6 +113,38 @@ class CapTests(SimpleTestCase):
         result = system.evaluate(system.parse("2d6"), {}, Draws([6, 5]))
         self.assertEqual((result.total, result.classes), (11, []))
 
+    def test_a_blank_label_text_breaks_no_roll(self):
+        # The manifest's schema refuses it; a dev link may still bring one.
+        # The roll keeps the other texts, or has no line without English.
+        labels = (
+            ({"en": "Hit", "de": "  ", "Not a language": "x"}, {"en": "Hit"}),
+            ({"en": " \n ", "de": "Treffer"}, None),
+            ({"de": "Treffer"}, None),
+        )
+        for label, summary in labels:
+            with self.subTest(label=label):
+                system = dice_spec.SpecSystem(
+                    "test",
+                    {"classes": [{"name": "hit", "total": {"min": 2}, "label": label}]},
+                )
+                result = system.evaluate(system.parse("2d6"), {}, Draws([1, 1]))
+                self.assertEqual(result.summary, summary)
+                self.assertEqual(dice.roll_message(result, None)["summary"], summary)
+        many = {
+            "en": "Hit",
+            **{
+                "x" + chr(97 + index // 26) + chr(97 + index % 26): "x"
+                for index in range(40)
+            },
+        }
+        system = dice_spec.SpecSystem(
+            "test", {"classes": [{"name": "hit", "total": {}, "label": many}]}
+        )
+        result = system.evaluate(system.parse("1d6"), {}, Draws([3]))
+        self.assertEqual(
+            len(dice.roll_message(result, None)["summary"]), dice.SUMMARY_LANGS
+        )
+
 
 class InitiativeTests(SimpleTestCase):
     def test_the_sources_own_spec_first(self):

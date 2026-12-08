@@ -133,9 +133,24 @@ export function evaluate(spec, plan, random) {
 export function summary(spec, total) {
   for (const entry of holding(spec, total)) {
     const label = entry.label;
-    if (label && typeof label === "object" && !Array.isArray(label) && Object.keys(label).length) return { ...label };
+    if (label && typeof label === "object" && !Array.isArray(label) && Object.keys(label).length) return texts(label);
   }
   return null;
+}
+
+/**
+ * A class label as a roll's summary: its texts that are not blank, under language tags, or null
+ * without an English one (as `dice_spec._texts`; the manifest's schema refuses blank texts).
+ * @param {Record<string, unknown>} label
+ * @returns {Record<string, string> | null}
+ */
+function texts(label) {
+  /** @type {Record<string, string>} */
+  const kept = {};
+  for (const [lang, text] of Object.entries(label)) {
+    if (/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(lang) && typeof text === "string" && text.trim()) kept[lang] = text;
+  }
+  return typeof kept.en === "string" ? kept : null;
 }
 
 /**

@@ -88,7 +88,18 @@
           "description": "The class name; the tray and the log mark megacrit, crit, success and fail (SPEC §8.5)."
         },
         "label": {
-          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/localizedText"
+          "allOf": [
+            {
+              "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/localizedText"
+            },
+            {
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            }
+          ],
+          "description": "The line under the total for a roll in this class (the first holding class with one, SPEC §8.5). A text of only whitespace is refused."
         },
         "total": {
           "$ref": "#/$defs/range",

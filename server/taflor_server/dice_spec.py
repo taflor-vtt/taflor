@@ -204,7 +204,7 @@ class SpecSystem:
         for entry in self._holding(total):
             label = entry.get("label")
             if isinstance(label, dict) and label:
-                return dict(label)
+                return _texts(label)
         return None
 
     def initiative(self, record, token):
@@ -313,3 +313,27 @@ def game_system(table):
                 return None
             return system_of(member.id, member.version, member.manifest.get("dice"))
     return None
+
+
+def _texts(label):
+    """A class ``label`` as a roll's summary: its texts that are not blank,
+    under language tags, ``en`` first, at most ``dice.SUMMARY_LANGS`` of them,
+    or None without an English one. The manifest's schema refuses blank texts, so this only keeps
+    a spec that slipped past it from breaking every roll of the class
+    (``dice.clean_summary`` refuses them)."""
+    from taflor_server.dice import SUMMARY_LANG, SUMMARY_LANGS
+
+    texts = {
+        lang: text
+        for lang, text in label.items()
+        if isinstance(lang, str)
+        and SUMMARY_LANG.fullmatch(lang)
+        and isinstance(text, str)
+        and text.strip()
+    }
+    if "en" not in texts:
+        return None
+    kept = {"en": texts.pop("en")}
+    for lang, text in list(texts.items())[: SUMMARY_LANGS - 1]:
+        kept[lang] = text
+    return kept

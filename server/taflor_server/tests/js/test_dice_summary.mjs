@@ -238,3 +238,11 @@ test("a declarative system's class label is the line, in the page's language, un
   assert.equal(rollSummary(wire({ summary: undefined })), null);
   assert.equal(rollSummary(wire({ summary: { de: "nur Deutsch" } })), null);
 });
+
+test("a blank label text breaks no browser roll: the others stay, none without English", async () => {
+  const { summary } = await import("../../static/table/js/diceSpec.js");
+  const spec = (/** @type {Record<string, unknown>} */ label) => ({ classes: [{ name: "hit", total: { min: 2 }, label }] });
+  assert.deepEqual(summary(spec({ en: "Hit", de: "  ", "Not a language": "x" }), 5), { en: "Hit" });
+  assert.equal(summary(spec({ en: " \n ", de: "Treffer" }), 5), null);
+  assert.equal(summary(spec({ en: "Hit" }), 1), null, "no class holds");
+});
