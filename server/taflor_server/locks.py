@@ -361,6 +361,8 @@ def resolve(game):
     value no query is made."""
     value = stored(game)
     if _is_empty(value):
+        # The defaults need no ``_settle``: the bundled plugins fit together, and none may
+        # require a server extension (``bundled.load`` refuses both at start).
         return Lock(game_pk=getattr(game, "pk", None))
     pol = policy()
     lock = _resolve(game, value, pol, safe=safe_mode(pol))

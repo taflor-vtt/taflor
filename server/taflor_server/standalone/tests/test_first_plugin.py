@@ -49,9 +49,14 @@ class FirstPluginTutorialTests(TestCase):
         self.folder = self.work / "sea-patterns"
         shutil.copytree(EXAMPLE, self.folder)
         self.game = make_game()
-        self.zip_block, self.install_block, self.link_block, self.move_block = (
-            shell_blocks()
+        blocks = shell_blocks()
+        self.assertEqual(
+            len(blocks),
+            4,
+            f"{PAGE.name} has {len(blocks)} sh blocks: this test runs four, in order "
+            "(zip, install, link, move)",
         )
+        self.zip_block, self.install_block, self.link_block, self.move_block = blocks
 
     def run_zip(self):
         """The page's zip block, as written, in the folder above the plugin."""

@@ -192,6 +192,8 @@ jobs:
   # reload after a protocol change, and no console errors.
   browser:
     runs-on: docker
+    # A hung browser or server ends the job instead of holding the runner.
+    timeout-minutes: 20
     container:
       image: python:3.14-trixie
     services:
@@ -226,6 +228,8 @@ jobs:
   browser-firefox:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: docker
+    # A hung browser or server ends the job instead of holding the runner.
+    timeout-minutes: 20
     container:
       image: python:3.14-trixie
     services:

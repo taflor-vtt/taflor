@@ -3,6 +3,7 @@ import { frameScheduler } from "./frame.js";
 import { hooks } from "./hooks.js";
 import { ErrorReporter, loadPlugins } from "./loader.js";
 import { pluginMessages } from "./messages.js";
+import { offlineMessages } from "./offline.js";
 import { registries } from "./registry.js";
 
 /**
@@ -46,6 +47,8 @@ export function startPlugins({ plugins, host, sync, table }) {
  */
 export function startOfflinePlugins({ plugins, table, host, base }) {
   if (!plugins.length || table.access.role === "denied") return null;
+  // The page's OfflineSync is the authority of the plugins' messages: it learns what they declare.
+  /** @type {{declareMessages?: (messages: ReturnType<typeof offlineMessages>) => void} | null} */ (table.sync)?.declareMessages?.(offlineMessages(plugins));
   return loadPlugins(plugins, {
     registries,
     host: host ?? table.host,

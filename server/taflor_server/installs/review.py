@@ -7,6 +7,7 @@ the tier a newer version adds. An update that grows any of them needs confirming
 """
 
 import json
+import posixpath
 
 from taflor_server.installs.policy import TIERS
 from taflor_server.installs.validate import MODULE_WARNING
@@ -130,7 +131,8 @@ def _names(registry, contribution, files):
         return contribution["names"]
     path = contribution.get("data")
     try:
-        data = json.loads((files or {})[path])
+        # As validate.load reads it: "./inks.json" is inks.json.
+        data = json.loads((files or {})[posixpath.normpath(path)])
     except (KeyError, TypeError, ValueError):
         data = None
     return list(data) if isinstance(data, dict) and data else [path]

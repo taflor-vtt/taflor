@@ -463,7 +463,9 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  *   requires?: {id: string, version: string, type?: "plugin" | "server-extension"}[], contributes?: Record<string, any>,
  *   performance?: Record<string, any>[], styles?: string[],
  *   labels?: Record<string, string>, entry?: string,
- *   sheets?: {kind: string, url: string, origins?: string[]}[]}}} PluginLockEntry
+ *   sheets?: {kind: string, url: string, origins?: string[]}[],
+ *   messages?: {name: string, mode: "relay" | "query", to?: "all" | "gm" | "others", roles: string[],
+ *     schema: string, rate?: string}[]}}} PluginLockEntry
  */
 
 /**

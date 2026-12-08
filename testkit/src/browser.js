@@ -40,13 +40,24 @@ export const TIMEOUT_MS = 15000;
 export function findChromium() {
   if (process.env.TAFLOR_CHROMIUM) return process.env.TAFLOR_CHROMIUM;
   const system = ["/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome"].find((file) => existsSync(file));
-  if (system) return system;
-  const cache = process.env.PLAYWRIGHT_BROWSERS_PATH || path.join(homedir(), ".cache", "ms-playwright");
+  return system ?? playwrightChromium();
+}
+
+/**
+ * The newest Chromium Playwright installed into `cache` (`PLAYWRIGHT_BROWSERS_PATH`, by default
+ * `~/.cache/ms-playwright`), or null.
+ * @param {string} [cache]
+ * @returns {string | null}
+ */
+export function playwrightChromium(cache = process.env.PLAYWRIGHT_BROWSERS_PATH || path.join(homedir(), ".cache", "ms-playwright")) {
   if (!existsSync(cache)) return null;
   const builds = readdirSync(cache).filter((name) => /^chromium-\d+$/.test(name)).sort((a, b) => Number(b.split("-")[1]) - Number(a.split("-")[1]));
   for (const build of builds) {
-    const file = path.join(cache, build, "chrome-linux", "chrome");
-    if (existsSync(file)) return file;
+    // `chrome-linux64` in the current builds, `chrome-linux` in older ones.
+    for (const folder of ["chrome-linux64", "chrome-linux"]) {
+      const file = path.join(cache, build, folder, "chrome");
+      if (existsSync(file)) return file;
+    }
   }
   return null;
 }
@@ -166,6 +177,20 @@ export async function waitForNewObject(page, before, { timeout = TIMEOUT_MS } = 
     { timeout },
   );
   return /** @type {string} */ (await handle.jsonValue());
+}
+
+/**
+ * Where object `id` stands on the table on `page`, in table pixels: its element's `translate`
+ * (`TableObject`), whatever the camera shows.
+ * @param {Page} page
+ * @param {string} id
+ * @returns {Promise<{x: number, y: number}>}
+ */
+export async function objectPosition(page, id) {
+  const transform = await objectElement(page, id).evaluate((element) => /** @type {HTMLElement} */ (element).style.transform);
+  const match = /translate\(\s*(-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(transform);
+  if (!match) throw new Error(`object ${id} has no position (${transform})`);
+  return { x: Number(match[1]), y: Number(match[2]) };
 }
 
 /**

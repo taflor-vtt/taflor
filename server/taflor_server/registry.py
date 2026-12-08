@@ -58,10 +58,12 @@ __all__ = [
     "dice_systems",
     "doc_kinds",
     "library_providers",
+    "library_providers_for",
     "messages",
     "object_kinds",
     "object_shape",
     "token_providers",
+    "token_providers_for",
 ]
 
 #: A short name (``common/v1.json`` ``$defs/shortName``): the part after ``<id>:`` or ``<id>.``.
@@ -745,7 +747,10 @@ ALL = (
 
 
 def token_providers_for(table, host=None):
-    """``table``'s token source providers: the host's, then the enabled extensions'."""
+    """``table``'s token source providers: the host's (``host.token_providers(table)``, the
+    configured host without ``host``), then those of the extensions enabled for its game. A
+    host that overrides ``token_provider`` or ``resolve`` finds its providers here, with
+    ``host=self``, so the extensions' stay in."""
     from taflor_server.host import get_host
 
     host = host or get_host()
@@ -753,7 +758,8 @@ def token_providers_for(table, host=None):
 
 
 def library_providers_for(table, host=None):
-    """``table``'s library providers: the host's, then the enabled extensions'."""
+    """``table``'s library providers: the host's (``host.library_providers(table)``), then
+    those of the extensions enabled for its game, as ``token_providers_for``."""
     from taflor_server.host import get_host
 
     host = host or get_host()

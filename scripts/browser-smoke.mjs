@@ -4,9 +4,9 @@
 //
 //   node scripts/browser-smoke.mjs --base http://127.0.0.1:8000 --seed seed.json [--browser firefox]
 //
-// The GM adds a note through the context menu, drags it and hides it from the players. The player
-// and the viewer see it come, move and go. The player's connection drops while the GM changes the
-// note and comes back with the change. A page whose JavaScript speaks an older protocol reloads
+// The GM adds a note through the context menu, writes in it, drags it and hides it from the
+// players. The player and the viewer see it come, move and go, and the viewer can't change it.
+// The player's connection drops while the GM changes the note and comes back with the change. A page whose JavaScript speaks an older protocol reloads
 // once and connects. No page logs an error. Each step prints one line; the first failure ends the
 // run with exit code 1.
 import { mkdirSync, readFileSync } from "node:fs";
@@ -18,6 +18,7 @@ import {
   objectCentre,
   objectElement,
   objectIds,
+  objectPosition,
   TIMEOUT_MS,
   waitConnected,
   waitForNewObject,
@@ -151,6 +152,22 @@ try {
   }
   log("the GM moved the note, and the player and the viewer see it move");
 
+  // The viewer can't change it: their menu on the note has no "Hide from players", and a drag
+  // moves nothing. The end of the smoke checks that the GM's note never moved either.
+  const seen = await objectCentre(viewer.page, note);
+  const placed = await objectPosition(viewer.page, note);
+  await viewer.page.mouse.click(seen.x, seen.y, { button: "right" });
+  check((await viewer.page.getByRole("menuitem", { name: "Hide from players" }).count()) === 0, "the viewer's menu offers to hide the note");
+  await viewer.page.keyboard.press("Escape");
+  await viewer.page.mouse.move(seen.x, seen.y);
+  await viewer.page.mouse.down();
+  await viewer.page.mouse.move(seen.x - 150, seen.y - 100, { steps: 8 });
+  await viewer.page.mouse.up();
+  // Their camera may pan: where the note stands on the table counts.
+  const after = await objectPosition(viewer.page, note);
+  check(after.x === placed.x && after.y === placed.y, `the viewer dragged the note (${JSON.stringify({ placed, after })})`);
+  log("the viewer can neither hide nor move the note");
+
   // Hide: the GM's context menu on the note.
   const at = await objectCentre(gm.page, note);
   await gm.page.mouse.click(at.x, at.y, { button: "right" });
@@ -195,6 +212,10 @@ try {
   const note2 = await outdated.evaluate(() => sessionStorage.getItem("table.protocolReload"));
   check(note2 === null, "the page kept its reload note after it matched");
   log("an outdated page was closed with 4426, reloaded once and connected");
+
+  // Many round trips after the viewer's drag: had the server taken it, the GM would see it.
+  const end = await objectPosition(gm.page, note);
+  check(end.x === placed.x && end.y === placed.y, `the GM's note moved after the GM's drag (${JSON.stringify({ placed, end })})`);
 
   for (const watched of consoles) watched.assertClean(ALLOWED);
   log(`no page logged an error (${args.browser})`);

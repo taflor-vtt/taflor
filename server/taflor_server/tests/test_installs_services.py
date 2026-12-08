@@ -524,6 +524,12 @@ class ReviewAndVersionTests(ServiceTestCase):
             manifest, tier="content", source={}, sha256="", verified=False
         )
         self.assertEqual(info["contributes"]["noteInks"], ["inks.json"])
+        # A path as validate.load reads it: "./inks.json" is inks.json.
+        manifest["contributes"]["noteInks"] = {"data": "./inks.json"}
+        info = reviews.summary(
+            manifest, tier="content", source={}, sha256="", verified=False, files=files
+        )
+        self.assertEqual(info["contributes"]["noteInks"], ["teal", "rust"])
 
     def test_an_update_shows_what_grew(self):
         self.installed(

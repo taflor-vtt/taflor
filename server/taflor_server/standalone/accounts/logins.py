@@ -100,8 +100,8 @@ def disconnect(request, pk):
         # see the other's login as the way that stays, and remove both.
         locked = get_user_model().objects.select_for_update().get(pk=user.pk)
         allowed = may_go(locked, identity, working_issuers())
-        if allowed:
-            ExternalIdentity.objects.filter(pk=identity.pk).delete()
+        # A disconnect of the same login that ran first has deleted it already: nothing to audit.
+        if allowed and ExternalIdentity.objects.filter(pk=identity.pk).delete()[0]:
             audit.record(
                 IDENTITY_UNLINK,
                 actor=user,

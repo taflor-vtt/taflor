@@ -81,6 +81,41 @@ class ProviderTests(TestCase):
             DataKeyPolicy("token", "harm", visible_to="gm"), host.policies(self.table)
         )
 
+    def test_a_host_that_overrides_the_lookup_merges_through_the_api(self):
+        # A host's own token_provider (and so resolve) and library list, with the public
+        # helpers of api.registry: the extensions' providers stay in.
+        from taflor_server import api
+
+        add_extension(self, "pbta")
+        registry.token_providers.register(NpcProvider(), extension="pbta")
+        registry.library_providers.register(Library(), extension="pbta")
+        self.assertIn("token_providers_for", api.registry.__all__)
+        self.assertIn("library_providers_for", api.registry.__all__)
+
+        class HouseLibrary(Library):
+            id = "house"
+
+        class Host(type(get_host())):
+            def library_providers(self, table):
+                return [HouseLibrary()]
+
+            def token_provider(self, table, provider_id):
+                return next(
+                    (
+                        p
+                        for p in api.registry.token_providers_for(table, self)
+                        if p.id == provider_id
+                    ),
+                    None,
+                )
+
+        host = Host()
+        self.assertIsInstance(host.token_provider(self.table, "pbta-npcs"), NpcProvider)
+        self.assertEqual(
+            [p.id for p in api.registry.library_providers_for(self.table, host)],
+            ["house", "pbta-moves"],
+        )
+
     def test_the_hosts_provider_keeps_its_id(self):
         add_extension(self, "pbta")
         shadowed = NpcProvider()

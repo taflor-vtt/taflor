@@ -508,7 +508,7 @@ export class OfflineSync extends Emitter {
       if (map) changed.push(map.id);
     }
     // Players get a fresh snapshot when a combatant's token is hidden or shown.
-    this._publishFogged(changed, visibility, { [object.id]: extras }, before.hidden !== object.hidden && this.combatRules.includes([object.id]));
+    this._publishFogged(changed, visibility, { [object.id]: extras }, before.hidden !== object.hidden && this.combatRules.includes([object.id]) ? "players" : null);
   }
 
   /**
@@ -644,6 +644,15 @@ export class OfflineSync extends Emitter {
     if (to === "all" || (to === "gm" && this.me.is_gm)) this._reply(message);
     this._share(message, { gm: true, players: to !== "gm" });
     return undefined;
+  }
+
+  /**
+   * Learn the namespaced messages the page's plugins declare (`offlineMessages` of their lock
+   * entries), next to those the option `messages` gave.
+   * @param {Record<string, OfflineMessage>} messages
+   */
+  declareMessages(messages) {
+    Object.assign(this.namespaced, messages);
   }
 
   /**
@@ -1121,7 +1130,7 @@ export class OfflineSync extends Emitter {
     this.objects.delete(id);
     this.fogMasks.delete(id);
     this._reply({ type: "object.deleted", id });
-    this._publishFogged([], visibility, {}, this.combatRules.dropToken(id));
+    this._publishFogged([], visibility, {}, this.combatRules.dropToken(id) ? "all" : null);
   }
 
   /**
@@ -1419,24 +1428,34 @@ export class OfflineSync extends Emitter {
   }
 
   /**
-   * Work out `fogged` for every object again.
-   * @returns {string[]} the objects whose `fogged` changed
-   */
-  /**
    * `_publish` the objects `ids` and those whose fog changed (`_refreshFogged`). Like the
-   * server, everyone gets a fresh combat after that when the fog took a combatant in or out
-   * (players see no combatant in the fog), or when `combatChanged` says so.
+   * server, a fresh combat follows: for the players when the fog took a combatant in or out
+   * (they see no combatant in the fog) or `combat` is "players" (a combatant's token was hidden
+   * or shown), for everyone when it is "all" (a combatant left with its token).
    * @param {string[]} ids
    * @param {Map<string, boolean>} visibility  from before the change
    * @param {Record<string, UpsertExtras>} [extras]
-   * @param {boolean} [combatChanged]
+   * @param {"players" | "all" | null} [combat]
    */
-  _publishFogged(ids, visibility, extras = {}, combatChanged = false) {
+  _publishFogged(ids, visibility, extras = {}, combat = null) {
     const fogChanged = this._refreshFogged();
     this._publish([...ids, ...fogChanged], visibility, extras);
-    if (combatChanged || this.combatRules.includes(fogChanged)) this._reply({ type: "combat", combat: this.combatRules.snapshot() });
+    if (combat === "all") this._reply({ type: "combat", combat: this.combatRules.snapshot() });
+    else if (combat === "players" || this.combatRules.includes(fogChanged)) this._refreshPlayersCombat();
   }
 
+  /**
+   * A fresh combat for the players alone, as the server sends it with `groups=("players",)`:
+   * only their copy leaves out hidden and fogged combatants, so a GM's page gets none.
+   */
+  _refreshPlayersCombat() {
+    if (!this.me.is_gm) this._reply({ type: "combat", combat: this.combatRules.snapshot() });
+  }
+
+  /**
+   * Work out `fogged` for every object again.
+   * @returns {string[]} the objects whose `fogged` changed
+   */
   _refreshFogged() {
     const objects = [...this.objects.values()];
     /** @type {string[]} */
