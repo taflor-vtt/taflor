@@ -50,8 +50,9 @@ PRESETS_DIR = Path(__file__).resolve().parent / "presets"
 
 @dataclass(frozen=True)
 class Key:
-    """An instance setting: ``kind`` is ``text``, ``list`` (of texts), ``int``, ``bool`` or
-    ``providers`` (the ``[auth.oidc.<name>]`` tables, ``accounts.providers``).
+    """An instance setting: ``kind`` is ``text``, ``list`` (of texts), ``int``, ``bool``,
+    ``providers`` (the ``[auth.oidc.<name>]`` tables, ``accounts.providers``) or ``sources``
+    (``[extensions.sources]``, a source text per Django app).
     ``choices`` limits a text or every item of a list. ``env`` names more variables that set it,
     after the one ``instance_setting_env`` gives. ``file_only`` keys come only from the file
     (``[setup]``): env and the database never set them."""
@@ -94,6 +95,12 @@ KEYS = {
     "plugins.frames_origin": Key("text"),
     "plugins.github_token": Key("text"),
     "security.safe_mode": Key("bool", env=("TABLE_SAFE_MODE",)),
+    # The server extensions (§9.5). The settings read enabled and sources before Django starts,
+    # so they come from the file only. ui_install: whether the management UI may install them
+    # (the extension commands of the operator always may), off in the hosted preset.
+    "extensions.enabled": Key("list", file_only=True),
+    "extensions.sources": Key("sources", file_only=True),
+    "extensions.ui_install": Key("bool"),
     # The game import (§11.4): read from env and the file only, never the database.
     "import.max_archive_mb": Key("int"),
     "import.max_uncompressed_mb": Key("int"),
@@ -109,6 +116,7 @@ PROCESS_ENV = frozenset(
         "TAFLOR_BIND",
         "TAFLOR_VERSION",
         "TAFLOR_CONFIG",
+        "TAFLOR_EXTENSIONS_SKIP",
     }
 )
 
@@ -228,6 +236,9 @@ def _check_value(spec, value):
 
         providers.check(value)
         return
+    if spec.kind == "sources":
+        _check_sources(value)
+        return
     expected = {
         "text": str,
         "int": int,
@@ -250,6 +261,29 @@ def _check_value(spec, value):
     if spec.kind == "int" and value < 0:
         raise ValueError("must not be negative")
     _check_choices(spec, value)
+
+
+def _check_sources(value):
+    """``[extensions.sources]``: a source per Django app, as ``ext_install.pipeline`` reads it."""
+    from taflor_server.standalone.ext_install.pipeline import (
+        APP,
+        PipelineError,
+        parse_source,
+    )
+
+    if not isinstance(value, dict):
+        raise ValueError(
+            'must be a table of sources, e.g. pbta_table = "pip:pbta-table==1.2.0"'
+        )
+    for app, source in value.items():
+        if not APP.fullmatch(app):
+            raise ValueError(f"names {app!r}, which is no Python module path")
+        if not isinstance(source, str):
+            raise ValueError(f"{app} must be a source in quotes")
+        try:
+            parse_source(source)
+        except PipelineError as error:
+            raise ValueError(f"{app}: {error}") from None
 
 
 def parse(text, path):

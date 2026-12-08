@@ -473,11 +473,14 @@ class ImageTests(SimpleTestCase):
 class EntrypointTests(SimpleTestCase):
     """The image's entrypoint, with ``taflor`` replaced by a stub that prints its arguments."""
 
-    def run_entrypoint(self, *args):
+    def run_entrypoint(self, *args, sync_fails=False):
         bin_dir = Path(tempfile.mkdtemp(prefix="taflor-entry-"))
         self.addCleanup(shutil.rmtree, bin_dir, ignore_errors=True)
         stub = bin_dir / "taflor"
-        stub.write_text('#!/bin/sh\necho "taflor $*"\n')
+        fail = (
+            'if [ "$1 $2" = "extension sync" ]; then exit 1; fi\n' if sync_fails else ""
+        )
+        stub.write_text(f'#!/bin/sh\necho "taflor $*"\n{fail}')
         stub.chmod(0o755)
         return subprocess.run(
             ["sh", str(ENTRYPOINT), *args],
@@ -487,18 +490,28 @@ class EntrypointTests(SimpleTestCase):
             timeout=30,
         )
 
-    def test_serve_migrates_then_serves(self):
+    def test_serve_syncs_the_extensions_migrates_then_serves(self):
         for args in ((), ("serve",)):
             with self.subTest(args=args):
                 done = self.run_entrypoint(*args)
                 self.assertEqual(done.returncode, 0, done.stderr)
                 self.assertEqual(
-                    done.stdout, "taflor serve --migrate --bind 0.0.0.0:8000\n"
+                    done.stdout,
+                    "taflor extension sync\ntaflor serve --migrate --bind 0.0.0.0:8000\n",
                 )
         done = self.run_entrypoint("serve", "--workers", "2")
         self.assertEqual(
-            done.stdout, "taflor serve --migrate --bind 0.0.0.0:8000 --workers 2\n"
+            done.stdout,
+            "taflor extension sync\n"
+            "taflor serve --migrate --bind 0.0.0.0:8000 --workers 2\n",
         )
+        # A sync that fails leaves the extensions out, and the server starts all the same.
+        done = self.run_entrypoint("serve", sync_fails=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertTrue(
+            done.stdout.endswith("taflor serve --migrate --bind 0.0.0.0:8000\n")
+        )
+        self.assertIn("couldn't be synced", done.stderr)
 
     def test_taflor_commands_and_others(self):
         self.assertEqual(self.run_entrypoint("doctor").stdout, "taflor doctor\n")

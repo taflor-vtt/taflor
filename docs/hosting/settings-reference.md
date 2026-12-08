@@ -118,7 +118,9 @@ client.
 - It runs as the user `taflor` (uid and gid 10001), so a host directory mounted at `/data` has to
   belong to 10001.
 - `/data` is the volume: the uploads in `media/`, the backups of `taflor backup` in `backups/`,
-  and the setup token in `setup-token` until the wizard has finished. Only `media/` is served.
+  the server extensions in `extensions/` ([Server extensions](extensions.md#files)), and the
+  setup token in `setup-token` until the wizard has finished. Only `media/` is served.
+- `uv` and `git`, which `taflor extension` uses to install server extensions.
 - Port 8000, served by hypercorn. The uploads and the static files are served by the same process.
 - The image's `HEALTHCHECK` asks `/healthz` every 30 seconds.
 
@@ -126,8 +128,8 @@ client.
 
 | command | what it does |
 |---|---|
-| `serve` (the default) | `taflor serve --migrate` on port 8000: checks the process model, applies the migrations, prints the setup token while setup is open, then serves with `TAFLOR_WORKERS` processes |
-| `migrate`, `createadmin`, `setup`, `doctor`, `backup`, `plugin`, `safe-mode`, `game`, `manage` | runs that command of `taflor` ([The taflor command](commands.md)) |
+| `serve` (the default) | `taflor extension sync` ([Server extensions](extensions.md#upgrade)), then `taflor serve --migrate` on port 8000: checks the process model, applies the migrations, prints the setup token while setup is open, then serves with `TAFLOR_WORKERS` processes |
+| `migrate`, `createadmin`, `setup`, `doctor`, `backup`, `plugin`, `extension`, `safe-mode`, `game`, `manage` | runs that command of `taflor` ([The taflor command](commands.md)) |
 | anything else | runs as given, for example `sh` |
 
 In a running container, call `taflor` directly: `docker compose exec taflor taflor doctor`.
@@ -195,7 +197,8 @@ them, and the environment and `taflor.toml` lock them as usual:
 | `plugins.plugin_csp` | text | whether plugins may add origins to the table page's policy: `allow` or `deny` | `allow` |
 | `plugins.frames_origin` | text | where plugin frames come from | the table's own host |
 | `plugins.github_token` | text | a token for GitHub's API, against its rate limit | none |
-| `security.safe_mode` | flag | tables load only the bundled plugins. `TABLE_SAFE_MODE` sets it too | false |
+| `security.safe_mode` | flag | tables load only the bundled plugins, and from the next start the server extensions of `taflor extension install` stay out. `TABLE_SAFE_MODE` sets it too | false |
+| `extensions.ui_install` | flag | whether the management screen may install and remove server extensions. The `hosted` preset turns it off | true |
 
 The game import (SPEC §11.4) has limits of its own, because games with maps outgrow the plugin
 limits. Only the environment and `taflor.toml` set them:
@@ -250,10 +253,14 @@ file. There is one preset so far:
 
 | preset | for | sets |
 |---|---|---|
-| `hosted` | an instance a hosting service runs for others | `plugins.sources = ["bundled", "catalog"]`, `plugins.allow_tiers = ["content", "skin", "iframe"]` (no plugin with its own JavaScript), `plugins.plugin_csp = "deny"` |
+| `hosted` | an instance a hosting service runs for others | `plugins.sources = ["bundled", "catalog"]`, `plugins.allow_tiers = ["content", "skin", "iframe"]` (no plugin with its own JavaScript), `plugins.plugin_csp = "deny"`, `extensions.ui_install = false` |
 
 `[setup] preset` and `[setup] mode` come only from the file, never from the environment or the
 database.
+
+`[extensions] enabled` lists the server extensions that load, and `[extensions.sources]` says
+where to install them from ([Server extensions](extensions.md#taflor-toml)). Both come only from
+the file.
 
 `[auth.oidc.<name>]` sets an OIDC provider ([OIDC login](oidc-login.md)). The *Users* screen then
 shows it and changes none of its fields. Providers only the screen sets are stored as the instance

@@ -18,6 +18,7 @@ FOE = SourceRef("fake", "foe", "7")
 #: document store of §5.5.
 TABLES = {
     "table_auditentry",
+    "table_extensionrecord",
     "table_combat",
     "table_combatant",
     "table_document",

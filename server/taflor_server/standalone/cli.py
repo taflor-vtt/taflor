@@ -4,12 +4,12 @@ management commands an operator needs, with the standalone settings unless
 
     taflor serve | migrate | createadmin | setup reset | doctor | backup
     taflor plugin install|list|update|remove|verify|link|enable|disable
+    taflor extension install|remove|list|sync
     taflor safe-mode on|off|status
     taflor game export <key> | import <file> --gm <user>
     taflor manage <any Django command>   e.g. `taflor manage shell`
 
-Each command has ``--help`` and exits non-zero when it fails. The extension and export commands
-come with M3 and M4.
+Each command has ``--help`` and exits non-zero when it fails.
 """
 
 import os
@@ -23,10 +23,14 @@ COMMANDS = {
     "doctor": "check the instance and say how to fix what fails",
     "backup": "write the database and the uploads to <TABLE_DATA_DIR>/backups/",
     "plugin": "install and manage plugins: install, list, update, remove, verify, link, enable, disable",
+    "extension": "install and manage server extensions: install, remove, list, sync",
     "safe-mode": "`safe-mode on|off|status`: every table without installed plugins",
     "game": "`game export <key>`, `game import <file> --gm <user>`: games as .taflor.zip",
     "manage": "run any Django management command",
 }
+
+#: The commands that run without the server extensions, whatever they do (see main).
+SKIP_EXTENSIONS = {"safe_mode", "doctor"}
 
 USAGE = (
     "usage: taflor <command> [options]\n\ncommands:\n"
@@ -51,6 +55,12 @@ def main(argv=None):
         command, rest = rest[0], rest[1:]
     if command == "safe-mode":
         command = "safe_mode"
+    if command in SKIP_EXTENSIONS or (
+        command == "extension" and rest[:1] in (["sync"], ["list"])
+    ):
+        # Without the server extensions (ext_install.lockfile): these commands must work
+        # while an extension stops Django's start, and the sync must not load what it replaces.
+        os.environ["TAFLOR_EXTENSIONS_SKIP"] = "1"
     if command == "migrate" and "--noinput" not in rest and "--no-input" not in rest:
         rest = ["--noinput", *rest]
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "taflor_server.standalone.settings")

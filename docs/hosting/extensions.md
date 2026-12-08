@@ -1,0 +1,158 @@
+---
+id: hosting-extensions
+summary: "Installing server extensions on a standalone instance: taflor extension, [extensions] in taflor.toml, where the files go, upgrades, safe mode and removing an extension."
+kind: how-to
+since: 0.13.0
+applies_to: pre-release
+---
+
+# Server extensions { #hosting-extensions }
+
+A [server extension](../glossary.md#server-extension) is a Django app that adds to the Taflor
+server itself, for example object kinds with rules of their own or a login method. It runs with the
+server's full rights, so install only extensions whose authors you trust. An install, a removal
+and every change in `taflor.toml` take effect at the next start.
+
+There is no management screen for extensions yet. You install them with the `taflor` command or
+name them in the [operator file](../glossary.md#operator-file) `taflor.toml`.
+
+## Installing an extension { #install }
+
+```sh
+docker compose exec taflor taflor extension install pip:pbta-table==1.2.0
+docker compose restart taflor
+```
+
+Without Docker, run `taflor extension install …` as the user the instance runs as, then restart
+`taflor serve`.
+
+The source is one of three kinds:
+
+| source | example | what Taflor does |
+|---|---|---|
+| `pip:<requirement>` | `pip:pbta-table==1.2.0` | downloads the package's wheel from the package index, pinned to one version and its hash |
+| `git+https://<host>/<path>@<tag or commit>` | `git+https://github.com/example/pbta-table@v1.2.0` | clones the repository at that tag and builds a wheel with `uv build`. It keeps the commit |
+| `path:/<folder>` | `path:/srv/ext/pbta-table` | builds a wheel from a copy of the folder, which may be read-only |
+
+The package names its Django app in the entry-point group `taflor.extensions`
+([Server extensions](../extending/server-extensions.md#packaging)). For a package that doesn't,
+`--app <module>` names it.
+
+The extension's dependencies come only as wheels, so the image needs no compiler. Taflor resolves
+them with the versions of its own packages as constraints. A dependency that needs another version
+of a package the server has, such as another Django, refuses the install, and nothing changes.
+Taflor builds the new environment next to the old one and swaps it in only when everything is in
+it.
+
+The start after the install applies the extension's migrations: the image runs
+`taflor serve --migrate`. Without Docker, run `taflor migrate` before `taflor serve`, or start
+it with `--migrate`.
+
+`taflor extension list` shows each extension with its version, where it comes from (`ui` for
+`taflor extension install`, `operator` for `taflor.toml`) and its state:
+
+| state | meaning |
+|---|---|
+| `pending-restart` | installed, loads at the next start |
+| `active` | loaded and running |
+| `incompatible` | doesn't fit this version of Taflor or its packages. The list says why |
+| `failed` | not loaded: its descriptor is broken, it can't be imported, or safe mode is on. The list says which |
+
+## Extensions in taflor.toml { #taflor-toml }
+
+The operator file can name extensions too:
+
+```toml
+[extensions]
+enabled = ["pbta_table"]
+
+[extensions.sources]
+pbta_table = "pip:pbta-table==1.2.0"
+```
+
+`enabled` lists the Django apps that load. `[extensions.sources]` says where to install an app
+from, in the same three forms as above. The image installs them at every start that finds them
+missing or changed (see [below](#upgrade)). An app in `enabled` without a source has to be in
+Taflor's own Python environment already, for example in an image you build on top of Taflor's.
+An app with a source that `enabled` doesn't list is installed but doesn't load. A `path:` or git
+source is built once: a changed folder, or a moved tag, is built again only when the source text
+changes, or after you remove the entry and add it again.
+
+`taflor extension install` and `remove` refuse the apps that `taflor.toml` names. Change them in the
+file and restart.
+
+`ui_install = false` in `[extensions]` will keep the management screen from installing or removing
+extensions, which leaves that to the operator. The `hosted` preset sets it. The `taflor` command
+isn't affected.
+
+## Where the files go { #files }
+
+Everything lives in `extensions/` in the data directory (`/data/extensions/` in the image):
+
+| path | what |
+|---|---|
+| `extensions.lock` | what is installed: per extension its source, the exact version or commit, the wheel's SHA-256 hash, and the dependencies with their hashes. `taflor extension` writes it, never `taflor.toml` |
+| `wheels/` | the wheels built from git and folder sources |
+| `venv/` | the Python environment the extensions are installed in. Taflor's own packages come first, so an extension can't replace them |
+
+A backup of the data directory ([Backup and restore](backup.md)) includes these files. Leave them
+to `taflor extension`: an `extensions.lock` changed by hand no longer matches the environment, and
+Taflor then loads none of these extensions until the next `taflor extension sync`.
+
+## At the start and after an upgrade { #upgrade }
+
+Before every start the image runs `taflor extension sync`. It installs the extensions again when
+`venv/` is missing, for example in a new volume restored from a backup, with the exact versions and
+hashes of the lock. After an upgrade to a new Taflor or Python version it resolves the dependencies
+again under the new versions. An extension that no longer fits is marked `incompatible` with the
+reason and left out, and the server starts without it. Once a later version fits again, the next
+sync takes it back in.
+
+Building a wheel from a git or folder source needs the package index as well, for the build
+backend that `[build-system] requires` names in the extension's `pyproject.toml` (setuptools
+without one). Taflor installs it only as a wheel, pinned with its hash. A backend that asks for
+further packages while it builds fails the build: name them in `requires` too.
+
+A sync that builds needs the package index and the git hosts. When it fails, the server starts
+without the extensions, and the log of the container says why.
+
+Without Docker, run `taflor extension sync` after you upgrade `taflor-server`. Until then the
+extensions don't load, and `taflor serve` says so at the start.
+
+## Safe mode { #safe-mode }
+
+[Safe mode](../glossary.md#safe-mode) (`taflor safe-mode on`, `TABLE_SAFE_MODE=1` or
+`security.safe_mode = true` in `taflor.toml`) leaves out, from the next start, the extensions
+installed with `taflor extension install`. Those named in `taflor.toml` still load.
+
+An extension that fails while the server loads it stops every start, and the container restarts
+again and again. `taflor safe-mode`, `taflor doctor`, `taflor extension list` and
+`taflor extension sync` don't load extensions, so they still work. Since `docker compose exec`
+needs a running container, start a new one for the command:
+
+```sh
+docker compose run --rm taflor safe-mode on
+docker compose restart taflor
+```
+
+`TABLE_SAFE_MODE=1` in the `environment` of the `taflor` service in `compose.yaml` does the same
+until you take it out again. Then remove the extension (see [below](#remove)) and switch safe mode
+off.
+
+An extension named in `taflor.toml` loads in safe mode too: take it out of `[extensions] enabled`
+instead.
+
+## Removing an extension { #remove }
+
+```sh
+docker compose exec taflor taflor extension remove pbta_table
+docker compose restart taflor
+```
+
+When the extension has tables, `remove` asks first, writes a backup with `taflor backup` and
+drops the tables by undoing the extension's migrations. Then it uninstalls the extension. `--yes` skips the question, `--no-backup` the backup,
+and `--keep-data` leaves its tables in the database.
+
+The tables can only be dropped while the extension loads. In safe mode it doesn't, and
+`TABLE_SAFE_MODE=0 taflor extension remove <app>` loads it for that one command. An extension that
+can't load at all can only be removed with `--keep-data`.

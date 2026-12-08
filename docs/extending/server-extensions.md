@@ -10,8 +10,9 @@ applies_to: pre-release
 
 !!! note "Not complete yet"
     Server extensions arrive with milestone M4, together with the "first server extension"
-    tutorial. So far the server reads and checks their descriptors, mounts their URLs and has the
-    registries and the listener hooks. Messages, the installs and the management screen follow.
+    tutorial. So far the server reads and checks their descriptors, mounts their URLs, has the
+    registries and the listener hooks, and a standalone instance installs them with `taflor
+    extension`. Messages and the management screen follow.
 
 A server extension is an ordinary Django app, installed from pip, a Git URL or a local path. It runs
 with the server's full rights, talks to the core only through `taflor_server.api` and its
@@ -19,6 +20,30 @@ registries, and needs a restart to activate. What a host implements and calls, a
 stable, is on [Host interface](reference/host.md). §9 of the [design
 specification](https://lorebase.eu/taflor/taflor/src/branch/main/SPEC.md) describes the extension
 descriptor, the hooks and the versioned server API.
+
+## Packaging { #packaging }
+
+An extension is a Python package with a `pyproject.toml`. A standalone instance installs it with
+`taflor extension install` from the package index, a git tag or a folder
+([Server extensions](../hosting/extensions.md) in the hosting part). The package names its Django
+app in the entry-point group `taflor.extensions`, so the install knows what to put into
+`INSTALLED_APPS`:
+
+```toml
+[project]
+name = "pbta-table"
+version = "1.2.0"
+dependencies = ["taflor-server>=0.13.0.dev0"]
+
+[project.entry-points."taflor.extensions"]
+pbta = "pbta_table"
+```
+
+The install builds a wheel from a git or folder source with `uv build`, so any build backend
+works. It installs the extension's dependencies only as wheels, never from source, and leaves out
+those that Taflor's own packages already satisfy. A dependency on another version of one of them,
+such as `Django<6`, refuses the install. A pure-Python extension with few dependencies installs
+everywhere. One with compiled code of its own needs wheels on the package index or a derived image.
 
 ## The descriptor and its check { #descriptor }
 

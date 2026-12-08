@@ -19,11 +19,15 @@ class StandaloneConfig(AppConfig):
     def ready(self):
         from django.contrib.auth import get_user_model
         from django.contrib.auth.signals import user_logged_in
-        from django.db.models.signals import pre_save
+        from django.db.models.signals import post_delete, post_save, pre_save
 
         from taflor_server.standalone import manage_users, operator
         from taflor_server.standalone.accounts import sessions
-        from taflor_server.standalone.models import keep_game_account_name
+        from taflor_server.standalone.ext_install import records
+        from taflor_server.standalone.models import (
+            InstanceSetting,
+            keep_game_account_name,
+        )
 
         # A broken taflor.toml stops the start here, with the file and the line.
         operator.check_at_start()
@@ -33,6 +37,13 @@ class StandaloneConfig(AppConfig):
             sender=get_user_model(),
             dispatch_uid="taflor_keep_game_account_name",
         )
+        # Safe mode leaves the installed extensions out from the next start (SPEC §10.11).
+        for signal in (post_save, post_delete):
+            signal.connect(
+                records.keep_safe_mode_marker,
+                sender=InstanceSetting,
+                dispatch_uid=f"taflor_safe_mode_marker_{signal is post_save}",
+            )
         # Every login: its session in the index, its row in the audit log.
         user_logged_in.connect(
             sessions.logged_in, dispatch_uid="taflor_standalone_logged_in"

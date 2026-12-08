@@ -2,9 +2,13 @@
 # Select it with `[setup] preset = "hosted"` in taflor.toml. Everything set here is locked, and
 # keys of taflor.toml override it. Installs come only from the bundled plugins and the catalogues
 # the operator names, plugins of the "module" tier (their own JavaScript) are not installed, and
-# no plugin adds origins to the table's Content Security Policy.
+# no plugin adds origins to the table's Content Security Policy. Server extensions come only
+# from taflor.toml: the management UI doesn't install them.
 
 [plugins]
 sources = ["bundled", "catalog"]
 allow_tiers = ["content", "skin", "iframe"]
 plugin_csp = "deny"
+
+[extensions]
+ui_install = false

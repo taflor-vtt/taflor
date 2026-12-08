@@ -3,17 +3,28 @@
 ``manage.py test`` uses them unless ``DJANGO_SETTINGS_MODULE`` or ``--settings`` names others.
 """
 
+import atexit
 import importlib.util
 import os
+import shutil
+import tempfile
+from pathlib import Path
 
 # The standalone settings refuse to start without a SECRET_KEY unless DEBUG; tests run without
 # DEBUG, as production does.
 os.environ.setdefault("SECRET_KEY", "taflor-tests-only")
+# The extensions an instance in this checkout installed stay out of the tests.
+os.environ.setdefault("TAFLOR_EXTENSIONS_SKIP", "1")
 
 from taflor_server.standalone.settings import *
 
 DEBUG = False
 ALLOWED_HOSTS = ["testserver", "localhost", "127.0.0.1"]
+
+# A data directory of the test run's own, so nothing a test writes there (the safe-mode marker
+# of the server extensions, ext_install.lockfile) lands in the checkout's .data.
+TABLE_DATA_DIR = Path(tempfile.mkdtemp(prefix="taflor-tests-data-"))
+atexit.register(shutil.rmtree, TABLE_DATA_DIR, ignore_errors=True)
 
 # Tests run against ``FakeHost`` (SPEC §13.3): seats, capabilities and token
 # sources in memory, filled by ``testing.fixtures.make_table``.

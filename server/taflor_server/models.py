@@ -1044,6 +1044,64 @@ INSTALL_JOB_STATUSES = (
 )
 
 
+#: ``ExtensionRecord.status`` (SPEC §10.2).
+EXTENSION_STATUSES = ("pending-restart", "active", "incompatible", "failed")
+#: ``ExtensionRecord.origin``: installed with ``taflor extension install`` (or the management UI),
+#: or named in ``[extensions]`` of ``taflor.toml``.
+EXTENSION_ORIGINS = ("ui", "operator")
+
+
+class ExtensionRecord(models.Model):
+    """One server extension of the instance's ``extensions.lock`` or of ``[extensions] enabled``
+    in ``taflor.toml`` (SPEC §9.5, §10.2), as the server last saw it.
+
+    ``app_name`` is the module ``INSTALLED_APPS`` names, ``app_label`` its Django label once it
+    loaded. ``ext_id`` and ``version`` are the descriptor's, else the package's. ``lock_hash``
+    is the sha256 of its wheel. ``status`` is ``pending-restart`` from the install until the
+    next start, then ``active``, ``incompatible`` or ``failed``, with ``detail`` saying why.
+
+    Rows are written only by ``taflor_server.standalone.ext_install``: the lock is the truth,
+    and a start brings the rows in line with it.
+    """
+
+    app_name = models.CharField(_("app"), max_length=200, unique=True)
+    app_label = models.CharField(_("app label"), max_length=100, blank=True)
+    ext_id = models.CharField(_("extension id"), max_length=100, blank=True)
+    version = models.CharField(_("version"), max_length=100, blank=True)
+    source = models.CharField(_("source"), max_length=500, blank=True)
+    origin = models.CharField(
+        _("origin"),
+        max_length=16,
+        choices=[(origin, origin) for origin in EXTENSION_ORIGINS],
+    )
+    lock_hash = models.CharField(_("SHA-256"), max_length=64, blank=True)
+    status = models.CharField(
+        _("status"),
+        max_length=16,
+        choices=[(status, status) for status in EXTENSION_STATUSES],
+    )
+    detail = models.TextField(_("detail"), blank=True)
+    updated_at = models.DateTimeField(_("updated at"), default=timezone.now)
+
+    class Meta:
+        ordering = ("app_name",)
+        verbose_name = _("extension record")
+        verbose_name_plural = _("extension records")
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(status__in=EXTENSION_STATUSES),
+                name="taflor_extension_record_status",
+            ),
+            models.CheckConstraint(
+                condition=Q(origin__in=EXTENSION_ORIGINS),
+                name="taflor_extension_record_origin",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.app_name} ({self.status})"
+
+
 class PluginInstallJob(models.Model):
     """One install from the management UI (SPEC §11.1): the fetch, validation and staging run
     in the background while the page polls this row, then the review shows ``review`` and the

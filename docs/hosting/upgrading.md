@@ -36,11 +36,14 @@ Take the new release's `compose.yaml` as well when the changelog says it changed
     ```sh
     sudo -u taflor /var/lib/taflor/venv/bin/pip install "taflor-server==0.12.2"
     sudo -u taflor sh -c 'set -a && . /etc/taflor/taflor.env && /var/lib/taflor/venv/bin/taflor manage collectstatic --noinput'
+    sudo -u taflor sh -c 'set -a && . /etc/taflor/taflor.env && /var/lib/taflor/venv/bin/taflor extension sync'
     sudo systemctl restart taflor
     ```
 
 `taflor serve --migrate` applies the migrations at the start ([Installing without
-Docker](without-docker.md)).
+Docker](without-docker.md)). `taflor extension sync` installs the server extensions again for the
+new version, and does nothing when there are none ([Server extensions](extensions.md#upgrade)).
+The image runs it at every start.
 
 ### From 0.11 or earlier { #from-0-11 }
 
@@ -69,6 +72,13 @@ a path inside the old folder, change them too.
 To go back to the older release, restore the backup you took before the upgrade, with the older
 `TAFLOR_VERSION` ([Restore](backup.md#restore)). The older release can't read a database that the
 newer one has migrated.
+
+## Server extensions after an upgrade { #extensions }
+
+The server extensions stay at their version. Their dependencies are resolved again for the new
+release, and an extension that doesn't fit it any more is marked `incompatible` and left out
+until a version that fits is installed. `taflor extension list` shows which and why
+([Server extensions](extensions.md#upgrade)).
 
 ## Plugins after an upgrade { #plugins }
 
