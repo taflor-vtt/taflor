@@ -176,9 +176,10 @@ class ObjectKinds(Registry):
       ``height``, ``data``) and ``playerFields`` (``create``, ``update``).
     - ``schema`` is the JSON Schema of the objects' ``data`` (draft 2020-12), with the bounds
       of a plugin's ``dataSchema`` (``plugin_kinds.schema_problems``).
-    - ``clean(patch, obj)``, if given, runs after the defaults are filled in and before the
-      schema check, on a new object's values (``obj`` None) and on every change. It returns the
-      patch, and refuses with ``api.ProtocolError``.
+    - ``clean(patch, obj)``, if given, runs after the defaults are filled in and after the
+      schema check, on a new object's values (``obj`` None) and on every change, so it reads the
+      types the schema promises. It returns the patch, and refuses with ``api.ProtocolError``.
+      Data it changes is checked again.
 
     ``<id>`` is the extension's id, or the plugin its descriptor names: then this is the server
     half of the plugin's own kind, and on the server it takes the place of the plugin manifest's

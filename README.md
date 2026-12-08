@@ -10,7 +10,8 @@ PyPI (`taflor-server`, `taflor-protocol`), and the JSON Schemas are served at
 [taflor.org/schemas](https://taflor.org/schemas/manifest/v2.json). From 0.8.0 Taflor also runs on a
 server of its own, from the container image `lorebase.eu/sven/taflor`
 ([Self-hosting](https://taflor.org/docs/hosting/)). Since 0.9.0 its games have simple
-characters and NPCs, which the table offers as tokens. Full game systems come with M3. The design
+characters and NPCs, which the table offers as tokens. Since 0.11.0 a game system is a plugin too,
+with document types, sheets in sandboxed frames and declarative dice. The design
 is in [SPEC.md](SPEC.md), the documentation at [taflor.org/docs](https://taflor.org/docs/).
 
 ## Layout

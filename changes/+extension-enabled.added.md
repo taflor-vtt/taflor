@@ -1,0 +1,1 @@
+`api.extension_enabled(table, extension_id)` says whether a server extension counts in a table's game, so a listener hook's receiver of an extension with a `plugin` can leave out the games without it. The example `taflor-clocks` takes the table's lock in `x.clocks.tick`, so two ticks at once no longer lose one.

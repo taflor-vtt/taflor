@@ -694,15 +694,31 @@ def check_layer(spec, patch):
         )
 
 
+def _cleaned(spec, patch, obj, checked):
+    """``patch`` after the kind's ``clean``. The data it gets has passed the
+    schema (``checked``, the whole data checked), so a cleaner reads the types
+    its schema promises and a wrong type is refused before it runs. When the
+    cleaner changes the data, the data is checked again."""
+    patch = spec.clean(patch, obj)
+    if "data" in patch:
+        after = (
+            {**(obj.data or {}), **patch["data"]} if obj is not None else patch["data"]
+        )
+        if after != checked:
+            check_data(spec, after)
+    return patch
+
+
 def clean_new(spec, patch):
     """A new object's cleaned ``patch`` checked for ``spec``: its layer, and
-    its data with the kind's default data under it, after the kind's ``clean``."""
+    its data with the kind's default data under it, checked against the
+    schema, then the kind's ``clean``."""
     check_layer(spec, patch)
     patch["layer"] = spec.layer
     patch["data"] = {**spec.default_data, **patch.get("data", {})}
-    if spec.clean is not None:
-        patch = spec.clean(patch, None)
     check_data(spec, patch["data"])
+    if spec.clean is not None:
+        patch = _cleaned(spec, patch, None, patch["data"])
     return patch
 
 
@@ -725,8 +741,8 @@ def complete_new(table, spec, patch, maps=None):
 def check_update(table, spec, obj, patch):
     """A change of an object of ``spec``'s kind: the layer stays the kind's,
     a ``fixedSize`` kind keeps its size, a new size is clamped to the
-    kind's limits, the kind's ``clean`` runs, and the data after the change
-    must match the schema."""
+    kind's limits, the data after the change must match the schema, and then
+    the kind's ``clean`` runs."""
     from taflor_server.protocol import ProtocolError
 
     check_layer(spec, patch)
@@ -742,11 +758,13 @@ def check_update(table, spec, obj, patch):
         for side in ("width", "height"):
             if side in patch:
                 patch[side] = _clamped(spec, patch[side], cell)
-    if spec.clean is not None:
-        patch = spec.clean(patch, obj)
+    checked = None
     if "data" in patch:
         # As ``protocol.set_fields`` merges it.
-        check_data(spec, {**(obj.data or {}), **patch["data"]})
+        checked = {**(obj.data or {}), **patch["data"]}
+        check_data(spec, checked)
+    if spec.clean is not None:
+        patch = _cleaned(spec, patch, obj, checked)
     return patch
 
 

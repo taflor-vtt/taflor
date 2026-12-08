@@ -277,9 +277,11 @@ class FirstServerExtensionTutorialTests(TableSocketTestMixin, TestCase):
         self.assertEqual(
             [obj["data"]["filled"] for obj in self.upserted(player)], [1, 2]
         )
-        # "Clear a segment takes it back."
-        done = self.send(gm, "x.clocks.tick", "c1", id=clock_id, by=-1)
+        # "Clear a segment takes it back." "it takes the table's lock first".
+        with mock.patch.object(api, "table_lock", wraps=api.table_lock) as lock:
+            done = self.send(gm, "x.clocks.tick", "c1", id=clock_id, by=-1)
         self.assertEqual(done["reply"], {"filled": 1})
+        self.assertEqual(lock.call_args_list[0].args[0].pk, self.table.pk)
         # "Players see the clocks and every change": they can't send the commands.
         player.receive_all()
         refused = self.send(player, "x.clocks.tick", "p1", id=clock_id, by=1)
@@ -316,6 +318,12 @@ class FirstServerExtensionTutorialTests(TableSocketTestMixin, TestCase):
                 {"data": {"segments": 4, "filled": 5}},
             )
         self.assertEqual(refused.exception.code, "x.clocks.overfilled")
+        # A wrong type is the schema's refusal: clean never compares a text with a number.
+        for data in ({"filled": "lots"}, {"segments": None}):
+            with self.assertRaisesMessage(api.ProtocolError, "doesn't match"):
+                api.update_object(
+                    Table.objects.get(pk=self.table.pk), clock_id, {"data": data}
+                )
         token = TableObject.objects.create(
             table=self.table, kind=TableObject.KIND_NOTE, x=0, y=0, width=10, height=10
         )

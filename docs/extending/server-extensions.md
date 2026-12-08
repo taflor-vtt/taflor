@@ -189,7 +189,17 @@ tables after the app, as Django does by default, so they don't meet the core's.
 
 The core sends Django signals once a change has committed: a table created or deleted, an object
 created, changed or deleted, a roll recorded and more. Connect receivers in `ready()`. The signals
-come from every game, also from the games where an extension with `plugin` is off.
+come from every game, also from the games where an extension with `plugin` is off, so its receivers
+ask `api.extension_enabled` first:
+
+```python
+@receiver(api.hooks.object_changed)
+def count_moves(sender, obj, table_id, fields, **kwargs):
+    if not api.extension_enabled(obj.table, "pbta"):
+        return
+    ...
+```
+
 [Server API](reference/server-api.md#hooks) lists them with their arguments.
 
 ## Installing and updating { #installing }

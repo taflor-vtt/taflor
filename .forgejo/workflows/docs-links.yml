@@ -1,0 +1,25 @@
+# The external links of the docs, fetched once a night (SPEC §13.4, G6). The internal links fail the
+# strict build (website/mkdocs.yml, validation), and the code references fail the quick checks
+# (scripts/doc_refs.py check). This job needs the network and the sites behind the links, so it runs
+# on a schedule, apart from the pushes: a site that is down for an hour fails no push.
+name: docs-links
+
+on:
+  schedule:
+    # Nightly, at a quiet minute, apart from ci.yml's.
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  links:
+    runs-on: docker
+    container:
+      image: python:3.14-trixie
+    steps:
+      # The job image has no Node, and the runner needs it to run the checkout action.
+      - name: Node for the actions
+        run: apt-get update --quiet && apt-get install --yes --quiet --no-install-recommends nodejs
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      # Plain Python, no dependencies: one HEAD (then GET) per link, a few at a time.
+      - name: External links
+        run: python3 scripts/doc_refs.py links
