@@ -1,0 +1,49 @@
+scenario: die-set-roll
+title: The GM sets and rolls a die, and everyone hears how
+description: >-
+  The GM places a d8 and sets it to 7, then rolls it. Everyone gets each upsert with the action,
+  the value and who did it. A value the die can't show, and setting a note, are refused with the
+  object's id.
+capability: dice
+protocol: 3
+spec: ["§8.5"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+  objects:
+    - {ref: clue, kind: note, x: 300, y: 0, data: {text: Clue}}
+steps:
+  - send:
+      from: gm
+      message: {type: object.create, kind: "dice:die", x: 100, y: 100, data: {sides: 8}}
+  - expect:
+      to: all
+      message: {type: object.upserted, object: {id: "@=die", kind: "dice:die", data: {sides: 8, value: 8}}}
+  - send:
+      from: gm
+      message: {type: die.set, id: "@die", value: 7}
+  - expect:
+      to: all
+      message: {type: object.upserted, by: "@gm", die: {action: set, value: 7}, object: {id: "@die", data: {value: 7}}}
+  - send:
+      from: gm
+      message: {type: die.roll, id: "@die"}
+  - expect:
+      to: all
+      message: {type: object.upserted, by: "@gm", die: {action: roll, value: "@=rolled"}, object: {id: "@die", data: {value: "@rolled"}}}
+  - send:
+      from: gm
+      message: {type: die.set, id: "@die", value: 9}
+  - expect:
+      to: gm
+      message: {type: error, code: payload.invalid, id: "@die"}
+  - never:
+      to: all
+      message: {type: object.upserted, object: {id: "@die", data: {value: 9}}}
+  - send:
+      from: gm
+      message: {type: die.roll, id: "@clue"}
+  - expect:
+      to: gm
+      message: {type: error, code: payload.invalid, id: "@clue"}

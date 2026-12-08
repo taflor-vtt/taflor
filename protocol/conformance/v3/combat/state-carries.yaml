@@ -1,0 +1,44 @@
+scenario: state-carries
+title: Every seat's state carries the combat, shaped for its role
+description: >-
+  The GM's state has every combatant. A player's leaves out the hidden ghost, and since it is the
+  ghost's turn, the active combatant is "hidden" for them.
+capability: combat
+protocol: 3
+spec: ["§6.4", "§6.7"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+  objects:
+    - {ref: hero, kind: token, name: Hero, x: 0, y: 0, controlled_by: ["@alice"]}
+    - {ref: wolf, kind: token, name: Wolf, x: 200, y: 0}
+    - {ref: ghost, kind: token, name: Ghost, x: 400, y: 0, hidden: true}
+  combat:
+    round: 2
+    started: true
+    active: "@ghost"
+    combatants: [{token: "@ghost", initiative: 15}, {token: "@hero", initiative: 12}, {token: "@wolf", initiative: 8}]
+steps:
+  - expect:
+      to: gm
+      message:
+        type: state
+        combat:
+          round: 2
+          started: true
+          active: "@ghost"
+          combatants:
+            - {token_id: "@ghost", initiative: 15, rolled: true}
+            - {token_id: "@hero", initiative: 12, rolled: true}
+            - {token_id: "@wolf", initiative: 8, rolled: true}
+  - expect:
+      to: [alice, bob]
+      message:
+        type: state
+        combat:
+          round: 2
+          started: true
+          active: hidden
+          combatants: [{token_id: "@hero", initiative: 12}, {token_id: "@wolf", initiative: 8}]

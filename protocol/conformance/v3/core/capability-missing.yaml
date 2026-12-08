@@ -1,0 +1,57 @@
+scenario: capability-missing
+title: A table without a capability refuses its messages
+description: >-
+  The table offers only core and players. Its state has no combat and nobody in the presence list,
+  and every message of a missing capability is refused with capability.missing.
+capability: core
+protocol: 3
+spec: ["§6.4"]
+fixture:
+  table:
+    capabilities: [core, players]
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+  objects:
+    - {ref: hero, kind: token, name: Hero, x: 0, y: 0}
+    - {ref: cave, kind: map, x: 0, y: 0, width: 500, height: 500, layer: map}
+steps:
+  - expect:
+      to: gm
+      message: {type: state, capabilities: [core, players], combat: null, presence: []}
+  - send:
+      from: gm
+      message: {type: combat.add, token_ids: ["@hero"]}
+  - expect:
+      to: gm
+      message: {type: error, code: capability.missing}
+  - never:
+      to: all
+      message: {type: combat}
+  - send:
+      from: gm
+      message: {type: fog.reset, id: "@cave"}
+  - expect:
+      to: gm
+      message: {type: error, code: capability.missing}
+  - send:
+      from: gm
+      message: {type: view.pull, rect: {x: 0, y: 0, width: 10, height: 10}}
+  - expect:
+      to: gm
+      message: {type: error, code: capability.missing}
+  - send:
+      from: alice
+      message: {type: cursor, x: 1, y: 2}
+  - expect:
+      to: alice
+      message: {type: error, code: capability.missing}
+  - send:
+      from: alice
+      message: {type: roll, expression: 1d6}
+  - expect:
+      to: alice
+      message: {type: error, code: capability.missing}
+  - never:
+      to: all
+      message: {type: dice.rolled}

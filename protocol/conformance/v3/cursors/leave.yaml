@@ -1,0 +1,24 @@
+scenario: leave
+title: A cursor that leaves the table is dropped for everyone
+description: >-
+  Alice shows her cursor, then takes it off the table: the GM gets cursor.leave.
+capability: cursors
+protocol: 3
+spec: ["§6.6"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+steps:
+  - send:
+      from: alice
+      message: {type: cursor, x: 1, y: 2}
+  - expect:
+      to: gm
+      message: {type: cursor, by: "@alice"}
+  - send:
+      from: alice
+      message: {type: cursor.leave}
+  - expect:
+      to: gm
+      message: {type: cursor.leave, by: "@alice"}

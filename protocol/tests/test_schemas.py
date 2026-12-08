@@ -528,6 +528,7 @@ class Scenarios(unittest.TestCase):
                 self.assertIn(scenario["capability"], catalogue)
                 seats = scenario["fixture"]["seats"]
                 known = scenario_refs(scenario)
+                bound = set()
                 values = {}
                 for ref in seats:
                     values[ref] = 1000 + len(values)
@@ -577,6 +578,7 @@ class Scenarios(unittest.TestCase):
                             continue
                         if value.startswith("@="):
                             known.add(value[2:])
+                            bound.add(value[2:])
                             values[value[2:]] = str(
                                 uuid.uuid5(uuid.NAMESPACE_URL, value)
                             )
@@ -587,15 +589,31 @@ class Scenarios(unittest.TestCase):
                         )
                     if kind == "send":
                         message = substitute(body["message"], values)
+                        # A bound value's type shows only in a run (a revision, an
+                        # id): the runners check those sends with the real value.
+                        unknown = set(bound_paths(body["message"], bound))
                         errors = [
                             f"{e.json_path}: {e.message}"
                             for e in client.iter_errors(message)
+                            if e.json_path not in unknown
                         ]
                         self.assertEqual(errors, [], f"step {index}")
                     else:
                         self.assertIn(
                             body["message"]["type"], server_types, f"step {index}"
                         )
+
+
+def bound_paths(value, bound, path="$"):
+    """The JSON paths of ``value`` that a bound name fills."""
+    if isinstance(value, dict):
+        for key, item in value.items():
+            yield from bound_paths(item, bound, f"{path}.{key}")
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            yield from bound_paths(item, bound, f"{path}[{index}]")
+    elif isinstance(value, str) and value.startswith("@") and value[1:] in bound:
+        yield path
 
 
 def substitute(value, values):

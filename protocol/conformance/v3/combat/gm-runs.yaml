@@ -1,0 +1,49 @@
+scenario: gm-runs
+title: Only the GM begins, ends and hands out turns
+description: >-
+  Alice may not begin or end the combat, nor make the wolf active. The GM ends it, and everyone
+  gets combat null.
+capability: combat
+protocol: 3
+spec: ["§6.6"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+  objects:
+    - {ref: hero, kind: token, name: Hero, x: 0, y: 0, controlled_by: ["@alice"]}
+    - {ref: wolf, kind: token, name: Wolf, x: 200, y: 0}
+  combat:
+    combatants: [{token: "@hero", initiative: 12}, {token: "@wolf", initiative: 8}]
+steps:
+  - send:
+      from: alice
+      message: {type: combat.begin}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied}
+  - never:
+      to: all
+      message: {type: combat, combat: {started: true}}
+  - send:
+      from: alice
+      message: {type: combat.activate, token_id: "@wolf"}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied}
+  - never:
+      to: all
+      message: {type: combat, combat: {active: "@wolf"}}
+  - send:
+      from: alice
+      message: {type: combat.end}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied}
+  - send:
+      from: gm
+      message: {type: combat.end}
+  - expect:
+      to: all
+      message: {type: combat, combat: null}

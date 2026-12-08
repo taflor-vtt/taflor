@@ -1,0 +1,46 @@
+scenario: access
+title: The GM grants access, and the reader's subscription follows
+description: >-
+  Bob subscribes and has nothing. The GM opens the sheet to everyone as observers: bob's
+  subscription gets it at level 2. Bob may not change the access himself.
+capability: docs
+protocol: 3
+spec: ["§5.5"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+  system: conformance
+  documents:
+    - ref: sheet
+      type: actor
+      subtype: character
+      name: Rook
+      owner: "@alice"
+      data: {health: {value: 7, max: 10}, look: scarred, notes: owes the miller}
+steps:
+  - send:
+      from: bob
+      message: {type: doc.subscribe, request: b1, query: {system: conformance}}
+  - expect:
+      to: bob
+      message: {type: doc.subscribed, request: b1, docs: []}
+  - send:
+      from: gm
+      message: {type: doc.access, request: g1, id: "@sheet", default_access: 2}
+  - expect:
+      to: gm
+      message: {type: doc.upserted, request: g1, doc: {id: "@sheet"}}
+  - expect:
+      to: bob
+      message: {type: doc.upserted, doc: {id: "@sheet", access: 2}}
+  - send:
+      from: bob
+      message: {type: doc.access, request: b2, id: "@sheet", default_access: 3}
+  - expect:
+      to: bob
+      message: {type: error, code: doc.forbidden, request: b2}
+  - never:
+      to: bob
+      message: {type: doc.upserted, doc: {id: "@sheet", access: 3}}

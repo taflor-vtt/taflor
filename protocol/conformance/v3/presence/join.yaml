@@ -1,0 +1,19 @@
+scenario: join
+title: A newcomer reaches everyone already there
+description: >-
+  When alice connects after the GM, the GM gets the new list. Alice has it in her state and gets
+  no presence message for her own join.
+capability: presence
+protocol: 3
+spec: ["§6.4"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+steps:
+  - expect:
+      to: gm
+      message: {type: presence, people: [{user_id: "@gm"}, {user_id: "@alice", role: player}]}
+  - never:
+      to: alice
+      message: {type: presence}

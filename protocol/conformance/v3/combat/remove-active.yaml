@@ -1,0 +1,34 @@
+scenario: remove-active
+title: Removing the active combatant hands the turn on
+description: >-
+  The GM removes the hero whose turn it is: it is the wolf's turn. Deleting the wolf's token hands
+  the turn to the troll.
+capability: combat
+protocol: 3
+spec: ["§6.6"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+  objects:
+    - {ref: hero, kind: token, name: Hero, x: 0, y: 0, controlled_by: ["@alice"]}
+    - {ref: wolf, kind: token, name: Wolf, x: 200, y: 0}
+    - {ref: troll, kind: token, name: Troll, x: 400, y: 0}
+  combat:
+    started: true
+    active: "@hero"
+    combatants: [{token: "@hero", initiative: 3}, {token: "@wolf", initiative: 2}, {token: "@troll", initiative: 1}]
+steps:
+  - send:
+      from: gm
+      message: {type: combat.remove, token_ids: ["@hero"]}
+  - expect:
+      to: all
+      message: {type: combat, combat: {active: "@wolf", combatants: [{token_id: "@wolf"}, {token_id: "@troll"}]}}
+  - send:
+      from: gm
+      message: {type: object.delete, id: "@wolf"}
+  - expect:
+      to: all
+      message: {type: combat, combat: {active: "@troll", combatants: [{token_id: "@troll"}]}}

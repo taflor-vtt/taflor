@@ -1,0 +1,41 @@
+scenario: initiative-order
+title: The combat begins once every combatant has an initiative, highest first
+description: >-
+  The GM adds the hero and the wolf and sets their initiatives. With the last one in, the combat
+  starts: the wolf with 9 goes before the hero with 4, and it is the wolf's turn.
+capability: combat
+protocol: 3
+spec: ["§6.6"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+  objects:
+    - {ref: hero, kind: token, name: Hero, x: 0, y: 0, controlled_by: ["@alice"]}
+    - {ref: wolf, kind: token, name: Wolf, x: 200, y: 0}
+steps:
+  - send:
+      from: gm
+      message: {type: combat.add, token_ids: ["@hero", "@wolf"]}
+  - expect:
+      to: all
+      message: {type: combat, combat: {started: false, combatants: [{token_id: "@hero"}, {token_id: "@wolf"}]}}
+  - send:
+      from: gm
+      message: {type: combat.set_initiative, token_id: "@hero", value: 4}
+  - expect:
+      to: all
+      message: {type: combat, combat: {started: false, combatants: [{token_id: "@hero", initiative: 4}, {token_id: "@wolf", initiative: null}]}}
+  - send:
+      from: gm
+      message: {type: combat.set_initiative, token_id: "@wolf", value: 9}
+  - expect:
+      to: all
+      message:
+        type: combat
+        combat:
+          round: 1
+          started: true
+          active: "@wolf"
+          combatants: [{token_id: "@wolf", initiative: 9, rolled: true}, {token_id: "@hero", initiative: 4, rolled: true}]

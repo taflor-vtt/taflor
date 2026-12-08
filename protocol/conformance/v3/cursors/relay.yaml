@@ -1,0 +1,33 @@
+scenario: relay
+title: A cursor reaches everyone else, never its sender
+description: >-
+  Alice's cursor reaches the GM, bob and the viewer with who it is and its style. The GM's reaches
+  the players marked as the GM's.
+capability: cursors
+protocol: 3
+spec: ["§6.6"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+    vera: {role: viewer}
+steps:
+  - send:
+      from: alice
+      message: {type: cursor, x: 120.5, y: -40}
+  - expect:
+      to: [gm, bob, vera]
+      message: {type: cursor, x: 120.5, y: -40, by: "@alice", gm: false, style: "@*"}
+  - send:
+      from: gm
+      message: {type: cursor, x: 1, y: 2}
+  - expect:
+      to: [alice, bob]
+      message: {type: cursor, x: 1, y: 2, by: "@gm", gm: true}
+  - never:
+      to: alice
+      message: {type: cursor, by: "@alice"}
+  - never:
+      to: gm
+      message: {type: cursor, by: "@gm"}

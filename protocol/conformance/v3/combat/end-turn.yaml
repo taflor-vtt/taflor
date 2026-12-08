@@ -1,0 +1,45 @@
+scenario: end-turn
+title: The player whose turn it is may end it, and nobody else
+description: >-
+  It is the hero's turn. Bob can't end it, and alice can't step back. Alice ends her turn, and it
+  is bob's scout's. Then alice can't end it again.
+capability: combat
+protocol: 3
+spec: ["§6.6"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+  objects:
+    - {ref: hero, kind: token, name: Hero, x: 0, y: 0, controlled_by: ["@alice"]}
+    - {ref: scout, kind: token, name: Scout, x: 200, y: 0, controlled_by: ["@bob"]}
+  combat:
+    started: true
+    active: "@hero"
+    combatants: [{token: "@hero", initiative: 2}, {token: "@scout", initiative: 1}]
+steps:
+  - send:
+      from: bob
+      message: {type: combat.next}
+  - expect:
+      to: bob
+      message: {type: error, code: role.denied}
+  - send:
+      from: alice
+      message: {type: combat.prev}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied}
+  - send:
+      from: alice
+      message: {type: combat.next}
+  - expect:
+      to: all
+      message: {type: combat, combat: {active: "@scout"}}
+  - send:
+      from: alice
+      message: {type: combat.next}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied}

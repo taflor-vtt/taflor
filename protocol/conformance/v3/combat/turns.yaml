@@ -1,0 +1,47 @@
+scenario: turns
+title: Turns wrap around and count the rounds
+description: >-
+  Going back from the first combatant in round 1 lands on the last one, still in round 1. Going on
+  from the last starts round 2 with the first.
+capability: combat
+protocol: 3
+spec: ["§6.6"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+  objects:
+    - {ref: hero, kind: token, name: Hero, x: 0, y: 0, controlled_by: ["@alice"]}
+    - {ref: wolf, kind: token, name: Wolf, x: 200, y: 0}
+    - {ref: troll, kind: token, name: Troll, x: 400, y: 0}
+  combat:
+    round: 1
+    started: true
+    active: "@hero"
+    combatants: [{token: "@hero", initiative: 3}, {token: "@wolf", initiative: 2}, {token: "@troll", initiative: 1}]
+steps:
+  - send:
+      from: gm
+      message: {type: combat.prev}
+  - expect:
+      to: all
+      message: {type: combat, combat: {round: 1, active: "@troll"}}
+  - send:
+      from: gm
+      message: {type: combat.next}
+  - expect:
+      to: all
+      message: {type: combat, combat: {round: 2, active: "@hero"}}
+  - send:
+      from: gm
+      message: {type: combat.next}
+  - expect:
+      to: all
+      message: {type: combat, combat: {round: 2, active: "@wolf"}}
+  - send:
+      from: gm
+      message: {type: combat.activate, token_id: "@troll"}
+  - expect:
+      to: all
+      message: {type: combat, combat: {round: 2, active: "@troll"}}
