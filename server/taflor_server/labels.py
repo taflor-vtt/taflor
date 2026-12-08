@@ -125,6 +125,47 @@ def table_labels() -> dict[str, str]:
         "diceLog.close": pgettext("table", "Close dice log"),
         "diceLog.unreadOne": pgettext("table", "Dice log: 1 new roll"),
         "diceLog.unread": pgettext("table", "Dice log: {count} new rolls"),
+        "diceRoller.field": pgettext(
+            "table", "Roll: dice and a label, such as 2d6+1 Attack"
+        ),
+        "diceRoller.placeholder": pgettext("table", "2d6+1 Attack"),
+        "diceRoller.roll": pgettext("table", "Roll"),
+        "diceRoller.help": pgettext("table", "How to write a roll"),
+        "diceRoller.helpSpec": pgettext(
+            "table",
+            "Dice as 2d6, d20 or 3w6, then + or - a number. 4d6kh3 keeps the 3 highest dice, 2d6! rolls a die again when it shows its highest face, 6d10>=8 counts the dice that show 8 or more.",
+        ),
+        "diceRoller.helpNamed": pgettext(
+            "table", "The game's own rolls go by their name, such as {example}."
+        ),
+        "diceRoller.helpStandard": pgettext(
+            "table", "Dice as 2d6 or d20, then + or - a number, such as 3d6+2."
+        ),
+        "diceRoller.helpHost": pgettext(
+            "table",
+            "Write the roll the way the game expects it, such as 3d6+2. The table tells you when the game can't read it.",
+        ),
+        "diceRoller.helpLabel": pgettext(
+            "table", "Words after the roll become its label."
+        ),
+        "diceRoller.invalid": pgettext(
+            "table",
+            "The game can't read this roll. The ? button shows how to write one.",
+        ),
+        "diceRoller.named": pgettext("table", "The game's rolls"),
+        "diceRoller.recent": pgettext("table", "Your last rolls"),
+        "diceRoller.recentHint": pgettext(
+            "table", "{roll}: click to put it in the field, double-click to roll it"
+        ),
+        "diceRoller.for": pgettext("table", "For {name}"),
+        "diceRoller.asMe": pgettext("table", "Roll as myself"),
+        "diceRoller.manual": pgettext(
+            "table",
+            "This game rolls real dice. Roll them at the table and say the result.",
+        ),
+        "diceRoller.noAnswer": pgettext(
+            "table", "The roll didn't go through. Try again."
+        ),
         "map.title": pgettext("table", "Battlemap"),
         "map.use": pgettext("table", "Use as battlemap"),
         "map.grid": pgettext("table", "Show grid"),

@@ -151,7 +151,11 @@ class StandaloneHostTests(StandaloneWorld, TestCase):
         request.user = self.player
         self.assertEqual(
             self.host.page_config(request, self.table),
-            {"identity": {"backUrl": "/g/nordlicht/", "backLabel": "Nordlicht"}},
+            {
+                "identity": {"backUrl": "/g/nordlicht/", "backLabel": "Nordlicht"},
+                # The dice log's roll field is on for members.
+                "host": {"dice": {"roller": True}},
+            },
         )
         denied = self.host.denied_links(request, self.table)
         self.assertEqual(denied["backUrl"], "/")

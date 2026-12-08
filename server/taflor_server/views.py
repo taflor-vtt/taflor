@@ -35,6 +35,7 @@ from taflor_server import (
     conf,
     csp,
     dice,
+    dice_spec,
     locks,
     operations,
     preferences,
@@ -162,11 +163,15 @@ def object_url(name, table):
 #: config with only these keys. ``identity.me`` takes only ``locked``.
 HOST_PAGE_CONFIG_KEYS = {
     "identity": {"me", "backUrl", "backLabel", "links", "myActors"},
-    "host": {"sheets", "theme"},
+    "host": {"sheets", "theme", "dice"},
 }
 
 #: The parts of the host's fragment only participants (GM, players) get.
-PARTICIPANT_ONLY = {"identity": {"myActors"}, "host": {"sheets"}}
+PARTICIPANT_ONLY = {"identity": {"myActors"}, "host": {"sheets", "dice"}}
+
+#: What a host's ``host.dice`` may say (since 0.12.0): whether the dice log
+#: has the roll field. The core fills the rest of ``host.dice``.
+HOST_DICE_KEYS = {"roller"}
 
 
 #: The schemes a host's link may have (``identity.backUrl``, ``identity.links``,
@@ -229,6 +234,15 @@ def host_page_config(host, request, table, participant):
             )
     if set(fragment.get("identity", {}).get("me", {})) - {"locked"}:
         raise ImproperlyConfigured(f"{name}: identity.me takes only 'locked'")
+    host_dice = fragment.get("host", {}).get("dice", {})
+    if (
+        not isinstance(host_dice, dict)
+        or set(host_dice) - HOST_DICE_KEYS
+        or not all(isinstance(value, bool) for value in host_dice.values())
+    ):
+        raise ImproperlyConfigured(
+            f"{name}: host.dice takes only 'roller', a boolean, not {host_dice!r}"
+        )
     identity = fragment.get("identity", {})
     if "backUrl" in identity and not host_url_ok(identity["backUrl"]):
         raise ImproperlyConfigured(
@@ -500,6 +514,13 @@ class TableDetailView(TemplateView):
             }
         # On tables with docs (§5.5): the subtypes the user may create (the "New …" entries
         # of the Add menu), and the GM's access dialog of documents.
+        # The dice log's roll field (since 0.12.0): for the GM and the
+        # players of a table with dice, on where the host switches it on.
+        host_part = fragment.get("host", {})
+        if "dice" in capabilities and participant:
+            providers["dice"] = dice_page_config(
+                table, host, host_part.get("dice", {}).get("roller", False)
+            )
         if "docs" in capabilities and participant:
             docs = {"creatable": doc_creatable(table.game, self.plugin_lock, self.role)}
             if self.role == ROLE_GM:
@@ -534,7 +555,7 @@ class TableDetailView(TemplateView):
                 "theme": {"skin": table.game.skin},
                 "i18n": {"lang": get_language() or settings.LANGUAGE_CODE},
                 **manage_link(table, self.role),
-                **fragment.get("host", {}),
+                **{key: value for key, value in host_part.items() if key != "dice"},
             },
             # The game's plugin lock (§7.4, §10.6) as ``state.plugins`` has
             # it, with the manifest fields the client's loader needs.
@@ -611,6 +632,36 @@ def frames_url(member):
     )
     origin = csp.url_origin(getattr(settings, "TABLE_FRAMES_ORIGIN", None) or "")
     return f"{origin}{path}" if origin else path
+
+
+def dice_page_config(table, host, roller):
+    """The page config's ``host.dice`` (since 0.12.0): ``roller``, whether
+    the dice log has the roll field (the host's ``host.dice.roller``, off
+    without it); ``manualRolls``, which rolls the game makes with real dice
+    (``dice.manual_rolls``); and ``notation``, how the server reads a roll,
+    so the field can check one before it is sent: ``spec`` by the game's
+    declarative spec (then ``spec``: its ``explode``, ``success`` and named
+    ``rolls``), ``standard`` the core's ``NdS±M``, ``host`` the host's own
+    dice system, which the browser can't read. ``game`` names the table's
+    game, under which the browser keeps the user's last rolls."""
+    config = {
+        "roller": bool(roller),
+        "manualRolls": dice.manual_rolls(table),
+        "game": str(table.game_id),
+    }
+    system = host.dice_system(table)
+    if system is None:
+        config["notation"] = "standard"
+    elif isinstance(system, dice_spec.SpecSystem):
+        config["notation"] = "spec"
+        config["spec"] = {
+            key: system.spec[key]
+            for key in ("explode", "success", "rolls")
+            if key in system.spec
+        }
+    else:
+        config["notation"] = "host"
+    return config
 
 
 def plugin_entries(lock, game):

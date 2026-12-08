@@ -101,6 +101,21 @@ test("a viewer changes nothing: every change is refused with role.viewer", async
   await assert.rejects(sync.setCloth(null), /viewers cannot change the table/);
 });
 
+test("roll: a named roll of the page's dice spec, as the server's SpecSystem rolls it", async () => {
+  const spec = { rolls: { act: { expression: "2d6", label: { en: "Act" } } } };
+  const gm = new OfflineSync({ table: { id: 1 }, sources, diceSpec: spec });
+  const [rolled] = await answers(gm, () => gm.roll({ expression: "@act+1", label: "Act" }));
+  assert.equal(rolled.type, "dice.rolled");
+  assert.equal(rolled.dice.length, 2);
+  assert.equal(rolled.total, rolled.dice.reduce((sum, face) => sum + face.value, 0) + 1);
+  const [unknown] = await answers(gm, () => gm.roll({ expression: "@nope" }));
+  assert.equal(unknown.type, "error");
+  // Without a spec a named roll can't be rolled.
+  const plain = new OfflineSync({ table: { id: 1 }, sources });
+  const [refused] = await answers(plain, () => plain.roll({ expression: "@act" }));
+  assert.equal(refused.type, "error");
+});
+
 test("roll: NdS±M like the core, for an owned source, as a system roll", async () => {
   const player = new OfflineSync({ table: { id: 1 }, me: { user_id: 2, is_gm: false }, sources });
   for (let i = 0; i < 20; i++) {

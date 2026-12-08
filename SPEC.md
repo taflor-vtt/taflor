@@ -409,6 +409,7 @@ hides its feature, which is how the table already treats missing panel and prefe
   library?: LibraryProvider[],      // {id, label, icon, browse(query, cursor), add(item, at) → ObjectSpec[], keepAs?(objectId, kind)}
   sheets?:  SheetProvider,          // url(ref) → string|null; origins: string[]
   rolls?:   RollLog,                // history(cursor)
+  dice?:    DiceConfig,             // {roller, manualRolls, game, notation, spec?}: the dice log's roll field (since 0.12.0, §8.5)
   prefs:    PreferenceStore,        // get(key), set(partial); default: localStorage
   files:    { upload(file, at, opts), setCloth(file|null) },
   theme:    { skin: string },       // a `skins` registry entry, "<plugin>:<name>" (§7.6)
@@ -425,7 +426,8 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
   identity: { me: {userId, role, name, locked?}, members, gmIds, myActors, loginUrl?, backUrl?, backLabel?, links? },
   host: { tokens?: {sourcesUrl, portraitUrl}, library?: {url, providers}, sheets?: {character?, foe?,
           pet?, vehicle?, origins, v1?, kinds?: [{provider, kind, url, by}]}, docs?: {creatable, accessUrl?},
-          rolls?: {url}, props: {url}, prefs: {url, initial, dice: {url, initial}},
+          rolls?: {url}, dice?: {roller, manualRolls, game, notation, spec?}, props: {url},
+          prefs: {url, initial, dice: {url, initial}},
           files: {uploadUrl, clothUrl, maxUploadMb}, theme: {skin}, i18n: {lang} },
   plugins: [ /* lock entries as in state.plugins, each with manifest?: {kind, requires,
                 contributes, performance, styles, labels, sheets} for the loader, and
@@ -447,6 +449,12 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
   the host, by provider and kind: `url` has `{id}`, the source's id for `by: "source"` and the
   token's for `by: "token"`. Their origins join the page's `frame-src` as the four keys' do. A
   source of provider `docs` opens only a plugin's sheet (§7.14), never one of the host's.
+- `dice` (since 0.12.0) goes to the GM and the players of a table with the capability `dice`:
+  `roller`, whether the dice log has its roll field (the host's `host.dice.roller`, false
+  without it), `manualRolls`, the game's real dice (`dice.manual_rolls`, §8.5), `game`, the
+  table's game, under which the browser keeps the user's last rolls, and `notation`, how the
+  server reads a roll: `spec` by the game's declarative spec, with `spec` its `explode`,
+  `success` and named `rolls`, `standard` the core's `NdS±M`, `host` the host's own dice system.
 - `docs.creatable` lists the subtypes of the game's system the user may create,
   `[{system, type, subtype, title?}]`, for the GM and the players on a table with the capability
   `docs`. The Add menu's "New …" entries come from it (§5.5).
@@ -693,7 +701,8 @@ class TableHost(Protocol):
 
 - `page_config` returns a fragment of the page config (§3.5) with only these keys:
   `identity.backUrl`, `identity.backLabel`, `identity.links`, `identity.myActors`,
-  `identity.me.locked`, `host.sheets` and `host.theme`. The core refuses any other key (a
+  `identity.me.locked`, `host.sheets`, `host.theme` and `host.dice.roller` (a boolean, since
+  0.12.0: the dice log's roll field, off without it). The core refuses any other key (a
   configuration error) and fills the rest itself. `links` (`[{"url", "label"}]`) are more links
   beside the way back, a preview of the table for instance.
 - `denied_links` gives a visitor that `role_for` denies, anonymous ones included, the way back:
@@ -1823,6 +1832,7 @@ class RollLog(Protocol):
   - The schema caps what an interpreter has to handle: dice per term, sides, modifiers, explosions.
 - The game's dice are what `TableHost.dice_system(table)` returns (§5.8): a host's own `DiceSystem`, by default the spec of the game's system plugin, else the core's plain `NdS±M`.
 - Rolling physical dice is a game setting (`manual_rolls`: `none`, `initiative` or `all`). The core reads `Game.settings["manual_rolls"]` through `TableHost.manual_rolls(table)`, which a host overrides when it keeps the setting itself (PhaseSix: a campaign's "roll on site"), and reads it afresh for every roll, so a switch takes effect during a session. A dice system MAY force it with a `manual_rolls` attribute, which only ever adds to the game's setting. With `initiative` or `all` a `combat.roll` rolls nothing and answers one `error` with code `combat.manual` and no `id`: the client asks for every result. With `all` a `roll` answers `error` with code `roll.manual`, and the client shows the refusal. The roll log only logs: `RollLog.record` returning `None` means "not logged", and `TableHost.roll_log()` returning `None` means the game keeps no log (§5.8).
+- The roll field (since 0.12.0): where the host switches it on (`host.dice.roller`, §3.5, §5.8; on in the standalone host, off in `DefaultHost`), the dice log has a field at its bottom for the GM and the players. The key `T` opens the log with the cursor in it, and Escape in the log closes it. What is typed is split into the roll and its label: the roll is the first word and each following word that goes on with it (one that starts with `+`, `-`, `kh`/`kl`, `>=` or `!`, or a number after `+`, `-` or `>=`), the rest is the label, cut to 200 characters. With `notation` `spec` or `standard` the client reads the roll as the server will and sends only one it can read; with `host` it sends what was typed, and a refusal shows in the field. The game's named rolls are buttons that roll `@<name>` labelled with their label. The last ten typed rolls stay in the browser per game (`localStorage`). With exactly one token selected that has a source the user may roll for (the GM any, a player their own, as `roll` checks), the roll is for that source, on that token (`actor` and `token`), unless the user chooses to roll as themselves. With `manualRolls` `all` the field is a line that says the game rolls real dice. Every roll goes to everyone: the field sends the socket's `roll` (§6.6) like a sheet, so its limit, validation and the host's dice system apply unchanged.
 - Rolls made outside the table (a sheet, another page of the host) reach the table through `api.broadcast_roll(table, result, user, …, token=None, record=False)` (§9.4). (SAS6 §1 #12)
 - `dice.rolled` carries the result shaped per reader (§6.7).
 - Placed dice (`dice:die` objects) are table state: drawn with the server RNG, no roll record, no system rules.

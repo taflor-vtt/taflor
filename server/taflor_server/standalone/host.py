@@ -103,7 +103,8 @@ class StandaloneHost(DefaultHost):
     def page_config(self, request, table):
         """The way back: a member to the table's game page, a visitor who
         watches a public game to their own games (the game page is for
-        members only), an anonymous one nowhere."""
+        members only), an anonymous one nowhere. Members get the dice log's
+        roll field (the core gives it to the GM and the players only)."""
         user = getattr(request, "user", None)
         if user is None or not user.is_authenticated:
             return {}
@@ -114,7 +115,10 @@ class StandaloneHost(DefaultHost):
             "identity": {
                 "backUrl": reverse("games:game", args=[game.key]),
                 "backLabel": game.name,
-            }
+            },
+            # The dice log's roll field (since 0.12.0): standalone games roll
+            # at the table, so it is on.
+            "host": {"dice": {"roller": True}},
         }
 
     def denied_links(self, request, table):
