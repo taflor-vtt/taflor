@@ -7,12 +7,12 @@ import { OFFLINE_CAPABILITIES, OfflineSync } from "./client.js";
 
 /**
  * The `Sync` methods that ask the authority for a change, recorded in `calls`: those of
- * `OfflineSync` (the table's `ext` and plugin messages join when `ctx.table` and `ctx.messages`
- * do).
+ * `OfflineSync`, plugin messages (`ctx.messages.send`) included (the table's `ext` joins when
+ * `ctx.table` does).
  */
 const WRITES = [
   "create", "update", "delete", "duplicate", "convert", "updateTable", "setSavedViews", "showcase", "combat",
-  "die", "fogReset", "removeBattlemap",
+  "die", "fogReset", "removeBattlemap", "sendMessage",
 ];
 
 /**
@@ -23,6 +23,8 @@ const WRITES = [
  *   like the server's
  * @property {Partial<import("../../server/taflor_server/static/table/js/types.js").ObjectData>[]} [objects]
  * @property {readonly string[]} [capabilities]  default the offline table's
+ * @property {Record<string, import("../../server/taflor_server/static/table/js/OfflineSync.js").OfflineMessage>} [messages]
+ *   the namespaced messages the table knows (`ctx.messages`), by type `x.<id>.<name>`
  */
 
 /**
@@ -44,13 +46,14 @@ const WRITES = [
  * @param {MemorySyncOptions} [options]
  * @returns {MemorySync}
  */
-export function memorySync({ role = "gm", userId = 1, table = {}, objects = [], capabilities = OFFLINE_CAPABILITIES } = {}) {
+export function memorySync({ role = "gm", userId = 1, table = {}, objects = [], capabilities = OFFLINE_CAPABILITIES, messages = {} } = {}) {
   const sync = /** @type {MemorySync} */ (
     new OfflineSync({
       table: /** @type {any} */ ({ id: 1, name: "Table", settings: {}, ...table }),
       me: { user_id: userId, is_gm: role === "gm", role },
       objects: structuredClone(objects),
       capabilities,
+      messages,
     })
   );
   sync.messages = [];

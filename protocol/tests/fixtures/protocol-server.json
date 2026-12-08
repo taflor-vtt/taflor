@@ -2549,5 +2549,37 @@
     }
    }
   ]
+ },
+ {
+  "schema": "protocol/v3/server/message.done.json",
+  "valid": [
+   {
+    "type": "message.done",
+    "request": "m1"
+   },
+   {
+    "type": "message.done",
+    "request": "m2",
+    "reply": {
+     "segments": 3
+    }
+   }
+  ],
+  "invalid": [
+   {
+    "why": "no request: message.done only answers a message that carried one",
+    "data": {
+     "type": "message.done"
+    }
+   },
+   {
+    "why": "no other fields",
+    "data": {
+     "type": "message.done",
+     "request": "m1",
+     "payload": {}
+    }
+   }
+  ]
  }
 ]

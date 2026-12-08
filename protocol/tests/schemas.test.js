@@ -87,7 +87,9 @@ test("dispatchers agree with the message schemas", () => {
   }
   const client = validate("protocol/v3/client-message.json");
   assert.equal(client({ type: "object.upserted", object: {} }), false);
-  assert.equal(client({ type: "x.sea-pack.gull-cry", anything: [1] }), true);
+  // A namespaced message: its envelope, any payload.
+  assert.equal(client({ type: "x.sea-pack.gull-cry", payload: [1] }), true);
+  assert.equal(client({ type: "x.sea-pack.gull-cry", anything: [1] }), false);
 });
 
 test("entry and kind ids: '<plugin>:<name>' for a plugin's, bare for the core's", () => {

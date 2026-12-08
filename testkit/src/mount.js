@@ -9,9 +9,9 @@ import { isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { readBundle } from "../../scripts/bundle/sources.mjs";
-import { Access, API_URL, coreRegistries, ErrorReporter, PluginLoader } from "./client.js";
+import { Access, API_URL, coreRegistries, ErrorReporter, PluginLoader, pluginMessages } from "./client.js";
 import { fakeHost } from "./host.js";
-import { assertValidManifest } from "./manifest.js";
+import { assertValidManifest, declaredMessages } from "./manifest.js";
 import { perfProbe } from "./perf.js";
 import { memorySync } from "./sync.js";
 
@@ -91,7 +91,8 @@ export async function mountPlugin(manifest, options = {}) {
   const host = options.host ?? fakeHost();
   const me = host.identity.me;
   const role = me.role === "denied" ? "viewer" : me.role;
-  const sync = options.sync ?? memorySync({ role: /** @type {any} */ (role), userId: me.userId ?? 1 });
+  // The manifest's messages, its payloads checked against their schemas in `dir` (`ctx.messages`).
+  const sync = options.sync ?? memorySync({ role: /** @type {any} */ (role), userId: me.userId ?? 1, messages: declaredMessages(manifest, { dir }) });
   const registries = options.registries ?? coreRegistries();
   const probe = options.probe ?? perfProbe();
   const base = dir ? `${pathToFileURL(dir).href}/` : `testkit:/${id}/`;
@@ -141,6 +142,7 @@ export async function mountPlugin(manifest, options = {}) {
       error: (/** @type {unknown[]} */ ...args) => logged.push(["error", ...args]),
     },
     reporter: new ErrorReporter({ send: (message) => (reports.push(message), true) }),
+    messages: pluginMessages(sync),
     importModule: async () => ({ default: recording }),
     base: () => base,
     isBundled: () => options.bundled === true,

@@ -753,6 +753,8 @@ export class Table {
       }
       // Documents are the sheets' and the access dialog's (sheets/channel.js, sync.request).
       if (message.type.startsWith("doc.")) return;
+      // Namespaced messages are the plugins' (`ctx.messages`), their answers the sync's.
+      if (message.type.startsWith("x.") || message.type === "message.done") return;
       // The showcase and dice rolls are no table objects: they bypass the store.
       if (message.type === "showcase") {
         this.showcase.set(message.showcase);

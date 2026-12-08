@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/server/message.done.json",
+  "title": "message.done (server → client)",
+  "description": "Answer to a namespaced message x.<id>.<name> that carried 'request', to the sender only, once the server took it (SPEC §6.6): a relay went out, a command's handler ran. 'reply' is what the command's handler returned, if anything. A refusal is an error with the request instead.",
+  "type": "object",
+  "required": [
+    "type",
+    "request"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "type": {
+      "const": "message.done"
+    },
+    "request": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/request"
+    },
+    "reply": true
+  }
+}

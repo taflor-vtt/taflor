@@ -232,3 +232,39 @@ test("activated: what activate returned, awaited; this stays the plugin", async 
   assert.equal(broken.state, "failed");
   assert.match(broken.logged.flat().map(String).join("\n"), /its entry exports no default \{activate\}/);
 });
+
+test("ctx.messages: the manifest's messages through the memory sync, checked like the server", async (t) => {
+  const withMessages = {
+    ...manifest,
+    // Messages speak the protocol: the manifest names its versions.
+    protocol: [3],
+    messages: [
+      { name: "gull-cry", mode: "relay", roles: ["gm", "player"], schema: "cry.json", rate: "2/s" },
+      { name: "whisper", mode: "relay", to: "gm", roles: ["player"], schema: "cry.json" },
+    ],
+  };
+  const dir = folder(t, { "cry.json": { type: "string", maxLength: 5 }, "main.js": "export default {};" });
+  /** @type {unknown[][]} */
+  const heard = [];
+  const plugin = {
+    /** @param {any} ctx */
+    activate(ctx) {
+      ctx.messages.on("gull-cry", (/** @type {unknown} */ payload, /** @type {any} */ from) => heard.push([payload, from.by]));
+    },
+  };
+  const mounted = await mountPlugin(withMessages, { plugin, dir });
+  const { ctx, sync } = mounted;
+  assert.equal(await ctx.messages.send("gull-cry", "kraa"), undefined);
+  await sync.settle();
+  assert.deepEqual(heard, [["kraa", 1]]);
+  assert.deepEqual(sync.calls.at(-1), ["sendMessage", "x.sea-pack.gull-cry", "kraa"]);
+  await assert.rejects(ctx.messages.send("gull-cry", "kraaaaa"), (/** @type {any} */ error) => error.code === "payload.invalid");
+  await assert.rejects(ctx.messages.send("gull-cry", "k"), (/** @type {any} */ error) => error.code === "rate.limited");
+  await assert.rejects(ctx.messages.send("whisper", "k"), (/** @type {any} */ error) => error.code === "role.denied");
+  await assert.rejects(ctx.messages.send("shout", "k"), (/** @type {any} */ error) => error.code === "message.unregistered");
+  assert.throws(() => ctx.messages.send("No such", 1), /is no message name/);
+  // Its listeners go with the plugin.
+  await mounted.unmount();
+  sync.emit("message", /** @type {any} */ ({ type: "x.sea-pack.gull-cry", payload: "late", by: 2 }));
+  assert.equal(heard.length, 1);
+});

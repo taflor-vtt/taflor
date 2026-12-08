@@ -2,6 +2,7 @@
 import { frameScheduler } from "./frame.js";
 import { hooks } from "./hooks.js";
 import { ErrorReporter, loadPlugins } from "./loader.js";
+import { pluginMessages } from "./messages.js";
 import { registries } from "./registry.js";
 
 /**
@@ -26,6 +27,7 @@ export function startPlugins({ plugins, host, sync, table }) {
     notify: (message, level) => table.hud.notify(message, level),
     mounts: table.mounts,
     tools: table.tools,
+    messages: pluginMessages(sync),
     reporter,
     search: location.search,
   });
@@ -55,6 +57,8 @@ export function startOfflinePlugins({ plugins, table, host, base }) {
     // buttons, menus and tools show there.
     mounts: table.mounts,
     tools: table.tools,
+    // The page's sync (OfflineSync) answers them as the offline authority.
+    ...(table.sync ? { messages: pluginMessages(table.sync) } : {}),
     reporter: new ErrorReporter(),
     search: location.search,
     ...(base ? { base } : {}),

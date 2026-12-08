@@ -14,7 +14,7 @@ export { mountPlugin } from "./src/mount.js";
 export { fakeCanvas, runEffect } from "./src/canvas.js";
 export { fakeHost } from "./src/host.js";
 export { memorySync } from "./src/sync.js";
-export { assertValidManifest, MANIFEST_FILE, manifestProblems, readManifest } from "./src/manifest.js";
+export { assertValidManifest, declaredMessages, MANIFEST_FILE, manifestProblems, readManifest } from "./src/manifest.js";
 export { assertOwnNamespace, assertRegisteredAsDeclared, declaredIds, ownedIds } from "./src/assertions.js";
 export { perfProbe } from "./src/perf.js";
 export { Element, installDom, Text } from "./src/dom.js";

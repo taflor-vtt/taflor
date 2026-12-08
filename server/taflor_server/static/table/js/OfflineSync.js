@@ -22,6 +22,7 @@ import { isEffectKind, knownEffect, readEffect } from "./TableEffects.js";
 import { shortName } from "./plugins/ids.js";
 import { registries } from "./plugins/registry.js";
 import { DEFAULT_SKIN } from "./diceSkins.js";
+import { MessageError } from "./plugins/messages.js";
 
 /** @typedef {import("./types.js").ObjectPatch} ObjectPatch */
 /** @typedef {import("./types.js").Fling} Fling */
@@ -70,6 +71,22 @@ const PLAYER_DATA_KINDS = [MEASURE_KIND, PATH_KIND, "note", DIE_KIND, MARKER_KIN
 const MAX_DUPLICATE = 50;
 /** At most this many objects go in one `object.convert` (the server's `convert.MAX_CONVERT`). */
 const MAX_CONVERT = 50;
+/** The largest namespaced message payload, as JSON (`plugin_messages.PAYLOAD_MAX_BYTES`). */
+const MESSAGE_PAYLOAD_MAX_BYTES = 64 * 1024;
+/** A message's rate without one (`plugin_messages.DEFAULT_RATE`), and its ceiling a second. */
+const MESSAGE_DEFAULT_RATE = "10/s";
+const MESSAGE_RATE_CEILING = 50;
+
+/**
+ * A namespaced message the offline table knows (SPEC §6.6), as a plugin manifest's `messages`
+ * entry declares it: `mode` (`relay`; `query` is refused until 1.x), `to`, `roles` and `rate`.
+ * `check(payload)` gives what is wrong with a payload, or null: the page's check of the
+ * declared schema (none: every payload passes, since an offline page checks its own plugins).
+ * A server extension's `command` needs a server: offline it is unregistered.
+ * @typedef {{mode: "relay" | "query", to?: "all" | "gm" | "others", roles: string[], rate?: string,
+ *   check?: (payload: unknown) => string | null}} OfflineMessage
+ */
+
 /** The ghost cursor's style without a user's preference (`preferences.DEFAULT_CURSOR_STYLE`). */
 const CURSOR_STYLE = "arrow";
 
@@ -84,6 +101,19 @@ const TABLE_PATCH_KEYS = ["name", "settings"];
 const SETTINGS_PATCH_KEYS = ["background_color", "pattern", "grid_defaults", "start_view", "effect", "player_permissions", "cursors"];
 /** The dice effects of a user without preferences (`dice.DEFAULT_EFFECTS`). */
 const DEFAULT_DICE_EFFECTS = Object.freeze({ one: "none", six: "dice-effects:glow", explode: "dice-effects:burst", crit: "dice-effects:glow", megacrit: "dice-effects:flash" });
+
+/**
+ * A message's rate as `[count, seconds]` (`plugin_messages.parse_rate`): `"<n>/s"` or
+ * `"<n>/m"`, capped at the ceiling a second; the default for none or another text.
+ * @param {string | undefined} text
+ * @returns {[number, number]}
+ */
+function messageRate(text) {
+  const match = /^([1-9][0-9]{0,5})\/([sm])$/.exec(text ?? MESSAGE_DEFAULT_RATE) ?? /^(\d+)\/(s)$/.exec(MESSAGE_DEFAULT_RATE);
+  const count = Number(match?.[1]);
+  const seconds = match?.[2] === "m" ? 60 : 1;
+  return count / seconds > MESSAGE_RATE_CEILING ? [MESSAGE_RATE_CEILING, 1] : [count, seconds];
+}
 
 /**
  * A user's saved views cleaned like `saved_views.clean_saved_views`, or null if they are invalid.
@@ -126,7 +156,9 @@ export class OfflineSync extends Emitter {
    * @param {{table: TableInfo, me?: Me, objects?: Partial<ObjectData>[], sources?: TokenSource[],
    *   combat?: import("./OfflineCombat.js").CombatSeed | null, rollOnSite?: boolean,
    *   props?: import("./types.js").PropDef[], looks?: import("./types.js").TableLooks,
-   *   capabilities?: readonly string[], name?: string | null, diceSpec?: Record<string, any> | null}} options
+   *   capabilities?: readonly string[], name?: string | null, diceSpec?: Record<string, any> | null,
+   *   messages?: Record<string, OfflineMessage>}} options
+   *   `messages`: the namespaced messages the page's plugins declare, by type (`x.<id>.<name>`);
    *   `diceSpec`: the game's declarative dice spec, whose named rolls (`@name`) `roll` rolls as
    *   the server's `SpecSystem` does; `capabilities`: what the
    *   table offers (`OFFLINE_CAPABILITIES`, without `players` for a master plot's table); `name`:
@@ -148,9 +180,14 @@ export class OfflineSync extends Emitter {
     capabilities = OFFLINE_CAPABILITIES,
     name = null,
     diceSpec = null,
+    messages = {},
   }) {
     super();
     this.diceSpec = diceSpec;
+    /** The namespaced messages, by type. @type {Record<string, OfflineMessage>} */
+    this.namespaced = { ...messages };
+    /** When this user sent each message type (`sendMessage`'s rate). @type {Map<string, number[]>} */
+    this._messageTimes = new Map();
     this.capabilities = [...capabilities];
     // The server's table always has its settings complete and `ext` (SPEC §6.4).
     const settings = table.settings || {};
@@ -583,6 +620,59 @@ export class OfflineSync extends Emitter {
    * @param {{gm?: boolean, players?: boolean}} [_to]
    */
   _share(_message, _to) {}
+
+  /**
+   * A namespaced message `x.<id>.<name>` (SPEC §6.6), checked as the server checks it
+   * (`plugin_messages.handle`): declared (`namespaced`, the option `messages`), the sender's role, the rate, the payload's
+   * size and `check`. A relay goes to everyone at the table (the sender too), the GMs or the
+   * others. Resolves (with no reply) once it went out, rejects with the refusal, which is also
+   * sent as the error.
+   * @param {string} type
+   * @param {unknown} payload
+   * @returns {Promise<unknown>}
+   */
+  async sendMessage(type, payload) {
+    const refused = this._messageRefusal(type, payload);
+    if (refused) {
+      this._reply({ type: "error", ...refused });
+      throw new MessageError(refused.message, refused.code);
+    }
+    const declared = this.namespaced[type];
+    const to = declared.to ?? "all";
+    const message = /** @type {any} */ ({ type, payload: payload ?? null, by: this.me.user_id ?? null });
+    if (to === "all" || (to === "gm" && this.me.is_gm)) this._reply(message);
+    this._share(message, { gm: true, players: to !== "gm" });
+    return undefined;
+  }
+
+  /**
+   * Why the namespaced message is refused, in the server's order, or null.
+   * @param {string} type
+   * @param {unknown} payload
+   * @returns {Refusal | null}
+   */
+  _messageRefusal(type, payload) {
+    const declared = Object.hasOwn(this.namespaced, type) ? this.namespaced[type] : null;
+    if (!declared) return refusal("no such message", ERROR.messageUnregistered);
+    if (declared.mode !== "relay") return refusal("query messages come with a later version", ERROR.messageUnregistered);
+    if (!declared.roles.includes(this.me.role)) {
+      return this.me.role === "viewer" ? refusal("viewers cannot send this", ERROR.roleViewer) : refusal("your role may not send this", ERROR.roleDenied);
+    }
+    const [count, seconds] = messageRate(declared.rate);
+    const now = Date.now();
+    const times = (this._messageTimes.get(type) ?? []).filter((time) => now - time < seconds * 1000);
+    if (times.length >= count) {
+      this._messageTimes.set(type, times);
+      return refusal("Not so fast: wait a moment before you send this again.", ERROR.rateLimited);
+    }
+    times.push(now);
+    this._messageTimes.set(type, times);
+    if (new TextEncoder().encode(JSON.stringify(payload ?? null)).length > MESSAGE_PAYLOAD_MAX_BYTES) {
+      return refusal("the payload is larger than 64 KiB", ERROR.payloadTooLarge);
+    }
+    const problem = declared.check?.(payload ?? null);
+    return problem ? refusal(problem, ERROR.payloadInvalid) : null;
+  }
 
   /**
    * Like the consumer's `ping`: refused for a player while the GM has switched pings off, else
