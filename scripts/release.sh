@@ -6,7 +6,7 @@
 #   scripts/release.sh notes X.Y.Z    print the changelog section of X.Y.Z (the release job uses it)
 #
 # Run it on an up-to-date main whose tree passed `claude-herdr check --full`
-# (docs/explanation/releases.md).
+# (RELEASING.md).
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

@@ -1,4 +1,4 @@
-// The lantern example's own tests, as a plugin repository has them (docs/how-to/testing.md).
+// The lantern example's own tests, as a plugin repository has them (docs/extending/testing.md).
 // Run with `node --test tests/`; server/taflor_server/tests/js/test_docs_examples.mjs runs them
 // in Taflor's checks.
 import assert from "node:assert/strict";

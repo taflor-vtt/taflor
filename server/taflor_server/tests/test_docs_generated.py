@@ -1,7 +1,7 @@
 """The docs against the server: the tables website/docs_hooks.py generates
 (the bundled plugins the docs list are the ones the server bundles, the
 registries it checks are the server's), and the dice system example and the
-example system plugin of docs/how-to/systems.md roll through the core."""
+example system plugin of docs/extending/systems.md roll through the core."""
 
 import importlib.util
 import json
@@ -88,7 +88,7 @@ class DocsDiceSystemTests(SimpleTestCase):
 
 
 class DocsExampleSystemTests(SimpleTestCase):
-    """The example system plugin of docs/how-to/systems.md (docs/examples/plugins/
+    """The example system plugin of docs/extending/systems.md (docs/examples/plugins/
     pbta-system): its dice spec rolls through the core's interpreter with the
     classes the guide names, and its token mapping reads health and initiative
     from a character."""

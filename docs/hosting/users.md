@@ -1,0 +1,80 @@
+---
+id: users
+summary: Instance accounts and game accounts, instance admins, who may create games, the Users screen, sessions and passwords.
+kind: how-to
+since: 0.8.0
+applies_to: pre-release
+---
+
+# Users and sign-in { #users }
+
+A standalone instance has two kinds of account. An instance account belongs to the instance and
+can join any game it is invited to. A [game account](../glossary.md#game-account) belongs to one
+game only, and a player makes it themselves on the game's invite page. [Joining a
+game](../using/joining.md) describes both from the player's side.
+
+## Instance accounts { #instance-accounts }
+
+The first instance account is the administrator from the setup wizard ([The first
+start](first-start.md)). More come from two places:
+
+- the Django admin at `/admin/`: *Users* and *Add user*, with a name and a password.
+- the command line, for another administrator:
+
+    ```sh
+    docker compose exec taflor taflor createadmin <name>
+    ```
+
+Taflor has no sign-up page. Send the person their name and password, and the game master an
+invite link for them.
+
+## Instance admins { #admins }
+
+An instance admin is a superuser, or an account with the permission `table.manage_instance`. Set
+either in `/admin/` on the account's page. Instance admins see every screen under `/manage/`
+([Management screens](management-screens.md)) and every game.
+
+## Who may create games { #creators }
+
+By default every instance account may create games under *Your games*. The instance setting
+`games.creators` set to `admins` leaves that to the instance admins
+([Configuration](configuration.md#instance-settings)). Game accounts never create games.
+
+A game's creator leads it as its game master. A second game master is set in `/admin/` under
+*Memberships*, with the role GM.
+
+## Game accounts { #game-accounts }
+
+Game accounts let a player join without an account on the instance. They are on by default. To
+switch them off, clear *Game accounts: a game master makes accounts that log in to one game only*
+on the *Users* screen, or leave `game-account` out of the instance setting `auth.methods`. Existing
+game accounts then can't log in any more.
+
+A game account logs in on its game's own login page, `/g/<game key>/login/`. It has no password
+reset: a player who forgot the password makes a new game account with another name through an
+invite link.
+
+## The Users screen { #users-screen }
+
+*Users* under `/manage/` lists the instance accounts with their roles, their last login and their
+sessions. *End all sessions* logs an account out everywhere, and its open tables close within a few
+seconds. Where the instance keeps its sessions in signed cookies, they can't be ended there and
+end when they expire.
+
+Below the accounts, the screen lists the game accounts and the open invites of every game, for
+game masters those of their own games. Accounts and invites themselves are made on the game page.
+
+## Passwords { #passwords }
+
+Every password has to pass the instance's rules: at least 8 characters, not a common password,
+not only digits and not too close to the account's name. An instance account changes its password
+at `/accounts/password_change/`, a game account at `/g/<game key>/password/`. When an instance
+account lost its password:
+
+- with mail set up, the login page offers *Forgot your password?* ([Mail for the password
+  reset](configuration.md#mail)).
+- without mail, an administrator sets a new one:
+
+    ```sh
+    docker compose exec taflor taflor manage changepassword <name>
+    ```

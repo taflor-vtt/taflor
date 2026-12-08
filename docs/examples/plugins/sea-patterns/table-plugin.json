@@ -1,0 +1,14 @@
+{
+  "$schema": "https://taflor.org/schemas/manifest/v2.json",
+  "manifestVersion": 2,
+  "id": "sea-patterns",
+  "version": "1.0.0",
+  "kind": "content",
+  "title": {"en": "Sea patterns", "de": "Meeresmuster"},
+  "description": {"en": "Two cloth patterns for sea maps, data and pictures without code: the content plugin guide's example."},
+  "license": "CC0-1.0",
+  "labels": {"en": "i18n/en.json", "de": "i18n/de.json"},
+  "contributes": {
+    "clothPatterns": {"names": ["waves", "dots"], "data": "patterns.json"}
+  }
+}

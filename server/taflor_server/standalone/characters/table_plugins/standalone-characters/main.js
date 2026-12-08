@@ -1,5 +1,5 @@
 // The client half of the standalone characters app (taflor_server.standalone.characters): two token
-// overlays, shipped as a host plugin through TABLE_HOST_PLUGIN_DIRS (docs/how-to/host-plugins.md).
+// overlays, shipped as a host plugin through TABLE_HOST_PLUGIN_DIRS (docs/integrating/host-plugins.md).
 // They show the two ways a token gets what it draws:
 // - `condition` reads a data key. The host's DataKeyPolicy keeps it from players while the GM's
 //   switch `hide_condition` is on, and the GM sees it dimmed then.

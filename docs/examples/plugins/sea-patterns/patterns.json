@@ -1,0 +1,4 @@
+{
+  "waves": {"label": "pattern.waves", "tile": "tiles/waves.svg", "size": [48, 24], "detail": 48},
+  "dots": {"label": "pattern.dots", "tile": "tiles/dots.svg", "size": [24, 24], "detail": 24}
+}
