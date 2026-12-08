@@ -52,7 +52,7 @@ from django.db.models import Q
 from django.utils.translation import gettext as _
 from taflor_protocol import validator
 
-from taflor_server import bundled, conf, fog, locks
+from taflor_server import bundled, conf, fog, hooks, locks
 from taflor_server.documents import access, errors, migrations, schemas, store
 from taflor_server.documents.limits import limits as document_limits
 from taflor_server.host import get_host
@@ -795,6 +795,7 @@ def _write_tables(archive, plan, game, user, files, documents):
             ids[item["id"]] = obj.pk
             objects.append(obj)
         TableObject.objects.bulk_create(objects, batch_size=1000)
+        hooks.objects_created(objects)
         fog.lock(table)
         fog.refresh_fogged(table)
         report.objects += len(objects)

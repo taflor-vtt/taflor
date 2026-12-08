@@ -22,7 +22,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from taflor_server import data_policies as policy_registry
-from taflor_server import path_styles, shaping
+from taflor_server import hooks, path_styles, shaping
 from taflor_server.host import (
     ROLE_GM,
     ROLE_PLAYER,
@@ -1806,9 +1806,9 @@ def carry_tokens_on(battlemap, before, include_hidden=True):
             setattr(token, field, value)
         token.modified_at = now
         changed.append(token)
-    TableObject.objects.bulk_update(
-        changed, [*fields, "modified_at", *(("data",) if reshaped else ())]
-    )
+    saved = [*fields, "modified_at", *(("data",) if reshaped else ())]
+    TableObject.objects.bulk_update(changed, saved)
+    hooks.objects_changed(changed, saved)
     return changed
 
 

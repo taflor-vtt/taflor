@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/hooks/server/v1.json",
+  "title": "Server hook catalogue",
+  "description": "SPEC §9.3: the hooks a server extension may use, each a Django signal of taflor_server.api.hooks, with its role, the keyword arguments its receivers get, whether the core waits for them, whether they can cancel and the server API version that added it.",
+  "type": "object",
+  "required": ["$schema", "hooks"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "const": "https://taflor.org/schemas/hooks/server/v1.json" },
+    "hooks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "role", "description", "arguments", "async", "cancels", "since"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "The signal's name in api.hooks.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
+          },
+          "role": {
+            "description": "Listeners observe after the commit. Filters and providers come in 1.x (SPEC §14.5) and as registries.",
+            "enum": ["listener"]
+          },
+          "description": { "type": "string", "minLength": 1 },
+          "arguments": {
+            "description": "The keyword arguments a receiver gets besides sender and signal: the Python type and what it holds.",
+            "type": "object",
+            "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+            "additionalProperties": {
+              "type": "object",
+              "required": ["type", "description"],
+              "additionalProperties": false,
+              "properties": {
+                "type": { "type": "string", "minLength": 1 },
+                "description": { "type": "string", "minLength": 1 }
+              }
+            }
+          },
+          "sender": {
+            "description": "What sender is: a model's name, or absent for None.",
+            "type": "string"
+          },
+          "async": {
+            "description": "false: the core calls the receivers in the request or socket that made the change, after the commit.",
+            "type": "boolean"
+          },
+          "cancels": {
+            "description": "Whether a receiver can stop what happened. A listener can't.",
+            "const": false
+          },
+          "since": { "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/semver" }
+        }
+      }
+    }
+  }
+}

@@ -117,6 +117,15 @@ test("capability catalogue", () => {
     ["core", "players", "fog", "combat", "dice", "paths", "gminfo", "presence", "cursors", "view-pull", "docs", "rolls"]);
 });
 
+test("server hook catalogue", () => {
+  // SPEC §9.3: server-hooks.json is valid and its names are unique.
+  const data = JSON.parse(readFileSync(join(here, "..", "data", "server-hooks.json"), "utf8"));
+  const check = validate("hooks/server/v1.json");
+  assert.ok(check(data), ajv.errorsText(check.errors));
+  const names = data.hooks.map((entry) => entry.name);
+  assert.equal(new Set(names).size, names.length);
+});
+
 test("hook catalogue", () => {
   // SPEC §7.10.2: hooks.json is valid, names are unique, and every payload schema compiles with
   // its $refs resolved.

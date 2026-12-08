@@ -76,6 +76,7 @@ from taflor_server import (
     dice,
     docs,
     documents,
+    hooks,
     kind_recheck,
     locks,
     operations,
@@ -134,6 +135,7 @@ __all__ = [
     "docs",
     "documents",
     "get_object",
+    "hooks",
     "initiative_of",
     "keep_from_table",
     "max_upload_bytes",
@@ -280,6 +282,7 @@ def sync_source(ref, values, *, keys=None, for_table=None, dry_run=False):
         if not dry_run and changed:
             # One UPDATE for all of them; bulk_update sets no auto_now field.
             TableObject.objects.bulk_update(changed, ["data", "modified_at"])
+            hooks.objects_changed(changed, ["data", "modified_at"])
             _publish(changed)
     return changed
 
@@ -658,6 +661,15 @@ def broadcast_game_roll(
         log = get_host().roll_log(first)
         if log is not None:
             log.record(game, first, user, actor, result, "all", entry)
+            hooks.send(
+                hooks.roll_recorded,
+                table=first,
+                user=user,
+                actor=actor,
+                result=result,
+                entry=entry,
+                visibility="all",
+            )
     for table in chosen:
         token = landing.get(table.pk)
         dice.broadcast_roll(

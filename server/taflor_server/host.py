@@ -929,8 +929,15 @@ class DefaultHost:
 
     def token_provider(self, table, provider_id):
         """The token source provider ``provider_id`` of ``table``, or None."""
+        from taflor_server import registry
+
         return next(
-            (p for p in self.token_providers(table) if p.id == provider_id), None
+            (
+                p
+                for p in registry.token_providers_for(table, self)
+                if p.id == provider_id
+            ),
+            None,
         )
 
     def resolve(self, table, ref):
@@ -941,10 +948,13 @@ class DefaultHost:
         return provider.resolve(table, ref)
 
     def policies(self, table) -> list[DataKeyPolicy]:
-        """The data-key policies of ``table``'s token source providers."""
+        """The data-key policies of ``table``'s token source providers, the server
+        extensions' included (``registry.token_providers_for``)."""
+        from taflor_server import registry
+
         return [
             policy
-            for provider in self.token_providers(table)
+            for provider in registry.token_providers_for(table, self)
             for policy in provider.policies()
         ]
 

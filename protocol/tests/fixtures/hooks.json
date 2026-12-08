@@ -427,5 +427,143 @@
         }
       }
     ]
+  },
+  {
+    "schema": "hooks/server/v1.json",
+    "valid": [
+      {
+        "$schema": "https://taflor.org/schemas/hooks/server/v1.json",
+        "hooks": [
+          {
+            "name": "member_joined",
+            "role": "listener",
+            "description": "A user came to a table.",
+            "arguments": {
+              "table": {
+                "type": "Table",
+                "description": "The table."
+              }
+            },
+            "async": false,
+            "cancels": false,
+            "since": "1.0.0"
+          }
+        ]
+      },
+      {
+        "$schema": "https://taflor.org/schemas/hooks/server/v1.json",
+        "hooks": []
+      }
+    ],
+    "invalid": [
+      {
+        "why": "a listener can't cancel",
+        "data": {
+          "$schema": "https://taflor.org/schemas/hooks/server/v1.json",
+          "hooks": [
+            {
+              "name": "member_joined",
+              "role": "listener",
+              "description": "A user came to a table.",
+              "arguments": {
+                "table": {
+                  "type": "Table",
+                  "description": "The table."
+                }
+              },
+              "async": false,
+              "cancels": true,
+              "since": "1.0.0"
+            }
+          ]
+        }
+      },
+      {
+        "why": "filters come in 1.x",
+        "data": {
+          "$schema": "https://taflor.org/schemas/hooks/server/v1.json",
+          "hooks": [
+            {
+              "name": "member_joined",
+              "role": "filter",
+              "description": "A user came to a table.",
+              "arguments": {
+                "table": {
+                  "type": "Table",
+                  "description": "The table."
+                }
+              },
+              "async": false,
+              "cancels": false,
+              "since": "1.0.0"
+            }
+          ]
+        }
+      },
+      {
+        "why": "a dotted name",
+        "data": {
+          "$schema": "https://taflor.org/schemas/hooks/server/v1.json",
+          "hooks": [
+            {
+              "name": "member.joined",
+              "role": "listener",
+              "description": "A user came to a table.",
+              "arguments": {
+                "table": {
+                  "type": "Table",
+                  "description": "The table."
+                }
+              },
+              "async": false,
+              "cancels": false,
+              "since": "1.0.0"
+            }
+          ]
+        }
+      },
+      {
+        "why": "an argument without its type",
+        "data": {
+          "$schema": "https://taflor.org/schemas/hooks/server/v1.json",
+          "hooks": [
+            {
+              "name": "member_joined",
+              "role": "listener",
+              "description": "A user came to a table.",
+              "arguments": {
+                "table": {
+                  "description": "The table."
+                }
+              },
+              "async": false,
+              "cancels": false,
+              "since": "1.0.0"
+            }
+          ]
+        }
+      },
+      {
+        "why": "no $schema",
+        "data": {
+          "hooks": [
+            {
+              "name": "member_joined",
+              "role": "listener",
+              "description": "A user came to a table.",
+              "arguments": {
+                "table": {
+                  "type": "Table",
+                  "description": "The table."
+                }
+              },
+              "async": false,
+              "cancels": false,
+              "since": "1.0.0"
+            }
+          ]
+        }
+      }
+    ]
   }
 ]

@@ -91,6 +91,13 @@ def scenarios(version=PROTOCOL_VERSION):
 
 
 @cache
+def server_hooks():
+    """The server hook catalogue (SPEC §9.3), ``data/server-hooks.json``, keyed by name."""
+    data = json.loads((_root("data") / "server-hooks.json").read_text(encoding="utf-8"))
+    return {entry["name"]: entry for entry in data["hooks"]}
+
+
+@cache
 def capabilities():
     """The capability catalogue (SPEC §6.4) as a dict keyed by capability name."""
     data = json.loads((_root("data") / "capabilities.json").read_text(encoding="utf-8"))

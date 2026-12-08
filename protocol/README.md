@@ -26,6 +26,7 @@ published before, and no new ones follow. The schemas are served at their `$id`,
 | `data/capabilities.json` | the capability catalogue (SPEC §6.4) |
 | `data/permissions.json`, `schemas/manifest/permissions/v1.json` | the permission catalogue of plugin manifests and its schema (SPEC §7.3) |
 | `data/hooks.json`, `schemas/manifest/hooks/v1.json` | the catalogue of client hooks (`ctx.hooks`) and its schema: role, payload schema, async, per frame, since, `called: false` while the core has no call site (SPEC §7.10.2) |
+| `data/server-hooks.json`, `schemas/hooks/server/v1.json` | the catalogue of server hooks, the Django signals of `api.hooks`: their arguments, sender, async, cancels, since (SPEC §9.3) |
 | `conformance/FORMAT.md`, `conformance/v3/<capability>/*.yaml` | the scenario format and the scenarios |
 | `conformance.js` (Node) | the JavaScript conformance runner: `loadScenarios()`, `runScenario(scenario, target)` with the matcher of `FORMAT.md`, `serverMessageValidator()`; it needs the dev dependencies `yaml` and `ajv` (SPEC §13.2) |
 

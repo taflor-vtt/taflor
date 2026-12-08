@@ -1917,11 +1917,11 @@ class PbtaConfig(AppConfig):
 | `messages` | `x.<id>.<name>` handlers with mode, roles, schema, rate | §6.6 |
 | `object_kinds` | `<id>:<name>` server half: cleaner, defaults, schema, player fields, carry/placement rules | §5.2 |
 | `data_policies` | data-key policies | §5.3 |
-| `token_providers`, `library_providers` | providers. A table's list is the host's (`TableHost.token_providers(table)`, `library_providers(table)`) followed by the extensions' enabled for its game, in `INSTALLED_APPS` order. Provider ids are unique: an extension's provider with an id the host or an earlier extension uses is refused at registration, never overrides | §8.4, §8.6 |
-| `dice_systems` | dice systems, a provider slot per game (below) | §8.5 |
+| `token_providers`, `library_providers` | providers. A table's list is the host's (`TableHost.token_providers(table)`, `library_providers(table)`) followed by the extensions' enabled for its game, in `INSTALLED_APPS` order. Provider ids are unique: an extension's provider with an id an earlier extension uses is refused at registration, and one with an id the host's list for a table has is left out of that table's list. It never overrides | §8.4, §8.6 |
+| `dice_systems` | a dice system, a provider slot per game. Only an extension with a descriptor `plugin` brings one, at most one per plugin, and it is the dice system of every game that uses the plugin, in place of the host's `dice_system`. Two plugins whose extensions both bring one are a conflict in the plugin lock (§7.4), so enabling the second is refused | §8.5 |
 | `roll_logs` | roll logs. 1.x (§14.5): in 1.0 the host's `TableHost.roll_log` is the only one | §8.5 |
 | `doc_types` | server-side validators beyond JSON Schema, migration steps. 1.x (§14.5): in 1.0 the declarative schemas and steps of the system plugins (§5.5) | §5.5 |
-| `auth_methods` | `AuthMethod` | §4.2 |
+| `auth_methods` | `AuthMethod`, ids `<id>:<name>`. A catalogue: the login pages offer the enabled ones | §4.2 |
 | `capabilities` | named capabilities and the checks that enable them | §6.4 |
 | `object_shape` | `extend_object(obj, for_gm) -> dict` under `meta.<id>` | §6.5 |
 | `hooks` | listeners, filters and providers on core events | below |
@@ -1936,7 +1936,7 @@ Hooks follow three roles (SAS3 L-C10):
 - **filters** receive a value and return it, ordered by declared priority: `object_patch` (before validation), `state_for` (before sending `state`), `roll_result`. Filters are 1.x (§14.5): they change the order of validation and the `state` path, where a regression costs every table.
 - **providers** fill an exclusive slot, such as the dice system of a game. A second provider for one slot is a conflict that blocks enabling, not a silent override (L-A3).
 
-Every hook has a name, a payload schema, sync/async, whether it can cancel, and the API version that added it. The catalogue is published as JSON and in the reference docs. In 1.0 the listeners are Django signals exported by `api`, and the catalogue lists them.
+Every hook has a name, a payload schema, sync/async, whether it can cancel, and the API version that added it. The catalogue is published as JSON and in the reference docs. In 1.0 the listeners are Django signals in `api.hooks`, sent after the commit with `send_robust`, so a receiver that raises is logged and the others still run. Their catalogue is `server-hooks.json` in `@taflor/protocol`, with the schema `hooks/server/v1.json`.
 
 ### 9.4 Public API
 

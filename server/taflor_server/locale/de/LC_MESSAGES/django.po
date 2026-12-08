@@ -10800,3 +10800,12 @@ msgstr "inkompatibel"
 #: templates/taflor_manage/dashboard.html
 msgid "No server extension is installed."
 msgstr "Es ist keine Servererweiterung installiert."
+
+#: locks.py
+#, python-format
+msgid ""
+"%(plugin)s and %(other)s both bring a dice system with their server "
+"extensions, and a game has one."
+msgstr ""
+"%(plugin)s und %(other)s bringen beide mit ihren Servererweiterungen ein "
+"Würfelsystem mit, und ein Spiel hat nur eines."

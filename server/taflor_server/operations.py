@@ -81,6 +81,7 @@ from taflor_server import (
     conf,
     dice,
     fog,
+    hooks,
     placement,
     plugin_kinds,
     props,
@@ -436,6 +437,7 @@ def create_many(table, user, items, *, as_gm=True, records=None, as_server=False
             controllers.extend((obj, user_id) for user_id in controlled_by or ())
             objects.append(obj)
         TableObject.objects.bulk_create(objects)
+        hooks.objects_created(objects)
         Controller = TableObject.controlled_by.through
         Controller.objects.bulk_create(
             Controller(tableobject_id=obj.pk, user_id=user_id)

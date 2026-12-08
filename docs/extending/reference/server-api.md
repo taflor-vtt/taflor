@@ -349,8 +349,45 @@ games an extension counts in are on [Server extensions](../server-extensions.md#
 | `data_policies` | `register(*policies, extension)` | `DataKeyPolicy` objects for the extension's kinds or for keys it adds to other kinds. A key the core has a policy for is refused, and so is `ext` |
 | `capabilities` | `register(capability, *, extension)` | a `Capability` named `<id>.<name>`, with the message types it gates and the kinds a table without it doesn't create. Whether a table offers it is the host's `table_capabilities` |
 | `doc_kinds` | `register(entry, *, creator=None, extension)` | an `api.docs.KindDoc` for one of the extension's kinds, and an `api.docs.Creator` subclass of the same kind when the documents may create its objects |
+| `token_providers` | `register(provider, *, extension)` | a `TokenSourceProvider` ([Host interface](host.md)). A table lists the host's providers first, then those of the extensions enabled for its game. A provider whose id the host's list has is left out of that table's list and logged once |
+| `library_providers` | `register(provider, *, extension)` | a `LibraryProvider`, merged after the host's in the same way |
+| `dice_systems` | `register(system, *, extension)` | a `DiceSystem`, only from an extension whose descriptor names a `plugin`, one per plugin. It rolls in every game that uses the plugin, in place of the host's `dice_system`. Two plugins whose extensions both bring one don't fit in one game: the plugin lock leaves out the later by id, so enabling it is refused |
+| `auth_methods` | `register(method, *, extension)` | a login method with `id` (`<id>:<name>`) and `label`, and the rest of the `AuthMethod` interface. The slot holds it, and the login pages read `registry.auth_methods.methods()` |
 
 Each call returns what it registered, or None when it left it out.
+
+## Listener hooks (`api.hooks`) { #hooks }
+
+The listener hooks are Django signals. Connect a receiver in an app's `ready`. Each is sent once
+the transaction that made the change commits, never before, and a receiver can't change or stop
+anything. A receiver that raises is logged, and the others still run. The catalogue with every
+argument is `server-hooks.json` in `@taflor/protocol`.
+
+```python
+from django.dispatch import receiver
+
+from taflor_server import api
+
+
+@receiver(api.hooks.object_changed)
+def count_moves(sender, obj, table_id, fields, **kwargs):
+    ...
+```
+
+| hook | when | arguments |
+|---|---|---|
+| `table_created` | a table was created, also by a clone or an import | `table` |
+| `table_deleted` | a table was deleted | `table_id`, `game_id` |
+| `object_created` | an object was created, one signal per object when many come at once | `obj`, `table_id` |
+| `object_changed` | an object was saved. Not for a preview, and not for a change only of `fogged` or `unfit`, which the server derives | `obj`, `table_id`, `fields` (the saved fields, or None for all) |
+| `object_deleted` | an object was deleted, also with its table | `object_id`, `table_id`, `kind` |
+| `combat_changed` | the combat tracker of a table changed | `table` |
+| `roll_recorded` | a roll was kept in the game's roll log | `table`, `user`, `actor`, `result`, `entry`, `visibility` |
+| `doc_changed` | a document of the store was created, changed, deleted or given other access | `document`, `action`, `deleted` |
+| `member_joined` | a logged-in user opened their first socket at a table | `table`, `user` |
+
+`objects_duplicated` (below) is a signal of its own: it runs inside the transaction and can refuse
+the copy.
 
 ## Table documents (`api.docs`) { #docs }
 

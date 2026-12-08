@@ -1,0 +1,124 @@
+{
+  "$schema": "https://taflor.org/schemas/hooks/server/v1.json",
+  "hooks": [
+    {
+      "name": "table_created",
+      "role": "listener",
+      "description": "A table was created: by the GM, through api.create_table, a clone or a game import.",
+      "arguments": {
+        "table": { "type": "Table", "description": "The new table." }
+      },
+      "sender": "Table",
+      "async": false,
+      "cancels": false,
+      "since": "1.0.0"
+    },
+    {
+      "name": "table_deleted",
+      "role": "listener",
+      "description": "A table was deleted, with its objects.",
+      "arguments": {
+        "table_id": { "type": "int", "description": "The deleted table's id." },
+        "game_id": { "type": "int", "description": "The id of its game." }
+      },
+      "sender": "Table",
+      "async": false,
+      "cancels": false,
+      "since": "1.0.0"
+    },
+    {
+      "name": "object_created",
+      "role": "listener",
+      "description": "An object was created on a table, one signal per object also when many come at once.",
+      "arguments": {
+        "obj": { "type": "TableObject", "description": "The new object." },
+        "table_id": { "type": "int", "description": "The id of its table." }
+      },
+      "sender": "TableObject",
+      "async": false,
+      "cancels": false,
+      "since": "1.0.0"
+    },
+    {
+      "name": "object_changed",
+      "role": "listener",
+      "description": "An object was changed and saved: moved, edited, hidden, its data changed. A preview, and a change only of what the server derives (fogged, unfit), sends nothing.",
+      "arguments": {
+        "obj": { "type": "TableObject", "description": "The object as saved." },
+        "table_id": { "type": "int", "description": "The id of its table." },
+        "fields": { "type": "list[str] | None", "description": "The fields the save wrote, or None when it wrote all of them." }
+      },
+      "sender": "TableObject",
+      "async": false,
+      "cancels": false,
+      "since": "1.0.0"
+    },
+    {
+      "name": "object_deleted",
+      "role": "listener",
+      "description": "An object was deleted, also with its table.",
+      "arguments": {
+        "object_id": { "type": "UUID", "description": "The deleted object's id." },
+        "table_id": { "type": "int", "description": "The id of its table." },
+        "kind": { "type": "str", "description": "Its kind." }
+      },
+      "sender": "TableObject",
+      "async": false,
+      "cancels": false,
+      "since": "1.0.0"
+    },
+    {
+      "name": "combat_changed",
+      "role": "listener",
+      "description": "A table's combat tracker changed: a combatant came or went, initiative was set, a round or turn began, the combat ended.",
+      "arguments": {
+        "table": { "type": "Table", "description": "The table." }
+      },
+      "async": false,
+      "cancels": false,
+      "since": "1.0.0"
+    },
+    {
+      "name": "roll_recorded",
+      "role": "listener",
+      "description": "A roll was kept in the game's roll log. Nothing is sent where the host keeps no log.",
+      "arguments": {
+        "table": { "type": "Table", "description": "The table it was rolled at." },
+        "user": { "type": "User | None", "description": "Who rolled." },
+        "actor": { "type": "SourceRef | None", "description": "The source of the token it was rolled for." },
+        "result": { "type": "RollResult", "description": "The roll." },
+        "entry": { "type": "dict", "description": "The log entry, as the GM reads it." },
+        "visibility": { "type": "str", "description": "Who sees it in the log." }
+      },
+      "async": false,
+      "cancels": false,
+      "since": "1.0.0"
+    },
+    {
+      "name": "doc_changed",
+      "role": "listener",
+      "description": "A document of the store (SPEC §5.5) was created, changed, deleted or given other access.",
+      "arguments": {
+        "document": { "type": "Document", "description": "The document." },
+        "action": { "type": "str", "description": "upserted, deleted or access." },
+        "deleted": { "type": "list[UUID]", "description": "The ids a delete took, the document's and its embedded ones, else empty." }
+      },
+      "sender": "Document",
+      "async": false,
+      "cancels": false,
+      "since": "1.0.0"
+    },
+    {
+      "name": "member_joined",
+      "role": "listener",
+      "description": "A logged-in user came to a table: their first socket there. A second tab of the same user sends nothing.",
+      "arguments": {
+        "table": { "type": "Table", "description": "The table." },
+        "user": { "type": "User", "description": "Who came." }
+      },
+      "async": false,
+      "cancels": false,
+      "since": "1.0.0"
+    }
+  ]
+}

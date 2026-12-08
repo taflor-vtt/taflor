@@ -124,12 +124,9 @@ class Shaper:
         (``extensions.enabled_ids``): with the current lock when it is the
         game's, else with the game's lock, resolved once."""
         if self._extensions is None:
-            from taflor_server import extensions, locks
+            from taflor_server import extensions
 
-            lock = locks.current()
-            if lock is None or lock.game_pk != self.table.game_id:
-                lock = locks.resolve(self.table.game)
-            self._extensions = extensions.enabled_ids(lock)
+            self._extensions = extensions.enabled_for_table(self.table)
         return self._extensions
 
     def write_policies(self):

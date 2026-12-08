@@ -11,8 +11,7 @@ applies_to: pre-release
 !!! note "Not complete yet"
     Server extensions arrive with milestone M4, together with the "first server extension"
     tutorial. So far the server reads and checks their descriptors, mounts their URLs and has the
-    first registries. Messages, providers, dice systems, the installs and the management screen
-    follow.
+    registries and the listener hooks. Messages, the installs and the management screen follow.
 
 A server extension is an ordinary Django app, installed from pip, a Git URL or a local path. It runs
 with the server's full rights, talks to the core only through `taflor_server.api` and its
@@ -96,6 +95,6 @@ same for all of them:
 - An `extension` that names no installed extension raises `LookupError` at startup, so a typo
   shows at once.
 - An extension with a `plugin` counts only in the games that use the plugin: its object kinds,
-  shapes and data-key policies apply only there. Elsewhere its objects are kept and sent
+  shapes, data-key policies, providers and dice system apply only there. Elsewhere its objects are kept and sent
   unchanged, like those of a plugin that is off.
 

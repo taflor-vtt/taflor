@@ -26,6 +26,7 @@ from taflor_server import (
     dice,
     extensions,
     fog,
+    hooks,
     locks,
     operations,
     permissions,
@@ -267,6 +268,10 @@ class TableConsumer(WebsocketConsumer):
         self.presence = presence.entry_for(user, role)
         self.presence_at = None
         people = presence.join(table, self.channel_name, self.presence)
+        if getattr(user, "is_authenticated", False) and any(
+            person["user_id"] == user.pk and person["count"] == 1 for person in people
+        ):
+            hooks.send(hooks.member_joined, table=table, user=user)
         self.accept()
         self.send_protocol_version()
         self.send_state(people)
