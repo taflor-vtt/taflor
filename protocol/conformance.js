@@ -267,11 +267,12 @@ export async function runScenario(scenario, target, { timeout = 2000, settle = 5
     Object.entries(seatDefs).map(([ref, seat]) => [ref, { role: "player", connect: true, protocol: scenario.protocol, ...seat, user_id: refs.get(ref) }]),
   );
   // A document's owner is a seat ref, resolved here. Its parent is a document ref and its access
-  // is keyed by seat refs: the target resolves those, as it does the combat's token refs.
+  // is keyed by seat refs: the target resolves those, as it does the combat's token refs. Its data
+  // is taken as given, refs and all (FORMAT.md).
   const documents = (fixture.documents || []).map((/** @type {any} */ document) => {
-    const { ref, parent, access, ...fields } = document;
+    const { ref, owner, ...fields } = document;
     if (typeof ref !== "string") throw new ScenarioError("every fixture document needs a ref");
-    return { ref, ...refs.resolve(fields), ...(parent === undefined ? {} : { parent }), ...(access === undefined ? {} : { access }) };
+    return { ref, ...fields, ...(owner === undefined ? {} : { owner: refs.resolve(owner) }) };
   });
   const ids = await target.open(
     { table: fixture.table || {}, seats, policies: fixture.policies || [], objects, system: fixture.system ?? null, documents, combat: fixture.combat ?? null },

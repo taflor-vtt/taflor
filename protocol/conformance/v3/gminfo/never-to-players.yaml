@@ -1,0 +1,54 @@
+scenario: never-to-players
+title: GM info never reaches a player
+description: >-
+  The GM creates GM info, asking for it to be visible: it is hidden all the same. The GM changes
+  and drags it, and players get none of it. The GM can't unhide it.
+capability: gminfo
+protocol: 3
+spec: ["§6.7"]
+fixture:
+  seats:
+    gm: {role: gm}
+    gm2: {role: gm}
+    alice: {role: player}
+steps:
+  - send:
+      from: gm
+      message:
+        type: object.create
+        kind: "gminfo:gminfo"
+        x: 200
+        y: 100
+        hidden: false
+        name: Who left the outpost
+        data: {text: Varn led them down., icon: secret}
+  - expect:
+      to: [gm, gm2]
+      message: {type: object.upserted, object: {id: "@=info", kind: "gminfo:gminfo", hidden: true}}
+  - never:
+      to: alice
+      message: {type: object.upserted, object: {kind: "gminfo:gminfo"}}
+  - send:
+      from: gm
+      message: {type: object.update, id: "@info", patch: {x: 300, data: {section: true}}}
+  - expect:
+      to: gm2
+      message: {type: object.upserted, object: {id: "@info", data: {section: true, icon: secret}}}
+  - send:
+      from: gm
+      message: {type: object.preview, id: "@info", patch: {x: 40}}
+  - expect:
+      to: gm2
+      message: {type: object.preview, id: "@info"}
+  - never:
+      to: alice
+      message: {type: object.preview}
+  - send:
+      from: gm
+      message: {type: object.update, id: "@info", patch: {hidden: false}}
+  - expect:
+      to: gm
+      message: {type: error, code: payload.invalid, id: "@info"}
+  - never:
+      to: all
+      message: {type: object.upserted, object: {id: "@info", hidden: false}}

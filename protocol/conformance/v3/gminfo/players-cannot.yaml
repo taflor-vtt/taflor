@@ -1,0 +1,40 @@
+scenario: players-cannot
+title: Players can't create or touch GM info, even editing everything
+description: >-
+  With edit_all on, alice still can't create GM info, and the GM's is unknown to her.
+capability: gminfo
+protocol: 3
+spec: ["§5.3", "§6.7"]
+fixture:
+  table:
+    settings: {player_permissions: {edit_all: true}}
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+  objects:
+    - {ref: info, kind: "gminfo:gminfo", name: Trap, x: 0, y: 0, hidden: true, data: {text: Spikes, icon: info, section: false}}
+steps:
+  - send:
+      from: alice
+      message: {type: object.create, kind: "gminfo:gminfo", x: 0, y: 0, name: Mine}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied}
+  - send:
+      from: alice
+      message: {type: object.update, id: "@info", patch: {x: 5}}
+  - expect:
+      to: alice
+      message: {type: error, code: object.unknown, id: "@info"}
+  - send:
+      from: alice
+      message: {type: object.delete, id: "@info"}
+  - expect:
+      to: alice
+      message: {type: error, code: object.unknown, id: "@info"}
+  - never:
+      to: all
+      message: {type: object.deleted, id: "@info"}
+  - never:
+      to: gm
+      message: {type: object.upserted}

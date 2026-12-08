@@ -1,0 +1,45 @@
+scenario: permissions-gm-only
+title: Only the GM changes what players may do
+description: >-
+  Alice can't change the player permissions. The GM switches pings off for players: alice's ping
+  is refused, the GM's still reaches her.
+capability: players
+protocol: 3
+spec: ["§5.3", "§6.7"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+steps:
+  - send:
+      from: alice
+      message:
+        type: table.update
+        patch: {settings: {player_permissions: {note: {create: true}}}}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied}
+  - never:
+      to: all
+      message: {type: table.updated, table: {settings: {player_permissions: {note: {create: true}}}}}
+  - send:
+      from: gm
+      message: {type: table.update, patch: {settings: {player_permissions: {ping: false}}}}
+  - expect:
+      to: all
+      message: {type: table.updated, table: {settings: {player_permissions: {ping: false}}}}
+  - send:
+      from: alice
+      message: {type: ping, x: 1, y: 2}
+  - expect:
+      to: alice
+      message: {type: error, code: role.denied}
+  - never:
+      to: gm
+      message: {type: ping, x: 1, y: 2}
+  - send:
+      from: gm
+      message: {type: ping, x: 3, y: 4}
+  - expect:
+      to: alice
+      message: {type: ping, x: 3, y: 4}

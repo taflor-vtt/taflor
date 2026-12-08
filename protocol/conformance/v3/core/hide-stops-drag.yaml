@@ -1,0 +1,46 @@
+scenario: hide-stops-drag
+title: Hiding an object stops a player's drag
+description: >-
+  Alice drags the token she controls, and bob sees the preview. The GM hides it: alice's next
+  preview and move are object.unknown, and nobody gets them.
+capability: core
+protocol: 3
+spec: ["§6.7"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+    bob: {role: player}
+  objects:
+    - {ref: hero, kind: token, name: Hero, x: 0, y: 0, controlled_by: ["@alice"]}
+steps:
+  - send:
+      from: alice
+      message: {type: object.preview, id: "@hero", patch: {x: 10}}
+  - expect:
+      to: bob
+      message: {type: object.preview, id: "@hero", by: "@alice", patch: {x: 10}}
+  - send:
+      from: gm
+      message: {type: object.update, id: "@hero", patch: {hidden: true}}
+  - expect:
+      to: [alice, bob]
+      message: {type: object.deleted, id: "@hero"}
+  - send:
+      from: alice
+      message: {type: object.preview, id: "@hero", patch: {x: 20}}
+  - expect:
+      to: alice
+      message: {type: error, code: object.unknown, id: "@hero"}
+  - never:
+      to: [gm, bob]
+      message: {type: object.preview, patch: {x: 20}}
+  - send:
+      from: alice
+      message: {type: object.update, id: "@hero", patch: {x: 20}}
+  - expect:
+      to: alice
+      message: {type: error, code: object.unknown, id: "@hero"}
+  - never:
+      to: all
+      message: {type: object.upserted, object: {id: "@hero", x: 20}}

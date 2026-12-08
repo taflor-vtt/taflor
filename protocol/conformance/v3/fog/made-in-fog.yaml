@@ -1,0 +1,32 @@
+scenario: made-in-fog
+title: An object made in unexplored fog never reaches players
+description: >-
+  The GM creates a note in unexplored fog. The GM gets it with fogged true, players get nothing.
+capability: fog
+protocol: 3
+spec: ["§6.7"]
+fixture:
+  seats:
+    gm: {role: gm}
+    alice: {role: player}
+  objects:
+    - ref: cave
+      kind: map
+      name: Cave
+      x: 0
+      y: 0
+      width: 1000
+      height: 1000
+      layer: map
+      data: {grid: {enabled: true, size: 50, offsetX: 0, offsetY: 0}, fog: {enabled: true}}
+      explored: [{x: 150, y: 150, radius: 300}]
+steps:
+  - send:
+      from: gm
+      message: {type: object.create, kind: note, x: 750, y: 450, width: 100, height: 100, data: {text: Secret}}
+  - expect:
+      to: gm
+      message: {type: object.upserted, object: {id: "@=clue", kind: note, fogged: true}}
+  - never:
+      to: alice
+      message: {type: object.upserted, object: {id: "@clue"}}
