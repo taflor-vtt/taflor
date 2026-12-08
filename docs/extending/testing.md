@@ -102,7 +102,7 @@ test_standalone_characters.mjs` tests the standalone server's overlays this way.
 
 A mounted plugin has hooks of its own: a test that wants the page's dice tray to ask its
 `dice.summary` provider hands the provider on, as `test_docs_examples.mjs` does for the
-`pbta-moves` example of [Systems and dice](systems.md).
+`pbta-moves` example of [Dice beyond the spec](dice.md).
 
 ## The protocol conformance suite { #conformance }
 

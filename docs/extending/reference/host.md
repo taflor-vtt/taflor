@@ -238,7 +238,9 @@ libraries, roll log, props, preferences, files, plugins) the core fills from the
 The GM's page also gets `host.manage`, the link to the game's page of the management screens
 (since 0.9.0), where the host mounts them with the namespace `manage`, and on a table with the
 capability `docs` `host.docs.accessUrl`, the route the access dialog of a document reads (since
-0.11).
+0.11). The GM and the players get `host.docs.creatable` (since 0.11): the document subtypes the
+user may create, `[{"system", "type", "subtype", "title"?}]`, which the table offers as *New …*
+entries in the *Add* menu ([Systems](../systems.md#initial-data)).
 
 ### A denied visitor's page { #denied-page }
 
@@ -355,6 +357,7 @@ three non-empty strings (`SourceRef`). A host whose records have integer keys st
 | `TABLE_MAX_UPLOAD_MB` | the largest file a table takes, in MiB (`TABLE_MAX_UPLOAD_MB * 1024 * 1024` bytes): uploads, library adds and `api.create_file_object`. A larger file is refused with `payload.too_large` (413 when the request is already too large). The page config passes it on as `host.files.maxUploadMb`, and `api.max_upload_bytes()` gives it in bytes. Default `50`. Since 0.6.0 |
 | `TABLE_MAX_IMAGE_PX` | the longest side of a stored image, in pixels. A larger upload is scaled down to it, an animated one is kept as it is. Default `4096`. Since 0.6.0 |
 | `TABLE_MAX_IMAGE_PIXELS` | the most pixels (width times height) an uploaded image may have. A larger one is refused with `payload.too_large` before it is decoded, against decompression bombs. Default `64_000_000`. Since 0.6.0 |
+| `TABLE_DOCUMENTS` | the limits of the document store, a dict: `max_bytes` (a document's name and data as compact JSON, default 256 KiB), `max_depth` (default 32), `quota_documents` (per plugin and game, default 5,000) and `quota_bytes` (per plugin and game, default 50 MiB). See [The document API](documents.md#limits). Since 0.11.0 |
 | `TABLE_PROP_MAX_MB` | the largest 3D model the prop import in the admin downloads, in MiB. Default `30`. Since 0.6.0 |
 | `TABLE_SOURCE_CACHE_SECONDS` | how long the core keeps a source's record, a token's `meta` and a table's data-key policies without a change from the host, in seconds. A host that tells the core of every change (`api.sync_source`, `api.object_changed`) can raise it, so a cold table resolves its sources less often. A whole number of 0 or more: anything else (a text, `None`, a bool) raises `ImproperlyConfigured`. Default `300`. Since 0.7.1 |
 

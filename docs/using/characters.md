@@ -15,7 +15,9 @@ with a player is that player's character. A character without one is an
 
 The characters of the standalone server are deliberately simple: a name, a picture, health, an
 initiative bonus and a condition. A game whose [system](../glossary.md#system) brings its own
-character sheets uses those instead. A site that has Taflor built in may bring its own characters
+character sheets uses those instead: at the table, *Add* offers *New Character* or a similar
+entry of the system, which creates a character you own and opens its sheet. The game master gives
+others access to it afterwards. A site that has Taflor built in may bring its own characters
 too.
 
 ## Who sees what { #visibility }

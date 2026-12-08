@@ -83,5 +83,5 @@ does, for the core's tests, and is the next thing to read:
 - Its libraries are the plots' handouts, locations and foes, and the world's wiki pages, and a
   picture can be kept as a handout or a location.
 
-PhaseSix also rolls with a dice system of its own ([Systems and dice](../extending/systems.md) shows
+PhaseSix also rolls with a dice system of its own ([Dice beyond the spec](../extending/dice.md) shows
 the parts such a system has), and its panel opens sheets of its own for characters and foes.

@@ -1,5 +1,5 @@
-// The example plugins of the docs (docs/examples/plugins/, shown in docs/extending/plugins.md and
-// docs/extending/systems.md) run: each starts through the testkit as the page's loader starts it,
+// The example plugins of the docs (docs/examples/plugins/, shown in the pages of docs/extending/ and
+// docs/extending/examples/) run: each starts through the testkit as the page's loader starts it,
 // registers what its manifest declares, and does what the docs say it does. A docs example that
 // stops working fails here, not in a reader's table.
 import assert from "node:assert/strict";
@@ -141,7 +141,7 @@ test("every inline js snippet of the extending pages runs in activate(ctx)", asy
   const docs = new URL("../../../../docs/extending/", import.meta.url);
   const AsyncFunction = (async () => {}).constructor;
   let ran = 0;
-  for (const page of ["plugins.md", "systems.md", "testing.md"]) {
+  for (const page of ["plugins.md", "systems.md", "dice.md", "testing.md"]) {
     const text = readFileSync(new URL(page, docs), "utf8");
     for (const [, code] of text.matchAll(/^```js\n([\s\S]*?)^```$/gm)) {
       if (code.includes("--8<--") || /^\s*import /m.test(code)) continue;

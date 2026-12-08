@@ -1,4 +1,4 @@
-// The example of the systems guide (docs/extending/systems.md): the two dice providers. The server
+// The example of the dice guide (docs/extending/dice.md): the two dice providers. The server
 // rolls; this plugin only reads the result it gets, in frozen copies. Its test is
 // server/taflor_server/tests/js/test_docs_examples.mjs.
 

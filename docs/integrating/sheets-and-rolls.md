@@ -68,7 +68,9 @@ sheet when it arrives, unless the condition field holds text that isn't saved ye
 sheet's source reference when the frame loads, and after the page's `ready` it sends a v1
 `refresh` in place of `table-panel-refresh`. A page may send v1 `key`, `notice` and `portrait`
 then, and `roll.request` to roll through the table's own socket. The legacy messages still reach
-the table with or without the flag, so a host turns it on once its pages answer `hello`.
+the table with or without the flag, so a host turns it on once its pages answer `hello`. [The
+sheet protocol](../extending/reference/sheet-protocol.md) describes the messages for the page's
+author.
 
 The four keys cover the sources the table has always opened. A host with more kinds of sources
 names their sheets in `kinds`:

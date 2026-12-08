@@ -55,7 +55,7 @@ built.
 | `props` | no | - | `{name: {lang: text}, model?: url, procedural?: (three) => {object, anchor, flicker(n)}, size?, light?, credit?}` |
 | `icons` | no | - | `{svgPath, evenOdd?}` on a 24×24 grid; path data only |
 | `skins` | yes | - | `{label, stylesheet?, tokens?: {--table-*: value}, defaults?: {frame?, pattern?}}`; [skin tokens](#skin-tokens) only |
-| `diceSystems` | no | - | `{label?, parse(expression), evaluate(plan, context, random) → RollResult, initiative?(record)}` ([Systems and dice](../systems.md)) |
+| `diceSystems` | no | - | `{label?, parse(expression), evaluate(plan, context, random) → RollResult, initiative?(record)}` ([Dice beyond the spec](../dice.md#dice-systems-registry)) |
 | `groups` | no | - | `{label, order}`: picker groups, ids `<catalogue>-<group>` (`effect-magic`) |
 | `sheetKinds` | no | - | `{kind, url, origins, provider?, sandboxed?, plugin?}`: `url` a string with `{ref}` for the URL-encoded JSON of the sheet's source reference, or a function of the reference. `provider` defaults to `docs`. The loader registers a manifest's `sheets` here as `<plugin>:<kind>`, sandboxed, below the plugin's frames folder (since 0.11) |
 | `tokenOverlays` | no | - | `{label, render(token, element), slot?, key?, hiddenBy?, when?(token)}`, drawn since 0.8.0 ([Token overlays](#token-overlays)) |

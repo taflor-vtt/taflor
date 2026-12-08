@@ -175,7 +175,7 @@ Listener payloads are frozen copies. A filter that throws, or returns `undefined
 skipped. The core doesn't call some of the catalogue's filters yet (`object.create`,
 `menu.object`, `menu.table`): a plugin may add them, and they take effect once the core calls
 them. Use `ctx.ui.contextMenu` for menu entries meanwhile. Object hooks never fire during drags,
-and not while a full state is applied (`table.state` follows it). [Dice in the browser](dice.md)
+and not while a full state is applied (`table.state` follows it). [Dice beyond the spec](dice.md#client)
 explains the dice providers.
 
 ## Drawing every frame { #frames }

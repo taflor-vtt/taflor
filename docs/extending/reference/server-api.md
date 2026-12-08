@@ -330,7 +330,8 @@ def copy_handout_links(sender, table, copies, **kwargs):
 ## Table documents (`api.docs`) { #docs }
 
 `api.docs` serves a table, its object list and each object as Markdown documents, for a host's MCP
-server or another agent tool. Only the table's game master reads and writes them: a player or a
+server or another agent tool. The document store of system plugins is another layer,
+`api.documents`, in [The document API](documents.md). Only the table's game master reads and writes them: a player or a
 viewer gets `PermissionDenied`, anyone else `Http404`. Writes go through the operations above.
 
 ### Mounting { #docs-mounting }

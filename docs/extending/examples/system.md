@@ -1,6 +1,6 @@
 ---
 id: example-system
-summary: "The game system pbta-system with every file: manifest, character schema, sheet page and tests."
+summary: "The game system pbta-system with every file: manifest, character schema, sheet page, the sheet protocol helper and tests."
 kind: reference
 since: 0.11.0
 applies_to: pre-release
@@ -8,7 +8,77 @@ applies_to: pre-release
 
 # Game system: pbta-system { #example-system }
 
-The game system `pbta-system` with every file: manifest, character schema, sheet page and tests.
+`pbta-system` is a small Powered-by-the-Apocalypse system: characters with four stats and a harm
+clock, a sheet, and rolls of 2d6 plus a stat that miss, hit weakly or hit strongly. Its sheet runs
+in a sandboxed frame, so it is tier T2, and it has no code that runs in the table page.
+[Systems](../systems.md) explains each part.
 
-!!! note "Not written yet"
-    This page is part of the documentation rewrite.
+```text
+pbta-system/
+├── table-plugin.json
+├── schemas/
+│   └── character.json
+├── frames/
+│   ├── sheet.html
+│   ├── sheet.js
+│   ├── sheet.css
+│   └── taflor-sheet.js
+└── tests/
+    └── test_pbta_system.mjs
+```
+
+## table-plugin.json { #manifest }
+
+The manifest declares the document type `actor/character` with its schema, starting data and token
+mapping, the dice with three result classes and a named roll, the frames folder and the sheet.
+
+```json
+--8<-- "plugins/pbta-system/table-plugin.json"
+```
+
+## schemas/character.json { #schema }
+
+The character's data: four stats from -3 to 3, the harm clock, a look that every reader of the
+character sees, and notes.
+
+```json
+--8<-- "plugins/pbta-system/schemas/character.json"
+```
+
+## frames/ { #frames }
+
+`sheet.html` is the page the table opens for a character:
+
+```html
+--8<-- "plugins/pbta-system/frames/sheet.html"
+```
+
+`sheet.js` connects to the table, shows the character, marks harm and rolls a stat. It brings its
+texts in English and German and picks them by the language in `hello`:
+
+```js
+--8<-- "plugins/pbta-system/frames/sheet.js"
+```
+
+`sheet.css` takes the table's colours from the custom properties the table sends:
+
+```css
+--8<-- "plugins/pbta-system/frames/sheet.css"
+```
+
+`taflor-sheet.js` is an unchanged copy of the testkit's `src/taflor-sheet.js`, the page's side of
+the [sheet protocol](../reference/sheet-protocol.md). Copy it from the testkit of the Taflor
+version you test against.
+
+## tests/test_pbta_system.mjs { #tests }
+
+The tests check the manifest and every file it names, validate characters against the schema with
+Ajv, check the starting data and the dice classes, and run `sheet.js` against a scripted table: it
+shows its character, rolls, marks harm, handles a conflict and reads again on `refresh`. In a
+repository of its own, the plugin needs `@taflor/testkit` and `ajv` as development dependencies.
+
+```js
+--8<-- "plugins/pbta-system/tests/test_pbta_system.mjs"
+```
+
+Taflor's release ships the plugin without its tests as `example-pbta-system-1.0.0.zip`.

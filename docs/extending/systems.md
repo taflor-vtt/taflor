@@ -1,108 +1,206 @@
 ---
 id: systems
-summary: Dice systems in Taflor 0.3.0 - the server's DiceSystem and RollResult (with ext), the roll log, the browser's diceSystems registry, and the dice.classify and dice.summary providers of a system's client plugin.
+summary: "Writing a system plugin, the rules of a game: document types with their JSON Schemas, starting data, the declarative dice, the token mapping, sheet pages in a sandboxed frame, migrations, tests and the release archive."
 kind: how-to
 since: 0.1.0
 applies_to: pre-release
 ---
 
-# Systems and dice { #systems }
+# Systems { #systems }
 
-A system is a game's rules: entity schemas, sheets, dice and initiative. Full system plugins (kind
-`system`, with entity schemas, sheets in frames and a declarative dice spec) arrive with milestone
-M3. Since 0.3.0 Taflor has the dice half, on both sides:
+A [system](../glossary.md#system) is a game's rules: what its characters and other
+[documents](../glossary.md#document) hold, how its dice read, what its sheets show and how its
+tokens follow its characters. A system is a plugin of kind `system`. A game uses one system, which
+its game master picks when creating the game and can change on the game's page while the game
+has no documents of the current one ([Managing a game](../using/managing-a-game.md#system)). The
+bundled `standard` rolls plain dice and has no documents.
 
-- **On the server**, a `DiceSystem` that the host provides draws every number that matters and
-  returns a `RollResult`. Its `ext` carries the system's own data to the browser.
-- **In the browser**, a system's client plugin reads the results: `dice.classify` marks single
-  dice, `dice.summary` writes one line under the total. The `diceSystems` registry rolls for pages
-  without a server.
+A system plugin is data and pages, and the server runs none of its code. The manifest declares the
+document types with their JSON Schemas, the dice as data, the sheet pages and the token mapping.
+The sheets are pages in a sandboxed frame, which makes the plugin tier T2. Rules the dice data
+can't express are Python that a [host](../glossary.md#host) provides ([Dice beyond the
+spec](dice.md)).
 
-The running example is a Powered-by-the-Apocalypse system: `2d6+1 Go aggro` rolls two six-sided
-dice plus one, and the tray says "Go aggro: weak hit, at a cost". Both halves are in
-`docs/examples/` and are run by tests (`server/taflor_server/tests/test_docs_generated.py`,
-`server/taflor_server/tests/js/test_docs_examples.mjs`).
+The running example is a small Powered-by-the-Apocalypse system, `pbta-system`: characters with
+four stats and a harm clock, a sheet, and rolls of 2d6 plus a stat that miss on 6 or less, hit
+weakly on 7 to 9 and hit strongly on 10 or more. [Game system](examples/system.md) in the
+examples shows all its files, and its tests run in Taflor's checks.
 
-## On the server: a dice system { #dice-system }
+## The manifest { #manifest }
 
-The server never runs plugin code. A system plugin's manifest may describe its dice as data
-(`dice`, SPEC §8.5), and `DefaultHost.dice_system` rolls a game by that spec when `Game.system` is
-the id of a plugin of kind `system` in the game's lock. The bundled `standard` is such a plugin,
-with the plain spec. Anything the spec can't say is Python that the **host** provides
-(`TableHost.dice_system(table)`, see [Host interface](reference/host.md#dice)), from its own
-code or from a server extension. Without either, the core rolls standard expressions itself:
-`NdS` and `NdS±M`, summed, nothing explodes, no classes.
-
-```python
---8<-- "systems/pbta_dice.py"
+```json
+--8<-- "plugins/pbta-system/table-plugin.json"
 ```
 
-The protocol, in `taflor_server.host`:
+```text
+pbta-system/
+├── table-plugin.json
+├── schemas/
+│   └── character.json
+├── frames/
+│   ├── sheet.html
+│   ├── sheet.js
+│   ├── sheet.css
+│   └── taflor-sheet.js
+└── tests/
+    └── test_pbta_system.mjs
+```
 
-| member | what |
-|---|---|
-| `id` | the system's id; it also keys its data in `RollResult.ext` |
-| `spec` | the declarative spec the client gets (`{}` when there is none) |
-| `parse(expression)` | a plan of your own; `ValueError` for input it can't roll |
-| `evaluate(plan, context, rng)` | a `RollResult`; draw with `rng` (`randint`, `random`), never with your own generator |
-| `initiative(record, token)` | an `InitiativeSpec` (`expression`, `tiebreak`), or `None`: the tracker asks for it by hand |
+A system needs `api` and `protocol`. `types`, `dice`, `migrations` and `extends` are allowed only in
+a system. Everything the sheet page loads lies in the `frames` folder.
 
-`RollResult` has `expression`, `dice` (each `DieFace`: `sides`, `value`, `exploded`, `rerolled`),
-`total` (`None` when a roll has no sum), `classes`, `detail` and `ext`:
+## Document types { #types }
 
-- **`classes`** classify the whole roll. The tray and the log mark `megacrit`, `crit`, `success`
-  and `fail`, the first one that matches in that order; other names are kept and passed on.
-- **`detail`** is the system's breakdown; `detail["modifier"]` shows in the roll's line.
-- **`ext`** is the system's own data for its client plugin, a JSON object keyed by system ids:
-  `{"pbta": {"move": "Go aggro"}}`. At most 4096 bytes encoded and 16 levels deep; anything else
-  is refused with `ValueError`. It goes with the roll in `dice.rolled` and in the roll log.
-  Players get `ext` as `null` for a roll on a token hidden from them, because a system's data can
-  tell whose roll it was. Rolls from older servers have no `ext`; read it as `{}`.
+`types` declares what the game's documents may be, by type and subtype. The example has one type,
+`actor`, with the subtype `character`. Each subtype has:
 
-### The roll log { #roll-log }
+- `schema`: the JSON Schema of the document's data, a file of the plugin
+- `schemaVersion`: the version of that schema, starting at 1 ([Migrations](#migrations))
+- `playerCreatable`: whether players may create such documents. The game master always may.
+- `title`: the subtype's name in each language, for the table's *Add* menu
+- `initialData`: what a new document starts with ([below](#initial-data))
+- `token`: for an actor, how it becomes a token ([The token mapping](#token-mapping))
 
-The host keeps the log, if it wants one (`TableHost.roll_log(table)`, `None` for no log). A host
-without a log of its own can return the core's, `api.rolls.record_log()`, as the standalone hosts
-do. The core
-gives every roll a `roll_id` and a server time `at`, and calls `RollLog.record(game, table, user,
-actor, result, visibility, entry)` with the log entry: the fields of `dice.rolled` the dice log
-shows, as the GM gets them, `ext` included. **Store `entry` as given**, including `entry["ext"]`
-(the checked copy), never the raw `result.ext`. `RollLog.history(game, user, cursor, limit)`
-returns `{"records": [entry, ...], "cursor": <the next older page> or None}`, newest first; the
-core shapes each entry for its reader.
+The server checks every change to a document against its schema and refuses anything else with
+`doc.invalid` and the path that failed:
 
-Rolls made outside the table (a sheet, another page of the host) reach it through
-`api.broadcast_roll(...)`, with `record=True` to log them like table rolls.
+```json
+--8<-- "plugins/pbta-system/schemas/character.json"
+```
 
-## In the browser: reading the results { #client }
+The schema can't relate two values, such as `harm.left` being at most `harm.max`. The example's
+sheet shows a `left` above `max` as no harm, so an edit by the game master can't break the clock.
 
-The browser never decides a roll; it shows the server's. A system's client plugin explains a
-result through two providers, exclusive slots of the hook catalogue:
+A document schema may be up to 256 KiB and 8,192 nodes, with the keywords an [object kind's
+schema](object-kinds.md#data-schema) may use. A document holds at most 256 KiB of data, nested at
+most 32 levels.
+
+Who reads a document is set per document, from none to owner. The game master may do everything,
+the player who creates a character owns it, and the game master gives others access. A reader with
+the level *limited* sees the name, the picture and the top-level keys whose property carries
+`"x-taflor-limited": true`. In the example that is the character's `look`, so the other players
+see what a character looks like and nothing of their stats. [The document
+API](reference/documents.md) has the levels and the rest of the store.
+
+### Starting data { #initial-data }
+
+A new document starts with `initialData`, and what its creator sends goes over it. The merge is
+shallow: a key the creator sends replaces the starting value of that key whole, so
+`{"stats": {"cool": 1}}` would drop the other three stats. Code that creates documents should send
+whole top-level values.
+
+Without `initialData` a new document starts with the `default` values of its schema, for the keys
+its creator leaves out. The install refuses `initialData` that doesn't fit the schema. A `default`
+that doesn't fit its own subschema makes such creates fail, with an error that names the system
+and the subtype, so check your defaults.
+
+In the table's *Add* menu, everyone who may create a subtype finds an entry *New* followed by its
+`title`, here *New Character*. It creates the document, which its creator owns, and opens its
+sheet.
+
+## Dice { #dice-spec }
+
+`dice` describes how the game rolls, as data that the server and the browser read alike. An
+expression is one dice term with whole-number modifiers, such as `2d6+1`, `4d6kh3`, `3d10>=8` or
+`1d6!`. [Dice notation](reference/dice-notation.md) has the whole syntax. The spec adds:
+
+- `classes`: names for ranges of the result. A roll gets every class whose range holds, and the
+  first one with a `label` is the line under the total in the dice tray and the dice log. The tray
+  and the log colour `success`, `fail`, `crit` and `megacrit`, and pass other names on, such as
+  the example's `weak-hit`.
+- `rolls`: named rolls that a sheet or the tray rolls as `@<name>`, here `@act`.
+- `explode` and `success`: defaults for every roll.
+- `initiative`: the expression a token rolls when its source names none.
+
+A roll's expression has plain numbers, so a sheet adds the stat it reads from its character
+(`2d6+2`, `2d6-1`). Only the token mapping's `initiative` may name a number of the actor's data.
+With classes that carry a label, a system needs no code for the line under the total.
+
+## The token mapping { #token-mapping }
+
+An actor subtype's `token` block says how an actor becomes a token:
+
+- `health` names where the current value and the maximum lie in the actor's data, as JSON
+  Pointers. The token's health bar follows the actor, and a change on the token goes back to the
+  actor with the writer's own access.
+- `initiative` is the actor's initiative roll. Its modifiers may name numbers of the actor's data,
+  as in `2d6+@{/stats/cool}`. A pointer to nothing, or to something that isn't a whole number,
+  counts 0.
+
+The game master places an actor's token from the token picker, which lists the game's actors by
+subtype. On a standalone instance the picker lists them for every game whose system declares
+document types. A host adds them with `api.documents.provider()` ([Host
+interface](reference/host.md#docs-provider)).
+
+## Sheets { #sheets }
+
+A sheet is a page in the plugin's `frames` folder, declared in `sheets` for a kind of document:
+`{"kind": "actor", "url": "frames/sheet.html?ref={ref}"}`. The table opens it in a frame that is
+sandboxed to an opaque origin and loads it from `/plugin-frames/<id>/<version>/`. The page has no
+cookies and no access to the table page. It talks to the table only through the [sheet
+protocol](reference/sheet-protocol.md): it reads and writes its own document and asks the table
+to roll.
+
+Copy `taflor-sheet.js` from the testkit (`testkit/src/taflor-sheet.js`) into the frames folder. It
+has no imports, answers the table's handshake and pairs requests with their answers. The example's
+page connects and reads its character:
 
 ```js
---8<-- "plugins/pbta-moves/main.js"
+--8<-- "plugins/pbta-system/frames/sheet.js:32:59"
 ```
 
-- **`dice.classify(die, roll) → string[]`** gives the classes of one die for its chip in the tray
-  and the dice log. `die` and `roll` are frozen copies; `roll.ext` is there. The roll's own
-  classes come only from `RollResult.classes` on the server.
-- **`dice.summary(roll) → string | null`** gives one line under the total on the tray's card and
-  in the dice log. It is asked when the roll is shown, so it is in the reader's language. It is
-  plain text, never HTML, cut to 200 characters; a provider that throws shows nothing.
+It marks harm and rolls:
 
-Both run for every shown roll, so keep them cheap and pure: no network, no state.
+```js
+--8<-- "plugins/pbta-system/frames/sheet.js:115:155"
+```
 
-A provider slot holds one provider. A second plugin that provides `dice.summary` fails to
-activate and is rolled back, with both plugins named.
+`sheet.update` takes a JSON Patch and the revision it is based on. A change based on an old
+revision is refused with `doc.conflict`, and the sheet says so and reads the character again. The
+table sends `refresh` when the token's data changes, and the sheet reads the character again then
+too. The table's skin reaches the page as `--table-*` custom properties, in `hello` and in `theme`.
 
-## Rolling without a server { #dice-systems-registry }
+## Migrations { #migrations }
 
-The pages without a server (the dev harness, the sandbox, the website's demo) roll in the
-browser. A code plugin may register a system in the `diceSystems` registry: a def with `parse`,
-`evaluate` and `initiative`. Without one, the page rolls by the declarative spec with the same
-interpreter as the server (`static/table/js/diceSpec.js`), with the plain spec of `standard`.
-Both interpreters run the vectors of `protocol/conformance/dice/v1.json`.
+Raising a subtype's `schemaVersion` needs a migration entry for the new version. Each entry moves
+the documents of one subtype from the version before to `to`, with declarative steps: `rename`,
+`move`, `delete`, `default` and `map`. A version 2 of the example's character with a list of bonds
+could start every character with an empty list:
 
-`parse(expression)` returns a plan or throws, `evaluate(plan, context, random)` returns a
-`RollResult` (same shape as the server's), `initiative(record)` an `InitiativeSpec` or `null`.
-Real tables always roll on the server.
+```json
+"migrations": [
+  {"type": "actor", "subtype": "character", "to": 2,
+   "steps": [{"op": "default", "path": "/bonds", "value": []}]}
+]
+```
+
+The install checks that there is exactly one entry for every version from 2 up to each subtype's
+`schemaVersion`, in order.
+
+The server migrates a game's documents when the game moves to the new version of the plugin: when
+its game master or an admin updates it or pins it, or with "Update all games". It migrates all of
+them or none. If one document fails the new schema, the change is refused with the reason, and
+nothing moves. In the management screens a migration may take about three seconds. A larger game
+is refused there, with the command that migrates it on the server:
+
+```sh
+taflor plugin update <system> --version <version> --game <game key>
+```
+
+A move back to a version below the documents' schema version is refused. A game master who needs
+the old version restores the game from an export ([Backup and restore](../hosting/backup.md)).
+
+## Testing and publishing { #publishing }
+
+The example's tests check the manifest and every file it names, validate a character against the
+schema, check the dice classes, and run the sheet page against a scripted table in Node:
+
+```sh
+node --test tests/test_pbta_system.mjs
+```
+
+The release archive is a zip of the plugin folder without `tests/`. Leave your tests out of it:
+JavaScript outside the frames folder makes a plugin T3, and admins would have to trust code they
+don't need. Taflor's release ships the example as `example-pbta-system-1.0.0.zip`. An admin
+installs such an archive under *Manage > Plugins* ([Installing plugins](../hosting/plugins.md)),
+where the review shows it as T2 with its document types, sheets, named rolls and result classes.

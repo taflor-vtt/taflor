@@ -1,6 +1,6 @@
 """A dice system on the server (SPEC §8.5): "2d6+1 Go aggro" rolls 2d6 plus one, and tells its
-client plugin which move was rolled through ``RollResult.ext``. The systems guide's example
-(docs/extending/systems.md); server/taflor_server/tests/test_docs_generated.py rolls it."""
+client plugin which move was rolled through ``RollResult.ext``. The dice guide's example
+(docs/extending/dice.md); server/taflor_server/tests/test_docs_generated.py rolls it."""
 
 import re
 

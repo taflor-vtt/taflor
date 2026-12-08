@@ -34,8 +34,9 @@ and every seam it uses is in it once:
 - a new table starts with a token of each player character.
 
 It is an example and stays one. A character has three values, the sheet has three buttons, and the
-dice system adds two rules to the standard rolls. Character sheets with a game system's rules and
-documents are planned with the document store of milestone M3.
+dice system adds two rules to the standard rolls. Character sheets with a game system's rules live
+in a [system plugin](../extending/systems.md) and its documents, which a host reaches through [the
+document API](../extending/reference/documents.md).
 
 The code lives in `server/taflor_server/standalone/characters/` in the repository. The pages here
 include it from there, so what you read is the code as it is.

@@ -129,6 +129,10 @@ every file, which it checks like an upload. Objects and table settings go throug
 as when someone creates them on a table. An object whose data names a style, font or skin of a
 plugin this instance lacks refuses the archive, and the message names the missing plugins: install
 them, then import again. Objects of a plugin the archive leaves out but this instance has are
-checked against its newest installed version. A refused archive leaves nothing behind. The page takes
+checked against its newest installed version and stored as a create would store them. Objects that
+version wouldn't take, of a kind it dropped or with data its changed schema refuses, don't refuse
+the archive: they stay placeholders with their data, as they were in the game they came from. The
+import's report lists them per plugin, such as "clocks@2.0.0: 3 objects", on the page and in
+`taflor game import`. A refused archive leaves nothing behind. The page takes
 archives up to 2,000 MB, and the `[import]` section of `taflor.toml` changes the limits
 ([Settings](settings-reference.md#instance-settings)).

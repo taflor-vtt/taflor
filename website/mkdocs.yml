@@ -74,7 +74,7 @@ nav:
           - Client plugins: extending/plugins.md
           - Object kinds: extending/object-kinds.md
           - Systems: extending/systems.md
-          - Dice in the browser: extending/dice.md
+          - Dice beyond the spec: extending/dice.md
           - Testing a plugin: extending/testing.md
           - Publishing a plugin: extending/publishing.md
           - Loading and isolation: extending/loading-and-isolation.md
@@ -96,6 +96,7 @@ nav:
           - Bundled plugins: extending/reference/bundled-plugins.md
           - Host interface: extending/reference/host.md
           - Server API: extending/reference/server-api.md
+          - Document API: extending/reference/documents.md
   - Integrating Taflor:
       - Overview: integrating/index.md
       - Adding Taflor to a Django project: integrating/installing.md
@@ -216,8 +217,8 @@ plugins:
           - extending/skins.md: "Writing a skin plugin: stylesheets and fonts, new inks, papers, fonts and trails, a look for the whole table with skin tokens and defaults, and the colours of the dice effects."
           - extending/content-plugins.md: "Plugins that bring only data and pictures: the catalogues a data file can fill, cloth patterns and marker styles, labels, the files a content plugin may contain and the checks at install."
           - extending/object-kinds.md: "Adding an object kind in a client plugin: the half the server enforces in the manifest, the browser half in code, the data schema and its limits, what players may change, and what happens when the plugin is off."
-          - extending/systems.md: "Dice systems in Taflor 0.3.0 - the server's DiceSystem and RollResult (with ext), the roll log, the browser's diceSystems registry, and the dice.classify and dice.summary providers of a system's client plugin."
-          - extending/dice.md: "Dice providers in the browser: classifying and summarising rolls for a system."
+          - extending/systems.md: "Writing a system plugin, the rules of a game: document types with their JSON Schemas, starting data, the declarative dice, the token mapping, sheet pages in a sandboxed frame, migrations, tests and the release archive."
+          - extending/dice.md: "Dice beyond the declarative spec: a host's DiceSystem in Python with RollResult and its ext data, the roll log, the browser's dice.classify and dice.summary providers, and the diceSystems registry for pages without a server."
           - extending/testing.md: "Testing a Taflor plugin with @taflor/testkit - mountPlugin, the manifest validator, the registry and namespace checks, effects and the perf probe - and running the protocol conformance suite against a server or host."
           - extending/publishing.md: "Packing a plugin as a zip, offering it by manifest URL or in a catalogue, and hashes."
           - extending/loading-and-isolation.md: "How plugins fit into Taflor - plugin kinds and trust tiers, the skin rule, namespaces, loading and rollback, failure isolation and the performance rules."
@@ -226,17 +227,18 @@ plugins:
           - extending/examples/content.md: "The content plugin sea-patterns with every file: manifest, data file, SVG tiles, labels and tests."
           - extending/examples/skin.md: "Two skin plugins with every file: ink-cobalt adds an ink for text labels, harbour-skin a look for the whole table."
           - extending/examples/client.md: "The client plugin lantern with every file: manifest, entry module with a table effect, a menu entry and a tool, labels and tests."
-          - extending/examples/system.md: "The game system pbta-system with every file: manifest, character schema, sheet page and tests."
+          - extending/examples/system.md: "The game system pbta-system with every file: manifest, character schema, sheet page, the sheet protocol helper and tests."
           - extending/reference/index.md: "Where Taflor's reference lives - the registries, hooks, plugin API and bundled plugins pages, and the schemas and catalogues they come from."
           - extending/reference/manifest.md: "Every field of table-plugin.json."
           - extending/reference/plugin-api.md: "The ctx object a plugin's activate gets in plugin API 1.0 as built in Taflor 0.3.0, member by member, and the @taflor/api module."
           - extending/reference/registries.md: "Every registry a Taflor plugin can fill - its def shape, its fallback for unknown ids, and whether a data file may fill it (the allowlist for content and skin plugins)."
           - extending/reference/hooks.md: "The client hook catalogue of plugin API 1.0 - every hook a plugin can listen to, filter or provide, generated from protocol/data/hooks.json."
-          - extending/reference/sheet-protocol.md: "The messages between a sheet in its frame and the table, version 1."
-          - extending/reference/dice-notation.md: "The declarative dice notation of system plugins."
+          - extending/reference/sheet-protocol.md: "The sheet protocol v1 between a sheet page in its frame and the table: the handshake, the requests for documents and rolls, the events in both directions and the sandboxed frame."
+          - extending/reference/dice-notation.md: "The declarative dice of a system plugin: the expression syntax, exploding, keeping and counting successes, references to an actor's data, result classes, named rolls and the initiative roll."
           - extending/reference/bundled-plugins.md: "The plugins bundled with Taflor, with their kind, tier and what they contribute, generated from their manifests."
           - extending/reference/host.md: "The server's host interface - TableHost, the providers, the dice system and roll log, the page config v1, the API functions a host calls and the settings it sets - with the contract of each part and what is stable since 0.5."
           - extending/reference/server-api.md: "The server's public API, taflor_server.api, with the operations a host calls to change tables, the helpers that link its records to games, tables and objects, and which model fields it may read."
+          - extending/reference/documents.md: "The document store of a game: the shape of a document, access levels, revisions and JSON Patch updates, the socket messages, the HTTP routes, the error codes, the Python API api.documents and the limits."
         Integrating Taflor:
           - integrating/index.md: "A walkthrough of a Taflor host, with the standalone server's characters app as the running example. What a host is, what the example covers, how to run it, and which page explains which seam."
           - integrating/installing.md: "Installing taflor_server in an existing Django project: apps, URLs, ASGI and Channels, static files, database, Redis, security headers, login and migrations."

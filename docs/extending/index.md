@@ -41,7 +41,7 @@ before:
 - [Client plugins](plugins.md): JavaScript for the table page, with registries, menus, tools,
   hooks and effects
 - [Object kinds](object-kinds.md): kinds of objects of your own
-- [Systems](systems.md) and [Dice in the browser](dice.md): the rules of a game
+- [Systems](systems.md): the rules of a game, and [Dice beyond the spec](dice.md)
 - [Testing a plugin](testing.md) and [Publishing a plugin](publishing.md)
 - [Loading and isolation](loading-and-isolation.md): how the table loads plugins and contains
   their errors
@@ -56,4 +56,5 @@ Reference:
   [Registries](reference/registries.md) and [Hooks](reference/hooks.md)
 - [Sheet protocol](reference/sheet-protocol.md) and [Dice notation](reference/dice-notation.md)
 - [Bundled plugins](reference/bundled-plugins.md)
-- [Host interface](reference/host.md) and [Server API](reference/server-api.md), for hosts
+- [Host interface](reference/host.md), [Server API](reference/server-api.md) and [Document
+  API](reference/documents.md), for hosts
