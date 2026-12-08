@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A character of the conformance system",
+  "type": "object",
+  "required": ["health"],
+  "additionalProperties": false,
+  "properties": {
+    "health": {
+      "type": "object",
+      "required": ["value", "max"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {"type": "integer", "minimum": 0, "maximum": 100},
+        "max": {"type": "integer", "minimum": 1, "maximum": 100}
+      }
+    },
+    "look": {"type": "string", "maxLength": 200, "x-taflor-limited": true},
+    "notes": {"type": "string", "maxLength": 2000}
+  }
+}

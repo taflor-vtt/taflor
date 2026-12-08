@@ -14,6 +14,8 @@ export { API_VERSION, BASE_URI, PROTOCOL_VERSION } from "./version.js";
 const here = fileURLToPath(new URL(".", import.meta.url));
 export const schemaDir = join(here, "schemas");
 export const conformanceDir = join(here, "conformance");
+/** The `conformance` system plugin, which the scenarios' documents belong to (FORMAT.md, Fixture). */
+export const conformanceSystemDir = join(conformanceDir, "system");
 
 /** @returns {Map<string, object>} all schemas, keyed by `$id` */
 export function loadSchemas() {

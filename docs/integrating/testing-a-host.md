@@ -113,10 +113,21 @@ host.
 ## The conformance suite { #conformance }
 
 The protocol's conformance scenarios in `protocol/conformance/` describe how any Taflor server
-answers the table client. They run against `FakeHost` in Taflor's own tests
-(`taflor_server.testing.conformance.run_scenario`). A host doesn't need to run them: they test the
-core, and the core is the same in every host. A host that changes the message shape through
-`extend_object` is covered by the schema check of the socket tests above.
+answers the table client. Taflor's own tests run them against `FakeHost` and `StandaloneHost`
+with `taflor_server.testing.conformance.run_scenario`. Most of what they check is the core, which
+is the same in every host, but roles, capabilities and policies come from the host. To run them
+against your host, give `run_scenario` a `seat` function that seats a user the way your host does,
+as `taflor_server/standalone/tests/test_conformance.py` does with a membership:
+
+```python
+def seat(table, user, role):
+    Membership.objects.create(game=table.game, user=user, role=role)
+
+run_scenario(self.sockets, scenario, seat=seat)
+```
+
+A host that changes the message shape through `extend_object` is also covered by the schema
+check of the socket tests above.
 
 ## The test runner { #runner }
 
