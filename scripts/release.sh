@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Prepare a release locally: set the version, compile the changelog, commit, tag, start the next
-# development version. Never pushes; pushing the tag starts the release job (SPEC §13.5).
+# Prepare a release locally: set the version, pin the docs' install examples to it, compile the
+# changelog, commit, tag, start the next development version. Never pushes; pushing the tag starts the release job (SPEC §13.5).
 #
 #   scripts/release.sh X.Y.Z [NEXT]   NEXT defaults to the next minor, X.(Y+1).0.dev0
 #   scripts/release.sh notes X.Y.Z    print the changelog section of X.Y.Z (the release job uses it)
@@ -62,8 +62,11 @@ committed() {
 }
 
 scripts/version.py set "$version"
+# The docs' install examples name the release (scripts/docs_pins.py has the list of pins).
+scripts/docs_pins.py set "$version"
 "${TOWNCRIER[@]}" build --yes --version "$version"
 stage_version
+git add -A -- docs
 git add -A CHANGELOG.md changes
 git commit --quiet --signoff -m "Release $version"
 committed "the release commit"

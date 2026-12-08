@@ -1,16 +1,68 @@
 /* The management UI (taflor_server.manage): its own small stylesheet, no build step (SPEC §11.2).
-   Colours keep a contrast of at least 4.5:1 for text (WCAG 2.2 AA). */
+   Light or dark as the browser prefers (prefers-color-scheme). Colours keep a contrast of at
+   least 4.5:1 for text in both (WCAG 2.2 AA). */
 .manage {
+  --manage-text: #1f2328;
+  --manage-bg: #f6f7f9;
+  --manage-surface: #fff;
+  --manage-subtle: #eaeef2;
+  --manage-muted: #59636e;
+  --manage-border: #d0d7de;
+  --manage-input-border: #6e7781;
+  --manage-link: #0550ae;
+  --manage-focus: #0969da;
+  --manage-accent: #1f6f43;
+  --manage-on-accent: #fff;
+  --manage-danger-bg: #a40e26;
+  --manage-quiet-text: #1f2328;
+  --manage-ok: #116329;
+  --manage-ok-bg: #dafbe1;
+  --manage-warn: #7d4e00;
+  --manage-warn-bg: #fff8c5;
+  --manage-warn-border: #d4a72c;
+  --manage-fail: #82071e;
+  --manage-fail-bg: #ffebe9;
+  /* The header stays dark in both modes. */
+  --manage-header: #1f2a36;
+  --manage-header-text: #fff;
+
   margin: 0;
   font: 1rem/1.5 system-ui, sans-serif;
-  color: #1f2328;
-  background: #f6f7f9;
+  color: var(--manage-text);
+  background: var(--manage-bg);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  .manage {
+    --manage-text: #e6edf3;
+    --manage-bg: #0d1117;
+    --manage-surface: #161b22;
+    --manage-subtle: #21262d;
+    --manage-muted: #9198a1;
+    --manage-border: #30363d;
+    --manage-input-border: #656c76;
+    --manage-link: #58a6ff;
+    --manage-focus: #58a6ff;
+    --manage-accent: #1f6f43;
+    --manage-on-accent: #fff;
+    --manage-danger-bg: #b62324;
+    --manage-quiet-text: #e6edf3;
+    --manage-ok: #56d364;
+    --manage-ok-bg: #0f2e1b;
+    --manage-warn: #e3b341;
+    --manage-warn-bg: #2e2208;
+    --manage-warn-border: #9e6a03;
+    --manage-fail: #ff7b72;
+    --manage-fail-bg: #3b1219;
+    --manage-header: #010409;
+    --manage-header-text: #f0f6fc;
+  }
 }
 .manage a {
-  color: #0550ae;
+  color: var(--manage-link);
 }
 .manage :focus-visible {
-  outline: 3px solid #0969da;
+  outline: 3px solid var(--manage-focus);
   outline-offset: 2px;
 }
 .manage-skip {
@@ -18,7 +70,7 @@
   left: 0.5rem;
   top: -3rem;
   padding: 0.5rem 0.75rem;
-  background: #fff;
+  background: var(--manage-surface);
   z-index: 1;
 }
 .manage-skip:focus {
@@ -30,18 +82,18 @@
   align-items: center;
   gap: 0.5rem 1.5rem;
   padding: 0.75rem 1.5rem;
-  background: #1f2a36;
+  background: var(--manage-header);
 }
 .manage-header a,
 .manage-header button {
-  color: #fff;
+  color: var(--manage-header-text);
   font: inherit;
   background: none;
   border: 0;
   cursor: pointer;
 }
 .manage-header :focus-visible {
-  outline-color: #fff;
+  outline-color: var(--manage-header-text);
 }
 .manage-brand {
   font-weight: 600;
@@ -60,7 +112,7 @@
   padding: 0.25rem 0;
 }
 .manage-nav a[aria-current="page"] {
-  border-bottom: 2px solid #fff;
+  border-bottom: 2px solid var(--manage-header-text);
 }
 .manage-password {
   margin-left: auto;
@@ -88,15 +140,15 @@
 .manage-card {
   margin: 0 0 1.5rem;
   padding: 1rem 1.25rem;
-  background: #fff;
-  border: 1px solid #d0d7de;
+  background: var(--manage-surface);
+  border: 1px solid var(--manage-border);
   border-radius: 6px;
 }
 .manage-banner {
   padding: 0.75rem 1rem;
-  color: #7d4e00;
-  background: #fff8c5;
-  border: 1px solid #d4a72c;
+  color: var(--manage-warn);
+  background: var(--manage-warn-bg);
+  border: 1px solid var(--manage-warn-border);
   border-radius: 6px;
 }
 .manage-facts {
@@ -121,7 +173,7 @@
   padding: 0.4rem 0.5rem;
   text-align: left;
   vertical-align: top;
-  border-bottom: 1px solid #d0d7de;
+  border-bottom: 1px solid var(--manage-border);
 }
 .manage-table code {
   overflow-wrap: anywhere;
@@ -133,28 +185,28 @@
   white-space: nowrap;
 }
 .manage-status--ok {
-  color: #116329;
-  background: #dafbe1;
+  color: var(--manage-ok);
+  background: var(--manage-ok-bg);
 }
 .manage-status--warn {
-  color: #7d4e00;
-  background: #fff8c5;
+  color: var(--manage-warn);
+  background: var(--manage-warn-bg);
 }
 .manage-status--fail {
-  color: #82071e;
-  background: #ffebe9;
+  color: var(--manage-fail);
+  background: var(--manage-fail-bg);
 }
 .manage-summary {
   padding: 0.5rem 0.75rem;
   border-radius: 6px;
 }
 .manage-hint {
-  color: #59636e;
+  color: var(--manage-muted);
   font-size: 0.9rem;
 }
 .manage-error {
   display: block;
-  color: #82071e;
+  color: var(--manage-fail);
 }
 .manage-hash,
 .manage-detail {
@@ -164,16 +216,16 @@
 .manage-filter button {
   display: inline-block;
   padding: 0.4rem 0.9rem;
-  color: #fff;
+  color: var(--manage-on-accent);
   font: inherit;
   text-decoration: none;
-  background: #1f6f43;
+  background: var(--manage-accent);
   border: 0;
   border-radius: 6px;
   cursor: pointer;
 }
 .manage .manage-button {
-  color: #fff;
+  color: var(--manage-on-accent);
 }
 .manage-filter {
   display: flex;
@@ -194,9 +246,10 @@
 .manage-field select {
   padding: 0.35rem 0.5rem;
   font: inherit;
-  border: 1px solid #6e7781;
+  border: 1px solid var(--manage-input-border);
   border-radius: 4px;
-  background: #fff;
+  color: var(--manage-text);
+  background: var(--manage-surface);
 }
 .manage-actions {
   display: flex;
@@ -218,15 +271,15 @@
   padding: 0 0.4rem;
   border-radius: 4px;
   white-space: nowrap;
-  background: #eaeef2;
+  background: var(--manage-subtle);
 }
 .manage-tier--iframe {
-  color: #7d4e00;
-  background: #fff8c5;
+  color: var(--manage-warn);
+  background: var(--manage-warn-bg);
 }
 .manage-tier--module {
-  color: #82071e;
-  background: #ffebe9;
+  color: var(--manage-fail);
+  background: var(--manage-fail-bg);
 }
 .manage-row-actions form,
 .manage-row-actions a {
@@ -235,7 +288,7 @@
 }
 .manage-link-button {
   padding: 0;
-  color: #0550ae;
+  color: var(--manage-link);
   font: inherit;
   text-decoration: underline;
   background: none;
@@ -251,9 +304,10 @@
 .manage-pin select {
   padding: 0.3rem 0.4rem;
   font: inherit;
-  border: 1px solid #6e7781;
+  border: 1px solid var(--manage-input-border);
   border-radius: 4px;
-  background: #fff;
+  color: var(--manage-text);
+  background: var(--manage-surface);
 }
 .manage-pin button,
 .manage-filter button,
@@ -261,7 +315,7 @@
   font: inherit;
 }
 .manage-button--danger {
-  background: #a40e26;
+  background: var(--manage-danger-bg);
 }
 .manage-catalogue {
   margin: 0;
@@ -270,7 +324,7 @@
 }
 .manage-entry {
   padding: 0.75rem 0;
-  border-bottom: 1px solid #d0d7de;
+  border-bottom: 1px solid var(--manage-border);
 }
 .manage-entry p {
   margin: 0.25rem 0;
@@ -284,7 +338,7 @@
 .manage-problems {
   margin: 0.5rem 0;
   padding-left: 1.25rem;
-  color: #82071e;
+  color: var(--manage-fail);
 }
 .manage-table th .manage-hint {
   display: block;
@@ -313,8 +367,10 @@
 .manage-field textarea {
   padding: 0.35rem 0.5rem;
   font: inherit;
-  border: 1px solid #6e7781;
+  border: 1px solid var(--manage-input-border);
   border-radius: 4px;
+  color: var(--manage-text);
+  background: var(--manage-surface);
 }
 .manage-check {
   display: flex;
@@ -322,15 +378,15 @@
   gap: 0.5rem;
 }
 .manage-field.is-locked {
-  color: #59636e;
+  color: var(--manage-muted);
 }
 .manage-inline {
   display: inline;
 }
 .manage-button--quiet {
-  color: #1f2328;
-  background: #eaeef2;
+  color: var(--manage-quiet-text);
+  background: var(--manage-subtle);
 }
 .manage .manage-button--quiet {
-  color: #1f2328;
+  color: var(--manage-quiet-text);
 }
