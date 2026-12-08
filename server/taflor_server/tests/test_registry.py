@@ -260,6 +260,67 @@ class RegistrationTests(SimpleTestCase):
         )
 
 
+class LoadTests(SimpleTestCase):
+    """A failure a registry sets outlives the next ``load()``, and the core's ``ready`` doesn't
+    load again: an extension listed before ``taflor_server`` in ``INSTALLED_APPS`` has its
+    ``ready`` run first, and loads the descriptors through the registry it calls."""
+
+    def setUp(self):
+        self.addCleanup(extensions.load)
+        self.addCleanup(registry.drop, "pbta-extra")
+        failures = mock.patch.dict(extensions._later_failures)
+        failures.start()
+        self.addCleanup(failures.stop)
+
+    def config(self, label, **descriptor):
+        return SimpleNamespace(
+            label=label,
+            name=label,
+            table_extension={
+                "version": "1.0.0",
+                "api": ">=1.0,<2",
+                "protocol": [3],
+                **descriptor,
+            },
+        )
+
+    def test_a_registry_failure_outlives_a_new_load(self):
+        configs = [
+            self.config("pbta_table", id="pbta"),
+            self.config("pbta_extra", id="pbta-extra", plugin="pbta"),
+        ]
+        extensions.load(configs)
+        self.addCleanup(registry.drop, "pbta")
+        registry.object_kinds.register("pbta:clock", schema=SCHEMA, extension="pbta")
+        with self.assertLogs("taflor_server.registry", "ERROR"):
+            registry.object_kinds.register(
+                "pbta:clock", schema=SCHEMA, extension="pbta-extra"
+            )
+        with self.assertLogs("taflor_server.extensions", "WARNING"):
+            loaded = extensions.load(configs)
+        self.assertEqual(
+            [(ext.id, ext.status) for ext in loaded],
+            [("pbta", "active"), ("pbta-extra", "failed")],
+        )
+        self.assertEqual(
+            loaded[1].reasons,
+            ["object_kinds: pbta:clock is registered by pbta already"],
+        )
+        self.assertNotIn("pbta-extra", extensions.enabled(lock_with("pbta")))
+
+    def test_the_cores_ready_keeps_what_is_loaded(self):
+        from django.apps import apps
+
+        before = extensions.all_extensions()
+        with mock.patch.object(extensions, "load") as load:
+            apps.get_app_config("table").ready()
+        load.assert_not_called()
+        self.assertEqual(
+            [id(ext) for ext in extensions.all_extensions()],
+            [id(ext) for ext in before],
+        )
+
+
 class EnabledTests(SimpleTestCase):
     def test_an_extension_of_a_plugin_counts_where_the_game_has_it(self):
         add_extension(self, "pbta", plugin="pbta")
@@ -289,6 +350,7 @@ class EnabledTests(SimpleTestCase):
         registry.object_kinds.register("pbta:clock", schema=SCHEMA, extension="pbta")
         with (
             mock.patch.object(extensions, "_extensions", [ext]),
+            mock.patch.dict(extensions._later_failures),
             self.assertLogs("taflor_server.extensions", "ERROR"),
         ):
             extensions.url_patterns()

@@ -358,4 +358,5 @@ def add_extension(test, extension_id, *, plugin=None, status="active"):
     patcher.start()
     test.addCleanup(patcher.stop)
     test.addCleanup(registry.drop, extension_id)
+    test.addCleanup(extensions._later_failures.pop, extension_id, None)
     return extension

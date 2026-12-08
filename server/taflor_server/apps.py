@@ -28,7 +28,9 @@ class TableConfig(AppConfig):
         client_ip.trusted_networks()
         csp.header()
         # The server extensions' descriptors, checked once (SPEC §9.2). An incompatible or
-        # broken one is logged and stays inactive, and the process keeps running.
+        # broken one is logged and stays inactive, and the process keeps running. Only once:
+        # an extension listed before this app has loaded them already, through a registry,
+        # and loading again would forget the failures its registrations caused.
         from taflor_server import extensions
 
-        extensions.load()
+        extensions.all_extensions()

@@ -96,7 +96,7 @@ class Registry:
     def _refuse(self, ext, reason):
         """``ext`` registered something it may not: it fails, and all it registered goes."""
         logger.error("The server extension %s fails: %s: %s", ext.id, self.name, reason)
-        ext.fail(extensions.FAILED, f"{self.name}: {reason}")
+        extensions.fail_later(ext, f"{self.name}: {reason}")
         drop(ext.id)
 
     def _taken(self, name):

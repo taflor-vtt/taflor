@@ -177,6 +177,7 @@ class LoadedTests(TestCase):
         )
         with (
             mock.patch.object(extensions, "_extensions", [good, old, missing, package]),
+            mock.patch.dict(extensions._later_failures),
             self.assertLogs("taflor_server.extensions", "ERROR"),
         ):
             patterns = extensions.url_patterns()
