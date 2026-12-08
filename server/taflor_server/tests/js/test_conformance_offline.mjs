@@ -21,7 +21,7 @@ const { toLocal } = await import("../../static/table/js/objects/grid.js");
 // scenario that creates `dice:die` needs the dice plugin's kind, and a bare `die` is nobody's.
 await (await import("./bundled.mjs")).startBundled("dice", "gminfo", "markers", "measure", "media", "paths");
 const { PROTOCOL_VERSION } = await import("../../../../protocol/version.js");
-const { ScenarioError, clientMessageValidator, loadScenarios, runScenario, serverMessageValidator } = await import("../../../../protocol/conformance.js");
+const { ConformanceFailure, clientMessageValidator, loadScenarios, runScenario, serverMessageValidator } = await import("../../../../protocol/conformance.js");
 
 /** Scenarios (`<capability>/<name>`) that only a server can pass, and why. */
 const SERVER_ONLY = new Map([
@@ -31,29 +31,13 @@ const SERVER_ONLY = new Map([
   ["players/controlled-by-members", "OfflineSync has no denied users: an offline page belongs to whoever opened it, so there is no user without a seat to refuse as a controller."],
 ]);
 
-const NO_PREVIEW = "The target doesn't pass object.preview on to OfflineSync yet, so previews reach no other seat and refused ones get type.unknown.";
 /**
  * Scenarios OfflineSync or this target fails although it claims their capability (SPEC §13.2):
- * bugs to fix, with what goes wrong. Each still runs and must fail, so a fixed one fails its test
- * until it leaves the list.
+ * bugs to fix, with what goes wrong. Each still runs and must fail its steps (a ConformanceFailure,
+ * not a crash), so a fixed one fails its test until it leaves the list. Empty: OfflineSync passes
+ * every scenario it claims, and 1.0 needs it so.
  */
-const OFFLINE_GAPS = new Map([
-  ["core/deleted-unknown", NO_PREVIEW],
-  ["core/hidden-preview", NO_PREVIEW],
-  ["core/hide-stops-drag", NO_PREVIEW],
-  ["core/lock", NO_PREVIEW],
-  ["fog/preview-into-fog", NO_PREVIEW],
-  ["gminfo/never-to-players", NO_PREVIEW],
-  ["paths/preview-nodes", NO_PREVIEW],
-  ["players/controlled-by", NO_PREVIEW],
-  ["gminfo/convert", "The target doesn't pass object.convert on to OfflineSync yet (type.unknown)."],
-  ["players/permissions-gm-only", "The target doesn't pass ping on to OfflineSync yet (type.unknown)."],
-  ["core/hidden-create", "OfflineSync refuses a GM's token with controlled_by and no source as `Unknown token source`."],
-  ["core/hidden-delete", "OfflineSync answers deleting an object that is already gone with object.deleted, not object.unknown."],
-  ["gminfo/players-cannot", "OfflineSync lets a player who may edit everything delete hidden GM info: it should be object.unknown to them."],
-  ["players/note-permission", "OfflineSync lets a player create a note with a style although the note permission `style` is off."],
-  ["fog/move-into-fog", "A note the GM moves out of unexplored fog doesn't come back to the players (no object.upserted)."],
-]);
+const OFFLINE_GAPS = new Map(/** @type {[string, string][]} */ ([]));
 
 /**
  * Where OfflineSync's messages still lack what the v2 schemas require, as `<path>: <property>`
@@ -130,7 +114,7 @@ class OfflineTarget {
     return Object.fromEntries(Object.entries(seats).map(([ref, seat]) => [ref, seat.anonymous ? null : next++]));
   }
 
-  open({ table, seats, policies, objects, system, documents, combat }, { deliver }) {
+  async open({ table, seats, policies, objects, system, documents, combat }, { deliver }) {
     if (policies.length) throw new Error("OfflineSync has no data-key policies");
     if (system || documents.length) throw new Error("OfflineSync has no document store");
     for (const [ref, seat] of Object.entries(seats)) {
@@ -204,11 +188,20 @@ class OfflineTarget {
           deliver(ref, message.type === "error" && room.request !== undefined ? { ...message, request: room.request } : message);
         }
       };
+      // What the server sends to everyone else (previews, pings): the other seats, by role.
+      sync._share = (message, { gm = true, players = true } = {}) => {
+        for (const [other, otherSync] of syncs) {
+          if (other !== ref && (otherSync.me.is_gm ? gm : players)) deliver(other, message);
+        }
+      };
       this.syncs.set(ref, sync);
     }
     this.room = room;
     this.deliver = deliver;
     for (const sync of this.syncs.values()) sync.connect();
+    // Like a server, which has its fog before it reads a message: the steps start once the
+    // explored fog is read (and the states, which wait for it, are out).
+    await room.fogLoading;
     return ids;
   }
 
@@ -228,6 +221,15 @@ class OfflineTarget {
         }
         case "object.delete":
           return sync.delete(message.id);
+        case "object.preview":
+          return sync.preview(message.id, message.patch);
+        case "object.convert": {
+          const ids = await sync.convert(message.ids, message.to);
+          if (ids.length && request !== undefined) this.deliver(seat, { type: "object.converted", request, ids });
+          return;
+        }
+        case "ping":
+          return sync.ping(message.x, message.y);
         case "table.update":
           return sync.updateTable(message.patch);
         case "saved_views.set":
@@ -263,7 +265,7 @@ for (const scenario of scenarios) {
   test(`${key(scenario)}: ${scenario.title}`, { skip: reason ? `server only: ${reason}` : false }, async () => {
     const run = runScenario(scenario, new OfflineTarget(), { validate, validateSend });
     if (!gap) return await run;
-    await assert.rejects(run, (/** @type {any} */ error) => !(error instanceof ScenarioError), `${key(scenario)} passes now: drop it from OFFLINE_GAPS`);
+    await assert.rejects(run, (/** @type {any} */ error) => error instanceof ConformanceFailure, `${key(scenario)} passes now: drop it from OFFLINE_GAPS`);
   });
 }
 

@@ -226,9 +226,11 @@ cd protocol && npm ci && cd ../server/taflor_server/tests && node --test js/test
 - `OfflineSync` is one user's table: every seat gets its own, with its `me`, over one shared table
   (objects, fog, settings, showcase and combat), and a change reaches every seat shaped for it, as
   the server's broadcasts do. Wire messages become the `Sync` calls a `SyncClient` would make. A
-  message `OfflineSync` has no call for gets `type.unknown`.
+  message `OfflineSync` has no call for gets `type.unknown`. What the server sends to everyone but
+  the sender (previews, pings) goes through `OfflineSync._share`, which the target delivers to the
+  other seats by role.
 - A map's `explored` areas become the explored fog it comes with (`fog`), and every seat's
-  `state` waits until it is read. A `combat` is the combat seed, with equal initiatives in the
+  `state` waits until it is read. So do the steps, as on a server. A `combat` is the combat seed, with equal initiatives in the
   fixture's order. `OfflineSync` has no data-key policies and no document store, so a scenario
   with `policies`, `system` or `documents` fails there unless it is in `SERVER_ONLY`.
 - Messages arrive asynchronously, so an `expect` waits up to its timeout (2 s), and settling waits
@@ -246,7 +248,8 @@ cd protocol && npm ci && cd ../server/taflor_server/tests && node --test js/test
 - A scenario passes in every runner whose target claims its capability, and a `SERVER_ONLY`
   entry counts as not claimed. `OFFLINE_GAPS` in the test lists the scenarios `OfflineSync` or the
   target fails although they claim the capability, with what goes wrong: bugs to fix. They still
-  run and must fail, so a fixed one fails its test until it leaves the list.
+  run and must fail with a `ConformanceFailure`, so a fixed one fails its test until it leaves the
+  list, and a crash of the target doesn't count. The list is empty, and 1.0 needs it so.
 - `protocol/tests/conformance.test.js` checks the runner itself against a scripted target.
 
 Consumer tests that predate the runner and play the same steps may stay when they check more
