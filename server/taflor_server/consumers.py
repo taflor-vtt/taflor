@@ -672,9 +672,10 @@ class TableConsumer(WebsocketConsumer):
         hidden, kind, fog_test = self.check_preview(object_id, now)
         was_fogged = object_id in self.preview_fogged
         last = self.preview_times.get(object_id)
-        # A preview out of the fog is never thinned out: the players get the
-        # object back with it.
-        if last is not None and now - last < PREVIEW_MIN_INTERVAL and not was_fogged:
+        thinned = last is not None and now - last < PREVIEW_MIN_INTERVAL
+        # Only a preview of an object the players lost to the fog may skip the
+        # thinning, and only once it is out of the fog (below).
+        if thinned and not was_fogged:
             return
         patch = content.get("patch")
         # A path's previews may carry its nodes, so others see vertex drags live.
@@ -692,14 +693,18 @@ class TableConsumer(WebsocketConsumer):
         patch = protocol.clean_patch(self.table, patch, protocol.TRANSFORM_FIELDS)
         if nodes is not None:
             patch["data"] = {"nodes": nodes}
-        if len(self.preview_times) >= PREVIEW_CACHE_SIZE:
-            self.preview_times.clear()
-        self.preview_times[object_id] = now
         fogged = (
             not hidden
             and fog_test is not None
             and self.preview_in_fog(kind, fog_test, patch, now)
         )
+        # The first preview out of the fog is never thinned out: the players
+        # get the object back with it.
+        if thinned and fogged:
+            return
+        if len(self.preview_times) >= PREVIEW_CACHE_SIZE:
+            self.preview_times.clear()
+        self.preview_times[object_id] = now
         if fogged and not was_fogged:
             self.preview_fogged.add(object_id)
             protocol.hide_from_players(self.table, object_id)

@@ -653,6 +653,46 @@ class FoggedSocketTests(TableSocketTestMixin, TestCase):
         self.assertEqual(player.receive_json_from()["type"], "object.upserted")
         self.assertEqual(player.receive_json_from()["type"], "object.preview")
 
+    def test_previews_in_the_fog_are_thinned_out_like_any(self):
+        gm, _objects = self.join(self.gm)
+        other_tab, _objects = self.join(self.gm)
+        player, _objects = self.join(self.player)
+        note = str(self.note.pk)
+        for x in (780, 785, 790):
+            gm.send_json_to(
+                {"type": "object.preview", "id": note, "patch": {"x": x, "y": 780}}
+            )
+        # Only the first: the others came within PREVIEW_MIN_INTERVAL.
+        self.assertEqual(other_tab.receive_json_from()["patch"]["x"], 780)
+        self.assertTrue(other_tab.receive_nothing())
+        self.assertEqual(player.receive_json_from()["type"], "object.deleted")
+        self.assertTrue(player.receive_nothing())
+
+    def test_a_map_change_makes_the_previews_read_the_fog_anew(self):
+        gm, _objects = self.join(self.gm)
+        note = str(self.note.pk)
+        gm.send_json_to(
+            {"type": "object.preview", "id": note, "patch": {"x": 780, "y": 780}}
+        )
+        gm.receive_nothing()
+        self.assertIsNotNone(gm.consumer.preview_fog)
+        # A note's upsert leaves it.
+        gm.send_json_to({"type": "object.update", "id": note, "patch": {"x": 140}})
+        self.assertEqual(gm.receive_json_from()["type"], "object.upserted")
+        self.assertIsNotNone(gm.consumer.preview_fog)
+        # The map's upsert drops it.
+        gm.send_json_to(
+            {"type": "object.update", "id": str(self.map.pk), "patch": {"x": 1}}
+        )
+        receive_until(
+            gm,
+            lambda received: any(
+                m["type"] == "object.upserted" and m["object"]["id"] == str(self.map.pk)
+                for m in received
+            ),
+        )
+        self.assertIsNone(gm.consumer.preview_fog)
+
     def test_a_vertex_drag_into_the_fog_reaches_no_player(self):
         gm, _objects = self.join(self.gm)
         player, _objects = self.join(self.player)

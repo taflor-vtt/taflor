@@ -763,9 +763,20 @@ class PathBoxTests(TestCase):
             self.table, path.pk, {"data": {"nodes": nodes}}
         )
         self.assertEqual((path.width, path.height), (300, 100))
-        # A box made smaller without its nodes grows back to the curve.
-        path, _carried = operations.update_object(self.table, path.pk, {"width": 50})
-        self.assertEqual(path.width, 300)
+        # A new size alone scales the nodes with the box, as the client's
+        # resize does: the box needn't grow.
+        path, _carried = operations.update_object(self.table, path.pk, {"width": 150})
+        self.assertEqual((path.width, path.height), (150, 100))
+        self.assertEqual(
+            [node["x"] for node in path.data["nodes"]],
+            [node["x"] / 2 for node in protocol.path_nodes(nodes)],
+        )
+        # With other data but no nodes as well.
+        path, _carried = operations.update_object(
+            self.table, path.pk, {"height": 50, "data": {"closed": False}}
+        )
+        self.assertEqual((path.width, path.height), (150, 50))
+        self.assertEqual(path.data["nodes"][0]["y"], 25)
         # A move alone checks nothing.
         with mock.patch.object(protocol, "grown_path_box") as grown:
             operations.update_object(self.table, path.pk, {"x": 5, "y": 5})

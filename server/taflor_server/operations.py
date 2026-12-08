@@ -1137,6 +1137,22 @@ def clean_object_patch(table, obj, patch, fields):
             raise ProtocolError(_("measures lie on the objects layer"))
         if "data" in patch:
             patch["data"] = protocol.measure_data(obj.data, patch["data"])
+    if obj.kind == TableObject.KIND_PATH and {"width", "height"} & set(patch):
+        data = patch.get("data")
+        if not (isinstance(data, dict) and "nodes" in data):
+            # A new size without nodes: they scale with the box, as the
+            # client's resize scales them.
+            nodes = obj.data.get("nodes") if isinstance(obj.data, dict) else None
+            if nodes:
+                scaled = protocol.scaled_path_nodes(
+                    nodes,
+                    patch.get("width", obj.width) / obj.width,
+                    patch.get("height", obj.height) / obj.height,
+                )
+                patch["data"] = {
+                    **(data if isinstance(data, dict) else {}),
+                    "nodes": scaled,
+                }
     if obj.kind == TableObject.KIND_PATH and "data" in patch:
         patch["data"] = protocol.path_data(obj.data, patch["data"])
     if obj.kind == TableObject.KIND_PATH and {"data", "width", "height"} & set(patch):
