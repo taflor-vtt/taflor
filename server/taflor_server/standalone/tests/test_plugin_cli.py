@@ -78,6 +78,38 @@ class PluginCliTests(ServiceTestCase):
         self.assertEqual(PluginRecord.objects.values(*fields).get(), by_cli)
         self.assertEqual(self.rows(), rows_by_cli)
 
+    def test_a_systems_review_lists_its_types_sheets_and_dice(self):
+        from taflor_server.installs import review
+
+        manifest = {
+            "id": "saga",
+            "version": "1.0.0",
+            "kind": "system",
+            "types": {
+                "actor": {
+                    "hero": {"schema": "s.json", "schemaVersion": 1, "token": {}},
+                    "pet": {"schema": "s.json", "schemaVersion": 3},
+                }
+            },
+            "sheets": [{"kind": "actor", "url": "frames/sheet.html?ref={ref}"}],
+            "dice": {
+                "rolls": {"act": {"expression": "2d6"}},
+                "classes": [{"name": "miss"}, {"name": "hit"}],
+            },
+        }
+        info = review.summary(
+            manifest, tier="iframe", source={"type": "zip"}, sha256="0", verified=False
+        )
+        lines = plugin_command.review_lines(info)
+        for line in (
+            "  type:        actor/hero (schema version 1, can be tokens)",
+            "  type:        actor/pet (schema version 3)",
+            "  sheet:       actor: frames/sheet.html?ref={ref}",
+            "  dice roll:   act: 2d6",
+            "  dice class:  miss, hit",
+        ):
+            self.assertIn(line, lines)
+
     def test_a_module_needs_trust_code_and_a_terminal_or_yes(self):
         folder = self.folder(module(), "lantern")
         with self.assertRaises(CommandError) as refused:

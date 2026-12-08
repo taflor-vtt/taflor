@@ -94,6 +94,27 @@ def review_lines(info):
     for registry, entries in info["contributes"].items():
         shown = ", ".join(entries) if isinstance(entries, list) else entries
         lines.append(f"  contributes: {registry}: {shown}")
+    for declared in info.get("types") or ():
+        offers = "".join(
+            text
+            for text, holds in (
+                (", players create them", declared["player_creatable"]),
+                (", can be tokens", declared["token"]),
+            )
+            if holds
+        )
+        lines.append(
+            f"  type:        {declared['name']} "
+            f"(schema version {declared['schema_version']}{offers})"
+        )
+    for sheet in info.get("sheets") or ():
+        lines.append(f"  sheet:       {sheet['kind']}: {sheet['url']}")
+    dice = info.get("dice")
+    if dice:
+        for roll in dice["rolls"]:
+            lines.append(f"  dice roll:   {roll['name']}: {roll['expression']}")
+        if dice["classes"]:
+            lines.append(f"  dice class:  {', '.join(map(str, dice['classes']))}")
     for permission in info["permissions"]:
         lines.append(f"  permission:  {permission['name']} ({permission['reason']})")
     if info.get("needs"):

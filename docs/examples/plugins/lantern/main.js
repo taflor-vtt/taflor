@@ -52,7 +52,9 @@ export default {
     ]);
 
     // A tool: with `activate` and a `label` it gets a HUD button in the "tools" group, and
-    // presses reach it only while it is the active tool. The key `l` switches it.
+    // presses reach it only while it is the active tool. The key `n` switches it. A key the core
+    // or a bundled plugin already takes would leave the tool out (the core pans with a d w s and
+    // h j k l, the ruler takes m, the dice r and the digits).
     ctx.tools.register({
       id: "lantern",
       slot: "draw",
@@ -64,7 +66,7 @@ export default {
         ctx.ui.notify(t("lit", { x: Math.round(at.x), y: Math.round(at.y) }));
         return true;
       },
-      keys: [{ key: "l", run: () => ctx.tools.activate("lantern") }],
+      keys: [{ key: "n", run: () => ctx.tools.activate("lantern") }],
       escape: () => (ctx.tools.isActive("lantern") ? (ctx.tools.deactivate("lantern"), true) : false),
       readOnlyCancel: true,
     });

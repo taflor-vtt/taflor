@@ -8791,6 +8791,43 @@ msgid "Contributes"
 msgstr "Bringt mit"
 
 #: templates/taflor_manage/plugins/_review.html:24
+msgid "Document types"
+msgstr "Dokumenttypen"
+
+#: templates/taflor_manage/plugins/_review.html:24
+#, python-format
+msgid "schema version %(version)s"
+msgstr "Schemaversion %(version)s"
+
+#: templates/taflor_manage/plugins/_review.html:24
+msgid "players create them"
+msgstr "Spieler legen sie an"
+
+#: templates/taflor_manage/plugins/_review.html:24
+msgid "can be tokens"
+msgstr "können Spielfiguren sein"
+
+#: templates/taflor_manage/plugins/_review.html:24
+msgid "Sheets"
+msgstr "Bögen"
+
+#: templates/taflor_manage/plugins/_review.html:24
+msgid "Dice"
+msgstr "Würfel"
+
+#: templates/taflor_manage/plugins/_review.html:24
+msgid "Result classes"
+msgstr "Ergebnisklassen"
+
+#: templates/taflor_manage/plugins/_review.html:24
+msgid "exploding dice"
+msgstr "explodierende Würfel"
+
+#: templates/taflor_manage/plugins/_review.html:24
+msgid "counts successes"
+msgstr "zählt Erfolge"
+
+#: templates/taflor_manage/plugins/_review.html:24
 msgid "Permissions"
 msgstr "Berechtigungen"
 

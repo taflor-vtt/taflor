@@ -29,6 +29,10 @@ test("lantern: its effect, its menu entry and its tool", async () => {
   const manifest = readManifest(dir);
   const mounts = new Mounts();
   const tools = new Tools();
+  // The keys the core takes on a real table (Table.js `_mountTools`, the "pan" tool), so a
+  // clash with them shows here: the example's key once was `l`, and its tool never worked.
+  const panKeys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "a", "d", "w", "s", "h", "l", "k", "j", " "];
+  tools.register("pan", { slot: "modal", keys: panKeys.map((key) => ({ key, mod: "" })) });
   tools.applyAccess(new Access({ role: "gm", me: { user_id: 1, is_gm: true } }));
   const mounted = await mountPlugin(manifest, { dir, mounts, tools });
   try {
@@ -54,6 +58,11 @@ test("lantern: its effect, its menu entry and its tool", async () => {
     // The tool: in the chain under its persisted id, with a HUD button, switched by its key.
     assert.ok(tools.list().some((one) => one.id === "lantern:lantern" && one.def.slot === "draw"));
     assert.ok(mounts.hudButtons().some((button) => button.owner === "lantern" && button.def.group === "tools"));
+    assert.deepEqual(tools.conflicts, []);
+    const press = { key: "n", ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, preventDefault() {} };
+    assert.equal(tools.keyDown(/** @type {any} */ (press)), true);
+    assert.equal(mounted.ctx.tools.isActive("lantern"), true);
+    mounted.ctx.tools.deactivate("lantern");
     assert.equal(mounted.ctx.tools.activate("lantern"), true);
     assert.equal(mounted.ctx.tools.isActive("lantern"), true);
   } finally {

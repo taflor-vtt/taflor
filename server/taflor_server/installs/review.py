@@ -70,6 +70,51 @@ def grew(change):
     return bool(change["permissions"] or change["csp"] or change["tier"])
 
 
+def _types(declared):
+    """A plugin's document types (SPEC §5.5) for the review: one entry per type and subtype,
+    sorted, with its schema version and what it offers players and tokens."""
+    if not isinstance(declared, dict):
+        return []
+    found = []
+    for kind, subtypes in sorted(declared.items()):
+        if not isinstance(subtypes, dict):
+            continue
+        for subtype, spec in sorted(subtypes.items()):
+            spec = spec if isinstance(spec, dict) else {}
+            found.append(
+                {
+                    "name": f"{kind}/{subtype}",
+                    "schema_version": spec.get("schemaVersion"),
+                    "player_creatable": spec.get("playerCreatable") is True,
+                    "token": isinstance(spec.get("token"), dict),
+                }
+            )
+    return found
+
+
+def _dice(spec):
+    """A system's declarative dice (SPEC §8.5) for the review: its named rolls with their
+    expressions and its result classes, in order. None without a dice spec."""
+    if not isinstance(spec, dict):
+        return None
+    rolls = spec.get("rolls") if isinstance(spec.get("rolls"), dict) else {}
+    classes = spec.get("classes") if isinstance(spec.get("classes"), list) else []
+    return {
+        "rolls": [
+            {
+                "name": name,
+                "expression": roll.get("expression")
+                if isinstance(roll, dict)
+                else None,
+            }
+            for name, roll in sorted(rolls.items())
+        ],
+        "classes": [entry.get("name") for entry in classes if isinstance(entry, dict)],
+        "explode": bool(spec.get("explode")),
+        "success": bool(spec.get("success")),
+    }
+
+
 def summary(
     manifest, *, tier, source, sha256, verified, size=None, modules=(), warnings=()
 ):
@@ -94,6 +139,13 @@ def summary(
             for name, reason in sorted(_permissions(manifest).items())
         ],
         "needs": list(manifest.get("needs") or ()),
+        "types": _types(manifest.get("types")),
+        "sheets": [
+            {"kind": sheet.get("kind"), "url": sheet.get("url")}
+            for sheet in manifest.get("sheets") or ()
+            if isinstance(sheet, dict)
+        ],
+        "dice": _dice(manifest.get("dice")),
         "csp": {
             directive: list(origins)
             for directive, origins in sorted(_csp(manifest).items())

@@ -648,6 +648,15 @@ class AccessTest(DocumentTestCase):
                 document_id,
                 users={self.bob.pk: 3},
             )
+        # A viewer's access change is a write: role.viewer, as everywhere (SPEC §6.3).
+        self.assertRefused(
+            "role.viewer",
+            self.set_access,
+            self.viewer,
+            VIEWER,
+            self.document.pk,
+            default_access=access.OBSERVER,
+        )
         self.document.refresh_from_db()
         self.assertEqual(
             (self.document.owner_id, self.document.default_access), (self.alice.pk, 0)

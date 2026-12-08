@@ -2,6 +2,7 @@
 one refusing test per rule, and the bundled and example plugins pass."""
 
 import hashlib
+import importlib.util
 import os
 import tempfile
 import time
@@ -31,6 +32,20 @@ from taflor_server.installs.tests.archives import (
 from taflor_server.installs.validate import InvalidPlugin, Limits
 
 EXAMPLES = Path(__file__).resolve().parents[4] / "docs" / "examples" / "plugins"
+BUILD_EXAMPLES = (
+    Path(__file__).resolve().parents[4] / "scripts" / "build-example-plugins.py"
+)
+
+
+def example_archives():
+    """The release job's builder of the example archives (scripts/build-example-plugins.py)."""
+    spec = importlib.util.spec_from_file_location(
+        "build_example_plugins", BUILD_EXAMPLES
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
 
 CLEAN_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
@@ -880,34 +895,33 @@ class ShippedPluginTests(SimpleTestCase):
                 validate.check(files, folder_name=folder.name)
 
     def test_the_examples_as_archives(self):
+        # The archives the release attaches (scripts/build-example-plugins.py), checked as an
+        # install checks them.
         expected = {
             "harbour-skin": "skin",
             "ink-cobalt": "skin",
             "lantern": "module",
             "pbta-moves": "module",
-            # A system whose only code is its sheet page: T2. Its release archive leaves
-            # its tests out, which would be module code outside the frames (T3).
+            # A system whose only code is its sheet page: T2. Its archive leaves its tests out,
+            # which would be module code outside the frames (T3).
             "pbta-system": "iframe",
         }
-        self.assertEqual(
-            sorted(folder.name for folder in EXAMPLES.iterdir()), sorted(expected)
-        )
-        for name, tier in expected.items():
-            with self.subTest(name):
-                files = validate.read_folder(EXAMPLES / name)
-                if name == "pbta-system":
-                    files = {
-                        path: data
-                        for path, data in files.items()
-                        if not path.startswith("tests/")
-                    }
-                self.assertEqual(validate.check(files, folder_name=name).tier, tier)
-                data = zipped(files, top=f"{name}-1.0.0")
+        builder = example_archives()
+        folders = builder.examples()
+        self.assertEqual(sorted(folder.name for folder in folders), sorted(expected))
+        for folder in folders:
+            with self.subTest(folder.name):
+                name, data = builder.archive(folder)
+                self.assertEqual(builder.archive(folder), (name, data))
+                files = validate.read_zip(data)
+                self.assertFalse([path for path in files if path.startswith("tests/")])
                 checked = validate.check(
-                    validate.read_zip(data),
-                    archive_sha256=hashlib.sha256(data).hexdigest(),
+                    files, archive_sha256=hashlib.sha256(data).hexdigest()
                 )
-                self.assertEqual((checked.id, checked.tier), (name, tier))
+                self.assertEqual(
+                    (checked.id, checked.tier), (folder.name, expected[folder.name])
+                )
+                self.assertEqual(name, f"example-{checked.id}-{checked.version}.zip")
 
 
 class LimitAndLanguageTests(Refusals):

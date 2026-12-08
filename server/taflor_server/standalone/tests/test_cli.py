@@ -489,3 +489,11 @@ class EntrypointTests(SimpleTestCase):
             self.run_entrypoint("setup", "reset").stdout, "taflor setup reset\n"
         )
         self.assertEqual(self.run_entrypoint("echo", "hi").stdout, "hi\n")
+
+    def test_every_taflor_command_reaches_taflor(self):
+        # The entrypoint's list and the CLI's commands can't drift apart: `docker compose run
+        # taflor game export ...` ran `game` as a program while `game` was missing here.
+        for command in set(cli.COMMANDS) - {"serve"}:
+            with self.subTest(command):
+                done = self.run_entrypoint(command, "--help")
+                self.assertEqual(done.stdout, f"taflor {command} --help\n", done.stderr)

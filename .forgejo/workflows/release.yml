@@ -236,6 +236,13 @@ jobs:
           print("\n".join(errors) or f"wheel: {len(names)} files, sdist: {len(sdist_names)} entries")
           sys.exit(1 if errors else 0)
           EOF
+      - name: The example plugins as archives
+        # docs/examples/plugins, one zip each (example-<id>-<version>.zip), for the docs' download
+        # links (user decision 2026-12-08). The checks job's test_validate checks the same archives
+        # as an install would. They go into dist/ after the package check, so they are part of the
+        # release and SHA256SUMS. The PyPI step only uploads dist/taflor_protocol-* and
+        # dist/taflor_server-*.
+        run: python3 scripts/build-example-plugins.py dist
       - name: Release notes and checksums
         run: |
           scripts/release.sh notes "$RELEASE_TAG" > dist/RELEASE_NOTES.md
