@@ -800,6 +800,21 @@ class TableHost(Protocol):
         game's GM. Optional since 0.11.0."""
         ...
 
+    # the management UI (§11)
+    def new_game_url(self, request) -> str | None:
+        """Where "New game" on the Games screen of the management UI leads
+        (since 1.1.0): a page of the host's own, for a host that asks more
+        than a name. A path or an http(s) URL, or None, and then the screen
+        offers its own form, which creates the game through
+        ``manage_create_game`` where the host has it."""
+        ...
+
+    def game_url(self, request, game: "Game") -> str | None:
+        """The host's own page of ``game`` for the user of ``request`` (since
+        1.1.0): the management UI's screen of the game links it as the way
+        back to the game. A path or an http(s) URL, or None for no link."""
+        ...
+
 
 class DefaultHost:
     """The core's defaults for every host method. Stable since 0.5: a
@@ -936,6 +951,14 @@ class DefaultHost:
 
     def game_imported(self, game, user):
         """Nothing to link."""
+
+    def new_game_url(self, request):
+        """None: the Games screen offers its own "New game" form."""
+        return None
+
+    def game_url(self, request, game):
+        """None: the management UI's screen of a game links no page of the host."""
+        return None
 
     # The management UI (§11). Not part of ``TableHost``: a host adds them when it has them.
 

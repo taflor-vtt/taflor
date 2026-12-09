@@ -1,0 +1,10 @@
+{# The fields of ``form`` in the design system (ui-field): label, input, hint and errors.       #}
+{% for error in form.non_field_errors %}<p class="ui-error" role="alert">{{ error }}</p>{% endfor %}
+{% for field in form %}
+  <div class="ui-field">
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% if field.help_text %}<div class="ui-hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
+    {% for error in field.errors %}<span class="ui-error">{{ error }}</span>{% endfor %}
+  </div>
+{% endfor %}

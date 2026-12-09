@@ -27,7 +27,8 @@ screens, for the instance's admin and for game masters ([Managing a game](managi
 
 ## Creating a game { #new-game }
 
-1. On *Your games*, click *New game*.
+1. On *Your games*, click *New game*. *New game* on the management screen *Games* opens the same
+   page.
 2. Enter a *Name*.
 3. Choose a *System*, the rules the game's sheets and documents follow. `standard` rolls plain
    dice and is always there. Other systems come from installed [system](../glossary.md#system)
@@ -38,18 +39,19 @@ You become the [game master](../glossary.md#game-master) of the new game, and it
 
 ## The game page { #game-page }
 
-The game page shows the game's name and your role in it. For the game master and the instance's
-admin, *Manage* beside the role opens the game's management screen ([Managing a
-game](managing-a-game.md)). Below are these parts:
+The game page shows the game's name, your role, its system and how many tables and members it
+has. For the game master and the instance's admin, *Manage* at the top opens the game's
+management screen ([Managing a game](managing-a-game.md)). Below are these parts:
 
 ![The game page of a game master, with tables, members and invites](img/games-game-page.png)
 
 | part | shows | who sees it |
 |---|---|---|
-| Tables | the game's tables, each a link that opens it, and *New table* and *Delete* for the game master | everyone |
-| Characters | a link to the game's characters ([Characters](characters.md)) | game master and players |
+| Tables | a card for each of the game's tables that opens it, and *Delete* on each card for the game master. A game without tables says so, and offers the game master *New table* | everyone |
+| Characters | a card that opens the game's characters ([Characters](characters.md)) | game master and players |
 | Members | everyone in the game with their role. The game master changes roles there, removes members and sets new passwords for game accounts | everyone |
 | Invites | the game's invite links and a form for a new one | game master |
+| Manage | a card for each part of the game's management screen: plugins, system and documents, skin, export and archiving. Each opens that part, *All settings* the whole screen | game master and instance admin |
 
 ## Creating a table { #new-table }
 
@@ -111,7 +113,8 @@ A [game account](../glossary.md#game-account) has no e-mail address, so it can't
 forgotten password itself. The game master sets a new one:
 
 1. In the *Members* table, click *New password* in the player's row.
-2. Enter the new password twice. It has to pass the instance's password rules.
+2. In the dialog, enter the new password twice. It has to pass the instance's password rules.
+   A password it refuses opens a page of its own that says why.
 3. Click *Set password*.
 
 The account's open sessions end. Tell the player the new password yourself. Taflor doesn't send

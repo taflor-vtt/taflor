@@ -1,0 +1,251 @@
+/* The game's dashboard (taflor_standalone/game.html), the New game page and the pages it
+   opens: drawn with the design system's tokens and components (taflor_ui/ui.css). */
+
+/* The dashboard takes the shell's full width, the narrower measure of pages.css is for forms. */
+.game-page .ui-main > *,
+.game-page .ui-page-head > * {
+  max-width: none;
+}
+
+.game-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--ui-space-4) var(--ui-space-5);
+}
+.game-head h1 {
+  margin: 0;
+}
+.game-head-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2) var(--ui-space-3);
+  margin: var(--ui-space-3) 0 0;
+}
+.game-head-actions {
+  margin: 0;
+}
+
+.game-dash > * + * {
+  margin-top: var(--ui-space-6);
+}
+.game-section > h2,
+.game-section-head h2 {
+  margin: 0 0 var(--ui-space-4);
+  font-size: var(--ui-step-2);
+}
+.game-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ui-space-2) var(--ui-space-4);
+}
+.game-section-head h2 {
+  margin-bottom: var(--ui-space-2);
+}
+.game-section > .ui-soft {
+  margin: 0 0 var(--ui-space-4);
+}
+
+/* Tables: one card each, the whole card opens the table. */
+.game-tables {
+  --ui-grid-min: 14rem;
+}
+.game-table {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  min-height: 5.5rem;
+}
+.game-table .ui-card-title {
+  flex: 1;
+  margin: 0;
+  font-size: var(--ui-step-1);
+}
+.game-table-icon,
+.game-card-icon {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--ui-amber);
+}
+/* Above the card's link, which covers the card. */
+.game-table-delete {
+  position: relative;
+  z-index: 1;
+  font-size: var(--ui-step--1);
+  color: var(--ui-rust);
+}
+.ui .game-table-delete {
+  color: var(--ui-rust);
+}
+
+/* Members and invites beside the characters. */
+.game-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--ui-space-5);
+  align-items: start;
+}
+.game-side > * + * {
+  margin-top: var(--ui-space-5);
+}
+.game-role {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+.game-role select {
+  min-height: 2.25rem;
+  padding-block: var(--ui-space-1);
+}
+.game-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ui-space-2);
+}
+.game-row-actions form {
+  margin: 0;
+}
+.game-member-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.game-member-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2) var(--ui-space-4);
+  padding: var(--ui-space-3) 0;
+  border-bottom: 1px solid var(--ui-line);
+}
+.game-member-name {
+  flex: 1 1 8rem;
+  font-weight: 600;
+}
+.game-member-role {
+  color: var(--ui-soft);
+}
+.game-member-list .game-row-actions {
+  flex: 1 1 auto;
+}
+
+.game-characters .ui-card-title,
+.game-settings .ui-card-title {
+  margin: var(--ui-space-3) 0 var(--ui-space-1);
+  font-size: var(--ui-step-1);
+}
+.game-characters p,
+.game-settings p {
+  margin: 0;
+}
+
+.game-invite-list {
+  margin: 0 0 var(--ui-space-4);
+  padding: 0;
+  list-style: none;
+}
+.game-invite-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-2) var(--ui-space-3);
+  padding: var(--ui-space-2) 0;
+  border-bottom: 1px solid var(--ui-line);
+}
+.game-invite-list li > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+.game-invite-list .ui-soft {
+  font-size: var(--ui-step--1);
+}
+.game-invite-list form {
+  margin: 0;
+}
+.game-invites h3 {
+  margin: var(--ui-space-4) 0 var(--ui-space-3);
+  font-size: var(--ui-step-1);
+}
+.game-invite-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--ui-space-3);
+  max-width: none;
+}
+.game-invite-form > p,
+.game-invite-form > .ui-actions {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--ui-step--1);
+}
+
+.game-settings {
+  --ui-grid-min: 13rem;
+}
+
+/* A page of one task: New game, a new table, a new password, the invite link. */
+.game-task {
+  max-width: 40rem;
+}
+.game-task .ui-form {
+  max-width: none;
+}
+.game-task .errorlist {
+  margin: 0;
+  padding: 0;
+  font-size: var(--ui-step--1);
+  color: var(--ui-rust);
+  list-style: none;
+}
+.game-task .ui-field .helptext,
+.game-task .ui-field .ui-hint ul {
+  font-size: var(--ui-step--1);
+  color: var(--ui-soft);
+}
+.game-task .ui-hint ul {
+  margin: 0;
+  padding-left: var(--ui-space-5);
+}
+.game-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+.game-link input {
+  flex: 1 1 18rem;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: var(--ui-step--1);
+}
+
+@media (max-width: 52rem) {
+  .game-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.game-task .ui-error {
+  margin: 0;
+  font-size: var(--ui-step--1);
+  color: var(--ui-rust);
+}
+
+/* Wide enough: name, role and actions in columns that line up from member to member. */
+@media (min-width: 40rem) {
+  .game-member-list li {
+    display: grid;
+    grid-template-columns: minmax(6rem, 1fr) 13rem 15rem;
+  }
+  .game-member-list .game-row-actions {
+    grid-column: 3;
+  }
+}

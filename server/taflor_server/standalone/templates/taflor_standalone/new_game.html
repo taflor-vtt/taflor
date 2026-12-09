@@ -1,13 +1,19 @@
 {% extends "taflor_standalone/base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{% translate "New game" %} · Taflor{% endblock %}
-{% block back %}<p class="taflor-back"><a href="{% url 'games:home' %}">{% translate "Your games" %}</a></p>{% endblock %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'taflor_standalone/game.css' %}">{% endblock %}
+{% block back %}<nav class="ui-breadcrumbs" aria-label="{% translate 'Breadcrumbs' %}"><ol><li><a href="{% url 'games:home' %}">{% translate "Your games" %}</a></li><li><span aria-current="page">{% translate "New game" %}</span></li></ol></nav>{% endblock %}
 {% block in_page_title %}{% translate "New game" %}{% endblock %}
+{% block in_page_subtitle %}{% translate "You lead the game you create: you add its tables and invite its players." %}{% endblock %}
 {% block content %}
-  <p>{% translate "You lead the game you create: you add its tables and invite its players." %}</p>
-  <form method="post" class="taflor-form">
-    {% csrf_token %}
-    {{ form.as_div }}
-    <button type="submit" class="taflor-button">{% translate "Create game" %}</button>
-  </form>
+  <section class="ui-card game-task" aria-label="{% translate 'New game' %}">
+    <form method="post" class="ui-form">
+      {% csrf_token %}
+      {% include "taflor_standalone/_fields.html" %}
+      <div class="ui-actions">
+        <button type="submit" class="ui-button"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% translate "Create game" %}</button>
+        <a class="ui-button ui-button--quiet" href="{% url 'games:home' %}">{% translate "Cancel" %}</a>
+      </div>
+    </form>
+  </section>
 {% endblock %}

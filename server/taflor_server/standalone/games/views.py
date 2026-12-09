@@ -1,10 +1,13 @@
 """The games' pages of the standalone host (SPEC §4.3, §4.5).
 
 - ``home``: the user's games, and "New game" for those who may create one.
-- ``game``: a game's tables and members, for its members only (404 for
-  everyone else, so a stranger learns nothing about it). Its GMs add and
-  delete tables, change members' roles, remove members and set a new
-  password for a game account that plays in the game.
+- ``game``: the game's dashboard, for its members only (404 for everyone
+  else, so a stranger learns nothing about it): its tables, characters and
+  members. Its GMs add and delete tables, invite people, change members'
+  roles, remove members and set a new password for a game account that plays
+  in the game. For its GMs and the instance admins its "Manage" cards link
+  the sections of the management UI's screen of the game (plugins, system and
+  documents, skin, export, archive), which stay the core's.
 - ``new_game``: the creator becomes the game's GM.
 - ``new_table``, ``delete_table``: for the game's GMs.
 
@@ -33,6 +36,7 @@ from django.views.decorators.http import require_POST
 from taflor_server import api
 from taflor_server.host import ROLE_GM
 from taflor_server.installs import audit, services
+from taflor_server.installs.policy import is_instance_admin
 from taflor_server.installs.services import DEFAULT_SYSTEM
 from taflor_server.manage.access import access_of
 from taflor_server.models import Game, Table
@@ -42,7 +46,7 @@ from taflor_server.standalone.host import member_name
 from taflor_server.standalone.models import Membership, instance_setting
 
 # Who may create games (SPEC §4.3): "users", any instance user (the default),
-# or "admins", superusers only. Game accounts never may.
+# or "admins", the instance admins only. Game accounts never may.
 GAME_CREATORS = "games.creators"
 KEY_MAX_LENGTH = Game._meta.get_field("key").max_length
 
@@ -51,6 +55,8 @@ TABLE_DELETE = "table.delete"
 MEMBER_ROLE = "member.role"
 MEMBER_REMOVE = "member.remove"
 GAME_ACCOUNT_PASSWORD = "game_account.password"
+#: The management UI's action for a new game, also written here: one way to start a game.
+GAME_CREATE = "game.create"
 
 
 def game_account_of(user):
@@ -58,11 +64,13 @@ def game_account_of(user):
 
 
 def may_create_games(user):
+    """Whether ``user`` may start a game: an instance admin, and with ``games.creators`` at
+    ``users`` (the default) every account of the site. Game accounts never."""
     if not user.is_authenticated or game_account_of(user) is not None:
         return False
-    if instance_setting(GAME_CREATORS, "users") == "admins":
-        return user.is_superuser
-    return True
+    if is_instance_admin(user):
+        return True
+    return instance_setting(GAME_CREATORS, "users") != "admins"
 
 
 def membership_or_404(user, key):
@@ -185,6 +193,7 @@ def game(request, game):
             }
         )
     rows.sort(key=lambda row: (row["name"].lower(), row["user_id"]))
+    manages = may_manage(request.user, game)
     return render(
         request,
         "taflor_standalone/game.html",
@@ -196,9 +205,24 @@ def game(request, game):
             "members": rows,
             "invites": game_invites(game) if is_gm else (),
             "invite_form": InviteForm() if is_gm else None,
-            "may_manage": may_manage(request.user, game),
+            "may_manage": manages,
+            "settings": game_settings(game) if manages else None,
         },
     )
+
+
+def game_settings(game):
+    """What the dashboard's "Manage" cards show of the management UI's screen of ``game``
+    (``manage:game``), whose sections they link. Only for whoever may open it
+    (``may_manage``)."""
+    from taflor_server.host import get_host
+    from taflor_server.models import Document
+
+    return {
+        "url": reverse("manage:game", args=[game.key]),
+        "documents": Document.objects.filter(game=game).count(),
+        "offers_export": get_host().offers_export(),
+    }
 
 
 def may_manage(user, game):
@@ -233,6 +257,9 @@ def new_game(request):
             with transaction.atomic():
                 game = create_game(name, form.cleaned_data["system"])
                 Membership.objects.create(game=game, user=request.user, role=ROLE_GM)
+                audit.record(
+                    GAME_CREATE, actor=request.user, target=game.key, game=game
+                )
         except ValidationError as error:
             form.add_error(None, error.messages)
         except services.Refused as error:

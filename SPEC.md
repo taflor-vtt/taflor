@@ -723,6 +723,9 @@ class TableHost(Protocol):
     def page_head(self, request, table) -> list[dict]: ...            # links in the page's head: stylesheets, icons
     def empty_hints(self, request, table, role) -> dict: ...          # what empty pickers say (since 1.1.0)
     def table_page_redirect(self, request, table, role) -> str | None: ...  # the core's page address sends role elsewhere
+    # the management UI (§11)
+    def new_game_url(self, request) -> str | None: ...               # "New game" leads to a page of the host (since 1.1.0)
+    def game_url(self, request, game) -> str | None: ...              # the host's page of a game, the way back (since 1.1.0)
 ```
 
 - `page_config` returns a fragment of the page config (§3.5) with only these keys:
@@ -750,6 +753,12 @@ class TableHost(Protocol):
   behind them. Any other key or value is a configuration error. The default gives none.
 - The host's link URLs (`backUrl`, every `links` entry's `url`, every `page_head` entry's `href`,
   every hint link's `url`) MUST be a path or an http(s) URL. The core refuses any other scheme as a configuration error.
+- `new_game_url` and `game_url` (since 1.1.0) give the management UI (§11.1) links to the host's
+  own pages: where *New game* on the Games screen leads, and the way back from a game's screen
+  to the host's page of the game. None for no page: *New game* is then the screen's own form
+  (`manage_create_game`), and the game's screen links nothing. While a host names a *New game*
+  page, the screen's form is closed, so a game starts one way. A link MUST be a path or an
+  http(s) URL, anything else is a configuration error.
 - `table_page_redirect` is asked on every request of the core's address of the table page. A
   URL sends the user there, None shows the page. A host MAY serve the page at an address of its
   own (the core's view in its URLconf with `table_kwarg` and `host_redirect=False`), where the

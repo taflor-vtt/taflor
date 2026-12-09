@@ -71,12 +71,10 @@ class GamePageTests(StandaloneWorld, TestCase):
         url = reverse("games:game", args=["nordlicht"])
         self.log_in(self.player)
         response = self.client.get(url)
-        self.assertContains(
-            response, '<h1 class="taflor-page-title">Nordlicht</h1>', html=False
-        )
+        self.assertContains(response, "<h1>Nordlicht</h1>", html=False)
         self.assertContains(response, reverse("table:detail", args=[self.table.pk]))
         for name in ("gm", "player", "viewer", "Anna"):
-            self.assertContains(response, f"<td>{name}")
+            self.assertContains(response, f'<span class="game-member-name">{name}')
         self.assertNotContains(response, "ga+")
         # Only GMs add tables and remove members.
         self.assertNotContains(response, reverse("games:new_table", args=["nordlicht"]))
@@ -93,6 +91,32 @@ class GamePageTests(StandaloneWorld, TestCase):
         self.assertNotContains(
             response, reverse("games:remove_member", args=["nordlicht", self.gm.pk])
         )
+
+    def test_an_empty_game_says_who_sets_up_the_first_table(self):
+        Table.objects.filter(game=self.game).delete()
+        url = reverse("games:game", args=["nordlicht"])
+        self.log_in(self.gm)
+        response = self.client.get(url)
+        self.assertContains(response, "No tables yet")
+        self.assertContains(response, reverse("games:new_table", args=["nordlicht"]))
+        self.log_in(self.player)
+        self.assertContains(
+            self.client.get(url), "The game master hasn't set up a table yet."
+        )
+
+    def test_the_gm_sets_a_password_in_a_dialog(self):
+        url = reverse("games:game", args=["nordlicht"])
+        action = reverse(
+            "games:account_password", args=["nordlicht", self.account.user_id]
+        )
+        self.log_in(self.gm)
+        response = self.client.get(url)
+        self.assertContains(response, f'data-ui-open="password-{self.account.user_id}"')
+        self.assertContains(response, f'<form method="post" action="{action}">')
+        self.assertContains(response, 'name="new_password1"')
+        self.assertContains(response, 'name="new_password2"')
+        self.log_in(self.player)
+        self.assertNotContains(self.client.get(url), "new_password1")
 
     def test_strangers_get_404(self):
         for user in (self.stranger, self.other_gm, self.admin):
@@ -561,6 +585,49 @@ class ManageLinkTests(StandaloneWorld, TestCase):
         Membership.objects.filter(user=self.account.user).update(role="gm")
         self.log_in(self.account.user)
         self.assertNotContains(self.client.get(page), f'href="{manage}"')
+
+    def test_the_dashboard_links_each_section_of_the_settings(self):
+        manage = reverse("manage:game", args=["nordlicht"])
+        page = reverse("games:game", args=["nordlicht"])
+        self.log_in(self.gm)
+        response = self.client.get(page)
+        for section in ("plugins", "system", "skin", "export", "archive"):
+            self.assertContains(response, f'href="{manage}#{section}"')
+        self.log_in(self.player)
+        response = self.client.get(page)
+        self.assertIsNone(response.context["settings"])
+        self.assertNotContains(response, f"{manage}#")
+
+    def test_the_hosts_links_for_the_management(self):
+        from django.contrib.auth.models import AnonymousUser
+        from django.test import RequestFactory
+
+        from taflor_server.standalone.host import StandaloneHost
+        from taflor_server.standalone.models import InstanceSetting
+
+        host = StandaloneHost()
+
+        def request(user):
+            request = RequestFactory().get("/")
+            request.user = user
+            return request
+
+        new_game = reverse("games:new_game")
+        dashboard = reverse("games:game", args=["nordlicht"])
+        for user, new_url, game_url in (
+            (self.admin, new_game, None),
+            (self.gm, new_game, dashboard),
+            (self.player, new_game, dashboard),
+            (self.stranger, new_game, None),
+            (self.account.user, None, dashboard),
+            (AnonymousUser(), None, None),
+        ):
+            with self.subTest(user=user):
+                self.assertEqual(host.new_game_url(request(user)), new_url)
+                self.assertEqual(host.game_url(request(user), self.game), game_url)
+        InstanceSetting.objects.create(key="games.creators", value="admins")
+        self.assertIsNone(host.new_game_url(request(self.gm)))
+        self.assertEqual(host.new_game_url(request(self.admin)), new_game)
 
     def test_your_games_links_the_management(self):
         index = reverse("manage:index")

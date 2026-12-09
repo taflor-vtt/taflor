@@ -1,8 +1,9 @@
 {% extends "taflor_manage/base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{% translate "Games" %}{% endblock %}
 {% block heading %}{% translate "Games" %}{% endblock %}
 {% block content %}
+<div class="ui-stack">
   {% if refused %}{% include "taflor_manage/_refused.html" %}{% endif %}
   {% if result %}
     <section class="manage-summary manage-status--ok" role="status">
@@ -14,21 +15,44 @@
     </section>
   {% endif %}
 
+  <div class="ui-card-head">
+    <form class="manage-filter" method="get" action="{% url 'manage:games' %}" role="search">
+      <div class="manage-field">
+        <label for="games-q">{% translate "Name or key" %}</label>
+        <input type="search" id="games-q" name="q" value="{{ query }}" maxlength="100">
+      </div>
+      <button type="submit">{% translate "Search" %}</button>
+      {% if query %}<a href="{% url 'manage:games' %}">{% translate "Show all" %}</a>{% endif %}
+    </form>
+    {% if new_game_url %}
+      <a class="ui-button" href="{{ new_game_url }}"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% translate "New game" %}</a>
+    {% elif new_form %}
+      <a class="ui-button" href="#new-game"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% translate "New game" %}</a>
+    {% endif %}
+  </div>
+
   {% if games %}
-    <table class="manage-table">
-      <thead><tr><th scope="col">{% translate "Game" %}</th><th scope="col">{% translate "Key" %}</th><th scope="col">{% translate "Tables" %}</th></tr></thead>
-      <tbody>
-        {% for game in games %}
-          <tr><td><a href="{% url 'manage:game' game.key %}">{{ game.name }}</a></td><td><code>{{ game.key }}</code></td><td>{{ game.table_count }}</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <ul class="ui-grid manage-games">
+      {% for game in games %}
+        <li class="ui-card ui-card--link">
+          <h2 class="ui-card-title"><a href="{% url 'manage:game' game.key %}">{{ game.name }}</a></h2>
+          <p><code>{{ game.key }}</code></p>
+          <p class="ui-actions"><span class="ui-badge"><span class="ui-visually-hidden">{% translate "System:" %} </span>{{ game.system }}</span> <span class="ui-soft">{% blocktranslate count counter=game.table_count %}{{ counter }} table{% plural %}{{ counter }} tables{% endblocktranslate %}</span></p>
+        </li>
+      {% endfor %}
+    </ul>
+  {% elif query %}
+    <p>{% blocktranslate %}No game matches "{{ query }}".{% endblocktranslate %}</p>
   {% else %}
-    <p>{% translate "No games yet." %}</p>
+    <div class="ui-card ui-empty">
+      <img src="{% static 'taflor_ui/img/empty.webp' %}" alt="" width="512" height="320">
+      <h2>{% translate "No games yet" %}</h2>
+      <p>{% translate "Start a game and invite your players to its first table." %}</p>
+    </div>
   {% endif %}
 
   {% if new_form %}
-    <section class="manage-card" aria-labelledby="new-game-title">
+    <section class="manage-card" id="new-game" aria-labelledby="new-game-title">
       <h2 id="new-game-title">{% translate "New game" %}</h2>
       <form class="manage-form" method="post" action="{% url 'manage:new_game' %}">
         {% csrf_token %}
@@ -97,4 +121,5 @@
       </ul>
     </section>
   {% endif %}
+</div>
 {% endblock %}

@@ -6626,17 +6626,8 @@ msgid "New game"
 msgstr "Neues Spiel"
 
 #: standalone/templates/taflor_standalone/game.html
-#, python-format
-msgid "Your role: %(role)s"
-msgstr "Deine Rolle: %(role)s"
-
-#: standalone/templates/taflor_standalone/game.html
 msgid "Tables"
 msgstr "Spieltische"
-
-#: standalone/templates/taflor_standalone/game.html
-msgid "No tables yet."
-msgstr "Noch keine Spieltische."
 
 #: standalone/templates/taflor_standalone/game.html
 msgid "New table"
@@ -6735,10 +6726,6 @@ msgstr "Die Einladung gilt nicht mehr."
 #: standalone/templates/taflor_standalone/game.html
 msgid "Invites"
 msgstr "Einladungen"
-
-#: standalone/templates/taflor_standalone/game.html
-msgid "Works until"
-msgstr "Gültig bis"
 
 #: standalone/templates/taflor_standalone/game.html
 msgid "Used"
@@ -11639,3 +11626,121 @@ msgstr "Es gibt noch nichts, was du als Token auf den Tisch stellen kannst."
 msgctxt "table"
 msgid "{label} (opens in a new tab)"
 msgstr "{label} (öffnet sich in einem neuen Tab)"
+
+#: standalone/templates/taflor_standalone/game.html
+#: templates/taflor_manage/games.html
+msgid "Your role:"
+msgstr "Deine Rolle:"
+
+#: standalone/templates/taflor_standalone/game.html
+#: templates/taflor_manage/games.html
+msgid "System:"
+msgstr "System:"
+
+#: standalone/templates/taflor_standalone/game.html
+#: templates/taflor_manage/games.html
+#, python-format
+msgid "%(counter)s table"
+msgid_plural "%(counter)s tables"
+msgstr[0] "%(counter)s Spieltisch"
+msgstr[1] "%(counter)s Spieltische"
+
+#: standalone/templates/taflor_standalone/game.html
+#, python-format
+msgid "%(counter)s member"
+msgid_plural "%(counter)s members"
+msgstr[0] "%(counter)s Mitglied"
+msgstr[1] "%(counter)s Mitglieder"
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "No tables yet"
+msgstr "Noch keine Spieltische"
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "A table is where the group plays, with its maps, tokens and dice. Create the first one and open it."
+msgstr "Am Spieltisch spielt die Gruppe, mit Karten, Token und Würfeln. Leg den ersten an und öffne ihn."
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "The game master hasn't set up a table yet."
+msgstr "Die Spielleitung hat noch keinen Spieltisch angelegt."
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "The account's open sessions end, and you tell the player the new password yourself. They can change it afterwards on their password page."
+msgstr "Die offenen Sitzungen des Kontos enden, und du gibst das neue Passwort selbst weiter. Danach lässt es sich auf der Passwortseite des Kontos wieder ändern."
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "New password confirmation"
+msgstr "Neues Passwort bestätigen"
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "The heroes of the players and your NPCs, with their sheets and tokens."
+msgstr "Die Helden der Spieler und deine NSCs, mit ihren Bögen und Token."
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "Your heroes, with their sheets and tokens."
+msgstr "Deine Helden, mit ihren Bögen und Token."
+
+#: standalone/templates/taflor_standalone/game.html
+#, python-format
+msgid "until %(until)s"
+msgstr "bis %(until)s"
+
+#: standalone/templates/taflor_standalone/game.html
+#, python-format
+msgid "%(uses)s of %(most)s used"
+msgstr "%(uses)s von %(most)s genutzt"
+
+#: standalone/templates/taflor_standalone/game.html
+#, python-format
+msgid "used %(counter)s time"
+msgid_plural "used %(counter)s times"
+msgstr[0] "%(counter)s-mal genutzt"
+msgstr[1] "%(counter)s-mal genutzt"
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "All settings"
+msgstr "Alle Einstellungen"
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "Only the game masters and the instance admins see these. Each card opens its part of the game's settings."
+msgstr "Diese Karten sehen nur die Spielleitung und die Instanz-Admins. Jede öffnet ihren Teil der Spieleinstellungen."
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "Switch plugins on and off for this game and pin their versions."
+msgstr "Schalte Plugins für dieses Spiel ein und aus und leg ihre Versionen fest."
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "System and documents"
+msgstr "System und Dokumente"
+
+#: standalone/templates/taflor_standalone/game.html
+#, python-format
+msgid "%(system)s, %(counter)s document"
+msgid_plural "%(system)s, %(counter)s documents"
+msgstr[0] "%(system)s, %(counter)s Dokument"
+msgstr[1] "%(system)s, %(counter)s Dokumente"
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "Download the game as one archive, as a copy or for another server."
+msgstr "Lade das Spiel als ein Archiv herunter, als Kopie oder für einen anderen Server."
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "Put the game away when the campaign rests. Its tables close until you restore it."
+msgstr "Leg das Spiel weg, wenn die Kampagne ruht. Seine Spieltische bleiben zu, bis du es wiederherstellst."
+
+#: standalone/templates/taflor_standalone/invite_created.html
+msgid "Copy"
+msgstr "Kopieren"
+
+#: standalone/templates/taflor_standalone/invite_created.html
+msgid "Copied"
+msgstr "Kopiert"
+
+#: templates/taflor_manage/games.html
+msgid "Name or key"
+msgstr "Name oder Schlüssel"
+
+#: templates/taflor_manage/games.html
+#, python-format
+msgid "No game matches \"%(query)s\"."
+msgstr "Kein Spiel passt zu \"%(query)s\"."
