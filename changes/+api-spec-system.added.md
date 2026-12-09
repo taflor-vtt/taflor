@@ -1,0 +1,1 @@
+The server API exports `SpecSystem` and `SpecPlan`, the dice of a declarative dice spec, so a host can subclass them to add rules of its own and keep the roll field's check in the browser. `api.API_VERSION` is 1.1.0.

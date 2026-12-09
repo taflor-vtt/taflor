@@ -1,5 +1,5 @@
 // The standalone characters app's host plugin (standalone/characters/table_plugins/
-// standalone-characters, design-ex §6): its manifest, its two token overlays in the page's registry
+// standalone-characters): its manifest, its two token overlays in the page's registry
 // and how a token draws them for the GM and for a player, in English and German. It uses only the
 // testkit (drawOverlays and its DOM), as a host's or a plugin's own tests would.
 import assert from "node:assert/strict";

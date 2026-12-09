@@ -15,7 +15,7 @@ change in any release. The host interface itself (`TableHost`, the providers, `D
 
 ## Its version { #version }
 
-`api.API_VERSION` is the server API's version, `"1.0.0"` since 1.0.0. MINOR adds names,
+`api.API_VERSION` is the server API's version, `"1.1.0"` since 1.1.0 (`"1.0.0"` in 1.0). MINOR adds names,
 MAJOR breaks them, as for the plugin API. It is a version of its own: the plugin API's
 `API_VERSION` in `@taflor/protocol` is the client's. A server extension names the versions it
 works with as a PEP 440 range in its descriptor's `api`, such as `">=1.0,<2"`, and the server
@@ -312,6 +312,26 @@ def for_table(table, values):
 
 api.sync_source(ref, {"health": 3, "conditions": ["prone"]}, for_table=for_table)
 ```
+
+## Declarative dice { #spec-dice }
+
+A system plugin's `dice` field is a declarative dice spec (SPEC §8.5), and `DefaultHost.dice_system`
+rolls it with a `SpecSystem`. A host that wants a spec's dice with a rule of its own subclasses
+`SpecSystem` and returns its instance from `dice_system`. A subclass keeps what a spec system
+gives the table: the roll field checks a roll in the browser before it is sent, which it can't do
+for a dice system of its own. Since 1.1.0.
+
+| name | what |
+|---|---|
+| `SpecSystem(system_id, spec)` | a `DiceSystem` ([Host interface](host.md#dice)) with `id` `system_id` that rolls by `spec`, a dict as in a manifest's `dice` (`{}` for the plain rolls with the spec's grammar) |
+| `SpecSystem.parse(expression)` | the `SpecPlan` of `expression`: one dice term with `!`, `khK`/`klK` and `>=T`, then whole-number modifiers, or `@<name>` for one of the spec's named rolls. `ValueError` for anything else |
+| `SpecSystem.evaluate(plan, context, rng)` | rolls `plan` with `rng`. The `RollResult` has the spec's `classes` and `summary` for the total, and `detail["dropped"]` lists the faces that `kh`/`kl` left out. It reads nothing of `context` |
+| `SpecSystem.classes(total)`, `SpecSystem.summary(total)` | the names of the spec's classes whose range holds `total`, and the label of the first that has one |
+| `SpecSystem.initiative(record, token)` | the source record's `initiative`, else the spec's `initiative` expression, else `None` |
+| `SpecPlan` | a parsed roll, frozen: `expression`, `count`, `sides`, `explode`, `keep` (`"h"`, `"l"` or `None`), `keep_count`, `target` (`None` without a success count), `modifier` |
+
+A subclass overrides `evaluate` or `initiative` and calls `super()`. The standalone server's
+characters do that to mark a single d20 ([A dice system](../../integrating/dice.md#standalone)).
 
 ## Signals { #signals }
 

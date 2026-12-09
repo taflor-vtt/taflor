@@ -38,6 +38,12 @@ REVIEWED = ROOT / "api-surface" / "reviewed.toml"
 #: Keys of hook entries and schemas that only document.
 DOC_KEYS = frozenset({"description", "title", "$comment", "examples", "since"})
 
+#: The entries that hold an interface's own version. The versions are compared on their own
+#: (``problems``), so a new version is no change of the surface.
+VERSION_ENTRIES = frozenset(
+    {("plugin-api", "API_VERSION"), ("server-api", "API_VERSION")}
+)
+
 #: Which interface version governs each part (docs/integrating/versioning.md).
 INTERFACES = {
     "plugin-api": "plugin",
@@ -290,7 +296,7 @@ def changes(base, current, reviewed=()):
         new = current["surface"].get(part, {})
         for key in sorted(old.keys() | new.keys()):
             before, after = old.get(key), new.get(key)
-            if before == after:
+            if before == after or (part, key) in VERSION_ENTRIES:
                 continue
             what = (
                 "added" if before is None else "removed" if after is None else "changed"
