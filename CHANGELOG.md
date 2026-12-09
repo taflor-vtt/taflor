@@ -6,6 +6,13 @@ release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 1.0.1 (2026-12-09)
+
+### Fixed
+
+- Markers and 3D props on the table no longer sit on a box: an anchor or a pin shows without the shaded square behind it, and a prop on the map layer, such as a ship, without the dark rectangle around it. The style picker shows the markers without a ground shadow too, as they look on the table. For plugin authors: an object kind's content no longer gets a shadow from the table; a kind that should look like a card sets it in its own styles.
+
+
 ## 1.0.0 (2026-12-09)
 
 ### Added
