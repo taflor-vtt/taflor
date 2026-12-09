@@ -4,10 +4,12 @@
   "version": "1.0.0",
   "kind": "client",
   "title": {
-    "en": "Dice effects"
+    "en": "Dice effects",
+    "de": "Würfeleffekte"
   },
   "description": {
-    "en": "Effects for the dice events: 16 animations in four groups, from a glow to lightning, runes and confetti."
+    "en": "Effects for the dice events: 16 animations in four groups, from a glow to lightning, runes and confetti.",
+    "de": "Effekte für die Würfelereignisse: 16 Animationen in vier Gruppen, vom Leuchten bis zu Blitz, Runen und Konfetti."
   },
   "api": "^1.0",
   "protocol": [

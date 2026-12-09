@@ -8,7 +8,8 @@
     "de": "Nebelstile"
   },
   "description": {
-    "en": "How a battlemap's unexplored fog of war looks: ten styles from plain to static, some with drifting layers."
+    "en": "How a battlemap's unexplored fog of war looks: ten styles from plain to static, some with drifting layers.",
+    "de": "So sieht der Nebel über den unerkundeten Teilen einer Battlemap aus: zehn Stile von schlicht bis Bildrauschen, manche mit treibenden Schichten."
   },
   "license": "MPL-2.0",
   "api": "^1.0",

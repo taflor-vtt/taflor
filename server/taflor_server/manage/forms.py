@@ -7,8 +7,24 @@ from taflor_server.manage import audit_labels
 from taflor_server.models import Game
 
 
-class DateInput(forms.DateInput):
-    input_type = "date"
+class DateField(forms.DateField):
+    """A date as text in the language's own format (``DATE_INPUT_FORMATS``), the format the
+    pages show their dates in. A browser's date field would show the browser's format instead."""
+
+    def __init__(self, **kwargs):
+        super().__init__(localize=True, **kwargs)
+
+    def widget_attrs(self, widget):
+        return {
+            **super().widget_attrs(widget),
+            "placeholder": DATE_PLACEHOLDER,
+            "autocomplete": "off",
+            "size": 10,
+        }
+
+
+# How to type a date, in the language's order of day, month and year.
+DATE_PLACEHOLDER = _("DD/MM/YYYY")
 
 
 class AuditFilterForm(forms.Form):
@@ -29,8 +45,8 @@ class AuditFilterForm(forms.Form):
         queryset=Game.objects.none(),
         empty_label=_("All games"),
     )
-    since = forms.DateField(label=_("From"), required=False, widget=DateInput)
-    until = forms.DateField(label=_("To"), required=False, widget=DateInput)
+    since = DateField(label=_("From"), required=False)
+    until = DateField(label=_("To"), required=False)
 
     def __init__(self, *args, actions=(), games=None, **kwargs):
         super().__init__(*args, **kwargs)

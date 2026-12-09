@@ -192,6 +192,11 @@ class LoginView(auth_views.LoginView):
     """Django's login, which links the reset while the instance offers it, and the logins of
     the OIDC providers that are on (``methods``)."""
 
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        form.fields["username"].label = _("Name")
+        return form
+
     def get_context_data(self, **kwargs):
         from taflor_server.standalone.accounts import methods
 

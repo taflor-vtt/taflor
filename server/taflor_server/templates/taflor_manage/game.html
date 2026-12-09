@@ -24,7 +24,7 @@
   {% endif %}
   {% if game.archived_at %}
     <section class="manage-summary manage-status--warn" role="status">
-      <p>{% blocktranslate with day=game.archived_at|date:"Y-m-d" %}Archived on {{ day }}. Its tables don't open until you restore it.{% endblocktranslate %}</p>
+      <p>{% blocktranslate with day=game.archived_at|date:"SHORT_DATE_FORMAT" %}Archived on {{ day }}. Its tables don't open until you restore it.{% endblocktranslate %}</p>
       <form class="manage-inline" method="post" action="{% url 'manage:game_archive' game.key %}">{% csrf_token %}<input type="hidden" name="action" value="restore"><button class="manage-button" type="submit">{% translate "Restore" %}</button></form>
     </section>
   {% endif %}
@@ -90,7 +90,7 @@
             <tr>
               <th scope="row"><code>{{ record.plugin_id }}</code></th>
               <td>{{ record.version }}</td>
-              <td>{{ record.installed_at|date:"Y-m-d" }}</td>
+              <td>{{ record.installed_at|date:"SHORT_DATE_FORMAT" }}</td>
               <td><form class="manage-inline" method="post" action="{% url 'manage:game_remove' game.key %}">{% csrf_token %}<input type="hidden" name="plugin" value="{{ record.plugin_id }}"><input type="hidden" name="version" value="{{ record.version }}"><button class="manage-button manage-button--quiet" type="submit" aria-label="{% blocktranslate with id=record.plugin_id version=record.version %}Remove {{ id }} {{ version }}{% endblocktranslate %}">{% translate "Remove" %}</button></form></td>
             </tr>
           {% endfor %}
@@ -142,7 +142,7 @@
         <thead><tr><th scope="col">{% translate "Plugin" %}</th><th scope="col">{% translate "Table" %}</th><th scope="col">{% translate "Reported" %}</th><th scope="col">{% translate "Message" %}</th></tr></thead>
         <tbody>
           {% for conflict in conflicts %}
-            <tr><td><code>{{ conflict.plugin }}</code> {{ conflict.version }}</td><td>{{ conflict.table }}</td><td>{{ conflict.at|date:"Y-m-d H:i" }}</td><td>{{ conflict.message }}</td></tr>
+            <tr><td><code>{{ conflict.plugin }}</code> {{ conflict.version }}</td><td>{{ conflict.table }}</td><td>{{ conflict.at|date:"SHORT_DATETIME_FORMAT" }}</td><td>{{ conflict.message }}</td></tr>
           {% endfor %}
         </tbody>
       </table>

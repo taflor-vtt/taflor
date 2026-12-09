@@ -29,18 +29,20 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST
 
 from taflor_server import api, covers
-from taflor_server.host import ROLE_GM
+from taflor_server.host import ROLE_GM, ROLE_PLAYER, ROLE_VIEWER
 from taflor_server.installs import audit, services
 from taflor_server.installs.policy import is_instance_admin
 from taflor_server.installs.services import DEFAULT_SYSTEM
 from taflor_server.manage.access import access_of
 from taflor_server.models import Game, Table
 from taflor_server.standalone.accounts.sessions import end_sessions
+from taflor_server.standalone.games import cockpit
 from taflor_server.standalone.games.forms import GameForm, RoleForm, TableForm
 from taflor_server.standalone.host import member_name
 from taflor_server.standalone.models import Membership, instance_setting
@@ -184,6 +186,8 @@ def game(request, game):
             "may_manage": manages,
             "settings": game_settings(game) if manages else None,
             "cover_url": covers.url(game),
+            "system_title": game.system
+            and cockpit.system_titles().get(game.system, game.system),
             **(cover_context() if is_gm else {}),
             **characters_card(membership),
         },
@@ -210,6 +214,14 @@ def characters_card(membership):
     if dashboard is None:
         return {"characters_link": True}
     return dashboard(membership) or {}
+
+
+# The message after a role change, one sentence per role so each reads well in every language.
+ROLE_CHANGED = {
+    ROLE_GM: gettext_lazy("%(name)s is now a game master."),
+    ROLE_PLAYER: gettext_lazy("%(name)s is now a player."),
+    ROLE_VIEWER: gettext_lazy("%(name)s is now a viewer."),
+}
 
 
 def game_settings(game):
@@ -389,8 +401,7 @@ def change_role(request, game, user_id):
             api.members_changed(table)
     messages.success(
         request,
-        _("%(name)s is now %(role)s.")
-        % {"name": member_name(changed.user), "role": changed.get_role_display()},
+        ROLE_CHANGED[changed.role] % {"name": member_name(changed.user)},
     )
     return redirect("games:game", game.key)
 

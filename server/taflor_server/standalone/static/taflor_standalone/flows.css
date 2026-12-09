@@ -184,6 +184,17 @@
   flex-direction: column;
   gap: var(--ui-space-1);
 }
+/* The invite link and its copy button (ui.js, data-ui-copy). */
+.taflor-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+.taflor-flow .taflor-link-box .taflor-link-row input {
+  flex: 1 1 16rem;
+  width: auto;
+  min-width: 0;
+}
 .taflor-link-box label {
   font-weight: 600;
 }
@@ -327,9 +338,9 @@
   padding-top: var(--ui-space-4);
   border-top: 1px solid var(--ui-line);
 }
-/* The main button comes first in the form (Enter submits it) and stands rightmost. */
+/* The main button comes first in the form (Enter submits it), so it stands first on the
+   screen too and Tab reaches it first; "Skip" follows. */
 .taflor-wizard-foot .ui-actions {
-  flex-direction: row-reverse;
   margin-left: auto;
 }
 .taflor-code {

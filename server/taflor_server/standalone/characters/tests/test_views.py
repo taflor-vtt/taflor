@@ -611,6 +611,17 @@ class SheetTests(PageTestCase):
                 self.assertIn("isn't a roll", str(message))
         self.assertFalse(RollRecord.objects.exists())
 
+    def test_the_error_of_a_long_typed_roll_repeats_its_start_only(self):
+        for expression in ("x" * 300, "1d6+" * 60):
+            with self.subTest(length=len(expression)):
+                response = self.post(
+                    "sheet_roll", {"roll": "typed", "expression": expression}
+                )
+                message = str(list(get_messages(response.wsgi_request))[-1])
+                self.assertIn("isn't a roll", message)
+                self.assertLess(len(message), 120)
+        self.assertFalse(RollRecord.objects.exists())
+
     def test_a_typed_roll_follows_the_d20(self):
         self.set_manual_rolls("initiative")
         with fixed_dice(2):

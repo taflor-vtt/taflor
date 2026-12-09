@@ -10,10 +10,9 @@
     <div class="ui-notice"><svg aria-hidden="true" focusable="false"><use href="#ui-i-info"></use></svg><div><p>{% translate "Copy the link now and send it to the people you invite. Taflor keeps only a fingerprint of it, so this page is the only place it is shown." %}</p></div></div>
     <p class="game-link">
       <input type="text" id="invite-link" class="taflor-invite-link" value="{{ link }}" readonly aria-label="{% translate "Invite link" %}">
-      <button type="button" class="ui-button ui-button--secondary" data-copy="invite-link" data-copied="{% translate 'Copied' %}" hidden>{% translate "Copy" %}</button>
+      <button type="button" class="ui-button ui-button--secondary" data-ui-copy="invite-link" data-ui-copied="{% translate 'Copied' %}" hidden>{% translate "Copy" %}</button>
     </p>
     <p class="ui-soft">{% include "taflor_standalone/invite_terms.html" %}</p>
     <div class="ui-actions"><a class="ui-button" href="{% url 'games:game' game.key %}">{% translate "Back to the game" %}</a></div>
   </section>
 {% endblock %}
-{% block javascript %}<script type="module" src="{% static 'taflor_standalone/copy.js' %}"></script>{% endblock %}

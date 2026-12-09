@@ -46,9 +46,9 @@ class Membership(TimestampedModel):
     """``user`` belongs to ``game`` as ``role`` (§4.5): one row per user and game."""
 
     class Role(models.TextChoices):
-        GM = ROLE_GM, _("game master")
-        PLAYER = ROLE_PLAYER, _("player")
-        VIEWER = ROLE_VIEWER, _("viewer")
+        GM = ROLE_GM, _("Game master")
+        PLAYER = ROLE_PLAYER, _("Player")
+        VIEWER = ROLE_VIEWER, _("Viewer")
 
     game = models.ForeignKey(
         "table.Game",
@@ -110,8 +110,8 @@ class Invite(TimestampedModel):
     """
 
     class Role(models.TextChoices):
-        PLAYER = ROLE_PLAYER, _("player")
-        VIEWER = ROLE_VIEWER, _("viewer")
+        PLAYER = ROLE_PLAYER, _("Player")
+        VIEWER = ROLE_VIEWER, _("Viewer")
 
     game = models.ForeignKey(
         "table.Game",

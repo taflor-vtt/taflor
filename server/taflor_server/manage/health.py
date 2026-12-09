@@ -124,6 +124,20 @@ TITLES = {
     "channel_layer": _("Channel layer"),
 }
 STATUS_LABELS = {OK: _("OK"), WARN: _("Needs a look"), FAIL: _("Fails")}
+#: The fixed details of passing checks in words. The checks keep English details for the logs
+#: and ``taflor check``; the pages show these. Other details (paths, versions) show as they are.
+DETAILS = {
+    "all applied": _("all applied"),
+    "answers": _("answers"),
+    "not used: one process, in-memory channel layer": _(
+        "not used: one process, in-memory channel layer"
+    ),
+}
+
+
+def detail_text(check):
+    """``check``'s detail as the pages show it (``DETAILS``)."""
+    return DETAILS.get(check.detail, check.detail)
 
 
 def run(checks):

@@ -289,6 +289,8 @@ AUTHENTICATION_BACKENDS = [
 
 LANGUAGE_CODE = "en"
 LANGUAGES = [("en", "English"), ("de", "Deutsch")]
+# Dates and times: one family per language (taflor_server/formats).
+FORMAT_MODULE_PATH = ["taflor_server.formats"]
 TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True

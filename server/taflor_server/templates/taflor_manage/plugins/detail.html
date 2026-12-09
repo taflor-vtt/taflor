@@ -16,7 +16,7 @@
             <td>{% include "taflor_manage/plugins/_tier.html" with tier=item.tier %}</td>
             <td>{% include "taflor_manage/plugins/_source.html" with source=item.source %}</td>
             <td>{% if item.dev %}<span class="manage-status manage-status--warn">{% translate "dev link" %}</span>{% elif item.verified %}<span class="manage-status manage-status--ok">{% translate "verified" %}</span>{% else %}<span class="manage-status manage-status--warn">{% translate "not verified" %}</span>{% endif %}{% if item.sha256 %}<span class="manage-hash"><code>{{ item.sha256 }}</code></span>{% endif %}</td>
-            <td>{{ item.installed_at|date:"Y-m-d H:i" }}{% if item.installed_by %}<span class="manage-hint">{{ item.installed_by }}</span>{% endif %}</td>
+            <td>{{ item.installed_at|date:"SHORT_DATETIME_FORMAT" }}{% if item.installed_by %}<span class="manage-hint">{{ item.installed_by }}</span>{% endif %}</td>
             <td>{{ item.games|length }}</td>
             {% if may_change %}
               <td class="manage-row-actions">

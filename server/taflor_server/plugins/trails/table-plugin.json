@@ -4,11 +4,13 @@
   "version": "1.0.0",
   "kind": "skin",
   "title": {
-    "en": "Movement trails"
+    "en": "Movement trails",
+    "de": "Bewegungsspuren"
   },
   "license": "MPL-2.0",
   "description": {
-    "en": "What the tokens a user moves leave behind: 10 trails from footsteps and stars to petals and ghosts. Data and CSS only, no code."
+    "en": "What the tokens a user moves leave behind: 10 trails from footsteps and stars to petals and ghosts.",
+    "de": "Was die Token hinterlassen, die ein Nutzer bewegt: 10 Spuren von Fußstapfen und Sternen bis zu Blütenblättern und Geistern."
   },
   "styles": [
     "trails.css"

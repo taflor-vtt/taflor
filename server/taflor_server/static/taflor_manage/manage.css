@@ -720,3 +720,8 @@ section.manage-banner button:hover {
     display: none;
   }
 }
+
+/* The import page's notes under the search (a missing API key, the source's credit). */
+#panel-search > .ui-hint {
+  margin: var(--ui-space-3) 0 0;
+}

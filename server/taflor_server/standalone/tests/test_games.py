@@ -93,6 +93,24 @@ class GamePageTests(StandaloneWorld, TestCase):
             response, reverse("games:remove_member", args=["nordlicht", self.gm.pk])
         )
 
+    def test_names_not_ids(self):
+        Game.objects.filter(pk=self.game.pk).update(system="standard")
+        self.log_in(self.gm)
+        response = self.client.get(reverse("games:game", args=["nordlicht"]))
+        # The role as the cockpit names it, the system by its title, the id as a tooltip.
+        self.assertContains(response, "</span>Game master</span>")
+        self.assertContains(response, '<span class="ui-badge" title="standard">')
+        self.assertContains(response, "</span>Standard dice</span>")
+        self.assertContains(response, "Standard dice, 0 documents")
+        # Delete is a quiet button with the table's name for screen readers.
+        self.assertContains(response, 'class="ui-iconbtn game-table-delete"')
+        self.assertContains(response, f"Delete the table {self.table.name}")
+        response = self.client.get(
+            reverse("games:game", args=["nordlicht"]), HTTP_ACCEPT_LANGUAGE="de"
+        )
+        self.assertContains(response, "</span>Standardwürfel</span>")
+        self.assertContains(response, "</span>Spielleitung</span>")
+
     def test_an_empty_game_says_who_sets_up_the_first_table(self):
         Table.objects.filter(game=self.game).delete()
         url = reverse("games:game", args=["nordlicht"])
@@ -153,6 +171,16 @@ class NewGameTests(StandaloneWorld, TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         os.environ.pop("TAFLOR_GAMES_CREATORS", None)
+
+    def test_the_systems_by_their_titles(self):
+        self.log_in(self.stranger)
+        response = self.client.get(reverse("games:new_game"))
+        self.assertContains(
+            response,
+            '<option value="standard" selected>Standard dice</option>',
+            html=True,
+        )
+        self.assertNotContains(response, "Standard dice (standard)")
 
     def test_the_creator_leads_the_new_game(self):
         self.log_in(self.stranger)
@@ -520,7 +548,7 @@ class ChangeRoleTests(StandaloneWorld, TestCase):
             response = self.client.post(
                 self.url(self.player), {"role": "gm"}, follow=True
             )
-        self.assertContains(response, "player is now game master.")
+        self.assertContains(response, "player is now a game master.")
         self.assertEqual(self.role(self.player), "gm")
         changed.assert_called_once_with(self.table)
         entry = AuditEntry.objects.get(action="member.role")

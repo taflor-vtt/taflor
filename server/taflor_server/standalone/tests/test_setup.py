@@ -287,6 +287,13 @@ class ChecksStepTests(SetupTestCase):
             self.client.post(url("checks")), url("admin"), fetch_redirect_response=False
         )
 
+    def test_the_details_in_the_pages_language(self):
+        self.enter_token()
+        passing = [checks.Check("migrations", checks.OK, "all applied")]
+        with mock.patch.object(checks, "run", return_value=passing):
+            page = self.client.get(url("checks"), HTTP_ACCEPT_LANGUAGE="de")
+        self.assertContains(page, "alle angewendet")
+
     def test_a_failing_check_holds_the_wizard(self):
         self.enter_token()
         failing = [checks.Check("disk", checks.FAIL, "full", "Free some space.")]
@@ -321,6 +328,14 @@ class AdminStepTests(SetupTestCase):
         self.assertTrue(ada.is_superuser and ada.is_staff)
         self.assertEqual(int(self.client.session["_auth_user_id"]), ada.pk)
         self.assertContains(self.client.get(url("admin")), "ada")
+
+    def test_the_words_of_the_other_account_forms(self):
+        self.through("admin")
+        page = self.client.get(url("admin"))
+        self.assertContains(page, '<label for="id_username">Name</label>', html=True)
+        self.assertContains(page, "at most 150 characters.")
+        self.assertContains(page, "Password again")
+        self.assertNotContains(page, "Password confirmation")
 
     def test_an_existing_administrator_signs_in(self):
         User.objects.create_superuser("root", password=PASSWORD)
@@ -486,6 +501,8 @@ class InviteStepTests(SetupTestCase):
 
         def shown_link():
             response = self.client.get(url("invite"))
+            # A copy button (ui.js), hidden until the script finds a clipboard.
+            self.assertContains(response, 'data-ui-copy="invite-link"')
             return next(
                 word.split('"')[1]
                 for word in response.content.decode().split("value=")
@@ -552,7 +569,9 @@ class InviteStepTests(SetupTestCase):
 class FinishTests(SetupTestCase):
     def test_locks_the_wizard_until_reset(self):
         self.through("finish")
-        self.assertContains(self.client.get(url("finish")), "Nordlicht")
+        page = self.client.get(url("finish"))
+        self.assertContains(page, "Nordlicht")
+        self.assertContains(page, "run <code>taflor setup reset</code> on the server")
         self.assertTrue(state.token_path().exists())
         response = self.client.post(url("finish"))
         self.assertRedirects(response, "/", fetch_redirect_response=False)

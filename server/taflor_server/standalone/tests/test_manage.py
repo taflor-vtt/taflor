@@ -202,6 +202,53 @@ class AuditTests(StandaloneWorld, TestCase):
         self.assertEqual(self.rows(since="0001-01-01"), everything)
         self.assertEqual(self.rows(since="0001-01-02", until="9999-12-31"), everything)
 
+    def test_the_date_fields_take_the_languages_format(self):
+        self.log_in(self.admin)
+        today = timezone.localdate()
+        self.assertEqual(self.rows(since=today.strftime("%d/%m/%Y")), [self.login])
+        german = self.client.get(
+            AUDIT, {"since": today.strftime("%d.%m.%Y")}, HTTP_ACCEPT_LANGUAGE="de"
+        )
+        self.assertEqual(list(german.context["page"].object_list), [self.login])
+        # The field shows its date as typed in that language, not as the browser's date field.
+        self.assertContains(german, f'value="{today:%d.%m.%Y}"')
+        self.assertContains(german, 'placeholder="TT.MM.JJJJ"')
+        self.assertNotContains(german, 'type="date"')
+
+    def test_codes_in_words(self):
+        from taflor_server.models import TableProp
+
+        self.log_in(self.admin)
+        TableProp.objects.create(
+            identifier="wine-barrel-01", names={"en": "Wine barrel"}, procedural="x"
+        )
+        now = timezone.now()
+        for method in ("game-account", "oidc:phasesix"):
+            AuditEntry.objects.create(
+                action="login", detail={"method": method}, actor_name="mira", at=now
+            )
+        for target in ("wine-barrel-01", "gone-barrel"):
+            AuditEntry.objects.create(
+                action="prop.import", target=target, actor_name="admin", at=now
+            )
+        response = self.client.get(AUDIT)
+        self.assertContains(response, "<dd>Game account</dd>", html=True)
+        self.assertContains(response, "<dd>Login with phasesix</dd>", html=True)
+        self.assertContains(
+            response,
+            '<strong class="manage-log-target" title="wine-barrel-01">Wine barrel</strong>',
+            html=True,
+        )
+        # A deleted object keeps its identifier.
+        self.assertContains(
+            response,
+            '<strong class="manage-log-target">gone-barrel</strong>',
+            html=True,
+        )
+        # The action's code is the badge's tooltip, not a line of its own.
+        self.assertContains(response, 'title="prop.import"')
+        self.assertNotContains(response, '<code title="Action">')
+
     def test_a_bad_filter_shows_its_error_and_no_rows(self):
         self.log_in(self.admin)
         response = self.client.get(

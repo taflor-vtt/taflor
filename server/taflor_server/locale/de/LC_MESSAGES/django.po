@@ -5741,7 +5741,7 @@ msgstr "Das Modell verwendet ein nicht unterstütztes Bildformat."
 
 #: prop_import/importer.py:132
 #, python-format
-msgid "Choose the license of a direct link in the form: %(url)s"
+msgid "Choose the licence of a direct link in the form: %(url)s"
 msgstr "Wähle im Formular die Lizenz für einen direkten Link: %(url)s"
 
 #: prop_import/importer.py:149
@@ -5830,11 +5830,11 @@ msgstr ""
 "eine .glb."
 
 #: prop_import/views.py:49
-msgid "License of direct .glb links"
+msgid "Licence of direct .glb links"
 msgstr "Lizenz direkter .glb-Links"
 
 #: prop_import/views.py:52
-msgid "The sites tell their license themselves."
+msgid "The sites tell their licence themselves."
 msgstr "Die Seiten nennen ihre Lizenz selbst."
 
 #: prop_import/views.py:63
@@ -5851,7 +5851,7 @@ msgid "Empty: from the file name."
 msgstr "Leer: aus dem Dateinamen."
 
 #: prop_import/views.py:86
-msgid "License"
+msgid "Licence"
 msgstr "Lizenz"
 
 #: prop_import/views.py:90
@@ -5871,7 +5871,7 @@ msgid "Where the pack comes from, e.g. its page on kenney.nl."
 msgstr "Woher das Paket stammt, z. B. seine Seite auf kenney.nl."
 
 #: prop_import/views.py:106
-msgid "CC-BY licenses need the author."
+msgid "CC-BY licences need the author."
 msgstr "CC-BY-Lizenzen brauchen den Urheber."
 
 #: prop_import/views.py:111
@@ -6467,18 +6467,6 @@ msgid "Standalone host"
 msgstr "Eigenständiger Host"
 
 #: standalone/models.py
-msgid "game master"
-msgstr "Spielleitung"
-
-#: standalone/models.py
-msgid "player"
-msgstr "Spieler"
-
-#: standalone/models.py
-msgid "viewer"
-msgstr "Zuschauer"
-
-#: standalone/models.py
 msgid "role"
 msgstr "Rolle"
 
@@ -6765,11 +6753,6 @@ msgid "Copy the link now and send it to the people you invite. Taflor keeps only
 msgstr "Kopier den Link jetzt und schick ihn den Leuten, die du einlädst. Taflor speichert nur einen Fingerabdruck davon, deshalb steht er nur auf dieser Seite."
 
 #: standalone/templates/taflor_standalone/invite_created.html
-#, python-format
-msgid "Who follows it joins as %(role)s."
-msgstr "Über den Link tritt man als %(role)s bei."
-
-#: standalone/templates/taflor_standalone/invite_created.html
 msgid "Back to the game"
 msgstr "Zurück zum Spiel"
 
@@ -6777,11 +6760,6 @@ msgstr "Zurück zum Spiel"
 #, python-format
 msgid "Invite to %(name)s"
 msgstr "Einladung zu %(name)s"
-
-#: standalone/templates/taflor_standalone/invite.html
-#, python-format
-msgid "You join as %(role)s."
-msgstr "Du trittst als %(role)s bei."
 
 #: standalone/templates/taflor_standalone/invite.html
 msgid "You are logged in with a game account of another game. Log out to accept this invite."
@@ -6893,8 +6871,9 @@ msgid "Finish"
 msgstr "Abschluss"
 
 #: standalone/templates/taflor_standalone/setup/finish.html
-msgid "Finishing locks the wizard and deletes the setup token. To open it again, run taflor setup reset on the server."
-msgstr "Der Abschluss sperrt den Assistenten und löscht das Setup-Token. Mit taflor setup reset auf dem Server öffnest du ihn wieder."
+#, python-format
+msgid "Finishing locks the wizard and deletes the setup token. To open it again, run %(command)s on the server."
+msgstr "Der Abschluss sperrt den Assistenten und löscht das Setup-Token. Mit %(command)s auf dem Server öffnest du ihn wieder."
 
 #: standalone/setup/views.py
 msgid "First game"
@@ -10475,10 +10454,6 @@ msgstr "Der Tisch %(name)s ist gelöscht."
 msgid "That role isn't one a member can have."
 msgstr "Diese Rolle kann ein Mitglied nicht haben."
 
-#, python-format
-msgid "%(name)s is now %(role)s."
-msgstr "%(name)s hat jetzt die Rolle %(role)s."
-
 msgid "New password"
 msgstr "Neues Passwort"
 
@@ -11595,10 +11570,6 @@ msgid "The account's open sessions end, and you tell the player the new password
 msgstr "Die offenen Sitzungen des Kontos enden, und du gibst das neue Passwort selbst weiter. Danach lässt es sich auf der Passwortseite des Kontos wieder ändern."
 
 #: standalone/templates/taflor_standalone/game.html
-msgid "New password confirmation"
-msgstr "Neues Passwort bestätigen"
-
-#: standalone/templates/taflor_standalone/game.html
 msgid "The heroes of the players and your NPCs, with their sheets and tokens."
 msgstr "Die Helden der Spieler und deine NSCs, mit ihren Bögen und Token."
 
@@ -12528,3 +12499,79 @@ msgid "%(count)d 3D object updated from its source. Your changes to it stay."
 msgid_plural "%(count)d 3D objects updated from their source. Your changes to them stay."
 msgstr[0] "%(count)d 3D-Objekt aus seiner Quelle aktualisiert. Deine Änderungen daran bleiben."
 msgstr[1] "%(count)d 3D-Objekte aus ihrer Quelle aktualisiert. Deine Änderungen daran bleiben."
+
+#: standalone/templates/taflor_standalone/invite_terms.html
+msgid "Who follows it joins as a player."
+msgstr "Über den Link tritt man als Spieler bei."
+
+#: standalone/templates/taflor_standalone/invite_terms.html
+msgid "Who follows it joins as a viewer."
+msgstr "Über den Link tritt man als Zuschauer bei."
+
+#: standalone/templates/taflor_standalone/invite.html
+msgid "You join as a player."
+msgstr "Du trittst als Spieler bei."
+
+#: standalone/templates/taflor_standalone/invite.html
+msgid "You join as a viewer."
+msgstr "Du trittst als Zuschauer bei."
+
+#: standalone/games/views.py
+#, python-format
+msgid "%(name)s is now a game master."
+msgstr "%(name)s gehört jetzt zur Spielleitung."
+
+#: standalone/games/views.py
+#, python-format
+msgid "%(name)s is now a player."
+msgstr "%(name)s ist jetzt Spieler."
+
+#: standalone/games/views.py
+#, python-format
+msgid "%(name)s is now a viewer."
+msgstr "%(name)s ist jetzt Zuschauer."
+
+#: manage/forms.py
+msgid "DD/MM/YYYY"
+msgstr "TT.MM.JJJJ"
+
+#: standalone/setup/forms.py
+#, python-format
+msgid "Letters, digits and @ . + - _ only, at most %(most)d characters."
+msgstr "Nur Buchstaben, Ziffern und @ . + - _, höchstens %(most)d Zeichen."
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "New password again"
+msgstr "Neues Passwort wiederholen"
+
+#: manage/audit_labels.py
+#, python-format
+msgid "Login with %(provider)s"
+msgstr "Anmeldung über %(provider)s"
+
+#: manage/health.py
+msgid "all applied"
+msgstr "alle angewendet"
+
+#: manage/health.py
+msgid "answers"
+msgstr "antwortet"
+
+#: manage/health.py
+msgid "not used: one process, in-memory channel layer"
+msgstr "nicht genutzt: ein Prozess, Channel-Layer im Arbeitsspeicher"
+
+#: standalone/invites/forms.py
+msgid "No limit"
+msgstr "Ohne Begrenzung"
+
+#: standalone/models.py
+msgid "Viewer"
+msgstr "Zuschauer"
+
+#: standalone/templates/taflor_standalone/game.html
+#, python-format
+msgid "%(counter)s document"
+msgid_plural "%(counter)s documents"
+msgstr[0] "%(counter)s Dokument"
+msgstr[1] "%(counter)s Dokumente"
