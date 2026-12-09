@@ -65,7 +65,7 @@
           <div class="modes">
             <div>
               <h3>On your own server</h3>
-              <p>One container image and PostgreSQL. A setup wizard creates the administrator, the first game with its table and an invite link for the players. The management interface installs plugins, game systems and server extensions, and handles games and users. Players log in with a password, a game account or an account at another site through OpenID Connect.</p>
+              <p>One container image and PostgreSQL. A setup wizard creates the administrator, the first game with its table and an invite link for the players, or the environment sets up the administrator and the instance without the wizard. The start page shows your games as cards with their covers, and each game has one page for its tables, characters, members and invites. The management interface installs plugins, game systems and server extensions, keeps the library of 3D objects, and handles games, users and the audit log. Players log in with a password, a game account or an account at another site through OpenID Connect.</p>
             </div>
             <div>
               <h3>Inside a host</h3>
@@ -136,6 +136,10 @@
             <li class="done">
               <h3>Version 1.0</h3>
               <p>1.0 is the first standalone release. From 1.0 on, the plugin API, the server API, the protocol and the manifest follow semantic versioning.</p>
+            </li>
+            <li class="done">
+              <h3>Done with 1.1: the standalone server as a product</h3>
+              <p>A start page with the games as cards and the server's state, one page for each game, a dice log that takes the whole notation of the <span class="plugin-name">standard</span> system, management screens in the same design with a library of 3D objects, and a setup from environment variables and secret files, with guides for Docker Swarm, Kubernetes and a local network.</p>
             </li>
             <li class="now">
               <h3>Next, 1.x</h3>

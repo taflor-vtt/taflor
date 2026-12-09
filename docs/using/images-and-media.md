@@ -95,6 +95,9 @@ can offer more, such as handouts, locations or the foes of an adventure.
 3. Click an entry to add it. For an NPC you can set how many to place, and the copies are
    numbered, such as "Goblin 1" and "Goblin 2".
 
+While the game has no NPCs, *Characters* says that characters without a player show up there,
+and links the characters page for the game master.
+
 Taflor places what you add where it covers nothing else.
 
 A picture on the table can go into a library the other way round. *Keep as Character…* in the

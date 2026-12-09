@@ -28,6 +28,11 @@ minutes. The right token always works.
 
 ## The steps { #steps }
 
+The wizard lists its nine steps in a rail beside the current one, with a tick on each step that is
+done and a bar for the progress. On a phone the rail is a row of squares above the step. From the
+third step on, *Back* returns to the step before, so you can correct the account or the instance's
+settings before you finish.
+
 1. Paste the setup token.
 2. The wizard runs the checks of `taflor doctor`: database, migrations, data directory, disk and
    Redis, with a hint for each problem. A failing check holds the wizard until it is fixed.
@@ -70,6 +75,11 @@ administrator account. If nobody knows its password any more, create another one
 `docker compose exec taflor taflor createadmin <name>`.
 
 ## Next steps { #next }
+
+After the wizard, the start page *Your games* shows the first game, if you created one. As the
+administrator you also
+see the server's state and the installed systems and plugins there, and *Management* leads to the
+management screens ([Management screens](management-screens.md#home)).
 
 - Create the accounts of your players, or let them join with game accounts ([Users and
   sign-in](users.md)).
