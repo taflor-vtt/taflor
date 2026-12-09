@@ -408,12 +408,16 @@ class FrameInBrowserTests(LiveServerTestCase):
 
     def test_the_frame_runs_without_the_tables_origin(self):
         profile = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        # Chromium refuses to start as root with its sandbox on, as in a CI container
+        # (Playwright's launch turns it off the same way for the browser smoke).
+        as_root = ["--no-sandbox"] if os.geteuid() == 0 else []
         result = subprocess.run(
             [
                 CHROMIUM,
                 "--headless=new",
                 "--no-first-run",
                 "--disable-gpu",
+                *as_root,
                 f"--user-data-dir={profile / 'profile'}",
                 "--virtual-time-budget=5000",
                 "--dump-dom",
