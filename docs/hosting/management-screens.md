@@ -15,8 +15,8 @@ the Django admin at `/admin/` ([below](#admin)).
 
 The screens load neither the table client nor any plugin, so they work while a plugin is broken and
 in safe mode. Like Taflor's other pages (the game pages, the setup wizard and the login and password
-pages), they are light or dark as the browser or the operating system prefers. The table keeps its
-own look, which its skin sets.
+pages), they have a dark design, whatever the browser or the operating system prefers. The table
+keeps its own look, which its skin sets.
 
 ## The admin's home page { #home }
 

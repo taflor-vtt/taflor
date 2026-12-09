@@ -4,10 +4,12 @@
   "version": "1.0.0",
   "kind": "client",
   "title": {
-    "en": "Pings"
+    "en": "Pings",
+    "de": "Pings"
   },
   "description": {
-    "en": "How a user's pings look: 14 styles from a beacon and a starburst to a bell, an eye and a feather."
+    "en": "How a user's pings look: 14 styles from a beacon and a starburst to a bell, an eye and a feather.",
+    "de": "So sehen die Pings eines Nutzers aus: 14 Stile von Leuchtfeuer und Sternexplosion bis Glocke, Auge und Feder."
   },
   "api": "^1.0",
   "protocol": [

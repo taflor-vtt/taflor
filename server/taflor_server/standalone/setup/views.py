@@ -275,7 +275,7 @@ def checks_step(request):
                     "status_label": health.STATUS_LABELS.get(
                         result.status, result.status
                     ),
-                    "detail": result.detail,
+                    "detail": health.detail_text(result),
                     "hint": result.hint,
                 }
                 for result in results

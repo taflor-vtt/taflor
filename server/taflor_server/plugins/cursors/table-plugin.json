@@ -4,10 +4,12 @@
   "version": "1.0.0",
   "kind": "client",
   "title": {
-    "en": "Cursors"
+    "en": "Cursors",
+    "de": "Zeiger"
   },
   "description": {
-    "en": "How a user's ghost cursor looks: 14 styles from a hand and a quill to a lantern and an eye, some with a sparkle or comet trail."
+    "en": "How a user's ghost cursor looks: 14 styles from a hand and a quill to a lantern and an eye, some with a sparkle or comet trail.",
+    "de": "So sieht der Geisterzeiger eines Nutzers aus: 14 Stile von Hand und Feder bis Laterne und Auge, manche mit Funkeln oder Kometenschweif."
   },
   "api": "^1.0",
   "protocol": [

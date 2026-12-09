@@ -5,7 +5,7 @@
   "kind": "content",
   "title": {"en": "Cloth patterns", "de": "Tischtuchmuster"},
   "license": "MPL-2.0 AND CC0-1.0",
-  "description": {"en": "The table cloth's patterns: seamless tiles the GM lays over the cloth's colour."},
+  "description": {"en": "The table cloth's patterns: seamless tiles the GM lays over the cloth's colour.", "de": "Muster für das Tischtuch: Kacheln ohne sichtbare Naht, die die Spielleitung über die Farbe des Tuchs legt."},
   "contributes": {
     "clothPatterns": {
       "names": ["grain", "linen", "marble", "planks", "flagstones", "cobbles", "hex", "argyle", "scales", "damask", "stars", "topo", "circuit"],

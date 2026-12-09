@@ -200,7 +200,7 @@ class PropSettingsTests(StrictPolicyMixin, StandaloneWorld, TestCase):
             self.url, self.data(license=TableProp.LICENSE_CC_BY_4, author="")
         )
         self.assertContains(
-            response, "CC-BY licenses need the author.", status_code=400
+            response, "CC-BY licences need the author.", status_code=400
         )
         response = self.client.post(
             self.url, self.data(license=TableProp.LICENSE_CC_BY_4, author="Kenney")
@@ -373,7 +373,7 @@ class PropImportTests(StrictPolicyMixin, StandaloneWorld, TestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertContains(
-            response, "CC-BY licenses need the author.", status_code=400
+            response, "CC-BY licences need the author.", status_code=400
         )
         self.assertFalse(TableProp.objects.exists())
         self.assertEqual(audit_rows("prop.import"), [])

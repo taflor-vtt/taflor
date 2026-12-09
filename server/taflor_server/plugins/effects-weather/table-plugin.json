@@ -4,10 +4,12 @@
   "version": "1.0.0",
   "kind": "client",
   "title": {
-    "en": "Table effects: Weather"
+    "en": "Table effects: Weather",
+    "de": "Tischeffekte: Wetter"
   },
   "description": {
-    "en": "Rain, thunderstorm, snow, fog and sandstorm over the table."
+    "en": "Rain, thunderstorm, snow, fog and sandstorm over the table.",
+    "de": "Regen, Gewitter, Schnee, Nebel und Sandsturm über dem Tisch."
   },
   "api": "^1.0",
   "protocol": [

@@ -4,10 +4,12 @@
   "version": "1.0.0",
   "kind": "client",
   "title": {
-    "en": "Table effects: Wonders"
+    "en": "Table effects: Wonders",
+    "de": "Tischeffekte: Wunder"
   },
   "description": {
-    "en": "Aurora, blossoms, underwater light, arcane sigils and a hologram grid."
+    "en": "Aurora, blossoms, underwater light, arcane sigils and a hologram grid.",
+    "de": "Polarlicht, Blüten, Licht unter Wasser, arkane Siegel und ein Hologrammgitter."
   },
   "api": "^1.0",
   "protocol": [

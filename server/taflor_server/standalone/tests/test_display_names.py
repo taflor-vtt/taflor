@@ -13,7 +13,7 @@ from taflor_server.models import AuditEntry, Table
 from taflor_server.standalone.tests.test_host import HOST, StandaloneWorld
 
 migration = importlib.import_module(
-    "taflor_server.standalone.migrations.0005_audit_game_account_names"
+    "taflor_server.standalone.migrations.0006_audit_game_account_names"
 )
 
 

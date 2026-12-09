@@ -8,7 +8,8 @@
     "de": "Messungen"
   },
   "description": {
-    "en": "The measure object: a line, circle, cone or rectangle on the table with its size in the battlemap's units, and its bar for shape, colour and a cone's opening."
+    "en": "The measure object: a line, circle, cone or rectangle on the table with its size in the battlemap's units, and its bar for shape, colour and a cone's opening.",
+    "de": "Das Messobjekt: eine Linie, ein Kreis, ein Kegel oder ein Rechteck auf dem Tisch mit seiner Größe in den Einheiten der Battlemap, dazu seine Leiste für Form, Farbe und den Öffnungswinkel eines Kegels."
   },
   "license": "MPL-2.0",
   "api": "^1.0",

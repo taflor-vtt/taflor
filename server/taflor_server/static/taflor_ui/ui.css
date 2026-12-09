@@ -919,12 +919,12 @@
 
 /* ---- Messages and toasts ---------------------------------------------------------------- */
 
-/* Django's messages, top right on a wide screen and at the bottom on a phone. They stay until
-   closed; with the script, a success closes itself after a while (ui.js). */
+/* Django's messages, bottom right, where they cover no navigation however tall the top bar
+   gets. They stay until closed; with the script, a success closes itself after a while
+   (ui.js). */
 .ui-toasts {
   position: fixed;
-  /* Below the top bar's icons. */
-  top: 4.75rem;
+  bottom: var(--ui-space-4);
   right: var(--ui-space-4);
   z-index: 20;
   display: flex;
@@ -993,7 +993,7 @@
 @keyframes ui-toast-in {
   from {
     opacity: 0;
-    transform: translateY(-0.5rem);
+    transform: translateY(0.5rem);
   }
 }
 
@@ -1150,6 +1150,13 @@
     padding: 0 var(--ui-gutter);
     overflow-x: auto;
     scrollbar-width: none;
+    /* The links fade out at the right edge, so more of them are seen to scroll in. The list
+       ends in a gap as wide as the fade, so the last link is clear when scrolled to. */
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  }
+  .ui-nav ul::after {
+    flex: 0 0 1.5rem;
+    content: "";
   }
   .ui-iconbtn-label {
     position: absolute;
@@ -1165,10 +1172,6 @@
   }
   .ui-brand-context {
     display: none;
-  }
-  .ui-toasts {
-    top: auto;
-    bottom: var(--ui-space-4);
   }
 }
 

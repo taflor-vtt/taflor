@@ -46,7 +46,7 @@ class PropForm(TablePropForm):
             TableProp.LICENSE_OWN,
             TableProp.LICENSE_CC0,
         ) and not cleaned.get("author"):
-            self.add_error("author", _("CC-BY licenses need the author."))
+            self.add_error("author", _("CC-BY licences need the author."))
         return cleaned
 
 

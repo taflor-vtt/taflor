@@ -4,7 +4,7 @@
 {% block flow_class %}{% if form %} taflor-flow--medium{% else %} taflor-flow--narrow{% endif %}{% endblock %}
 {% block back %}<p class="taflor-eyebrow">{% translate "Invite" %}</p>{% endblock %}
 {% block in_page_title %}{% blocktranslate with name=game.name %}Invite to {{ name }}{% endblocktranslate %}{% endblock %}
-{% block in_page_subtitle %}{% blocktranslate with role=invite.get_role_display %}You join as {{ role }}.{% endblocktranslate %}{% endblock %}
+{% block in_page_subtitle %}{% if invite.role == "viewer" %}{% translate "You join as a viewer." %}{% else %}{% translate "You join as a player." %}{% endif %}{% endblock %}
 {% block content %}
   {% if game_account %}
     <section class="ui-card taflor-flow-card" aria-label="{% translate 'Log out' %}">

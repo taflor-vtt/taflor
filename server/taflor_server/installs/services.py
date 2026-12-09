@@ -1128,12 +1128,12 @@ def system_choices(game=None):
 
 
 def _system_label(plugin_id, manifest):
-    """``Title (id)`` of a system plugin in the request's language, or its id."""
+    """The title of a system plugin in the request's language, or its id."""
     from taflor_server.models import localized
 
     title = manifest.get("title")
     title = localized(title) if isinstance(title, dict) else ""
-    return f"{title} ({plugin_id})" if title and title != plugin_id else plugin_id
+    return title or plugin_id
 
 
 def set_system(game, system, *, actor):

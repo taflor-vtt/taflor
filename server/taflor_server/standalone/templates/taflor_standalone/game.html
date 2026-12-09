@@ -28,7 +28,7 @@
         <h1>{{ game.name }}</h1>
         <p class="game-head-facts">
           <span class="ui-badge{% if is_gm %} ui-badge--role{% endif %}"><span class="ui-visually-hidden">{% translate "Your role:" %} </span>{{ membership.get_role_display }}</span>
-          <span class="ui-badge"><span class="ui-visually-hidden">{% translate "System:" %} </span>{{ game.system }}</span>
+          {% if system_title %}<span class="ui-badge" title="{{ game.system }}"><span class="ui-visually-hidden">{% translate "System:" %} </span>{{ system_title }}</span>{% endif %}
           <span class="ui-soft">{% blocktranslate count counter=tables|length %}{{ counter }} table{% plural %}{{ counter }} tables{% endblocktranslate %} · {% blocktranslate count counter=members|length %}{{ counter }} member{% plural %}{{ counter }} members{% endblocktranslate %}</span>
         </p>
       </div>
@@ -56,7 +56,7 @@
               <svg class="game-table-icon" aria-hidden="true" focusable="false"><use href="#ui-i-dice"></use></svg>
               <h3 class="ui-card-title"><a href="{% url 'table:detail' table.pk %}">{{ table.name }}</a></h3>
               {% if is_gm %}
-                <a class="game-table-delete" href="{% url 'games:delete_table' game.key table.pk %}" aria-label="{% blocktranslate with name=table.name %}Delete the table {{ name }}{% endblocktranslate %}">{% translate "Delete" %}</a>
+                <a class="ui-iconbtn game-table-delete" href="{% url 'games:delete_table' game.key table.pk %}" title="{% translate 'Delete' %}"><svg aria-hidden="true" focusable="false"><use href="#ui-i-trash"></use></svg><span class="ui-visually-hidden">{% blocktranslate with name=table.name %}Delete the table {{ name }}{% endblocktranslate %}</span></a>
               {% endif %}
             </li>
           {% endfor %}
@@ -124,7 +124,7 @@
                     <input type="password" name="new_password1" id="password-{{ member.user_id }}-1" autocomplete="new-password" required>
                   </div>
                   <div class="ui-field">
-                    <label for="password-{{ member.user_id }}-2">{% translate "New password confirmation" %}</label>
+                    <label for="password-{{ member.user_id }}-2">{% translate "New password again" %}</label>
                     <input type="password" name="new_password2" id="password-{{ member.user_id }}-2" autocomplete="new-password" required>
                   </div>
                 </div>
@@ -161,6 +161,8 @@
                   <li>
                     <div>
                       <span class="ui-badge{% if not invite.works %} ui-badge--fail{% endif %}">{{ invite.get_role_display }}</span>
+                    </div>
+                    <div>
                       <span class="ui-soft">{% if not invite.works %}{% translate "no longer works" %}{% elif invite.expires_at %}{% blocktranslate with until=invite.expires_at|date:"SHORT_DATETIME_FORMAT" %}until {{ until }}{% endblocktranslate %}{% else %}{% translate "no end" %}{% endif %} · {% if invite.max_uses %}{% blocktranslate with uses=invite.uses most=invite.max_uses %}{{ uses }} of {{ most }} used{% endblocktranslate %}{% else %}{% blocktranslate count counter=invite.uses %}used {{ counter }} time{% plural %}used {{ counter }} times{% endblocktranslate %}{% endif %}</span>
                     </div>
                     <form method="post" action="{% url 'games:invite_revoke' game.key invite.pk %}">
@@ -201,7 +203,7 @@
           <li class="ui-card ui-card--link">
             <svg class="game-card-icon" aria-hidden="true" focusable="false"><use href="#ui-i-scroll"></use></svg>
             <h3 class="ui-card-title"><a href="{{ settings.url }}#system">{% translate "System and documents" %}</a></h3>
-            <p class="ui-soft">{% blocktranslate count counter=settings.documents with system=game.system %}{{ system }}, {{ counter }} document{% plural %}{{ system }}, {{ counter }} documents{% endblocktranslate %}</p>
+            <p class="ui-soft">{% if system_title %}{% blocktranslate count counter=settings.documents with system=system_title %}{{ system }}, {{ counter }} document{% plural %}{{ system }}, {{ counter }} documents{% endblocktranslate %}{% else %}{% blocktranslate count counter=settings.documents %}{{ counter }} document{% plural %}{{ counter }} documents{% endblocktranslate %}{% endif %}</p>
           </li>
           <li class="ui-card ui-card--link">
             <svg class="game-card-icon" aria-hidden="true" focusable="false"><use href="#ui-i-mark"></use></svg>

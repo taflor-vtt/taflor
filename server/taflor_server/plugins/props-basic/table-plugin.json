@@ -13,7 +13,8 @@
   },
   "license": "MPL-2.0",
   "description": {
-    "en": "The procedural 3D props: a candle whose flame flickers and an electric table lamp."
+    "en": "The procedural 3D props: a candle whose flame flickers and an electric table lamp.",
+    "de": "Die prozeduralen 3D-Requisiten: eine Kerze, deren Flamme flackert, und eine elektrische Tischlampe."
   },
   "entry": "main.js",
   "contributes": {

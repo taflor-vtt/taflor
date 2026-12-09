@@ -44,7 +44,7 @@ def readable_names(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("taflor_standalone", "0004_external_identities"),
+        ("taflor_standalone", "0005_role_labels"),
         ("table", "0015_game_cover_played"),
     ]
 

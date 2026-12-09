@@ -4,10 +4,12 @@
   "version": "1.0.0",
   "kind": "client",
   "title": {
-    "en": "Table effects: Ocean"
+    "en": "Table effects: Ocean",
+    "de": "Tischeffekte: Meer"
   },
   "description": {
-    "en": "A calm and a stormy ocean seen from above."
+    "en": "A calm and a stormy ocean seen from above.",
+    "de": "Ein ruhiges und ein stürmisches Meer, von oben gesehen."
   },
   "api": "^1.0",
   "protocol": [

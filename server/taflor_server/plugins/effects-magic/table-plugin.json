@@ -4,10 +4,12 @@
   "version": "1.0.0",
   "kind": "client",
   "title": {
-    "en": "Table effects: Magic and nature"
+    "en": "Table effects: Magic and nature",
+    "de": "Tischeffekte: Magie und Natur"
   },
   "description": {
-    "en": "Glow, embers, falling leaves, fireflies and a starfield."
+    "en": "Glow, embers, falling leaves, fireflies and a starfield.",
+    "de": "Leuchten, Glut, fallendes Laub, Glühwürmchen und ein Sternenfeld."
   },
   "api": "^1.0",
   "protocol": [

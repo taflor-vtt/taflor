@@ -69,12 +69,12 @@ members it has. The game master changes the cover with *Change cover* on it, as 
 For the game master and the instance's admin, *Manage* at the top opens the game's
 management screen ([Managing a game](managing-a-game.md)). Below are these parts:
 
-![The game page of a game master, with tables, members, invites and the settings cards](img/games-game-page.webp)
+![The game page of a game master, with its cover, tables, members, characters, invites and the settings cards](img/games-game-page.webp)
 
 | part | shows | who sees it |
 |---|---|---|
-| Tables | a card for each of the game's tables that opens it, and *Delete* on each card for the game master. A game without tables says so, and offers the game master *New table* | everyone |
-| Characters | a card that opens the game's characters ([Characters](characters.md)) | game master and players |
+| Tables | a card for each of the game's tables that opens it, and a bin button (*Delete*) on each card for the game master, which asks before it deletes. A game without tables says so, and offers the game master *New table* | everyone |
+| Characters | the first characters of the game with their health, *All characters* and *New character* (*New character or NPC* for the game master), see [Characters](characters.md) | game master and players |
 | Members | everyone in the game with their role. The game master changes roles there, removes members and sets new passwords for game accounts | everyone |
 | Invites | the game's invite links and a form for a new one | game master |
 | Manage | a card for each part of the game's management screen: plugins, system and documents, skin, export and archiving. Each opens that part, *All settings* the whole screen | game master and instance admin |
@@ -91,7 +91,7 @@ renames a table later in its settings ([The table](the-table.md#table-settings))
 
 ## Deleting a table { #delete-table }
 
-1. On the game page, click *Delete* beside the table.
+1. On the game page, click the bin button (*Delete*) on the table's card.
 2. The page "Delete the table" asks again and says how many objects the table holds. Its objects,
    pictures and maps go with it. Rolls stay in the dice log.
 3. Click *Delete table*.

@@ -45,6 +45,17 @@ class AdminForm(UserCreationForm):
     class Meta(UserCreationForm.Meta):
         fields = ("username", "email")
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # The words of the other account forms (invites.forms.GameAccountForm), not Django's.
+        name = self.fields["username"]
+        name.label = _("Name")
+        name.help_text = _(
+            "Letters, digits and @ . + - _ only, at most %(most)d characters."
+        ) % {"most": name.max_length}
+        self.fields["password2"].label = _("Password again")
+        self.fields["password2"].help_text = ""
+
     def save(self, commit=True):
         user = super().save(commit=False)
         user.is_staff = user.is_superuser = True

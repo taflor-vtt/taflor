@@ -23,6 +23,7 @@ from django.db import transaction
 from django.db.models.functions import Lower
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import redirect, render
+from django.utils.text import Truncator
 from django.utils.translation import gettext as _
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST
@@ -41,6 +42,10 @@ ROLL_INITIATIVE = "initiative"
 ROLL_D20 = "d20"
 #: A roll typed into the sheet's roll field, offered with the d20.
 ROLL_TYPED = "typed"
+# A typed roll is at most as long as the sheet's field takes (maxlength), and its error shows
+# the first characters of what didn't parse.
+ROLL_MAX_LENGTH = 200
+ROLL_ECHO_LENGTH = 40
 #: The session key of the sheet's last roll: ``{"pk", "label", "total", "dice", "more",
 #: "mark"}``, each die ``{"value", "dropped"}``.
 LAST_ROLL = "taflor-characters-last-roll"
@@ -415,16 +420,20 @@ def sheet_roll(request, game, pk):
         label = _("1d20%(bonus)s") % {"bonus": bonus}
         header = _("d20 roll")
     else:
-        expression = request.POST.get("expression", "").strip()
+        # The field takes ROLL_MAX_LENGTH characters. A longer POST isn't a roll either, and its
+        # error repeats no more than that.
+        expression = request.POST.get("expression", "").strip()[: ROLL_MAX_LENGTH + 1]
         description, label, header = "", expression, _("Roll")
     try:
+        if len(expression) > ROLL_MAX_LENGTH:
+            raise ValueError(expression)
         plan = DICE.parse(expression)
     except ValueError:
         # Only a typed roll can be one the dice don't take.
         messages.error(
             request,
             _("%(roll)s isn't a roll. Try 1d20+3, 2d6 or 4d6kh3.")
-            % {"roll": expression or "…"},
+            % {"roll": Truncator(expression).chars(ROLL_ECHO_LENGTH) or "…"},
         )
         return back_to_sheet(game, character)
     result = DICE.evaluate(plan, {}, random.SystemRandom())

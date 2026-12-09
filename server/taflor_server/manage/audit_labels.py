@@ -65,7 +65,7 @@ DETAIL_LABELS = {
     "keep_data": _("Data kept"),
     "kind": _("Kind"),
     "left": _("Left behind"),
-    "license": _("License"),
+    "license": _("Licence"),
     "method": _("Sign-in method"),
     "name": _("Name"),
     "note": _("Note"),
@@ -83,6 +83,19 @@ DETAIL_LABELS = {
     "version": _("Version"),
 }
 
+
+#: The values of a detail in words, where they are codes: ``key: {value: label}``. An OIDC
+#: login (``oidc:<provider>``) reads as "Login with <provider>".
+VALUE_LABELS = {
+    "method": {
+        "password": _("Password"),
+        "game-account": _("Game account"),
+    },
+}
+OIDC_PREFIX = "oidc:"
+
+#: The actions whose target is a 3D object's identifier; the log shows its name.
+PROP_ACTIONS = ("prop.",)
 
 #: Facts that read best in this order come first, the rest follow by name.
 FIRST_FACTS = ("from", "to")
@@ -108,17 +121,48 @@ def _text(value):
     return str(value)
 
 
-def readable(entry):
-    """``{label, tone, icon, facts}`` of an ``AuditEntry``: ``facts`` are ``(label, text)``
-    pairs of its detail, before and after first (the database keeps no key order)."""
+def _value(key, value):
+    if key == "method" and isinstance(value, str) and value.startswith(OIDC_PREFIX):
+        return _("Login with %(provider)s") % {"provider": value[len(OIDC_PREFIX) :]}
+    if isinstance(value, str) and value in VALUE_LABELS.get(key, {}):
+        return VALUE_LABELS[key][value]
+    return _text(value)
+
+
+def prop_names(entries):
+    """The names of the 3D objects ``entries`` name as their target, by identifier."""
+    from taflor_server.models import TableProp
+
+    identifiers = {
+        entry.target
+        for entry in entries
+        if entry.target and entry.action.startswith(PROP_ACTIONS)
+    }
+    if not identifiers:
+        return {}
+    return {
+        prop.identifier: prop.name
+        for prop in TableProp.objects.filter(identifier__in=identifiers)
+    }
+
+
+def readable(entry, names=None):
+    """``{label, tone, icon, target, facts}`` of an ``AuditEntry``: ``facts`` are
+    ``(label, text)`` pairs of its detail, before and after first (the database keeps no key
+    order). ``target`` is the entry's target, a 3D object by its name from ``names``
+    (``prop_names``) while it exists."""
     title, tone, icon = ACTIONS.get(entry.action, (entry.action, "", "info"))
     detail = entry.detail if isinstance(entry.detail, dict) else {}
+    target = entry.target
+    if target and entry.action.startswith(PROP_ACTIONS):
+        target = (names or {}).get(target, target)
     return {
         "label": title,
         "tone": tone,
         "icon": icon,
+        "target": target,
         "facts": [
-            (DETAIL_LABELS.get(key, key), _text(detail[key]))
+            (DETAIL_LABELS.get(key, key), _value(key, detail[key]))
             for key in sorted(detail, key=_fact_order)
         ],
     }
