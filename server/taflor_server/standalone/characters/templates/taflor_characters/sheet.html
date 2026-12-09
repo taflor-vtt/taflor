@@ -2,7 +2,7 @@
 {% load i18n static table_assets %}
 {% block title %}{{ character.name }} · Taflor{% endblock %}
 {% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'taflor_characters/characters.css' %}">{% endblock %}
-{% block body_attributes %} class="taflor-pages taflor-sheet"{% endblock %}
+{% block ui_body_class %} taflor-pages taflor-sheet{% endblock %}
 {% block header %}{% endblock %}
 {% block breadcrumbs %}{% endblock %}
 {% block content %}

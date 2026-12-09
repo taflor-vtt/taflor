@@ -1,12 +1,15 @@
 {% extends "taflor_standalone/base.html" %}
 {% load i18n %}
 {% block title %}{{ title }} · {% translate "Setup" %} · Taflor{% endblock %}
-{% block main_nav %}<nav class="taflor-nav"><span>Taflor</span><span>{% translate "Setup" %}</span></nav>{% endblock %}
+{% block ui_body_class %} taflor-pages taflor-setup{% endblock %}
+{% block ui_brand_context %}<span class="ui-brand-context">{% translate "Setup" %}</span>{% endblock %}
+{# Until setup is done, every page is the wizard's: no way to the management UI or out. #}
+{% block ui_iconbar %}{% endblock %}
 {% block back %}
   <nav class="taflor-steps" aria-label="{% translate 'Setup steps' %}">
     <ol>
       {% for item in steps %}
-        <li class="taflor-step{% if item.done %} taflor-step--done{% endif %}">
+        <li class="taflor-step{% if item.done %} taflor-step--done{% endif %}{% if item.current %} taflor-step--current{% endif %}">
           {% if item.current %}<span aria-current="step">{{ item.title }}</span>{% elif item.reachable %}<a href="{{ item.url }}">{{ item.title }}</a>{% else %}<span>{{ item.title }}</span>{% endif %}
         </li>
       {% endfor %}

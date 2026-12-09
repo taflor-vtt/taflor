@@ -1,0 +1,1203 @@
+/* Taflor's design system for every page but the table: the standalone pages, the setup wizard
+   and the management UI (taflor_manage). The shell is templates/taflor_ui/base.html, the
+   components are shown at manage/styleguide/.
+
+   One dark theme, from the brand of the logo and taflor.org: the fjord-blue board, the lichen
+   pieces and the amber king. Text keeps a contrast of at least 4.5:1 on every surface
+   (WCAG 2.2 AA). No inline styles or scripts anywhere, so the strict policy of the management
+   UI (manage/csp.py) holds on every page. */
+
+@font-face {
+  font-family: "Familjen Grotesk";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("fonts/familjen-grotesk.woff2?v=414d5dfe5f3d") format("woff2");
+}
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url("fonts/source-serif-4.woff2?v=f2ea9c12d2fe") format("woff2");
+}
+
+/* ---- Tokens ------------------------------------------------------------------------------ */
+
+:root {
+  /* Colour: the board at night. */
+  --ui-page: #0e2029;
+  --ui-raised: #142d39;
+  --ui-raised-2: #1a3846;
+  --ui-sunken: #0a1a22;
+  --ui-line: rgb(120 160 174 / 0.26);
+  --ui-line-strong: rgb(140 180 194 / 0.5);
+  --ui-text: #e3e8e2;
+  --ui-soft: #a9b7ba;
+  --ui-amber: #e3a72f;
+  --ui-amber-soft: #f0c46a;
+  --ui-on-amber: #232c30;
+  --ui-moss: #b4ca8c;
+  --ui-moss-bg: rgb(143 168 110 / 0.16);
+  --ui-warn: #f0c46a;
+  --ui-warn-bg: rgb(227 167 47 / 0.14);
+  --ui-rust: #f1998b;
+  --ui-rust-bg: rgb(214 92 74 / 0.16);
+  --ui-rust-solid: #a8372c;
+  --ui-rune: #8fc6dc;
+  --ui-rune-bg: rgb(110 170 196 / 0.15);
+  --ui-link: #f0c46a;
+  --ui-focus: #e3a72f;
+
+  /* Type: Familjen Grotesk for everything you read and press, Source Serif 4 for the names
+     of things (headings, the wordmark, numbers on stat cards). */
+  --ui-sans: "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --ui-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --ui-step--1: 0.875rem;
+  --ui-step-0: 1rem;
+  --ui-step-1: 1.25rem;
+  --ui-step-2: 1.6rem;
+  --ui-step-3: clamp(1.9rem, 1.5rem + 1.6vw, 2.6rem);
+  --ui-step-4: clamp(2.4rem, 1.6rem + 3.4vw, 3.6rem);
+
+  /* Space: a 4 px grid. */
+  --ui-space-1: 0.25rem;
+  --ui-space-2: 0.5rem;
+  --ui-space-3: 0.75rem;
+  --ui-space-4: 1rem;
+  --ui-space-5: 1.5rem;
+  --ui-space-6: 2rem;
+  --ui-space-7: 3rem;
+  --ui-gutter: clamp(1rem, 4vw, 2rem);
+  --ui-wide: 72rem;
+
+  /* Radius grows with the size of the thing: controls, cards, dialogs. */
+  --ui-radius-s: 6px;
+  --ui-radius-m: 10px;
+  --ui-radius-l: 16px;
+  --ui-radius-pill: 999px;
+
+  /* Shadow: lamplight from above, so the shadow falls below and is warm-dark, not grey. */
+  --ui-shadow-1: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 1px 2px rgb(3 10 14 / 0.5);
+  --ui-shadow-2: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 10px 28px -12px rgb(3 10 14 / 0.85);
+  --ui-shadow-3: 0 24px 60px -18px rgb(2 8 11 / 0.9);
+
+  /* Motion: short, and only in answer to an action. */
+  --ui-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ui-fast: 120ms;
+  --ui-slow: 220ms;
+
+  color-scheme: dark;
+}
+
+/* ---- Base -------------------------------------------------------------------------------- */
+
+.ui {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--ui-sans);
+  font-size: var(--ui-step-0);
+  line-height: 1.55;
+  color: var(--ui-text);
+  background: var(--ui-page);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.ui *,
+.ui *::before,
+.ui *::after {
+  box-sizing: border-box;
+}
+.ui h1,
+.ui h2,
+.ui h3 {
+  font-family: var(--ui-serif);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+.ui h1 {
+  margin: 0;
+  font-size: var(--ui-step-3);
+}
+.ui h2 {
+  margin: 0 0 var(--ui-space-3);
+  font-size: var(--ui-step-2);
+}
+.ui h3 {
+  margin: 0 0 var(--ui-space-2);
+  font-size: var(--ui-step-1);
+}
+.ui p {
+  max-width: 70ch;
+}
+.ui a {
+  color: var(--ui-link);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+.ui a:hover {
+  color: var(--ui-moss);
+}
+.ui code,
+.ui kbd {
+  padding: 0.05em 0.3em;
+  font-size: 0.9em;
+  background: var(--ui-sunken);
+  border: 1px solid var(--ui-line);
+  border-radius: 4px;
+}
+.ui :focus-visible {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.ui ::selection {
+  color: var(--ui-on-amber);
+  background: var(--ui-amber-soft);
+}
+.ui-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ui-soft {
+  color: var(--ui-soft);
+}
+
+/* ---- Shell: the hall band, the top bar, the page head ----------------------------------- */
+
+/* The hall at night stands behind the top bar and the page head, and fades into the page.
+   The content below sits on the plain board colour. */
+.ui-shell {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+.ui-shell::before {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 26rem;
+  content: "";
+  background:
+    linear-gradient(180deg, rgb(14 32 41 / 0.55) 0%, rgb(14 32 41 / 0.78) 55%, var(--ui-page) 100%),
+    url("img/hall.webp?v=241d3c251a3b") center 38% / cover no-repeat;
+}
+.ui-skip {
+  position: absolute;
+  top: -3rem;
+  left: var(--ui-space-2);
+  z-index: 10;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  color: var(--ui-on-amber);
+  background: var(--ui-amber);
+  border-radius: var(--ui-radius-s);
+}
+.ui .ui-skip {
+  color: var(--ui-on-amber);
+}
+.ui-skip:focus {
+  top: var(--ui-space-2);
+}
+
+.ui-topbar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--ui-space-3) var(--ui-space-5);
+  width: 100%;
+  max-width: calc(var(--ui-wide) + 2 * var(--ui-gutter));
+  margin: 0 auto;
+  padding: var(--ui-space-4) var(--ui-gutter);
+}
+.ui-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  font-family: var(--ui-serif);
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+}
+.ui .ui-brand {
+  color: var(--ui-text);
+}
+.ui-brand svg {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgb(227 167 47 / 0.35), 0 6px 18px -6px rgb(227 167 47 / 0.45);
+}
+.ui-brand-context {
+  padding-left: var(--ui-space-3);
+  font-family: var(--ui-sans);
+  font-size: var(--ui-step-0);
+  font-weight: 500;
+  color: var(--ui-soft);
+  border-left: 1px solid var(--ui-line-strong);
+}
+
+/* The main navigation: links, the current one underlined in amber. On a phone it moves to a
+   row of its own that scrolls sideways. */
+.ui-nav-slot {
+  min-width: 0;
+}
+.ui-nav ul {
+  display: flex;
+  gap: var(--ui-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ui-nav a {
+  display: block;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: var(--ui-radius-s);
+}
+.ui .ui-nav a {
+  color: var(--ui-text);
+}
+.ui .ui-nav a:hover {
+  color: var(--ui-text);
+  background: rgb(227 232 226 / 0.08);
+}
+.ui .ui-nav a[aria-current="page"] {
+  color: var(--ui-amber-soft);
+  box-shadow: inset 0 -2px 0 var(--ui-amber);
+  border-radius: var(--ui-radius-s) var(--ui-radius-s) 0 0;
+}
+
+/* The icon bar at the end of the top bar: square buttons with a label that shows from tablet
+   width on, and a count badge where something needs a look. */
+.ui-iconbar {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  justify-self: end;
+}
+.ui-iconbar form {
+  margin: 0;
+}
+.ui-iconbtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-width: 2.5rem;
+  height: 2.5rem;
+  padding: 0 var(--ui-space-3);
+  font: inherit;
+  font-size: var(--ui-step--1);
+  font-weight: 600;
+  color: var(--ui-text);
+  text-decoration: none;
+  cursor: pointer;
+  background: rgb(14 32 41 / 0.6);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-s);
+  backdrop-filter: blur(6px);
+  transition: border-color var(--ui-fast) var(--ui-ease), background var(--ui-fast) var(--ui-ease);
+}
+.ui .ui-iconbtn {
+  color: var(--ui-text);
+}
+.ui .ui-iconbtn:hover {
+  color: var(--ui-text);
+  background: var(--ui-raised-2);
+  border-color: var(--ui-amber);
+}
+.ui-iconbtn[aria-current="page"] {
+  border-color: var(--ui-amber);
+}
+.ui-iconbtn svg {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.ui-iconbtn-count {
+  position: absolute;
+  top: -0.45rem;
+  right: -0.45rem;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  text-align: center;
+  color: var(--ui-on-amber);
+  background: var(--ui-amber);
+  border-radius: var(--ui-radius-pill);
+}
+
+.ui-page-head {
+  width: 100%;
+  max-width: calc(var(--ui-wide) + 2 * var(--ui-gutter));
+  margin: 0 auto;
+  padding: var(--ui-space-5) var(--ui-gutter) var(--ui-space-5);
+}
+.ui-page-head:empty {
+  display: none;
+}
+.ui-page-head h1 {
+  font-size: var(--ui-step-4);
+  text-shadow: 0 2px 18px rgb(3 10 14 / 0.8);
+}
+.ui-page-head .ui-lede {
+  margin: var(--ui-space-2) 0 0;
+  font-size: var(--ui-step-1);
+  color: var(--ui-soft);
+}
+.ui-main {
+  flex: 1;
+  width: 100%;
+  max-width: calc(var(--ui-wide) + 2 * var(--ui-gutter));
+  margin: 0 auto;
+  padding: 0 var(--ui-gutter) var(--ui-space-7);
+}
+.ui-main:focus {
+  outline: none;
+}
+.ui-footer {
+  padding: var(--ui-space-5) var(--ui-gutter);
+  font-size: var(--ui-step--1);
+  color: var(--ui-soft);
+  text-align: center;
+  border-top: 1px solid var(--ui-line);
+}
+
+/* ---- Breadcrumbs ------------------------------------------------------------------------- */
+
+.ui-breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1) var(--ui-space-2);
+  margin: 0 0 var(--ui-space-2);
+  padding: 0;
+  font-size: var(--ui-step--1);
+  list-style: none;
+}
+.ui-breadcrumbs li + li::before {
+  margin-right: var(--ui-space-2);
+  color: var(--ui-soft);
+  content: "/";
+}
+.ui-breadcrumbs a {
+  color: var(--ui-soft);
+}
+.ui-breadcrumbs [aria-current="page"] {
+  color: var(--ui-text);
+}
+
+/* ---- Cards ------------------------------------------------------------------------------- */
+
+.ui-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--ui-grid-min, 17rem)), 1fr));
+  gap: var(--ui-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ui-grid--wide {
+  --ui-grid-min: 22rem;
+}
+.ui-stack > * + * {
+  margin-top: var(--ui-space-5);
+}
+
+.ui-card {
+  position: relative;
+  padding: var(--ui-space-5);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 40%), var(--ui-raised);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-m);
+  box-shadow: var(--ui-shadow-2);
+}
+.ui-card > :first-child {
+  margin-top: 0;
+}
+.ui-card > :last-child {
+  margin-bottom: 0;
+}
+.ui-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ui-space-2) var(--ui-space-4);
+  margin-bottom: var(--ui-space-4);
+}
+.ui-card > h3:not(:first-child),
+.ui-card > h2:not(:first-child) {
+  margin-top: var(--ui-space-5);
+}
+.ui-card-head h2,
+.ui-card-head h3 {
+  margin: 0;
+}
+.ui-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+  margin-top: var(--ui-space-4);
+  padding-top: var(--ui-space-4);
+  border-top: 1px solid var(--ui-line);
+}
+
+/* A card that is one link: the whole card is the target, the title carries the link. */
+.ui-card--link {
+  transition: border-color var(--ui-fast) var(--ui-ease), transform var(--ui-fast) var(--ui-ease);
+}
+.ui-card--link:hover,
+.ui-card--link:focus-within {
+  border-color: var(--ui-amber);
+}
+.ui-card--link .ui-card-title a {
+  color: inherit;
+  text-decoration: none;
+}
+.ui-card--link .ui-card-title a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  border-radius: inherit;
+}
+.ui-card--link .ui-card-title a:focus-visible {
+  outline: none;
+}
+.ui-card--link:has(.ui-card-title a:focus-visible) {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+/* A cover card: a picture with the title set on it, the facts below. */
+.ui-cover {
+  padding: 0;
+  overflow: hidden;
+}
+.ui-cover-art {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--ui-sunken);
+}
+.ui-cover-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--ui-slow) var(--ui-ease);
+}
+.ui-cover-art::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(180deg, transparent 35%, rgb(10 26 34 / 0.92) 100%);
+}
+.ui-cover .ui-card-title {
+  position: absolute;
+  right: var(--ui-space-4);
+  bottom: var(--ui-space-3);
+  left: var(--ui-space-4);
+  z-index: 1;
+  margin: 0;
+  font-size: var(--ui-step-2);
+  text-shadow: 0 2px 10px rgb(3 10 14 / 0.9);
+}
+.ui-cover-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-3) var(--ui-space-4) var(--ui-space-4);
+}
+.ui-cover-body .ui-soft {
+  margin-right: auto;
+  font-size: var(--ui-step--1);
+}
+.ui-card--link.ui-cover:hover .ui-cover-art img {
+  transform: scale(1.03);
+}
+
+/* A stat card: one number and what it counts. */
+.ui-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+}
+.ui-stat-value {
+  font-family: var(--ui-serif);
+  font-size: var(--ui-step-3);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ui-stat-label {
+  color: var(--ui-soft);
+}
+.ui-stat--warn .ui-stat-value {
+  color: var(--ui-warn);
+}
+.ui-stat--fail .ui-stat-value {
+  color: var(--ui-rust);
+}
+
+/* ---- Buttons ----------------------------------------------------------------------------- */
+
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-space-2);
+  min-height: 2.75rem;
+  padding: var(--ui-space-2) var(--ui-space-4);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ui-on-amber);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--ui-amber);
+  border: 1px solid var(--ui-amber);
+  border-radius: var(--ui-radius-s);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 6px 16px -10px rgb(227 167 47 / 0.8);
+  transition: background var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
+}
+.ui .ui-button {
+  color: var(--ui-on-amber);
+}
+.ui .ui-button:hover {
+  color: var(--ui-on-amber);
+  background: var(--ui-amber-soft);
+}
+.ui .ui-button:focus-visible {
+  outline-color: var(--ui-text);
+}
+.ui-button svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.ui .ui-button--secondary {
+  color: var(--ui-text);
+  background: transparent;
+  border-color: var(--ui-line-strong);
+  box-shadow: none;
+}
+.ui .ui-button--secondary:hover {
+  color: var(--ui-text);
+  background: var(--ui-raised-2);
+  border-color: var(--ui-amber);
+}
+.ui .ui-button--quiet {
+  min-height: 2.25rem;
+  padding-inline: var(--ui-space-2);
+  color: var(--ui-link);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.ui .ui-button--quiet:hover {
+  color: var(--ui-moss);
+  background: transparent;
+}
+.ui .ui-button--danger {
+  color: #fff;
+  background: var(--ui-rust-solid);
+  border-color: var(--ui-rust-solid);
+  box-shadow: none;
+}
+.ui .ui-button--danger:hover {
+  color: #fff;
+  background: #bd4234;
+}
+.ui-button--small {
+  min-height: 2.25rem;
+  padding: var(--ui-space-1) var(--ui-space-3);
+  font-size: var(--ui-step--1);
+}
+.ui-button[disabled],
+.ui-button[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.ui-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-3);
+}
+
+/* ---- Badges and status pills ------------------------------------------------------------ */
+
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.1em 0.6em;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ui-text);
+  white-space: nowrap;
+  background: rgb(227 232 226 / 0.08);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-pill);
+}
+.ui-badge--role {
+  color: var(--ui-amber-soft);
+  background: var(--ui-warn-bg);
+  border-color: rgb(227 167 47 / 0.35);
+}
+.ui-badge--ok {
+  color: var(--ui-moss);
+  background: var(--ui-moss-bg);
+  border-color: rgb(143 168 110 / 0.4);
+}
+.ui-badge--warn {
+  color: var(--ui-warn);
+  background: var(--ui-warn-bg);
+  border-color: rgb(227 167 47 / 0.45);
+}
+.ui-badge--fail {
+  color: var(--ui-rust);
+  background: var(--ui-rust-bg);
+  border-color: rgb(214 92 74 / 0.45);
+}
+.ui-badge--info {
+  color: var(--ui-rune);
+  background: var(--ui-rune-bg);
+  border-color: rgb(110 170 196 / 0.4);
+}
+/* A status pill leads with a dot, so the state reads without the colour too. */
+.ui-badge--ok::before,
+.ui-badge--warn::before,
+.ui-badge--fail::before,
+.ui-badge--info::before {
+  width: 0.45em;
+  height: 0.45em;
+  content: "";
+  background: currentColor;
+}
+.ui-badge--ok::before {
+  border-radius: 50%;
+}
+.ui-badge--warn::before {
+  transform: rotate(45deg);
+}
+.ui-badge--fail::before {
+  border-radius: 1px;
+}
+.ui-badge--info::before {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--ui-rune-bg);
+}
+
+/* ---- Forms ------------------------------------------------------------------------------- */
+
+.ui-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-4);
+  max-width: 36rem;
+}
+.ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+}
+.ui-field label,
+.ui-field legend {
+  font-weight: 600;
+}
+.ui-field .ui-hint {
+  font-size: var(--ui-step--1);
+  color: var(--ui-soft);
+}
+.ui-field .ui-error {
+  font-size: var(--ui-step--1);
+  color: var(--ui-rust);
+}
+.ui input:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"], [type="hidden"], [type="file"]),
+.ui select,
+.ui textarea {
+  min-height: 2.75rem;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  font: inherit;
+  color: var(--ui-text);
+  background: var(--ui-sunken);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-s);
+  transition: border-color var(--ui-fast) var(--ui-ease);
+}
+.ui textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+.ui input:not([type="checkbox"], [type="radio"]):hover,
+.ui select:hover,
+.ui textarea:hover {
+  border-color: var(--ui-soft);
+}
+.ui input:not([type="checkbox"], [type="radio"]):focus-visible,
+.ui select:focus-visible,
+.ui textarea:focus-visible {
+  border-color: var(--ui-amber);
+  outline: 3px solid rgb(227 167 47 / 0.45);
+  outline-offset: 0;
+}
+.ui input::placeholder,
+.ui textarea::placeholder {
+  color: rgb(169 183 186 / 0.75);
+}
+.ui input[type="checkbox"],
+.ui input[type="radio"] {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  accent-color: var(--ui-amber);
+}
+.ui input[type="file"] {
+  font: inherit;
+  color: var(--ui-soft);
+}
+.ui input[type="file"]::file-selector-button {
+  margin-right: var(--ui-space-3);
+  padding: var(--ui-space-2) var(--ui-space-3);
+  font: inherit;
+  font-weight: 600;
+  color: var(--ui-text);
+  cursor: pointer;
+  background: var(--ui-raised-2);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-s);
+}
+.ui-check {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+.ui fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ui legend {
+  padding: 0;
+}
+
+/* ---- Tabs -------------------------------------------------------------------------------- */
+
+/* Tabs as links between pages (aria-current), or within a page (data-ui-tabs, ui.js): without
+   the script every panel shows, one below the other. */
+.ui-tabs {
+  display: flex;
+  gap: var(--ui-space-1);
+  margin: 0 0 var(--ui-space-5);
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  border-bottom: 1px solid var(--ui-line);
+  scrollbar-width: thin;
+}
+.ui-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  margin-bottom: -1px;
+  padding: var(--ui-space-2) var(--ui-space-4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--ui-soft);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+}
+.ui .ui-tab {
+  color: var(--ui-soft);
+}
+.ui .ui-tab:hover {
+  color: var(--ui-text);
+}
+.ui .ui-tab[aria-current="page"],
+.ui .ui-tab[aria-selected="true"] {
+  color: var(--ui-text);
+  border-bottom-color: var(--ui-amber);
+}
+.ui-tab-panel[hidden] {
+  display: none;
+}
+
+/* ---- Tables: kept for data that is a table ---------------------------------------------- */
+
+.ui-table-wrap {
+  overflow-x: auto;
+}
+.ui-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.ui-table th,
+.ui-table td {
+  padding: var(--ui-space-2) var(--ui-space-3);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--ui-line);
+}
+.ui-table th {
+  font-size: var(--ui-step--1);
+  font-weight: 600;
+  color: var(--ui-soft);
+}
+.ui-table tbody tr:hover {
+  background: rgb(227 232 226 / 0.03);
+}
+
+/* ---- Messages and toasts ---------------------------------------------------------------- */
+
+/* Django's messages, top right on a wide screen and at the bottom on a phone. They stay until
+   closed; with the script, a success closes itself after a while (ui.js). */
+.ui-toasts {
+  position: fixed;
+  top: var(--ui-space-4);
+  right: var(--ui-space-4);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+  width: min(26rem, calc(100vw - 2 * var(--ui-space-4)));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ui-toast {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: var(--ui-space-3);
+  padding: var(--ui-space-3) var(--ui-space-3) var(--ui-space-3) var(--ui-space-4);
+  background: var(--ui-raised-2);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-m);
+  box-shadow: var(--ui-shadow-3);
+  animation: ui-toast-in var(--ui-slow) var(--ui-ease);
+}
+.ui-toast > svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.1rem;
+  color: var(--ui-rune);
+}
+.ui-toast--success > svg {
+  color: var(--ui-moss);
+}
+.ui-toast--warning > svg {
+  color: var(--ui-warn);
+}
+.ui-toast--error > svg {
+  color: var(--ui-rust);
+}
+.ui-toast p {
+  margin: 0;
+}
+.ui-close {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  color: var(--ui-soft);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--ui-radius-s);
+}
+.ui-close:hover {
+  color: var(--ui-text);
+  background: rgb(227 232 226 / 0.08);
+}
+.ui-close svg {
+  width: 1rem;
+  height: 1rem;
+}
+.ui-toast.is-leaving {
+  opacity: 0;
+  transform: translateY(-0.5rem);
+  transition: opacity var(--ui-slow) var(--ui-ease), transform var(--ui-slow) var(--ui-ease);
+}
+@keyframes ui-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+
+/* A notice in the flow of the page: a hint, a warning before something can't be undone. */
+.ui-notice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--ui-space-3);
+  padding: var(--ui-space-3) var(--ui-space-4);
+  background: var(--ui-rune-bg);
+  border: 1px solid rgb(110 170 196 / 0.35);
+  border-radius: var(--ui-radius-m);
+}
+.ui-notice > svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.15rem;
+  color: var(--ui-rune);
+}
+.ui-notice > div > :first-child {
+  margin-top: 0;
+}
+.ui-notice > div > :last-child {
+  margin-bottom: 0;
+}
+.ui-notice--warn {
+  background: var(--ui-warn-bg);
+  border-color: rgb(227 167 47 / 0.45);
+}
+.ui-notice--warn > svg {
+  color: var(--ui-warn);
+}
+.ui-notice--fail {
+  background: var(--ui-rust-bg);
+  border-color: rgb(214 92 74 / 0.45);
+}
+.ui-notice--fail > svg {
+  color: var(--ui-rust);
+}
+
+/* ---- Dialog ------------------------------------------------------------------------------ */
+
+.ui-dialog {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 4rem);
+  padding: 0;
+  color: var(--ui-text);
+  background: var(--ui-raised);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-l);
+  box-shadow: var(--ui-shadow-3);
+}
+.ui-dialog::backdrop {
+  background: rgb(4 12 16 / 0.72);
+  backdrop-filter: blur(3px);
+}
+.ui-dialog[open] {
+  animation: ui-dialog-in var(--ui-slow) var(--ui-ease);
+}
+.ui-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-4);
+  padding: var(--ui-space-4) var(--ui-space-4) 0 var(--ui-space-5);
+}
+.ui-dialog-head h2 {
+  margin: 0;
+  font-size: var(--ui-step-2);
+}
+.ui-dialog-body {
+  padding: var(--ui-space-4) var(--ui-space-5);
+}
+.ui-dialog-body > :first-child {
+  margin-top: 0;
+}
+.ui-dialog-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ui-space-3);
+  padding: var(--ui-space-4) var(--ui-space-5);
+  background: rgb(10 26 34 / 0.45);
+  border-top: 1px solid var(--ui-line);
+}
+@keyframes ui-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.98);
+  }
+}
+
+/* ---- Empty state ------------------------------------------------------------------------- */
+
+.ui-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--ui-space-3);
+  padding: var(--ui-space-6) var(--ui-space-4);
+  text-align: center;
+}
+.ui-empty img {
+  width: min(18rem, 80%);
+  height: auto;
+  border-radius: var(--ui-radius-l);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 40%, transparent 72%);
+  mask-image: radial-gradient(ellipse at center, #000 40%, transparent 72%);
+}
+.ui-empty h2,
+.ui-empty h3 {
+  margin: 0;
+}
+.ui-empty p {
+  margin: 0;
+  color: var(--ui-soft);
+}
+
+/* ---- Facts: a definition list of label and value ---------------------------------------- */
+
+.ui-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--ui-space-2) var(--ui-space-5);
+  margin: 0;
+}
+.ui-facts dt {
+  color: var(--ui-soft);
+}
+.ui-facts dd {
+  margin: 0;
+}
+
+/* ---- Narrow screens ---------------------------------------------------------------------- */
+
+@media (max-width: 47.99rem) {
+  .ui-topbar {
+    grid-template-columns: auto 1fr;
+  }
+  .ui-nav-slot {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin: 0 calc(-1 * var(--ui-gutter));
+    padding: 0 var(--ui-gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ui-iconbtn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .ui-iconbtn {
+    padding: 0;
+    justify-content: center;
+  }
+  .ui-brand-context {
+    display: none;
+  }
+  .ui-toasts {
+    top: auto;
+    bottom: var(--ui-space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui *,
+  .ui *::before,
+  .ui *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
+
+/* ---- Style guide (manage/styleguide/) ---------------------------------------------------- */
+
+.ui-sg-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--ui-space-3);
+  margin: 0 0 var(--ui-space-5);
+  padding: 0;
+  list-style: none;
+}
+.ui-sg-swatch {
+  display: flex;
+  align-items: flex-end;
+  min-height: 4.5rem;
+  padding: var(--ui-space-2);
+  font-size: 0.8rem;
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-s);
+}
+.ui-sg-swatch span {
+  padding: 0 0.3rem;
+  color: var(--ui-text);
+  background: rgb(10 26 34 / 0.75);
+  border-radius: 3px;
+}
+.ui-sg-swatch--page { background: var(--ui-page); }
+.ui-sg-swatch--raised { background: var(--ui-raised); }
+.ui-sg-swatch--sunken { background: var(--ui-sunken); }
+.ui-sg-swatch--amber { background: var(--ui-amber); }
+.ui-sg-swatch--moss { background: var(--ui-moss); }
+.ui-sg-swatch--rust { background: var(--ui-rust-solid); }
+.ui-sg-swatch--rune { background: var(--ui-rune); }
+.ui-sg-swatch--text { background: var(--ui-text); }
+.ui-sg-iconbar {
+  justify-content: flex-start;
+  margin-top: var(--ui-space-3);
+}
+.ui-sg-toasts {
+  display: grid;
+  gap: var(--ui-space-2);
+  max-width: 26rem;
+  margin: var(--ui-space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ui-sg-toasts .ui-toast {
+  animation: none;
+}
+.ui-sg-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: var(--ui-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ui-sg-icons li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-3);
+  background: var(--ui-sunken);
+  border-radius: var(--ui-radius-s);
+}
+.ui-sg-icons svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.ui-sg-icons code {
+  font-size: 0.75rem;
+  background: none;
+  border: 0;
+}
+.ui-notice + .ui-notice {
+  margin-top: var(--ui-space-3);
+}
+.ui-actions + .ui-notice,
+.ui-dialog + .ui-notice {
+  margin-top: var(--ui-space-4);
+}

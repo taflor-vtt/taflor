@@ -1,40 +1,36 @@
-{% load i18n static taflor_manage %}<!doctype html>
-{% get_current_language as LANGUAGE_CODE %}
-<html lang="{{ LANGUAGE_CODE }}">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+{% extends "taflor_ui/base.html" %}
+{% load i18n static table_assets taflor_manage %}
+{# The management UI's base, in the design system's shell (taflor_ui/base.html). Its screens #}
+{# fill title, heading and content.                                                           #}
+{% block ui_title %}{% block title %}{% endblock %} · {% translate "Management" %} · Taflor{% endblock %}
+{% block ui_meta %}
   {# The strict policy forbids eval, inline scripts and inline styles: htmx uses none of them. No page HTML goes to localStorage. #}
   <meta name="htmx-config" content='{"allowEval": false, "allowScriptTags": false, "includeIndicatorStyles": false, "selfRequestsOnly": true, "historyCacheSize": 0, "refreshOnHistoryMiss": true}'>
-  <title>{% block title %}{% endblock %} · {% translate "Management" %} · Taflor</title>
-  <link rel="stylesheet" href="{% static 'taflor_manage/manage.css' %}">
+{% endblock %}
+{% block ui_head %}
+  <link rel="stylesheet" href="{% table_asset_url 'taflor_manage/manage.css' %}">
   <script src="{% static 'taflor_manage/vendor/htmx-2.0.11.min.js' %}" defer></script>
-</head>
-<body class="manage">
-  <a class="manage-skip" href="#main">{% translate "Skip to the content" %}</a>
-  <header class="manage-header">
-    <a class="manage-brand" href="/">Taflor</a>
-    {% if sections %}
-      <nav class="manage-nav" aria-label="{% translate 'Management' %}">
-        <ul>
-          {% for item in sections %}
-            <li><a href="{% url item.url_name %}"{% if item.key == section %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
-          {% endfor %}
-        </ul>
-      </nav>
-    {% endif %}
-    {% if user.is_authenticated and password_url %}
-      <a class="manage-password" href="{{ password_url }}">{% translate "Change password" %}</a>
-    {% endif %}
-    {% url "logout" as logout_url %}
-    {% if user.is_authenticated and logout_url %}
-      <form class="manage-logout" method="post" action="{{ logout_url }}">{% csrf_token %}<button type="submit">{% translate "Log out" %}</button></form>
-    {% endif %}
-  </header>
-  <main id="main" class="manage-main" tabindex="-1">
-    {% manage_banners %}
+{% endblock %}
+{% block ui_body_class %} manage{% endblock %}
+{% block main_nav %}
+  {% if sections %}
+    <nav class="ui-nav manage-nav" aria-label="{% translate 'Management' %}">
+      <ul>
+        {% for item in sections %}
+          <li><a href="{% url item.url_name %}"{% if item.key == section %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+  {% endif %}
+{% endblock %}
+{% block ui_iconbar %}{% with ui_in_manage=True %}{{ block.super }}{% endwith %}{% endblock %}
+{% block ui_page_head %}
+  <div class="ui-page-head">
     <h1>{% block heading %}{% endblock %}</h1>
-    {% block content %}{% endblock %}
-  </main>
-</body>
-</html>
+  </div>
+{% endblock %}
+{% block ui_main_class %} manage-main{% endblock %}
+{% block ui_content %}
+  {% manage_banners %}
+  {% block content %}{% endblock %}
+{% endblock %}

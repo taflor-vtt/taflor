@@ -11369,3 +11369,219 @@ msgstr "läuft"
 
 msgid "done"
 msgstr "fertig"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Style guide"
+msgstr "Styleguide"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Breadcrumbs"
+msgstr "Pfadnavigation"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Colours and type"
+msgstr "Farben und Schrift"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Heading one"
+msgstr "Überschrift eins"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Heading two"
+msgstr "Überschrift zwei"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Heading three"
+msgstr "Überschrift drei"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Body text in Familjen Grotesk, headings in Source Serif 4. A link looks like this:"
+msgstr "Fließtext in Familjen Grotesk, Überschriften in Source Serif 4. Ein Link sieht so aus:"
+
+#: templates/taflor_manage/styleguide.html
+msgid "a link"
+msgstr "ein Link"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Secondary text for hints and facts."
+msgstr "Nebentext für Hinweise und Angaben."
+
+#: templates/taflor_manage/styleguide.html
+msgid "Buttons"
+msgstr "Schaltflächen"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Invite players"
+msgstr "Spieler einladen"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Small"
+msgstr "Klein"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Not available"
+msgstr "Nicht verfügbar"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Icon bar"
+msgstr "Symbolleiste"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Badges and status"
+msgstr "Kennzeichen und Status"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Healthy"
+msgstr "In Ordnung"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Restart needed"
+msgstr "Neustart nötig"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+#: templates/taflor_manage/styleguide.html
+msgid "New version"
+msgstr "Neue Version"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Cover cards"
+msgstr "Karten mit Titelbild"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Last played on Friday"
+msgstr "Zuletzt am Freitag gespielt"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Player"
+msgstr "Spieler"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Cards and stats"
+msgstr "Karten und Kennzahlen"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Accounts"
+msgstr "Konten"
+
+#: templates/taflor_manage/styleguide.html
+msgid "A plain card"
+msgstr "Eine einfache Karte"
+
+#: templates/taflor_manage/styleguide.html
+msgid "A card holds one thing: a game, a check, a setting."
+msgstr "Eine Karte zeigt eine Sache: ein Spiel, eine Prüfung, eine Einstellung."
+
+#: templates/taflor_manage/styleguide.html
+msgid "Open"
+msgstr "Öffnen"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Forms"
+msgstr "Formulare"
+
+#: templates/taflor_manage/styleguide.html
+msgid "The players see this name."
+msgstr "Die Spieler sehen diesen Namen."
+
+#: templates/taflor_manage/styleguide.html
+msgid "Use letters, digits and dashes only."
+msgstr "Nur Buchstaben, Ziffern und Bindestriche."
+
+#: templates/taflor_manage/styleguide.html
+msgid "Notes"
+msgstr "Notizen"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Save changes"
+msgstr "Änderungen speichern"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Tabs"
+msgstr "Reiter"
+
+#: templates/taflor_manage/styleguide.html
+msgid "The games you play in."
+msgstr "Die Spiele, in denen du mitspielst."
+
+#: templates/taflor_manage/styleguide.html
+msgid "The game systems this server has."
+msgstr "Die Spielsysteme auf diesem Server."
+
+#: templates/taflor_manage/styleguide.html
+msgid "The plugins this server has."
+msgstr "Die Plugins auf diesem Server."
+
+#: templates/taflor_manage/styleguide.html
+msgid "Dialogs, notices and toasts"
+msgstr "Dialoge, Hinweise und Meldungen"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Open the dialog"
+msgstr "Dialog öffnen"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Delete the table?"
+msgstr "Tisch löschen?"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Close"
+msgstr "Schließen"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Its maps, tokens and notes go with it. This can't be undone."
+msgstr "Seine Karten, Tokens und Notizen gehen mit. Das lässt sich nicht rückgängig machen."
+
+#: templates/taflor_manage/styleguide.html
+msgid "Keep the table"
+msgstr "Tisch behalten"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Players join with the invite link. It works until it expires or you revoke it."
+msgstr "Spieler kommen über den Einladungslink dazu. Er gilt, bis er abläuft oder du ihn widerrufst."
+
+#: templates/taflor_manage/styleguide.html
+msgid "The server restarts to load the new extension. Open tables reconnect by themselves."
+msgstr "Der Server startet neu, um die neue Erweiterung zu laden. Offene Tische verbinden sich von selbst wieder."
+
+#: templates/taflor_manage/styleguide.html
+msgid "The database doesn't answer. Check DATABASE_HOST and restart the server."
+msgstr "Die Datenbank antwortet nicht. Prüf DATABASE_HOST und starte den Server neu."
+
+#: templates/taflor_manage/styleguide.html
+msgid "Game created."
+msgstr "Spiel angelegt."
+
+#: templates/taflor_manage/styleguide.html
+msgid "The invite has expired."
+msgstr "Die Einladung ist abgelaufen."
+
+#: templates/taflor_manage/styleguide.html
+msgid "Empty state"
+msgstr "Leerer Zustand"
+
+#: templates/taflor_manage/styleguide.html
+msgid "No games yet"
+msgstr "Noch keine Spiele"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Start a game and invite your players to its first table."
+msgstr "Leg ein Spiel an und lade deine Spieler an seinen ersten Tisch ein."
+
+#: templates/taflor_manage/styleguide.html
+msgid "Tables for tabular data"
+msgstr "Tabellen für tabellarische Daten"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Facts"
+msgstr "Angaben"
+
+#: templates/taflor_manage/styleguide.html
+msgid "Icons"
+msgstr "Symbole"

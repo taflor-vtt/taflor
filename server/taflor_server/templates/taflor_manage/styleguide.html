@@ -1,0 +1,216 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n static %}
+{# The design system's style guide (taflor_ui/ui.css): every component once, with the classes   #}
+{# that make it. The sample games and texts are placeholders.                                    #}
+{% block title %}{% translate "Style guide" %}{% endblock %}
+{% block heading %}{% translate "Style guide" %}{% endblock %}
+{% block content %}
+<div class="ui-stack">
+  <nav class="ui-breadcrumbs" aria-label="{% translate 'Breadcrumbs' %}">
+    <ol>
+      <li><a href="{% url 'manage:index' %}">{% translate "Management" %}</a></li>
+      <li><span aria-current="page">{% translate "Style guide" %}</span></li>
+    </ol>
+  </nav>
+
+  <section class="ui-card" aria-labelledby="sg-colour">
+    <div class="ui-card-head"><h2 id="sg-colour">{% translate "Colours and type" %}</h2><code>--ui-*</code></div>
+    <ul class="ui-sg-swatches">
+      <li class="ui-sg-swatch ui-sg-swatch--page"><span>--ui-page</span></li>
+      <li class="ui-sg-swatch ui-sg-swatch--raised"><span>--ui-raised</span></li>
+      <li class="ui-sg-swatch ui-sg-swatch--sunken"><span>--ui-sunken</span></li>
+      <li class="ui-sg-swatch ui-sg-swatch--amber"><span>--ui-amber</span></li>
+      <li class="ui-sg-swatch ui-sg-swatch--moss"><span>--ui-moss</span></li>
+      <li class="ui-sg-swatch ui-sg-swatch--rust"><span>--ui-rust-solid</span></li>
+      <li class="ui-sg-swatch ui-sg-swatch--rune"><span>--ui-rune</span></li>
+      <li class="ui-sg-swatch ui-sg-swatch--text"><span>--ui-text</span></li>
+    </ul>
+    <h1>{% translate "Heading one" %}</h1>
+    <h2>{% translate "Heading two" %}</h2>
+    <h3>{% translate "Heading three" %}</h3>
+    <p>{% translate "Body text in Familjen Grotesk, headings in Source Serif 4. A link looks like this:" %} <a href="#sg-colour">{% translate "a link" %}</a>.</p>
+    <p class="ui-soft">{% translate "Secondary text for hints and facts." %}</p>
+  </section>
+
+  <section class="ui-card" aria-labelledby="sg-buttons">
+    <div class="ui-card-head"><h2 id="sg-buttons">{% translate "Buttons" %}</h2><code>ui-button</code></div>
+    <div class="ui-actions">
+      <button class="ui-button" type="button"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% translate "New game" %}</button>
+      <button class="ui-button ui-button--secondary" type="button">{% translate "Invite players" %}</button>
+      <button class="ui-button ui-button--quiet" type="button">{% translate "Show all" %}</button>
+      <button class="ui-button ui-button--danger" type="button">{% translate "Delete table" %}</button>
+      <button class="ui-button ui-button--small" type="button">{% translate "Small" %}</button>
+      <button class="ui-button" type="button" disabled>{% translate "Not available" %}</button>
+    </div>
+    <h3>{% translate "Icon bar" %}</h3>
+    <div class="ui-iconbar ui-sg-iconbar">
+      <a class="ui-iconbtn" href="#sg-buttons"><svg aria-hidden="true" focusable="false"><use href="#ui-i-warning"></use></svg><span class="ui-iconbtn-label">{% translate "Status" %}</span><span class="ui-iconbtn-count">2</span></a>
+      <a class="ui-iconbtn" href="#sg-buttons"><svg aria-hidden="true" focusable="false"><use href="#ui-i-manage"></use></svg><span class="ui-iconbtn-label">{% translate "Management" %}</span></a>
+      <a class="ui-iconbtn" href="#sg-buttons"><svg aria-hidden="true" focusable="false"><use href="#ui-i-account"></use></svg><span class="ui-iconbtn-label">{% translate "Account" %}</span></a>
+    </div>
+  </section>
+
+  <section class="ui-card" aria-labelledby="sg-badges">
+    <div class="ui-card-head"><h2 id="sg-badges">{% translate "Badges and status" %}</h2><code>ui-badge</code></div>
+    <div class="ui-actions">
+      <span class="ui-badge">standard</span>
+      <span class="ui-badge ui-badge--role">{% translate "Game master" %}</span>
+      <span class="ui-badge ui-badge--ok">{% translate "Healthy" %}</span>
+      <span class="ui-badge ui-badge--warn">{% translate "Restart needed" %}</span>
+      <span class="ui-badge ui-badge--fail">{% translate "Failed" %}</span>
+      <span class="ui-badge ui-badge--info">{% translate "New version" %}</span>
+    </div>
+  </section>
+
+  <section aria-labelledby="sg-covers">
+    <h2 id="sg-covers">{% translate "Cover cards" %}</h2>
+    <ul class="ui-grid">
+      {% for cover, name in covers %}
+        <li class="ui-card ui-card--link ui-cover">
+          <div class="ui-cover-art">
+            <img src="{% static 'taflor_ui/img/covers/' %}{{ cover }}.webp" alt="" width="640" height="360" loading="lazy">
+            <h3 class="ui-card-title"><a href="#sg-covers">{{ name }}</a></h3>
+          </div>
+          <div class="ui-cover-body">
+            <span class="ui-soft">{% translate "Last played on Friday" %}</span>
+            <span class="ui-badge">standard</span>
+            {% if forloop.first %}<span class="ui-badge ui-badge--role">{% translate "Game master" %}</span>{% else %}<span class="ui-badge">{% translate "Player" %}</span>{% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section aria-labelledby="sg-cards">
+    <h2 id="sg-cards">{% translate "Cards and stats" %}</h2>
+    <div class="ui-grid">
+      <div class="ui-card ui-stat"><span class="ui-stat-value">12</span><span class="ui-stat-label">{% translate "Games" %}</span></div>
+      <div class="ui-card ui-stat"><span class="ui-stat-value">31</span><span class="ui-stat-label">{% translate "Accounts" %}</span></div>
+      <div class="ui-card ui-stat ui-stat--warn"><span class="ui-stat-value">2</span><span class="ui-stat-label">{% translate "Warnings" %}</span></div>
+      <article class="ui-card">
+        <div class="ui-card-head"><h3>{% translate "A plain card" %}</h3><span class="ui-badge ui-badge--ok">{% translate "Healthy" %}</span></div>
+        <p>{% translate "A card holds one thing: a game, a check, a setting." %}</p>
+        <div class="ui-card-foot"><a class="ui-button ui-button--secondary ui-button--small" href="#sg-cards">{% translate "Open" %}</a></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="ui-card" aria-labelledby="sg-forms">
+    <div class="ui-card-head"><h2 id="sg-forms">{% translate "Forms" %}</h2><code>ui-form, ui-field</code></div>
+    <form class="ui-form" action="#sg-forms" method="get">
+      <div class="ui-field">
+        <label for="sg-name">{% translate "Name" %}</label>
+        <input id="sg-name" name="name" value="Nordlicht">
+        <span class="ui-hint">{% translate "The players see this name." %}</span>
+      </div>
+      <div class="ui-field">
+        <label for="sg-system">{% translate "System" %}</label>
+        <select id="sg-system" name="system"><option>standard</option><option>pbta</option></select>
+      </div>
+      <div class="ui-field">
+        <label for="sg-key">{% translate "Key" %}</label>
+        <input id="sg-key" name="key" value="nord licht" aria-describedby="sg-key-error" aria-invalid="true">
+        <span class="ui-error" id="sg-key-error">{% translate "Use letters, digits and dashes only." %}</span>
+      </div>
+      <div class="ui-field">
+        <label for="sg-notes">{% translate "Notes" %}</label>
+        <textarea id="sg-notes" name="notes"></textarea>
+      </div>
+      <fieldset class="ui-field">
+        <legend>{% translate "Sign-in methods" %}</legend>
+        <label class="ui-check"><input type="checkbox" checked disabled> {% translate "Password" %}</label>
+        <label class="ui-check"><input type="checkbox" checked> {% translate "Game accounts" %}</label>
+      </fieldset>
+      <div class="ui-actions"><button class="ui-button" type="button">{% translate "Save changes" %}</button><button class="ui-button ui-button--quiet" type="reset">{% translate "Reset" %}</button></div>
+    </form>
+  </section>
+
+  <section class="ui-card" aria-labelledby="sg-tabs" data-ui-tabs>
+    <div class="ui-card-head"><h2 id="sg-tabs">{% translate "Tabs" %}</h2><code>ui-tabs</code></div>
+    <div class="ui-tabs" role="tablist" aria-label="{% translate 'Tabs' %}">
+      <button class="ui-tab" type="button" role="tab" id="sg-tab-games" aria-controls="sg-panel-games" aria-selected="true">{% translate "Games" %}</button>
+      <button class="ui-tab" type="button" role="tab" id="sg-tab-systems" aria-controls="sg-panel-systems" aria-selected="false">{% translate "Systems" %}</button>
+      <button class="ui-tab" type="button" role="tab" id="sg-tab-plugins" aria-controls="sg-panel-plugins" aria-selected="false">{% translate "Plugins" %}</button>
+    </div>
+    <div class="ui-tab-panel" role="tabpanel" id="sg-panel-games" aria-labelledby="sg-tab-games"><p>{% translate "The games you play in." %}</p></div>
+    <div class="ui-tab-panel" role="tabpanel" id="sg-panel-systems" aria-labelledby="sg-tab-systems"><p>{% translate "The game systems this server has." %}</p></div>
+    <div class="ui-tab-panel" role="tabpanel" id="sg-panel-plugins" aria-labelledby="sg-tab-plugins"><p>{% translate "The plugins this server has." %}</p></div>
+  </section>
+
+  <section class="ui-card" aria-labelledby="sg-feedback">
+    <div class="ui-card-head"><h2 id="sg-feedback">{% translate "Dialogs, notices and toasts" %}</h2><code>ui-dialog, ui-notice, ui-toast</code></div>
+    <div class="ui-actions">
+      <button class="ui-button ui-button--secondary" type="button" data-ui-open="sg-dialog">{% translate "Open the dialog" %}</button>
+    </div>
+    <dialog class="ui-dialog" id="sg-dialog" aria-labelledby="sg-dialog-title">
+      <div class="ui-dialog-head">
+        <h2 id="sg-dialog-title">{% translate "Delete the table?" %}</h2>
+        <button class="ui-close" type="button" data-ui-close><svg aria-hidden="true" focusable="false"><use href="#ui-i-close"></use></svg><span class="ui-visually-hidden">{% translate "Close" %}</span></button>
+      </div>
+      <div class="ui-dialog-body"><p>{% translate "Its maps, tokens and notes go with it. This can't be undone." %}</p></div>
+      <div class="ui-dialog-foot">
+        <button class="ui-button ui-button--secondary" type="button" data-ui-close>{% translate "Keep the table" %}</button>
+        <button class="ui-button ui-button--danger" type="button" data-ui-close>{% translate "Delete table" %}</button>
+      </div>
+    </dialog>
+    <div class="ui-notice"><svg aria-hidden="true" focusable="false"><use href="#ui-i-info"></use></svg><div><p>{% translate "Players join with the invite link. It works until it expires or you revoke it." %}</p></div></div>
+    <div class="ui-notice ui-notice--warn"><svg aria-hidden="true" focusable="false"><use href="#ui-i-warning"></use></svg><div><p>{% translate "The server restarts to load the new extension. Open tables reconnect by themselves." %}</p></div></div>
+    <div class="ui-notice ui-notice--fail"><svg aria-hidden="true" focusable="false"><use href="#ui-i-error"></use></svg><div><p>{% translate "The database doesn't answer. Check DATABASE_HOST and restart the server." %}</p></div></div>
+    <ul class="ui-sg-toasts">
+      <li class="ui-toast ui-toast--success"><svg aria-hidden="true" focusable="false"><use href="#ui-i-check"></use></svg><p>{% translate "Game created." %}</p><button class="ui-close" type="button" data-ui-dismiss><svg aria-hidden="true" focusable="false"><use href="#ui-i-close"></use></svg><span class="ui-visually-hidden">{% translate "Close" %}</span></button></li>
+      <li class="ui-toast ui-toast--error"><svg aria-hidden="true" focusable="false"><use href="#ui-i-error"></use></svg><p>{% translate "The invite has expired." %}</p><button class="ui-close" type="button" data-ui-dismiss><svg aria-hidden="true" focusable="false"><use href="#ui-i-close"></use></svg><span class="ui-visually-hidden">{% translate "Close" %}</span></button></li>
+    </ul>
+  </section>
+
+  <section class="ui-card" aria-labelledby="sg-empty">
+    <div class="ui-card-head"><h2 id="sg-empty">{% translate "Empty state" %}</h2><code>ui-empty</code></div>
+    <div class="ui-empty">
+      <img src="{% static 'taflor_ui/img/empty.webp' %}" alt="" width="512" height="320">
+      <h3>{% translate "No games yet" %}</h3>
+      <p>{% translate "Start a game and invite your players to its first table." %}</p>
+      <button class="ui-button" type="button"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% translate "New game" %}</button>
+    </div>
+  </section>
+
+  <section class="ui-card" aria-labelledby="sg-table">
+    <div class="ui-card-head"><h2 id="sg-table">{% translate "Tables for tabular data" %}</h2><code>ui-table</code></div>
+    <div class="ui-table-wrap">
+      <table class="ui-table">
+        <thead><tr><th scope="col">{% translate "Plugin" %}</th><th scope="col">{% translate "Version" %}</th><th scope="col">{% translate "Games" %}</th><th scope="col">{% translate "State" %}</th></tr></thead>
+        <tbody>
+          <tr><td>dice-skins</td><td>1.0.0</td><td>12</td><td><span class="ui-badge ui-badge--ok">{% translate "Healthy" %}</span></td></tr>
+          <tr><td>sea-pack</td><td>1.0.0</td><td>3</td><td><span class="ui-badge ui-badge--info">{% translate "New version" %}</span></td></tr>
+          <tr><td>clocks</td><td>0.4.2</td><td>1</td><td><span class="ui-badge ui-badge--fail">{% translate "Failed" %}</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>{% translate "Facts" %}</h3>
+    <dl class="ui-facts"><dt>{% translate "Version" %}</dt><dd>1.1.0</dd><dt>{% translate "Database" %}</dt><dd>PostgreSQL 17</dd></dl>
+  </section>
+
+  <section class="ui-card" aria-labelledby="sg-icons">
+    <div class="ui-card-head"><h2 id="sg-icons">{% translate "Icons" %}</h2><code>#ui-i-*</code></div>
+    <ul class="ui-sg-icons">
+      <li><svg aria-hidden="true" focusable="false"><use href="#ui-i-manage"></use></svg><code>manage</code></li>
+      <li><svg aria-hidden="true" focusable="false"><use href="#ui-i-key"></use></svg><code>key</code></li>
+      <li><svg aria-hidden="true" focusable="false"><use href="#ui-i-logout"></use></svg><code>logout</code></li>
+      <li><svg aria-hidden="true" focusable="false"><use href="#ui-i-account"></use></svg><code>account</code></li>
+      <li><svg aria-hidden="true" focusable="false"><use href="#ui-i-warning"></use></svg><code>warning</code></li>
+      <li><svg aria-hidden="true" focusable="false"><use href="#ui-i-info"></use></svg><code>info</code></li>
+      <li><svg aria-hidden="true" focusable="false"><use href="#ui-i-check"></use></svg><code>check</code></li>
+      <li><svg aria-hidden="true" focusable="false"><use href="#ui-i-error"></use></svg><code>error</code></li>
+      <li><svg aria-hidden="true" focusable="false"><use href="#ui-i-close"></use></svg><code>close</code></li>
+      <li><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg><code>plus</code></li>
+      <li><svg aria-hidden="true" focusable="false"><use href="#ui-i-search"></use></svg><code>search</code></li>
+      <li><svg aria-hidden="true" focusable="false"><use href="#ui-i-games"></use></svg><code>games</code></li>
+      <li><svg aria-hidden="true" focusable="false"><use href="#ui-i-dice"></use></svg><code>dice</code></li>
+      <li><svg aria-hidden="true" focusable="false"><use href="#ui-i-plugin"></use></svg><code>plugin</code></li>
+      <li><svg aria-hidden="true" focusable="false"><use href="#ui-i-users"></use></svg><code>users</code></li>
+      <li><svg aria-hidden="true" focusable="false"><use href="#ui-i-shield"></use></svg><code>shield</code></li>
+      <li><svg aria-hidden="true" focusable="false"><use href="#ui-i-scroll"></use></svg><code>scroll</code></li>
+      <li><svg aria-hidden="true" focusable="false"><use href="#ui-i-pulse"></use></svg><code>pulse</code></li>
+      <li><svg aria-hidden="true" focusable="false"><use href="#ui-i-arrow-left"></use></svg><code>arrow-left</code></li>
+    </ul>
+  </section>
+</div>
+{% endblock %}

@@ -59,12 +59,13 @@ SPDX-FileCopyrightText = "2026 The Taflor authors"
 SPDX-License-Identifier = "MPL-2.0"
 
 # Own artwork dedicated to the public domain (plugins/cloth-patterns/LICENSE.md,
-# dev-media/README.md). After the plugins' MPL-2.0 block: the later annotation wins.
+# dev-media/README.md, docs/assets.md for the design system's images). After the plugins' MPL-2.0 block: the later annotation wins.
 [[annotations]]
 path = [
     "server/taflor_server/plugins/cloth-patterns/tiles/**",
     "server/taflor_server/plugins/cloth-patterns/LICENSE.md",
     "server/taflor_server/static/table/dev-media/crate.glb",
+    "server/taflor_server/static/taflor_ui/img/**",
 ]
 SPDX-FileCopyrightText = "2026 The Taflor authors"
 SPDX-License-Identifier = "CC0-1.0"
@@ -184,11 +185,13 @@ path = [
 SPDX-FileCopyrightText = "2026 Sven Bröckling"
 SPDX-License-Identifier = "CC0-1.0"
 
-# Fonts of the website.
+# Fonts of the website, and the same files in the design system of the server's pages.
 [[annotations]]
 path = [
     "website/src/assets/fonts/familjen-grotesk.woff2",
     "website/src/assets/fonts/OFL-familjen-grotesk.txt",
+    "server/taflor_server/static/taflor_ui/fonts/familjen-grotesk.woff2",
+    "server/taflor_server/static/taflor_ui/fonts/OFL-familjen-grotesk.txt",
 ]
 SPDX-FileCopyrightText = "2021 The Familjen Grotesk Project Authors (https://github.com/Familjen-Sthlm/Familjen-Grotesk)"
 SPDX-License-Identifier = "OFL-1.1"
@@ -197,6 +200,8 @@ SPDX-License-Identifier = "OFL-1.1"
 path = [
     "website/src/assets/fonts/source-serif-4*.woff2",
     "website/src/assets/fonts/OFL-source-serif-4.txt",
+    "server/taflor_server/static/taflor_ui/fonts/source-serif-4.woff2",
+    "server/taflor_server/static/taflor_ui/fonts/OFL-source-serif-4.txt",
 ]
 SPDX-FileCopyrightText = "2014-2023 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'"
 SPDX-License-Identifier = "OFL-1.1"

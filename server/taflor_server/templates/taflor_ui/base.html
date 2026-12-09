@@ -1,0 +1,78 @@
+{% load i18n table_assets taflor_ui %}<!doctype html>
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>{% block ui_title %}Taflor{% endblock %}</title>
+  {% block ui_meta %}{% endblock %}
+  <link rel="stylesheet" href="{% table_asset_url 'taflor_ui/ui.css' %}">
+  {% block ui_head %}{% endblock %}
+  <script type="module" src="{% table_asset_url 'taflor_ui/ui.js' %}"></script>
+</head>
+{# The page shell of every page but the table (taflor_ui/ui.css): the top bar with the brand,   #}
+{# the navigation and the icon bar, the page head, the messages, the content and the footer.   #}
+<body class="ui{% block ui_body_class %}{% endblock %}">
+  {% include "taflor_ui/icons.html" %}
+  <div class="ui-shell">
+    <a class="ui-skip" href="#main">{% translate "Skip to the content" %}</a>
+    {% block header %}
+      <header class="ui-topbar">
+        <a class="ui-brand" href="/">
+          <svg aria-hidden="true" focusable="false"><use href="#ui-i-mark"></use></svg>
+          <span>Taflor</span>
+          {% block ui_brand_context %}{% endblock %}
+        </a>
+        <div class="ui-nav-slot">{% block main_nav %}{% endblock %}</div>
+        <div class="ui-iconbar">
+          {% block ui_iconbar %}
+            {% if user.is_authenticated %}
+              {% ui_manage_url as manage_url %}
+              {% if manage_url %}
+                <a class="ui-iconbtn" href="{{ manage_url }}"{% if ui_in_manage %} aria-current="page"{% endif %}>
+                  <svg aria-hidden="true" focusable="false"><use href="#ui-i-manage"></use></svg>
+                  <span class="ui-iconbtn-label">{% translate "Management" %}</span>
+                </a>
+              {% endif %}
+              {# The user's password page, where the host names one (``password_url`` in the context). #}
+              {% if password_url %}
+                <a class="ui-iconbtn" href="{{ password_url }}">
+                  <svg aria-hidden="true" focusable="false"><use href="#ui-i-key"></use></svg>
+                  <span class="ui-iconbtn-label">{% translate "Change password" %}</span>
+                </a>
+              {% endif %}
+              {% url "logout" as logout_url %}
+              {% if logout_url %}
+                <form method="post" action="{{ logout_url }}">{% csrf_token %}
+                  <button class="ui-iconbtn" type="submit">
+                    <svg aria-hidden="true" focusable="false"><use href="#ui-i-logout"></use></svg>
+                    <span class="ui-iconbtn-label">{% translate "Log out" %}</span>
+                  </button>
+                </form>
+              {% endif %}
+            {% endif %}
+          {% endblock %}
+        </div>
+      </header>
+    {% endblock %}
+    {% block ui_page_head %}{% endblock %}
+    {% if messages %}
+      <ul class="ui-toasts" role="status">
+        {% for message in messages %}
+          <li class="ui-toast ui-toast--{{ message.level_tag|default:'info' }}">
+            <svg aria-hidden="true" focusable="false"><use href="#{% if message.level_tag == 'success' %}ui-i-check{% elif message.level_tag == 'error' %}ui-i-error{% elif message.level_tag == 'warning' %}ui-i-warning{% else %}ui-i-info{% endif %}"></use></svg>
+            <p>{{ message }}</p>
+            <button class="ui-close" type="button" data-ui-dismiss><svg aria-hidden="true" focusable="false"><use href="#ui-i-close"></use></svg><span class="ui-visually-hidden">{% translate "Close" %}</span></button>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    <main id="main" class="ui-main{% block ui_main_class %}{% endblock %}" tabindex="-1">
+      {% block ui_content %}{% endblock %}
+    </main>
+    {% block ui_footer %}{% endblock %}
+  </div>
+  {% block ui_scripts %}{% endblock %}
+</body>
+</html>

@@ -28,6 +28,31 @@ To check: the copyright line in fontsource's copy of the Source Serif 4 licence 
 instead of naming Adobe. Replace `OFL-source-serif-4.txt` with the licence file of Adobe's
 upstream repository before the first public release.
 
+## Design system
+
+The server's own pages (standalone pages, setup wizard, management UI) share the design system in
+`server/taflor_server/static/taflor_ui/`. Its fonts are copies of the website's files above, with
+the same licence texts next to them:
+
+| file | source | licence |
+|---|---|---|
+| `server/taflor_server/static/taflor_ui/fonts/familjen-grotesk.woff2` | copy of `website/src/assets/fonts/familjen-grotesk.woff2` | SIL OFL 1.1, `OFL-familjen-grotesk.txt` |
+| `server/taflor_server/static/taflor_ui/fonts/source-serif-4.woff2` | copy of `website/src/assets/fonts/source-serif-4.woff2` (upright only) | SIL OFL 1.1, `OFL-source-serif-4.txt` |
+
+The "to check" note on the Source Serif 4 licence above applies to this copy as well.
+
+Its images are own work, generated on our own machine in ComfyUI with a FLUX.2 Klein model from
+our own prompts (no reference images), then cropped, scaled and saved as WebP:
+
+| file | what | licence |
+|---|---|---|
+| `server/taflor_server/static/taflor_ui/img/hall.webp` | the lamplit hall behind the top of every page | CC0 1.0 (`LICENSES/CC0-1.0.txt`) |
+| `server/taflor_server/static/taflor_ui/img/covers/*.webp` | eight default game covers (cyberpunk, fantasy, horror, sci-fi, sea, steampunk, western, wilderness) | CC0 1.0 |
+| `server/taflor_server/static/taflor_ui/img/empty.webp` | a board under a candle, for empty states | CC0 1.0 |
+
+The icons (`server/taflor_server/templates/taflor_ui/icons.html`) are own drawings under the
+REUSE.toml default, GPL-3.0-or-later.
+
 ## Note fonts
 
 The `papers` plugin (`server/taflor_server/plugins/papers/fonts/`) bundles four fonts that the
