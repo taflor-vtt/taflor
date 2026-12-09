@@ -35,7 +35,7 @@ dependencies = [
     # The protocol's JSON Schemas and catalogues (SPEC §6.10), with jsonschema for validating.
     # Pinned to the product version, since both come from one release; scripts/version.py keeps
     # the pin in sync. In the repository uv takes it from ../protocol ([tool.uv.sources]).
-    "taflor-protocol[validate]==1.1.0.dev0",
+    "taflor-protocol[validate]==1.0.1.dev0",
     # The OIDC login (taflor_server.standalone.accounts.oidc, SPEC §4.2, OD-26): authlib for
     # PKCE and the random values, joserfc (authlib's JOSE library) for the ID token's
     # signature. The requests go through installs.fetch, not an HTTP client of authlib's.
