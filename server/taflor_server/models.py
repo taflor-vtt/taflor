@@ -457,6 +457,7 @@ class TableObject(TimestampedModel):
         meta=None,
         url=None,
         controllers=None,
+        note_text=None,
     ):
         """The only shape of a table object the client ever sees (protocol v2,
         SPEC §6.5).
@@ -471,7 +472,9 @@ class TableObject(TimestampedModel):
         already (both shapes of one broadcast, a batch); read here if None.
 
         A note and GM info also carry ``html``, their text rendered by the
-        server: it is outside ``data``, so no client can write it. A map-layer
+        server: it is outside ``data``, so no client can write it.
+        ``note_text`` is the text to render instead of ``data.text``, the
+        host's (``TableHost.note_text``), already asked by the caller. A map-layer
         object (and any object with explored fog) carries ``fog``, its
         explored fog of war or None (``fog.wire``). A marker carries
         ``created_by_id``. An object whose data or layer its plugin kind
@@ -506,8 +509,11 @@ class TableObject(TimestampedModel):
         if self.kind in (self.KIND_NOTE, self.KIND_GMINFO):
             from taflor_server.note_markup import note_html
 
-            text = self.data.get("text") if isinstance(self.data, dict) else None
-            shape["html"] = note_html(text)
+            if note_text is None:
+                note_text = (
+                    self.data.get("text") if isinstance(self.data, dict) else None
+                )
+            shape["html"] = note_html(note_text)
         if self.kind == self.KIND_MARKER:
             shape["created_by_id"] = self.created_by_id
         if self.layer == self.LAYER_MAP or self.fog_explored:

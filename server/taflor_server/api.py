@@ -371,8 +371,9 @@ def repoint_sources(mapping, tables=None):
 
 def object_changed(obj):
     """Send ``obj`` to its table again after something the host shows of it
-    changed (``TableHost.extend_object``, a source's name, picture or
-    owners). A token whose owners changed goes into or out of the fog."""
+    changed (``TableHost.extend_object``, ``TableHost.note_text``, a source's
+    name, picture or owners). A token whose owners changed goes into or out
+    of the fog."""
     _forget_object(obj)
     if not obj.source:
         # Only a source's owners put a token into or out of the fog here.

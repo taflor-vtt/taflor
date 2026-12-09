@@ -72,7 +72,7 @@ The pages follow the order in which you would build a host:
 | page | seams |
 |---|---|
 | [Adding Taflor to a Django project](installing.md) | `INSTALLED_APPS`, URLs, ASGI and Channels, static files, PostgreSQL, Redis, migrations |
-| [The host class](host-class.md) | `TABLE_HOST`, `StandaloneHost` or `DefaultHost`, roles, `page_config` (`myActors`, `links`, `sheets`), `table_created` |
+| [The host class](host-class.md) | `TABLE_HOST`, `StandaloneHost` or `DefaultHost`, roles, `page_config` (`myActors`, `links`, `sheets`), `empty_hints`, `note_text`, `table_created` |
 | [Token sources](token-sources.md) | `token_providers`, `kinds`, `list` and its badges, `resolve`, `initial_data`, `initiative`, `image`, the cache |
 | [Token data](table-data.md) | data-key policies, mirrored keys, `apply_token_patch`, `api.sync_source`, `api.object_changed`, `api.source_removed` |
 | [Token overlays](overlays.md) | the host plugin, `tokenOverlays`, `hiddenBy` and its policy, `extend_object` and `meta` |

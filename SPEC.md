@@ -722,6 +722,7 @@ class TableHost(Protocol):
     def denied_links(self, request, table) -> dict: ...               # the way back for a denied visitor (§3.5)
     def page_head(self, request, table) -> list[dict]: ...            # links in the page's head: stylesheets, icons
     def empty_hints(self, request, table, role) -> dict: ...          # what empty pickers say (since 1.1.0)
+    def note_text(self, table, obj, text, for_gm) -> str: ...         # Markdown for a note's html (since 1.1.0)
     def table_page_redirect(self, request, table, role) -> str | None: ...  # the core's page address sends role elsewhere
     # the management UI (§11)
     def new_game_url(self, request) -> str | None: ...               # "New game" leads to a page of the host (since 1.1.0)
@@ -751,6 +752,15 @@ class TableHost(Protocol):
   `{"text", "links"?}` with a text of at most 500 characters and at most 4 links
   `{"url", "label"}`. `role` lets the host give links only to users who can act on the page
   behind them. Any other key or value is a configuration error. The default gives none.
+- `note_text` returns the Markdown the core renders as a note's or GM info's `html` instead of
+  `data.text` (§6.5), for the role `for_gm` names: a host turns its own notation, such as wiki
+  links `[[slug|Label]]`, into Markdown links. The stored text, `data.text`, the table documents
+  (§12.3) and game export (§11.4) keep the typed text. The core asks only for a non-empty text and
+  caches the answer per object and role until the text changes, `api.object_changed` or
+  `TABLE_SOURCE_CACHE_SECONDS`, so a move never asks the host. The answer goes through the same
+  sanitiser as any note text: links keep an `http`, `https` or `mailto` URL or a path on the site,
+  and lose any other `href`, protocol-relative ones (`//host`) included. Anything but a `str` is
+  a configuration error. The default returns the text unchanged.
 - The host's link URLs (`backUrl`, every `links` entry's `url`, every `page_head` entry's `href`,
   every hint link's `url`) MUST be a path or an http(s) URL. The core refuses any other scheme as a configuration error.
 - `new_game_url` and `game_url` (since 1.1.0) give the management UI (§11.1) links to the host's

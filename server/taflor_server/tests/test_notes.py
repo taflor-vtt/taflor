@@ -163,10 +163,69 @@ class NoteHtmlTests(SimpleTestCase):
             '<a href="JaVaScRiPt:alert(1)">evil</a>'
         )
         self.assertIn(
-            '<a target="_blank" rel="noopener" href="https://example.com/map">map</a>',
+            '<a target="_blank" rel="noopener noreferrer" '
+            'href="https://example.com/map">map</a>',
             html,
         )
         self.assertNotIn("javascript", html.lower())
+
+    def test_links_to_paths_stay_and_to_other_hosts_without_scheme_go(self):
+        html = note_html(
+            "[Tilda](/worlds/sea/wiki/tilda/) [mail](mailto:gm@example.org) "
+            "[evil](//evil.example/x) [evil](/\\evil.example/x) "
+            '<a href=" //evil.example">evil</a> <a href="/\t/evil.example">evil</a> '
+            "[evil](javascript:alert(1))"
+        )
+        self.assertIn(
+            '<a target="_blank" rel="noopener noreferrer" '
+            'href="/worlds/sea/wiki/tilda/">Tilda</a>',
+            html,
+        )
+        self.assertIn('href="mailto:gm@example.org"', html)
+        self.assertEqual(html.count("href="), 2)
+        self.assertNotIn("javascript", html)
+        # The dropped links keep their text.
+        self.assertEqual(html.count(">evil</a>"), 5)
+
+    def test_character_references_cannot_hide_another_host_or_scheme(self):
+        # Bleach hands the attribute over as written: the check reads the references the
+        # way the browser does.
+        for href in (
+            "&#47;&#47;evil.example",
+            "&#x2F;&#x2f;evil.example",
+            "&#X2F;&#47;evil.example",
+            "&sol;&sol;evil.example",
+            "&#92;&#92;evil.example",
+            "&bsol;&bsol;evil.example",
+            "/&#92;evil.example",
+            "&#47;&bsol;evil.example",
+            "&#106;avascript:alert(1)",
+            "&#x6A;&#x61;vascript:alert(1)",
+            "javascript&colon;alert(1)",
+            "java&#9;script:alert(1)",
+            "jav&#x0A;ascript:alert(1)",
+            "&#32;javascript:alert(1)",
+            "data&#58;text/html,x",
+            "vbscript:x",
+        ):
+            for text in (f"[a]({href})", f'<a href="{href}">a</a>'):
+                with self.subTest(text=text):
+                    self.assertNotIn("href", note_html(text))
+        # "&#0;" is no character reference: the href stays the literal path "&#0;//...".
+        self.assertIn(
+            'href="&amp;#0;//evil.example"', note_html("[a](&#0;//evil.example)")
+        )
+        # Paths, fragments and the allowed schemes stay, references read or not.
+        for href in (
+            "/worlds/sea/wiki/tilda/",
+            "&#47;worlds/sea/wiki/tilda/",
+            "#top",
+            "wiki/tilda",
+            "HTTPS://example.org/",
+            "mailto:gm@example.org",
+        ):
+            with self.subTest(href=href):
+                self.assertIn("href=", note_html(f"[a]({href})"))
 
         note_markup._cached_render.cache_clear()
         note_html("*short*")

@@ -60,6 +60,7 @@ changed.
 | `controls(obj, user) -> bool \| None` | asked only when the core rule (a user in `controlled_by`, or an owner of the object's source) says no. True grants control. A host can grant control this way, never take it | `None` (the core rule) |
 | `table_capabilities(table) -> set[str]` | the capabilities `table` offers, names from `protocol/data/capabilities.json` (§6.4) | every capability but `docs` and `rolls`, plus `rolls` when `roll_log` gives a log |
 | `extend_object(obj, for_gm) -> dict` | what the host adds to an object's shape as `meta.<id>`, for the GM or for players: asked for the role being shaped, and cached per role. JSON only. Cached until `api.object_changed(obj)` | `{}` |
+| `note_text(table, obj, text, for_gm) -> str` | the Markdown the core renders as a note's or GM info's `html` instead of its `data.text` (since 1.1.0), see [Note texts](#note-text) | `text` |
 | `token_providers(table) -> list[TokenSourceProvider]` | where tokens of `table` come from. Ids unique per table. The server extensions' providers follow them (`DefaultHost.token_provider`, `resolve` and `policies` merge them, so a host that overrides those finds its providers in `api.registry.token_providers_for(table, self)`). The core's own is `api.documents.provider()`, see [The `docs` provider](#docs-provider) | `[]` |
 | `library_providers(table) -> list[LibraryProvider]` | what the GM can add from libraries | `[]` |
 | `sheet_provider(table)` | not stable, the core doesn't call it | `None` |
@@ -78,6 +79,40 @@ changed.
 | `game_transfer() -> str` | which of game export and import (§11.4) the management screens and the CLI offer: `"none"`, `"export"`, `"import"` or `"both"` (the constants `TRANSFER_*` in `taflor_server.host`). The standalone hosts answer `"both"`. A host whose games link to its own records answers `"none"`, because an imported game would have none of those links | `"none"` |
 | `new_game_url(request) -> str \| None` | where *New game* on the management UI's *Games* screen leads (since 1.1.0): a page of the host's own, a path or an http(s) URL. None: the screen offers its own form, which creates the game through `manage_create_game`, and refuses that form's POST while the host names a page. The standalone host names its *New game* page for whoever may create games, so a game starts the same way from the home page and from the management | `None` |
 | `game_url(request, game) -> str \| None` | the host's own page of `game` for the user of `request` (since 1.1.0), which the management UI's screen of the game links as the way back. A path or an http(s) URL, or None for no link. The standalone host gives the game's page to its members | `None` |
+
+### Note texts { #note-text }
+
+A note's and a GM info's text is Markdown in `data.text`, and the server renders it as the
+shape's `html`. `TableHost.note_text(table, obj, text, for_gm)` (since 1.1.0) lets a host change
+the text before that, to turn its own notation into Markdown: wiki links like `[[slug|Label]]`
+into links, say. The database, `data.text`, the [table documents](#docs-provider) and the game
+export keep the text as it was typed, so what the host returns is only ever shown:
+
+```python
+WIKI_LINK = re.compile(r"\[\[([a-z0-9-]+)\|([^\]]+)\]\]")
+
+def note_text(self, table, obj, text, for_gm):
+    world = table.game.key
+    return WIKI_LINK.sub(lambda m: f"[{m[2]}](/worlds/{world}/wiki/{m[1]}/)", text)
+```
+
+`for_gm` is the role the shape is for, so a host can give players a plain label instead of a link
+to a page only the game master may open. The core asks only for a note or GM info with a
+non-empty text. It caches the answer per object and role until the text changes,
+`api.object_changed(obj)` or `TABLE_SOURCE_CACHE_SECONDS`, so moving a note never reaches the
+host. A host whose links change (a renamed wiki page) calls `api.object_changed` for the notes
+that show them, or waits for the cache. There is no method for many notes at once: the first
+snapshot of a table asks once per note and role.
+
+The core renders the answer like a text a player typed. Markdown and these tags stay: headings,
+paragraphs, line breaks, emphasis, lists, quotes, code, tables and links. Images, scripts, inline
+HTML attributes and every other tag go, their text stays. A link keeps its `href` when it is an
+`http`, `https` or `mailto` URL or a path on the same site (`/worlds/sea/wiki/tilda/`). A link
+without a scheme to another host (`//evil.example/`) and every other scheme (`javascript:`) lose
+the `href`, also when character references (`&#47;`, `&#106;`) or control characters
+spell them. Links open in a new tab with `rel="noopener noreferrer"`. A path is relative to the
+site the table page runs on, so a host that serves the same table under several domains returns
+paths. Anything but a `str` raises `ImproperlyConfigured`.
 
 ### Token sources { #token-sources }
 
