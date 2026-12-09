@@ -263,6 +263,25 @@ class StandaloneHost(DefaultHost):
             Membership.objects.create(game=game, user=user, role=ROLE_GM)
         return game
 
+    def new_game_url(self, request):
+        """The games' own "New game" page, which asks for the system too: one way to start a
+        game, from the home page and from the Games screen. None for a user who may not
+        create games: the screen's own form then refuses them (``manage_create_game``)."""
+        from taflor_server.standalone.games.views import may_create_games
+
+        return reverse("games:new_game") if may_create_games(request.user) else None
+
+    def game_url(self, request, game):
+        """The game's page (``games:game``), for its members: an instance admin who isn't one
+        gets no link, since that page answers 404 to them."""
+        user = request.user
+        if not (
+            user.is_authenticated
+            and Membership.objects.filter(game=game, user=user).exists()
+        ):
+            return None
+        return reverse("games:game", args=[game.key])
+
     def may_import_game(self, user):
         """Who may create games here (``manage_create_game``) may import one."""
         from taflor_server.installs.policy import is_instance_admin

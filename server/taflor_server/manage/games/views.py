@@ -1,15 +1,18 @@
 """The Games screen (SPEC §11.1): the games, each game's plugin lock and skin.
 
-- The list: an instance admin sees every game, a GM the games they lead. Archived games are
-  listed apart, with "Restore". "New game" shows when the host creates games from here
-  (``manage_create_game``, a host hook the core's ``DefaultHost`` leaves out). The admin's
-  "update all games" moves every game that enables an instance plugin to one version.
+- The list: an instance admin sees every game, a GM the games they lead, as cards that a
+  search by name or key narrows (``?q=``). Archived games are listed apart, with "Restore".
+  "New game" leads to the host's own page where it names one (``TableHost.new_game_url``),
+  else it is a form here when the host creates games from here (``manage_create_game``, a
+  host hook the core's ``DefaultHost`` leaves out). The admin's "update all games" moves
+  every game that enables an instance plugin to one version.
 - A game: its plugins, bundled and installed, with their versions, what the lock left out and
   why (``locks``), its own installs (§10.5) with the quota they use and "Remove", the skin of
   its table pages, archive and restore, and the key conflicts its tables reported (§7.8).
   Installing into the game is the plugins screen's (``manage:plugin_install``), which the page
   links to. The conflicts are listed, not resolved. The game of someone who
-  may not see it answers 404, so its key says nothing.
+  may not see it answers 404, so its key says nothing. The host's own page of the game
+  (``TableHost.game_url``) is linked as the way back, where the host has one.
 
 - The game's system (§8.1, Q9): chosen from ``services.system_choices``, changed only while
   the game has no documents of the current one. A host's own value (``phasesix``) shows as it
@@ -38,7 +41,11 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlencode
 
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import (
+    ImproperlyConfigured,
+    PermissionDenied,
+    ValidationError,
+)
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Q
@@ -71,7 +78,7 @@ from taflor_server.transfer import export as transfer_export
 from taflor_server.transfer import jobs as transfer_jobs
 from taflor_server.transfer.limits import import_limits
 from taflor_server.transfer.uploads import ArchiveUploadHandler
-from taflor_server.views import MULTIPART_OVERHEAD_BYTES
+from taflor_server.views import MULTIPART_OVERHEAD_BYTES, host_url_ok
 
 SECTION = "games"
 #: The audit actions of this screen. The plugin changes write the services' own.
@@ -90,10 +97,22 @@ KEY_CONFLICT_WHERE = "tool"
 SCOPE_BUNDLED = "bundled"
 SCOPE_INSTANCE = "instance"
 SCOPE_GAME = "game"
+#: The longest search on the list that counts.
+QUERY_MAX_LENGTH = 100
 
 
 def creates_games(host):
     return callable(getattr(host, "manage_create_game", None))
+
+
+def host_link(name, url):
+    """A link of the host's (``new_game_url``, ``game_url``): None, or a path or an http(s)
+    URL. Anything else is a configuration error, as for the table page's links."""
+    if url is None:
+        return None
+    if not host_url_ok(url):
+        raise ImproperlyConfigured(f"{name}: {url!r} is no path or http(s) URL")
+    return url
 
 
 def visible_games(access):
@@ -145,16 +164,25 @@ def render_list(
     status=200,
 ):
     access = request.manage
-    games = list(visible_games(access))
+    games = visible_games(access)
+    query = request.GET.get("q", "").strip()[:QUERY_MAX_LENGTH]
+    if query:
+        games = games.filter(Q(name__icontains=query) | Q(key__icontains=query))
+    games = list(games)
     host = get_host()
+    new_game_url = host_link(
+        f"{type(host).__name__}.new_game_url", host.new_game_url(request)
+    )
     context = {
         "section": SECTION,
         "games": [game for game in games if game.archived_at is None],
         "archived": [game for game in games if game.archived_at is not None],
+        "query": query,
+        "new_game_url": new_game_url,
         "result": result,
         "refused": refused,
     }
-    if creates_games(host):
+    if new_game_url is None and creates_games(host):
         context["new_form"] = new_form or forms.NewGameForm()
     if offers_import(request):
         context["import_form"] = import_form or forms.ImportForm()
@@ -175,9 +203,10 @@ def games(request):
 @require_POST
 @manage_view(gm=True, importer=True)
 def new_game(request):
-    """Create a game through the host (``manage_create_game``), which decides who may."""
+    """Create a game through the host (``manage_create_game``), which decides who may. Not
+    where the host has a page of its own for it (``new_game_url``): one way to start a game."""
     host = get_host()
-    if not creates_games(host):
+    if not creates_games(host) or host.new_game_url(request) is not None:
         raise Http404
     form = forms.NewGameForm(request.POST)
     if not form.is_valid():
@@ -502,6 +531,7 @@ def render_game(
     pol = policy()
     lock = locks.resolve(game)
     skins = skin_choices(lock)
+    host = get_host()
     return render_page(
         request,
         "taflor_manage/game.html",
@@ -528,7 +558,10 @@ def render_game(
                 "total": game_scope.quota_bytes(),
             },
             "install_url": install_url(request, game, pol),
-            "offers_export": get_host().offers_export(),
+            "offers_export": host.offers_export(),
+            "game_url": host_link(
+                f"{type(host).__name__}.game_url", host.game_url(request, game)
+            ),
             "refused": refused,
             "retry": retry,
             "saved": request.GET.get("saved", ""),

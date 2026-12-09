@@ -16,7 +16,8 @@ whole instance ([Management screens](../hosting/management-screens.md)).
 
 ## Opening the game's page { #open }
 
-On the [game page](games.md#game-page), click *Manage* beside your role. At a table of the game,
+On the [game page](games.md#game-page), click *Manage* at the top, or one of the cards under
+*Manage* to open that part of the page. *Back to the game* leads from there to the game page. At a table of the game,
 open *Settings* instead, and in the tab *Table*, under *Game*, click *Plugins and skin of this
 game*. The game's page opens in a new tab. *Management* on *Your games* opens the management
 screens at their start.

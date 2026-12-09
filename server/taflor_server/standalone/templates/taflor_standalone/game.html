@@ -1,101 +1,216 @@
 {% extends "taflor_standalone/base.html" %}
-{% load i18n %}
+{% load i18n static %}
+{# The game's dashboard: its tables, characters, members and invites, and for whoever may manage #}
+{# the game the cards that link the sections of the management UI's screen of the game.         #}
 {% block title %}{{ game.name }} · Taflor{% endblock %}
-{% block back %}{% if not user.game_account %}<p class="taflor-back"><a href="{% url 'games:home' %}">{% translate "Your games" %}</a></p>{% endif %}{% endblock %}
-{% block in_page_title %}{{ game.name }}{% endblock %}
-{% block in_page_subtitle %}{% blocktranslate with role=membership.get_role_display %}Your role: {{ role }}{% endblocktranslate %}{% if may_manage %} · <a href="{% url 'manage:game' game.key %}">{% translate "Manage" %}</a>{% endif %}{% endblock %}
+{% block ui_body_class %}{{ block.super }} game-page{% endblock %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'taflor_standalone/game.css' %}">{% endblock %}
+{% block ui_page_head %}
+  <div class="ui-page-head game-head">
+    {% if not user.game_account %}
+      <nav class="ui-breadcrumbs" aria-label="{% translate 'Breadcrumbs' %}">
+        <ol>
+          <li><a href="{% url 'games:home' %}">{% translate "Your games" %}</a></li>
+          <li><span aria-current="page">{{ game.name }}</span></li>
+        </ol>
+      </nav>
+    {% endif %}
+    <div class="game-head-row">
+      <div>
+        <h1>{{ game.name }}</h1>
+        <p class="game-head-facts">
+          <span class="ui-badge{% if is_gm %} ui-badge--role{% endif %}"><span class="ui-visually-hidden">{% translate "Your role:" %} </span>{{ membership.get_role_display }}</span>
+          <span class="ui-badge"><span class="ui-visually-hidden">{% translate "System:" %} </span>{{ game.system }}</span>
+          <span class="ui-soft">{% blocktranslate count counter=tables|length %}{{ counter }} table{% plural %}{{ counter }} tables{% endblocktranslate %} · {% blocktranslate count counter=members|length %}{{ counter }} member{% plural %}{{ counter }} members{% endblocktranslate %}</span>
+        </p>
+      </div>
+      {% if is_gm or settings %}
+        <div class="ui-actions game-head-actions">
+          {% if is_gm %}
+            <a class="ui-button" href="{% url 'games:new_table' game.key %}"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% translate "New table" %}</a>
+          {% endif %}
+          {% if settings %}
+            <a class="ui-button ui-button--secondary" href="{{ settings.url }}"><svg aria-hidden="true" focusable="false"><use href="#ui-i-manage"></use></svg>{% translate "Manage" %}</a>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
 {% block content %}
-  <section class="taflor-section" aria-labelledby="tables-heading">
-    <h2 id="tables-heading">{% translate "Tables" %}</h2>
-    {% if tables %}
-      <ul class="taflor-list">
-        {% for table in tables %}
-          <li><a href="{% url 'table:detail' table.pk %}">{{ table.name }}</a>{% if is_gm %} <a class="taflor-list-action" href="{% url 'games:delete_table' game.key table.pk %}" aria-label="{% blocktranslate with name=table.name %}Delete the table {{ name }}{% endblocktranslate %}">{% translate "Delete" %}</a>{% endif %}</li>
-        {% endfor %}
-      </ul>
-    {% else %}
-      <p class="taflor-muted">{% translate "No tables yet." %}</p>
-    {% endif %}
-    {% if is_gm %}
-      <p><a class="taflor-button" href="{% url 'games:new_table' game.key %}">{% translate "New table" %}</a></p>
-    {% endif %}
-    {# The characters app's list, where its URLs are mounted. Viewers have no characters. #}
-    {% url 'characters:list' game.key as characters_url %}
-    {% if characters_url and membership.role != "viewer" %}
-      <p><a href="{{ characters_url }}">{% translate "Characters" %}</a></p>
-    {% endif %}
-  </section>
-  <section class="taflor-section" aria-labelledby="members-heading">
-    <h2 id="members-heading">{% translate "Members" %}</h2>
-    <table class="taflor-members">
-      <thead><tr><th scope="col">{% translate "Name" %}</th><th scope="col">{% translate "Role" %}</th>{% if is_gm %}<th scope="col"><span class="taflor-visually-hidden">{% translate "Actions" %}</span></th>{% endif %}</tr></thead>
-      <tbody>
-        {% for member in members %}
-          <tr>
-            <td>{{ member.name }}{% if member.is_me %} <span class="taflor-muted">({% translate "you" %})</span>{% endif %}</td>
-            <td>
+  <div class="game-dash">
+    <section class="game-section" id="tables" aria-labelledby="tables-title">
+      <h2 id="tables-title">{% translate "Tables" %}</h2>
+      {% if tables %}
+        <ul class="ui-grid game-tables">
+          {% for table in tables %}
+            <li class="ui-card ui-card--link game-table">
+              <svg class="game-table-icon" aria-hidden="true" focusable="false"><use href="#ui-i-dice"></use></svg>
+              <h3 class="ui-card-title"><a href="{% url 'table:detail' table.pk %}">{{ table.name }}</a></h3>
+              {% if is_gm %}
+                <a class="game-table-delete" href="{% url 'games:delete_table' game.key table.pk %}" aria-label="{% blocktranslate with name=table.name %}Delete the table {{ name }}{% endblocktranslate %}">{% translate "Delete" %}</a>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="ui-card ui-empty">
+          <img src="{% static 'taflor_ui/img/empty.webp' %}" alt="" width="512" height="320">
+          <h3>{% translate "No tables yet" %}</h3>
+          {% if is_gm %}
+            <p>{% translate "A table is where the group plays, with its maps, tokens and dice. Create the first one and open it." %}</p>
+            <a class="ui-button" href="{% url 'games:new_table' game.key %}"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% translate "New table" %}</a>
+          {% else %}
+            <p>{% translate "The game master hasn't set up a table yet." %}</p>
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+
+    <div class="game-columns">
+      <section class="ui-card game-members" id="members" aria-labelledby="members-title">
+        <div class="ui-card-head"><h2 id="members-title">{% translate "Members" %}</h2></div>
+        <ul class="game-member-list">
+          {% for member in members %}
+            <li>
+              <span class="game-member-name">{{ member.name }}{% if member.is_me %} <span class="ui-soft">({% translate "you" %})</span>{% endif %}</span>
               {% if member.role_form %}
-                <form method="post" action="{% url 'games:change_role' game.key member.user_id %}" class="taflor-role">
+                <form method="post" action="{% url 'games:change_role' game.key member.user_id %}" class="game-role">
                   {% csrf_token %}
                   <select name="role" aria-label="{% blocktranslate with name=member.name %}Role of {{ name }}{% endblocktranslate %}">
                     {% for value, label in member.role_form.fields.role.choices %}<option value="{{ value }}"{% if value == member.role_form.initial.role %} selected{% endif %}>{{ label }}</option>{% endfor %}
                   </select>
-                  <button type="submit" class="taflor-button taflor-button--plain">{% translate "Change" %}</button>
+                  <button type="submit" class="ui-button ui-button--quiet ui-button--small">{% translate "Change" %}</button>
                 </form>
-              {% else %}{{ member.role }}{% endif %}
-            </td>
-            {% if is_gm %}
-              <td>
-                <div class="taflor-row-actions">
+              {% else %}<span class="game-member-role">{{ member.role }}</span>{% endif %}
+              {% if member.password_settable or member.removable %}
+                <div class="game-row-actions">
                   {% if member.password_settable %}
-                    <a class="taflor-button taflor-button--plain" href="{% url 'games:account_password' game.key member.user_id %}" aria-label="{% blocktranslate with name=member.name %}Set a new password for {{ name }}{% endblocktranslate %}">{% translate "New password" %}</a>
+                    <a class="ui-button ui-button--quiet ui-button--small" href="{% url 'games:account_password' game.key member.user_id %}" data-ui-open="password-{{ member.user_id }}" aria-label="{% blocktranslate with name=member.name %}Set a new password for {{ name }}{% endblocktranslate %}"><svg aria-hidden="true" focusable="false"><use href="#ui-i-key"></use></svg>{% translate "New password" %}</a>
                   {% endif %}
                   {% if member.removable %}
                     <form method="post" action="{% url 'games:remove_member' game.key member.user_id %}">
                       {% csrf_token %}
-                      <button type="submit" class="taflor-button taflor-button--quiet" aria-label="{% blocktranslate with name=member.name %}Remove {{ name }} from the game{% endblocktranslate %}">{% translate "Remove" %}</button>
+                      <button type="submit" class="ui-button ui-button--quiet ui-button--small" aria-label="{% blocktranslate with name=member.name %}Remove {{ name }} from the game{% endblocktranslate %}">{% translate "Remove" %}</button>
                     </form>
                   {% endif %}
                 </div>
-              </td>
-            {% endif %}
-          </tr>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+        {% for member in members %}
+          {% if member.password_settable %}
+            {# The page of games:account_password is the way without the script, and shows a refused password. #}
+            <dialog class="ui-dialog" id="password-{{ member.user_id }}" aria-labelledby="password-{{ member.user_id }}-title">
+              <form method="post" action="{% url 'games:account_password' game.key member.user_id %}">
+                {% csrf_token %}
+                <div class="ui-dialog-head">
+                  <h2 id="password-{{ member.user_id }}-title">{% blocktranslate with name=member.name %}A new password for {{ name }}{% endblocktranslate %}</h2>
+                  <button class="ui-close" type="button" data-ui-close><svg aria-hidden="true" focusable="false"><use href="#ui-i-close"></use></svg><span class="ui-visually-hidden">{% translate "Close" %}</span></button>
+                </div>
+                <div class="ui-dialog-body ui-form">
+                  <p>{% translate "The account's open sessions end, and you tell the player the new password yourself. They can change it afterwards on their password page." %}</p>
+                  <div class="ui-field">
+                    <label for="password-{{ member.user_id }}-1">{% translate "New password" %}</label>
+                    <input type="password" name="new_password1" id="password-{{ member.user_id }}-1" autocomplete="new-password" required>
+                  </div>
+                  <div class="ui-field">
+                    <label for="password-{{ member.user_id }}-2">{% translate "New password confirmation" %}</label>
+                    <input type="password" name="new_password2" id="password-{{ member.user_id }}-2" autocomplete="new-password" required>
+                  </div>
+                </div>
+                <div class="ui-dialog-foot">
+                  <button class="ui-button ui-button--secondary" type="button" data-ui-close>{% translate "Cancel" %}</button>
+                  <button class="ui-button" type="submit">{% translate "Set password" %}</button>
+                </div>
+              </form>
+            </dialog>
+          {% endif %}
         {% endfor %}
-      </tbody>
-    </table>
-  </section>
-  {% if is_gm %}
-    <section class="taflor-section" aria-labelledby="invites-heading">
-      <h2 id="invites-heading">{% translate "Invites" %}</h2>
-      {% if invites %}
-        <table class="taflor-members">
-          <thead><tr><th scope="col">{% translate "Role" %}</th><th scope="col">{% translate "Works until" %}</th><th scope="col">{% translate "Used" %}</th><th scope="col"><span class="taflor-visually-hidden">{% translate "Actions" %}</span></th></tr></thead>
-          <tbody>
-            {% for invite in invites %}
-              <tr>
-                <td>{{ invite.get_role_display }}</td>
-                <td>{% if not invite.works %}{% translate "no longer works" %}{% elif invite.expires_at %}{{ invite.expires_at|date:"SHORT_DATETIME_FORMAT" }}{% else %}{% translate "no end" %}{% endif %}</td>
-                <td>{% if invite.max_uses %}{% blocktranslate with uses=invite.uses most=invite.max_uses %}{{ uses }} of {{ most }}{% endblocktranslate %}{% else %}{{ invite.uses }}{% endif %}</td>
-                <td>
-                  <form method="post" action="{% url 'games:invite_revoke' game.key invite.pk %}">
-                    {% csrf_token %}
-                    <button type="submit" class="taflor-button taflor-button--quiet">{% if invite.works %}{% translate "Revoke" %}{% else %}{% translate "Remove" %}{% endif %}</button>
-                  </form>
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      {% else %}
-        <p class="taflor-muted">{% translate "No invites yet." %}</p>
-      {% endif %}
-      <h3>{% translate "New invite" %}</h3>
-      <p class="taflor-muted">{% translate "You get a link to send to the people you invite. It is shown only once." %}</p>
-      <form method="post" action="{% url 'games:invite_create' game.key %}" class="taflor-form">
-        {% csrf_token %}
-        {{ invite_form.as_div }}
-        <button type="submit" class="taflor-button">{% translate "Create invite link" %}</button>
-      </form>
-    </section>
-  {% endif %}
+      </section>
+
+      <div class="game-side">
+        {# The characters app's list, where its URLs are mounted. Viewers have no characters. #}
+        {% url 'characters:list' game.key as characters_url %}
+        {% if characters_url and membership.role != "viewer" %}
+          <section class="ui-card ui-card--link game-characters" id="characters" aria-labelledby="characters-title">
+            <svg class="game-card-icon" aria-hidden="true" focusable="false"><use href="#ui-i-users"></use></svg>
+            <h2 class="ui-card-title" id="characters-title"><a href="{{ characters_url }}">{% translate "Characters" %}</a></h2>
+            <p class="ui-soft">{% if is_gm %}{% translate "The heroes of the players and your NPCs, with their sheets and tokens." %}{% else %}{% translate "Your heroes, with their sheets and tokens." %}{% endif %}</p>
+          </section>
+        {% endif %}
+
+        {% if is_gm %}
+          <section class="ui-card game-invites" id="invites" aria-labelledby="invites-title">
+            <div class="ui-card-head"><h2 id="invites-title">{% translate "Invites" %}</h2></div>
+            {% if invites %}
+              <ul class="game-invite-list">
+                {% for invite in invites %}
+                  <li>
+                    <div>
+                      <span class="ui-badge{% if not invite.works %} ui-badge--fail{% endif %}">{{ invite.get_role_display }}</span>
+                      <span class="ui-soft">{% if not invite.works %}{% translate "no longer works" %}{% elif invite.expires_at %}{% blocktranslate with until=invite.expires_at|date:"SHORT_DATETIME_FORMAT" %}until {{ until }}{% endblocktranslate %}{% else %}{% translate "no end" %}{% endif %} · {% if invite.max_uses %}{% blocktranslate with uses=invite.uses most=invite.max_uses %}{{ uses }} of {{ most }} used{% endblocktranslate %}{% else %}{% blocktranslate count counter=invite.uses %}used {{ counter }} time{% plural %}used {{ counter }} times{% endblocktranslate %}{% endif %}</span>
+                    </div>
+                    <form method="post" action="{% url 'games:invite_revoke' game.key invite.pk %}">
+                      {% csrf_token %}
+                      <button type="submit" class="ui-button ui-button--quiet ui-button--small">{% if invite.works %}{% translate "Revoke" %}{% else %}{% translate "Remove" %}{% endif %}</button>
+                    </form>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="ui-soft">{% translate "No invites yet." %}</p>
+            {% endif %}
+            <h3>{% translate "New invite" %}</h3>
+            <form method="post" action="{% url 'games:invite_create' game.key %}" class="ui-form game-invite-form">
+              {% csrf_token %}
+              {% for field in invite_form %}{% include "taflor_ui/field.html" %}{% endfor %}
+              <p class="ui-soft">{% translate "You get a link to send to the people you invite. It is shown only once." %}</p>
+              <div class="ui-actions"><button type="submit" class="ui-button">{% translate "Create invite link" %}</button></div>
+            </form>
+          </section>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if settings %}
+      <section class="game-section" id="manage" aria-labelledby="manage-title">
+        <div class="game-section-head">
+          <h2 id="manage-title">{% translate "Manage" %}</h2>
+          <a class="ui-button ui-button--secondary ui-button--small" href="{{ settings.url }}">{% translate "All settings" %}</a>
+        </div>
+        <p class="ui-soft">{% translate "Only the game masters and the instance admins see these. Each card opens its part of the game's settings." %}</p>
+        <ul class="ui-grid game-settings">
+          <li class="ui-card ui-card--link">
+            <svg class="game-card-icon" aria-hidden="true" focusable="false"><use href="#ui-i-plugin"></use></svg>
+            <h3 class="ui-card-title"><a href="{{ settings.url }}#plugins">{% translate "Plugins" %}</a></h3>
+            <p class="ui-soft">{% translate "Switch plugins on and off for this game and pin their versions." %}</p>
+          </li>
+          <li class="ui-card ui-card--link">
+            <svg class="game-card-icon" aria-hidden="true" focusable="false"><use href="#ui-i-scroll"></use></svg>
+            <h3 class="ui-card-title"><a href="{{ settings.url }}#system">{% translate "System and documents" %}</a></h3>
+            <p class="ui-soft">{% blocktranslate count counter=settings.documents with system=game.system %}{{ system }}, {{ counter }} document{% plural %}{{ system }}, {{ counter }} documents{% endblocktranslate %}</p>
+          </li>
+          <li class="ui-card ui-card--link">
+            <svg class="game-card-icon" aria-hidden="true" focusable="false"><use href="#ui-i-mark"></use></svg>
+            <h3 class="ui-card-title"><a href="{{ settings.url }}#skin">{% translate "Skin" %}</a></h3>
+            <p class="ui-soft">{% if game.skin %}{{ game.skin }}{% else %}{% translate "Taflor's own look" %}{% endif %}</p>
+          </li>
+          {% if settings.offers_export %}
+            <li class="ui-card ui-card--link">
+              <svg class="game-card-icon" aria-hidden="true" focusable="false"><use href="#ui-i-shield"></use></svg>
+              <h3 class="ui-card-title"><a href="{{ settings.url }}#export">{% translate "Export" %}</a></h3>
+              <p class="ui-soft">{% translate "Download the game as one archive, as a copy or for another server." %}</p>
+            </li>
+          {% endif %}
+          <li class="ui-card ui-card--link">
+            <svg class="game-card-icon" aria-hidden="true" focusable="false"><use href="#ui-i-games"></use></svg>
+            <h3 class="ui-card-title"><a href="{{ settings.url }}#archive">{% translate "Archiving" %}</a></h3>
+            <p class="ui-soft">{% translate "Put the game away when the campaign rests. Its tables close until you restore it." %}</p>
+          </li>
+        </ul>
+      </section>
+    {% endif %}
+  </div>
 {% endblock %}

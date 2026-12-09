@@ -76,6 +76,8 @@ changed.
 | `may_import_game(user) -> bool` | whether `user` may import a game, asked only when `game_transfer` offers import. A user it lets import opens *Games* in the management screens for it, even without a game of their own. The standalone hosts let whoever may create games | `False` |
 | `game_imported(game, user) -> None` | called inside the import's transaction for the new game: the place to link the host's own records and to make `user` its GM | nothing |
 | `game_transfer() -> str` | which of game export and import (§11.4) the management screens and the CLI offer: `"none"`, `"export"`, `"import"` or `"both"` (the constants `TRANSFER_*` in `taflor_server.host`). The standalone hosts answer `"both"`. A host whose games link to its own records answers `"none"`, because an imported game would have none of those links | `"none"` |
+| `new_game_url(request) -> str \| None` | where *New game* on the management UI's *Games* screen leads (since 1.1.0): a page of the host's own, a path or an http(s) URL. None: the screen offers its own form, which creates the game through `manage_create_game`, and refuses that form's POST while the host names a page. The standalone host names its *New game* page for whoever may create games, so a game starts the same way from the home page and from the management | `None` |
+| `game_url(request, game) -> str \| None` | the host's own page of `game` for the user of `request` (since 1.1.0), which the management UI's screen of the game links as the way back. A path or an http(s) URL, or None for no link. The standalone host gives the game's page to its members | `None` |
 
 ### Token sources { #token-sources }
 

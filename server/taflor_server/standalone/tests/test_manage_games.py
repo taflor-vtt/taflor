@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from django.core.cache import cache
+from django.core.exceptions import ImproperlyConfigured
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -317,9 +318,47 @@ class ArchiveTests(TableSocketTestMixin, GamesTestCase):
 
 
 class NewGameTests(GamesTestCase):
-    def test_an_admin_creates_a_game_and_leads_it(self):
+    """One way to start a game: the standalone host names its own page (``new_game_url``),
+    and the screen's form is for hosts without one."""
+
+    def test_the_list_leads_to_the_games_own_page(self):
+        new_game = reverse("games:new_game")
+        for user in (self.admin, self.gm):
+            with self.subTest(user=user):
+                self.log_in(user)
+                response = self.client.get(GAMES)
+                self.assertContains(response, f'href="{new_game}"')
+                self.assertNotIn("new_form", response.context)
+                self.assertEqual(
+                    self.client.post(
+                        reverse("manage:new_game"), {"name": "Ostwind"}
+                    ).status_code,
+                    404,
+                )
+        self.assertFalse(Game.objects.filter(name="Ostwind").exists())
+
+    def test_the_games_own_page_writes_the_audit_row(self):
         self.log_in(self.admin)
-        response = self.client.post(reverse("manage:new_game"), {"name": "Ostwind"})
+        response = self.client.post(reverse("games:new_game"), {"name": "Ostwind"})
+        game = Game.objects.get(name="Ostwind")
+        self.assertRedirects(response, reverse("games:game", args=[game.key]))
+        self.assertTrue(
+            Membership.objects.filter(game=game, user=self.admin, role="gm").exists()
+        )
+        row = AuditEntry.objects.get(action="game.create")
+        self.assertEqual(
+            (row.target, row.game, row.actor), (game.key, game, self.admin)
+        )
+
+    def test_a_host_without_a_page_of_its_own_offers_the_form(self):
+        self.log_in(self.admin)
+        with mock.patch.object(
+            StandaloneHost, "new_game_url", lambda host, request: None
+        ):
+            response = self.client.get(GAMES)
+            self.assertIn("new_form", response.context)
+            self.assertContains(response, 'href="#new-game"')
+            response = self.client.post(reverse("manage:new_game"), {"name": "Ostwind"})
         game = Game.objects.get(name="Ostwind")
         self.assertRedirects(response, page(game))
         self.assertTrue(
@@ -328,30 +367,76 @@ class NewGameTests(GamesTestCase):
         row = AuditEntry.objects.get(action="game.create")
         self.assertEqual((row.target, row.game), (game.key, game))
 
-    def test_a_gm_creates_one_where_users_may(self):
-        self.log_in(self.gm)
-        self.assertContains(self.client.get(GAMES), "New game")
-        self.client.post(reverse("manage:new_game"), {"name": "Ostwind"})
-        self.assertTrue(Game.objects.filter(name="Ostwind").exists())
-
     def test_not_where_only_admins_may(self):
         from taflor_server.standalone.models import InstanceSetting
 
         InstanceSetting.objects.create(key="games.creators", value="admins")
         self.log_in(self.gm)
+        self.assertNotContains(
+            self.client.get(GAMES), f'href="{reverse("games:new_game")}"'
+        )
         response = self.client.post(reverse("manage:new_game"), {"name": "Ostwind"})
         self.assertEqual(response.status_code, 403)
         self.assertContains(response, "may not create games", status_code=403)
         self.assertFalse(Game.objects.filter(name="Ostwind").exists())
 
-    def test_a_host_without_the_hook_offers_none(self):
+    def test_a_host_without_the_hooks_offers_none(self):
         self.log_in(self.admin)
-        with mock.patch.object(StandaloneHost, "manage_create_game", None):
-            self.assertNotIn("new_form", self.client.get(GAMES).context)
+        with (
+            mock.patch.object(StandaloneHost, "manage_create_game", None),
+            mock.patch.object(
+                StandaloneHost, "new_game_url", lambda host, request: None
+            ),
+        ):
+            response = self.client.get(GAMES)
+            self.assertNotIn("new_form", response.context)
+            self.assertNotContains(response, "#new-game")
             self.assertEqual(
                 self.client.post(reverse("manage:new_game"), {"name": "X"}).status_code,
                 404,
             )
+
+    def test_a_link_that_is_no_url_is_a_configuration_error(self):
+        self.log_in(self.admin)
+        for url in ("javascript:alert(1)", " /games/new/", ""):
+            with (
+                self.subTest(url=url),
+                mock.patch.object(StandaloneHost, "new_game_url", return_value=url),
+                self.assertRaises(ImproperlyConfigured),
+            ):
+                self.client.get(GAMES)
+
+
+class ListTests(GamesTestCase):
+    def test_cards_and_a_search_by_name_or_key(self):
+        self.log_in(self.admin)
+        response = self.client.get(GAMES)
+        self.assertContains(response, f'href="{page(self.game)}"')
+        self.assertContains(response, f'href="{page(self.other_game)}"')
+        for query in ("nord", "NORDLICHT", "licht"):
+            with self.subTest(query=query):
+                response = self.client.get(GAMES, {"q": query})
+                self.assertEqual(response.context["games"], [self.game])
+                self.assertContains(response, f'value="{query}"')
+        response = self.client.get(GAMES, {"q": "ostwind"})
+        self.assertEqual(response.context["games"], [])
+        self.assertContains(response, "No game matches")
+
+    def test_a_gm_searches_only_their_games(self):
+        self.log_in(self.gm)
+        self.assertEqual(self.client.get(GAMES, {"q": "wind"}).context["games"], [])
+
+
+class WayBackTests(GamesTestCase):
+    def test_the_screen_links_the_games_page_for_its_members(self):
+        dashboard = reverse("games:game", args=[self.game.key])
+        self.log_in(self.gm)
+        self.assertContains(self.client.get(page(self.game)), f'href="{dashboard}"')
+        # An admin who doesn't play in the game: that page would answer 404.
+        self.log_in(self.admin)
+        response = self.client.get(page(self.game))
+        self.assertIsNone(response.context["game_url"])
+        self.assertNotContains(response, f'href="{dashboard}"')
 
 
 class UpdateAllTests(GamesTestCase):

@@ -3,7 +3,13 @@
 {% block title %}{{ game.name }}{% endblock %}
 {% block heading %}{{ game.name }}{% endblock %}
 {% block content %}
-  <p><a href="{% url 'manage:games' %}">{% translate "All games" %}</a></p>
+  <nav class="ui-breadcrumbs" aria-label="{% translate 'Breadcrumbs' %}">
+    <ol>
+      <li><a href="{% url 'manage:games' %}">{% translate "All games" %}</a></li>
+      <li><span aria-current="page">{{ game.name }}</span></li>
+    </ol>
+  </nav>
+  {% if game_url %}<p><a class="ui-button ui-button--secondary" href="{{ game_url }}"><svg aria-hidden="true" focusable="false"><use href="#ui-i-arrow-left"></use></svg>{% translate "Back to the game" %}</a></p>{% endif %}
   {% if saved %}<p class="manage-summary manage-status--ok" role="status">{% translate "Saved." %}</p>{% endif %}
   {% if refused %}{% include "taflor_manage/_refused.html" %}{% endif %}
   {% if retry %}
@@ -24,7 +30,7 @@
   {% endif %}
   {% if safe_mode %}<p class="manage-summary manage-status--warn" role="status">{% translate "Safe mode is on: the tables load no installed plugin, only the bundled ones." %}</p>{% endif %}
 
-  <section class="manage-card" aria-labelledby="plugins-title">
+  <section class="manage-card" id="plugins" aria-labelledby="plugins-title">
     <h2 id="plugins-title">{% translate "Plugins" %}</h2>
     <table class="manage-table">
       <thead><tr><th scope="col">{% translate "Plugin" %}</th><th scope="col">{% translate "Version" %}</th><th scope="col">{% translate "State" %}</th><th scope="col">{% translate "Change" %}</th></tr></thead>
@@ -71,7 +77,7 @@
     </table>
   </section>
 
-  <section class="manage-card" aria-labelledby="own-title">
+  <section class="manage-card" id="own" aria-labelledby="own-title">
     <h2 id="own-title">{% translate "This game's own plugins" %}</h2>
     <p>{% blocktranslate trimmed with used=quota.used|filesizeformat total=quota.total|filesizeformat %}
       Content packs and skins installed for this game alone. They take {{ used }} of {{ total }}.
@@ -95,7 +101,7 @@
     {% if install_url %}<p><a class="manage-button" href="{{ install_url }}">{% translate "Install a plugin into this game" %}</a></p>{% endif %}
   </section>
 
-  <section class="manage-card" aria-labelledby="system-title">
+  <section class="manage-card" id="system" aria-labelledby="system-title">
     <h2 id="system-title">{% translate "System" %}</h2>
     <p>{% translate "The rules the game's sheets and documents follow. A game changes its system only while it has no documents of the current one." %}</p>
     {% if game.system and not system_plugin %}<p class="manage-hint">{% blocktranslate with system=game.system %}{{ system }} is no system plugin of this game. Taflor keeps the value as it is and reads nothing from it.{% endblocktranslate %}</p>{% endif %}
@@ -112,7 +118,7 @@
     <p><a href="{% url 'manage:game_documents' game.key %}">{% blocktranslate count counter=document_count %}{{ counter }} document: owners and access{% plural %}{{ counter }} documents: owners and access{% endblocktranslate %}</a></p>
   </section>
 
-  <section class="manage-card" aria-labelledby="skin-title">
+  <section class="manage-card" id="skin" aria-labelledby="skin-title">
     <h2 id="skin-title">{% translate "Skin" %}</h2>
     <p>{% translate "How the game's tables look. The skins come from the plugins switched on above." %}</p>
     {% if skin and not skin_known %}<p class="manage-hint">{% blocktranslate %}The skin {{ skin }} is chosen, but no plugin of this game registers it, so the tables keep Taflor's own look.{% endblocktranslate %}</p>{% endif %}
@@ -128,7 +134,7 @@
     </form>
   </section>
 
-  <section class="manage-card" aria-labelledby="conflicts-title">
+  <section class="manage-card" id="conflicts" aria-labelledby="conflicts-title">
     <h2 id="conflicts-title">{% translate "Key conflicts" %}</h2>
     {% if conflicts %}
       <p>{% translate "Two plugins of this game want the same key. Neither gets it until you switch one of them off." %}</p>
@@ -146,7 +152,7 @@
   </section>
 
   {% if offers_export %}
-    <section class="manage-card" aria-labelledby="export-title">
+    <section class="manage-card" id="export" aria-labelledby="export-title">
       <h2 id="export-title">{% translate "Export" %}</h2>
       <p>{% translate "Download the game with its tables, documents and files as one archive, to move it to another instance or keep a copy. Players, members and the roll log stay here, and the plugins are named, not included." %}</p>
       <form class="manage-inline" method="post" action="{% url 'manage:game_export' game.key %}">{% csrf_token %}<button class="manage-button" type="submit">{% translate "Export this game" %}</button></form>
@@ -154,7 +160,7 @@
   {% endif %}
 
   {% if not game.archived_at %}
-    <section class="manage-card" aria-labelledby="archive-title">
+    <section class="manage-card" id="archive" aria-labelledby="archive-title">
       <h2 id="archive-title">{% translate "Archiving" %}</h2>
       <p>{% translate "An archived game keeps its tables, plugins and data, but its tables don't open until it is restored." %}</p>
       <form class="manage-inline" method="post" action="{% url 'manage:game_archive' game.key %}">{% csrf_token %}<input type="hidden" name="action" value="archive"><button class="manage-button manage-button--quiet" type="submit">{% translate "Archive this game" %}</button></form>
