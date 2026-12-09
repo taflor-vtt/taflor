@@ -1,4 +1,5 @@
 // @ts-check
+import { emptyHint, noHints } from "./hints.js";
 import { t } from "./i18n.js";
 import { showCredits } from "./props/credits.js";
 import { hasCredit, propLibrary } from "./props/library.js";
@@ -21,10 +22,12 @@ const DRAG_TYPE = "application/x-taflor-prop";
 export class PropPicker {
   /**
    * @param {{root: HTMLElement, viewport: HTMLElement, camera: Camera, sync: Sync, layer: PropLayer,
-   *   props?: import("./types.js").PropsProvider, onError: (message: string) => void}} options
-   *   `props`: the host's props (none without)
+   *   props?: import("./types.js").PropsProvider, onError: (message: string) => void,
+   *   hints?: import("./types.js").EmptyHints}} options
+   *   `props`: the host's props (none without); `hints`: what the host says when there are none
    */
-  constructor({ root, viewport, camera, sync, props, layer, onError }) {
+  constructor({ root, viewport, camera, sync, props, layer, onError, hints = noHints() }) {
+    this.hints = hints;
     this.root = root;
     this.camera = camera;
     this.sync = sync;
@@ -108,7 +111,7 @@ export class PropPicker {
   render() {
     if (!this.props) return;
     if (!this.props.length) {
-      this._message(t("props.empty"));
+      this.grid.replaceChildren(emptyHint(this.hints.props, t("props.empty")));
       return;
     }
     this.grid.replaceChildren(...this.props.map((def) => this._tile(def)));

@@ -1,6 +1,7 @@
 // @ts-check
 import { ERROR } from "./errorCodes.js";
 import { HttpError } from "./http.js";
+import { emptyHint, noHints } from "./hints.js";
 import { t } from "./i18n.js";
 import { FOLDER, folderPath, libraryErrorText } from "./library.js";
 import { icon } from "./objects/icons.js";
@@ -93,11 +94,14 @@ export function entryIcon(kind, named) {
 export class LibraryPicker {
   /**
    * @param {{root: HTMLElement, library: import("./types.js").LibraryProvider | undefined,
-   *   onAdded: (objects: ObjectData[]) => void, onError: (message: string) => void}} options
-   *   `library`: the host's libraries (none: the picker lists nothing)
+   *   onAdded: (objects: ObjectData[]) => void, onError: (message: string) => void,
+   *   hints?: import("./types.js").EmptyHints}} options
+   *   `library`: the host's libraries (none: the picker lists nothing); `hints`: what the host
+   *   says when a library is empty (`libraries`, `library`)
    */
-  constructor({ root, library, onAdded, onError }) {
+  constructor({ root, library, onAdded, onError, hints = noHints() }) {
     this.provider = library;
+    this.hints = hints;
     const libraries = library?.providers || [];
     this.libraries = libraries;
     this.onAdded = onAdded;
@@ -307,11 +311,19 @@ export class LibraryPicker {
     this.render();
   }
 
+  /** The host's hint for the open library when it is empty at its top, else none. */
+  _hint() {
+    if (this.listed.path) return null;
+    return this.hints.libraries.get(this.current) ?? this.hints.library;
+  }
+
   render() {
     /** @type {LibraryEntry[]} */
     const entries = this.entries || [];
     if (!entries.length) {
-      this.list.replaceChildren(message(t(this.listed.q ? "library.noMatch" : "library.empty")));
+      // A search that finds nothing says so; an empty folder or library gets the host's hint.
+      if (this.listed.q) this.list.replaceChildren(message(t("library.noMatch")));
+      else this.list.replaceChildren(emptyHint(this._hint(), t("library.empty")));
       return;
     }
     const grid = document.createElement("div");

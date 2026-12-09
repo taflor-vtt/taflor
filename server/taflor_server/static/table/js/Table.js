@@ -528,6 +528,7 @@ export class Table {
       snapDrop: (at) => this._snapDrop(at),
       freeDrop: (at) => freeDrop(this.store.all().map((object) => object.data), at),
       isMaster: () => this.isMaster,
+      hints: host.hints,
     });
     this.propPicker = new PropPicker({
       root,
@@ -537,6 +538,7 @@ export class Table {
       props: host.props,
       layer: this.propLayer,
       onError: (message) => this.hud.notify(message, "error"),
+      hints: host.hints,
     });
     /** The side drawer the pickers open in, and the plugins' drawers (`ui.drawer`). */
     this.drawers = new Drawers({ root, mounts: this.mounts, focusTable: () => this.viewport.focus({ preventScroll: true }) });
@@ -545,6 +547,7 @@ export class Table {
     this.libraryPicker = new LibraryPicker({
       root,
       library: host.library,
+      hints: host.hints,
       onError: (message) => this.hud.notify(message, "error"),
       // What an entry adds: all of it selected and in view.
       onAdded: (objects) => {

@@ -326,6 +326,28 @@
               "properties": {
                 "url": {"type": "string"}
               }
+            },
+            "hints": {
+              "description": "Optional (since 1.1.0): what the pickers say when they list nothing (TableHost.empty_hints, SPEC §3.5), for the GM and the players. A place without a hint shows the core's neutral text.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "tokens": {"$ref": "#/$defs/hint", "description": "The token picker's, when it lists nothing for all kinds."},
+                "tokenKinds": {
+                  "description": "The token picker's by kind (SourceKind.id), when the list is narrowed to that kind.",
+                  "type": "object",
+                  "propertyNames": {"minLength": 1},
+                  "additionalProperties": {"$ref": "#/$defs/hint"}
+                },
+                "library": {"$ref": "#/$defs/hint", "description": "Any library's without one of its own."},
+                "libraries": {
+                  "description": "A library's by its id (LibraryProvider.id).",
+                  "type": "object",
+                  "propertyNames": {"minLength": 1},
+                  "additionalProperties": {"$ref": "#/$defs/hint"}
+                },
+                "props": {"$ref": "#/$defs/hint", "description": "The prop picker's."}
+              }
             }
           }
         },
@@ -440,6 +462,28 @@
     "idTemplate": {
       "type": "string",
       "pattern": "\\{id\\}"
+    },
+    "hint": {
+      "description": "A hint in an empty picker: a text and links to the host's pages, which open in a new tab.",
+      "type": "object",
+      "required": ["text"],
+      "additionalProperties": false,
+      "properties": {
+        "text": {"type": "string", "minLength": 1, "maxLength": 500},
+        "links": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["url", "label"],
+            "additionalProperties": false,
+            "properties": {
+              "url": {"type": "string", "minLength": 1, "description": "A path or an http(s) URL."},
+              "label": {"type": "string", "minLength": 1}
+            }
+          }
+        }
+      }
     }
   }
 }

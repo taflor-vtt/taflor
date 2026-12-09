@@ -651,6 +651,11 @@ class RollLog(Protocol):
 
 # -- the host ---------------------------------------------------------------
 
+#: The longest text of a hint in an empty picker (``TableHost.empty_hints``), in characters.
+HINT_TEXT_MAX = 500
+#: The most links a hint carries.
+HINT_LINKS_MAX = 4
+
 
 @runtime_checkable
 class TableHost(Protocol):
@@ -734,6 +739,29 @@ class TableHost(Protocol):
         (blocked under the default ``TABLE_CSP = "enforce"``, only reported
         with ``"report-only"``). Any other key, ``rel`` or scheme raises
         ``ImproperlyConfigured``."""
+        ...
+
+    def empty_hints(self, request, table: "Table", role: Role) -> dict:
+        """What the table's pickers say when they list nothing (since 1.1.0):
+        how the user fills them, with links that open in a new tab. Asked
+        for the GM and the players only; ``role`` is the user's here, so a
+        host gives links to pages the user can act on and a plain text to
+        the others. The page config carries it as ``host.hints``::
+
+            {"tokens": hint, "tokenKinds": {kind: hint},
+             "library": hint, "libraries": {library id: hint},
+             "props": hint}
+
+        A hint is ``{"text", "links"?}``: ``text`` a non-empty text of at most
+        ``HINT_TEXT_MAX`` characters, ``links`` at most ``HINT_LINKS_MAX``
+        ``{"url", "label"}``, each ``url`` a path or an http(s) URL. All keys
+        are optional. ``tokens`` is the token picker's when it lists nothing
+        for all kinds, ``tokenKinds`` one kind's (``SourceKind.id``) when the
+        GM narrowed the list to it; ``libraries`` one library's
+        (``LibraryProvider.id``), ``library`` any other's; ``props`` the prop
+        picker's. Only an empty list without a search or a filter shows one;
+        without it the client shows the core's neutral text. Any other key
+        or value raises ``ImproperlyConfigured``."""
         ...
 
     def table_page_redirect(self, request, table: "Table", role: Role) -> str | None:
@@ -873,6 +901,10 @@ class DefaultHost:
     def page_head(self, request, table):
         """Nothing in the page's head."""
         return []
+
+    def empty_hints(self, request, table, role):
+        """None: empty pickers show the core's neutral text."""
+        return {}
 
     def table_page_redirect(self, request, table, role):
         """Every table page is shown at the core's address."""

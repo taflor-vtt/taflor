@@ -69,6 +69,7 @@ changed.
 | `page_config(request, table) -> dict` | the host's part of the table page's config, see [Page config](#page-config) | `{}` |
 | `denied_links(request, table) -> dict` | the way back for a visitor `role_for` denies, anonymous ones included: `{"backUrl"?, "backLabel"?}`, `backUrl` a path or an http(s) URL. The access dialog offers it, and the page renders it for browsers without JavaScript. Anyone who opens the table's address sees the label, so it MUST NOT name the table, its game or anything else of the host's ("Back to the campaigns", not the campaign). Any other key or value raises `ImproperlyConfigured`. See [A denied visitor's page](#denied-page) | `{}` |
 | `page_head(request, table) -> list[dict]` | links in the table page's `<head>` for every role but `denied`, after the core's stylesheets: `[{"rel", "href", "type"?, "sizes"?}]`, `rel` being `stylesheet`, `icon` or `apple-touch-icon` (an icon font, a favicon), and `href` a path or an http(s) URL. Anything else raises `ImproperlyConfigured`. The page's Content Security Policy allows stylesheets and fonts only from the site and `STATIC_URL`. By default (`TABLE_CSP = "enforce"`) it blocks others, with `TABLE_CSP = "report-only"` it only reports them | `[]` |
+| `empty_hints(request, table, role) -> dict` | what the pickers say when they list nothing (since 1.1.0), for the GM and the players, see [Hints in empty pickers](#empty-hints) | `{}` |
 | `table_page_redirect(request, table, role) -> str \| None` | where the core's address of the table page (`table:detail`) sends `role` instead: a URL, or None to show the page there. Asked on every request of that address, never at the host's own address of the page, see [The table page at a host address](#host-address) | `None` |
 | `table_props(table, props)` | the 3D props `table` offers: a subset of `props`, a queryset of the active props | `props` |
 | `table_created(table, user) -> None` | called by the core when it creates a table, inside that transaction: the place for a starting layout | nothing |
@@ -240,7 +241,40 @@ The GM's page also gets `host.manage`, the link to the game's page of the manage
 capability `docs` `host.docs.accessUrl`, the route the access dialog of a document reads (since
 0.11). The GM and the players get `host.docs.creatable` (since 0.11): the document subtypes the
 user may create, `[{"system", "type", "subtype", "title"?}]`, which the table offers as *New …*
-entries in the *Add* menu ([Systems](../systems.md#initial-data)).
+entries in the *Add* menu ([Systems](../systems.md#initial-data)), and `host.hints` (since 1.1.0)
+from `empty_hints`, see [Hints in empty pickers](#empty-hints).
+
+### Hints in empty pickers { #empty-hints }
+
+When the token picker, a library or the prop picker lists nothing, the table says how to fill it.
+`TableHost.empty_hints(request, table, role)` (since 1.1.0) gives the texts, and the page config
+carries them as `host.hints`. The core asks only for the GM and the players, and passes the
+user's `role` at the table, so you can give links to the pages a user can act on and a plain text
+to the others:
+
+```python
+def empty_hints(self, request, table, role):
+    hint = {"text": _("Tokens come from the campaign's characters.")}
+    if role == ROLE_GM:
+        hint["links"] = [{"url": f"/campaigns/{table.game.key}/", "label": _("Campaign")}]
+    return {"tokens": hint, "tokenKinds": {"character": hint}}
+```
+
+| key | shown when |
+|---|---|
+| `tokens` | the token picker lists nothing for all kinds |
+| `tokenKinds` | the token picker is narrowed to a kind (`SourceKind.id`) that lists nothing |
+| `libraries` | a library (`LibraryProvider.id`) is empty at its top |
+| `library` | any other library is empty at its top |
+| `props` | the prop picker lists nothing |
+
+A hint is `{"text", "links"?}`: a text of 1 to 500 characters and at most 4 links
+`{"url", "label"}`, each `url` a path or an http(s) URL. The links open in a new tab, so the
+table stays open. A list that is empty after a search or a filter says that nothing matches,
+without a hint. A place without a hint shows the core's neutral text ("There is nothing to place
+as a token yet."). Any other key or value raises `ImproperlyConfigured`. The standalone host
+sends the GM to the game's characters page and its page of the management screens, and an
+instance admin to the plugins and the 3D objects in the admin.
 
 ### A denied visitor's page { #denied-page }
 

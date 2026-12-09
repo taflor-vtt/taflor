@@ -1,5 +1,6 @@
 // @ts-check
 import { readDiceConfig } from "./diceRolls.js";
+import { readHints } from "./hints.js";
 import { fetchJson } from "./http.js";
 import { t } from "./i18n.js";
 import { isLibraryEntry, keptInfo, readLibraries } from "./library.js";
@@ -296,6 +297,7 @@ export function readClientHost(config, { readOnly = () => false } = {}) {
   }
   const manageUrl = isObject(host.manage) ? text(host.manage.url) : null;
   if (manageUrl) clientHost.manage = { url: manageUrl };
+  if (isObject(host.hints)) clientHost.hints = readHints(host.hints);
   if (isObject(host.prefs) && text(host.prefs.url)) {
     const dice = isObject(host.prefs.dice) && text(host.prefs.dice.url) ? host.prefs.dice : null;
     clientHost.prefs = {
