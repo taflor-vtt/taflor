@@ -2,33 +2,58 @@
 {% load i18n static %}
 {% block title %}{% translate "Characters" %} · {{ game.name }} · Taflor{% endblock %}
 {% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'taflor_characters/characters.css' %}">{% endblock %}
-{% block back %}<p class="taflor-back"><a href="{% url 'games:game' game.key %}">{{ game.name }}</a></p>{% endblock %}
+{% block ui_body_class %} taflor-pages taflor-chars-page{% endblock %}
+{% block back %}<nav class="ui-breadcrumbs" aria-label="{% translate 'Breadcrumbs' %}"><ol><li><a href="{% url 'games:game' game.key %}">{{ game.name }}</a></li><li><span aria-current="page">{% translate "Characters" %}</span></li></ol></nav>{% endblock %}
 {% block in_page_title %}{% translate "Characters" %}{% endblock %}
+{% block in_page_subtitle %}{% if is_gm %}{% translate "The player characters and your NPCs. Their health and condition are the same on every table of the game." %}{% else %}{% translate "Your characters and the rest of the party. Their health and condition are the same on every table of the game." %}{% endif %}{% endblock %}
 {% block content %}
-  {% if rows %}
-    <ul class="taflor-list taflor-characters">
-      {% for row in rows %}
-        {% with character=row.character %}
-          <li>
-            <span class="taflor-character">
-              {% if character.image_url %}<img src="{{ character.image_url }}" alt="" class="taflor-character__picture">{% else %}<span class="taflor-character__picture" aria-hidden="true"></span>{% endif %}
-              <span>
-                <strong>{{ character.name }}</strong>
-                <span class="taflor-muted">{% if row.mine %}{% translate "Your character" %}{% elif character.is_npc %}{% translate "NPC" %}{% else %}{% blocktranslate with name=row.played_by %}Played by {{ name }}{% endblocktranslate %}{% endif %}</span>
-              </span>
-            </span>
-            {% if row.may_change %}
-              <span class="taflor-character__actions">
-                <a href="{% url 'characters:sheet' game.key character.pk %}">{% translate "Sheet" %}</a>
-                <a href="{% url 'characters:edit' game.key character.pk %}">{% translate "Edit" %}</a>
-              </span>
-            {% endif %}
-          </li>
-        {% endwith %}
-      {% endfor %}
-    </ul>
+  <div class="taflor-chars-bar">
+    <a class="ui-button" href="{% url 'characters:new' game.key %}"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% if is_gm %}{% translate "New character or NPC" %}{% else %}{% translate "New character" %}{% endif %}</a>
+  </div>
+  {% if not any %}
+    <div class="ui-card ui-empty">
+      <img src="{% static 'taflor_ui/img/empty.webp' %}" alt="" width="512" height="320">
+      <h2>{% translate "No characters yet" %}</h2>
+      <p>{% if is_gm %}{% translate "Players create their characters here, and you create your NPCs. On a table, a character becomes a token whose health follows the sheet." %}{% else %}{% translate "Create your character: a name, a picture and its health. On a table it becomes your token, and its sheet opens beside the map." %}{% endif %}</p>
+    </div>
   {% else %}
-    <p class="taflor-muted">{% translate "No characters yet." %}</p>
+    {% if mine %}
+      <section class="taflor-chars-group" aria-labelledby="mine-heading">
+        <h2 id="mine-heading">{% translate "Your characters" %} <span class="taflor-count">{{ mine|length }}</span></h2>
+        <ul class="ui-grid taflor-chars">{% for item in mine %}{% include "taflor_characters/card.html" %}{% endfor %}</ul>
+      </section>
+    {% endif %}
+    {% if party or is_gm %}
+      <section class="taflor-chars-group" aria-labelledby="party-heading">
+        <h2 id="party-heading">{% if is_gm %}{% translate "Player characters" %}{% else %}{% translate "The party" %}{% endif %} <span class="taflor-count">{{ party|length }}</span></h2>
+        {% if party %}
+          <ul class="ui-grid taflor-chars">{% for item in party %}{% include "taflor_characters/card.html" %}{% endfor %}</ul>
+        {% else %}
+          <p class="ui-soft">{% translate "No player has created a character yet." %}</p>
+        {% endif %}
+      </section>
+    {% endif %}
+    {% if is_gm %}
+      <section class="taflor-chars-group" aria-labelledby="npcs-heading">
+        <div class="taflor-chars-group-head">
+          <h2 id="npcs-heading">{% translate "NPCs" %} <span class="taflor-count">{{ npcs|length }}</span></h2>
+          {% if npcs|length > 6 %}
+            <div class="taflor-chars-filter" data-characters-filter hidden>
+              <label class="ui-visually-hidden" for="npc-filter">{% translate "Find an NPC" %}</label>
+              <svg aria-hidden="true" focusable="false"><use href="#ui-i-search"></use></svg>
+              <input type="search" id="npc-filter" placeholder="{% translate 'Find an NPC' %}" autocomplete="off" aria-controls="npc-list">
+            </div>
+          {% endif %}
+        </div>
+        <p class="ui-soft taflor-chars-note">{% translate "Only you see your NPCs. They are in the character library of every table of the game, from where you place them on the map." %}</p>
+        {% if npcs %}
+          <ul class="ui-grid taflor-chars" id="npc-list">{% for item in npcs %}{% include "taflor_characters/card.html" %}{% endfor %}</ul>
+          <p class="ui-soft" data-characters-none hidden>{% translate "No NPC has this name." %}</p>
+        {% else %}
+          <p class="ui-soft">{% translate "No NPCs yet." %}</p>
+        {% endif %}
+      </section>
+    {% endif %}
   {% endif %}
-  <p><a class="taflor-button" href="{% url 'characters:new' game.key %}">{% if is_gm %}{% translate "New character or NPC" %}{% else %}{% translate "New character" %}{% endif %}</a></p>
 {% endblock %}
+{% block javascript %}<script src="{% static 'taflor_characters/characters.js' %}" defer></script>{% endblock %}

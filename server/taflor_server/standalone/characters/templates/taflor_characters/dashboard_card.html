@@ -1,0 +1,37 @@
+{% load i18n static %}{# The characters card of the game dashboard (views.dashboard_context): the first #}
+{# characters with their health, "All characters" and "New character". It needs the game in the  #}
+{# context and brings characters.css along: {% include "taflor_characters/dashboard_card.html" %} #}
+<link rel="stylesheet" href="{% static 'taflor_characters/characters.css' %}">
+<section class="ui-card taflor-dash-chars" id="characters" aria-labelledby="characters-heading">
+  <div class="ui-card-head">
+    <h2 id="characters-heading">{% translate "Characters" %} <span class="taflor-count">{{ characters.count }}</span></h2>
+    <a href="{% url 'characters:list' game.key %}">{% translate "All characters" %}</a>
+  </div>
+  {% if characters.items %}
+    <ul class="taflor-dash-list">
+      {% for item in characters.items %}
+        {% with character=item.character %}
+          <li class="taflor-dash-row{% if character.is_npc %} taflor-char--npc{% endif %}{% if item.mine %} taflor-char--mine{% endif %}">
+            {% if character.image_url %}<img src="{{ character.image_url }}" alt="" class="taflor-portrait taflor-portrait--small" width="40" height="40" loading="lazy">{% else %}<span class="taflor-portrait taflor-portrait--small taflor-portrait--empty" aria-hidden="true">{{ character.name|slice:":1"|upper }}</span>{% endif %}
+            <span class="taflor-dash-name">
+              {% if item.may_change %}<a href="{% url 'characters:sheet' game.key character.pk %}">{{ character.name }}</a>{% else %}{{ character.name }}{% endif %}
+              <span class="taflor-char-who">{% if item.mine %}{% translate "Your character" %}{% elif character.is_npc %}{% translate "NPC" %}{% else %}{% blocktranslate with name=item.played_by %}Played by {{ name }}{% endblocktranslate %}{% endif %}</span>
+            </span>
+            {% if item.may_change %}
+              <span class="taflor-dash-health">
+                <meter class="taflor-meter" min="0" max="{{ character.health_max }}" low="{% widthratio character.health_max 10 3 %}" high="{% widthratio character.health_max 10 6 %}" optimum="{{ character.health_max }}" value="{{ character.health }}" aria-hidden="true">{{ character.health }}</meter>
+                <span class="taflor-health-value"><span class="ui-visually-hidden">{% translate "Health" context "characters" %} </span>{% blocktranslate with value=character.health most=character.health_max %}{{ value }} / {{ most }}{% endblocktranslate %}</span>
+              </span>
+            {% endif %}
+          </li>
+        {% endwith %}
+      {% endfor %}
+    </ul>
+    {% if characters.more %}<p class="ui-soft taflor-dash-more">{% blocktranslate count n=characters.more %}and {{ n }} more{% plural %}and {{ n }} more{% endblocktranslate %}</p>{% endif %}
+  {% else %}
+    <p class="ui-soft">{% if characters.is_gm %}{% translate "No characters yet. Players create theirs on the characters page, and you create your NPCs there." %}{% else %}{% translate "You have no character in this game yet." %}{% endif %}</p>
+  {% endif %}
+  <div class="ui-card-foot">
+    <a class="ui-button ui-button--small" href="{% url 'characters:new' game.key %}"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% if characters.is_gm %}{% translate "New character or NPC" %}{% else %}{% translate "New character" %}{% endif %}</a>
+  </div>
+</section>

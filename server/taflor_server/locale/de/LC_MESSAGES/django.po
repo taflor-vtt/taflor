@@ -7615,10 +7615,6 @@ msgid "Edit"
 msgstr "Bearbeiten"
 
 #: taflor_server/standalone/characters
-msgid "No characters yet."
-msgstr "Noch keine Charaktere."
-
-#: taflor_server/standalone/characters
 msgid "New character or NPC"
 msgstr "Neuer Charakter oder NSC"
 
@@ -7675,11 +7671,6 @@ msgstr "Gespeichert."
 #, python-format
 msgid "%(name)s is deleted."
 msgstr "%(name)s ist gelöscht."
-
-#: taflor_server/standalone/characters
-#, python-format
-msgid "%(roll)s: %(total)s"
-msgstr "%(roll)s: %(total)s"
 
 #: installs/fetch.py
 #, python-format
@@ -11684,3 +11675,100 @@ msgstr "(optional)"
 msgctxt "password state"
 msgid "set"
 msgstr "gesetzt"
+
+#, python-format
+msgid "%(roll)s isn't a roll. Try 1d20+3, 2d6 or 4d6kh3."
+msgstr "%(roll)s ist kein Wurf. Versuch es mit 1W20+3, 2W6 oder 4W6kh3."
+
+msgid "Changes reach the character's tokens on every table."
+msgstr "Änderungen kommen bei den Spielfiguren des Charakters auf jedem Spieltisch an."
+
+msgid "A new character starts with full health."
+msgstr "Ein neuer Charakter beginnt mit voller Gesundheit."
+
+msgid "Open the sheet"
+msgstr "Bogen öffnen"
+
+msgid "The player characters and your NPCs. Their health and condition are the same on every table of the game."
+msgstr "Die Spielercharaktere und deine NSCs. Gesundheit und Zustand sind auf jedem Spieltisch des Spiels gleich."
+
+msgid "Your characters and the rest of the party. Their health and condition are the same on every table of the game."
+msgstr "Deine Charaktere und der Rest der Gruppe. Gesundheit und Zustand sind auf jedem Spieltisch des Spiels gleich."
+
+msgid "No characters yet"
+msgstr "Noch keine Charaktere"
+
+msgid "Players create their characters here, and you create your NPCs. On a table, a character becomes a token whose health follows the sheet."
+msgstr "Hier legen die Spieler ihre Charaktere an und du deine NSCs. Auf einem Spieltisch wird ein Charakter zur Spielfigur, deren Gesundheit dem Bogen folgt."
+
+msgid "Create your character: a name, a picture and its health. On a table it becomes your token, and its sheet opens beside the map."
+msgstr "Leg deinen Charakter an: Name, Bild und Gesundheit. Auf einem Spieltisch wird er zu deiner Spielfigur, und sein Bogen öffnet sich neben der Karte."
+
+msgid "Your characters"
+msgstr "Deine Charaktere"
+
+msgid "The party"
+msgstr "Die Gruppe"
+
+msgid "No player has created a character yet."
+msgstr "Noch hat kein Spieler einen Charakter angelegt."
+
+msgid "Find an NPC"
+msgstr "NSC suchen"
+
+msgid "Only you see your NPCs. They are in the character library of every table of the game, from where you place them on the map."
+msgstr "Deine NSCs siehst nur du. Sie stehen in der Charakterbibliothek jedes Spieltischs des Spiels, von dort setzt du sie auf die Karte."
+
+msgid "No NPC has this name."
+msgstr "Kein NSC heißt so."
+
+msgid "No NPCs yet."
+msgstr "Noch keine NSCs."
+
+msgid "Natural 20"
+msgstr "Natürliche 20"
+
+msgid "Natural 1"
+msgstr "Natürliche 1"
+
+msgid "Dice:"
+msgstr "Würfel:"
+
+msgid "Another roll"
+msgstr "Anderer Wurf"
+
+msgid "Every roll shows up in the dice log of the game's tables."
+msgstr "Jeder Wurf erscheint im Würfelprotokoll der Spieltische des Spiels."
+
+msgid "for example 2d6+1"
+msgstr "zum Beispiel 2W6+1"
+
+msgid "Roll"
+msgstr "Wurf"
+
+msgid "NPCs"
+msgstr "NSCs"
+
+msgid "Player characters"
+msgstr "Spielercharaktere"
+
+msgid "Remove the picture"
+msgstr "Bild entfernen"
+
+msgid "Dropped"
+msgstr "Verworfen"
+
+msgid "All characters"
+msgstr "Alle Charaktere"
+
+#, python-format
+msgid "and %(n)s more"
+msgid_plural "and %(n)s more"
+msgstr[0] "und %(n)s weiterer"
+msgstr[1] "und %(n)s weitere"
+
+msgid "No characters yet. Players create theirs on the characters page, and you create your NPCs there."
+msgstr "Noch keine Charaktere. Die Spieler legen ihre auf der Charakterseite an, und dort legst du auch deine NSCs an."
+
+msgid "You have no character in this game yet."
+msgstr "Du hast in diesem Spiel noch keinen Charakter."

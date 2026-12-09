@@ -1,84 +1,546 @@
-/* The character pages and the mini sheet of the characters app, on the standalone's pages.css. */
-.taflor-character {
-  display: flex;
-  gap: 0.75rem;
-  align-items: center;
-}
-.taflor-character strong,
-.taflor-character .taflor-muted {
-  display: block;
-}
-.taflor-character__picture {
+/* The characters app's pages on the design system (taflor_ui/ui.css): the cards of the list, the
+   form, and the mini sheet, which reads in the table's panel as well as on a page of its own. */
+
+/* ---- Portraits ------------------------------------------------------------------------------ */
+
+.taflor-portrait {
+  display: inline-grid;
   flex: none;
-  width: 2.5rem;
-  height: 2.5rem;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
   object-fit: cover;
-  background: var(--taflor-border, #d8dde3);
+  font-family: var(--ui-serif);
+  font-size: 1.9rem;
+  font-weight: 600;
+  color: var(--ui-amber-soft);
+  background: radial-gradient(circle at 35% 30%, var(--ui-raised-2), var(--ui-sunken));
+  border: 2px solid var(--ui-line-strong);
   border-radius: 50%;
+  box-shadow: 0 0 0 3px rgb(10 26 34 / 0.6);
 }
-.taflor-character__picture--large {
-  width: 4rem;
-  height: 4rem;
+.taflor-char--npc .taflor-portrait {
+  border-color: rgb(110 170 196 / 0.6);
 }
-.taflor-character__actions {
+.taflor-char--mine .taflor-portrait {
+  border-color: var(--ui-amber);
+}
+.taflor-portrait--large {
+  width: 10rem;
+  height: 10rem;
+  font-size: 4rem;
+}
+.taflor-portrait--sheet {
+  width: 4.5rem;
+  height: 4.5rem;
+}
+
+/* ---- The list ------------------------------------------------------------------------------- */
+
+/* The list and the form use the page's full width: cards in a grid, the form beside its picture. */
+.taflor-chars-page .ui-main > *,
+.taflor-chars-page .ui-page-head > * {
+  max-width: none;
+}
+.taflor-chars-page .ui-page-head .ui-lede {
+  max-width: 52rem;
+}
+
+.taflor-chars-bar {
   display: flex;
-  gap: 1rem;
+  justify-content: flex-end;
+  margin-bottom: var(--ui-space-5);
+}
+.taflor-chars-group + .taflor-chars-group {
+  margin-top: var(--ui-space-7);
+}
+.taflor-chars-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ui-space-3);
+}
+.taflor-chars-group h2 {
+  display: flex;
   align-items: center;
+  gap: var(--ui-space-3);
 }
-/* The sheet: narrow, for the table's panel. */
-.taflor-sheet main {
-  padding: 1rem;
+.taflor-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.9rem;
+  height: 1.9rem;
+  padding: 0 var(--ui-space-2);
+  font-family: var(--ui-sans);
+  font-size: var(--ui-step--1);
+  font-weight: 700;
+  color: var(--ui-soft);
+  background: var(--ui-sunken);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-pill);
 }
-.taflor-sheet .taflor-page-title,
-.taflor-sheet .taflor-page-subtitle {
+.taflor-chars-note {
+  margin: 0 0 var(--ui-space-4);
+  font-size: var(--ui-step--1);
+}
+.taflor-chars-filter {
+  position: relative;
+  width: min(18rem, 100%);
+}
+.taflor-chars-filter svg {
+  position: absolute;
+  top: 50%;
+  left: var(--ui-space-3);
+  width: 1rem;
+  height: 1rem;
+  color: var(--ui-soft);
+  transform: translateY(-50%);
+}
+.ui .taflor-chars-filter input {
+  width: 100%;
+  padding-left: 2.25rem;
+}
+.taflor-chars-filter[hidden] {
   display: none;
 }
-.taflor-sheet__name {
-  margin: 0;
-  font-size: 1.4rem;
+.taflor-chars {
+  --ui-grid-min: 17rem;
 }
-.taflor-sheet__card .taflor-muted {
+.taflor-char[hidden] {
+  display: none;
+}
+
+/* A card: the portrait beside the name, then health and tags, the buttons at its foot. */
+.taflor-char {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-4);
+}
+.taflor-char > .ui-card-foot {
+  margin-top: auto;
+}
+.taflor-char--mine {
+  border-color: rgb(227 167 47 / 0.45);
+}
+.taflor-char-head {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-4);
+  min-width: 0;
+}
+.taflor-char-title {
+  min-width: 0;
+}
+.taflor-char-title h3 {
   margin: 0;
+  overflow-wrap: anywhere;
+}
+.taflor-char-title h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+.taflor-char-title h3 a:hover {
+  color: var(--ui-link);
+  text-decoration: underline;
+}
+.taflor-char-who {
+  margin: var(--ui-space-1) 0 0;
+  font-size: var(--ui-step--1);
+  color: var(--ui-soft);
+}
+.taflor-char-stats {
+  display: grid;
+  gap: var(--ui-space-3);
+}
+.taflor-char-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+  margin: 0;
+}
+.taflor-char-tags .ui-badge {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Health: a label, the bar, the number. */
+.taflor-health {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--ui-space-3);
+  font-size: var(--ui-step--1);
+}
+.taflor-health-label {
+  color: var(--ui-soft);
+}
+.taflor-health-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The health bar: moss while it is high, amber below 60 %, rust below 30 %. */
+.taflor-meter {
+  display: block;
+  width: 100%;
+  height: 0.6rem;
+  overflow: hidden;
+  appearance: none;
+  background: var(--ui-sunken);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-pill);
+}
+.taflor-meter::-webkit-meter-bar {
+  height: 100%;
+  background: var(--ui-sunken);
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+}
+.taflor-meter::-webkit-meter-optimum-value {
+  background: var(--ui-moss);
+  border-radius: var(--ui-radius-pill);
+}
+.taflor-meter::-webkit-meter-suboptimum-value {
+  background: var(--ui-amber);
+  border-radius: var(--ui-radius-pill);
+}
+.taflor-meter::-webkit-meter-even-less-good-value {
+  background: var(--ui-rust-solid);
+  border-radius: var(--ui-radius-pill);
+}
+.taflor-meter::-moz-meter-bar {
+  background: var(--ui-moss);
+  border-radius: var(--ui-radius-pill);
+}
+.taflor-meter:-moz-meter-sub-optimum::-moz-meter-bar {
+  background: var(--ui-amber);
+}
+.taflor-meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
+  background: var(--ui-rust-solid);
+}
+
+/* ---- The game dashboard's card ---------------------------------------------------------------- */
+
+.taflor-dash-chars h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+}
+.taflor-portrait--small {
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1.1rem;
+  border-width: 1px;
+  box-shadow: none;
+}
+.taflor-dash-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.taflor-dash-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(5rem, 7rem);
+  align-items: center;
+  gap: var(--ui-space-3);
+  padding: var(--ui-space-2) 0;
+  border-top: 1px solid var(--ui-line);
+}
+.taflor-dash-row:first-child {
+  border-top: 0;
+}
+.taflor-dash-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-weight: 600;
+}
+.taflor-dash-name > a {
+  overflow: hidden;
+  color: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.taflor-dash-name .taflor-char-who {
+  margin: 0;
+  font-weight: 400;
+}
+.taflor-dash-health {
+  display: grid;
+  gap: var(--ui-space-1);
+  justify-items: end;
+  font-size: var(--ui-step--1);
+}
+.taflor-dash-more {
+  margin: var(--ui-space-2) 0 0;
+  font-size: var(--ui-step--1);
+}
+
+/* ---- The form ------------------------------------------------------------------------------- */
+
+.taflor-char-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 40rem) minmax(14rem, 18rem);
+  gap: var(--ui-space-5);
+  align-items: start;
+}
+.taflor-char-edit > .ui-card:only-child {
+  grid-column: 1 / -1;
+  max-width: 40rem;
+}
+.taflor-char-edit .ui-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  max-width: none;
+}
+.taflor-char-edit .ui-form > * {
+  grid-column: 1 / -1;
+}
+/* Health and the initiative bonus side by side. */
+.taflor-char-edit .ui-form > .ui-field:has(#id_health_max),
+.taflor-char-edit .ui-form > .ui-field:has(#id_initiative_bonus) {
+  grid-column: auto;
+}
+.taflor-char-edit .ui-form input:not([type="checkbox"], [type="file"]),
+.taflor-char-edit .ui-form select {
+  width: 100%;
+}
+.taflor-char-edit .ui-form > .ui-card-foot {
+  margin-top: 0;
+}
+.taflor-picture-clear {
+  margin-top: var(--ui-space-2);
+}
+.taflor-char-aside {
+  display: grid;
+  gap: var(--ui-space-5);
+}
+.taflor-char-preview {
+  display: grid;
+  justify-items: center;
+  gap: var(--ui-space-4);
+}
+.taflor-char-danger h2 {
+  font-size: var(--ui-step-1);
+}
+.taflor-char-danger {
+  border-color: rgb(214 92 74 / 0.35);
+}
+.taflor-char-confirm {
+  display: grid;
+  gap: var(--ui-space-4);
+  max-width: 34rem;
+}
+
+/* ---- The sheet ------------------------------------------------------------------------------ */
+
+/* No top bar and no hall: in the table's panel the sheet is the page. On a page of its own it is
+   a card in the middle. */
+.taflor-sheet.ui .ui-shell::before {
+  display: none;
+}
+.taflor-sheet .ui-page-head {
+  display: none;
+}
+.taflor-sheet .ui-main {
+  padding: var(--ui-space-4);
+}
+.taflor-sheet .ui-main > .taflor-sheet__card {
+  max-width: 30rem;
+  margin: 0 auto;
+}
+@media (min-width: 36rem) {
+  .taflor-sheet .ui-main {
+    padding-top: var(--ui-space-6);
+  }
+  .taflor-sheet__card {
+    padding: var(--ui-space-5);
+    background: var(--ui-raised);
+    border: 1px solid var(--ui-line);
+    border-radius: var(--ui-radius-m);
+    box-shadow: var(--ui-shadow-2);
+  }
+}
+.taflor-sheet__head {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-4);
+}
+.taflor-sheet__name {
+  margin: 0 0 var(--ui-space-2);
+  overflow-wrap: anywhere;
+}
+.ui .taflor-sheet__name {
+  font-size: var(--ui-step-2);
 }
 .taflor-sheet__row {
-  margin: 1.25rem 0 0;
+  margin: var(--ui-space-5) 0 0;
+  padding-top: var(--ui-space-4);
+  border-top: 1px solid var(--ui-line);
 }
-.taflor-sheet__row h2 {
-  margin: 0 0 0.4rem;
-  font-size: 1rem;
+.ui .taflor-sheet__row h2 {
+  margin: 0 0 var(--ui-space-3);
+  font-family: var(--ui-sans);
+  font-size: var(--ui-step--1);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ui-soft);
+  text-transform: uppercase;
 }
-.taflor-sheet__health,
+.taflor-sheet__health {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--ui-space-3);
+}
+.taflor-sheet__health .ui-button {
+  min-width: 3rem;
+  font-variant-numeric: tabular-nums;
+}
+.taflor-sheet__gauge {
+  display: grid;
+  gap: var(--ui-space-2);
+  text-align: center;
+}
+.taflor-sheet__value {
+  font-family: var(--ui-serif);
+  font-size: var(--ui-step-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.taflor-sheet__gauge .taflor-meter {
+  height: 0.75rem;
+}
 .taflor-sheet__field,
 .taflor-sheet__rolls {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--ui-space-2);
   align-items: center;
-}
-.taflor-sheet__health .taflor-button {
-  min-width: 2.75rem;
-}
-.taflor-sheet__value {
-  min-width: 5rem;
-  font-size: 1.4rem;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
 }
 .taflor-sheet__field input {
   flex: 1;
   min-width: 8rem;
-  min-height: 2.75rem;
-  padding: 0.4rem 0.6rem;
-  font: inherit;
-  color: var(--taflor-text, inherit);
-  background: var(--taflor-surface, #fff);
-  border: 1px solid var(--taflor-input-border, #8c959f);
-  border-radius: 0.3rem;
-  box-sizing: border-box;
+}
+.taflor-sheet__typed {
+  margin-top: var(--ui-space-3);
+}
+.taflor-sheet__typed input {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+.taflor-sheet__hint {
+  margin: var(--ui-space-3) 0 0;
+  font-size: var(--ui-step--1);
+  color: var(--ui-soft);
 }
 .taflor-sheet__edit {
-  margin: 1.5rem 0 0;
+  margin: var(--ui-space-5) 0 0;
+  font-size: var(--ui-step--1);
 }
-.taflor-sheet .taflor-messages {
-  margin: 1rem 0 0;
+
+/* The last roll: its total large, the label and the dice beside it. A natural 20 glows amber, a
+   natural 1 rust. */
+.taflor-roll {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-4);
+  margin: var(--ui-space-4) 0 0;
+  padding: var(--ui-space-3) var(--ui-space-4);
+  background: var(--ui-sunken);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-m);
+  animation: taflor-roll-in var(--ui-slow) var(--ui-ease);
+}
+.taflor-roll p {
+  margin: 0;
+}
+.taflor-roll__total {
+  min-width: 3.5rem;
+  font-family: var(--ui-serif);
+  font-size: var(--ui-step-3);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ui-amber-soft);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.taflor-roll__label {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.taflor-roll__dice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1);
+  margin-top: var(--ui-space-2) !important;
+}
+.taflor-die {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  padding: 0 0.3rem;
+  font-size: var(--ui-step--1);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--ui-raised-2);
+  border: 1px solid var(--ui-line-strong);
+  border-radius: 4px;
+}
+.taflor-die--dropped {
+  color: var(--ui-soft);
+  text-decoration: line-through;
+  background: none;
+  border-style: dashed;
+}
+.taflor-die--more {
+  color: var(--ui-soft);
+}
+.taflor-roll--crit {
+  background: var(--ui-warn-bg);
+  border-color: var(--ui-amber);
+  box-shadow: 0 0 18px -4px rgb(227 167 47 / 0.6);
+}
+.taflor-roll--fail {
+  background: var(--ui-rust-bg);
+  border-color: rgb(214 92 74 / 0.6);
+}
+.taflor-roll--fail .taflor-roll__total {
+  color: var(--ui-rust);
+}
+@keyframes taflor-roll-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.35rem);
+  }
+}
+
+/* ---- Narrow screens ------------------------------------------------------------------------- */
+
+@media (max-width: 47.99rem) {
+  .taflor-chars-bar {
+    justify-content: stretch;
+  }
+  .taflor-chars-bar .ui-button {
+    width: 100%;
+  }
+  .taflor-char-edit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .taflor-char-preview {
+    grid-template-columns: auto 1fr;
+    justify-items: start;
+    align-items: center;
+  }
+  .taflor-portrait--large {
+    width: 5rem;
+    height: 5rem;
+    font-size: 2rem;
+  }
+  .taflor-char-edit .ui-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
