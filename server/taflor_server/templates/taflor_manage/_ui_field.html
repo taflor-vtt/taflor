@@ -1,0 +1,22 @@
+{# One form field in the design system's look (ui-field): label, input, hint, errors. A single checkbox sits in its label. #}
+{% if field.field.widget.input_type == "checkbox" and not field.field.widget.allow_multiple_selected %}
+  <div class="ui-field">
+    <label class="ui-check" for="{{ field.id_for_label }}">{{ field }} {{ field.label }}</label>
+    {% if field.help_text %}<span class="ui-hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</span>{% endif %}
+    {% for error in field.errors %}<span class="ui-error">{{ error }}</span>{% endfor %}
+  </div>
+{% elif field.field.widget.allow_multiple_selected or field.field.widget.input_type == "radio" %}
+  <fieldset class="ui-field"{% if field.help_text %} aria-describedby="{{ field.auto_id }}_helptext"{% endif %}>
+    <legend>{{ field.label }}</legend>
+    {% for choice in field %}<label class="ui-check" for="{{ choice.id_for_label }}">{{ choice.tag }} {{ choice.choice_label }}</label>{% endfor %}
+    {% if field.help_text %}<span class="ui-hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</span>{% endif %}
+    {% for error in field.errors %}<span class="ui-error">{{ error }}</span>{% endfor %}
+  </fieldset>
+{% else %}
+  <div class="ui-field">
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% if field.help_text %}<span class="ui-hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</span>{% endif %}
+    {% for error in field.errors %}<span class="ui-error">{{ error }}</span>{% endfor %}
+  </div>
+{% endif %}

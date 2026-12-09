@@ -87,7 +87,7 @@ can't be read, stop the start ([Secrets from files](unattended.md#secret-files))
 |---|---|---|
 | `STATIC_URL`, `MEDIA_URL` | where the static files and the uploads are served | `static/`, `/media/` |
 | `MEDIA_ROOT` | where uploads are stored. Leave it unset: everything in it is served, so it must never be `/data` itself, which holds private files | `/data/media` |
-| `POLY_PIZZA_API_KEY`, `SKETCHFAB_API_TOKEN` | keys for importing 3D props from these sites in the admin. Without a key the site isn't offered | none |
+| `POLY_PIZZA_API_KEY`, `SKETCHFAB_API_TOKEN` | keys for importing 3D objects from these sites on the management screens. Without a key the site isn't offered | none |
 | `TAFLOR_CONFIG` | the path of the operator file ([taflor.toml](#taflor-toml)) | `/data/taflor.toml` |
 
 The image sets `TABLE_DATA_DIR=/data` and `STATIC_ROOT=/var/lib/taflor/static`. The static files

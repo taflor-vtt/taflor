@@ -227,7 +227,7 @@ class EmptyHintsTests(StandaloneWorld, TestCase):
         )
         self.assertEqual(hints["tokenKinds"], {"character": hints["tokens"]})
         self.assertEqual(self.links(hints["libraries"]["characters"]), [characters])
-        # 3D objects come from the admin, which the GM can't open.
+        # 3D objects come from the props library, which only an instance admin opens.
         self.assertEqual(self.links(hints["props"]), [])
         self.assertIn("administrator", hints["props"]["text"])
 
@@ -237,7 +237,7 @@ class EmptyHintsTests(StandaloneWorld, TestCase):
         self.assertEqual(self.links(hints["tokens"])[-1], reverse("manage:plugins"))
         self.assertEqual(
             self.links(hints["props"]),
-            [reverse("admin:table_tableprop_changelist")],
+            [reverse("manage:props")],
         )
 
     @override_settings(TABLE_HOST=CHARACTERS_HOST)

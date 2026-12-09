@@ -1,19 +1,22 @@
-{% load i18n %}<section id="health" class="manage-card" aria-labelledby="health-title">
-  <h2 id="health-title">{% translate "Health" %}</h2>
-  <p class="manage-summary manage-status--{% if healthy %}ok{% else %}fail{% endif %}" role="status">
-    {% if healthy %}{% translate "Every check passes." %}{% else %}{% translate "At least one check fails. The hint next to it says what to do." %}{% endif %}
-  </p>
-  <table class="manage-table">
-    <thead><tr><th scope="col">{% translate "Check" %}</th><th scope="col">{% translate "Status" %}</th><th scope="col">{% translate "Detail" %}</th></tr></thead>
-    <tbody>
-      {% for check in checks %}
-        <tr>
-          <th scope="row">{{ check.title }}</th>
-          <td><span class="manage-status manage-status--{{ check.status }}">{{ check.status_label }}</span></td>
-          <td>{{ check.detail }}{% if check.hint %}<br><span class="manage-hint">{{ check.hint }}</span>{% endif %}</td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  <p><a class="manage-button" href="{% url 'manage:dashboard' %}" hx-get="{% url 'manage:health' %}" hx-target="#health" hx-swap="outerHTML">{% translate "Check again" %}</a></p>
+{% load i18n %}<section id="health" class="ui-card" aria-labelledby="health-title">
+  <div class="ui-card-head">
+    <h2 id="health-title">{% translate "Health" %}</h2>
+    <a class="ui-button ui-button--secondary ui-button--small" href="{% url 'manage:dashboard' %}" hx-get="{% url 'manage:health' %}" hx-target="#health" hx-swap="outerHTML">{% translate "Check again" %}</a>
+  </div>
+  <div class="ui-notice{% if not healthy %} ui-notice--fail{% endif %}" role="status">
+    <svg aria-hidden="true" focusable="false"><use href="#ui-i-{% if healthy %}check{% else %}error{% endif %}"></use></svg>
+    <div><p>{% if healthy %}{% translate "Every check passes." %}{% else %}{% translate "At least one check fails. The hint next to it says what to do." %}{% endif %}</p></div>
+  </div>
+  <ul class="manage-checks">
+    {% for check in checks %}
+      <li class="manage-check-row manage-check-row--{{ check.status }}">
+        <span class="ui-badge ui-badge--{{ check.status }}">{{ check.status_label }}</span>
+        <div>
+          <h3>{{ check.title }}</h3>
+          {% if check.detail %}<p class="ui-soft">{{ check.detail }}</p>{% endif %}
+          {% if check.hint %}<p class="ui-hint">{{ check.hint }}</p>{% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
 </section>

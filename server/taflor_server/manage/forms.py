@@ -3,6 +3,7 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from taflor_server.manage import audit_labels
 from taflor_server.models import Game
 
 
@@ -14,6 +15,7 @@ class AuditFilterForm(forms.Form):
     """Filters by action, actor, game and date, all optional. ``actions`` and ``games`` are
     what the user may see."""
 
+    area = forms.ChoiceField(label=_("Area"), required=False)
     action = forms.ChoiceField(label=_("Action"), required=False)
     actor = forms.CharField(
         label=_("Actor"),
@@ -32,9 +34,13 @@ class AuditFilterForm(forms.Form):
 
     def __init__(self, *args, actions=(), games=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["action"].choices = [("", _("All actions"))] + [
-            (action, action) for action in actions
+        self.fields["area"].choices = [("", _("Everything"))] + [
+            (key, title) for key, (title, _prefixes) in audit_labels.AREAS.items()
         ]
+        self.fields["action"].choices = [("", _("All actions"))] + sorted(
+            ((action, audit_labels.label(action)) for action in actions),
+            key=lambda choice: str(choice[1]),
+        )
         if games is not None:
             self.fields["game"].queryset = games
 

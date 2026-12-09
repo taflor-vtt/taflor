@@ -3,66 +3,79 @@
 {% block title %}{% translate "Dashboard" %}{% endblock %}
 {% block heading %}{% translate "Dashboard" %}{% endblock %}
 {% block content %}
+<div class="ui-stack">
   {% if safe_mode %}
-    <p class="manage-banner" role="status">{% translate "Safe mode is on: tables load no installed plugin, only the bundled ones." %}</p>
+    <div class="ui-notice ui-notice--warn" role="status"><svg aria-hidden="true" focusable="false"><use href="#ui-i-warning"></use></svg><div><p>{% translate "Safe mode is on: tables load no installed plugin, only the bundled ones." %}</p></div></div>
   {% endif %}
-  <section class="manage-card" aria-labelledby="instance-title">
-    <h2 id="instance-title">{% translate "Instance" %}</h2>
-    <dl class="manage-facts">
-      <dt>Taflor</dt><dd>{{ versions.taflor }}</dd>
-      <dt>{% translate "Plugin API" %}</dt><dd>{{ versions.api }}</dd>
-      <dt>{% translate "Server API" %}</dt><dd>{{ versions.server_api }}</dd>
-      <dt>{% translate "Table protocol" %}</dt><dd>{{ versions.protocol }}</dd>
-      <dt>{% translate "Processes" %}</dt>
-      <dd>{% if process.shared %}{% blocktranslate with layer=process.channel_layer %}Several processes can serve tables: they share the channel layer {{ layer }}.{% endblocktranslate %}{% else %}{% blocktranslate with layer=process.channel_layer %}One process serves every table ({{ layer }}).{% endblocktranslate %}{% endif %}</dd>
-      <dt>{% translate "Cache" %}</dt><dd>{{ process.cache }}</dd>
-      <dt>{% translate "Safe mode" %}</dt><dd>{% if safe_mode %}{% translate "on" %}{% else %}{% translate "off" %}{% endif %}</dd>
-    </dl>
-  </section>
-  {% include "taflor_manage/_health.html" %}
-  <section class="manage-card" aria-labelledby="extensions-title">
-    <h2 id="extensions-title">{% translate "Server extensions" %}</h2>
+  <div class="ui-grid manage-stats">
+    <div class="ui-card ui-stat{% if failing %} ui-stat--fail{% endif %}"><span class="ui-stat-value">{{ passing }}/{{ checks|length }}</span><span class="ui-stat-label">{% translate "checks pass" %}</span></div>
+    <div class="ui-card ui-stat{% if extensions_down %} ui-stat--warn{% endif %}"><span class="ui-stat-value">{{ extensions|length }}</span><span class="ui-stat-label">{% translate "server extensions" %}</span></div>
+    <div class="ui-card ui-stat{% if plugin_errors %} ui-stat--warn{% endif %}"><span class="ui-stat-value">{{ plugin_errors|length }}</span><span class="ui-stat-label">{% translate "plugin errors in 7 days" %}</span></div>
+  </div>
+  <div class="manage-split">
+    {% include "taflor_manage/_health.html" %}
+    <section class="ui-card" aria-labelledby="instance-title">
+      <div class="ui-card-head"><h2 id="instance-title">{% translate "Instance" %}</h2></div>
+      <dl class="ui-facts">
+        <dt>Taflor</dt><dd>{{ versions.taflor }}</dd>
+        <dt>{% translate "Plugin API" %}</dt><dd>{{ versions.api }}</dd>
+        <dt>{% translate "Server API" %}</dt><dd>{{ versions.server_api }}</dd>
+        <dt>{% translate "Table protocol" %}</dt><dd>{{ versions.protocol }}</dd>
+        <dt>{% translate "Processes" %}</dt>
+        <dd>{% if process.shared %}{% blocktranslate with layer=process.channel_layer %}Several processes can serve tables: they share the channel layer {{ layer }}.{% endblocktranslate %}{% else %}{% blocktranslate with layer=process.channel_layer %}One process serves every table ({{ layer }}).{% endblocktranslate %}{% endif %}</dd>
+        <dt>{% translate "Cache" %}</dt><dd>{{ process.cache }}</dd>
+        <dt>{% translate "Safe mode" %}</dt><dd>{% if safe_mode %}{% translate "on" %}{% else %}{% translate "off" %}{% endif %}</dd>
+      </dl>
+    </section>
+  </div>
+  <section class="ui-card" aria-labelledby="extensions-title">
+    <div class="ui-card-head"><h2 id="extensions-title">{% translate "Server extensions" %}</h2></div>
     {% if extensions %}
-      <table class="manage-table">
-        <thead><tr><th scope="col">{% translate "Extension" %}</th><th scope="col">{% translate "Django app" %}</th><th scope="col">{% translate "For the plugin" %}</th><th scope="col">{% translate "Status" %}</th></tr></thead>
-        <tbody>
-          {% for extension in extensions %}
-            <tr>
-              <td>{{ extension.id }} {{ extension.version }}</td>
-              <td><code>{{ extension.app }}</code></td>
-              <td>{% if extension.plugin %}{{ extension.plugin }}{% else %}{% translate "every game" %}{% endif %}</td>
-              <td>
-                {% if extension.status == "active" %}<span class="manage-status manage-status--ok">{% translate "active" %}</span>{% elif extension.status == "incompatible" %}<span class="manage-status manage-status--warn">{% translate "incompatible" %}</span>{% else %}<span class="manage-status manage-status--fail">{% translate "failed" %}</span>{% endif %}
-                {% for reason in extension.reasons %}<span class="manage-detail">{{ reason }}</span>{% endfor %}
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead><tr><th scope="col">{% translate "Extension" %}</th><th scope="col">{% translate "Django app" %}</th><th scope="col">{% translate "For the plugin" %}</th><th scope="col">{% translate "Status" %}</th></tr></thead>
+          <tbody>
+            {% for extension in extensions %}
+              <tr>
+                <td>{{ extension.id }} {{ extension.version }}</td>
+                <td><code>{{ extension.app }}</code></td>
+                <td>{% if extension.plugin %}{{ extension.plugin }}{% else %}{% translate "every game" %}{% endif %}</td>
+                <td>
+                  {% if extension.status == "active" %}<span class="ui-badge ui-badge--ok">{% translate "active" %}</span>{% elif extension.status == "incompatible" %}<span class="ui-badge ui-badge--warn">{% translate "incompatible" %}</span>{% else %}<span class="ui-badge ui-badge--fail">{% translate "failed" %}</span>{% endif %}
+                  {% for reason in extension.reasons %}<span class="manage-detail ui-soft">{{ reason }}</span>{% endfor %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     {% else %}
-      <p>{% translate "No server extension is installed." %}</p>
+      <p class="ui-soft">{% translate "No server extension is installed." %}</p>
     {% endif %}
   </section>
-  <section class="manage-card" aria-labelledby="errors-title">
-    <h2 id="errors-title">{% translate "Recent plugin errors" %}</h2>
+  <section class="ui-card" aria-labelledby="errors-title">
+    <div class="ui-card-head"><h2 id="errors-title">{% translate "Recent plugin errors" %}</h2></div>
     {% if plugin_errors %}
-      <p>{% translate "Errors that plugins' guards caught in players' browsers, the newest first. The server log has all of them." %}</p>
-      <table class="manage-table">
-        <thead><tr><th scope="col">{% translate "When" %}</th><th scope="col">{% translate "Plugin" %}</th><th scope="col">{% translate "Where" %}</th><th scope="col">{% translate "Message" %}</th><th scope="col">{% translate "Table" %}</th></tr></thead>
-        <tbody>
-          {% for error in plugin_errors %}
-            <tr>
-              <td>{{ error.at|date:"Y-m-d H:i" }}</td>
-              <td>{{ error.plugin }} {{ error.version }}</td>
-              <td>{{ error.where }}{% if error.count > 1 %} ({% blocktranslate count counter=error.count %}{{ counter }} time{% plural %}{{ counter }} times{% endblocktranslate %}){% endif %}</td>
-              <td><code>{{ error.message }}</code></td>
-              <td>{{ error.table_id }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <p class="ui-soft">{% translate "Errors that plugins' guards caught in players' browsers, the newest first. The server log has all of them." %}</p>
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead><tr><th scope="col">{% translate "When" %}</th><th scope="col">{% translate "Plugin" %}</th><th scope="col">{% translate "Where" %}</th><th scope="col">{% translate "Message" %}</th><th scope="col">{% translate "Table" %}</th></tr></thead>
+          <tbody>
+            {% for error in plugin_errors %}
+              <tr>
+                <td>{{ error.at|date:"Y-m-d H:i" }}</td>
+                <td>{{ error.plugin }} {{ error.version }}</td>
+                <td>{{ error.where }}{% if error.count > 1 %} ({% blocktranslate count counter=error.count %}{{ counter }} time{% plural %}{{ counter }} times{% endblocktranslate %}){% endif %}</td>
+                <td><code>{{ error.message }}</code></td>
+                <td>{{ error.table_id }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     {% else %}
-      <p>{% translate "No plugin has reported an error in the last seven days." %}</p>
+      <p class="ui-soft">{% translate "No plugin has reported an error in the last seven days." %}</p>
     {% endif %}
   </section>
+</div>
 {% endblock %}

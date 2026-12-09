@@ -1,10 +1,10 @@
 {% load i18n %}
-<form class="manage-filter" method="get" action="{% url 'manage:plugin_catalogue' %}" hx-get="{% url 'manage:plugin_catalogue' %}" hx-target="#catalogue-results" hx-swap="outerHTML">
-  {% for field in filters %}{% include "taflor_manage/plugins/_field.html" %}{% endfor %}
+<form class="manage-filters" method="get" action="{% url 'manage:plugin_catalogue' %}" hx-get="{% url 'manage:plugin_catalogue' %}" hx-target="#catalogue-results" hx-swap="outerHTML" role="search">
+  {% for field in filters %}{% include "taflor_manage/_ui_field.html" %}{% endfor %}
   {% if games %}
-    <div class="manage-field"><label for="catalogue-game">{% translate "Game" %}</label><select id="catalogue-game" name="game">{% for choice in games %}<option value="{{ choice.key }}"{% if game and choice.key == game.key %} selected{% endif %}>{{ choice.name }}</option>{% endfor %}</select></div>
+    <div class="ui-field"><label for="catalogue-game">{% translate "Game" %}</label><select id="catalogue-game" name="game">{% for choice in games %}<option value="{{ choice.key }}"{% if game and choice.key == game.key %} selected{% endif %}>{{ choice.name }}</option>{% endfor %}</select></div>
   {% elif game %}
     <input type="hidden" name="game" value="{{ game.key }}">
   {% endif %}
-  <div class="manage-actions"><button type="submit">{% translate "Search" %}</button></div>
+  <div class="ui-actions"><button class="ui-button ui-button--secondary" type="submit"><svg aria-hidden="true" focusable="false"><use href="#ui-i-search"></use></svg>{% translate "Search" %}</button></div>
 </form>
