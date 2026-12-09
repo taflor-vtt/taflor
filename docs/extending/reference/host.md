@@ -276,7 +276,7 @@ table stays open. A list that is empty after a search or a filter says that noth
 without a hint. A place without a hint shows the core's neutral text ("There is nothing to place
 as a token yet."). Any other key or value raises `ImproperlyConfigured`. The standalone host
 sends the GM to the game's characters page and its page of the management screens, and an
-instance admin to the plugins and the 3D objects in the admin.
+instance admin to the plugins and the 3D objects on the management screens.
 
 ### A denied visitor's page { #denied-page }
 

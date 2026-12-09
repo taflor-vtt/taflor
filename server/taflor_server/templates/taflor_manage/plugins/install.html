@@ -3,29 +3,15 @@
 {% block title %}{% translate "Install a plugin" %}{% endblock %}
 {% block heading %}{% translate "Install a plugin" %}{% endblock %}
 {% block content %}
-  {% if not access.is_admin %}<p>{% translate "You can install content, and skins where the instance allows it, into the games you lead." %}</p>{% endif %}
-  {% if catalogue %}
-    <section class="manage-card" aria-labelledby="catalogue-title">
-      <h2 id="catalogue-title">{% translate "Browse the catalogues" %}</h2>
-      {% include "taflor_manage/plugins/_catalogue_filter.html" %}
-      <div id="catalogue-results" hx-get="{% url 'manage:plugin_catalogue' %}{% if query %}?{{ query }}{% endif %}" hx-trigger="load" hx-swap="outerHTML">
-        <p><a href="{% url 'manage:plugin_catalogue' %}{% if query %}?{{ query }}{% endif %}">{% translate "Show the catalogues' plugins" %}</a></p>
-      </div>
-    </section>
-  {% endif %}
-  {% for form in forms %}
-    <section class="manage-card" aria-labelledby="source-{{ form.source_type }}">
-      <h2 id="source-{{ form.source_type }}">{{ form.title }}</h2>
-      <form class="manage-form" method="post" action="{% url 'manage:plugin_install' %}"{% if form.source_type == "zip" %} enctype="multipart/form-data"{% endif %}>{% csrf_token %}
-        <input type="hidden" name="source_type" value="{{ form.source_type }}">
-        {% for error in form.non_field_errors %}<p class="manage-error">{{ error }}</p>{% endfor %}
-        {% for field in form.visible_fields %}{% include "taflor_manage/plugins/_field.html" %}{% endfor %}
-        {% for field in form.hidden_fields %}{{ field }}{% endfor %}
-        <div class="manage-actions"><button type="submit" class="manage-button">{% translate "Fetch and check" %}</button></div>
-      </form>
-    </section>
-  {% empty %}
-    {% if not catalogue %}<p>{% translate "This instance allows no install source for you." %}</p>{% endif %}
-  {% endfor %}
-  <p class="manage-hint">{% translate "Nothing is installed before you have seen the review." %}</p>
+<div class="ui-stack">
+  <nav class="ui-breadcrumbs" aria-label="{% translate 'Breadcrumbs' %}">
+    <ol>
+      <li><a href="{% url 'manage:plugins' %}">{% translate "Plugins" %}</a></li>
+      <li><span aria-current="page">{% translate "Install a plugin" %}</span></li>
+    </ol>
+  </nav>
+  <section class="ui-card" aria-label="{% translate 'Install a plugin' %}">
+    {% include "taflor_manage/plugins/_install.html" %}
+  </section>
+</div>
 {% endblock %}

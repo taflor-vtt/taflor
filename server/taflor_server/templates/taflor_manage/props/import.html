@@ -1,0 +1,105 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Add 3D objects" %}{% endblock %}
+{% block heading %}{% translate "Add 3D objects" %}{% endblock %}
+{% block content %}
+<div class="ui-stack">
+  <nav class="ui-breadcrumbs" aria-label="{% translate 'Breadcrumbs' %}">
+    <ol>
+      <li><a href="{% url 'manage:props' %}">{% translate "3D objects" %}</a></li>
+      <li><span aria-current="page">{% translate "Add 3D objects" %}</span></li>
+    </ol>
+  </nav>
+  <p class="ui-soft">{% translate "New 3D objects come in switched off. Look at them in the list, then offer them at the tables." %}</p>
+
+  {% if results %}
+    <section class="ui-card" aria-labelledby="results-title">
+      <div class="ui-card-head"><h2 id="results-title">{% translate "Imported" %}</h2><a class="ui-button ui-button--secondary ui-button--small" href="{% url 'manage:props' %}">{% translate "To the list" %}</a></div>
+      <ul class="manage-results">
+        {% for result in results %}
+          <li>
+            {% if result.ok %}
+              <span class="ui-badge ui-badge--ok">{% if result.created %}{% translate "new" %}{% else %}{% translate "updated" %}{% endif %}</span>
+              <a href="{% url 'manage:prop' result.prop.pk %}">{{ result.prop.name }}</a>
+              <span class="ui-soft">{{ result.prop.get_license_display }}{% if result.prop.author %} · {{ result.prop.author }}{% endif %}</span>
+            {% else %}
+              <span class="ui-badge ui-badge--fail">{% translate "failed" %}</span>
+              <code>{{ result.link }}</code>
+              <span class="ui-error">{{ result.error }}</span>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  <section class="ui-card" aria-labelledby="add-title" data-ui-tabs>
+    <h2 id="add-title" class="ui-visually-hidden">{% translate "Ways in" %}</h2>
+    <div class="ui-tabs" role="tablist" aria-label="{% translate 'Ways in' %}">
+      <button class="ui-tab" type="button" role="tab" id="tab-search" aria-controls="panel-search" aria-selected="{% if tab == 'search' %}true{% else %}false{% endif %}">{% translate "Search" %}</button>
+      <button class="ui-tab" type="button" role="tab" id="tab-links" aria-controls="panel-links" aria-selected="{% if tab == 'links' %}true{% else %}false{% endif %}">{% translate "Paste links" %}</button>
+      <button class="ui-tab" type="button" role="tab" id="tab-upload" aria-controls="panel-upload" aria-selected="{% if tab == 'upload' %}true{% else %}false{% endif %}">{% translate "Upload a .glb" %}</button>
+    </div>
+
+    <div class="ui-tab-panel" role="tabpanel" id="panel-search" aria-labelledby="tab-search">
+      {% if searchable %}
+        <form class="manage-filters" method="get" action="{% url 'manage:prop_import' %}" role="search">
+          {% include "taflor_manage/_ui_field.html" with field=search_form.site %}
+          {% include "taflor_manage/_ui_field.html" with field=search_form.q %}
+          <div class="ui-actions"><button class="ui-button" type="submit"><svg aria-hidden="true" focusable="false"><use href="#ui-i-search"></use></svg>{% translate "Search" %}</button></div>
+        </form>
+      {% endif %}
+      {% if missing_keys %}
+        <p class="ui-hint">{% blocktranslate with sites=missing_keys|join:", " %}Not searchable without an API key: {{ sites }} (setting POLY_PIZZA_API_KEY).{% endblocktranslate %}</p>
+      {% endif %}
+      {% if search_error %}<div class="ui-notice ui-notice--fail"><svg aria-hidden="true" focusable="false"><use href="#ui-i-error"></use></svg><div><p>{{ search_error }}</p></div></div>{% endif %}
+      {% if search_form.is_bound and search_form.cleaned_data.q and not search_results and not search_error %}
+        <p>{% translate "Nothing found." %}</p>
+      {% endif %}
+      {% if search_results %}
+        <ul class="ui-grid manage-props manage-props--found">
+          {% for remote in search_results %}
+            <li class="ui-card manage-prop{% if not remote.allowed %} is-refused{% endif %}">
+              <div class="manage-prop-art">
+                {% if remote.thumbnail_url %}<img src="{{ remote.thumbnail_url }}" alt="" width="256" height="256" loading="lazy" referrerpolicy="no-referrer">{% else %}<svg aria-hidden="true" focusable="false"><use href="#ui-i-dice"></use></svg>{% endif %}
+              </div>
+              <h3 class="ui-card-title" id="found-{{ forloop.counter }}"><a href="{{ remote.source_url }}" target="_blank" rel="noopener noreferrer">{{ remote.name }}</a></h3>
+              <p class="ui-soft">{{ remote.license_label|default:"?" }}{% if remote.author %} · {{ remote.author }}{% endif %}</p>
+              <div class="ui-card-foot">
+                {% if not remote.allowed %}
+                  <span class="ui-error">{{ remote.refusal }}</span>
+                {% else %}
+                  <form method="post" action="{% url 'manage:prop_import' %}?{{ request.GET.urlencode }}">{% csrf_token %}
+                    <input type="hidden" name="what" value="pick">
+                    <input type="hidden" name="link" value="{{ remote.source_url }}">
+                    <button class="ui-button ui-button--small{% if remote.source_url in imported %} ui-button--secondary{% endif %}" type="submit" aria-describedby="found-{{ forloop.counter }}">{% if remote.source_url in imported %}{% translate "Update" %}{% else %}{% translate "Import" %}{% endif %}</button>
+                  </form>
+                {% endif %}
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+        {% if search_form.cleaned_data.site == "polyhaven" %}<p class="ui-hint">{% translate "Powered by Poly Haven" %}</p>{% endif %}
+      {% endif %}
+    </div>
+
+    <div class="ui-tab-panel" role="tabpanel" id="panel-links" aria-labelledby="tab-links">
+      <form class="ui-form" method="post" action="{% url 'manage:prop_import' %}">{% csrf_token %}
+        <input type="hidden" name="what" value="links">
+        {% include "taflor_manage/_ui_field.html" with field=links_form.links %}
+        {% include "taflor_manage/_ui_field.html" with field=links_form.license %}
+        <div class="ui-actions"><button class="ui-button" type="submit">{% translate "Import" %}</button></div>
+      </form>
+    </div>
+
+    <div class="ui-tab-panel" role="tabpanel" id="panel-upload" aria-labelledby="tab-upload">
+      <form class="ui-form" method="post" action="{% url 'manage:prop_import' %}" enctype="multipart/form-data">{% csrf_token %}
+        <input type="hidden" name="what" value="upload">
+        <p class="ui-hint">{% translate "Your own models, or packs such as Kenney's or Quaternius'." %}</p>
+        {% for field in upload_form %}{% include "taflor_manage/_ui_field.html" %}{% endfor %}
+        <div class="ui-actions"><button class="ui-button" type="submit">{% translate "Upload" %}</button></div>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -3,34 +3,32 @@
 {% block title %}{% translate "Security" %}{% endblock %}
 {% block heading %}{% translate "Security" %}{% endblock %}
 {% block content %}
-  <p>{% translate "Which plugins this instance takes, from where, and what they may load. A setting the operator made in the environment or in taflor.toml can't be changed here." %}</p>
-  {% if safe_mode %}<p class="manage-banner" role="status">{% translate "Safe mode is on: only bundled plugins run, on every table." %}</p>{% endif %}
-  {% if saved %}<p class="manage-summary manage-status--ok" role="status">{% translate "Saved." %}</p>{% endif %}
-  {% if form.non_field_errors %}{% for error in form.non_field_errors %}<p class="manage-error">{{ error }}</p>{% endfor %}{% endif %}
-  <form class="manage-card manage-form" method="post" action="{% url 'manage:security' %}" novalidate>
+<div class="ui-stack">
+  <p class="ui-soft">{% translate "Which plugins this instance takes, from where, and what they may load. A setting the operator made in the environment or in taflor.toml can't be changed here." %}</p>
+  {% if safe_mode %}<div class="ui-notice ui-notice--warn" role="status"><svg aria-hidden="true" focusable="false"><use href="#ui-i-warning"></use></svg><div><p>{% translate "Safe mode is on: only bundled plugins run, on every table." %}</p></div></div>{% endif %}
+  {% if saved %}<div class="ui-notice" role="status"><svg aria-hidden="true" focusable="false"><use href="#ui-i-check"></use></svg><div><p>{% translate "Saved." %}</p></div></div>{% endif %}
+  {% for error in form.non_field_errors %}<div class="ui-notice ui-notice--fail" role="alert"><svg aria-hidden="true" focusable="false"><use href="#ui-i-error"></use></svg><div><p>{{ error }}</p></div></div>{% endfor %}
+  <form class="ui-stack" method="post" action="{% url 'manage:security' %}" novalidate>
     {% csrf_token %}
-    {% for item in fields %}
-      {% with field=item.field %}
-        <div class="manage-field{% if item.lock %} is-locked{% endif %}">
-          {% if field.field.widget.input_type == "checkbox" and not field.field.widget.allow_multiple_selected %}
-            <label class="manage-check" for="{{ field.id_for_label }}">{{ field }} {{ field.label }}</label>
-          {% elif field.field.widget.allow_multiple_selected or field.field.widget.input_type == "radio" %}
-            <fieldset{% if field.help_text %} aria-describedby="{{ field.auto_id }}_helptext"{% endif %}>
-              <legend>{{ field.label }}</legend>
-              {{ field }}
-            </fieldset>
-          {% else %}
-            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-            {{ field }}
-          {% endif %}
-          {% if item.lock %}<span class="manage-hint">{% blocktranslate with who=item.lock %}Set by the operator: {{ who }}{% endblocktranslate %}</span>{% endif %}
-          {% if field.help_text %}<span class="manage-hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</span>{% endif %}
-          {% for error in field.errors %}<span class="manage-error">{{ error }}</span>{% endfor %}
-        </div>
-      {% endwith %}
-    {% endfor %}
+    <div class="ui-grid ui-grid--wide manage-settings">
+      {% for group in groups %}
+        <section class="ui-card ui-form manage-settings-card{% if group.key == 'safe' and safe_mode %} is-on{% endif %}" aria-labelledby="security-{{ group.key }}">
+          <div class="ui-card-head"><h2 id="security-{{ group.key }}">{{ group.title }}</h2><svg class="manage-card-icon" aria-hidden="true" focusable="false"><use href="#ui-i-{% if group.key == 'safe' %}warning{% elif group.key == 'table' %}games{% elif group.key == 'tiers' %}shield{% else %}plugin{% endif %}"></use></svg></div>
+          <p class="ui-soft">{{ group.intro }}</p>
+          {% for item in group.fields %}
+            {% with field=item.field %}
+              <div class="manage-setting{% if item.lock %} is-locked{% endif %}">
+                {% include "taflor_manage/_ui_field.html" %}
+                {% if item.lock %}<p class="ui-hint manage-lock"><svg aria-hidden="true" focusable="false"><use href="#ui-i-key"></use></svg>{% blocktranslate with who=item.lock %}Set by the operator: {{ who }}{% endblocktranslate %}</p>{% endif %}
+              </div>
+            {% endwith %}
+          {% endfor %}
+        </section>
+      {% endfor %}
+    </div>
     {% if editable %}
-      <div class="manage-actions"><button class="manage-button" type="submit">{% translate "Save" %}</button></div>
+      <div class="ui-actions"><button class="ui-button" type="submit">{% translate "Save" %}</button></div>
     {% endif %}
   </form>
+</div>
 {% endblock %}

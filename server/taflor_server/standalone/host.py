@@ -73,14 +73,11 @@ def _plugins_link(user):
 
 
 def _may_add_props(user):
-    """Whether ``user`` adds props in the admin: staff with the permission."""
-    return bool(
-        user is not None
-        and user.is_authenticated
-        and user.is_active
-        and user.is_staff
-        and user.has_perm("table.add_tableprop")
-    )
+    """Whether ``user`` adds props: an instance admin, in the management UI's props
+    library."""
+    from taflor_server.installs.policy import is_instance_admin
+
+    return is_instance_admin(user)
 
 
 class StandaloneHost(DefaultHost):
@@ -157,8 +154,8 @@ class StandaloneHost(DefaultHost):
         """How the GM fills the empty pickers, and a plain word for the players.
 
         The token picker and the character library point to the game's
-        characters page, the prop picker to the props in the admin (an admin's
-        only). The GM gets the game's page of the management screens, where
+        characters page, the prop picker to the props library of the management
+        screens (an instance admin's only). The GM gets the game's page of the management screens, where
         the game's system is chosen, and an instance admin the plugins too."""
         user = getattr(request, "user", None)
         gm = role == ROLE_GM
@@ -203,7 +200,7 @@ class StandaloneHost(DefaultHost):
         if _may_add_props(user):
             hints["props"] = _hint(
                 _("3D objects are models that an administrator adds to this server."),
-                _link("admin:table_tableprop_changelist", _("3D objects")),
+                _link("manage:props", _("3D objects")),
             )
         elif gm:
             hints["props"] = _hint(
