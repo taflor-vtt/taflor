@@ -22,8 +22,9 @@ const LONG_PRESS_TOLERANCE = CLICK_TOLERANCE;
 /**
  * `shift`: whether Shift is held, from the press on (pointer moves and Shift's keydown/keyup
  * update it); a GM's ping then also pulls the players' view there.
+ * `frame`: the animation frame the press fires on once `timer` ran out, 0 before.
  * @typedef {{pointerId: number, x: number, y: number, tolerance: number, touch: boolean, timer: number,
- *   selection: string[], object: TableObject | null, shift: boolean}} LongPress
+ *   frame: number, selection: string[], object: TableObject | null, shift: boolean}} LongPress
  */
 
 /**
@@ -117,7 +118,13 @@ export class TouchTaps {
       selection: [...table.selection.ids],
       object,
       shift: event.shiftKey,
-      timer: window.setTimeout(() => this._fire(press), LONG_PRESS_MS),
+      // It fires on the frame after LONG_PRESS_MS: the browser hands pointer moves to the page
+      // with the next frame, so on a busy page or a slow device a move made in time still
+      // cancels the press before it fires.
+      timer: window.setTimeout(() => {
+        press.frame = requestAnimationFrame(() => this._fire(press));
+      }, LONG_PRESS_MS),
+      frame: 0,
     };
     this.press = press;
     const rect = table.camera.rect;
@@ -170,6 +177,7 @@ export class TouchTaps {
     const press = this.press;
     if (!press || (pointerId !== undefined && pointerId !== press.pointerId)) return;
     window.clearTimeout(press.timer);
+    if (press.frame) cancelAnimationFrame(press.frame);
     this.press = null;
     this.ring.hidden = true;
   }
