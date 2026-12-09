@@ -12,7 +12,7 @@ from taflor_server.documents import migrations
 from taflor_server.manage.access import manage_view
 from taflor_server.manage.games.views import visible_games
 from taflor_server.manage.views import render_page
-from taflor_server.models import Document, DocumentMigration, PluginRecord
+from taflor_server.models import Document, DocumentMigration, PluginRecord, localized
 
 SECTION = "systems"
 
@@ -32,6 +32,7 @@ def installed_systems(access):
     rows = [
         {
             "id": plugin.id,
+            "title": localized(plugin.manifest.get("title"), plugin.id),
             "version": plugin.version,
             "scope": "bundled",
             "game": None,
@@ -49,6 +50,9 @@ def installed_systems(access):
         rows.append(
             {
                 "id": record.plugin_id,
+                "title": localized(
+                    (record.manifest or {}).get("title"), record.plugin_id
+                ),
                 "version": record.version,
                 "scope": "game" if record.game_id else "instance",
                 "game": record.game,
@@ -109,12 +113,14 @@ def game_rows(games):
 @require_safe
 @manage_view(gm=True)
 def systems(request):
+    installed = installed_systems(request.manage)
+    games = game_rows(visible_games(request.manage))
+    # A game's system by its title, as the cockpit and the game page name it.
+    titles = {row["id"]: row["title"] for row in installed}
+    for row in games:
+        row["system_title"] = titles.get(row["system"], row["system"])
     return render_page(
         request,
         "taflor_manage/systems.html",
-        {
-            "section": SECTION,
-            "installed": installed_systems(request.manage),
-            "games": game_rows(visible_games(request.manage)),
-        },
+        {"section": SECTION, "installed": installed, "games": games},
     )

@@ -4,8 +4,8 @@
   <ul class="taflor-check-list">
     {% for result in results %}
       <li class="taflor-check">
-        {% if result.status == "ok" %}<span class="ui-badge ui-badge--ok">{% translate "OK" %}</span>{% elif result.status == "warn" %}<span class="ui-badge ui-badge--warn">{% translate "Warning" %}</span>{% else %}<span class="ui-badge ui-badge--fail">{% translate "Fails" %}</span>{% endif %}
-        <span class="taflor-check-what"><code>{{ result.name }}</code><span>{{ result.detail }}</span></span>
+        <span class="ui-badge ui-badge--{% if result.status == 'ok' %}ok{% elif result.status == 'warn' %}warn{% else %}fail{% endif %}">{{ result.status_label }}</span>
+        <span class="taflor-check-what"><strong>{{ result.title }}</strong><span>{{ result.detail }}</span></span>
         {% if result.hint %}<span class="taflor-check-hint">{{ result.hint }}</span>{% endif %}
       </li>
     {% endfor %}

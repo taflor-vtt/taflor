@@ -22,6 +22,7 @@ from django.views.decorators.http import (
     require_safe,
 )
 
+from taflor_server import bundled
 from taflor_server.host import get_host
 from taflor_server.installs import jobs, services
 from taflor_server.manage.access import manage_view
@@ -33,7 +34,7 @@ from taflor_server.manage.plugins.forms import (
     RemoveForm,
 )
 from taflor_server.manage.views import render_page
-from taflor_server.models import Game, PluginInstallJob
+from taflor_server.models import Game, PluginInstallJob, localized
 
 #: How often the job page asks for news, in seconds.
 POLL_SECONDS = 2
@@ -83,7 +84,14 @@ def installed(request):
         "section": "plugins",
         "plugins": services.installed(game_ids=game_ids),
         "own": own,
-        "bundled": services.bundled_ids(),
+        # By title, as the setup wizard and the cockpit name them, with the id as a tooltip.
+        "bundled": sorted(
+            (
+                (localized(plugin.manifest.get("title"), plugin.id), plugin.id)
+                for plugin in bundled.plugins()
+            ),
+            key=lambda pair: pair[0].casefold(),
+        ),
         "may_install": may_install,
     }
     if may_install:

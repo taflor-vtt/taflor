@@ -270,6 +270,26 @@ class PropImportTests(StrictPolicyMixin, StandaloneWorld, TestCase):
         self.assertEqual(row.detail, {"source": prop.source, "license": prop.license})
         self.assertEqual(row.sha256, hashlib.sha256(self.model).hexdigest())
 
+    def test_the_message_counts_in_the_pages_words(self):
+        response = self.client.post(
+            IMPORT,
+            {
+                "what": "links",
+                "links": "https://poly.pizza/m/Ab12\nhttps://nowhere.example/x\n",
+            },
+            follow=True,
+        )
+        self.assertContains(
+            response,
+            "1 new 3D object. It is switched off until you offer it at the tables.",
+        )
+
+    def test_each_form_has_its_own_ids(self):
+        page = self.client.get(IMPORT).content.decode()
+        self.assertEqual(page.count('id="links-license"'), 1)
+        self.assertEqual(page.count('id="upload-license"'), 1)
+        self.assertNotIn('id="id_license"', page)
+
     def test_many_links_show_a_result_each(self):
         response = self.client.post(
             IMPORT,

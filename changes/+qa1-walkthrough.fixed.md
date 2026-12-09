@@ -1,0 +1,1 @@
+Error pages (not found, no access, server error) now look like the rest of Taflor and lead back home, in English and German. The setup wizard's checks, the Systems screen and the bundled plugins use the names the dashboard and the cockpit show. The cockpit says "Played just now" instead of "0 minutes ago", and the 3D object import counts its objects with the right plural.

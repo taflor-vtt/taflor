@@ -19,6 +19,7 @@ from django.http import QueryDict
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import (
     require_http_methods,
     require_POST,
@@ -39,7 +40,6 @@ from taflor_server.prop_import.views import (
     PickForm,
     SearchForm,
     UploadForm,
-    report,
 )
 
 SECTION = "props"
@@ -262,18 +262,52 @@ def thumbnail_origins(site, results):
     return sorted(origins)
 
 
+def _report(request, results):
+    """The imports' messages in this screen's words (``prop_import.views.report`` speaks the
+    Django admin's)."""
+    ok = [result for result in results if result.ok]
+    created = sum(result.created for result in ok)
+    if created:
+        messages.success(
+            request,
+            ngettext(
+                "%(count)d new 3D object. It is switched off until you offer it at the tables.",
+                "%(count)d new 3D objects. They are switched off until you offer them at the tables.",
+                created,
+            )
+            % {"count": created},
+        )
+    if len(ok) > created:
+        updated = len(ok) - created
+        messages.success(
+            request,
+            ngettext(
+                "%(count)d 3D object updated from its source. Your changes to it stay.",
+                "%(count)d 3D objects updated from their source. Your changes to them stay.",
+                updated,
+            )
+            % {"count": updated},
+        )
+    for result in results:
+        if not result.ok:
+            messages.error(request, f"{result.link}: {result.error}")
+
+
 @require_http_methods(["GET", "HEAD", "POST"])
 @manage_view()
 def prop_import(request):
     """Links, a search on Poly Pizza or Poly Haven, or a .glb upload: the admin's import
     page (``prop_import.views``) in the management UI."""
-    links_form = LinksForm()
-    upload_form = UploadForm(initial={"license": TableProp.LICENSE_CC0})
-    search_form = SearchForm(request.GET or None)
+    # Each form its own ids: the links and the upload form both have a "license" field.
+    links_form = LinksForm(auto_id="links-%s")
+    upload_form = UploadForm(
+        initial={"license": TableProp.LICENSE_CC0}, auto_id="upload-%s"
+    )
+    search_form = SearchForm(request.GET or None, auto_id="search-%s")
     results = []
     what = request.POST.get("what") if request.method == "POST" else None
     if what == "links":
-        links_form = LinksForm(request.POST)
+        links_form = LinksForm(request.POST, auto_id="links-%s")
         if links_form.is_valid():
             results = importer.import_links(
                 links_form.cleaned_data["links"],
@@ -284,7 +318,7 @@ def prop_import(request):
         if pick.is_valid():
             results = [importer.import_link(pick.cleaned_data["link"])]
     elif what == "upload":
-        upload_form = UploadForm(request.POST, request.FILES)
+        upload_form = UploadForm(request.POST, request.FILES, auto_id="upload-%s")
         if upload_form.is_valid():
             data = upload_form.cleaned_data
             results = [
@@ -299,7 +333,7 @@ def prop_import(request):
             ]
     if results:
         _record_imports(request, results)
-        report(request, results)
+        _report(request, results)
         # One new prop: straight to it, to look at its settings and switch it on.
         if len(results) == 1 and results[0].ok and what != "pick":
             return redirect("manage:prop", results[0].prop.pk)
@@ -315,12 +349,14 @@ def prop_import(request):
             source_url__in=[remote.source_url for remote in search_results]
         ).values_list("source_url", flat=True)
     )
-    # The tab to show first: the one the user just used.
+    # The tab to show first: the one the user just used, else the search where a site
+    # can be searched.
+    searchable = [site for site in SEARCHABLE if site.available()]
     tab = (
         what
         if what in ("links", "upload")
         else "search"
-        if search_form.is_bound
+        if search_form.is_bound or searchable
         else "links"
     )
     response = render_page(
@@ -335,7 +371,7 @@ def prop_import(request):
             "search_error": search_error,
             "imported": imported,
             "results": results,
-            "searchable": [site for site in SEARCHABLE if site.available()],
+            "searchable": searchable,
             "missing_keys": [site.label for site in SEARCHABLE if not site.available()],
             "tab": tab,
         },
