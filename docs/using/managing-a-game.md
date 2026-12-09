@@ -19,8 +19,8 @@ whole instance ([Management screens](../hosting/management-screens.md)).
 On the [game page](games.md#game-page), click *Manage* at the top, or one of the cards under
 *Manage* to open that part of the page. *Back to the game* leads from there to the game page. At a table of the game,
 open *Settings* instead, and in the tab *Table*, under *Game*, click *Plugins and skin of this
-game*. The game's page opens in a new tab. *Management* on *Your games* opens the management
-screens at their start.
+game*. The game's page opens in a new tab. *Management* in the bar at the top of every page
+opens the management screens at their start.
 
 The navigation of the management screens lists what you may open. A game master who isn't the
 instance's admin sees *Plugins*, *Install*, *Games*, *Systems* and *Audit log*, each limited to

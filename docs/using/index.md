@@ -25,6 +25,31 @@ Everyone in a [game](../glossary.md#game) has one of three roles:
 
 The pages say who can use a feature when it isn't everyone.
 
+## A first session { #first-session }
+
+On the standalone server, a game master gets a group to the table like this:
+
+1. Log in. The start page, *Your games*, shows your games as cards ([Games](games.md#your-games)).
+2. Click *New game*, give it a name and choose its system. The game's page opens.
+3. Open *Characters* on the game's page and create the player characters and the NPCs
+   ([Characters](characters.md)).
+4. Click *New table*. The table opens with a token of each player character in the middle
+   ([Games](games.md#new-table)).
+5. Back on the game's page, create an invite link under *New invite* and send it to your players
+   ([Games](games.md#invites)).
+6. Prepare the table: a [battlemap](battlemaps.md), [fog of war](fog-of-war.md), NPC tokens from
+   the [library](images-and-media.md#library) and [notes](notes.md).
+
+A player needs only the link:
+
+1. Open the invite link. Create a game account with a name and a password, or log in with an
+   account of the site ([Joining a game](joining.md#invite)).
+2. The game's page opens. Click the table the game master named.
+3. Move your token, roll in the [dice log](dice.md) and look at your character's sheet
+   ([Characters](characters.md)).
+
+A game account logs in on its game's own login page next time ([Joining a game](joining.md#login)).
+
 ## Pages in this part { #pages }
 
 Getting started:

@@ -63,8 +63,9 @@ candles, light up the table around them. *Turn light off* and *Turn light on* in
 switch it. Objects can be thrown like dice.
 
 Which 3D objects there are is up to the instance's admin. A new standalone instance has none, so
-the drawer says it has no objects yet. [Hosting Taflor](../hosting/index.md) describes how an
-admin adds them. *Credits* in the context menu, and the tab *Credits* in the settings, name the
+the drawer says that an administrator adds them to the server. For the admin it links the
+management screen *3D objects*, where they import and switch them on
+([Management screens](../hosting/management-screens.md#props)). *Credits* in the context menu, and the tab *Credits* in the settings, name the
 authors and licences of the objects in use.
 
 Only the game master places 3D objects.

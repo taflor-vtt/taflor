@@ -12,6 +12,15 @@ document types, sheets in sandboxed frames and declarative dice. Server extensio
 kinds, commands, login methods and listeners to the server, and players can log in through OpenID
 Connect. What 1.0 leaves for 1.x is in SPEC §14.5.
 
+1.1 makes the standalone server a product of its own. Its start page shows your games as cards
+with covers and, for the administrator, the server's state. Each game has one page with its
+tables, characters, members, invites and settings. The dice log takes the whole notation of the
+`standard` system, such as `4d6kh3` or `6d10>=8`. The management screens cover plugins, systems,
+users, server extensions, security, the audit log and a library of 3D objects, which no longer
+needs Django's admin. An instance can also start set up from environment variables and secret
+files, without the setup wizard, and the hosting docs show that for Docker Compose, Docker Swarm,
+Kubernetes and a local network.
+
 The releases are listed in [CHANGELOG.md](CHANGELOG.md). Their packages are on PyPI
 (`taflor-server`, `taflor-protocol`), and the JSON Schemas are served at
 [taflor.org/schemas](https://taflor.org/schemas/manifest/v2.json). The design is in

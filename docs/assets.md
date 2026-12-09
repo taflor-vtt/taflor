@@ -55,6 +55,7 @@ that file is a placeholder, because the licence text is gated on Hugging Face
 | `server/taflor_server/static/taflor_ui/img/hall.webp` | the lamplit hall behind the top of every page | FLUX Kommunity License v1.0 |
 | `server/taflor_server/static/taflor_ui/img/covers/*.webp` | eight default game covers (cyberpunk, fantasy, horror, sci-fi, sea, steampunk, western, wilderness) | FLUX Kommunity License v1.0 |
 | `server/taflor_server/static/taflor_ui/img/empty.webp` | a board under a candle, for empty states | FLUX Kommunity License v1.0 |
+| `docs/using/img/games-*.webp`, `joining-*.webp`, `docs/hosting/img/*.webp` | screenshots of the pages, which show the hall and the covers | CC-BY-4.0 for the screenshot, FLUX Kommunity License v1.0 for the images in it |
 
 The icons (`server/taflor_server/templates/taflor_ui/icons.html`) are own drawings under the
 REUSE.toml default, GPL-3.0-or-later.

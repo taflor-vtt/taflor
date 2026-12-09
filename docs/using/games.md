@@ -1,6 +1,6 @@
 ---
 id: games
-summary: Your games, creating a game, and the game page with its tables, members, roles and invites.
+summary: Your games and their covers, creating a game, and the game page with its tables, members, roles and invites.
 kind: how-to
 since: 0.8.0
 applies_to: pre-release
@@ -15,15 +15,36 @@ tables.
 
 ## Your games { #your-games }
 
-The start page of the site, *Your games*, lists the games you are a member of, each with your role
-in it. A game account skips this page and opens its game directly. Archived games don't appear
+The start page of the site, *Your games*, shows the games you are a member of as cards. Each card
+has the game's cover, when someone last played at one of its tables, its system and your role in
+it. The game played most recently comes first, and a click on the card opens the [game
+page](#game-page). *Filter your games* above the cards narrows them to the names that match what
+you type. A game account skips this page and opens its game directly. Archived games don't appear
 here ([Managing a game](managing-a-game.md) explains archiving).
 
-![Your games, with one game and New game](img/games-your-games.png)
+![Your games, with three games and New game](img/games-your-games.webp)
 
 The button *New game* shows when you may create games. By default every account of the site may,
-but the instance's admin can limit it to admins. *Management* beside it opens the management
-screens, for the instance's admin and for game masters ([Managing a game](managing-a-game.md)).
+but the instance's admin can limit it to admins. Without a game yet, the page says so and offers
+*New game*, or tells you that a game master can invite you.
+
+The instance's admin also gets the tabs *Systems* and *Plugins* and a panel *This server* with the
+server's state ([Management screens](../hosting/management-screens.md#home)).
+
+Beside the games, *What's new* lists the main changes of the Taflor version the instance runs.
+*Read all changes* opens the whole list. The bar at the top holds *Management* for game masters
+and the instance's admin ([Managing a game](managing-a-game.md)), *Account* for the logins of an
+account of the site, *Change password* and *Log out*.
+
+### A game's cover { #cover }
+
+The game master of a game has a picture button on its card. It opens the dialog *Cover of* and the
+game's name. Under *Choose a cover*, pick one of the eight pictures that come with Taflor, or
+under *Or upload your own* a JPEG, PNG, GIF or WebP file, then click *Save cover*. Taflor cuts an
+uploaded picture to 16:9. The cover goes with the game when it is
+[exported](managing-a-game.md#export).
+
+![The cover dialog with the eight pictures and an upload](img/games-cover-dialog.webp)
 
 ## Creating a game { #new-game }
 
@@ -43,7 +64,7 @@ The game page shows the game's name, your role, its system and how many tables a
 has. For the game master and the instance's admin, *Manage* at the top opens the game's
 management screen ([Managing a game](managing-a-game.md)). Below are these parts:
 
-![The game page of a game master, with tables, members and invites](img/games-game-page.png)
+![The game page of a game master, with tables, members, invites and the settings cards](img/games-game-page.webp)
 
 | part | shows | who sees it |
 |---|---|---|

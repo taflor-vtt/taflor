@@ -65,7 +65,7 @@
           <div class="modes">
             <div>
               <h3>Auf deinem eigenen Server</h3>
-              <p>Ein Container-Image und PostgreSQL. Ein Einrichtungsassistent legt den Administrator an, dazu das erste Spiel mit seinem Tisch und einen Einladungslink für die Spieler. Über die Verwaltungsoberfläche installierst du Plugins, Spielsysteme und Server-Erweiterungen und verwaltest Spiele und Benutzer. Spieler melden sich mit einem Passwort an, mit einem Spielkonto oder über OpenID Connect mit ihrem Konto bei einer anderen Website.</p>
+              <p>Ein Container-Image und PostgreSQL. Ein Einrichtungsassistent legt den Administrator an, dazu das erste Spiel mit seinem Tisch und einen Einladungslink für die Spieler. Alternativ richten Umgebungsvariablen den Administrator und die Instanz ohne Assistenten ein. Die Startseite zeigt deine Spiele als Karten mit ihrem Titelbild, und jedes Spiel hat eine Seite für seine Tische, Charaktere, Mitglieder und Einladungen. Über die Verwaltungsoberfläche installierst du Plugins, Spielsysteme und Server-Erweiterungen, pflegst die Bibliothek der 3D-Objekte und verwaltest Spiele, Benutzer und das Audit-Log. Spieler melden sich mit einem Passwort an, mit einem Spielkonto oder über OpenID Connect mit ihrem Konto bei einer anderen Website.</p>
             </div>
             <div>
               <h3>Innerhalb eines Hosts</h3>
@@ -136,6 +136,10 @@
             <li class="done">
               <h3>Version 1.0</h3>
               <p>1.0 ist das erste eigenständige Release. Ab 1.0 folgen Plugin-API, Server-API, Protokoll und Manifest der semantischen Versionierung.</p>
+            </li>
+            <li class="done">
+              <h3>Erledigt mit 1.1: der eigenständige Server als Produkt</h3>
+              <p>Eine Startseite mit den Spielen als Karten und dem Zustand des Servers, eine Seite für jedes Spiel, ein Würfelprotokoll, das die ganze Notation des Systems <span class="plugin-name">standard</span> versteht, Verwaltungsseiten im selben Design mit einer Bibliothek für 3D-Objekte und eine Einrichtung über Umgebungsvariablen und Secret-Dateien, mit Anleitungen für Docker Swarm, Kubernetes und ein lokales Netz.</p>
             </li>
             <li class="now">
               <h3>Als Nächstes, 1.x</h3>

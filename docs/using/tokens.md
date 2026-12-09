@@ -27,6 +27,11 @@ The game master places tokens with the token picker:
 Dropped on a [battlemap](../glossary.md#battlemap), the token fills the cell under the drop
 point. A new table already has a token of each player character ([Games](games.md#new-table)).
 
+A game without characters has an empty token picker. On the standalone server it then says where
+tokens come from, with links that open in a new tab: *Characters*, the game's characters page,
+*Game settings*, where the game's system is chosen, and for the instance's admin *Plugins*. A
+search or a filter that finds nothing only says that nothing matches.
+
 The game's NPCs are also in the library, *Add* and *From the library*, where several copies of an
 NPC can be placed at once. Copies are numbered, such as "Goblin 1" and "Goblin 2"
 ([Images and media](images-and-media.md#library)).

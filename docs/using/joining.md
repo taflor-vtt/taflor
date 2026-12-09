@@ -31,19 +31,19 @@ game without signing up to the site. Whether game accounts are offered is the ad
 The invite page is titled "Invite to" and the game's name, and says the role you join with:
 player or viewer. What you can do there depends on whether you are logged in.
 
-![The invite page of a game, with logging in and creating a game account](img/joining-invite.png)
+![The invite page of a game, with creating a game account and logging in](img/joining-invite.webp)
 
 If you are logged in with an account of the site, click *Join* and the game's name. You become a
 member and land on the [game page](games.md#game-page).
 
 If you aren't logged in, the page offers two ways in:
 
-- Under *I have an account*, *Log in* takes you to the login page and back to the invite. A link
-  below it logs you in with a game account of this game instead.
-- Under *Create a game account*, enter a *Name*, a *Password* and the password again, then click
+- Under *Create a game account*, enter a *Name*, a *Password* and the *Password again*, then click
   *Create account and join*. The name may contain letters, digits and the characters `@ . + - _`,
   at most 64 characters. You are logged in at once and land on the game page, which says *You
   joined* and the game's name.
+- Under *I have an account*, *Log in* takes you to the login page and back to the invite. A link
+  below it logs you in with a game account of this game instead.
 
 The page "This invite no longer works" means the link has expired, has been used as often as the
 game master allowed, or was revoked. Ask the game master for a new link.
@@ -64,7 +64,10 @@ being logged in, Taflor sends you there. A table opened without being logged in 
 to this table* instead, so log in first. A link at the bottom of the game's login page leads to the
 login of the site, for an account of the site.
 
-*Change password* and *Log out* are in the bar at the top of every page except the table.
+![The login page of a game, for its game accounts](img/joining-game-login.webp)
+
+*Change password* and *Log out* are in the bar at the top of every page except the table. An
+account of the site also has *Account* there, with the logins it can use.
 
 ## Changing your password { #password }
 
