@@ -110,10 +110,60 @@ class StoredSecretKeyTests(TempDirMixin, SimpleTestCase):
         self.addCleanup(writer.join)
         self.assertEqual(environment.stored_secret_key(self.dir), "half-and-done")
 
-    def test_an_empty_or_unusable_file_stops_the_start(self):
-        (self.dir / "secret-key").write_text("\n")
-        with self.assertRaisesRegex(ImproperlyConfigured, "is empty"):
+    def age(self, path, seconds=60):
+        """Make ``path`` look as if nobody had written it for ``seconds``."""
+        then = time.time() - seconds
+        os.utime(path, (then, then))
+
+    def test_an_empty_file_of_a_crashed_start_is_replaced(self):
+        path = self.dir / "secret-key"
+        for content in ("", "\n"):
+            with self.subTest(content=content):
+                path.write_text(content)
+                self.age(path)
+                with self.assertLogs(environment.logger, "WARNING") as logs:
+                    key = environment.stored_secret_key(self.dir)
+                self.assertIn("was empty", logs.output[0])
+                self.assertEqual(path.read_text(), key + "\n")
+                self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+                path.unlink()
+
+    def test_only_the_empty_file_found_is_removed(self):
+        path = self.dir / "secret-key"
+        path.write_text("")
+        stale = path.stat().st_ino
+        # Another process replaced the empty file with its key meanwhile.
+        path.unlink()
+        path.write_text("x" * 67 + "\n")
+        if path.stat().st_ino == stale:
+            self.skipTest("the file system reused the inode")
+        environment._remove_crashed(path, stale)
+        self.assertEqual(path.read_text(), "x" * 67 + "\n")
+
+    def test_a_failed_write_leaves_no_file(self):
+        with (
+            mock.patch("os.fsync", side_effect=OSError(28, "No space left on device")),
+            self.assertRaisesRegex(ImproperlyConfigured, "No space left"),
+        ):
             environment.stored_secret_key(self.dir)
+        self.assertFalse((self.dir / "secret-key").exists())
+        # The next start generates the key.
+        self.assertTrue(environment.stored_secret_key(self.dir))
+
+    def test_a_cut_off_key_is_refused(self):
+        path = self.dir / "secret-key"
+        path.write_text("x" * 31)
+        self.age(path)
+        with self.assertRaisesRegex(ImproperlyConfigured, "looks cut off"):
+            environment.stored_secret_key(self.dir)
+        # A key of 32 characters or more may lack the line break, a short one may have it.
+        for content, key in (("y" * 32, "y" * 32), ("short\n", "short")):
+            with self.subTest(content=content):
+                path.write_text(content)
+                self.age(path)
+                self.assertEqual(environment.stored_secret_key(self.dir), key)
+
+    def test_an_unusable_directory_stops_the_start(self):
         blocked = self.dir / "file"
         blocked.write_text("")
         with self.assertRaisesRegex(ImproperlyConfigured, "Set SECRET_KEY"):

@@ -17,6 +17,7 @@ The settings use it outside ``DEBUG`` when neither ``SECRET_KEY`` nor ``SECRET_K
 Imported by the settings: nothing here may import Django's models or settings.
 """
 
+import logging
 import os
 import secrets
 import time
@@ -32,6 +33,10 @@ SECRET_KEY_FILE_NAME = "secret-key"
 SECRET_KEY_BYTES = 50
 #: How long a reader waits for another process to finish writing a new key file.
 WRITE_WAIT_SECONDS = 5
+#: A key file without its final line break and shorter than this is a cut-off write.
+MIN_KEY_LENGTH = 32
+
+logger = logging.getLogger(__name__)
 
 
 def env_value(name, environ=None):
@@ -56,64 +61,110 @@ def env_value(name, environ=None):
     return text.removesuffix("\n").removesuffix("\r")
 
 
+class _CrashedWrite(Exception):
+    """The key file is empty and nobody writes it any more: a start crashed between creating
+    it and writing the key. ``inode`` is the file's, so only that file is removed."""
+
+    def __init__(self, inode):
+        super().__init__(inode)
+        self.inode = inode
+
+
 def stored_secret_key(data_dir):
     """The secret key in ``<data_dir>/secret-key``, generated there on the first call. Two
     processes that start at once agree on one key: the file is created exclusively
     (``O_CREAT | O_EXCL`` on its final name, which NFS and other network volumes support, unlike
     hard links), and the loser reads the winner's. The key ends with a line break, written in one
     go: a reader that finds a fresh file without it waits for the writer (``_read_key``).
-    ``ImproperlyConfigured`` when the directory can't take the file."""
+
+    A start that crashed after creating the file leaves it empty. An empty file is never a key,
+    so once nobody writes it any more it is removed with a warning and the key generated again:
+    the next start of a container that restarts on failure recovers by itself. A write that
+    fails removes its file at once. ``ImproperlyConfigured`` when the directory can't take the
+    file, or for a file that holds a cut-off key."""
     path = Path(data_dir) / SECRET_KEY_FILE_NAME
-    try:
-        return _read_key(path)
-    except FileNotFoundError:
-        pass
-    except OSError as error:
-        raise _unusable(path, error) from None
-    key = secrets.token_urlsafe(SECRET_KEY_BYTES)
-    try:
-        path.parent.mkdir(mode=0o750, parents=True, exist_ok=True)
-        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    except FileExistsError:
+    # Read, else create; a file another process created meanwhile is read on the next round.
+    for _round in range(3):
         try:
             return _read_key(path)
+        except FileNotFoundError:
+            pass
+        except _CrashedWrite as crashed:
+            _remove_crashed(path, crashed.inode)
         except OSError as error:
             raise _unusable(path, error) from None
-    except OSError as error:
-        raise _unusable(path, error) from None
-    try:
-        data = (key + "\n").encode()
-        while data:
-            data = data[os.write(descriptor, data) :]
-        os.fsync(descriptor)
-    except OSError as error:
-        raise _unusable(path, error) from None
-    finally:
-        os.close(descriptor)
-    return key
+        key = secrets.token_urlsafe(SECRET_KEY_BYTES)
+        try:
+            path.parent.mkdir(mode=0o750, parents=True, exist_ok=True)
+            descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError:
+            continue
+        except OSError as error:
+            raise _unusable(path, error) from None
+        try:
+            data = (key + "\n").encode()
+            while data:
+                data = data[os.write(descriptor, data) :]
+            os.fsync(descriptor)
+        except OSError as error:
+            # An empty or half-written file would stop every later start.
+            path.unlink(missing_ok=True)
+            raise _unusable(path, error) from None
+        finally:
+            os.close(descriptor)
+        return key
+    raise ImproperlyConfigured(
+        f"{path} keeps changing while Taflor reads it. Set SECRET_KEY, or stop the other "
+        "processes that start on this data directory and try again."
+    )
 
 
 def _read_key(path):
     """The key in ``path``. A file younger than ``WRITE_WAIT_SECONDS`` without its final line
     break is still being written by another process: read it again until it is complete or that
-    time has passed. An older file is the operator's and may lack the line break."""
+    time has passed. Then an empty file raises ``_CrashedWrite``, and a key without its line
+    break that is shorter than ``MIN_KEY_LENGTH`` is refused as cut off. An operator's own key
+    of that length or longer may lack the line break."""
     deadline = time.monotonic() + WRITE_WAIT_SECONDS
     while True:
         text = path.read_text(encoding="utf-8")
+        status = path.stat()
+        complete = text.endswith("\n")
         if (
-            text.endswith("\n")
-            or time.time() - path.stat().st_mtime >= WRITE_WAIT_SECONDS
+            complete
+            or time.time() - status.st_mtime >= WRITE_WAIT_SECONDS
             or time.monotonic() >= deadline
         ):
             break
         time.sleep(0.05)
     key = text.strip()
     if not key:
+        raise _CrashedWrite(status.st_ino)
+    if not complete and len(key) < MIN_KEY_LENGTH:
         raise ImproperlyConfigured(
-            f"{path} is empty. Delete it to have Taflor generate a new secret key, or set "
-            "SECRET_KEY."
+            f"{path} holds a secret key of {len(key)} characters without a line break at the "
+            "end, which looks cut off. Delete the file to have Taflor generate a new key, or "
+            f"set SECRET_KEY to a key of at least {MIN_KEY_LENGTH} characters."
         )
     return key
+
+
+def _remove_crashed(path, inode):
+    """Remove the empty key file ``inode`` that a crashed start left, unless another process
+    has replaced it with a file of its own meanwhile."""
+    try:
+        if path.stat().st_ino != inode:
+            return
+        path.unlink()
+    except FileNotFoundError:
+        return
+    except OSError as error:
+        raise _unusable(path, error) from None
+    logger.warning(
+        "%s was empty, left by a start that crashed while it wrote the secret key. Taflor "
+        "removed it and generates a new key. Sessions from before end.",
+        path,
+    )
 
 
 def _unusable(path, error):
