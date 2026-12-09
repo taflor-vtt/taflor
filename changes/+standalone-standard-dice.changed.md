@@ -1,0 +1,1 @@
+On the standalone server, games without a system or with `standard` roll by the `standard` system's dice, so the dice log's roll field takes `4d6kh3`, `2d6!` and `6d10>=8`. A single d20 still marks a 20 as a critical and a 1 as a fumble, and initiative is still 1d20 for a token without its own.

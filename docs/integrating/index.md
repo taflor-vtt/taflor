@@ -29,14 +29,16 @@ and every seam it uses is in it once:
   game master a mark on NPCs
 - each character has a small sheet that the table opens in its panel, with rolls that land in the
   dice log
-- a tiny dice system rolls every roll of the table, which a roll log keeps across reloads
+- the dice of the `standard` system, with two rules of the app's own, roll every roll of the table,
+  which a roll log keeps across reloads
 - a library offers the NPCs and keeps a picture from the table as a new NPC
 - a new table starts with a token of each player character.
 
-It is an example and stays one. A character has three values, the sheet has three buttons, and the
-dice system adds two rules to the standard rolls. Character sheets with a game system's rules live
-in a [system plugin](../extending/systems.md) and its documents, which a host reaches through [the
-document API](../extending/reference/documents.md).
+The app is the standalone server's own feature, and the walkthrough reads its code because it
+uses every seam a host has. A character has a handful of values, and the sheet has three buttons.
+Character sheets with a game system's rules live in a [system plugin](../extending/systems.md) and
+its documents, which a host reaches through [the document
+API](../extending/reference/documents.md).
 
 The code lives in `server/taflor_server/standalone/characters/` in the repository. The pages here
 include it from there, so what you read is the code as it is.

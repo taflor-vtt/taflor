@@ -1,4 +1,4 @@
-"""The characters at the table, over its socket (design-ex §9)."""
+"""The characters at the table, over its socket."""
 
 from django.test import TestCase
 

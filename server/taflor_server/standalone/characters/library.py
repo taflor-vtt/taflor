@@ -1,4 +1,4 @@
-"""The library "Characters" (design-ex §4): the game's NPCs for the GM to
+"""The library "Characters": the game's NPCs for the GM to
 place, and "Keep as character" for a picture on the table.
 
 ``CharacterLibrary`` is a ``LibraryProvider`` (``taflor_server.host``):

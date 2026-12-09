@@ -1,4 +1,4 @@
-"""The library "Characters" (design-ex §4): browse, add, keep as, through the
+"""The library "Characters": browse, add, keep as, through the
 core's library endpoints on the characters host."""
 
 import io

@@ -1,92 +1,86 @@
-"""The characters host's dice system: a tiny ``DiceSystem`` (SPEC §8.5).
+"""The standalone server's dice: the ``standard`` system (SPEC §8.5) with two
+rules of the characters app.
 
-A host's dice system rolls every roll of its tables, the dice tray's included
-(``TableHost.dice_system``). This one rolls exactly the standard rolls the core
-rolls without a system (``NdS``, ``NdS±M``), and adds two rules that show what a
-system adds:
+A game without a system, or with ``standard``, rolls by the declarative spec of
+the bundled ``standard`` plugin (``dice_spec.SpecSystem``), so every suffix the
+spec's grammar has works at the table: ``4d6kh3``, ``2d6!``, ``6d10>=8``. The
+characters app adds:
 
-- A single d20 that shows 20 is classed ``crit``, one that shows 1 ``fail``. The
-  dice tray and the dice log already mark both, so no client plugin is needed.
+- A single plain d20 that shows 20 is classed ``crit``, one that shows 1
+  ``fail``. "Plain" means no explosion and no success count, whose totals are
+  no longer the die's face. The dice tray and the dice log mark both classes
+  already, so no client plugin is needed.
 - Initiative: a token whose source gives a spec (a character, through
-  ``CharacterProvider.initiative``) rolls with it. Any other token rolls 1d20
-  instead of having its initiative entered by hand.
-
-It imports nothing of the core but ``taflor_server.host``, as a host's own code
-would.
+  ``CharacterProvider.initiative``) rolls with it, then the spec's own
+  ``initiative``. Any other token rolls 1d20 instead of having its initiative
+  entered by hand.
 """
 
-import re
-from dataclasses import dataclass
+import functools
 
 from django.utils.translation import gettext as _
 
-from taflor_server.host import DieFace, InitiativeSpec, RollResult
+from taflor_server.dice_spec import SpecSystem
+from taflor_server.host import InitiativeSpec
 
-#: What the system rolls, as the core's standard rolls (``dice.STANDARD_ROLL``):
-#: an optional count, "d", "D", "w" or "W", the sides, an optional modifier, and
-#: whitespace anywhere. "d20" is one die.
-ROLL = re.compile(r"^\s*(\d{1,3})?\s*[dDwW]\s*(\d{1,4})\s*(?:([+-])\s*(\d{1,4}))?\s*$")
-#: At most this many dice per roll, as the core's standard rolls.
-MAX_DICE = 100
-
-
-@dataclass(frozen=True)
-class Plan:
-    """A parsed roll: ``count`` dice with ``sides`` sides, plus ``modifier``."""
-
-    expression: str
-    count: int
-    sides: int
-    modifier: int
+#: The id of the bundled system plugin whose spec the characters' dice use.
+STANDARD = "standard"
 
 
 # --8<-- [start:system]
-class D20System:
-    id = "standalone-d20"
-    #: No declarative spec for the client: the tray shows the server's results.
-    spec: dict = {}
-
-    def parse(self, expression):
-        """The ``Plan`` of ``expression``, ValueError for anything the core's
-        standard rolls don't take, a second term ("2d6+1d4") included."""
-        match = ROLL.match(expression) if isinstance(expression, str) else None
-        if match is None:
-            raise ValueError(f"not a roll: {expression!r}")
-        count = int(match[1] or 1)
-        sides = int(match[2])
-        if not 1 <= count <= MAX_DICE or sides < 2:
-            raise ValueError(f"not a roll: {expression!r}")
-        modifier = int(match[4] or 0) * (-1 if match[3] == "-" else 1)
-        return Plan(expression.strip(), count, sides, modifier)
+class CharactersDice(SpecSystem):
+    """A ``SpecSystem`` with the single d20's marks and 1d20 initiative."""
 
     def evaluate(self, plan, context, rng):
-        """Roll ``plan`` with ``rng`` (``random`` or a ``random.Random``)."""
-        faces = [
-            DieFace(plan.sides, rng.randint(1, plan.sides))
-            for _count in range(plan.count)
-        ]
-        classes = []
-        if plan.count == 1 and plan.sides == 20:
-            if faces[0].value == 20:
-                classes = ["crit"]
-            elif faces[0].value == 1:
-                classes = ["fail"]
-        return RollResult(
-            expression=plan.expression,
-            dice=faces,
-            total=sum(face.value for face in faces) + plan.modifier,
-            classes=classes,
-            detail={"modifier": plan.modifier},
-        )
+        result = super().evaluate(plan, context, rng)
+        mark = single_d20_mark(plan, result)
+        if mark is not None and mark not in result.classes:
+            result.classes = [*result.classes, mark]
+        return result
 
     def initiative(self, record, token):
-        """The source's spec, which its provider completed before the core
-        asks here (``combat.initiative_spec``), else 1d20."""
-        if record is not None and record.initiative is not None:
-            return record.initiative
+        spec = super().initiative(record, token)
+        if spec is not None:
+            return spec
         return InitiativeSpec("1d20", label=_("Initiative (1d20)"))
 
 
-#: The one instance the host and the sheet roll with.
-DICE = D20System()
+def single_d20_mark(plan, result):
+    """``crit`` or ``fail`` for a single plain d20 that shows 20 or 1, else
+    None. Keeping the one die (``1d20kh1``) changes nothing, an explosion or a
+    success count does."""
+    if plan.count != 1 or plan.sides != 20 or plan.explode or plan.target is not None:
+        return None
+    face = result.dice[0].value
+    if face == 20:
+        return "crit"
+    if face == 1:
+        return "fail"
+    return None
+
+
 # --8<-- [end:system]
+
+#: The dice of a game without a system: the bundled ``standard`` plugin's spec,
+#: which is empty (``plugins/standard/table-plugin.json``, a test holds them
+#: equal). The sheet rolls with it too.
+DICE = CharactersDice(STANDARD, {})
+
+
+def standard(system):
+    """The characters' dice over ``system``, what ``DefaultHost.dice_system``
+    gives for the game: the ``standard`` plugin's ``SpecSystem`` with the
+    game's spec, ``DICE`` for None. A Python dice system that a server
+    extension registered for the plugin keeps its own rules."""
+    if system is None:
+        return DICE
+    if type(system) is SpecSystem:
+        return _over(system)
+    return system
+
+
+@functools.lru_cache(maxsize=64)
+def _over(system):
+    # One instance per spec system: the core keeps one per plugin version and
+    # spec (``dice_spec.system_of``), and a table asks for its dice often.
+    return CharactersDice(system.id, system.spec)

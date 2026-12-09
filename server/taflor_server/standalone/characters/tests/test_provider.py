@@ -1,4 +1,4 @@
-"""``CharacterProvider``: the characters as token sources (design-ex §4)."""
+"""``CharacterProvider``: the characters as token sources."""
 
 from django.test import TestCase
 

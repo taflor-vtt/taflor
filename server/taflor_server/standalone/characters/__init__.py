@@ -1,1 +1,1 @@
-"""Characters of the standalone host: the example of every host seam (EX, design-ex)."""
+"""Characters of the standalone host: player characters and NPCs at the table."""

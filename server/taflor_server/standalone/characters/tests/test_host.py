@@ -1,4 +1,4 @@
-"""``CharactersHost``: what it adds to the standalone host (design-ex §4)."""
+"""``CharactersHost``: what it adds to the standalone host."""
 
 from unittest import mock
 
@@ -11,7 +11,7 @@ from django.urls import reverse
 from taflor_server import api, bundled, registry
 from taflor_server.host import get_host
 from taflor_server.models import Combatant, RollRecord, TableObject
-from taflor_server.standalone.characters.dice import DICE
+from taflor_server.standalone.characters.dice import DICE, CharactersDice
 from taflor_server.standalone.characters.host import CharactersHost
 from taflor_server.standalone.characters.models import Character
 from taflor_server.standalone.characters.provider import PROVIDER
@@ -47,16 +47,28 @@ class HostTests(CharactersWorld, TestCase):
         self.assertIs(self.host.dice_system(self.table), DICE)
         self.assertIn("rolls", self.host.table_capabilities(self.table))
 
+    def test_the_standard_system_rolls_by_its_spec_with_the_characters_rules(self):
+        self.table.game.system = "standard"
+        system = self.host.dice_system(self.table)
+        self.assertIsInstance(system, CharactersDice)
+        self.assertEqual(system.id, "standard")
+        self.assertEqual(system.spec, {})
+
     def test_a_system_plugins_python_dice_roll_in_its_games(self):
-        # SPEC §9.2: the pbta extension brings its dice. The app's d20 rules stay for the
-        # standard system, a game of pbta rolls the extension's system.
+        # SPEC §9.2: the pbta extension brings its dice. The characters' rules stay
+        # for the standard system, a game of pbta rolls the extension's system.
         add_extension(self, "pbta", plugin="pbta")
         system = registry.dice_systems.register(Dice(), extension="pbta")
         plugins = [system_plugin("standard"), system_plugin("pbta")]
         with mock.patch.object(bundled, "plugins", return_value=plugins):
-            self.assertIs(self.host.dice_system(self.table), DICE)
+            self.table.game.system = "standard"
+            self.assertIsInstance(self.host.dice_system(self.table), CharactersDice)
             self.table.game.system = "pbta"
             self.assertIs(self.host.dice_system(self.table), system)
+
+    def test_a_system_without_dice_rolls_the_standard_ones(self):
+        self.table.game.system = "gone"
+        self.assertIs(self.host.dice_system(self.table), DICE)
 
     def test_the_gm_sees_npcs_marked_and_players_nothing(self):
         goblin = self.token(self.goblin)
@@ -198,7 +210,7 @@ def overlap(a, b):
 
 @on_characters_host
 class TableCreatedTests(CharactersWorld, TestCase):
-    """A new table starts with the players' characters (design-ex Q7)."""
+    """A new table starts with the players' characters."""
 
     def tokens(self, table):
         return list(TableObject.objects.filter(table=table, kind="token").order_by("x"))
@@ -235,7 +247,7 @@ class TableCreatedTests(CharactersWorld, TestCase):
 
 @on_characters_host
 class DiceAtTheTableTests(CharactersWorld, TableSocketTestMixin, TestCase):
-    """The dice system and the roll log at a table (EX-6's table cases)."""
+    """The dice system and the roll log at a table."""
 
     def test_a_tray_roll_of_a_d20_is_classed_and_kept(self):
         player = self.join(self.player)
@@ -252,6 +264,23 @@ class DiceAtTheTableTests(CharactersWorld, TableSocketTestMixin, TestCase):
         self.assertEqual(
             [e["roll_id"] for e in history["records"]], [rolled["roll_id"]]
         )
+
+    def test_a_tray_roll_takes_the_standard_suffixes(self):
+        # 4d6kh3 (5.1 of DS-0a): the d20 rules of before refused it.
+        player = self.join(self.player)
+        with mock.patch("random.randint", side_effect=[2, 6, 1, 5]):
+            player.send_json_to({"type": "roll", "expression": "4d6kh3"})
+            messages = receive_until(player, has_message("dice.rolled"))
+        (rolled,) = [m for m in messages if m["type"] == "dice.rolled"]
+        self.assertEqual(rolled["total"], 13)
+        self.assertEqual(rolled["classes"], [])
+
+    def test_the_page_config_lets_the_browser_check_the_spec(self):
+        self.log_in(self.player)
+        config = page_config(
+            self.client.get(reverse("table:detail", args=[self.table.pk]))
+        )
+        self.assertEqual(config["host"]["dice"]["notation"], "spec")
 
     def test_a_plain_token_rolls_1d20_and_a_character_its_bonus(self):
         plain = make_object(self.table, kind="token", name="Wolf")

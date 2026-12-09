@@ -1,4 +1,4 @@
-"""Keeping the tables in step with the characters (design-ex §4, §5).
+"""Keeping the tables in step with the characters.
 
 The core caches what it resolved of a source (``TABLE_SOURCE_CACHE_SECONDS``),
 and these calls tell it of a change sooner:
@@ -122,7 +122,7 @@ def owner_deleted(sender, instance, **kwargs):
     after_commit(send)
 
 
-# -- the GM's NPC marks (design-ex §4.1) -----------------------------------------
+# -- the GM's NPC marks -----------------------------------------
 
 
 # --8<-- [start:npc_ids]

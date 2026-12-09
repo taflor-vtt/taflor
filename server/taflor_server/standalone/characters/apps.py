@@ -3,7 +3,7 @@ from django.utils.translation import gettext_lazy as _
 
 
 class CharactersConfig(AppConfig):
-    """Characters of the standalone host: the example of every host seam.
+    """Characters of the standalone host.
 
     A game's characters (a name, a picture, health, an initiative bonus and a
     condition) become token sources through ``CharactersHost``, the standalone

@@ -1,4 +1,4 @@
-"""The forms of the character pages (design-ex §5)."""
+"""The forms of the character pages."""
 
 from django import forms
 from django.contrib.auth import get_user_model

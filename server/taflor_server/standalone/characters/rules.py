@@ -1,11 +1,11 @@
-"""Who may see, create and change characters (design-ex §7).
+"""Who may see, create and change characters.
 
 The roles are the standalone host's game membership. The GM sees every
 character. A player sees the game's player characters, never the NPCs, which
 are the GM's preparation. A player creates characters for themselves, the GM
 creates NPCs and may give a character to a player of the game.
 
-The pages (EX-3) call these, and so would any other way in.
+The pages call these, and so would any other way in.
 """
 
 from django.core.exceptions import PermissionDenied, ValidationError
