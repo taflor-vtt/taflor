@@ -11,7 +11,7 @@ finished, and its one-time setup token.
   serves nothing while it isn't.
 
 ``taflor serve`` calls ``ensure_token`` on every start while setup is open and prints the token
-to the log. ``taflor setup reset`` reopens setup with a new token (``reset``). The wizard checks a
+to the log, after the unattended setup (``unattended``) had its chance to complete it. ``taflor setup reset`` reopens setup with a new token (``reset``). The wizard checks a
 submitted token with ``check_token`` and locks itself with ``complete``, which also drops the
 digest and the file.
 """
@@ -144,6 +144,17 @@ def _read_token_file():
 def _lock():
     with connection.cursor() as cursor:
         cursor.execute("SELECT pg_advisory_xact_lock(%s)", [LOCK_KEY])
+
+
+def locked():
+    """Take the setup lock until the current transaction ends (``unattended.apply``)."""
+    _lock()
+
+
+def ever_completed_or_reset():
+    """Whether setup has been completed, or reopened with ``reset``, at least once: a new
+    instance has no ``setup.completed_at`` at all. The unattended setup acts only on a new one."""
+    return InstanceSetting.objects.filter(key=COMPLETED_AT).exists()
 
 
 def _issue():

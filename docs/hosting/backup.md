@@ -12,8 +12,10 @@ An instance's data lies in two places: the database, and the uploads in the data
 (`/data/media` in the image). A backup holds both. To move a single game instead, export it
 ([below](#export)).
 
-Keep a copy of `.env` somewhere safe as well. Without its `SECRET_KEY` every session ends, and
-without `POSTGRES_PASSWORD` the database volume can't be reached.
+Keep a copy of `.env` somewhere safe as well. Without `POSTGRES_PASSWORD` the database volume
+can't be reached. The secret key is in `.env` too when you set one there, else in
+`/data/secret-key` ([The secret key](unattended.md#secret-key)), which the archive doesn't hold.
+Without it every session ends and nothing else is lost.
 
 ## Back up { #back-up }
 

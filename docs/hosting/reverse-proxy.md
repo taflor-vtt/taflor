@@ -82,4 +82,4 @@ On a LAN, or for a first try on `localhost`, the instance can run over plain HTT
 `TABLE_SECURE_COOKIES=false`, leave `TABLE_BEHIND_PROXY` out and open `http://localhost:8000/`.
 Without that setting the browser keeps no login cookie, because Taflor marks it as HTTPS only. Use
 this only where nobody else can listen in: passwords and the session go over the network
-unencrypted.
+unencrypted. [In a local network](lan.md) has the whole recipe for players on other devices.

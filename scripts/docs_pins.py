@@ -33,6 +33,7 @@ PINS = {
     "image tag": rf"TAFLOR_VERSION=(?P<v>{_V})",
     "compose file": rf"/raw/tag/(?P<v>{_V})/compose\.yaml",
     "settings example": rf"a release such as `(?P<v>{_V})`",
+    "image": rf"lorebase\.eu/sven/taflor:(?P<v>{_V})",
 }
 VERSION_RE = re.compile(_V)
 

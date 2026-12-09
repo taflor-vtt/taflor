@@ -16,8 +16,8 @@ A provider comes from one of two places:
   ``{<name>: {label, issuer, client_id, scopes, create_accounts}}``. A name the file sets wins.
 
 A ``client_secret`` comes only from the file or from the variable
-``TAFLOR_AUTH_OIDC_<NAME>_CLIENT_SECRET`` (the name in capitals, ``_`` for ``-``), never from the
-database. A public client with PKCE, such as a host's "Log in with …" (§12.4), has none.
+``TAFLOR_AUTH_OIDC_<NAME>_CLIENT_SECRET`` (the name in capitals, ``_`` for ``-``) or the file
+that variable with ``_FILE`` names (``environment.env_value``), never from the database. A public client with PKCE, such as a host's "Log in with …" (§12.4), has none.
 
 A provider is a login method ``oidc:<name>`` (``methods``) once ``auth.methods`` lists it.
 ``create_accounts`` lets a first login make an account (default off). Following an invite always
@@ -28,10 +28,11 @@ This module imports no models at import time: the operator file's parser checks 
 """
 
 import logging
-import os
 import re
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
+
+from taflor_server.standalone.environment import env_value
 
 logger = logging.getLogger(__name__)
 
@@ -193,8 +194,7 @@ def providers():
             label=fields["label"],
             issuer=fields["issuer"],
             client_id=fields["client_id"],
-            client_secret=os.environ.get(secret_env(name), "")
-            or fields["client_secret"],
+            client_secret=env_value(secret_env(name)) or fields["client_secret"],
             scopes=fields["scopes"],
             create_accounts=fields["create_accounts"],
             locked=origin,

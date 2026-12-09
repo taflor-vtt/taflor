@@ -5,7 +5,12 @@ Everything an operator sets comes from the environment:
 - ``DATABASE_NAME`` (default ``taflor``), ``DATABASE_USER``, ``DATABASE_PASSWORD``,
   ``DATABASE_HOST``, ``DATABASE_PORT``: PostgreSQL, the only database (SPEC §5.7). Left out,
   libpq's defaults apply (the local socket, the current user).
-- ``SECRET_KEY``; required unless ``DEBUG``.
+- ``SECRET_KEY``. Without it (and outside ``DEBUG``) Taflor generates one into ``secret-key`` in
+  ``TABLE_DATA_DIR`` on the first start and reads it from there (``environment``).
+- Secrets from files: ``SECRET_KEY``, ``DATABASE_PASSWORD``, ``REDIS_URL``, ``EMAIL_URL``,
+  ``POLY_PIZZA_API_KEY`` and ``SKETCHFAB_API_TOKEN`` may each come from the file that the same
+  name with ``_FILE`` names, such as ``SECRET_KEY_FILE=/run/secrets/taflor_secret_key``
+  (``taflor_server.standalone.environment``).
 - ``DEBUG`` (``true``/``false``, default false), ``ALLOWED_HOSTS`` (comma-separated).
 - HTTPS: ``TABLE_BEHIND_PROXY`` (true when a TLS-terminating proxy sets ``X-Forwarded-Proto``
   and ``X-Forwarded-Host``), ``CSRF_TRUSTED_ORIGINS`` (comma-separated, e.g.
@@ -53,6 +58,7 @@ from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
+from taflor_server.standalone.environment import env_value, stored_secret_key
 from taflor_server.standalone.ext_install.lockfile import (
     settings_apps as extension_apps,
 )
@@ -122,11 +128,18 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 DEBUG = env_flag("DEBUG")
 
-SECRET_KEY = os.environ.get("SECRET_KEY", "")
+TABLE_DATA_DIR = Path(
+    os.environ.get("TABLE_DATA_DIR")
+    or default_data_dir(BASE_DIR, debug=DEBUG, env=os.environ)
+)
+
+SECRET_KEY = env_value("SECRET_KEY")
 if not SECRET_KEY:
-    if not DEBUG:
-        raise ImproperlyConfigured("Set SECRET_KEY (or DEBUG=true for development).")
-    SECRET_KEY = "django-insecure-taflor-development-only"
+    SECRET_KEY = (
+        "django-insecure-taflor-development-only"
+        if DEBUG
+        else stored_secret_key(TABLE_DATA_DIR)
+    )
 
 ALLOWED_HOSTS = env_list(
     "ALLOWED_HOSTS", ["localhost", "127.0.0.1", "[::1]"] if DEBUG else []
@@ -214,7 +227,7 @@ DATABASES = {
         "ENGINE": "django.db.backends.postgresql",
         "NAME": os.environ.get("DATABASE_NAME") or "taflor",
         "USER": os.environ.get("DATABASE_USER", ""),
-        "PASSWORD": os.environ.get("DATABASE_PASSWORD", ""),
+        "PASSWORD": env_value("DATABASE_PASSWORD"),
         "HOST": os.environ.get("DATABASE_HOST", ""),
         "PORT": os.environ.get("DATABASE_PORT", ""),
         # ASGI: no persistent connections (Django docs).
@@ -224,7 +237,7 @@ DATABASES = {
 # The table's primary keys stay 32-bit, as in the schema Taflor was cut from.
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 
-REDIS_URL = os.environ.get("REDIS_URL", "")
+REDIS_URL = env_value("REDIS_URL")
 if REDIS_URL:
     CHANNEL_LAYERS = {
         "default": {
@@ -280,10 +293,6 @@ TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
 
-TABLE_DATA_DIR = Path(
-    os.environ.get("TABLE_DATA_DIR")
-    or default_data_dir(BASE_DIR, debug=DEBUG, env=os.environ)
-)
 # The operator file (SPEC §2.1): taflor.toml in TABLE_DATA_DIR unless TAFLOR_CONFIG names one.
 TAFLOR_CONFIG = os.environ.get("TAFLOR_CONFIG", "")
 
@@ -296,7 +305,7 @@ EXTENSION_APPS = extension_apps(
 INSTALLED_APPS += EXTENSION_APPS
 
 # Mail, only for the password reset of instance accounts (taflor_server.standalone.mail).
-EMAIL_URL = os.environ.get("EMAIL_URL", "")
+EMAIL_URL = env_value("EMAIL_URL")
 globals().update(email_settings(EMAIL_URL))
 
 STATIC_URL = os.environ.get("STATIC_URL", "static/")
@@ -339,8 +348,8 @@ TABLE_TRUSTED_PROXIES = [
 # prop import's TABLE_PROP_MAX_MB keep the defaults of taflor_server.conf unless set here.
 # Importing 3D props from free sites in the admin (taflor_server.prop_import).
 # Poly Haven needs no key; without a key the other sites are not offered.
-POLY_PIZZA_API_KEY = os.environ.get("POLY_PIZZA_API_KEY", "")
-SKETCHFAB_API_TOKEN = os.environ.get("SKETCHFAB_API_TOKEN", "")
+POLY_PIZZA_API_KEY = env_value("POLY_PIZZA_API_KEY")
+SKETCHFAB_API_TOKEN = env_value("SKETCHFAB_API_TOKEN")
 
 TEST_RUNNER = "taflor_server.testing.runner.TaflorTestRunner"
 

@@ -16,8 +16,10 @@ a host ([Upgrading a host](../integrating/upgrading.md#table-plugins)).
 
 ## Install { #install }
 
-Pick a plugin from a catalogue, or give a source the policy allows: a zip file, a GitHub
-repository with a tag, or the URL of a manifest. Taflor fetches the plugin and checks it before
+Give a source the policy allows: a zip file, a folder on the server, a GitHub repository with a
+tag, or the URL of a manifest. Where the instance names catalogues (`plugins.catalogs`), you can
+also pick a plugin from one. A new instance names none, and Taflor doesn't publish a catalogue
+yet. Taflor fetches the plugin and checks it before
 you see anything. A plugin with a bad manifest, a file type its tier doesn't allow, a malformed
 data file or an SVG with a script is refused, with one line per reason. On a standalone instance
 the CLI does the same with `taflor plugin install` (`taflor plugin --help` lists the commands).

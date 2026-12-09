@@ -29,12 +29,29 @@ Compose sets `DATABASE_HOST`, `DATABASE_NAME`, `DATABASE_USER` and `DATABASE_PAS
 Taflor reads its settings from the environment (`taflor_server/standalone/settings.py`). A flag
 takes `true` or `false` (also `1`, `yes`, `on` and their opposites), a list is comma-separated.
 
-### Required { #required }
+### Hosts and the secret key { #required }
 
-| variable | what |
-|---|---|
-| `SECRET_KEY` | Django's secret key, a long random string. Changing it ends every session. Required unless `DEBUG` |
-| `ALLOWED_HOSTS` | the names the instance is reached by (`table.example.org`). `compose.yaml` passes `localhost,127.0.0.1` when it is not set |
+| variable | what | default |
+|---|---|---|
+| `ALLOWED_HOSTS` | the names the instance is reached by (`table.example.org`). Taflor answers 400 to any other name. Required: `compose.yaml` passes `localhost,127.0.0.1` when it is not set | none |
+| `SECRET_KEY` | Django's secret key, a long random string. Changing it ends every session | generated into `secret-key` in the data directory on the first start ([The secret key](unattended.md#secret-key)), a fixed development key with `DEBUG` |
+
+### Secrets from files { #secret-files }
+
+`SECRET_KEY`, `DATABASE_PASSWORD`, `REDIS_URL`, `EMAIL_URL`, `POLY_PIZZA_API_KEY`,
+`SKETCHFAB_API_TOKEN`, `TAFLOR_ADMIN_PASSWORD`, the variable of every [instance
+setting](#instance-settings) and the client secrets of OIDC providers can each come from a file:
+the same name with `_FILE` at the end names it (`SECRET_KEY_FILE=/run/secrets/taflor_secret_key`).
+A line break at the end of the file is dropped. Both the variable and its `_FILE`, or a file that
+can't be read, stop the start ([Secrets from files](unattended.md#secret-files)).
+
+### Unattended setup { #unattended }
+
+| variable | what | default |
+|---|---|---|
+| `TAFLOR_ADMIN_USERNAME` | on a new instance, the first start creates this administrator and completes setup, without the wizard ([Unattended setup](unattended.md)) | none: the wizard |
+| `TAFLOR_ADMIN_PASSWORD` | its password, which has to pass the password rules. Needed unless an administrator of that name exists | none |
+| `TAFLOR_ADMIN_EMAIL` | its e-mail address | none |
 
 ### HTTPS and the proxy { #https }
 
@@ -118,8 +135,9 @@ client.
 - It runs as the user `taflor` (uid and gid 10001), so a host directory mounted at `/data` has to
   belong to 10001.
 - `/data` is the volume: the uploads in `media/`, the backups of `taflor backup` in `backups/`,
-  the server extensions in `extensions/` ([Server extensions](extensions.md#files)), and the
-  setup token in `setup-token` until the wizard has finished. Only `media/` is served.
+  the server extensions in `extensions/` ([Server extensions](extensions.md#files)), the
+  generated secret key in `secret-key` when `SECRET_KEY` is not set, and the setup token in
+  `setup-token` until the wizard has finished. Only `media/` is served.
 - `uv` and `git`, which `taflor extension` uses to install server extensions.
 - Port 8000, served by hypercorn. The uploads and the static files are served by the same process.
 - The image's `HEALTHCHECK` asks `/healthz` every 30 seconds.
@@ -128,7 +146,7 @@ client.
 
 | command | what it does |
 |---|---|
-| `serve` (the default) | `taflor extension sync` ([Server extensions](extensions.md#upgrade)), then `taflor serve --migrate` on port 8000: checks the process model, applies the migrations, prints the setup token while setup is open, then serves with `TAFLOR_WORKERS` processes |
+| `serve` (the default) | `taflor extension sync` ([Server extensions](extensions.md#upgrade)), then `taflor serve --migrate` on port 8000: checks the process model, applies the migrations, follows the [unattended setup](unattended.md) on a new instance, prints the setup token while setup is open, then serves with `TAFLOR_WORKERS` processes |
 | `migrate`, `createadmin`, `setup`, `doctor`, `backup`, `plugin`, `extension`, `safe-mode`, `game`, `manage` | runs that command of `taflor` ([The taflor command](commands.md)) |
 | anything else | runs as given, for example `sh` |
 
@@ -170,8 +188,10 @@ The variable is `TAFLOR_` and the key in capitals, with `_` for each dot. So
 each by its type: text is taken as it stands (`TAFLOR_INSTANCE_NAME=2026` is the name "2026"), a
 list is JSON (`["password"]`) or separated by commas (`password,game-account`), a number is
 digits, a flag `true` or `false`. A value that doesn't fit its type is ignored with a warning in
-the log. Other `TAFLOR_` variables, such as `TAFLOR_WORKERS`, `TAFLOR_PLUGIN_BUNDLES` or
-`TAFLOR_CONFIG`, are settings of the process and no instance settings.
+the log. Each variable can also name a file with the value, with `_FILE` at the end
+([Secrets from files](#secret-files)). Other `TAFLOR_` variables, such as `TAFLOR_WORKERS`,
+`TAFLOR_PLUGIN_BUNDLES`, `TAFLOR_CONFIG` or `TAFLOR_ADMIN_USERNAME`, are settings of the process
+and no instance settings.
 
 | key | type | set by | what it is |
 |---|---|---|---|

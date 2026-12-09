@@ -57,8 +57,12 @@ nav:
       - Installing:
           - Requirements: hosting/requirements.md
           - Installing with Docker: hosting/docker.md
+          - In a local network: hosting/lan.md
+          - Docker Swarm: hosting/swarm.md
+          - Kubernetes: hosting/kubernetes.md
           - Installing without Docker: hosting/without-docker.md
           - The first start: hosting/first-start.md
+          - Unattended setup: hosting/unattended.md
           - Reverse proxy and TLS: hosting/reverse-proxy.md
       - Running:
           - Configuration: hosting/configuration.md
@@ -207,8 +211,12 @@ plugins:
           - hosting/index.md: "Running a standalone Taflor instance: what it needs, how to install, configure, back up and upgrade it."
           - hosting/requirements.md: "What a standalone instance needs: architecture, PostgreSQL, Python, Docker Compose, disk space, a domain and browsers."
           - hosting/docker.md: "Installing a standalone instance with Docker Compose: compose.yaml, the .env file, the first start and the health check, on a server or on your own computer."
+          - hosting/lan.md: "Playing in a local network: one computer runs Taflor with Docker Compose, and the players open it from their own devices over plain HTTP."
+          - hosting/swarm.md: "Running a standalone instance as a Docker Swarm stack: the secrets, the stack file, one replica without Redis, and the operator commands."
+          - hosting/kubernetes.md: "Running a standalone instance on Kubernetes: example manifests for the Secret, the volume, the Deployment with its health probes, the Service and an Ingress, with PostgreSQL as an external dependency."
           - hosting/without-docker.md: "Installing a standalone instance from the Python package taflor-server, with PostgreSQL, systemd and a reverse proxy."
           - hosting/first-start.md: "The setup wizard of a new instance, step by step, and how to run it again."
+          - hosting/unattended.md: "Starting a configured instance without the setup wizard: the administrator and the instance settings from the environment or taflor.toml, secrets from files, and the generated secret key."
           - hosting/reverse-proxy.md: "Running Taflor behind Caddy or nginx with TLS, the trusted proxies, HSTS, and running without TLS."
           - hosting/configuration.md: "Where settings come from: the .env file, the operator file taflor.toml, presets and instance settings, mail for the password reset, and outgoing connections."
           - hosting/users.md: "Instance accounts and game accounts, instance admins, who may create games, the Users screen, sessions and passwords."

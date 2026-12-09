@@ -11,7 +11,8 @@ applies_to: pre-release
 Until its setup is done, every page of a new instance leads to the setup wizard at `/setup/`.
 Only `/healthz`, the static files and the uploads answer as usual, and the API answers 503. The
 wizard creates the administrator account and stores the instance's name, address and sign-in
-methods.
+methods. To start an instance that is set up already, without the wizard, use the [unattended
+setup](unattended.md).
 
 ## The setup token { #token }
 
@@ -40,8 +41,10 @@ minutes. The right token always works.
    ([Users and sign-in](users.md#game-accounts)).
 6. The bundled plugins are listed. Every game has them.
 7. Create the first game and its first table, or skip that step. You lead the game.
-8. Create an invite link to that game, as on the game's page. The page shows the link until you
-   finish the wizard, also after a reload. After that only a fingerprint of it is kept.
+8. Create an invite link to that game, as on the game's page. The page shows the link once:
+   copy it before you go on. A reload or the way back shows the invite without the link, and
+   Taflor keeps only a fingerprint of it. When the link is lost, create a new one on the game's
+   page later.
 9. Finish. The wizard locks itself, the setup token is deleted, and `/setup/` answers 404.
 
 The wizard stores its values as [instance settings](configuration.md#instance-settings) in the

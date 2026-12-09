@@ -30,7 +30,6 @@ belongs to the process (``PROCESS_ENV``) never becomes one.
 
 import json
 import logging
-import os
 import re
 import tomllib
 from dataclasses import dataclass
@@ -41,6 +40,7 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
 from taflor_server.installs.policy import GM_TIERS, SOURCES, STANDALONE_DEFAULTS, TIERS
+from taflor_server.standalone.environment import env_value
 
 logger = logging.getLogger(__name__)
 
@@ -119,6 +119,10 @@ PROCESS_ENV = frozenset(
         "TAFLOR_VERSION",
         "TAFLOR_CONFIG",
         "TAFLOR_EXTENSIONS_SKIP",
+        # The unattended setup's administrator (setup.unattended).
+        "TAFLOR_ADMIN_USERNAME",
+        "TAFLOR_ADMIN_EMAIL",
+        "TAFLOR_ADMIN_PASSWORD",
     }
 )
 
@@ -184,12 +188,14 @@ def _check_choices(spec, value):
 
 
 def from_env(key):
-    """``(value, variable)`` for the variable that sets ``key``, or None. A value that doesn't
-    fit the key's type is ignored with a warning, as if unset."""
+    """``(value, variable)`` for the variable that sets ``key``, or None. The variable with
+    ``_FILE`` names a file with the value instead (``environment.env_value``), for secrets such
+    as ``TAFLOR_PLUGINS_GITHUB_TOKEN_FILE``. A value that doesn't fit the key's type is ignored
+    with a warning, as if unset."""
     spec = KEYS.get(key)
     for name in env_names(key):
-        raw = os.environ.get(name)
-        if raw is None or raw.strip() == "":
+        raw = env_value(name)
+        if raw.strip() == "":
             continue
         try:
             return _parse_env(spec, raw.strip()), name
@@ -382,7 +388,10 @@ def from_file(key):
 
 
 def check_at_start():
-    """Read the operator file now, so a broken one stops the start (``AppConfig.ready``)."""
+    """Read the operator file now, so a broken one stops the start (``AppConfig.ready``), and
+    every instance setting's variables, so a ``_FILE`` that can't be read stops it too."""
+    for key in KEYS:
+        from_env(key)
     current = operator()
     if current.values:
         logger.info("%s sets %s", current.path, ", ".join(sorted(current.values)))

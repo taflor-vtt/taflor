@@ -23,7 +23,7 @@ The settings (`taflor_server/standalone/settings.py`) come from the environment:
 | `DATABASE_NAME` | `taflor` | also names the test databases (`test_<name>…`) |
 | `DATABASE_USER`, `DATABASE_PASSWORD`, `DATABASE_HOST`, `DATABASE_PORT` | libpq's defaults | empty: the local socket and the current user |
 | `DEBUG` | `false` | `true` for development |
-| `SECRET_KEY` | none | required unless `DEBUG` |
+| `SECRET_KEY` | generated into `secret-key` in `TABLE_DATA_DIR`, a fixed key with `DEBUG` | `SECRET_KEY_FILE` names a file with it instead |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1,[::1]` with `DEBUG` | comma-separated |
 | `TABLE_BEHIND_PROXY` | `false` | `true` behind a TLS-terminating proxy that sets `X-Forwarded-Proto` and `-Host` |
 | `CSRF_TRUSTED_ORIGINS` | none | comma-separated, e.g. `https://table.example.org` |

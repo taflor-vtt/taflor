@@ -15,11 +15,12 @@ instance's settings in the environment ([Installing without Docker](without-dock
 
 | command | what it does |
 |---|---|
-| `serve` | serves the instance. `--bind host:port` (default `127.0.0.1:8000`), `--workers N`, `--migrate` to apply the migrations first. It runs hypercorn as a process of its own and starts it again when the management screens ask for a restart ([Restarting](extensions.md#restart)). The image runs it on start |
+| `serve` | serves the instance. `--bind host:port` (default `127.0.0.1:8000`), `--workers N`, `--migrate` to apply the migrations first. On a new instance it follows the [unattended setup](unattended.md)'s variables. It runs hypercorn as a process of its own and starts it again when the management screens ask for a restart ([Restarting](extensions.md#restart)). The image runs it on start |
 | `migrate` | applies the database migrations |
-| `createadmin <name>` | creates an administrator account and asks for its password |
+| `createadmin <name>` | creates an administrator account and asks for its password. `--password-stdin` reads it from the first line of the input instead, for scripts, and `--email` sets the e-mail address |
 | `setup reset` | reopens the setup wizard with a new token ([The first start](first-start.md#reset)) |
 | `setup status` | says whether setup is open or when it was completed |
+| `setup apply` | runs the [unattended setup](unattended.md) of `TAFLOR_ADMIN_USERNAME` once, as `serve` does at every start |
 | `doctor` | checks the database, the migrations, the data directory, the disk and Redis, and says how to fix what fails. It names the operator file and the mail server. `--send-test-mail <address>` sends a test mail |
 | `backup` | writes a backup archive to `backups/` in the data directory. `--keep N` then deletes all but the N newest ([Backup and restore](backup.md)) |
 | `game export <key>` | writes the game as `<key>.taflor.zip` ([Export a game](backup.md#export)) |

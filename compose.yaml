@@ -1,8 +1,9 @@
 # The default install of the standalone Taflor (SPEC §2.6): Taflor, PostgreSQL 18 and a volume for
 # each. Write an .env next to this file, then `docker compose up -d`:
 #
-#   SECRET_KEY=<a long random string, e.g. from `openssl rand -base64 48`>
-#   POSTGRES_PASSWORD=<another one>
+#   POSTGRES_PASSWORD=<a long random string, e.g. from `openssl rand -hex 24`>
+#   SECRET_KEY=<another one>                 # optional: without it Taflor generates one into
+#                                            # /data/secret-key on the first start
 #   ALLOWED_HOSTS=table.example.org          # the names the instance is reached by
 #   CSRF_TRUSTED_ORIGINS=https://table.example.org
 #   TABLE_BEHIND_PROXY=true                  # behind a proxy that terminates TLS
@@ -13,11 +14,15 @@
 # Every setting of taflor_server/standalone/settings.py may go into .env. Leave MEDIA_ROOT unset:
 # everything in it is served, so it must never be /data itself. Taflor listens on 127.0.0.1:8000
 # for a reverse proxy on the same machine; TAFLOR_BIND and TAFLOR_PORT change that.
-# Without TLS (a LAN, or a first try on localhost) set TABLE_SECURE_COOKIES=false.
+# Without TLS (a LAN, or a first try on localhost) set TABLE_SECURE_COOKIES=false. A value may
+# come from a file, such as a secret: SECRET_KEY_FILE=/run/secrets/... instead of SECRET_KEY.
 # `docker compose build` builds the image from this checkout instead of pulling it.
 # The first start prints a setup token for the wizard at /setup/ (`docker compose logs taflor`, or
-# `docker compose exec taflor cat /data/setup-token`). `docker compose exec taflor taflor --help`
-# lists the operator commands: createadmin, setup reset, doctor, backup.
+# `docker compose exec taflor cat /data/setup-token`). With TAFLOR_ADMIN_USERNAME and
+# TAFLOR_ADMIN_PASSWORD in .env it creates that administrator and completes setup instead, with
+# the instance settings of TAFLOR_INSTANCE_NAME, TAFLOR_INSTANCE_PUBLIC_URL and the like (the
+# unattended setup). `docker compose exec taflor taflor --help` lists the operator commands, such
+# as createadmin, setup, doctor, backup, plugin, extension, safe-mode and game.
 name: taflor
 
 services:

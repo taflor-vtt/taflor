@@ -63,7 +63,8 @@ seconds. Where the instance keeps its sessions in signed cookies, they can't be 
 end when they expire.
 
 Below the accounts, the screen lists the game accounts and the open invites of every game, for
-game masters those of their own games. Accounts and invites themselves are made on the game page.
+game masters those of their own games. Invites are made on the game page, and players make their
+game accounts themselves on the invite page.
 
 For instance admins, *Sign-in methods* switches game accounts and the logins of server
 extensions, and lists the OIDC providers with *Add a provider* ([OIDC login](oidc-login.md)). The

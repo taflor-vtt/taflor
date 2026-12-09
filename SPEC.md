@@ -214,6 +214,7 @@ Rationale: in-memory channels and local-memory presence only hold within one pro
   extensions/                   # UI-owned: extensions.lock, wheels/, venv/ (§9.5, §10.7)
   backups/
   setup-token                   # only until setup has finished
+  secret-key                    # generated when the operator sets no SECRET_KEY (§2.4)
 ```
 
 Outside the image, an installed package MUST refuse to start without `TABLE_DATA_DIR` unless
@@ -254,6 +255,15 @@ bundled plugins or of another host plugin, and the server refuses to start if on
 7. **First game and table**, plus an invite link.
 8. Finish: setup MUST lock itself (`setup.completed_at`). Re-opening it MUST be possible only
    through the CLI (`taflor setup reset`).
+
+**Unattended setup.** An operator who deploys from a script or an orchestrator names the first
+administrator in the environment (`TAFLOR_ADMIN_USERNAME`, `TAFLOR_ADMIN_PASSWORD` or
+`TAFLOR_ADMIN_PASSWORD_FILE`, `TAFLOR_ADMIN_EMAIL`) and the instance settings as in §2.1. The first
+start of a new instance (no `setup.completed_at` at all) then creates that administrator and
+completes setup without a token. Later starts change nothing, and `taflor setup reset` reopens the
+wizard for good. Every secret the server reads from the environment MAY come from a file that
+the same variable with `_FILE` names, and without `SECRET_KEY` the server generates one into the
+data directory once.
 
 In preconfigured mode there is no wizard. The first admin comes from the host (or
 `createsuperuser`), and the plugin and auth configuration comes from the preset.

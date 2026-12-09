@@ -19,7 +19,7 @@ COMMANDS = {
     "serve": "serve with hypercorn (prints the setup token while setup is open)",
     "migrate": "apply the database migrations",
     "createadmin": "create an instance administrator",
-    "setup": "`setup reset` reopens the setup wizard, `setup status` shows its state",
+    "setup": "`setup reset` reopens the setup wizard, `setup status` shows its state, `setup apply` runs the unattended setup",
     "doctor": "check the instance and say how to fix what fails",
     "backup": "write the database and the uploads to <TABLE_DATA_DIR>/backups/",
     "plugin": "install and manage plugins: install, list, update, remove, verify, link, enable, disable",
