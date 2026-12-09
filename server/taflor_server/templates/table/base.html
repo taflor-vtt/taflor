@@ -1,39 +1,25 @@
-{% load i18n table_assets %}<!doctype html>
-{% get_current_language as LANGUAGE_CODE %}
-<html lang="{{ LANGUAGE_CODE }}">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Taflor{% endblock %}</title>
-  {% block opengraph %}{% endblock %}
+{% extends "taflor_ui/base.html" %}
+{% load i18n table_assets %}
+{# The core's page base outside the table (a host's pages, the archived table's page), in the   #}
+{# design system's shell (taflor_ui/base.html). Its blocks stay as they were: title, opengraph,  #}
+{# extrahead, header, main_nav, breadcrumbs, in_page_title, in_page_subtitle, content, footer   #}
+{# and javascript. A page adds classes to the body with ui_body_class (" taflor-pages").       #}
+{% block ui_title %}{% block title %}Taflor{% endblock %}{% endblock %}
+{% block ui_meta %}{% block opengraph %}{% endblock %}{% endblock %}
+{% block ui_head %}
   <link rel="stylesheet" href="{% table_asset_url 'table/css/base.css' %}">
   {% block extrahead %}{% endblock %}
-</head>
-<body{% block body_attributes %}{% endblock %}>
-  {% block header %}
-    <header class="taflor-header">
-      {% block main_nav %}
-        <nav class="taflor-nav">
-          <a href="/">Taflor</a>
-          {% if user.is_authenticated %}
-            {# The user's password page, where the host names one (``password_url`` in the context). #}
-            <div class="taflor-nav-end">
-              {% if password_url %}<a href="{{ password_url }}">{% translate "Change password" %}</a>{% endif %}
-              <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">{% translate "Log out" %}</button></form>
-            </div>
-          {% endif %}
-        </nav>
-      {% endblock %}
-    </header>
-  {% endblock %}
-  <main>
+{% endblock %}
+{% block ui_page_head %}
+  <div class="ui-page-head">
     {% block breadcrumbs %}{% endblock %}
     {# Hidden while a page leaves them empty #}
     <h1 class="taflor-page-title">{% block in_page_title %}{% endblock %}</h1>
-    <p class="taflor-page-subtitle">{% block in_page_subtitle %}{% endblock %}</p>
-    {% block content %}{% endblock %}
-  </main>
-  {% block footer %}{% endblock %}
-  {% block javascript %}{% endblock %}
-</body>
-</html>
+    <p class="taflor-page-subtitle ui-lede">{% block in_page_subtitle %}{% endblock %}</p>
+  </div>
+{% endblock %}
+{# body_attributes: attributes of <body> other than class (the shell sets class="ui"; classes go in ui_body_class). #}
+{% block ui_body_attributes %}{% block body_attributes %}{% endblock %}{% endblock %}
+{% block ui_content %}{% block content %}{% endblock %}{% endblock %}
+{% block ui_footer %}{% block footer %}{% endblock %}{% endblock %}
+{% block ui_scripts %}{% block javascript %}{% endblock %}{% endblock %}

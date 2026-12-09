@@ -1,4 +1,5 @@
-"""The management UI's screens of the core (SPEC §11.1): the dashboard and the audit log.
+"""The management UI's screens of the core (SPEC §11.1): the dashboard, the audit log and the
+design system's style guide.
 
 Every view is a ``manage_view``: the strict policy, the login, and the admin or GM check. They
 only read, so they answer GET and HEAD alone (``require_safe``).
@@ -138,4 +139,30 @@ def audit(request):
         request,
         "taflor_manage/audit.html",
         {"section": "audit", "form": form, "page": page, "query": query.urlencode()},
+    )
+
+
+#: The default game covers of the design system (static/taflor_ui/img/covers/), for the style
+#: guide; the games' own covers come with the cockpit.
+STYLEGUIDE_COVERS = (
+    ("fantasy", "Nordlicht"),
+    ("sea", "Sturmfahrt"),
+    ("horror", "Moorhaus"),
+    ("scifi", "Ringstation Kepler"),
+    ("western", "Redwater"),
+    ("steampunk", "Messingflotte"),
+    ("cyberpunk", "Neonregen"),
+    ("wilderness", "Die alten Bögen"),
+)
+
+
+@require_safe
+@manage_view()
+def styleguide(request):
+    """Every component of the design system (taflor_ui/ui.css) on one page, for instance admins.
+    It isn't in the navigation: the design checkpoint and the screens' authors open it."""
+    return render_page(
+        request,
+        "taflor_manage/styleguide.html",
+        {"section": "styleguide", "covers": STYLEGUIDE_COVERS},
     )

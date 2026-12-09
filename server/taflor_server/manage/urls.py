@@ -16,6 +16,7 @@ urlpatterns = [
     path("dashboard/", views.dashboard, name="dashboard"),
     path("dashboard/health/", views.health_part, name="health"),
     path("audit/", views.audit, name="audit"),
+    path("styleguide/", views.styleguide, name="styleguide"),
     path("games/", games.games, name="games"),
     path("games/new/", games.new_game, name="new_game"),
     path("games/update-all/", games.update_all, name="update_all"),

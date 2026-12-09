@@ -69,6 +69,14 @@ path = [
 SPDX-FileCopyrightText = "2026 The Taflor authors"
 SPDX-License-Identifier = "CC0-1.0"
 
+# The design system's images: AI-generated with FLUX 3 Image Klein on our own hardware
+# (docs/assets.md), under the model's licence.
+[[annotations]]
+path = "server/taflor_server/static/taflor_ui/img/**"
+SPDX-FileCopyrightText = "2026 The Taflor authors"
+SPDX-License-Identifier = "LicenseRef-FLUX-Kommunity-1.0"
+SPDX-FileComment = "AI-generated with FLUX 3 Image Klein (Black Forest Labs), weights flux3-image-klein-int8-convrot.safetensors, under the FLUX Kommunity License v1.0. LICENSES/LicenseRef-FLUX-Kommunity-1.0.txt is a placeholder until the gated licence text is fetched."
+
 # Vendored libraries (static/table/js/vendor/README.md).
 [[annotations]]
 path = [
@@ -184,11 +192,13 @@ path = [
 SPDX-FileCopyrightText = "2026 Sven Bröckling"
 SPDX-License-Identifier = "CC0-1.0"
 
-# Fonts of the website.
+# Fonts of the website, and the same files in the design system of the server's pages.
 [[annotations]]
 path = [
     "website/src/assets/fonts/familjen-grotesk.woff2",
     "website/src/assets/fonts/OFL-familjen-grotesk.txt",
+    "server/taflor_server/static/taflor_ui/fonts/familjen-grotesk.woff2",
+    "server/taflor_server/static/taflor_ui/fonts/OFL-familjen-grotesk.txt",
 ]
 SPDX-FileCopyrightText = "2021 The Familjen Grotesk Project Authors (https://github.com/Familjen-Sthlm/Familjen-Grotesk)"
 SPDX-License-Identifier = "OFL-1.1"
@@ -197,6 +207,8 @@ SPDX-License-Identifier = "OFL-1.1"
 path = [
     "website/src/assets/fonts/source-serif-4*.woff2",
     "website/src/assets/fonts/OFL-source-serif-4.txt",
+    "server/taflor_server/static/taflor_ui/fonts/source-serif-4.woff2",
+    "server/taflor_server/static/taflor_ui/fonts/OFL-source-serif-4.txt",
 ]
 SPDX-FileCopyrightText = "2014-2023 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'"
 SPDX-License-Identifier = "OFL-1.1"

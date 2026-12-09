@@ -1,155 +1,64 @@
-/* The management UI (taflor_server.manage): its own small stylesheet, no build step (SPEC §11.2).
-   Light or dark as the browser prefers (prefers-color-scheme). Colours keep a contrast of at
-   least 4.5:1 for text in both (WCAG 2.2 AA). */
+/* The management UI (taflor_server.manage) on the design system (taflor_ui/ui.css, loaded first
+   by the shell taflor_ui/base.html): its own classes, drawn with the system's tokens. No build
+   step (SPEC §11.2). */
 .manage {
-  --manage-text: #1f2328;
-  --manage-bg: #f6f7f9;
-  --manage-surface: #fff;
-  --manage-subtle: #eaeef2;
-  --manage-muted: #59636e;
-  --manage-border: #d0d7de;
-  --manage-input-border: #6e7781;
-  --manage-link: #0550ae;
-  --manage-focus: #0969da;
-  --manage-accent: #1f6f43;
-  --manage-on-accent: #fff;
-  --manage-danger-bg: #a40e26;
-  --manage-quiet-text: #1f2328;
-  --manage-ok: #116329;
-  --manage-ok-bg: #dafbe1;
-  --manage-warn: #7d4e00;
-  --manage-warn-bg: #fff8c5;
-  --manage-warn-border: #d4a72c;
-  --manage-fail: #82071e;
-  --manage-fail-bg: #ffebe9;
-  /* The header stays dark in both modes. */
-  --manage-header: #1f2a36;
-  --manage-header-text: #fff;
-
-  margin: 0;
-  font: 1rem/1.5 system-ui, sans-serif;
-  color: var(--manage-text);
-  background: var(--manage-bg);
-  color-scheme: light dark;
+  --manage-text: var(--ui-text);
+  --manage-bg: var(--ui-page);
+  --manage-surface: var(--ui-raised);
+  --manage-subtle: var(--ui-raised-2);
+  --manage-muted: var(--ui-soft);
+  --manage-border: var(--ui-line);
+  --manage-input-border: var(--ui-line-strong);
+  --manage-link: var(--ui-link);
+  --manage-focus: var(--ui-focus);
+  --manage-accent: var(--ui-amber);
+  --manage-on-accent: var(--ui-on-amber);
+  --manage-danger-bg: var(--ui-rust-solid);
+  --manage-quiet-text: var(--ui-text);
+  --manage-ok: var(--ui-moss);
+  --manage-ok-bg: var(--ui-moss-bg);
+  --manage-warn: var(--ui-warn);
+  --manage-warn-bg: var(--ui-warn-bg);
+  --manage-warn-border: rgb(227 167 47 / 0.45);
+  --manage-fail: var(--ui-rust);
+  --manage-fail-bg: var(--ui-rust-bg);
 }
-@media (prefers-color-scheme: dark) {
-  .manage {
-    --manage-text: #e6edf3;
-    --manage-bg: #0d1117;
-    --manage-surface: #161b22;
-    --manage-subtle: #21262d;
-    --manage-muted: #9198a1;
-    --manage-border: #30363d;
-    --manage-input-border: #656c76;
-    --manage-link: #58a6ff;
-    --manage-focus: #58a6ff;
-    --manage-accent: #1f6f43;
-    --manage-on-accent: #fff;
-    --manage-danger-bg: #b62324;
-    --manage-quiet-text: #e6edf3;
-    --manage-ok: #56d364;
-    --manage-ok-bg: #0f2e1b;
-    --manage-warn: #e3b341;
-    --manage-warn-bg: #2e2208;
-    --manage-warn-border: #9e6a03;
-    --manage-fail: #ff7b72;
-    --manage-fail-bg: #3b1219;
-    --manage-header: #010409;
-    --manage-header-text: #f0f6fc;
-  }
+/* The screens' navigation: a row of its own under the top bar, as tabs. */
+.manage .ui-topbar {
+  grid-template-columns: auto 1fr;
 }
-.manage a {
-  color: var(--manage-link);
+.manage .ui-nav-slot {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--ui-line);
+  scrollbar-width: thin;
 }
-.manage :focus-visible {
-  outline: 3px solid var(--manage-focus);
-  outline-offset: 2px;
-}
-.manage-skip {
-  position: absolute;
-  left: 0.5rem;
-  top: -3rem;
-  padding: 0.5rem 0.75rem;
-  background: var(--manage-surface);
-  z-index: 1;
-}
-.manage-skip:focus {
-  top: 0.5rem;
-}
-.manage-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1.5rem;
-  padding: 0.75rem 1.5rem;
-  background: var(--manage-header);
-}
-.manage-header a,
-.manage-header button {
-  color: var(--manage-header-text);
-  font: inherit;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.manage-header :focus-visible {
-  outline-color: var(--manage-header-text);
-}
-.manage-brand {
-  font-weight: 600;
-  text-decoration: none;
-}
-.manage-nav ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.manage-nav a {
-  text-decoration: none;
-  padding: 0.25rem 0;
-}
-.manage-nav a[aria-current="page"] {
-  border-bottom: 2px solid var(--manage-header-text);
-}
-.manage-password {
-  margin-left: auto;
-  text-decoration: none;
-}
-.manage-logout {
-  margin-left: auto;
-}
-.manage-password + .manage-logout {
-  margin-left: 0;
-}
-.manage-main {
-  max-width: 64rem;
-  margin: 0 auto;
-  padding: 1.5rem;
-}
-.manage-main h1 {
-  margin: 0.25rem 0 1rem;
-  font-size: 1.75rem;
+.manage .ui-nav a {
+  padding: var(--ui-space-2) var(--ui-space-4);
 }
 .manage-main h2 {
-  margin: 0 0 0.75rem;
-  font-size: 1.2rem;
+  margin: 0 0 var(--ui-space-3);
+  font-size: var(--ui-step-1);
 }
 .manage-card {
-  margin: 0 0 1.5rem;
-  padding: 1rem 1.25rem;
-  background: var(--manage-surface);
-  border: 1px solid var(--manage-border);
-  border-radius: 6px;
+  margin: 0 0 var(--ui-space-5);
+  padding: var(--ui-space-5);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 40%), var(--ui-raised);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-m);
+  box-shadow: var(--ui-shadow-2);
+}
+/* A wide table scrolls inside its card on a phone, not the page. */
+.manage-card {
+  overflow-x: auto;
 }
 .manage-banner {
   padding: 0.75rem 1rem;
   color: var(--manage-warn);
   background: var(--manage-warn-bg);
   border: 1px solid var(--manage-warn-border);
-  border-radius: 6px;
+  border-radius: var(--ui-radius-m);
 }
 /* The banners above every screen (manage.banners): "restart required" and the like. */
 section.manage-banner {
@@ -187,9 +96,14 @@ section.manage-banner form {
   border-collapse: collapse;
   font-size: 0.95rem;
 }
+.manage-table th {
+  font-size: var(--ui-step--1);
+  font-weight: 600;
+  color: var(--ui-soft);
+}
 .manage-table th,
 .manage-table td {
-  padding: 0.4rem 0.5rem;
+  padding: var(--ui-space-2) var(--ui-space-3);
   text-align: left;
   vertical-align: top;
   border-bottom: 1px solid var(--manage-border);
@@ -199,8 +113,10 @@ section.manage-banner form {
 }
 .manage-status {
   display: inline-block;
-  padding: 0 0.4rem;
-  border-radius: 4px;
+  padding: 0.05em 0.6em;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border-radius: var(--ui-radius-pill);
   white-space: nowrap;
 }
 .manage-status--ok {
@@ -216,8 +132,8 @@ section.manage-banner form {
   background: var(--manage-fail-bg);
 }
 .manage-summary {
-  padding: 0.5rem 0.75rem;
-  border-radius: 6px;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-radius: var(--ui-radius-m);
 }
 .manage-hint {
   color: var(--manage-muted);
@@ -232,18 +148,28 @@ section.manage-banner form {
   display: block;
 }
 .manage-button,
-.manage-filter button {
-  display: inline-block;
-  padding: 0.4rem 0.9rem;
+.manage-filter button,
+section.manage-banner button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: var(--ui-space-2) var(--ui-space-4);
   color: var(--manage-on-accent);
   font: inherit;
+  font-weight: 600;
   text-decoration: none;
   background: var(--manage-accent);
-  border: 0;
-  border-radius: 6px;
+  border: 1px solid var(--manage-accent);
+  border-radius: var(--ui-radius-s);
   cursor: pointer;
 }
-.manage .manage-button {
+.manage-button:hover,
+.manage-filter button:hover,
+section.manage-banner button:hover {
+  background: var(--ui-amber-soft);
+}
+.manage .manage-button,
+.manage .manage-button:hover {
   color: var(--manage-on-accent);
 }
 .manage-filter {
@@ -266,7 +192,7 @@ section.manage-banner form {
   padding: 0.35rem 0.5rem;
   font: inherit;
   border: 1px solid var(--manage-input-border);
-  border-radius: 4px;
+  border-radius: var(--ui-radius-s);
   color: var(--manage-text);
   background: var(--manage-surface);
 }
@@ -288,7 +214,7 @@ section.manage-banner form {
 .manage-tier {
   display: inline-block;
   padding: 0 0.4rem;
-  border-radius: 4px;
+  border-radius: var(--ui-radius-s);
   white-space: nowrap;
   background: var(--manage-subtle);
 }
@@ -324,7 +250,7 @@ section.manage-banner form {
   padding: 0.3rem 0.4rem;
   font: inherit;
   border: 1px solid var(--manage-input-border);
-  border-radius: 4px;
+  border-radius: var(--ui-radius-s);
   color: var(--manage-text);
   background: var(--manage-surface);
 }
@@ -387,7 +313,7 @@ section.manage-banner form {
   padding: 0.35rem 0.5rem;
   font: inherit;
   border: 1px solid var(--manage-input-border);
-  border-radius: 4px;
+  border-radius: var(--ui-radius-s);
   color: var(--manage-text);
   background: var(--manage-surface);
 }
@@ -419,5 +345,5 @@ section.manage-banner form {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   background: var(--manage-subtle);
-  border-radius: 6px;
+  border-radius: var(--ui-radius-m);
 }

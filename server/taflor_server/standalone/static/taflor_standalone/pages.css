@@ -1,192 +1,174 @@
-/* The standalone host's pages (home, game page, forms): plain, readable, on the core's base.
-   Light or dark as the browser prefers (prefers-color-scheme). Text keeps a contrast of at least
-   4.5:1 in both (WCAG 2.2 AA). */
+/* The standalone host's pages (home, game page, forms, setup wizard) on the core's design system
+   (taflor_ui/ui.css, loaded first by the shell taflor_ui/base.html): their own classes, drawn
+   with the system's tokens. The --taflor-* names stay for the characters app's stylesheet. */
 .taflor-pages {
-  --taflor-text: #1f2328;
-  --taflor-bg: #f6f7f9;
-  --taflor-surface: #fff;
-  --taflor-muted: #59636e;
-  --taflor-border: #d8dde3;
-  --taflor-input-border: #8c959f;
-  --taflor-link: #1d5fa8;
-  --taflor-accent: #1d5fa8;
-  --taflor-on-accent: #fff;
-  --taflor-danger: #a33a2b;
-  --taflor-danger-bg: #a33a2b;
-  --taflor-ok: #1a7f37;
-  --taflor-warn: #9a6700;
-  --taflor-focus: #f0b429;
-  /* The header and code blocks stay dark in both modes. */
-  --taflor-header: #1f2a36;
-  --taflor-header-text: #fff;
+  --taflor-text: var(--ui-text);
+  --taflor-bg: var(--ui-page);
+  --taflor-surface: var(--ui-sunken);
+  --taflor-muted: var(--ui-soft);
+  --taflor-border: var(--ui-line);
+  --taflor-input-border: var(--ui-line-strong);
+  --taflor-link: var(--ui-link);
+  --taflor-accent: var(--ui-amber);
+  --taflor-on-accent: var(--ui-on-amber);
+  --taflor-danger: var(--ui-rust);
+  --taflor-danger-bg: var(--ui-rust-solid);
+  --taflor-ok: var(--ui-moss);
+  --taflor-warn: var(--ui-warn);
+  --taflor-focus: var(--ui-focus);
+}
 
-  margin: 0;
-  font: 1rem/1.5 system-ui, sans-serif;
-  color: var(--taflor-text);
-  background: var(--taflor-bg);
-  color-scheme: light dark;
-}
-@media (prefers-color-scheme: dark) {
-  .taflor-pages {
-    --taflor-text: #e6edf3;
-    --taflor-bg: #0d1117;
-    --taflor-surface: #161b22;
-    --taflor-muted: #9198a1;
-    --taflor-border: #30363d;
-    --taflor-input-border: #656c76;
-    --taflor-link: #58a6ff;
-    --taflor-accent: #1f6feb;
-    --taflor-on-accent: #fff;
-    --taflor-danger: #ff7b72;
-    --taflor-danger-bg: #b62324;
-    --taflor-ok: #3fb950;
-    --taflor-warn: #d29922;
-    --taflor-header: #010409;
-    --taflor-header-text: #f0f6fc;
-  }
-}
-.taflor-pages .taflor-header {
-  padding: 0.75rem 1.5rem;
-  background: var(--taflor-header);
-}
-.taflor-pages .taflor-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  max-width: 48rem;
-  margin: 0 auto;
-}
-.taflor-pages .taflor-nav-end {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1.25rem;
-}
-.taflor-pages .taflor-nav form {
-  margin: 0;
-}
-.taflor-pages .taflor-nav a,
-.taflor-pages .taflor-nav button {
-  color: var(--taflor-header-text);
-  font: inherit;
-  text-decoration: none;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.taflor-pages main {
-  max-width: 48rem;
-  margin: 0 auto;
-  padding: 1.5rem;
-}
-.taflor-pages h1 {
-  margin: 0.25rem 0;
-  font-size: 1.75rem;
-}
-.taflor-pages h2 {
-  font-size: 1.2rem;
-  margin: 0 0 0.5rem;
+/* The pages are forms and short lists for now: a readable measure, flush with the brand. */
+.taflor-pages .ui-main > *,
+.taflor-pages .ui-page-head > * {
+  max-width: 52rem;
 }
 .taflor-page-subtitle,
 .taflor-muted {
-  color: var(--taflor-muted);
+  color: var(--ui-soft);
 }
 .taflor-section {
-  margin: 2rem 0;
+  margin: var(--ui-space-6) 0;
 }
+
+/* A list of games, tables or members: rows on a card. */
 .taflor-list {
-  padding: 0;
+  margin: var(--ui-space-3) 0;
+  padding: var(--ui-space-1) var(--ui-space-5);
   list-style: none;
+  background: var(--ui-raised);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-m);
+  box-shadow: var(--ui-shadow-2);
 }
 .taflor-list li {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2) var(--ui-space-4);
+  align-items: center;
   justify-content: space-between;
-  padding: 0.6rem 0;
-  border-bottom: 1px solid var(--taflor-border);
+  padding: var(--ui-space-3) 0;
+  border-bottom: 1px solid var(--ui-line);
 }
-.taflor-pages a {
-  color: var(--taflor-link);
+.taflor-list li:last-child {
+  border-bottom: 0;
 }
+
+/* Buttons: the system's (ui-button), under their old names. */
 .taflor-button {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 2.75rem;
-  padding: 0.5rem 1rem;
+  padding: var(--ui-space-2) var(--ui-space-4);
   font: inherit;
-  color: var(--taflor-on-accent);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ui-on-amber);
   text-decoration: none;
-  background: var(--taflor-accent);
-  border: 0;
-  border-radius: 0.3rem;
   cursor: pointer;
-  box-sizing: border-box;
+  background: var(--ui-amber);
+  border: 1px solid var(--ui-amber);
+  border-radius: var(--ui-radius-s);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 6px 16px -10px rgb(227 167 47 / 0.8);
 }
-.taflor-pages a.taflor-button {
-  color: var(--taflor-on-accent);
+.taflor-pages a.taflor-button,
+.taflor-pages .taflor-button:hover {
+  color: var(--ui-on-amber);
 }
-.taflor-button--quiet {
+.taflor-pages .taflor-button:hover {
+  background: var(--ui-amber-soft);
+}
+.taflor-pages .taflor-button:focus-visible {
+  outline-color: var(--ui-text);
+}
+.taflor-pages .taflor-button--quiet {
   min-height: 2.25rem;
-  color: var(--taflor-danger);
+  color: var(--ui-rust);
   background: transparent;
-  border: 1px solid currentColor;
+  border-color: currentColor;
+  box-shadow: none;
 }
-.taflor-button:focus-visible,
-.taflor-pages a:focus-visible,
-.taflor-pages input:focus-visible,
-.taflor-pages select:focus-visible {
-  outline: 3px solid var(--taflor-focus);
-  outline-offset: 2px;
+.taflor-pages .taflor-button--quiet:hover {
+  color: var(--ui-rust);
+  background: var(--ui-rust-bg);
 }
+.taflor-pages .taflor-button--plain,
+.taflor-pages a.taflor-button--plain {
+  color: var(--ui-text);
+  background: transparent;
+  border-color: var(--ui-line-strong);
+  box-shadow: none;
+}
+.taflor-pages .taflor-button--plain:hover {
+  color: var(--ui-text);
+  background: var(--ui-raised-2);
+  border-color: var(--ui-amber);
+}
+.taflor-pages .taflor-button--danger,
+.taflor-pages .taflor-button--danger:hover {
+  color: #fff;
+  background: var(--ui-rust-solid);
+  border-color: var(--ui-rust-solid);
+  box-shadow: none;
+}
+
 .taflor-members {
   width: 100%;
   border-collapse: collapse;
 }
 .taflor-members th,
 .taflor-members td {
-  padding: 0.5rem 0.25rem;
+  padding: var(--ui-space-2) var(--ui-space-3);
   text-align: left;
-  border-bottom: 1px solid var(--taflor-border);
+  border-bottom: 1px solid var(--ui-line);
+}
+.taflor-members th {
+  font-size: var(--ui-step--1);
+  font-weight: 600;
+  color: var(--ui-soft);
 }
 .taflor-members form {
   margin: 0;
   text-align: right;
 }
+
+/* Forms: a card around the fields. */
+.taflor-form {
+  max-width: 36rem;
+  padding: var(--ui-space-5);
+  background: var(--ui-raised);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-m);
+  box-shadow: var(--ui-shadow-2);
+}
 .taflor-form div {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  margin-bottom: 1rem;
+  gap: var(--ui-space-1);
+  margin-bottom: var(--ui-space-4);
 }
-.taflor-form input,
+.taflor-form div:last-child {
+  margin-bottom: 0;
+}
+.taflor-form label {
+  font-weight: 600;
+}
+.taflor-form input:not([type="checkbox"], [type="radio"]),
 .taflor-form select {
   max-width: 24rem;
-  padding: 0.5rem;
-  font: inherit;
-  color: var(--taflor-text);
-  background: var(--taflor-surface);
-  border: 1px solid var(--taflor-input-border);
-  border-radius: 0.3rem;
 }
 .taflor-form .errorlist {
   margin: 0;
   padding: 0;
-  color: var(--taflor-danger);
+  color: var(--ui-rust);
   list-style: none;
-}
-.taflor-messages {
-  padding: 0;
-  list-style: none;
-}
-.taflor-message {
-  padding: 0.6rem 1rem;
-  border-left: 4px solid var(--taflor-link);
-  background: var(--taflor-surface);
-}
-.taflor-message--error {
-  border-color: var(--taflor-danger);
 }
 .taflor-back {
-  margin: 0;
+  margin: 0 0 var(--ui-space-2);
+}
+.taflor-back a {
+  color: var(--ui-soft);
 }
 .taflor-visually-hidden {
   position: absolute;
@@ -197,93 +179,125 @@
   white-space: nowrap;
 }
 
-/* The setup wizard (setup/). */
-.taflor-pages .taflor-nav span {
-  color: var(--taflor-header-text);
-}
+/* The setup wizard (setup/): its steps are a sequence, one square per step, the current one
+   in amber and the done ones in lichen, as on the board of the logo. */
 .taflor-steps ol {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  margin: 0 0 1rem;
+  gap: var(--ui-space-2);
+  margin: 0 0 var(--ui-space-4);
   padding: 0;
-  font-size: 0.9rem;
+  font-size: var(--ui-step--1);
   list-style: none;
   counter-reset: step;
 }
 .taflor-step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-1) var(--ui-space-3) var(--ui-space-1) var(--ui-space-1);
+  color: var(--ui-soft);
+  background: rgb(14 32 41 / 0.6);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-s);
   counter-increment: step;
-  color: var(--taflor-muted);
 }
 .taflor-step::before {
-  content: counter(step) ". ";
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  font-weight: 700;
+  content: counter(step);
+  background: var(--ui-raised-2);
+  border-radius: 4px;
 }
-.taflor-step--done,
-.taflor-step--done a {
-  color: var(--taflor-ok);
+.taflor-step a {
+  color: inherit;
+}
+.taflor-step--done {
+  color: var(--ui-moss);
+  border-color: rgb(143 168 110 / 0.4);
+}
+.taflor-step--done::before {
+  color: var(--ui-on-amber);
+  background: var(--ui-moss);
+}
+.taflor-step--current {
+  color: var(--ui-text);
+  border-color: var(--ui-amber);
+}
+.taflor-step--current::before {
+  color: var(--ui-on-amber);
+  background: var(--ui-amber);
 }
 .taflor-step [aria-current="step"] {
   font-weight: 600;
-  color: var(--taflor-text);
 }
 .taflor-warning {
-  padding: 0.6rem 1rem;
-  border-left: 4px solid var(--taflor-danger);
-  background: var(--taflor-surface);
+  padding: var(--ui-space-3) var(--ui-space-4);
+  background: var(--ui-rust-bg);
+  border: 1px solid rgb(214 92 74 / 0.45);
+  border-radius: var(--ui-radius-m);
 }
 .taflor-code {
-  padding: 0.6rem 1rem;
+  padding: var(--ui-space-3) var(--ui-space-4);
   overflow-x: auto;
-  color: var(--taflor-header-text);
-  background: var(--taflor-header);
-  border: 1px solid var(--taflor-border);
-  border-radius: 0.3rem;
+  background: var(--ui-sunken);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-s);
 }
 .taflor-checks,
 .taflor-plugins {
+  display: grid;
+  gap: var(--ui-space-2);
   padding: 0;
   list-style: none;
 }
 .taflor-checks li,
 .taflor-plugins li {
-  margin-bottom: 0.5rem;
-  padding: 0.6rem 1rem;
-  background: var(--taflor-surface);
-  border-left: 4px solid var(--taflor-ok);
+  padding: var(--ui-space-3) var(--ui-space-4);
+  background: var(--ui-raised);
+  border: 1px solid var(--ui-line);
+  border-left: 4px solid var(--ui-moss);
+  border-radius: var(--ui-radius-s);
 }
 .taflor-plugins li {
-  border-left-color: var(--taflor-input-border);
+  border-left-color: var(--ui-line-strong);
 }
 .taflor-check-result {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
+  gap: var(--ui-space-1) var(--ui-space-3);
 }
 .taflor-check-result .taflor-muted {
   flex-basis: 100%;
 }
 .taflor-check-result--warn {
-  border-left-color: var(--taflor-warn);
+  border-left-color: var(--ui-warn);
 }
-.taflor-check-result--fail {
-  border-left-color: var(--taflor-danger);
+.taflor-pages .taflor-check-result--warn {
+  border-left-color: var(--ui-warn);
+}
+.taflor-pages .taflor-check-result--fail {
+  border-left-color: var(--ui-rust);
 }
 .taflor-check-status {
   font-weight: 600;
 }
 .taflor-fieldset {
-  margin: 0 0 1rem;
+  margin: 0 0 var(--ui-space-4);
   padding: 0;
   border: 0;
 }
 .taflor-fieldset legend {
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--ui-space-2);
   font-weight: 600;
 }
 .taflor-form .taflor-choice {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0.25rem 0.5rem;
+  gap: var(--ui-space-1) var(--ui-space-2);
   align-items: center;
 }
 .taflor-choice .taflor-muted,
@@ -293,61 +307,44 @@
 .taflor-form .taflor-actions {
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: var(--ui-space-3);
 }
-.taflor-button--plain,
-.taflor-pages a.taflor-button--plain {
-  color: var(--taflor-link);
-  background: transparent;
-  border: 1px solid currentColor;
-}
-.taflor-button--danger {
-  background: var(--taflor-danger-bg);
-}
+
 /* The game page: a GM's role select and the actions of a member's row, a table's delete. */
 .taflor-members .taflor-role {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--ui-space-2);
   align-items: center;
   text-align: left;
 }
-.taflor-members .taflor-role select {
+.taflor-pages .taflor-members .taflor-role select {
   min-height: 2.25rem;
-  font: inherit;
-  color: var(--taflor-text);
-  background: var(--taflor-surface);
-  border: 1px solid var(--taflor-input-border);
-  border-radius: 0.3rem;
+  padding-block: 0.2rem;
 }
 .taflor-members .taflor-role .taflor-button,
 .taflor-row-actions .taflor-button {
   min-height: 2.25rem;
-  padding: 0.25rem 0.75rem;
+  padding: var(--ui-space-1) var(--ui-space-3);
 }
 .taflor-row-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--ui-space-2);
   justify-content: flex-end;
 }
 .taflor-pages a.taflor-list-action {
-  margin-left: 0.75rem;
-  font-size: 0.9rem;
-  color: var(--taflor-danger);
+  margin-left: var(--ui-space-3);
+  font-size: var(--ui-step--1);
+  color: var(--ui-rust);
 }
-.taflor-invite-link {
+.taflor-pages .taflor-invite-link {
   width: 100%;
   max-width: 40rem;
-  padding: 0.5rem;
-  font: inherit;
-  color: var(--taflor-text);
-  background: var(--taflor-surface);
-  border: 1px solid var(--taflor-input-border);
 }
 .taflor-summary {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 0.25rem 1rem;
+  gap: var(--ui-space-1) var(--ui-space-4);
 }
 .taflor-summary dd {
   margin: 0;
@@ -357,5 +354,14 @@
 .taflor-actions-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: var(--ui-space-3);
+}
+
+/* The characters app's mini sheet sits in the table's panel: no hall, no page head. */
+.taflor-sheet .ui-shell::before,
+.taflor-sheet .ui-page-head {
+  display: none;
+}
+.taflor-sheet .ui-main {
+  padding-top: var(--ui-space-4);
 }

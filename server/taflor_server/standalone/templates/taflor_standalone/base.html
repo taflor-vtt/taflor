@@ -1,12 +1,6 @@
 {% extends "table/base.html" %}
 {% load static %}
 {% block extrahead %}<link rel="stylesheet" href="{% static 'taflor_standalone/pages.css' %}">{% endblock %}
-{% block body_attributes %} class="taflor-pages"{% endblock %}
-{% block breadcrumbs %}
-  {% if messages %}
-    <ul class="taflor-messages">
-      {% for message in messages %}<li class="taflor-message taflor-message--{{ message.tags }}">{{ message }}</li>{% endfor %}
-    </ul>
-  {% endif %}
-  {% block back %}{% endblock %}
-{% endblock %}
+{% block ui_body_class %} taflor-pages{% endblock %}
+{# The messages are the shell's toasts (taflor_ui/base.html). #}
+{% block breadcrumbs %}{% block back %}{% endblock %}{% endblock %}

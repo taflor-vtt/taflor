@@ -20,6 +20,7 @@ DASHBOARD = reverse("manage:dashboard")
 AUDIT = reverse("manage:audit")
 HEALTH = reverse("manage:health")
 INDEX = reverse("manage:index")
+STYLEGUIDE = reverse("manage:styleguide")
 EVERY_URL = (INDEX, DASHBOARD, HEALTH, AUDIT)
 
 
@@ -101,13 +102,16 @@ class AccessTests(StrictPolicyMixin, StandaloneWorld, TestCase):
         for url in (DASHBOARD, AUDIT):
             with self.subTest(url=url):
                 page = self.client.get(url).content.decode()
-                sources = re.findall(r'(?:src|href)="([^"]+)"', page)
+                sources = re.findall(r'(?:src|href)="([^"?]+)', page)
                 assets = [s for s in sources if s.endswith((".js", ".css"))]
+                # The design system's shell (taflor_ui) and the management UI's own files.
                 self.assertEqual(
                     sorted(assets),
                     [
                         "/static/taflor_manage/manage.css",
                         "/static/taflor_manage/vendor/htmx-2.0.11.min.js",
+                        "/static/taflor_ui/ui.css",
+                        "/static/taflor_ui/ui.js",
                     ],
                 )
                 self.assertNotIn("<style", page)
@@ -286,6 +290,68 @@ class DashboardTests(StandaloneWorld, TestCase):
                 response = self.client.get(HEALTH)
         self.assertContains(response, "At least one check fails")
         self.assertContains(response, "Free space.")
+
+
+@override_settings(TABLE_HOST=HOST)
+class StyleguideTests(StrictPolicyMixin, StandaloneWorld, TestCase):
+    """The design system's style guide (UI-0): for instance admins only, under the strict
+    policy, and in no navigation."""
+
+    def test_an_admin_sees_every_component(self):
+        self.log_in(self.admin)
+        response = self.client.get(STYLEGUIDE)
+        self.assertEqual(response.status_code, 200)
+        self.assert_strict(response)
+        page = response.content.decode()
+        for marker in (
+            "ui-breadcrumbs",
+            "ui-button--danger",
+            "ui-badge--warn",
+            "ui-cover",
+            "ui-stat",
+            "ui-form",
+            'role="tablist"',
+            '<dialog class="ui-dialog"',
+            "ui-notice--fail",
+            "ui-toast",
+            "ui-empty",
+            "ui-table",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, page)
+        for cover in (
+            "fantasy",
+            "sea",
+            "horror",
+            "scifi",
+            "western",
+            "steampunk",
+            "cyberpunk",
+            "wilderness",
+        ):
+            with self.subTest(cover=cover):
+                self.assertIn(f"/static/taflor_ui/img/covers/{cover}.webp", page)
+        self.assertNotIn("style=", page)
+        self.assertNotRegex(page, r"<script(?![^>]*\bsrc=)")
+        self.assertNotRegex(page, r"\son[a-z]+=")
+
+    def test_gms_players_and_strangers_are_refused(self):
+        for user in (self.gm, self.player, self.viewer, self.stranger):
+            with self.subTest(user=user.username):
+                self.log_in(user)
+                response = self.client.get(STYLEGUIDE)
+                self.assertEqual(response.status_code, 403)
+                self.assert_strict(response)
+
+    def test_anonymous_visitors_log_in_first(self):
+        response = self.client.get(STYLEGUIDE)
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response["Location"].startswith("/accounts/login/"))
+
+    def test_it_only_reads_and_is_in_no_navigation(self):
+        self.log_in(self.admin)
+        self.assertEqual(self.client.post(STYLEGUIDE).status_code, 405)
+        self.assertNotContains(self.client.get(DASHBOARD), f'href="{STYLEGUIDE}"')
 
 
 class SetupWizardPolicyTests(StrictPolicyMixin, SetupTestCase):
