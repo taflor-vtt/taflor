@@ -47,7 +47,7 @@ on the game page ([Games](../using/games.md#roles)).
 ## Game accounts { #game-accounts }
 
 Game accounts let a player join without an account on the instance. They are on by default. To
-switch them off, clear *Game accounts: a game master makes accounts that log in to one game only*
+switch them off, clear *Game accounts: players make them on the invite page, for one game only*
 on the *Users* screen, or leave `game-account` out of the instance setting `auth.methods`. Existing
 game accounts then can't log in any more.
 

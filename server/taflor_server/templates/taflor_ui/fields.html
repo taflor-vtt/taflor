@@ -1,0 +1,12 @@
+{% load i18n %}{# A form's fields in the design system: its errors that belong to no field as a notice, #}
+{# the hidden fields, then each visible field (taflor_ui/field.html). The page writes the      #}
+{# <form> around it, with its csrf_token and buttons:                                         #}
+{#   {% include "taflor_ui/fields.html" with form=form %}                                     #}
+{% if form.non_field_errors %}
+  <div class="ui-notice ui-notice--fail" role="alert">
+    <svg aria-hidden="true" focusable="false"><use href="#ui-i-error"></use></svg>
+    <div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+  </div>
+{% endif %}
+{% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% for field in form.visible_fields %}{% include "taflor_ui/field.html" %}{% endfor %}

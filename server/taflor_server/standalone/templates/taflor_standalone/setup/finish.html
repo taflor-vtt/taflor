@@ -1,15 +1,18 @@
 {% extends "taflor_standalone/setup/base.html" %}
 {% load i18n %}
-{% block content %}
-  <dl class="taflor-summary">
-    <dt>{% translate "Instance name" %}</dt><dd>{{ name }}</dd>
-    <dt>{% translate "Public address" %}</dt><dd>{{ public_url|default:"–" }}</dd>
-    <dt>{% translate "Game accounts" %}</dt><dd>{% if game_accounts %}{% translate "on" %}{% else %}{% translate "off" %}{% endif %}</dd>
-    <dt>{% translate "First game" %}</dt><dd>{% if game %}{{ game.name }}{% else %}{% translate "none" %}{% endif %}</dd>
-  </dl>
+{% block step %}
+  <div class="taflor-summary-box">
+    <dl class="ui-facts">
+      <dt>{% translate "Instance name" %}</dt><dd>{{ name }}</dd>
+      <dt>{% translate "Public address" %}</dt><dd>{{ public_url|default:"–" }}</dd>
+      <dt>{% translate "Game accounts" %}</dt><dd>{% if game_accounts %}<span class="ui-badge ui-badge--ok">{% translate "on" %}</span>{% else %}<span class="ui-badge">{% translate "off" %}</span>{% endif %}</dd>
+      <dt>{% translate "First game" %}</dt><dd>{% if game %}{{ game.name }}{% else %}{% translate "none" %}{% endif %}</dd>
+    </dl>
+  </div>
   <p>{% translate "Finishing locks the wizard and deletes the setup token. To open it again, run taflor setup reset on the server." %}</p>
-  <form method="post" class="taflor-form">
+  <form method="post">
     {% csrf_token %}
-    <button type="submit" class="taflor-button">{% translate "Finish setup" %}</button>
+    {% translate "Finish setup" as label %}
+    {% include "taflor_standalone/setup/foot.html" %}
   </form>
 {% endblock %}

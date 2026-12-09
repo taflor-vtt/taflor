@@ -6572,10 +6572,6 @@ msgid "Log in to %(name)s"
 msgstr "Bei %(name)s anmelden"
 
 #: standalone/templates/standalone/accounts/login.html
-msgid "With the name and password you got for this game."
-msgstr "Mit dem Namen und dem Passwort, die du für dieses Spiel bekommen hast."
-
-#: standalone/templates/standalone/accounts/login.html
 #: standalone/templates/registration/login.html
 msgid "Log in"
 msgstr "Anmelden"
@@ -6831,27 +6827,10 @@ msgstr "Konto anlegen und beitreten"
 msgid "This invite no longer works"
 msgstr "Diese Einladung gilt nicht mehr"
 
-#: standalone/templates/taflor_standalone/invite_gone.html
-msgid "Ask the game master for a new link."
-msgstr "Bitte die Spielleitung um einen neuen Link."
-
 #: standalone/setup/forms.py
 #, python-format
 msgid "ALLOWED_HOSTS doesn't include %(host)s. Add it there and restart Taflor, or enter another address."
 msgstr "ALLOWED_HOSTS enthält %(host)s nicht. Trag die Adresse dort ein und starte Taflor neu, oder gib eine andere Adresse an."
-
-#: standalone/templates/taflor_standalone/setup/invite.html
-#, python-format
-msgid "An invite link lets people join %(name)s. You can create more links on the game's page later."
-msgstr "Über einen Einladungslink treten Leute %(name)s bei. Weitere Links kannst du später auf der Seite des Spiels anlegen."
-
-#: standalone/setup/forms.py
-msgid "Game masters create accounts that belong to one game, for players without an account on the instance. They sign in on their game's page."
-msgstr "Die Spielleitung legt Konten an, die zu einem Spiel gehören, für Spieler ohne Konto auf der Instanz. Sie melden sich auf der Seite ihres Spiels an."
-
-#: standalone/templates/taflor_standalone/setup/plugins.html
-msgid "These plugins come with Taflor, and every table has them. You can't switch them off in this version."
-msgstr "Diese Plugins bringt Taflor mit, jeder Spieltisch hat sie. In dieser Version lassen sie sich nicht abschalten."
 
 #: standalone/setup/middleware.py
 msgid "This instance isn't set up yet."
@@ -6868,10 +6847,6 @@ msgstr "Ohne Spiel gibt es noch niemanden einzuladen. Die Spielleitung lädt ihr
 #: standalone/templates/taflor_standalone/setup/checks.html
 msgid "A check fails. Fix it as its hint says, then check again."
 msgstr "Eine Prüfung schlägt fehl. Behebe den Fehler wie im Hinweis beschrieben und prüf dann noch einmal."
-
-#: standalone/templates/taflor_standalone/setup/auth.html
-msgid "Accounts of the instance sign in with their user name and password. This method is always on."
-msgstr "Konten der Instanz melden sich mit Benutzername und Passwort an. Diese Methode ist immer aktiv."
 
 #: standalone/setup/views.py
 msgid "Administrator"
@@ -7017,10 +6992,6 @@ msgstr "Die Adresse enthält keinen Benutzernamen, keine Query und kein Fragment
 #: standalone/setup/forms.py
 msgid "The address your players open, such as https://table.example.org."
 msgstr "Die Adresse, die deine Spieler öffnen, etwa https://table.example.org."
-
-#: standalone/templates/taflor_standalone/setup/admin.html
-msgid "The administrator manages the instance under /admin/ and creates games. You sign in with this account after setup."
-msgstr "Mit dem Administratorkonto verwaltest du die Instanz unter /admin/ und legst Spiele an. Nach der Einrichtung meldest du dich damit an."
 
 #: standalone/templates/taflor_standalone/setup/token.html
 msgid "There is no setup token yet. Taflor creates one when it starts with taflor serve, or you create a new one:"
@@ -7980,10 +7951,6 @@ msgstr "die Einstellungen des Hosts (TABLE_PLUGINS)"
 
 msgid "Security"
 msgstr "Sicherheit"
-
-msgid ""
-"Game accounts: a game master makes accounts that log in to one game only"
-msgstr "Spielkonten: Die Spielleitung legt Konten an, die sich nur bei einem Spiel anmelden"
 
 msgid "Users"
 msgstr "Benutzer"
@@ -11744,3 +11711,81 @@ msgstr "Name oder Schlüssel"
 #, python-format
 msgid "No game matches \"%(query)s\"."
 msgstr "Kein Spiel passt zu \"%(query)s\"."
+
+msgid "Game accounts: players make them on the invite page, for one game only"
+msgstr "Spielkonten: Spieler legen sie auf der Einladungsseite an, nur für ein Spiel"
+
+msgid "Players without an account on the instance make one on the invite page. It belongs to that game only, and they sign in on the game's page."
+msgstr "Spieler ohne Konto auf der Instanz legen sich auf der Einladungsseite eines an. Es gilt nur für dieses Spiel, und sie melden sich auf der Seite des Spiels an."
+
+msgid "The token shows that you run this server."
+msgstr "Mit dem Token zeigst du, dass du diesen Server betreibst."
+
+msgid "Taflor checks the database, the data directory, the disk and Redis."
+msgstr "Taflor prüft die Datenbank, das Datenverzeichnis, den Speicherplatz und Redis."
+
+msgid "The account that manages this instance."
+msgstr "Das Konto, mit dem du diese Instanz verwaltest."
+
+msgid "The name and address of this instance, and its defaults."
+msgstr "Name und Adresse der Instanz und ihre Voreinstellungen."
+
+msgid "How people sign in to this instance."
+msgstr "Wie man sich bei dieser Instanz anmeldet."
+
+msgid "The plugins that come with Taflor."
+msgstr "Die Plugins, die Taflor mitbringt."
+
+msgid "A game with its first table, so you can play right away."
+msgstr "Ein Spiel mit seinem ersten Spieltisch, damit ihr gleich spielen könnt."
+
+msgid "A link that brings your players into the game."
+msgstr "Ein Link, über den deine Spieler dem Spiel beitreten."
+
+msgid "Check what you set and lock the wizard."
+msgstr "Prüf deine Angaben und sperr den Assistenten."
+
+msgid "With the name and password of your game account."
+msgstr "Mit Namen und Passwort deines Spielkontos."
+
+#, python-format
+msgid "You are logged in as %(name)s."
+msgstr "Du bist als %(name)s angemeldet."
+
+#, python-format
+msgid "You come back here after the login and join %(name)s."
+msgstr "Nach der Anmeldung kommst du hierher zurück und trittst %(name)s bei."
+
+msgid "It expired, was used up or was revoked. Ask the game master for a new link."
+msgstr "Sie ist abgelaufen, aufgebraucht oder wurde zurückgezogen. Bitte die Spielleitung um einen neuen Link."
+
+msgid "The administrator manages the instance under /manage/: its settings, accounts and plugins. You sign in with this account after setup."
+msgstr "Mit dem Administratorkonto verwaltest du die Instanz unter /manage/: ihre Einstellungen, Konten und Plugins. Nach der Einrichtung meldest du dich damit an."
+
+msgid "Always on"
+msgstr "Immer an"
+
+msgid "Accounts of the instance sign in with their user name and password. Without it nobody could manage the instance."
+msgstr "Konten der Instanz melden sich mit Benutzername und Passwort an. Ohne diese Methode könnte niemand die Instanz verwalten."
+
+#, python-format
+msgid "Step %(number)s of %(count)s"
+msgstr "Schritt %(number)s von %(count)s"
+
+#, python-format
+msgid "%(done)s of %(count)s done"
+msgstr "%(done)s von %(count)s erledigt"
+
+#, python-format
+msgid "An invite link lets people join %(name)s. Players without an account make one on the invite's page. You can create more links on the game's page later."
+msgstr "Über einen Einladungslink treten Leute %(name)s bei. Wer noch kein Konto hat, legt eins auf der Seite der Einladung an. Weitere Links kannst du später auf der Seite des Spiels anlegen."
+
+msgid "These plugins come with Taflor and update with it. Every new game has them, and a game master can switch them off for their game."
+msgstr "Diese Plugins bringt Taflor mit, und sie werden mit Taflor aktualisiert. Jedes neue Spiel hat sie, die Spielleitung kann sie für ihr Spiel abschalten."
+
+msgid "(optional)"
+msgstr "(optional)"
+
+msgctxt "password state"
+msgid "set"
+msgstr "gesetzt"

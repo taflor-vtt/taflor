@@ -1,46 +1,61 @@
-{% extends "taflor_standalone/base.html" %}
+{% extends "taflor_standalone/flow_base.html" %}
 {% load i18n %}
 {% block title %}{% blocktranslate with name=game.name %}Invite to {{ name }}{% endblocktranslate %} · Taflor{% endblock %}
+{% block flow_class %}{% if form %} taflor-flow--medium{% else %} taflor-flow--narrow{% endif %}{% endblock %}
+{% block back %}<p class="taflor-eyebrow">{% translate "Invite" %}</p>{% endblock %}
 {% block in_page_title %}{% blocktranslate with name=game.name %}Invite to {{ name }}{% endblocktranslate %}{% endblock %}
 {% block in_page_subtitle %}{% blocktranslate with role=invite.get_role_display %}You join as {{ role }}.{% endblocktranslate %}{% endblock %}
 {% block content %}
   {% if game_account %}
-    {% if own_game_account %}
-      <p>{% blocktranslate with name=game.name %}Your game account is no longer a member of {{ name }} and can't join again through an invite. Log out to accept it with another account.{% endblocktranslate %}</p>
-    {% else %}
-      <p>{% translate "You are logged in with a game account of another game. Log out to accept this invite." %}</p>
-    {% endif %}
-    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="taflor-button">{% translate "Log out" %}</button></form>
-  {% elif user.is_authenticated %}
-    <form method="post" class="taflor-form">
-      {% csrf_token %}
-      <button type="submit" class="taflor-button">{% blocktranslate with name=game.name %}Join {{ name }}{% endblocktranslate %}</button>
-    </form>
-  {% else %}
-    <section class="taflor-section" aria-labelledby="login-heading">
-      <h2 id="login-heading">{% translate "I have an account" %}</h2>
-      <p><a class="taflor-button" href="{{ login_url }}">{% translate "Log in" %}</a></p>
-      {% if game_login_url %}<p><a href="{{ game_login_url }}">{% blocktranslate with name=game.name %}Log in with a game account of {{ name }}{% endblocktranslate %}</a></p>{% endif %}
+    <section class="ui-card taflor-flow-card" aria-label="{% translate 'Log out' %}">
+      <div class="ui-notice ui-notice--warn">
+        <svg aria-hidden="true" focusable="false"><use href="#ui-i-warning"></use></svg>
+        <div>
+          {% if own_game_account %}
+            <p>{% blocktranslate with name=game.name %}Your game account is no longer a member of {{ name }} and can't join again through an invite. Log out to accept it with another account.{% endblocktranslate %}</p>
+          {% else %}
+            <p>{% translate "You are logged in with a game account of another game. Log out to accept this invite." %}</p>
+          {% endif %}
+        </div>
+      </div>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="ui-button">{% translate "Log out" %}</button></form>
     </section>
-    {% if other_logins %}
-      <section class="taflor-section" aria-labelledby="other-logins-heading">
-        <h2 id="other-logins-heading">{% translate "Log in with another site" %}</h2>
-        <p class="taflor-muted">{% blocktranslate with name=game.name %}You join {{ name }} right after the login. Without an account here you get one.{% endblocktranslate %}</p>
-        <p class="taflor-actions-row">
-          {% for label, url in other_logins %}<a class="taflor-button" href="{{ url }}">{{ label }}</a>{% endfor %}
-        </p>
+  {% elif user.is_authenticated %}
+    <section class="ui-card taflor-flow-card" aria-label="{% blocktranslate with name=game.name %}Join {{ name }}{% endblocktranslate %}">
+      <p>{% blocktranslate with name=user.get_username %}You are logged in as {{ name }}.{% endblocktranslate %}</p>
+      <form method="post" class="ui-form">
+        {% csrf_token %}
+        <button type="submit" class="ui-button">{% blocktranslate with name=game.name %}Join {{ name }}{% endblocktranslate %}</button>
+      </form>
+    </section>
+  {% else %}
+    <div class="ui-grid ui-grid--wide taflor-invite-ways">
+      {% if form %}
+        <section class="ui-card taflor-flow-card" aria-labelledby="account-heading">
+          <h2 class="taflor-icon-title" id="account-heading"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% translate "Create a game account" %}</h2>
+          <p class="ui-soft">{% blocktranslate with name=game.name %}A name and a password that work for {{ name }} only.{% endblocktranslate %}</p>
+          <form method="post" class="ui-form">
+            {% csrf_token %}
+            {% include "taflor_ui/fields.html" %}
+            <button type="submit" class="ui-button">{% translate "Create account and join" %}</button>
+          </form>
+        </section>
+      {% endif %}
+      <section class="ui-card taflor-flow-card" aria-labelledby="login-heading">
+        <h2 class="taflor-icon-title" id="login-heading"><svg aria-hidden="true" focusable="false"><use href="#ui-i-key"></use></svg>{% translate "I have an account" %}</h2>
+        <p class="ui-soft">{% blocktranslate with name=game.name %}You come back here after the login and join {{ name }}.{% endblocktranslate %}</p>
+        <div class="taflor-alt-logins">
+          <a class="ui-button{% if form %} ui-button--secondary{% endif %}" href="{{ login_url }}">{% translate "Log in" %}</a>
+          {% if game_login_url %}<a class="ui-button ui-button--quiet" href="{{ game_login_url }}">{% blocktranslate with name=game.name %}Log in with a game account of {{ name }}{% endblocktranslate %}</a>{% endif %}
+        </div>
+        {% if other_logins %}
+          <p class="taflor-divider">{% translate "Log in with another site" %}</p>
+          <p class="ui-soft">{% blocktranslate with name=game.name %}You join {{ name }} right after the login. Without an account here you get one.{% endblocktranslate %}</p>
+          <div class="taflor-alt-logins">
+            {% for label, url in other_logins %}<a class="ui-button ui-button--secondary" href="{{ url }}">{{ label }}</a>{% endfor %}
+          </div>
+        {% endif %}
       </section>
-    {% endif %}
-    {% if form %}
-      <section class="taflor-section" aria-labelledby="account-heading">
-        <h2 id="account-heading">{% translate "Create a game account" %}</h2>
-        <p class="taflor-muted">{% blocktranslate with name=game.name %}A name and a password that work for {{ name }} only.{% endblocktranslate %}</p>
-        <form method="post" class="taflor-form">
-          {% csrf_token %}
-          {{ form.as_div }}
-          <button type="submit" class="taflor-button">{% translate "Create account and join" %}</button>
-        </form>
-      </section>
-    {% endif %}
+    </div>
   {% endif %}
 {% endblock %}

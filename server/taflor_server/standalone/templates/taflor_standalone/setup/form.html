@@ -1,9 +1,8 @@
 {% extends "taflor_standalone/setup/base.html" %}
-{% load i18n %}
-{% block content %}
-  <form method="post" class="taflor-form">
+{% block step %}
+  <form method="post" class="ui-form">
     {% csrf_token %}
-    {{ form.as_div }}
-    <button type="submit" class="taflor-button">{% translate "Continue" %}</button>
+    {% include "taflor_ui/fields.html" %}
+    {% include "taflor_standalone/setup/foot.html" %}
   </form>
 {% endblock %}
