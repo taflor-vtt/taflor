@@ -1,4 +1,4 @@
-"""Who sees, creates and gives characters (design-ex §7)."""
+"""Who sees, creates and gives characters."""
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.test import TestCase

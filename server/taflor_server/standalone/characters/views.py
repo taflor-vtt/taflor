@@ -1,4 +1,4 @@
-"""The character pages (design-ex §5, §7).
+"""The character pages.
 
 - ``character_list``: the game's characters. The GM sees all, a player the
   player characters, never the NPCs.
@@ -331,7 +331,7 @@ def sheet_roll(request, game, pk):
     """Roll on the server through the app's dice system, and show the roll
     at every table of the game on the character's token. An initiative roll
     is entered for each of the character's tokens in a combat that has none
-    yet (design-ex §5, "Rolling from it")."""
+    yet."""
     membership = participant_or_404(request.user, game)
     game = membership.game
     character = character_or_404(membership, pk)

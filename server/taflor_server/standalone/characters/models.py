@@ -1,4 +1,4 @@
-"""The characters of the standalone host's example app (design-ex §3).
+"""The characters of the standalone host.
 
 A ``Character`` belongs to a game. With an ``owner`` it is a player character,
 without one an NPC the game master plays. Its reference as a token source is

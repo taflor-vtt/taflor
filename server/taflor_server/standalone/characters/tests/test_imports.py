@@ -1,4 +1,5 @@
-"""The example uses only what an integrator may use (design-ex §2)."""
+"""The app uses the core's public surface only, as a host of an integrator
+would, so the integration guide can show its code."""
 
 import ast
 from pathlib import Path
@@ -7,9 +8,15 @@ from django.test import SimpleTestCase
 
 import taflor_server.standalone.characters as app
 
-#: Of the core: the API, the host interface and the models as foreign key
-#: targets. Of the standalone host: anything, an integrator has their own.
-ALLOWED = ("taflor_server.api", "taflor_server.host", "taflor_server.models")
+#: Of the core: the API, the host interface, the models as foreign key targets
+#: and the declarative dice, which the characters' dice extend (``dice.py``).
+#: Of the standalone host: anything, an integrator has their own.
+ALLOWED = (
+    "taflor_server.api",
+    "taflor_server.dice_spec",
+    "taflor_server.host",
+    "taflor_server.models",
+)
 
 
 class ImportTests(SimpleTestCase):

@@ -1,4 +1,4 @@
-"""The characters app's host plugin, ``standalone-characters`` (design-ex §6): the standalone
+"""The characters app's host plugin, ``standalone-characters``: the standalone
 settings list its directory, and the server reads it with Taflor's bundled plugins under the same
 checks. Its overlays are tested in ``tests/js/test_standalone_characters.mjs``."""
 

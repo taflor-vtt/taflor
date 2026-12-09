@@ -1,4 +1,4 @@
-"""The character pages and the mini sheet (design-ex §5, §7)."""
+"""The character pages and the mini sheet."""
 
 import io
 import shutil

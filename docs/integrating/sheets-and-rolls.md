@@ -102,8 +102,8 @@ health change, and the player's own open sheet reloads.
 
 ## Rolling from the sheet { #rolls }
 
-A roll from the sheet is made on the server, with the same dice system the table rolls with, and
-shown at every table of the game:
+A roll from the sheet is made on the server, with the dice a game without a system rolls with at
+the table ([The standalone server's dice](dice.md#standalone)), and shown at every table of the game:
 
 ```python
 --8<-- "views.py:sheet_roll"

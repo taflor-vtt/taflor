@@ -1,5 +1,5 @@
-"""Plain Django admin for the characters, until their pages (EX-3). Every
-change tells the tables, as the pages will (``sync``)."""
+"""Plain Django admin for the characters, next to their pages. Every change
+tells the tables, as the pages do (``sync``)."""
 
 from django.contrib import admin
 

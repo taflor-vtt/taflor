@@ -1,16 +1,17 @@
 """``CharactersHost``: the standalone host with characters, the standalone
-default ``TABLE_HOST`` (design-ex).
+default ``TABLE_HOST``.
 
-It is the example of a host for integrators: it subclasses ``StandaloneHost``
-(roles from game membership, the way back) and adds one thing per seam:
+It subclasses ``StandaloneHost`` (roles from game membership, the way back)
+and adds the characters of a game to the table:
 
 - ``token_providers``: the game's characters (``provider.py``), and for a game
   whose system declares document types its actors next to them (the ``docs``
   provider, ``StandaloneHost.token_providers``).
 - ``extend_object``: the GM's NPC mark under ``meta.standalone``, players get
-  nothing, at no query per token (design-ex §4.1).
-- ``dice_system``: ``D20System`` (``dice.py``) for a game without a system
-  or with ``standard``, a system plugin's declarative dice for any other.
+  nothing, at no query per token.
+- ``dice_system``: the ``standard`` system's declarative dice with the
+  characters' marks and initiative (``dice.py``) for a game without a system
+  or with ``standard``, a system plugin's dice for any other.
 - ``roll_log``: none of its own: ``StandaloneHost`` keeps every roll in the
   core's log (``api.rolls.record_log``).
 - ``library_providers``: the game's NPCs, and "Keep as character" for a
@@ -26,8 +27,7 @@ from django.utils.translation import gettext as _
 
 from taflor_server import api
 from taflor_server.host import ROLE_GM, ROLE_PLAYER
-from taflor_server.standalone.characters import rules, sync
-from taflor_server.standalone.characters.dice import DICE
+from taflor_server.standalone.characters import dice, rules, sync
 from taflor_server.standalone.characters.library import LIBRARY
 from taflor_server.standalone.characters.models import PROVIDER_ID, Character
 from taflor_server.standalone.characters.provider import PROVIDER
@@ -46,11 +46,13 @@ class CharactersHost(StandaloneHost):
         return [PROVIDER, *super().token_providers(table)]
 
     def dice_system(self, table):
-        # The app's d20 rules stand for "no system" and the plain standard;
-        # a game of another system rolls by that plugin's spec.
-        if table.game.system in ("", "standard"):
-            return DICE
-        return super().dice_system(table) or DICE
+        # No system and the standard system roll by the standard spec with the
+        # characters' rules; a game of another system rolls by that plugin's
+        # dice, and the standard ones where it has none.
+        system = super().dice_system(table)
+        if table.game.system in ("", dice.STANDARD) or system is None:
+            return dice.standard(system)
+        return system
 
     def library_providers(self, table):
         return [LIBRARY]

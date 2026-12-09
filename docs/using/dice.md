@@ -24,9 +24,9 @@ dice tumble onto the table, in the dice skin and with the effects of the person 
 then the result, with the dice highest first. The roll goes into the dice log.
 
 On the standalone server, a roll is a number of dice of one size plus or minus a number, such as
-`1d20+3`. A single d20 that shows 20 is a critical, one that shows 1 a fumble, and both stand out
-in the dice log. A system can have its own dice rules, such as exploding dice or keeping the
-highest.
+`1d20+3`, and it may keep the highest dice, explode or count successes ([Typing a
+roll](#roll-field)). A single d20 that shows 20 is a critical, one that shows 1 a fumble, and both
+stand out in the dice log. A system can have dice rules of its own.
 
 ## The dice log { #dice-log }
 
@@ -56,7 +56,8 @@ Type the dice and, after them, what the roll is for, then press ++enter++ or cli
 
 Like a roll from a sheet, everyone sees it and it goes into the dice log. A roll the game can't
 read doesn't go out. The field says so, and *?* next to it shows how the game writes its rolls.
-With a game [system](../glossary.md#system), that can be more than plus and minus:
+On the standalone server, and with a game [system](../glossary.md#system) that reads the same
+notation, that can be more than plus and minus:
 
 - `4d6kh3` keeps the three highest dice.
 - `2d6!` rolls a die again when it shows its highest face, and adds it.

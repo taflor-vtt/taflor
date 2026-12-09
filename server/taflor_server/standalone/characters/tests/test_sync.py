@@ -1,4 +1,4 @@
-"""Deleting characters, games and owners (design-ex §5)."""
+"""Deleting characters, games and owners."""
 
 import threading
 from unittest import mock
@@ -95,7 +95,7 @@ class SyncTests(CharactersWorld, TestCase):
 @on_characters_host
 class SyncOrderTests(TransactionTestCase):
     """Two changes of one character that commit close together: the tokens
-    end with the later one (review-EX-3), whatever order the syncs run in."""
+    end with the later one, whatever order the syncs run in."""
 
     def test_the_sync_that_writes_last_read_the_later_values(self):
         game = make_game()

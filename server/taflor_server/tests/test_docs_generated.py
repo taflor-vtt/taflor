@@ -1,8 +1,9 @@
 """The docs against the server: the tables website/docs_hooks.py generates
 (the bundled plugins the docs list are the ones the server bundles, the
-registries it checks are the server's), and the dice system example and the
+registries it checks are the server's), and the dice system examples and the
 example system plugin of docs/extending/systems.md roll through the core."""
 
+import ast
 import importlib.util
 import json
 import random
@@ -17,6 +18,7 @@ from taflor_server.documents import tokens
 ROOT = Path(__file__).resolve().parents[3]
 HOOKS = ROOT / "website" / "docs_hooks.py"
 PBTA = ROOT / "docs" / "examples" / "systems" / "pbta_dice.py"
+D20 = ROOT / "docs" / "examples" / "hosts" / "d20_dice.py"
 
 
 def _load(name, path):
@@ -85,6 +87,103 @@ class DocsDiceSystemTests(SimpleTestCase):
     def test_anything_else_is_refused(self):
         with self.assertRaises(ValueError):
             self.roll("3d6")
+
+
+class DocsD20SystemTests(SimpleTestCase):
+    """The host's own dice system of docs/integrating/dice.md
+    (docs/examples/hosts/d20_dice.py): the core's standard rolls, a single
+    d20's marks and 1d20 initiative."""
+
+    #: Rolls at the edges of what the core's standard rolls take.
+    CASES = (
+        "d20",
+        "W6",
+        " 2 d 6 + 1 ",
+        "100d6",
+        "101d6",
+        "0d6",
+        "1d1",
+        "1d9999",
+        "1d10000",
+        "2d6+1d4",
+        "1d20+10000",
+        "1d20-9999",
+        "3D8 - 2",
+        "4d6kh3",
+        "",
+        "roll 1d20",
+    )
+
+    def setUp(self):
+        self.module = _load("d20_dice", D20)
+        self.system = self.module.D20System()
+
+    def test_it_is_a_dice_system_and_the_host_hands_it_out(self):
+        self.assertIsInstance(self.system, host.DiceSystem)
+        example = self.module.D20Host()
+        self.assertIs(example.dice_system(None), example.dice_system(None))
+
+    def test_it_takes_what_the_cores_standard_rolls_take(self):
+        for expression in self.CASES:
+            with self.subTest(expression=expression):
+                with patch.object(
+                    type(host.get_host()), "dice_system", return_value=None
+                ):
+                    try:
+                        core = dice.roll_expression(None, expression)
+                    except ValueError:
+                        core = None
+                try:
+                    plan = self.system.parse(expression)
+                except ValueError:
+                    plan = None
+                self.assertEqual(plan is None, core is None)
+                if plan is not None:
+                    self.assertEqual(plan.expression, core.expression)
+                    self.assertEqual(plan.count, len(core.dice))
+                    self.assertEqual(plan.modifier, core.detail["modifier"])
+
+    def test_a_single_d20_marks_a_20_and_a_1(self):
+        class Fixed:
+            def __init__(self, value):
+                self.value = value
+
+            def randint(self, low, high):
+                return self.value
+
+        for expression, value, classes in (
+            ("1d20+5", 20, ["crit"]),
+            ("d20", 1, ["fail"]),
+            ("1d20", 12, []),
+            ("2d20", 20, []),
+            ("1d6", 1, []),
+        ):
+            with self.subTest(expression=expression, value=value):
+                plan = self.system.parse(expression)
+                result = self.system.evaluate(plan, {}, Fixed(value))
+                self.assertEqual(result.classes, classes)
+                self.assertEqual(result.total, value * plan.count + plan.modifier)
+
+    def test_a_token_without_a_spec_rolls_1d20(self):
+        ref = host.SourceRef("characters", "character", "1")
+        own = host.InitiativeSpec("1d20+2", tiebreak=(2,))
+        self.assertIs(
+            self.system.initiative(
+                host.SourceRecord(ref, "Anna", initiative=own), None
+            ),
+            own,
+        )
+        self.assertEqual(self.system.initiative(None, None).expression, "1d20")
+
+    def test_it_imports_only_the_host_interface_of_the_core(self):
+        tree = ast.parse(D20.read_text())
+        modules = {
+            node.module
+            for node in ast.walk(tree)
+            if isinstance(node, ast.ImportFrom) and node.module
+        }
+        core = {name for name in modules if name.startswith("taflor_server")}
+        self.assertEqual(core, {"taflor_server.host"})
 
 
 class DocsExampleSystemTests(SimpleTestCase):

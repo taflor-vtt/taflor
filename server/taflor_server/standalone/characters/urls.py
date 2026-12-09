@@ -1,4 +1,4 @@
-"""The character pages, mounted at ``g/<game>/characters/`` (design-ex §5)."""
+"""The character pages, mounted at ``g/<game>/characters/``."""
 
 from django.urls import path
 
