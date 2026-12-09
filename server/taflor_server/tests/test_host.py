@@ -625,6 +625,133 @@ class SnapshotTests(TestCase):
         self.assertEqual(wolf["data"], {})
 
 
+class NoteTextHookTests(TestCase):
+    """``TableHost.note_text``: the host's Markdown for a note's ``html``, cached,
+    rendered like any note text, and never stored."""
+
+    WIKI = r"\[\[([a-z-]+)\|([^\]]+)\]\]"
+
+    def setUp(self):
+        self.host = get_host()
+        self.host.reset()  # the calls and the cache of earlier tests
+        self.fixture = make_table(seats={"gm": ROLE_GM, "ann": ROLE_PLAYER})
+        self.table = self.fixture.table
+        self.text = "Ask [[tilda|Tilda]] about the [[harbour-gate|gate]]."
+        self.note = make_object(self.table, kind="note", data={"text": self.text})
+        self.info = make_object(
+            self.table, kind="gminfo:gminfo", data={"text": "[[tilda|Tilda]] lies."}
+        )
+
+        def wiki_links(table, obj, text, for_gm):
+            import re
+
+            link = "/worlds/sea/wiki/{}/" if for_gm else "/worlds/sea/lore/{}/"
+            return re.sub(self.WIKI, lambda m: f"[{m[2]}]({link.format(m[1])})", text)
+
+        self.host.note_texts = wiki_links
+
+    def html(self, state, obj):
+        return next(o["html"] for o in state["objects"] if o["id"] == str(obj.pk))
+
+    def test_the_snapshot_renders_the_hosts_text_and_stores_nothing(self):
+        state = api.snapshot(self.table)
+        self.assertEqual(
+            self.html(state, self.note),
+            '<p>Ask <a target="_blank" rel="noopener noreferrer" '
+            'href="/worlds/sea/wiki/tilda/">Tilda</a> about the <a target="_blank" '
+            'rel="noopener noreferrer" href="/worlds/sea/wiki/harbour-gate/">gate</a>.</p>',
+        )
+        self.assertIn('href="/worlds/sea/wiki/tilda/"', self.html(state, self.info))
+        # Players get their own version; the text in data and the database stay.
+        players = api.snapshot(self.table, as_role=ROLE_PLAYER)
+        self.assertIn('href="/worlds/sea/lore/tilda/"', self.html(players, self.note))
+        note = next(o for o in players["objects"] if o["id"] == str(self.note.pk))
+        self.assertEqual(note["data"]["text"], self.text)
+        self.note.refresh_from_db()
+        self.assertEqual(self.note.data["text"], self.text)
+
+    def test_it_is_asked_once_per_object_and_role_until_the_text_changes(self):
+        api.snapshot(self.table)
+        api.snapshot(self.table, as_role=ROLE_PLAYER)
+        self.assertEqual(self.host.calls["note_text"], 3)  # GM: two, players: one
+        api.snapshot(self.table)
+        api.snapshot(self.table, as_role=ROLE_PLAYER)
+        self.assertEqual(self.host.calls["note_text"], 3)
+        # A live update with a new text asks again, for that object only.
+        with (
+            mock.patch("taflor_server.protocol.group_send") as group_send,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            api.update_object(
+                self.table,
+                self.note.pk,
+                {"data": {"text": "[[tilda|Tilda]] left."}},
+                by=self.fixture["gm"],
+            )
+        shapes = [
+            call.args[1]["object"]
+            for call in group_send.call_args_list
+            if call.args[1].get("type") == "object.upserted"
+        ]
+        self.assertTrue(shapes)
+        for shape in shapes:
+            self.assertIn("/tilda/", shape["html"])
+            self.assertIn("left.", shape["html"])
+        asked = self.host.calls["note_text"]
+        self.assertEqual(asked, 5)  # once for the GM's shape, once for the players'
+        # Moving it doesn't ask the host.
+        with mock.patch("taflor_server.protocol.group_send"):
+            api.update_object(
+                self.table, self.note.pk, {"x": 40}, by=self.fixture["gm"]
+            )
+        self.assertEqual(self.host.calls["note_text"], asked)
+        # api.object_changed forgets the cached text: the host's wiki changed.
+        with mock.patch("taflor_server.protocol.group_send"):
+            with self.captureOnCommitCallbacks(execute=True):
+                api.object_changed(self.note)
+        self.assertGreater(self.host.calls["note_text"], asked)
+
+    def test_the_hosts_text_is_sanitised_like_any_note(self):
+        self.host.note_texts = lambda table, obj, text, for_gm: (
+            "<script>alert(1)</script>[x](javascript:alert(1)) "
+            '<a href="//evil.example">y</a> <img src="https://evil.example/p.png">'
+            '<b onclick="x()">z</b>'
+        )
+        html = self.html(api.snapshot(self.table), self.note)
+        for snippet in ("<script", "javascript", "evil.example", "<img", "onclick"):
+            with self.subTest(snippet=snippet):
+                self.assertNotIn(snippet, html)
+        self.assertIn("<b>z</b>", html)
+
+    def test_a_text_that_isnt_a_str_is_refused(self):
+        from django.core.exceptions import ImproperlyConfigured
+
+        self.host.note_texts = lambda table, obj, text, for_gm: None
+        with self.assertRaises(ImproperlyConfigured):
+            api.snapshot(self.table)
+
+    def test_empty_texts_and_other_kinds_never_ask(self):
+        TableObject.objects.filter(pk__in=[self.note.pk, self.info.pk]).delete()
+        make_object(self.table, kind="note", data={"text": "  "})
+        make_object(self.table, kind="image", data={"text": "[[a|b]]"})
+        api.snapshot(self.table)
+        self.assertEqual(self.host.calls["note_text"], 0)
+
+    def test_a_host_without_note_text_is_never_asked(self):
+        from taflor_server import shaping
+
+        host = DefaultHost()
+        self.assertEqual(
+            host.note_text(self.table, self.note, "[[a|b]]", True), "[[a|b]]"
+        )
+        self.assertFalse(shaping.host_has_note_text(host))
+        self.assertTrue(shaping.host_has_note_text(self.host))
+        with mock.patch.object(DefaultHost, "note_text") as note_text:
+            shape = shaping.Shaper(self.table, host=host).shape(self.note, True)
+        note_text.assert_not_called()
+        self.assertIn("[[tilda|Tilda]]", shape["html"])
+
+
 @mock.patch("taflor_server.protocol.group_send")
 class ServerKeyTests(TestCase):
     """Data keys only the server writes (``writable_by="server"``): the host
