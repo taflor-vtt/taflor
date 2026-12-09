@@ -144,3 +144,19 @@ class HealthTests(TestCase):
         versions = health.versions()
         self.assertEqual(versions["taflor"], taflor_server.__version__)
         self.assertEqual(versions["api"], taflor_protocol.API_VERSION)
+
+
+class PageBaseTests(SimpleTestCase):
+    """The core's page base (table/base.html) in the design system's shell keeps its blocks."""
+
+    def test_body_attributes_and_classes(self):
+        from django.template import Context, Template
+
+        page = Template(
+            '{% extends "table/base.html" %}'
+            "{% block ui_body_class %} extra{% endblock %}"
+            '{% block body_attributes %} data-page="probe"{% endblock %}'
+            "{% block content %}<p>probe</p>{% endblock %}"
+        ).render(Context({}))
+        self.assertIn('<body class="ui extra" data-page="probe">', page)
+        self.assertIn("<p>probe</p>", page)

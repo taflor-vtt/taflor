@@ -13,7 +13,8 @@
 </head>
 {# The page shell of every page but the table (taflor_ui/ui.css): the top bar with the brand,   #}
 {# the navigation and the icon bar, the page head, the messages, the content and the footer.   #}
-<body class="ui{% block ui_body_class %}{% endblock %}">
+{# Classes go in ui_body_class; ui_body_attributes takes other attributes (data-*, id). #}
+<body class="ui{% block ui_body_class %}{% endblock %}"{% block ui_body_attributes %}{% endblock %}>
   {% include "taflor_ui/icons.html" %}
   <div class="ui-shell">
     <a class="ui-skip" href="#main">{% translate "Skip to the content" %}</a>

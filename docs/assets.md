@@ -41,8 +41,12 @@ the same licence texts next to them:
 
 The "to check" note on the Source Serif 4 licence above applies to this copy as well.
 
-Its images are own work, generated on our own machine in ComfyUI with a FLUX.2 Klein model from
-our own prompts (no reference images), then cropped, scaled and saved as WebP:
+Its images are generated on our own machine in ComfyUI with FLUX 3 Image Klein from our own
+prompts (no reference images), then cropped, scaled and saved as WebP. Workflow
+`flux3_klein_t2i.json`: diffusion model `flux3-image-klein-int8-convrot.safetensors`, text
+encoder `qwen3vl_4b_int8_convrot.safetensors`, VAE `flux2-vae.safetensors`, 16 steps, cfg 1.
+To check before a release: whether the model's licence attaches conditions to its outputs that
+the CC0 dedication below doesn't allow for.
 
 | file | what | licence |
 |---|---|---|

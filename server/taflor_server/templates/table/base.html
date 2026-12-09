@@ -18,6 +18,8 @@
     <p class="taflor-page-subtitle ui-lede">{% block in_page_subtitle %}{% endblock %}</p>
   </div>
 {% endblock %}
+{# body_attributes: attributes of <body> other than class (the shell sets class="ui"; classes go in ui_body_class). #}
+{% block ui_body_attributes %}{% block body_attributes %}{% endblock %}{% endblock %}
 {% block ui_content %}{% block content %}{% endblock %}{% endblock %}
 {% block ui_footer %}{% block footer %}{% endblock %}{% endblock %}
 {% block ui_scripts %}{% block javascript %}{% endblock %}{% endblock %}
