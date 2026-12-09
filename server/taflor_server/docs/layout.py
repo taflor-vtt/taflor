@@ -18,6 +18,9 @@ from taflor_server.table_settings import grid_defaults
 from .core import Entry, object_path
 from .kinds import kind_doc
 
+#: The flags an object's line in the list names when they are set.
+FLAGS = ("hidden", "locked", "fogged")
+
 
 def px(value):
     """A coordinate for reading: at most 2 decimals, no trailing zeros."""
@@ -192,7 +195,10 @@ class Layout:
         fog_state = map_fog(obj)
         if fog_state:
             parts.append(fog_line(fog_state))
-        parts += [flag for flag in ("hidden", "locked", "fogged") if getattr(obj, flag)]
+        # GM info is always hidden, and its document doesn't take hidden: saying so
+        # would only invite a write to reveal it.
+        flags = ("locked", "fogged") if obj.kind == TableObject.KIND_GMINFO else FLAGS
+        parts += [flag for flag in flags if getattr(obj, flag)]
         return ", ".join(parts)
 
     def entry(self, obj):
