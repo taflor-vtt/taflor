@@ -1,6 +1,6 @@
 /* Coloured world markers: position glyphs here, effect areas in marker-effects.css. The style
  * picker's dialog is the markers plugin's (plugins/markers/picker.css); its swatches use these rules. */
-.table-object[data-kind="marker"] > .table-marker {
+.table-object__content.table-marker {
   display: grid;
   place-items: center;
   border-radius: 0;
@@ -52,18 +52,15 @@
   opacity: 0.85;
 }
 
-/* A soft ground shadow under a position marker on the table and in the picker. */
-.table-object[data-kind="marker"] > .table-marker[data-group="position"],
+/* A soft ground shadow under a position marker on the table and in the picker. On the table the
+   object's content is positioned already and fills the object. */
 .table-marker-picker__swatch--position {
   position: relative;
-}
-
-.table-marker-picker__swatch--position {
   width: 48px;
   height: 48px;
 }
 
-.table-object[data-kind="marker"] > .table-marker[data-group="position"]::before,
+.table-object__content.table-marker[data-group="position"]::before,
 .table-marker-picker__swatch--position::before {
   position: absolute;
   right: 16%;

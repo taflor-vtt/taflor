@@ -1,19 +1,13 @@
 /* Effect markers: area effects that fill the marker's box (objects/effectArt.js).
  *
- * The core's part: the effect box, the layers' base rules, the keyframes the plugins' effects
- * share (table-fx-breathe, table-fx-turn, table-fx-drift), the still pose of reduced effects and
- * the picker tile. The effects are the plugins': the markers plugin's (plugins/markers/effects.css)
+ * The core's part: the layers' base rules (the effect box is the object's content, which fills
+ * the object), the keyframes the plugins' effects share (table-fx-breathe, table-fx-turn,
+ * table-fx-drift), the still pose of reduced effects and the picker tile. The effects are the plugins': the markers plugin's (plugins/markers/effects.css)
  * and sea-pack's whirlpool and sea spray (plugins/sea-pack/sea-pack.css).
  *
  * Only transform and opacity animate, so a table full of effects stays on the compositor; no
  * filters, masks or per-frame scripts. Every layer's own style is a still pose of the whole
  * effect, which is what reduced effects show. */
-
-.table-object[data-kind="marker"] > .table-marker[data-group="effect"] {
-  position: relative;
-  width: 100%;
-  height: 100%;
-}
 
 .table-effect {
   --fx: var(--marker-color, var(--table-accent));

@@ -421,10 +421,19 @@
   cursor: grabbing !important;
 }
 
+/* The content draws no box of its own: a marker is a glyph and a prop a model, and a shadow on the
+   box showed its rectangle around them. Cards (notes, placeholders, the media plugin's players)
+   and pictures give themselves the card's shadow; on the map layer a picture or a battlemap lies
+   in a soft dark halo instead, and every object there has square corners. */
 .table-object__content {
   position: absolute;
   inset: 0;
   border-radius: 3px;
+}
+
+.table-note,
+.table-fallback,
+.table-object:is([data-kind="image"], [data-kind="map"]) > .table-object__content {
   box-shadow:
     0 2px 4px rgba(var(--table-black-rgb), 0.35),
     0 10px 28px rgba(var(--table-black-rgb), 0.45);
@@ -432,6 +441,9 @@
 
 .table-object[data-layer="map"] > .table-object__content {
   border-radius: 0;
+}
+
+.table-object[data-layer="map"]:is([data-kind="image"], [data-kind="map"]) > .table-object__content {
   box-shadow: 0 0 60px rgba(var(--table-black-rgb), 0.6);
 }
 
