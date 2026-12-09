@@ -1,3 +1,3 @@
 # The product version, synced from the repository's VERSION file by scripts/version.py; the wheel
 # reads it from here (server/pyproject.toml, [tool.setuptools.dynamic]).
-__version__ = "1.0.1"
+__version__ = "1.1.0.dev0"

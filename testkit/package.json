@@ -1,6 +1,6 @@
 {
   "name": "@taflor/testkit",
-  "version": "1.0.1",
+  "version": "1.1.0-dev.0",
   "description": "Test helpers for Taflor table plugins: fake host, in-memory sync, fake table, plugin mounting, manifest validator, registry assertions, a perf probe and browser smoke helpers",
   "license": "MPL-2.0",
   "homepage": "https://taflor.org/",
