@@ -38,6 +38,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal, Protocol, runtime_checkable
 
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.core.signals import setting_changed
 from django.dispatch import receiver
 from django.utils.module_loading import import_string
@@ -679,6 +680,15 @@ class TableHost(Protocol):
 
     def members(self, table: "Table") -> list[Member]: ...
 
+    def display_name(self, user, table: "Table | None" = None) -> str:
+        """The name people see for ``user`` (since 1.1.0). With ``table``, the name the
+        people at that table know: presence, pings and the table documents' owners. Without
+        one, a name that tells the user apart on the whole instance, which the audit log
+        keeps for good. A host whose accounts carry an internal username answers here, so
+        the screens never show it. Anything but a non-empty ``str`` raises
+        ``ImproperlyConfigured``."""
+        ...
+
     def controls(self, obj: "TableObject", user) -> bool | None: ...
 
     # what a table offers (§6.4, §6.5)
@@ -863,6 +873,10 @@ class DefaultHost:
     def members(self, table):
         return []
 
+    def display_name(self, user, table=None):
+        """The username, at a table and on the instance alike."""
+        return user.get_username()
+
     def controls(self, obj, user):
         """None: the core rule decides (source owners, ``controlled_by``)."""
         return None
@@ -1044,6 +1058,17 @@ def get_host() -> TableHost:
     path = getattr(settings, "TABLE_HOST", None)
     host_class = import_string(path) if path else DefaultHost
     return host_class()
+
+
+def display_name(user, table=None):
+    """``TableHost.display_name`` of the host, checked: a non-empty ``str`` or
+    ``ImproperlyConfigured``."""
+    name = get_host().display_name(user, table)
+    if not isinstance(name, str) or not name:
+        raise ImproperlyConfigured(
+            f"TableHost.display_name must return a non-empty str, not {name!r}."
+        )
+    return name
 
 
 @receiver(setting_changed)

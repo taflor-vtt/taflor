@@ -16,8 +16,11 @@ game](../using/joining.md) describes both from the player's side.
 ## Instance accounts { #instance-accounts }
 
 The first instance account is the administrator from the setup wizard ([The first
-start](first-start.md)). More come from two places:
+start](first-start.md)). More come from three places:
 
+- *Add account* on the [Users screen](#users-screen), with a name, an optional email address and
+  a password that meets the [password rules](#passwords). The account is no admin. The audit log
+  records who made it.
 - the Django admin at `/admin/`: *Users* and *Add user*, with a name and a password.
 - the command line, for another administrator:
 
@@ -58,7 +61,8 @@ reset by mail: a game master of its game sets a new password on the game page
 ## The Users screen { #users-screen }
 
 *Users* under `/manage/` lists the instance accounts with their roles, their last login and their
-sessions. *End all sessions* logs an account out everywhere, and its open tables close within a few
+sessions. *Add account* makes another instance account, for instance admins only. A name that
+starts with `ga+` is refused, because Taflor keeps that for game accounts. *End all sessions* logs an account out everywhere, and its open tables close within a few
 seconds. Where the instance keeps its sessions in signed cookies, they can't be ended there and
 end when they expire.
 

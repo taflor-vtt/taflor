@@ -1,7 +1,7 @@
 {% extends "taflor_standalone/base.html" %}
 {% load i18n static %}
 {# The cockpit (games.cockpit): the user's games as cards; for an admin also tabs for the systems #}
-{# and plugins and the instance's status. "What's new" is the installed version's changelog.     #}
+{# and plugins, the instance's status and "What's new", the installed version's changelog.      #}
 {% block title %}{% translate "Your games" %} · Taflor{% endblock %}
 {% block ui_body_class %} taflor-pages cockpit-page{% endblock %}
 {% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'taflor_standalone/home.css' %}"><link rel="stylesheet" href="{% static 'taflor_standalone/cover.css' %}">{% endblock %}

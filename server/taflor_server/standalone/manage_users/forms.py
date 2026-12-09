@@ -3,6 +3,7 @@
 import hashlib
 
 from django import forms
+from django.contrib.auth.forms import UserCreationForm
 from django.utils.translation import gettext_lazy as _
 
 from taflor_server.standalone.accounts import providers
@@ -192,3 +193,35 @@ class ProviderForm(forms.Form):
         }
         providers.clean(self.cleaned_data["name"], data, secret_allowed=False)
         return data
+
+
+#: The start of the user names the standalone host makes for game accounts (``ga+``): an
+#: instance account named so couldn't log in, since the logins take it for a game account.
+GAME_ACCOUNT_PREFIX = "ga+"
+
+
+class AccountForm(UserCreationForm):
+    """A new instance account on the Users screen: name, optional email, and a password
+    the password validators accept, as in the setup wizard. Neither staff nor admin."""
+
+    email = forms.EmailField(label=_("Email address"), required=False)
+
+    class Meta(UserCreationForm.Meta):
+        fields = ("username", "email")
+
+    def clean_username(self):
+        username = self.cleaned_data.get("username")
+        if username and username.casefold().startswith(GAME_ACCOUNT_PREFIX):
+            raise forms.ValidationError(
+                _(
+                    "A name may not start with “ga+”: Taflor keeps that for game accounts."
+                )
+            )
+        return super().clean_username()
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.is_staff = user.is_superuser = False
+        if commit:
+            user.save()
+        return user

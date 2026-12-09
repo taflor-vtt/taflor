@@ -1,6 +1,7 @@
 """The Users screen of the management UI (SPEC §11.1, §4).
 
-- An instance admin sees every account with its roles (instance admin, its
+- An instance admin adds instance accounts (``account_new``: name, password, no admin
+  rights) and sees every account with its roles (instance admin, its
   games' roles) and its logins at OIDC providers, can end all of an account's
   sessions and remove a linked login, and switches the auth methods
   (``auth.methods``) unless the operator set them.
@@ -20,14 +21,22 @@ close at their next recheck.
 
 import os
 
+from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Prefetch, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_POST, require_safe
+from django.utils.translation import gettext as _
+from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.http import (
+    require_http_methods,
+    require_POST,
+    require_safe,
+)
 
 from taflor_server.installs import audit
 from taflor_server.manage.access import manage_view
@@ -45,6 +54,7 @@ from taflor_server.standalone.accounts.oidc_views import redirect_uri
 from taflor_server.standalone.environment import FILE_SUFFIX
 from taflor_server.standalone.manage_users.forms import (
     AUTH_METHODS,
+    AccountForm,
     AuthMethodsForm,
     ProviderForm,
 )
@@ -61,6 +71,7 @@ from taflor_server.standalone.models import (
 #: Accounts per page of the admin's list.
 USERS_PAGE_SIZE = 50
 SESSIONS_END = "sessions.end"
+ACCOUNT_CREATE = "account.create"
 SETTING_CHANGE = "setting.change"
 
 
@@ -229,6 +240,38 @@ def render_users(request, form=None, status=200):
 @manage_view(gm=True)
 def users(request):
     return render_users(request)
+
+
+@require_http_methods(["GET", "HEAD", "POST"])
+@sensitive_post_parameters("password1", "password2")
+@manage_view()
+def account_new(request):
+    """A new instance account: an admin only. Its owner logs in with the name and password
+    the admin passes on, and can change the password on their account page."""
+    form = AccountForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            user = form.save()
+            audit.record(
+                ACCOUNT_CREATE,
+                actor=request.user,
+                target=user.get_username(),
+                detail={"method": "password"},
+            )
+        messages.success(
+            request,
+            _(
+                "The account %(name)s is ready. Pass its name and password on to its owner."
+            )
+            % {"name": user.get_username()},
+        )
+        return redirect("standalone_users:list")
+    return render_page(
+        request,
+        "taflor_manage_users/account_new.html",
+        {"section": "users", "form": form},
+        status=400 if form.is_bound else 200,
+    )
 
 
 @require_POST

@@ -188,7 +188,8 @@ MIDDLEWARE = [
     # Until the setup wizard has finished, every page leads to it (SPEC §2.4).
     "taflor_server.standalone.setup.middleware.SetupMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
-    "django.middleware.locale.LocaleMiddleware",
+    # The browser's language, else the instance's (``instance.language``).
+    "taflor_server.standalone.language.InstanceLocaleMiddleware",
     # The instance's time zone for the times on the pages (``instance.time_zone``).
     "taflor_server.standalone.time_zone.TimeZoneMiddleware",
     "django.middleware.common.CommonMiddleware",

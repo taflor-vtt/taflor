@@ -54,6 +54,7 @@ from taflor_server.host import (
     ROLE_PLAYER,
     ROLE_VIEWER,
     SourceBadge,
+    display_name,
     get_host,
 )
 from taflor_server.installs.validate import frames_prefix
@@ -648,8 +649,9 @@ class TableDetailView(TemplateView):
         name = ""
         if authenticated:
             name = next(
-                (m.name for m in members if m.user_id == user.pk), user.get_username()
-            )
+                (m.name for m in members if m.user_id == user.pk),
+                None,
+            ) or display_name(user, self.table)
         identity = {
             "me": {
                 "userId": user.pk if authenticated else None,

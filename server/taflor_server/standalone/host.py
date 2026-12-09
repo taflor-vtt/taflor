@@ -30,6 +30,14 @@ def member_name(user):
     return account.username if account is not None else user.get_username()
 
 
+def instance_name(account):
+    """A game account's name on the whole instance (the audit log): its username with its
+    game's name, so it can't pass for an instance account of the same name. Game names
+    aren't unique: two games of the same name give the same text, and an audit row's
+    ``game`` tells them apart (SPEC §11.1)."""
+    return f"{account.username} ({account.game.name})"
+
+
 def system_declares_documents(game):
     """Whether ``game``'s system is a plugin in its lock that declares document types. No
     query for a game without one or with a bundled system (bundled plugins declare no
@@ -103,6 +111,16 @@ class StandaloneHost(DefaultHost):
             .order_by("created_at", "pk")
             .values_list("user_id", flat=True)
         )
+
+    def display_name(self, user, table=None):
+        """A game account's own username at its game's tables, with the game's name
+        anywhere else (``instance_name``). Never the synthesized ``ga+`` name (SPEC §4.1)."""
+        account = getattr(user, "game_account", None)
+        if account is None:
+            return user.get_username()
+        if table is not None and table.game_id == account.game_id:
+            return account.username
+        return instance_name(account)
 
     def members(self, table):
         """Everyone in the game, GMs first, then by name."""

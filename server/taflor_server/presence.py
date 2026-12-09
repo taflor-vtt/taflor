@@ -71,7 +71,7 @@ def _fresh(entries, now):
     }
 
 
-def entry_for(user, role):
+def entry_for(user, role, name=None):
     """A new socket's entry; anonymous viewers get a key of their own.
 
     Only a viewer's entry carries their colour: nobody else has it, as
@@ -84,7 +84,7 @@ def entry_for(user, role):
     return {
         "key": f"a{uuid.uuid4().hex[:12]}" if anonymous else f"u{user.pk}",
         "user_id": None if anonymous else user.pk,
-        "name": None if anonymous else user.get_username(),
+        "name": None if anonymous else (name or user.get_username()),
         "role": role,
         "color": color or None,
         "rtt": None,

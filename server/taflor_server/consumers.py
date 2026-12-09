@@ -42,7 +42,7 @@ from taflor_server import (
     uploads,
 )
 from taflor_server.documents import socket as doc_socket
-from taflor_server.host import ROLE_DENIED, SourceRef, get_host
+from taflor_server.host import ROLE_DENIED, SourceRef, display_name, get_host
 from taflor_server.manage import plugin_errors
 from taflor_server.models import Game, Table, TableObject
 from taflor_server.protocol import ProtocolError
@@ -268,7 +268,13 @@ class TableConsumer(WebsocketConsumer):
             self.docs = doc_socket.DocSocket(self)
             self.docs.join()
         # Who is at the table: this socket joins the list everyone else hears.
-        self.presence = presence.entry_for(user, role)
+        # The name the table's people know (``TableHost.display_name``), never an internal one.
+        name = (
+            display_name(user, table)
+            if getattr(user, "is_authenticated", False)
+            else None
+        )
+        self.presence = presence.entry_for(user, role, name)
         self.presence_at = None
         people = presence.join(table, self.channel_name, self.presence)
         if getattr(user, "is_authenticated", False) and any(
@@ -1337,7 +1343,7 @@ class TableConsumer(WebsocketConsumer):
             {
                 **point,
                 "by": self.user.pk,
-                "name": self.user.get_username(),
+                "name": self.presence["name"],
                 "gm": self.is_gm,
                 "style": preferences.ping_style(self.user),
             },
@@ -1379,7 +1385,7 @@ class TableConsumer(WebsocketConsumer):
         """
         message = {
             "by": self.user.pk,
-            "name": self.user.get_username(),
+            "name": self.presence["name"],
             "gm": self.is_gm,
         }
         if content.get("clear") is True:
@@ -1417,7 +1423,7 @@ class TableConsumer(WebsocketConsumer):
                 "type": "cursor",
                 **point,
                 "by": self.user.pk,
-                "name": self.user.get_username(),
+                "name": self.presence["name"],
                 "gm": self.is_gm,
                 "style": self.current_cursor_style(now),
             },

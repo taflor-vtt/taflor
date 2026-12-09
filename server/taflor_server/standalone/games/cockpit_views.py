@@ -23,7 +23,7 @@ from taflor_server.uploads import UploadError
 @login_required
 def home(request):
     """The cockpit: the user's games as cards. An instance admin also sees the systems, the
-    plugins and the instance's status (``cockpit``)."""
+    plugins, the instance's status and "What's new" (``cockpit``)."""
     account = game_account_of(request.user)
     if account is not None:
         # A game account belongs to one game.
@@ -37,7 +37,8 @@ def home(request):
         "query": query,
         "filtered": bool(query),
         "may_create": may_create_games(request.user),
-        "news": cockpit.news(),
+        # The release notes are for whoever runs the instance (UX-2).
+        "news": cockpit.news() if access.is_admin else None,
         # The icon bar's status (taflor_ui), for an admin only.
         "status": status.for_request(request),
         "is_admin": access.is_admin,

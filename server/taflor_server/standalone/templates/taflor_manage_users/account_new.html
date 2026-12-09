@@ -1,0 +1,22 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Add account" %} · {% translate "Users" %}{% endblock %}
+{% block heading %}{% translate "Add account" %}{% endblock %}
+{% block content %}
+<div class="ui-stack">
+  <nav class="ui-breadcrumbs" aria-label="{% translate 'Breadcrumbs' %}">
+    <ol>
+      <li><a href="{% url 'standalone_users:list' %}">{% translate "Users" %}</a></li>
+      <li><span aria-current="page">{% translate "Add account" %}</span></li>
+    </ol>
+  </nav>
+  <p class="ui-soft">{% translate "An account for this instance, to log in with a name and a password. Pass both on to its owner, who can change the password on their account page. Game accounts are made on the game's page." %}</p>
+  <form class="ui-card ui-form manage-form-narrow" method="post" novalidate>{% csrf_token %}
+    {% include "taflor_ui/fields.html" %}
+    <div class="ui-actions">
+      <button type="submit" class="ui-button"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% translate "Add account" %}</button>
+      <a class="ui-button ui-button--quiet" href="{% url 'standalone_users:list' %}">{% translate "Cancel" %}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

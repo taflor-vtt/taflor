@@ -721,6 +721,11 @@ section.manage-banner button:hover {
   }
 }
 
+/* A form of a few fields on a page of its own (Add account). */
+.manage-form-narrow {
+  max-width: 36rem;
+}
+
 /* The import page's notes under the search (a missing API key, the source's credit). */
 #panel-search > .ui-hint {
   margin: var(--ui-space-3) 0 0;

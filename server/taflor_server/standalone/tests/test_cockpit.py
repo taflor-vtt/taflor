@@ -6,6 +6,7 @@ import shutil
 import tempfile
 from datetime import timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 from django.core.cache import cache
@@ -18,6 +19,7 @@ from PIL import Image
 from taflor_server.manage import banners, health, status
 from taflor_server.models import Game
 from taflor_server.standalone import whatsnew
+from taflor_server.standalone.games import cockpit
 from taflor_server.standalone.tests.test_host import HOST, StandaloneWorld
 
 HOME = reverse("games:home")
@@ -69,6 +71,16 @@ class CardTests(CleanStatusMixin, StandaloneWorld, TestCase):
         response = self.client.get(HOME)
         self.assertContains(response, "Played just now")
         self.assertNotContains(response, "0\xa0minutes")
+
+    def test_whats_new_only_for_admins(self):
+        release = SimpleNamespace(
+            since="", version="9.9.0", date="", highlights=[], groups=[]
+        )
+        with mock.patch.object(cockpit, "news", return_value=release):
+            self.log_in(self.admin)
+            self.assertContains(self.client.get(HOME), "What's new in 9.9.0")
+            self.log_in(self.gm)
+            self.assertNotContains(self.client.get(HOME), "cockpit-news")
 
     def test_the_filter(self):
         self.log_in(self.gm)

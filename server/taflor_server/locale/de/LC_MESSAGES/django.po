@@ -12500,6 +12500,23 @@ msgid_plural "%(count)d 3D objects updated from their source. Your changes to th
 msgstr[0] "%(count)d 3D-Objekt aus seiner Quelle aktualisiert. Deine Änderungen daran bleiben."
 msgstr[1] "%(count)d 3D-Objekte aus ihrer Quelle aktualisiert. Deine Änderungen daran bleiben."
 
+#: standalone/manage_users/forms.py
+msgid "A name may not start with “ga+”: Taflor keeps that for game accounts."
+msgstr "Ein Name darf nicht mit „ga+“ beginnen: Das hält Taflor für Spielkonten frei."
+
+#: standalone/manage_users/views.py
+#, python-format
+msgid "The account %(name)s is ready. Pass its name and password on to its owner."
+msgstr "Das Konto %(name)s ist angelegt. Gib Name und Passwort an die Person weiter, der es gehört."
+
+#: standalone/templates/taflor_manage_users/account_new.html
+msgid "Add account"
+msgstr "Konto anlegen"
+
+#: standalone/templates/taflor_manage_users/account_new.html
+msgid "An account for this instance, to log in with a name and a password. Pass both on to its owner, who can change the password on their account page. Game accounts are made on the game's page."
+msgstr "Ein Konto für diese Instanz, zum Anmelden mit Name und Passwort. Gib beides an die Person weiter, der es gehört. Sie kann das Passwort auf ihrer Kontoseite ändern. Spielkonten entstehen auf der Seite des Spiels."
+
 #: standalone/templates/taflor_standalone/invite_terms.html
 msgid "Who follows it joins as a player."
 msgstr "Über den Link tritt man als Spieler bei."

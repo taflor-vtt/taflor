@@ -29,10 +29,11 @@ but the instance's admin can limit it to admins. Without a game yet, the page sa
 *New game*, or tells you that a game master can invite you.
 
 The instance's admin also gets the tabs *Systems* and *Plugins* and a panel *This server* with the
-server's state ([Management screens](../hosting/management-screens.md#home)).
+server's state ([Management screens](../hosting/management-screens.md#home)). Beside the games, the
+admin's panel *What's new* lists the main changes of the Taflor version the instance runs, and
+*Read all changes* opens the whole list.
 
-Beside the games, *What's new* lists the main changes of the Taflor version the instance runs.
-*Read all changes* opens the whole list. The bar at the top holds *Management* for game masters
+The bar at the top holds *Management* for game masters
 and the instance's admin ([Managing a game](managing-a-game.md)), *Account* for the logins of an
 account of the site, *Change password* and *Log out*.
 

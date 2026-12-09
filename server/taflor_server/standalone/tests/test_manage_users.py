@@ -8,6 +8,7 @@ from importlib import import_module
 from unittest import mock
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
@@ -469,3 +470,66 @@ class LoginTests(UsersWorld, TestCase):
         self.log_in(self.gm)
         self.assertTrue(AuditEntry.objects.filter(action="login").exists())
         self.assertFalse(UserSession.objects.exists())
+
+
+ACCOUNT_NEW = reverse("standalone_users:account_new")
+NEW_PASSWORD = "Harbour-Lantern-58"
+
+
+@override_settings(TABLE_HOST=HOST)
+class AddAccountTests(UsersWorld, TestCase):
+    def post(self, **values):
+        data = {
+            "username": "rune",
+            "email": "",
+            "password1": NEW_PASSWORD,
+            "password2": NEW_PASSWORD,
+            **values,
+        }
+        return self.client.post(ACCOUNT_NEW, data)
+
+    def test_only_an_admin_adds_accounts(self):
+        for user in (self.gm, self.player):
+            self.log_in(user)
+            self.assertEqual(self.client.get(ACCOUNT_NEW).status_code, 403)
+            self.assertEqual(self.post().status_code, 403)
+        self.assertFalse(get_user_model().objects.filter(username="rune").exists())
+
+    def test_the_users_screen_offers_it(self):
+        self.log_in(self.admin)
+        self.assertContains(self.client.get(USERS), f'href="{ACCOUNT_NEW}"')
+        self.log_in(self.gm)
+        self.assertNotContains(self.client.get(USERS), f'href="{ACCOUNT_NEW}"')
+
+    def test_a_new_account_logs_in_and_is_audited(self):
+        self.log_in(self.admin)
+        response = self.post()
+        self.assertRedirects(response, USERS, fetch_redirect_response=False)
+        user = get_user_model().objects.get(username="rune")
+        self.assertFalse(user.is_staff or user.is_superuser)
+        self.assertTrue(user.check_password(NEW_PASSWORD))
+        row = AuditEntry.objects.get(action="account.create")
+        self.assertEqual(
+            (row.actor, row.target, row.detail),
+            (self.admin, "rune", {"method": "password"}),
+        )
+        self.assertContains(self.client.get(USERS), "The account rune is ready.")
+        self.client.logout()
+        self.assertTrue(self.client.login(username="rune", password=NEW_PASSWORD))
+
+    def test_the_password_rules_of_the_wizard(self):
+        self.log_in(self.admin)
+        response = self.post(password1="rune", password2="rune")
+        self.assertEqual(response.status_code, 400)
+        response = self.post(password2="something-else-42")
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(get_user_model().objects.filter(username="rune").exists())
+        self.assertFalse(AuditEntry.objects.filter(action="account.create").exists())
+
+    def test_names_taken_or_kept_for_game_accounts(self):
+        self.log_in(self.admin)
+        self.assertEqual(self.post(username="gm").status_code, 400)
+        response = self.post(username="GA+999+zed")
+        self.assertContains(
+            response, "Taflor keeps that for game accounts", status_code=400
+        )

@@ -242,8 +242,11 @@ The setup wizard keeps its own state in two more keys, which no environment vari
 `setup.completed_at` (when the wizard finished, empty while setup is open) and
 `setup.token_digest` (the SHA-256 digest of the setup token, deleted when setup finishes).
 
-`instance.language` and `instance.time_zone` are stored, but no page uses them yet: the pages
-follow the browser's language, and times are UTC.
+The pages follow the language cookie, then the browser's language. `instance.language` applies when
+neither names a language Taflor has. `instance.time_zone` is the zone the pages show times in, in
+the format of the page's language. The database and the logs keep UTC. Each process reads both
+settings at most once a minute, so a change in the database takes up to a minute (the wizard's own
+change applies at once in its process).
 
 ## The operator file taflor.toml { #taflor-toml }
 

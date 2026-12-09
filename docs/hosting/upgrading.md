@@ -74,10 +74,16 @@ screen *3D objects* and the unattended setup. The upgrade is the one above. Noth
 `compose.yaml`, `.env`, `taflor.toml` or `taflor.env` has to change. The new `compose.yaml` only
 changes its comments.
 
-- One new migration, `table.0015`, adds a cover and the time it was last played to every game.
-  The existing games get the eight default covers in turn, in the order they were made, and a
-  game master changes them later ([Games](../using/games.md#cover)). It takes a moment at the
-  first start.
+- Three new migrations run at the first start, which takes a moment:
+    - `table.0015` adds a cover and the time it was last played to every game. The existing games
+      get the eight default covers in turn, in the order they were made, and a game master changes
+      them later ([Games](../using/games.md#cover)).
+    - `table.0016` adds a candle and a table lamp to *3D objects*, switched on, so the tables offer
+      them under *Objects*. It skips one where a 3D object builds that mesh already. Switch them off
+      or delete them on the *3D objects* screen if you don't want them.
+    - `taflor_standalone.0006` writes the names of game accounts in older audit rows as people
+      see them, `Anna (Nordlicht)` instead of the internal `ga+…` name. A row whose game is gone
+      names it by number, `Cleo (game 12)`.
 - `SECRET_KEY` is optional from 1.1 on, but keep yours. Without it, Taflor generates a new key into
   `secret-key` in the data directory, and everyone has to log in again
   ([The secret key](unattended.md#secret-key)). `SECRET_KEY`, `DATABASE_PASSWORD`, `REDIS_URL`,
