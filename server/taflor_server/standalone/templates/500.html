@@ -1,0 +1,5 @@
+{% extends "taflor_standalone/error_plain.html" %}
+{% load i18n %}
+{% block error_title %}{% translate "Something went wrong" %}{% endblock %}
+{% block error_heading %}{% translate "Something went wrong" %}{% endblock %}
+{% block error_text %}{% translate "Taflor couldn't finish this request. Try again in a moment. If it keeps happening, the instance admin finds the details in the server log." %}{% endblock %}

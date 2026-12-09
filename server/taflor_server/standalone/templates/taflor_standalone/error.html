@@ -1,0 +1,13 @@
+{% extends "taflor_standalone/flow_base.html" %}
+{% load i18n static %}
+{# The design system's error page (403.html, 404.html): a card with what happened and the way #}
+{# back home. 400.html and 500.html render without a request and stand alone (error_plain.html). #}
+{% block title %}{% block error_title %}{% endblock %} · Taflor{% endblock %}
+{% block in_page_title %}{% block error_heading %}{% endblock %}{% endblock %}
+{% block content %}
+  <section class="ui-card taflor-flow-card ui-empty">
+    <img src="{% static 'taflor_ui/img/empty.webp' %}" alt="" width="512" height="320">
+    <p>{% block error_text %}{% endblock %}</p>
+    <a class="ui-button ui-button--secondary" href="/">{% if user.is_authenticated %}{% translate "Your games" %}{% else %}{% translate "To the start page" %}{% endif %}</a>
+  </section>
+{% endblock %}

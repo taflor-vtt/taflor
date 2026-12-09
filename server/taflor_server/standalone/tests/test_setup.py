@@ -280,8 +280,9 @@ class ChecksStepTests(SetupTestCase):
     def test_shows_the_checks_and_goes_on(self):
         self.enter_token()
         page = self.client.get(url("checks"))
-        for name in ("database", "migrations", "data_dir", "disk"):
-            self.assertContains(page, f"<code>{name}</code>")
+        # By the names the dashboard's health card uses.
+        for title in ("Database", "Migrations", "Data directory", "Disk space"):
+            self.assertContains(page, f"<strong>{title}</strong>", html=True)
         self.assertRedirects(
             self.client.post(url("checks")), url("admin"), fetch_redirect_response=False
         )

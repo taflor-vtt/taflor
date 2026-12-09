@@ -38,7 +38,7 @@
   <section class="ui-card" aria-labelledby="bundled-plugins">
     <div class="ui-card-head"><h2 id="bundled-plugins">{% translate "Bundled with Taflor" %}</h2></div>
     <p class="ui-soft">{% translate "They come with Taflor and update with it. A game can only switch them off." %}</p>
-    <ul class="manage-chips">{% for id in bundled %}<li><code>{{ id }}</code></li>{% empty %}<li>{% translate "none" context "plugin list" %}</li>{% endfor %}</ul>
+    <ul class="manage-chips">{% for title, id in bundled %}<li title="{{ id }}">{{ title }}</li>{% empty %}<li>{% translate "none" context "plugin list" %}</li>{% endfor %}</ul>
   </section>
 </div>
 

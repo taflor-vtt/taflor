@@ -363,7 +363,7 @@
 .taflor-check .ui-badge {
   justify-self: start;
 }
-.taflor-check-what code {
+.taflor-check-what strong {
   font-weight: 600;
 }
 .taflor-check-what span {

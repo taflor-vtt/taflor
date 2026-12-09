@@ -6,8 +6,10 @@ banners (``manage.status``), "What's new" from the packaged changelog (``whatsne
 """
 
 from dataclasses import dataclass
+from datetime import timedelta
 
 from django.db.models import Count
+from django.utils import timezone
 from django.utils.timesince import timesince
 
 from taflor_server import bundled, covers, extensions
@@ -38,8 +40,11 @@ class Card:
 
     @property
     def played_ago(self):
-        """How long ago, in its largest unit ("3 hours"), or ""."""
-        return timesince(self.played_at, depth=1) if self.played_at else ""
+        """How long ago, in its largest unit ("3 hours"), or "" when not played or under a
+        minute ago (``timesince`` would say "0 minutes")."""
+        if not self.played_at or timezone.now() - self.played_at < timedelta(minutes=1):
+            return ""
+        return timesince(self.played_at, depth=1)
 
 
 def system_titles():

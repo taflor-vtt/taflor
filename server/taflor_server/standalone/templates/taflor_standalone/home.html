@@ -19,6 +19,8 @@
     {% endif %}
 
     <section class="cockpit-panel"{% if is_admin %} role="tabpanel" id="panel-games" aria-labelledby="tab-games"{% else %} aria-label="{% translate 'Games' %}"{% endif %}>
+      {# Without a game, the empty state below offers "New game" alone. #}
+      {% if cards or filtered %}
       <div class="cockpit-toolbar">
         <form class="cockpit-filter" method="get" action="" role="search">
           <label class="ui-visually-hidden" for="cockpit-filter">{% translate "Filter your games" %}</label>
@@ -29,6 +31,7 @@
           <a class="ui-button" href="{% url 'games:new_game' %}"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% translate "New game" %}</a>
         {% endif %}
       </div>
+      {% endif %}
 
       {% if cards %}
         <ul class="ui-grid cockpit-games" id="cockpit-games">
@@ -45,7 +48,7 @@
                 {% endif %}
               </div>
               <div class="ui-cover-body">
-                <span class="ui-soft">{% if card.played_at %}{% blocktranslate with time=card.played_ago %}Played {{ time }} ago{% endblocktranslate %}{% else %}{% translate "Not played yet" %}{% endif %}</span>
+                <span class="ui-soft">{% if card.played_ago %}{% blocktranslate with time=card.played_ago %}Played {{ time }} ago{% endblocktranslate %}{% elif card.played_at %}{% translate "Played just now" %}{% else %}{% translate "Not played yet" %}{% endif %}</span>
                 {% if card.system %}<span class="ui-badge">{{ card.system }}</span>{% endif %}
                 <span class="ui-badge{% if card.is_gm %} ui-badge--role{% endif %}">{{ card.role_label|capfirst }}</span>
               </div>
@@ -135,7 +138,7 @@
         <dl class="ui-facts">
           <dt>{% translate "Version" %}</dt><dd>{{ instance.versions.taflor }}</dd>
           <dt>{% translate "Games" %}</dt><dd>{{ instance.games }}</dd>
-          <dt>{% translate "Server extensions" %}</dt><dd>{% if instance.extensions %}{{ instance.extensions }}{% if instance.extensions_inactive %} <span class="ui-badge ui-badge--warn">{% blocktranslate count counter=instance.extensions_inactive %}{{ counter }} inactive{% plural %}{{ counter }} inactive{% endblocktranslate %}</span>{% endif %}{% else %}{% translate "none" %}{% endif %}</dd>
+          <dt>{% translate "Server extensions" %}</dt><dd>{% if instance.extensions %}{{ instance.extensions }}{% if instance.extensions_inactive %} <span class="ui-badge ui-badge--warn">{% blocktranslate count counter=instance.extensions_inactive %}{{ counter }} inactive{% plural %}{{ counter }} inactive{% endblocktranslate %}</span>{% endif %}{% else %}{% translate "no extensions" context "server extensions" %}{% endif %}</dd>
         </dl>
         <p class="cockpit-side-link"><a href="{{ status.url }}">{% translate "Technical status" %}</a></p>
       </section>

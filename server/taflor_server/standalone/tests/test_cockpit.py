@@ -63,6 +63,13 @@ class CardTests(CleanStatusMixin, StandaloneWorld, TestCase):
         self.assertLess(page.index("/g/suedwind/"), page.index("/g/nordlicht/"))
         self.assertIn("Played 2\xa0days ago", page)
 
+    def test_played_under_a_minute_ago(self):
+        Game.objects.filter(pk=self.game.pk).update(played_at=timezone.now())
+        self.log_in(self.gm)
+        response = self.client.get(HOME)
+        self.assertContains(response, "Played just now")
+        self.assertNotContains(response, "0\xa0minutes")
+
     def test_the_filter(self):
         self.log_in(self.gm)
         response = self.client.get(HOME, {"q": "nord"})

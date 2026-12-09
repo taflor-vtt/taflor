@@ -19,7 +19,7 @@
         {% for row in installed %}
           <li class="ui-card">
             <div class="ui-card-head">
-              <h3 class="ui-card-title"><code>{{ row.id }}</code> {{ row.version }}</h3>
+              <h3 class="ui-card-title" title="{{ row.id }}">{{ row.title }} <span class="ui-soft">{{ row.version }}</span></h3>
               {% if row.scope == "bundled" %}<span class="ui-badge">{% translate "bundled" %}</span>{% elif row.game %}<span class="ui-badge ui-badge--role">{{ row.game.name }}</span>{% else %}<span class="ui-badge ui-badge--info">{% translate "the instance" %}</span>{% endif %}
             </div>
             <h4 class="manage-label">{% translate "Entity types" %}</h4>
@@ -56,7 +56,7 @@
               <tr>
                 <th scope="row"><a href="{% url 'manage:game' row.game.key %}">{{ row.game.name }}</a></th>
                 <td>
-                  {% if row.system %}<code>{{ row.system }}</code>
+                  {% if row.system %}<span title="{{ row.system }}">{{ row.system_title }}</span>
                     {% if row.version %} {{ row.version }}{% else %} <span class="ui-soft">{% translate "the host's own, nothing read" %}</span>{% endif %}
                   {% else %}<span class="ui-soft">{% translate "none" %}</span>{% endif %}
                 </td>

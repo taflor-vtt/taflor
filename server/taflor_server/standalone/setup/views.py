@@ -38,6 +38,7 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
 
 from taflor_server import api, bundled
+from taflor_server.manage import health
 from taflor_server.manage.csp import strict_policy
 from taflor_server.models import Game, localized
 from taflor_server.standalone import checks, time_zone
@@ -266,7 +267,19 @@ def checks_step(request):
         "checks",
         "checks",
         {
-            "results": results,
+            # The names and labels the dashboard shows (manage.health).
+            "results": [
+                {
+                    "title": health.TITLES.get(result.name, result.name),
+                    "status": result.status,
+                    "status_label": health.STATUS_LABELS.get(
+                        result.status, result.status
+                    ),
+                    "detail": result.detail,
+                    "hint": result.hint,
+                }
+                for result in results
+            ],
             "failing": failing,
             "insecure_cookies": plain_http_with_secure_cookies(request),
         },

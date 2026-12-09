@@ -7009,10 +7009,6 @@ msgstr "Zeitzone"
 msgid "Too many wrong tokens. Wait a quarter of an hour and try again."
 msgstr "Zu viele falsche Tokens. Warte eine Viertelstunde und versuch es dann noch einmal."
 
-#: standalone/templates/taflor_standalone/setup/checks.html
-msgid "Warning"
-msgstr "Warnung"
-
 #: standalone/templates/taflor_standalone/setup/admin.html
 #, python-format
 msgid "You are signed in as the administrator %(name)s."
@@ -12477,3 +12473,58 @@ msgstr "Titelbild ändern"
 #: standalone/templates/taflor_standalone/new_game.html
 msgid "Without a choice the game gets one of the covers. You can change it later on the game page."
 msgstr "Ohne Auswahl bekommt das Spiel eines der Titelbilder. Ändern kannst du es später auf der Spielseite."
+
+#: standalone/templates/taflor_standalone/error.html
+msgid "To the start page"
+msgstr "Zur Startseite"
+
+#: standalone/templates/404.html
+msgid "Page not found"
+msgstr "Seite nicht gefunden"
+
+#: standalone/templates/404.html
+msgid "There is no page at this address. The link may be old or mistyped."
+msgstr "Unter dieser Adresse gibt es keine Seite. Vielleicht ist der Link veraltet oder vertippt."
+
+#: standalone/templates/403.html
+msgid "Your account may not open this page. If you need it, ask the game master or the instance admin."
+msgstr "Dein Konto darf diese Seite nicht öffnen. Wenn du sie brauchst, frag die Spielleitung oder die Admins der Instanz."
+
+#: standalone/templates/500.html
+msgid "Something went wrong"
+msgstr "Etwas ist schiefgegangen"
+
+#: standalone/templates/500.html
+msgid "Taflor couldn't finish this request. Try again in a moment. If it keeps happening, the instance admin finds the details in the server log."
+msgstr "Taflor konnte diese Anfrage nicht abschließen. Versuch es gleich noch einmal. Passiert das öfter, finden die Admins der Instanz die Einzelheiten im Serverlog."
+
+#: standalone/templates/400.html
+msgid "Bad request"
+msgstr "Ungültige Anfrage"
+
+#: standalone/templates/400.html
+msgid "Taflor couldn't read this request. Go back and try again."
+msgstr "Taflor konnte diese Anfrage nicht lesen. Geh zurück und versuch es noch einmal."
+
+#: standalone/templates/taflor_standalone/home.html
+msgid "Played just now"
+msgstr "Gerade eben gespielt"
+
+#: standalone/templates/taflor_standalone/home.html
+msgctxt "server extensions"
+msgid "no extensions"
+msgstr "keine"
+
+#: manage/props/views.py
+#, python-format
+msgid "%(count)d new 3D object. It is switched off until you offer it at the tables."
+msgid_plural "%(count)d new 3D objects. They are switched off until you offer them at the tables."
+msgstr[0] "%(count)d neues 3D-Objekt. Es bleibt ausgeschaltet, bis du es an den Tischen anbietest."
+msgstr[1] "%(count)d neue 3D-Objekte. Sie bleiben ausgeschaltet, bis du sie an den Tischen anbietest."
+
+#: manage/props/views.py
+#, python-format
+msgid "%(count)d 3D object updated from its source. Your changes to it stay."
+msgid_plural "%(count)d 3D objects updated from their source. Your changes to them stay."
+msgstr[0] "%(count)d 3D-Objekt aus seiner Quelle aktualisiert. Deine Änderungen daran bleiben."
+msgstr[1] "%(count)d 3D-Objekte aus ihrer Quelle aktualisiert. Deine Änderungen daran bleiben."

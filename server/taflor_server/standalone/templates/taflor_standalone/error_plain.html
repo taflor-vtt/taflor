@@ -1,0 +1,30 @@
+{% load i18n static %}<!doctype html>
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>{% block error_title %}{% endblock %} · Taflor</title>
+  <link rel="stylesheet" href="{% static 'taflor_ui/ui.css' %}">
+  <link rel="stylesheet" href="{% static 'taflor_standalone/pages.css' %}">
+  <link rel="stylesheet" href="{% static 'taflor_standalone/flows.css' %}">
+</head>
+{# 400.html and 500.html: Django renders them without a request, so without the page shell's #}
+{# user, icon bar and messages. Static files and translations only.                          #}
+<body class="ui taflor-pages taflor-flow taflor-flow--narrow">
+  {% include "taflor_ui/icons.html" %}
+  <div class="ui-shell">
+    <header class="ui-topbar">
+      <a class="ui-brand" href="/"><svg aria-hidden="true" focusable="false"><use href="#ui-i-mark"></use></svg><span>Taflor</span></a>
+    </header>
+    <div class="ui-page-head"><h1 class="taflor-page-title">{% block error_heading %}{% endblock %}</h1></div>
+    <main class="ui-main" id="main">
+      <section class="ui-card taflor-flow-card ui-empty">
+        <p>{% block error_text %}{% endblock %}</p>
+        <a class="ui-button ui-button--secondary" href="/">{% translate "To the start page" %}</a>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
