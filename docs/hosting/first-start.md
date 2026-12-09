@@ -39,7 +39,8 @@ minutes. The right token always works.
    password reset mail.
 5. Choose the sign-in methods. The password login is always on. Game accounts can be switched off
    ([Users and sign-in](users.md#game-accounts)).
-6. The bundled plugins are listed. Every game has them.
+6. The bundled plugins are listed. Every new game has them, and a game master can switch them off
+   for their game.
 7. Create the first game and its first table, or skip that step. You lead the game.
 8. Create an invite link to that game, as on the game's page. The page shows the link once:
    copy it before you go on. A reload or the way back shows the invite without the link, and

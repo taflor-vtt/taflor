@@ -1,23 +1,34 @@
 {% extends "taflor_standalone/setup/base.html" %}
 {% load i18n %}
-{% block content %}
-  <form method="post" class="taflor-form">
+{% block step %}
+  <form method="post" class="ui-form">
     {% csrf_token %}
-    {{ form.non_field_errors }}
-    <fieldset class="taflor-fieldset">
-      <legend>{% translate "Sign-in methods" %}</legend>
-      <div class="taflor-choice">
-        <input type="checkbox" id="method-password" checked disabled aria-describedby="method-password-help">
-        <label for="method-password">{% translate "Password" %}</label>
-        <span class="taflor-muted" id="method-password-help">{% translate "Accounts of the instance sign in with their user name and password. This method is always on." %}</span>
+    {% if form.non_field_errors %}
+      <div class="ui-notice ui-notice--fail" role="alert">
+        <svg aria-hidden="true" focusable="false"><use href="#ui-i-error"></use></svg>
+        <div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
       </div>
-      <div class="taflor-choice">
-        {{ form.game_accounts }}
-        <label for="{{ form.game_accounts.id_for_label }}">{{ form.game_accounts.label }}</label>
-        <span class="taflor-muted" id="{{ form.game_accounts.auto_id }}_helptext">{{ form.game_accounts.help_text }}</span>
-        {{ form.game_accounts.errors }}
+    {% endif %}
+    <fieldset class="ui-field">
+      <legend>{% translate "Sign-in methods" %}</legend>
+      <div class="taflor-options">
+        <div class="taflor-option">
+          <input type="checkbox" id="method-password" checked disabled aria-describedby="method-password-help">
+          <label class="taflor-option-title" for="method-password">{% translate "Password" %}</label>
+          <span class="ui-badge">{% translate "Always on" %}</span>
+          <p class="ui-hint" id="method-password-help">{% translate "Accounts of the instance sign in with their user name and password. Without it nobody could manage the instance." %}</p>
+        </div>
+        {% with field=form.game_accounts %}
+          <div class="taflor-option">
+            {{ field }}
+            <label class="taflor-option-title" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            <span></span>
+            <div class="ui-hint" id="{{ field.auto_id }}_helptext"><p>{{ field.help_text }}</p></div>
+            {% if field.errors %}<div class="ui-error" id="{{ field.auto_id }}_error">{% for error in field.errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+          </div>
+        {% endwith %}
       </div>
     </fieldset>
-    <button type="submit" class="taflor-button">{% translate "Continue" %}</button>
+    {% include "taflor_standalone/setup/foot.html" %}
   </form>
 {% endblock %}

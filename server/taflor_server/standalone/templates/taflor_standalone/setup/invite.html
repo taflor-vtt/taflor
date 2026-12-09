@@ -1,27 +1,36 @@
 {% extends "taflor_standalone/setup/base.html" %}
 {% load i18n %}
-{% block content %}
+{% block step %}
   {% if not game %}
     <p>{% translate "Without a game there is nobody to invite yet. Game masters invite their players on the game's page." %}</p>
   {% elif link %}
-    <p>{% translate "Copy the link now and send it to the people you invite. This page shows it only once. Taflor keeps only a fingerprint of it, and no page shows it again." %}</p>
-    <p><input type="text" class="taflor-invite-link" value="{{ link }}" readonly aria-label="{% translate "Invite link" %}"></p>
-    <p class="taflor-muted">{% include "taflor_standalone/invite_terms.html" %}</p>
+    <div class="ui-notice ui-notice--warn">
+      <svg aria-hidden="true" focusable="false"><use href="#ui-i-warning"></use></svg>
+      <div><p>{% translate "Copy the link now and send it to the people you invite. This page shows it only once. Taflor keeps only a fingerprint of it, and no page shows it again." %}</p></div>
+    </div>
+    <div class="taflor-link-box">
+      <label for="invite-link">{% translate "Invite link" %}</label>
+      <input type="text" id="invite-link" class="taflor-invite-link" value="{{ link }}" readonly aria-describedby="invite-link-terms">
+      <p class="ui-hint" id="invite-link-terms">{% include "taflor_standalone/invite_terms.html" %}</p>
+    </div>
   {% elif invite %}
     <p>{% translate "The invite link was shown once and isn't kept. If you lost it, make a new one on the game's page." %}</p>
   {% else %}
-    <p>{% blocktranslate with name=game.name %}An invite link lets people join {{ name }}. You can create more links on the game's page later.{% endblocktranslate %}</p>
+    <p>{% blocktranslate with name=game.name %}An invite link lets people join {{ name }}. Players without an account make one on the invite's page. You can create more links on the game's page later.{% endblocktranslate %}</p>
   {% endif %}
-  <form method="post" class="taflor-form">
+  <form method="post" class="ui-form">
     {% csrf_token %}
     {% if game and not link and not invite %}
-      {{ form.as_div }}
-      <div class="taflor-actions">
-        <button type="submit" name="create" value="1" class="taflor-button">{% translate "Create invite link" %}</button>
-        <button type="submit" class="taflor-button taflor-button--plain">{% translate "Skip" %}</button>
+      {% include "taflor_ui/fields.html" %}
+      <div class="taflor-wizard-foot">
+        {% if previous %}<a class="ui-button ui-button--quiet" href="{{ previous }}">{% translate "Back" %}</a>{% endif %}
+        <div class="ui-actions">
+          <button type="submit" name="create" value="1" class="ui-button">{% translate "Create invite link" %}</button>
+          <button type="submit" class="ui-button ui-button--secondary">{% translate "Skip" %}</button>
+        </div>
       </div>
     {% else %}
-      <button type="submit" class="taflor-button">{% translate "Continue" %}</button>
+      {% include "taflor_standalone/setup/foot.html" %}
     {% endif %}
   </form>
 {% endblock %}

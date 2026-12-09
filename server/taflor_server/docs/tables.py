@@ -73,6 +73,7 @@ from .kinds import (
     color_ok,
     kind_doc,
     kind_docs,
+    note_growth,
 )
 from .layout import (
     Layout,
@@ -574,6 +575,11 @@ def object_patch(table, obj, fields):
             if isinstance(value, bool) or not isinstance(value, int | float):
                 raise ValidationError(f"{name}: expected a number")
             patch[name] = value
+    if "data" in fields:
+        patch["data"] = object_data(obj, fields["data"])
+        if obj.kind == TableObject.KIND_NOTE and not {"width", "height"} & set(fields):
+            # A longer text grows the box, before a position places it.
+            patch.update(note_growth(obj, patch["data"]))
     if "position" in fields:
         if "x" in fields or "y" in fields:
             raise ValidationError("position: give either position or x and y")
@@ -589,8 +595,6 @@ def object_patch(table, obj, fields):
         if isinstance(position, dict) and "on" in position:
             # On a battlemap's cell the object turns with the map.
             patch["rotation"] = box["rotation"]
-    if "data" in fields:
-        patch["data"] = object_data(obj, fields["data"])
     return patch
 
 

@@ -50,4 +50,4 @@ A die lies on the table and shows a value until someone sets or rolls it; it has
 
 ### GM info (1)
 
-* [Secret door](/tables/<table>/objects/<object-6>.md) - gminfo:gminfo, icon secret, cell 5,1 (x 334, y 104), 32×32 px, on map Crypt cell 4,1, hidden
+* [Secret door](/tables/<table>/objects/<object-6>.md) - gminfo:gminfo, icon secret, cell 5,1 (x 334, y 104), 32×32 px, on map Crypt cell 4,1

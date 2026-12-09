@@ -132,7 +132,7 @@ Nothing here yet.
 
 ## GM info
 
-* [Secret door](/tables/<table>/objects/<object-4>.md) - gminfo:gminfo, icon secret, cell 5,1 (x 334, y 104), 32×32 px, on map Crypt cell 4,1, hidden
+* [Secret door](/tables/<table>/objects/<object-4>.md) - gminfo:gminfo, icon secret, cell 5,1 (x 334, y 104), 32×32 px, on map Crypt cell 4,1
 
 ## Dice
 
