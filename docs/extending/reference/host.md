@@ -107,7 +107,8 @@ paragraphs, line breaks, emphasis, lists, quotes, code, tables and links. Images
 HTML attributes and every other tag go, their text stays. A link keeps its `href` when it is an
 `http`, `https` or `mailto` URL or a path on the same site (`/worlds/sea/wiki/tilda/`). A link
 without a scheme to another host (`//evil.example/`) and every other scheme (`javascript:`) lose
-the `href`. Links open in a new tab with `rel="noopener noreferrer"`. A path is relative to the
+the `href`, also when character references (`&#47;`, `&#106;`) or control characters
+spell them. Links open in a new tab with `rel="noopener noreferrer"`. A path is relative to the
 site the table page runs on, so a host that serves the same table under several domains returns
 paths. Anything but a `str` raises `ImproperlyConfigured`.
 

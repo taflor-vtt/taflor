@@ -1,5 +1,6 @@
 """A note's text is Markdown; the server renders it, so clients never send HTML."""
 
+import html
 import re
 from functools import lru_cache
 
@@ -8,18 +9,29 @@ from taflor_server.markup import MARKUP_TAGS, markup_html
 # No images: a note must not make everyone at the table load an outside picture.
 NOTE_TAGS = MARKUP_TAGS - {"img"}
 # What a browser ignores in a URL: leading C0 controls and spaces, tabs and newlines anywhere.
+# Dropping every one of them anywhere is stricter, and never lets a link through that the
+# browser would read as another host or scheme.
 _URL_IGNORED = re.compile(r"[\x00-\x20]")
 # "//host" and "/\host" (a browser reads "\" as "/"): another site, without a scheme.
 _OTHER_HOST = re.compile(r"[/\\]{2}")
+_SCHEME = re.compile(r"([a-z][a-z0-9+.-]*):", re.IGNORECASE)
+LINK_SCHEMES = frozenset({"http", "https", "mailto"})
 
 
 def _link_attribute(tag, name, value):
-    """A link keeps its ``title`` and its ``href``, unless the href names another host
-    without a scheme. Bleach then allows only http, https and mailto, or a URL without a
-    scheme: a path like "/worlds/x/wiki/y/" stays, on the page's own site."""
+    """A link keeps its ``title``, and its ``href`` when that is an http, https or mailto
+    URL or has no scheme and names no other host: a path like "/worlds/x/wiki/y/" stays, on
+    the page's own site. ``value`` is the attribute as written, so its character references
+    (``&#47;``, ``&sol;``) are read first, as the browser reads them."""
     if name == "title":
         return True
-    return name == "href" and not _OTHER_HOST.match(_URL_IGNORED.sub("", value))
+    if name != "href":
+        return False
+    url = _URL_IGNORED.sub("", html.unescape(value))
+    if _OTHER_HOST.match(url):
+        return False
+    scheme = _SCHEME.match(url)
+    return scheme is None or scheme[1].lower() in LINK_SCHEMES
 
 
 NOTE_ATTRIBUTES = {"a": _link_attribute}
