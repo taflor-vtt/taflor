@@ -1,12 +1,14 @@
 """The character pages.
 
-- ``character_list``: the game's characters. The GM sees all, a player the
-  player characters, never the NPCs.
+- ``character_list``: the game's characters as cards. The GM sees the
+  player characters and the NPCs, a player their own characters and the
+  rest of the party, never the NPCs.
 - ``new``, ``edit``, ``delete``: a player for their own characters, the GM
   for all, and only the GM chooses who plays one.
 - ``sheet``: the mini sheet, also in the table's panel (``host.sheets``):
-  health, condition and two rolls, each a form that posts to its action and
-  comes back.
+  health, condition and the rolls (initiative, 1d20 with the bonus, any
+  roll typed in), each a form that posts to its action and comes back. The
+  sheet shows the last roll it made.
 
 The roles are the standalone's game membership. Viewers, strangers and a
 player who asks for an NPC get 404, as on the other game pages, so nobody
@@ -37,6 +39,13 @@ from taflor_server.standalone.host import member_name
 
 ROLL_INITIATIVE = "initiative"
 ROLL_D20 = "d20"
+#: A roll typed into the sheet's roll field, offered with the d20.
+ROLL_TYPED = "typed"
+#: The session key of the sheet's last roll: ``{"pk", "label", "total", "dice", "more",
+#: "mark"}``, each die ``{"value", "dropped"}``.
+LAST_ROLL = "taflor-characters-last-roll"
+#: The dice of a roll the sheet shows one by one, the rest as "…".
+MAX_DICE_SHOWN = 12
 #: The steps of the sheet's health buttons.
 HEALTH_STEPS = {"-1": -1, "+1": 1}
 
@@ -86,30 +95,80 @@ def rolls_offered(game):
     return {ROLL_INITIATIVE, ROLL_D20}
 
 
-@game_login_required
-def character_list(request, game):
-    membership = participant_or_404(request.user, game)
+def card(character, user, is_gm):
+    """What a character's card shows: who plays it, and whether ``user`` may
+    open its sheet and change it. Only those see its health and condition."""
+    mine = character.owner_id == user.pk
+    return {
+        "character": character,
+        "played_by": (
+            member_name(character.owner) if character.owner is not None else ""
+        ),
+        "mine": mine,
+        "may_change": is_gm or mine,
+    }
+
+
+def cards(membership):
+    """The cards of the game's characters that the member sees, by group:
+    ``mine`` (a player's own), ``party`` (the player characters, for a
+    player the others') and ``npcs`` (the GM's only)."""
     is_gm = membership.role == ROLE_GM
+    user = membership.user
+    groups = {"mine": [], "party": [], "npcs": []}
     characters = (
-        rules.visible(membership.game, request.user, membership.role)
+        rules.visible(membership.game, user, membership.role)
         .select_related("owner__game_account")
         .order_by(Lower("name"), "pk")
     )
-    rows = [
-        {
-            "character": character,
-            "played_by": (
-                member_name(character.owner) if character.owner is not None else ""
-            ),
-            "mine": character.owner_id == request.user.pk,
-            "may_change": is_gm or character.owner_id == request.user.pk,
+    for character in characters:
+        if character.is_npc:
+            group = "npcs"
+        elif character.owner_id == user.pk and not is_gm:
+            group = "mine"
+        else:
+            group = "party"
+        groups[group].append(card(character, user, is_gm))
+    return groups
+
+
+#: The characters the game dashboard's card shows before "All characters".
+DASHBOARD_CHARACTERS = 4
+
+
+def dashboard_context(membership):
+    """What the game dashboard's characters card (``taflor_characters/dashboard_card.html``)
+    needs, as ``{"characters": {...}}``: the first characters of the member (a player's own
+    first, then the party, the GM's player characters, then the NPCs), how many there are, and
+    the NPCs' count for the GM. None for a viewer, who has no characters."""
+    if membership.role not in (ROLE_GM, ROLE_PLAYER):
+        return None
+    groups = cards(membership)
+    shown = [*groups["mine"], *groups["party"], *groups["npcs"]]
+    return {
+        "characters": {
+            "items": shown[:DASHBOARD_CHARACTERS],
+            "count": len(shown),
+            "more": max(0, len(shown) - DASHBOARD_CHARACTERS),
+            "npcs": len(groups["npcs"]),
+            "is_gm": membership.role == ROLE_GM,
         }
-        for character in characters
-    ]
+    }
+
+
+@game_login_required
+def character_list(request, game):
+    membership = participant_or_404(request.user, game)
+    groups = cards(membership)
     return render(
         request,
         "taflor_characters/list.html",
-        {"game": membership.game, "is_gm": is_gm, "rows": rows},
+        {
+            "game": membership.game,
+            "is_gm": membership.role == ROLE_GM,
+            "any": any(groups.values()),
+            **groups,
+        },
     )
 
 
@@ -259,6 +318,9 @@ def sheet(request, game, pk):
     character = character_or_404(membership, pk)
     rolls = rolls_offered(membership.game)
     spec = initiative_spec(character)
+    last_roll = request.session.pop(LAST_ROLL, None)
+    if not isinstance(last_roll, dict) or last_roll.get("pk") != character.pk:
+        last_roll = None
     return render(
         request,
         "taflor_characters/sheet.html",
@@ -269,6 +331,7 @@ def sheet(request, game, pk):
             "initiative": spec,
             "roll_initiative": ROLL_INITIATIVE in rolls,
             "roll_d20": ROLL_D20 in rolls,
+            "last_roll": last_roll,
             "is_gm": membership.role == ROLE_GM,
         },
     )
@@ -331,14 +394,15 @@ def sheet_roll(request, game, pk):
     """Roll on the server through the app's dice system, and show the roll
     at every table of the game on the character's token. An initiative roll
     is entered for each of the character's tokens in a combat that has none
-    yet."""
+    yet. A typed roll (``expression``) takes what the dice log takes."""
     membership = participant_or_404(request.user, game)
     game = membership.game
     character = character_or_404(membership, pk)
     what = request.POST.get("roll")
-    if what not in (ROLL_INITIATIVE, ROLL_D20):
+    if what not in (ROLL_INITIATIVE, ROLL_D20, ROLL_TYPED):
         return HttpResponseBadRequest()
-    if what not in rolls_offered(game):
+    # A typed roll comes with the d20: both are the player's own rolls.
+    if (ROLL_D20 if what == ROLL_TYPED else what) not in rolls_offered(game):
         raise PermissionDenied
     is_initiative = what == ROLL_INITIATIVE
     bonus = f"{character.initiative_bonus:+d}"
@@ -346,11 +410,24 @@ def sheet_roll(request, game, pk):
         spec = initiative_spec(character)
         expression, description, label = spec.expression, spec.label, spec.label
         header = _("Initiative")
-    else:
+    elif what == ROLL_D20:
         expression, description = d20_expression(character), ""
         label = _("1d20%(bonus)s") % {"bonus": bonus}
         header = _("d20 roll")
-    result = DICE.evaluate(DICE.parse(expression), {}, random.SystemRandom())
+    else:
+        expression = request.POST.get("expression", "").strip()
+        description, label, header = "", expression, _("Roll")
+    try:
+        plan = DICE.parse(expression)
+    except ValueError:
+        # Only a typed roll can be one the dice don't take.
+        messages.error(
+            request,
+            _("%(roll)s isn't a roll. Try 1d20+3, 2d6 or 4d6kh3.")
+            % {"roll": expression or "…"},
+        )
+        return back_to_sheet(game, character)
+    result = DICE.evaluate(plan, {}, random.SystemRandom())
     # The dice log names the character and the roll, as for a roll at the table.
     api.broadcast_game_roll(
         game,
@@ -365,9 +442,19 @@ def sheet_roll(request, game, pk):
     )
     if is_initiative:
         enter_initiative(game, character, result.total)
-    messages.info(
-        request, _("%(roll)s: %(total)s") % {"roll": label, "total": result.total}
-    )
+    # The sheet shows it once, in place of a message, the dice a "kh"/"kl" drops struck out.
+    dropped = set(result.detail.get("dropped", ()))
+    request.session[LAST_ROLL] = {
+        "pk": character.pk,
+        "label": str(label),
+        "total": result.total,
+        "dice": [
+            {"value": die.value, "dropped": index in dropped}
+            for index, die in enumerate(result.dice[:MAX_DICE_SHOWN])
+        ],
+        "more": len(result.dice) > MAX_DICE_SHOWN,
+        "mark": next((mark for mark in ("crit", "fail") if mark in result.classes), ""),
+    }
     return back_to_sheet(game, character)
 
 

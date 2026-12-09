@@ -31,10 +31,15 @@ too.
 
 ## The characters page { #list }
 
-On the [game page](games.md#game-page), *Characters* opens the list. Each entry shows the picture,
-the name and whose it is: *Your character*, *NPC* or "Played by" and the player's name. *Sheet*
-opens the character's [mini sheet](#sheet), *Edit* its form. Both show only for characters you
-may change.
+On the [game page](games.md#game-page), *Characters* opens the list. Each character is a card
+with its picture (or its initial), its name and whose it is: *Your character*, *NPC* or "Played
+by" and the player's name. On the cards of characters you may change, a bar shows the health, and
+the initiative bonus and the condition show below it. *Sheet* opens the character's
+[mini sheet](#sheet), *Edit* its form.
+
+The game master sees two groups, *Player characters* and *NPCs*. With more than six NPCs, a search
+field above them filters the cards by name. A player sees *Your characters* and *The party*, the
+other players' characters, with name and picture only.
 
 ![The characters of a game](img/characters-list.png)
 
@@ -56,9 +61,10 @@ the players, and can give a character to another player or turn it into an NPC l
 
 ## Editing and deleting { #edit }
 
-*Edit* opens the same form with *Save*. *Delete this character* at the bottom of the form asks
-once more before it deletes. The character's tokens stay on the tables as they are, without a
-character behind them.
+*Edit* opens the same form with *Save*, the picture and *Open the sheet* beside it. *Remove the
+picture* under the picture field takes the picture off when you save. *Delete this character*,
+beside the form, asks once more before it deletes. The character's tokens stay on the tables as
+they are, without a character behind them.
 
 ## The mini sheet { #sheet }
 
@@ -73,8 +79,11 @@ page.
 |---|---|
 | *Health* | −1 and +1 change the current health. The token's health bar changes with it |
 | *Condition* | a short text, at most 40 characters, such as "Poisoned". *Save* stores it, and the token shows it |
-| *Rolls* | rolls the character's initiative, or 1d20 plus the initiative bonus. The roll appears in the [dice log](dice.md#dice-log) |
+| *Rolls* | rolls the character's initiative, or 1d20 plus the initiative bonus. The field below them rolls what you type, such as 2d6+1 or 4d6kh3 ([Dice](dice.md)). Every roll appears in the [dice log](dice.md#dice-log) |
 | *Edit character* | opens the form in a new browser tab |
+
+After a roll, the sheet shows its total at the top, with the dice and the ones a "kh" or "kl"
+dropped struck out. A natural 20 or 1 on a single d20 is marked.
 
 Changing health or the condition on the token changes the character too, so the sheet and every
 token of the character always show the same values.
@@ -83,4 +92,4 @@ An initiative roll from the sheet enters the result into a running combat, for e
 character's tokens that has no initiative yet ([Combat](combat.md)).
 
 The rolls hide when the game rolls with real dice instead, which the instance's admin sets per
-game. With real dice for initiative only, the sheet offers just the 1d20 roll.
+game. With real dice for initiative only, the sheet offers the 1d20 roll and the roll field.

@@ -8,6 +8,7 @@ from unittest import mock
 
 from django.contrib.messages import get_messages
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.template.loader import render_to_string
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
@@ -19,6 +20,7 @@ from taflor_server.standalone.characters.tests.world import (
     CharactersWorld,
     on_characters_host,
 )
+from taflor_server.standalone.models import Membership
 from taflor_server.testing.fixtures import make_object
 
 
@@ -71,7 +73,12 @@ class PermissionTests(PageTestCase):
     """Section 7's table, row by row."""
 
     def names(self, response):
-        return [row["character"].name for row in response.context["rows"]]
+        context = response.context
+        return [
+            item["character"].name
+            for group in ("mine", "party", "npcs")
+            for item in context[group]
+        ]
 
     def test_the_list(self):
         self.as_user(self.gm)
@@ -82,12 +89,37 @@ class PermissionTests(PageTestCase):
             with self.subTest(user=user):
                 self.as_user(user)
                 response = self.client.get(self.url("list"))
-                self.assertEqual(self.names(response), ["Anna", "Bert"])
+                self.assertEqual(sorted(self.names(response)), ["Anna", "Bert"])
                 self.assertNotContains(response, "Goblin")
         for user in (self.viewer, self.stranger, self.other_gm):
             with self.subTest(user=user):
                 self.as_user(user)
                 self.assertEqual(self.client.get(self.url("list")).status_code, 404)
+
+    def test_the_groups(self):
+        self.as_user(self.gm)
+        response = self.client.get(self.url("list"))
+        groups = {
+            group: [item["character"].name for item in response.context[group]]
+            for group in ("mine", "party", "npcs")
+        }
+        self.assertEqual(
+            groups, {"mine": [], "party": ["Anna", "Bert"], "npcs": ["Goblin"]}
+        )
+        self.as_user(self.player)
+        response = self.client.get(self.url("list"))
+        groups = {
+            group: [item["character"].name for item in response.context[group]]
+            for group in ("mine", "party", "npcs")
+        }
+        self.assertEqual(groups, {"mine": ["Anna"], "party": ["Bert"], "npcs": []})
+
+    def test_a_player_sees_the_health_of_their_own_only(self):
+        Character.objects.filter(pk=self.bert.pk).update(condition="Prone")
+        self.as_user(self.player)
+        response = self.client.get(self.url("list"))
+        self.assertContains(response, 'class="taflor-meter"', count=1)
+        self.assertNotContains(response, "Prone")
 
     def test_a_player_links_only_their_own(self):
         self.as_user(self.player)
@@ -379,6 +411,24 @@ class CreateEditDeleteTests(PageTestCase):
         self.assertFalse(first.exists())
         self.assertTrue((Path(self.media) / self.anna.image.name).exists())
 
+    def test_the_box_removes_the_picture(self):
+        self.as_user(self.player)
+        values = {"name": "Anna", "health_max": 10, "initiative_bonus": 2}
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(self.url("edit", self.anna.pk), {**values, "image": png()})
+        self.anna.refresh_from_db()
+        stored = Path(self.media) / self.anna.image.name
+        page = self.client.get(self.url("edit", self.anna.pk))
+        self.assertContains(page, 'name="image-clear"')
+        self.assertContains(page, "Remove the picture")
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(
+                self.url("edit", self.anna.pk), {**values, "image-clear": "on"}
+            )
+        self.anna.refresh_from_db()
+        self.assertEqual(self.anna.image.name, "")
+        self.assertFalse(stored.exists())
+
     def test_deleting_unlinks_the_tokens_and_the_picture(self):
         self.as_user(self.player)
         with self.captureOnCommitCallbacks(execute=True):
@@ -486,7 +536,11 @@ class SheetTests(PageTestCase):
     def test_a_roll_reaches_the_roll_log_once(self):
         with fixed_dice(20):
             response = self.post("sheet_roll", {"roll": "d20"})
-        self.assertRedirects(response, self.url("sheet", self.anna.pk))
+        self.assertRedirects(
+            response,
+            self.url("sheet", self.anna.pk),
+            fetch_redirect_response=False,
+        )
         (roll,) = RollRecord.objects.filter(game=self.game)
         self.assertEqual(roll.user, self.player)
         self.assertEqual(roll.entry["total"], 22)
@@ -495,9 +549,77 @@ class SheetTests(PageTestCase):
         self.assertEqual(
             (roll.entry["roller"], roll.entry["header"]), (self.anna.name, "d20 roll")
         )
+        self.assertEqual(list(get_messages(response.wsgi_request)), [])
+        # The sheet shows the roll once.
+        sheet = self.client.get(self.url("sheet", self.anna.pk))
         self.assertEqual(
-            [str(m) for m in get_messages(response.wsgi_request)], ["1d20+2: 22"]
+            sheet.context["last_roll"],
+            {
+                "pk": self.anna.pk,
+                "label": "1d20+2",
+                "total": 22,
+                "dice": [{"value": 20, "dropped": False}],
+                "more": False,
+                "mark": "crit",
+            },
         )
+        self.assertContains(sheet, "taflor-roll--crit")
+        again = self.client.get(self.url("sheet", self.anna.pk))
+        self.assertIsNone(again.context["last_roll"])
+
+    def test_the_last_roll_shows_on_its_own_sheet_only(self):
+        self.as_user(self.gm)
+        with fixed_dice(4):
+            self.post("sheet_roll", {"roll": "d20"})
+        response = self.client.get(self.url("sheet", self.goblin.pk))
+        self.assertIsNone(response.context["last_roll"])
+
+    def test_a_typed_roll(self):
+        with fixed_dice(6):
+            response = self.post(
+                "sheet_roll", {"roll": "typed", "expression": " 4d6kh3+1 "}
+            )
+        self.assertRedirects(
+            response,
+            self.url("sheet", self.anna.pk),
+            fetch_redirect_response=False,
+        )
+        (roll,) = RollRecord.objects.filter(game=self.game)
+        self.assertEqual(roll.entry["total"], 19)
+        self.assertEqual(
+            (roll.entry["roller"], roll.entry["header"]), (self.anna.name, "Roll")
+        )
+        last = self.client.get(self.url("sheet", self.anna.pk)).context["last_roll"]
+        self.assertEqual(
+            (
+                last["label"],
+                last["total"],
+                [die["dropped"] for die in last["dice"]],
+                last["mark"],
+            ),
+            ("4d6kh3+1", 19, [False, False, False, True], ""),
+        )
+
+    def test_a_typed_roll_the_dice_dont_take(self):
+        for expression in ("", "fireball", "1d1", "1000d6", "1d6" * 100):
+            with self.subTest(expression=expression[:20]):
+                response = self.post(
+                    "sheet_roll", {"roll": "typed", "expression": expression}
+                )
+                self.assertRedirects(response, self.url("sheet", self.anna.pk))
+                (message,) = get_messages(response.wsgi_request)
+                self.assertIn("isn't a roll", str(message))
+        self.assertFalse(RollRecord.objects.exists())
+
+    def test_a_typed_roll_follows_the_d20(self):
+        self.set_manual_rolls("initiative")
+        with fixed_dice(2):
+            response = self.post("sheet_roll", {"roll": "typed", "expression": "1d6"})
+        self.assertEqual(response.status_code, 302)
+        self.set_manual_rolls("all")
+        response = self.post("sheet_roll", {"roll": "typed", "expression": "1d6"})
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(RollRecord.objects.count(), 1)
 
     def test_initiative_fills_an_empty_one_and_keeps_one_there(self):
         empty = Combatant.objects.create(
@@ -569,3 +691,48 @@ class SheetTests(PageTestCase):
         response = self.client.get(self.url("sheet", self.anna.pk))
         self.assertNotContains(response, 'name="roll"')
         self.assertEqual(self.post("sheet_roll", {"roll": "d20"}).status_code, 403)
+
+
+@on_characters_host
+class DashboardCardTests(PageTestCase):
+    def context(self, user):
+        return views.dashboard_context(
+            Membership.objects.get(game=self.game, user=user)
+        )
+
+    def names(self, context):
+        return [item["character"].name for item in context["characters"]["items"]]
+
+    def test_a_viewer_has_no_card(self):
+        self.assertIsNone(self.context(self.viewer))
+
+    def test_the_gm_sees_player_characters_then_npcs(self):
+        context = self.context(self.gm)
+        self.assertEqual(self.names(context), ["Anna", "Bert", "Goblin"])
+        self.assertEqual(
+            {key: context["characters"][key] for key in ("count", "more", "npcs")},
+            {"count": 3, "more": 0, "npcs": 1},
+        )
+
+    def test_a_player_sees_their_own_first(self):
+        self.assertEqual(self.names(self.context(self.account.user)), ["Bert", "Anna"])
+
+    def test_the_card_shows_the_first_four(self):
+        for index in range(4):
+            Character.objects.create(game=self.game, name=f"Rat {index}")
+        context = self.context(self.gm)
+        self.assertEqual(len(context["characters"]["items"]), 4)
+        self.assertEqual(context["characters"]["more"], 3)
+
+    def test_the_card(self):
+        html = render_to_string(
+            "taflor_characters/dashboard_card.html",
+            {"game": self.game, **self.context(self.player)},
+        )
+        self.assertIn('id="characters"', html)
+        self.assertIn("taflor_characters/characters.css", html)
+        self.assertIn(self.url("sheet", self.anna.pk), html)
+        self.assertNotIn(self.url("sheet", self.bert.pk), html)
+        self.assertIn(self.url("new"), html)
+        # Only the player's own character shows its health.
+        self.assertEqual(html.count('class="taflor-meter"'), 1)

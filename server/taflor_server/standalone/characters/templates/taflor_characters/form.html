@@ -1,15 +1,35 @@
 {% extends "taflor_standalone/base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{% if character %}{{ character.name }}{% else %}{% translate "New character" %}{% endif %} · {{ game.name }} · Taflor{% endblock %}
-{% block back %}<p class="taflor-back"><a href="{% url 'characters:list' game.key %}">{% translate "Characters" %}</a></p>{% endblock %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'taflor_characters/characters.css' %}">{% endblock %}
+{% block ui_body_class %} taflor-pages taflor-chars-page{% endblock %}
+{% block back %}<nav class="ui-breadcrumbs" aria-label="{% translate 'Breadcrumbs' %}"><ol><li><a href="{% url 'games:game' game.key %}">{{ game.name }}</a></li><li><a href="{% url 'characters:list' game.key %}">{% translate "Characters" %}</a></li><li><span aria-current="page">{% if character %}{{ character.name }}{% else %}{% translate "New character" %}{% endif %}</span></li></ol></nav>{% endblock %}
 {% block in_page_title %}{% if character %}{{ character.name }}{% else %}{% translate "New character" %}{% endif %}{% endblock %}
+{% block in_page_subtitle %}{% if character %}{% translate "Changes reach the character's tokens on every table." %}{% else %}{% translate "A new character starts with full health." %}{% endif %}{% endblock %}
 {% block content %}
-  <form method="post" enctype="multipart/form-data" class="taflor-form">
-    {% csrf_token %}
-    {{ form.as_div }}
-    <button type="submit" class="taflor-button">{% if character %}{% translate "Save" context "characters" %}{% else %}{% translate "Create character" %}{% endif %}</button>
-  </form>
-  {% if character %}
-    <p><a href="{% url 'characters:delete' game.key character.pk %}">{% translate "Delete this character" %}</a></p>
-  {% endif %}
+  <div class="taflor-char-edit">
+    <section class="ui-card" aria-label="{% if character %}{{ character.name }}{% else %}{% translate 'New character' %}{% endif %}">
+      <form method="post" enctype="multipart/form-data" class="ui-form">
+        {% csrf_token %}
+        {% include "taflor_ui/fields.html" %}
+        <div class="ui-card-foot">
+          <button type="submit" class="ui-button">{% if character %}{% translate "Save" context "characters" %}{% else %}{% translate "Create character" %}{% endif %}</button>
+          <a class="ui-button ui-button--quiet" href="{% url 'characters:list' game.key %}">{% translate "Cancel" %}</a>
+        </div>
+      </form>
+    </section>
+    {% if character %}
+      <aside class="taflor-char-aside">
+        <div class="ui-card taflor-char-preview">
+          {% if character.image_url %}<img src="{{ character.image_url }}" alt="" class="taflor-portrait taflor-portrait--large" width="160" height="160">{% else %}<span class="taflor-portrait taflor-portrait--large taflor-portrait--empty" aria-hidden="true">{{ character.name|slice:":1"|upper }}</span>{% endif %}
+          <a class="ui-button ui-button--secondary" href="{% url 'characters:sheet' game.key character.pk %}">{% translate "Open the sheet" %}</a>
+        </div>
+        <div class="ui-card taflor-char-danger">
+          <h2>{% translate "Delete" %}</h2>
+          <p class="ui-soft">{% translate "Its tokens stay on the tables as they are, without a character behind them." %}</p>
+          <a class="ui-button ui-button--danger ui-button--small" href="{% url 'characters:delete' game.key character.pk %}">{% translate "Delete this character" %}</a>
+        </div>
+      </aside>
+    {% endif %}
+  </div>
 {% endblock %}

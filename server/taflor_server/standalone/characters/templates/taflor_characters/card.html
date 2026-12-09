@@ -1,0 +1,34 @@
+{% load i18n %}{# A character's card (views.card): portrait, name, who plays it, and for those who may  #}
+{# change it the health, the condition and the ways to the sheet and the form.                 #}
+{% with character=item.character %}
+<li class="ui-card taflor-char{% if character.is_npc %} taflor-char--npc{% endif %}{% if item.mine %} taflor-char--mine{% endif %}" data-character-name="{{ character.name|lower }}">
+  <div class="taflor-char-head">
+    {% if character.image_url %}<img src="{{ character.image_url }}" alt="" class="taflor-portrait" width="72" height="72" loading="lazy">{% else %}<span class="taflor-portrait taflor-portrait--empty" aria-hidden="true">{{ character.name|slice:":1"|upper }}</span>{% endif %}
+    <div class="taflor-char-title">
+      <h3 class="ui-card-title">{% if item.may_change %}<a href="{% url 'characters:sheet' game.key character.pk %}">{{ character.name }}</a>{% else %}{{ character.name }}{% endif %}</h3>
+      <p class="taflor-char-who">
+        {% if item.mine %}<span class="ui-badge ui-badge--role">{% translate "Your character" %}</span>
+        {% elif character.is_npc %}<span class="ui-badge ui-badge--info">{% translate "NPC" %}</span>
+        {% else %}{% blocktranslate with name=item.played_by %}Played by {{ name }}{% endblocktranslate %}{% endif %}
+      </p>
+    </div>
+  </div>
+  {% if item.may_change %}
+    <div class="taflor-char-stats">
+      <div class="taflor-health">
+        <span class="taflor-health-label">{% translate "Health" context "characters" %}</span>
+        <meter class="taflor-meter" min="0" max="{{ character.health_max }}" low="{% widthratio character.health_max 10 3 %}" high="{% widthratio character.health_max 10 6 %}" optimum="{{ character.health_max }}" value="{{ character.health }}" aria-label="{% translate 'Health' context 'characters' %}">{{ character.health }}</meter>
+        <span class="taflor-health-value">{% blocktranslate with value=character.health most=character.health_max %}{{ value }} / {{ most }}{% endblocktranslate %}</span>
+      </div>
+      <p class="taflor-char-tags">
+        <span class="ui-badge">{% blocktranslate with bonus=character.initiative_bonus|stringformat:"+d" %}Initiative bonus {{ bonus }}{% endblocktranslate %}</span>
+        {% if character.condition %}<span class="ui-badge ui-badge--warn">{{ character.condition }}</span>{% endif %}
+      </p>
+    </div>
+    <div class="ui-card-foot">
+      <a class="ui-button ui-button--small ui-button--secondary" href="{% url 'characters:sheet' game.key character.pk %}">{% translate "Sheet" %}</a>
+      <a class="ui-button ui-button--small ui-button--quiet" href="{% url 'characters:edit' game.key character.pk %}">{% translate "Edit" %}</a>
+    </div>
+  {% endif %}
+</li>
+{% endwith %}

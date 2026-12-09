@@ -1,12 +1,20 @@
 {% extends "taflor_standalone/base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{{ character.name }} · {{ game.name }} · Taflor{% endblock %}
-{% block back %}<p class="taflor-back"><a href="{% url 'characters:edit' game.key character.pk %}">{{ character.name }}</a></p>{% endblock %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'taflor_characters/characters.css' %}">{% endblock %}
+{% block ui_body_class %} taflor-pages taflor-chars-page{% endblock %}
+{% block back %}<nav class="ui-breadcrumbs" aria-label="{% translate 'Breadcrumbs' %}"><ol><li><a href="{% url 'games:game' game.key %}">{{ game.name }}</a></li><li><a href="{% url 'characters:list' game.key %}">{% translate "Characters" %}</a></li><li><a href="{% url 'characters:edit' game.key character.pk %}">{{ character.name }}</a></li></ol></nav>{% endblock %}
 {% block in_page_title %}{% blocktranslate with name=character.name %}Delete {{ name }}?{% endblocktranslate %}{% endblock %}
 {% block content %}
-  <p>{% translate "Its tokens stay on the tables as they are, without a character behind them." %}</p>
-  <form method="post" class="taflor-form">
-    {% csrf_token %}
-    <button type="submit" class="taflor-button">{% translate "Delete" %}</button>
-  </form>
+  <section class="ui-card taflor-char-confirm" aria-label="{% blocktranslate with name=character.name %}Delete {{ name }}?{% endblocktranslate %}">
+    <div class="ui-notice ui-notice--warn">
+      <svg aria-hidden="true" focusable="false"><use href="#ui-i-warning"></use></svg>
+      <div><p>{% translate "Its tokens stay on the tables as they are, without a character behind them." %}</p></div>
+    </div>
+    <form method="post" class="ui-actions">
+      {% csrf_token %}
+      <button type="submit" class="ui-button ui-button--danger">{% translate "Delete" %}</button>
+      <a class="ui-button ui-button--quiet" href="{% url 'characters:edit' game.key character.pk %}">{% translate "Cancel" %}</a>
+    </form>
+  </section>
 {% endblock %}

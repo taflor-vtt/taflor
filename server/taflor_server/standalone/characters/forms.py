@@ -12,6 +12,7 @@ from taflor_server.standalone.host import member_name
 
 #: The pictures a browser shows everywhere. Pillow checks the content too.
 PICTURE_TYPES = ("jpg", "jpeg", "png", "gif", "webp")
+PICTURE_WIDGET = "taflor_characters/widgets/picture.html"
 
 
 class PlayerChoiceField(forms.ModelChoiceField):
@@ -31,6 +32,8 @@ class CharacterForm(forms.ModelForm):
     def __init__(self, *args, game, may_choose_owner, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["image"].validators.append(FileExtensionValidator(PICTURE_TYPES))
+        # The file input and a box that removes a stored picture: the page shows the picture.
+        self.fields["image"].widget.template_name = PICTURE_WIDGET
         self.fields["image"].widget.attrs["accept"] = ",".join(
             f"image/{kind}" for kind in ("jpeg", "png", "gif", "webp")
         )
