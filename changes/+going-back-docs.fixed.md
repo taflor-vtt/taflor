@@ -1,0 +1,1 @@
+The hosting docs on going back to an older release were wrong: an older release does start on a database a newer one has migrated, but it doesn't know the new data. Restoring the backup from before the upgrade stays the way back. The docs also show the error with which 1.0 refuses a game archive of 1.1.

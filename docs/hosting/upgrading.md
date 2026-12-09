@@ -88,8 +88,8 @@ changes its comments.
   wizard ([Unattended setup](unattended.md)). On an instance that is set up already they change
   nothing.
 - A game archive imports into the release that made it or a newer one. 1.1 imports the archives
-  of 1.0, and 1.0 refuses those of 1.1, which can carry a cover ([Backup and
-  restore](backup.md)).
+  of 1.0, and 1.0 refuses those of 1.1, which can carry a cover. Its error names the fields
+  `cover` and `cover_art` ([Import a game](backup.md#import)).
 - The image and the package `taflor-server` now contain the pictures of the new design: the hall
   at the top of every page, the default covers and the picture of empty states. They are
   AI-generated with FLUX 3 Image Klein and come under the FLUX Kommunity License v1.0, which the
@@ -129,8 +129,14 @@ Nothing in 1.0 breaks an instance that runs 0.12.
 ## Going back { #back }
 
 To go back to the older release, restore the backup you took before the upgrade, with the older
-`TAFLOR_VERSION` ([Restore](backup.md#restore)). The older release can't read a database that the
-newer one has migrated.
+`TAFLOR_VERSION` ([Restore](backup.md#restore)). This is the supported way back.
+
+The older release does start on a database that the newer one has migrated: 1.0 starts on a 1.1
+database, and `taflor doctor` reports its migrations as applied. It doesn't know the new data,
+though. What you change with it may be lost or inconsistent after the next upgrade, since the new
+release's migrations have run already and don't run again. A game created with 1.0, for example,
+gets no cover of its own. So restore the backup instead of starting the older release on the
+migrated database.
 
 ## Server extensions after an upgrade { #extensions }
 
