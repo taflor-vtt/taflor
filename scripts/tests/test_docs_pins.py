@@ -16,6 +16,7 @@ spec.loader.exec_module(docs_pins)
 PAGE = """\
     curl -fsSLO https://lorebase.eu/taflor/taflor/raw/tag/0.11.0/compose.yaml
     TAFLOR_VERSION=0.11.0
+    image: lorebase.eu/sven/taflor:0.11.0
 pip install "taflor-server[redis]==0.11.0"
 | `TAFLOR_VERSION` | the image tag: a release such as `0.11.0`, or `latest` |
 Since 0.9.0 the server keeps it. taflor-protocol==0.11.0 is no pin of ours.

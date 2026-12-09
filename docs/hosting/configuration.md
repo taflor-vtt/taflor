@@ -27,6 +27,10 @@ With Docker, every variable goes into the `.env` next to `compose.yaml`
 docker compose up -d
 ```
 
+A secret can come from a file instead, such as a Docker or Kubernetes secret: `SECRET_KEY_FILE`
+names the file that holds `SECRET_KEY`, and the same works for the other secrets ([Secrets from
+files](unattended.md#secret-files)).
+
 ## Instance settings { #instance-settings }
 
 What the setup wizard and the management screens store about the instance, such as its name, its

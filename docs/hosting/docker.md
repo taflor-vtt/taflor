@@ -23,12 +23,13 @@ both, with a volume each. All settings come from an `.env` file next to `compose
     curl -fsSLO https://lorebase.eu/taflor/taflor/raw/tag/1.0.1/compose.yaml
     ```
 
-2. Write an `.env` next to it. `SECRET_KEY` and `POSTGRES_PASSWORD` are required, and both should
-   be long random strings:
+2. Write an `.env` next to it. `POSTGRES_PASSWORD` is required and should be a long random
+   string. `SECRET_KEY` is optional: without it Taflor generates a key into the data volume on
+   the first start ([The secret key](unattended.md#secret-key)).
 
     ```sh
-    SECRET_KEY=<the output of: openssl rand -base64 48>
-    POSTGRES_PASSWORD=<another one>
+    POSTGRES_PASSWORD=<the output of: openssl rand -hex 24>
+    SECRET_KEY=<optional, the output of: openssl rand -base64 48>
     ALLOWED_HOSTS=table.example.org
     CSRF_TRUSTED_ORIGINS=https://table.example.org
     TABLE_BEHIND_PROXY=true
@@ -36,7 +37,8 @@ both, with a volume each. All settings come from an `.env` file next to `compose
     ```
 
     `ALLOWED_HOSTS` lists the names the instance is reached by, and `CSRF_TRUSTED_ORIGINS` the same
-    names with their scheme. `TAFLOR_VERSION` pins the release. Without it Compose pulls `latest`,
+    names with their scheme. To have the first start create the administrator, so nobody has to
+    run the setup wizard, add the variables of the [unattended setup](unattended.md). `TAFLOR_VERSION` pins the release. Without it Compose pulls `latest`,
     which moves with every release. Keep the file readable for root only (`chmod 600 .env`),
     because it holds the instance's secrets.
 
@@ -64,7 +66,6 @@ For a first look, Taflor runs on `localhost` without a domain and without TLS:
 mkdir taflor && cd taflor
 curl -fsSLO https://lorebase.eu/taflor/taflor/raw/tag/1.0.1/compose.yaml
 cat > .env <<EOF
-SECRET_KEY=$(openssl rand -base64 48)
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 ALLOWED_HOSTS=localhost
 TABLE_SECURE_COOKIES=false
@@ -76,8 +77,10 @@ docker compose up -d --wait
 
 `TABLE_SECURE_COOKIES=false` lets the browser keep its login over plain HTTP, which is fine on your
 own computer and nowhere else. Open `http://localhost:8000/` and follow [The first
-start](first-start.md). To try the table with players, open the invite link in a private window
-or another browser, so each player has a login of their own.
+start](first-start.md). `ALLOWED_HOSTS=localhost` lets in only that name: `http://127.0.0.1:8000/`
+answers 400 unless you add `127.0.0.1` to the list. To try the table with players, open the
+invite link in a private window or another browser, so each player has a login of their own.
+For players on their own devices in your network, read [In a local network](lan.md).
 
 `docker compose down` stops the instance and keeps its data in the two volumes. `docker compose up
 -d` starts it again where you left off. `docker compose down -v` deletes the data as well.
@@ -97,7 +100,7 @@ as healthy or unhealthy. [Settings](settings-reference.md#healthz) lists the che
 
 | volume | holds |
 |---|---|
-| `data` | Taflor's `/data`: the uploads in `media/`, the backups in `backups/`, the operator file `taflor.toml` and, until the wizard is done, the setup token |
+| `data` | Taflor's `/data`: the uploads in `media/`, the backups in `backups/`, the operator file `taflor.toml`, the generated secret key in `secret-key` and, until the wizard is done, the setup token |
 | `db` | PostgreSQL's data |
 
 The image runs as the user `taflor` (uid and gid 10001). To mount a host directory at `/data`

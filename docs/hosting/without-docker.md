@@ -58,6 +58,8 @@ it with `uv python install 3.14`.
     virtual environment, which a new one loses. `taflor serve` and `taflor doctor` create the
     directory if its parent lets the taflor user do so, as `/var/lib/taflor` does here. With
     `DEBUG=true`, for a quick try on your own computer, it defaults to `~/.local/share/taflor`.
+    `SECRET_KEY` may be left out: Taflor then generates one into `secret-key` in the data
+    directory ([The secret key](unattended.md#secret-key)).
     An installation from 0.11 or earlier without the variable has its data inside the virtual
     environment: [move it](upgrading.md#from-0-11) before you upgrade.
     [Settings](settings-reference.md) lists the other variables.

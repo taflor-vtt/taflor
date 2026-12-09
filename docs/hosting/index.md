@@ -22,8 +22,11 @@ Installing:
 
 - [Requirements](requirements.md)
 - [Installing with Docker](docker.md), the usual way
+- [In a local network](lan.md), for players in the same network
+- [Docker Swarm](swarm.md) and [Kubernetes](kubernetes.md)
 - [Installing without Docker](without-docker.md)
 - [The first start](first-start.md): the setup wizard
+- [Unattended setup](unattended.md): a configured start without the wizard, secrets from files
 - [Reverse proxy and TLS](reverse-proxy.md)
 
 Running:

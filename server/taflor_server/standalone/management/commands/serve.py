@@ -11,7 +11,7 @@ from django.db import DatabaseError
 
 from taflor_server.standalone import checks
 from taflor_server.standalone.ext_install import lockfile, records
-from taflor_server.standalone.setup import state
+from taflor_server.standalone.setup import state, unattended
 from taflor_server.standalone.supervisor import Supervisor
 
 #: The exit code of a refused configuration (EX_USAGE), as the image's entrypoint had it.
@@ -34,9 +34,10 @@ def workers_from(value):
 class Command(BaseCommand):
     help = (
         "Serve Taflor with hypercorn. One worker unless REDIS_URL is set: without Redis the "
-        "table's messages and the presence cache stay inside one process. While setup is open, "
-        "prints the setup token (also in <TABLE_DATA_DIR>/setup-token). Run `taflor migrate` "
-        "first, or pass --migrate."
+        "table's messages and the presence cache stay inside one process. On a new instance "
+        "with TAFLOR_ADMIN_USERNAME set, creates that administrator and completes setup. While "
+        "setup is open, prints the setup token (also in <TABLE_DATA_DIR>/setup-token). Run "
+        "`taflor migrate` first, or pass --migrate."
     )
     requires_system_checks = []
 
@@ -76,6 +77,10 @@ class Command(BaseCommand):
                 "migrate", interactive=False, stdout=self.stdout, stderr=self.stderr
             )
         try:
+            # Before the token: an unattended setup completes setup, and no token is needed.
+            done = unattended.apply()
+            if done:
+                self.stdout.write(done)
             token = state.ensure_token()
             # The server extensions' rows, as this start loaded them (SPEC §9.5).
             records.sync()
@@ -86,6 +91,8 @@ class Command(BaseCommand):
                 f"The database isn't ready ({error}). Run `taflor migrate` first, and check "
                 "with `taflor doctor`."
             ) from None
+        except unattended.UnattendedError as error:
+            raise CommandError(str(error), returncode=EXIT_CONFIG) from None
         if token:
             # To the log on purpose (SPEC §2.4): the operator needs it to claim the instance.
             self.stdout.write(

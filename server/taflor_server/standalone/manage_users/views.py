@@ -42,6 +42,7 @@ from taflor_server.standalone.accounts.methods import (
     switch,
 )
 from taflor_server.standalone.accounts.oidc_views import redirect_uri
+from taflor_server.standalone.environment import FILE_SUFFIX
 from taflor_server.standalone.manage_users.forms import (
     AUTH_METHODS,
     AuthMethodsForm,
@@ -146,9 +147,10 @@ def auth_form(data=None):
 
 
 def secret_origin(provider):
-    """Where the provider's client secret comes from: ``"env"``, ``"file"``, or ``""`` for a
-    public client."""
-    if os.environ.get(provider_config.secret_env(provider.name)):
+    """Where the provider's client secret comes from: ``"env"`` (its variable, or the file the
+    variable with ``_FILE`` names), ``"file"`` (taflor.toml), or ``""`` for a public client."""
+    variable = provider_config.secret_env(provider.name)
+    if os.environ.get(variable) or os.environ.get(variable + FILE_SUFFIX):
         return "env"
     return "file" if provider.client_secret else ""
 

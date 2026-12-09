@@ -24,7 +24,7 @@ own look, which its skin sets.
 |---|---|---|
 | *Dashboard* | admin | the versions of Taflor, the plugin API and the table protocol, the process model, the checks of `taflor doctor`, safe mode, and the plugin errors that players' browsers reported in the last seven days |
 | *Plugins* | admin, GM | the installed plugins with every version, its source and hash, and the games that use it. A plugin's page updates, rolls back, switches it off in every game or uninstalls it ([Plugins](plugins.md)) |
-| *Install* | admin, GM | installs a plugin from a catalogue, a GitHub repository, a manifest URL, a zip archive or a folder on the server. A GM installs content, and skins where allowed, into a game they lead |
+| *Install* | admin, GM | installs a plugin from a folder on the server, a zip archive, a GitHub repository, a manifest URL, or a catalogue when the instance names one (`plugins.catalogs`). A GM installs content, and skins where allowed, into a game they lead |
 | *Games* | admin, GM | the games with their keys and tables. *New game*, *Import a game* ([Backup and restore](backup.md#import)) and a game's page with its plugins, skin, system, documents, export and archive ([Managing a game](../using/managing-a-game.md)) |
 | *Systems* | admin, GM | the installed [systems](../glossary.md#system), which games use them, how many documents they hold and the last migration of those documents |
 | *Users* | admin, GM | accounts, sessions, sign-in methods and OIDC providers, game accounts and invites ([Users and sign-in](users.md#users-screen)) |
