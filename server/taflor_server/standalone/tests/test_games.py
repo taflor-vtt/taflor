@@ -14,6 +14,7 @@ from taflor_server import api, locks
 from taflor_server.models import AuditEntry, Game, Table
 from taflor_server.standalone.games import views
 from taflor_server.standalone.models import GameAccount, Membership
+from taflor_server.standalone.tests.test_cockpit import picture
 from taflor_server.standalone.tests.test_host import HOST, StandaloneWorld
 from taflor_server.testing.fixtures import make_user
 
@@ -225,6 +226,134 @@ class NewGameTests(StandaloneWorld, TestCase):
         self.log_in(self.admin)
         self.assertEqual(self.client.get(reverse("games:new_game")).status_code, 200)
         self.assertFalse(Game.objects.filter(name="Mine").exists())
+
+
+@override_settings(TABLE_HOST=HOST)
+class CoverTests(StandaloneWorld, TestCase):
+    """The cover in New game and on the game page: the cockpit's form and upload path
+    (``cockpit_forms``, ``covers``)."""
+
+    def setUp(self):
+        import shutil
+        import tempfile
+
+        media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, media, ignore_errors=True)
+        override = override_settings(MEDIA_ROOT=media)
+        override.enable()
+        self.addCleanup(override.disable)
+        patcher = mock.patch.dict(os.environ)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        os.environ.pop("TAFLOR_GAMES_CREATORS", None)
+
+    def test_a_new_game_with_one_of_the_covers(self):
+        self.log_in(self.stranger)
+        page = self.client.get(reverse("games:new_game"))
+        self.assertContains(page, 'enctype="multipart/form-data"')
+        self.assertContains(page, 'name="art" value="sea"')
+        self.client.post(reverse("games:new_game"), {"name": "Ostwind", "art": "sea"})
+        game = Game.objects.get(name="Ostwind")
+        self.assertEqual((game.cover_art, bool(game.cover)), ("sea", False))
+
+    def test_a_new_game_with_a_picture_of_its_own(self):
+        self.log_in(self.stranger)
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                reverse("games:new_game"), {"name": "Ostwind", "picture": picture()}
+            )
+        game = Game.objects.get(name="Ostwind")
+        self.assertRedirects(response, reverse("games:game", args=[game.key]))
+        self.assertTrue(game.cover.name.endswith(".webp"))
+        self.assertContains(self.client.get(response.url), game.cover.url)
+
+    def test_a_new_game_without_a_cover_shows_a_default_one(self):
+        self.log_in(self.stranger)
+        self.client.post(reverse("games:new_game"), {"name": "Ostwind"})
+        from taflor_server import covers
+
+        game = Game.objects.get(name="Ostwind")
+        self.assertIn(game.cover_art, covers.DEFAULT_COVERS)
+        self.assertFalse(game.cover)
+        self.assertContains(
+            self.client.get(reverse("games:game", args=[game.key])),
+            "taflor_ui/img/covers/",
+        )
+
+    def test_a_picture_that_isnt_one_leaves_no_game(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        self.log_in(self.stranger)
+        for data in (
+            {"picture": SimpleUploadedFile("x.png", b"no picture", "image/png")},
+            {"picture": SimpleUploadedFile("x.txt", b"text", "text/plain")},
+            {"art": "unknown"},
+        ):
+            with self.subTest(data=data):
+                response = self.client.post(
+                    reverse("games:new_game"), {"name": "Ostwind", **data}
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(response.context["cover_form"].errors)
+        self.assertFalse(Game.objects.filter(name="Ostwind").exists())
+        self.assertFalse(AuditEntry.objects.filter(action="game.create").exists())
+
+    def test_the_game_page_offers_its_gms_the_cover_dialog(self):
+        page = reverse("games:game", args=["nordlicht"])
+        self.log_in(self.gm)
+        response = self.client.get(page)
+        self.assertContains(response, 'data-ui-open="cover-nordlicht"')
+        self.assertContains(
+            response, f'action="{reverse("games:cover", args=["nordlicht"])}"'
+        )
+        self.assertContains(response, '<input type="hidden" name="back" value="game">')
+        self.log_in(self.player)
+        response = self.client.get(page)
+        self.assertNotContains(response, "cover-nordlicht")
+        # Everyone sees the cover itself.
+        self.assertContains(response, "taflor_ui/img/covers/")
+
+
+@override_settings(TABLE_HOST=HOST)
+class CharactersCardTests(StandaloneWorld, TestCase):
+    """The dashboard's characters card is the characters app's (CH-1b). A plain link card stands
+    in while the app has none."""
+
+    def test_the_link_card_while_the_app_has_no_card(self):
+        page = reverse("games:game", args=["nordlicht"])
+        characters = reverse("characters:list", args=["nordlicht"])
+        with mock.patch.object(
+            views, "characters_card", return_value={"characters_link": True}
+        ):
+            for user, shown in (
+                (self.gm, True),
+                (self.player, True),
+                (self.viewer, False),
+            ):
+                with self.subTest(user=user):
+                    self.log_in(user)
+                    (self.assertContains if shown else self.assertNotContains)(
+                        self.client.get(page), f'href="{characters}"'
+                    )
+
+    def test_no_card_where_the_app_gives_none(self):
+        self.log_in(self.viewer)
+        with mock.patch.object(views, "characters_card", return_value={}):
+            response = self.client.get(reverse("games:game", args=["nordlicht"]))
+        self.assertNotContains(response, 'id="characters"')
+
+    def test_the_apps_card_once_it_has_one(self):
+        from taflor_server.standalone.characters import views as characters
+
+        membership = Membership.objects.get(game=self.game, user=self.gm)
+        with mock.patch.object(
+            characters, "dashboard_context", create=True, return_value={"characters": 1}
+        ):
+            self.assertEqual(views.characters_card(membership), {"characters": 1})
+        with mock.patch.object(
+            characters, "dashboard_context", create=True, return_value=None
+        ):
+            self.assertEqual(views.characters_card(membership), {})
 
 
 @override_settings(TABLE_HOST=HOST)

@@ -1,0 +1,41 @@
+/* A game's cover picker (taflor_standalone/_cover_picker.html): the default covers as radio
+   buttons with their pictures, and an upload. In the cover dialog of the home page and the game
+   page (_cover_dialog.html) and on the New game page. */
+
+.cover-dialog {
+  width: min(40rem, calc(100vw - 2rem));
+}
+.cover-dialog .ui-field + .ui-field {
+  margin-top: var(--ui-space-4);
+}
+.cover-art {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ui-space-2);
+}
+.cover-art-choice {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+.cover-art-choice input {
+  position: absolute;
+  opacity: 0;
+}
+.cover-art-choice img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 2px solid transparent;
+  border-radius: var(--ui-radius-s);
+}
+.cover-art-choice input:checked + img {
+  border-color: var(--ui-amber);
+  box-shadow: 0 0 0 3px rgb(227 167 47 / 0.25);
+}
+.cover-art-choice input:focus-visible + img {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}

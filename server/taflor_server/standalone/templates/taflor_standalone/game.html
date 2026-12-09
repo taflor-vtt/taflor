@@ -4,7 +4,7 @@
 {# the game the cards that link the sections of the management UI's screen of the game.         #}
 {% block title %}{{ game.name }} · Taflor{% endblock %}
 {% block ui_body_class %}{{ block.super }} game-page{% endblock %}
-{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'taflor_standalone/game.css' %}">{% endblock %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'taflor_standalone/game.css' %}">{% if is_gm %}<link rel="stylesheet" href="{% static 'taflor_standalone/cover.css' %}">{% endif %}{% endblock %}
 {% block ui_page_head %}
   <div class="ui-page-head game-head">
     {% if not user.game_account %}
@@ -16,7 +16,15 @@
       </nav>
     {% endif %}
     <div class="game-head-row">
-      <div>
+      <div class="game-cover">
+        <img src="{{ cover_url }}" alt="" width="960" height="540">
+        {% if is_gm %}
+          <button class="ui-button ui-button--secondary ui-button--small game-cover-button" type="button" data-ui-open="cover-{{ game.key }}">
+            <svg aria-hidden="true" focusable="false"><use href="#ui-i-image"></use></svg>{% translate "Change cover" %}
+          </button>
+        {% endif %}
+      </div>
+      <div class="game-head-title">
         <h1>{{ game.name }}</h1>
         <p class="game-head-facts">
           <span class="ui-badge{% if is_gm %} ui-badge--role{% endif %}"><span class="ui-visually-hidden">{% translate "Your role:" %} </span>{{ membership.get_role_display }}</span>
@@ -131,9 +139,12 @@
       </section>
 
       <div class="game-side">
-        {# The characters app's list, where its URLs are mounted. Viewers have no characters. #}
+        {# The characters app's card (views.characters_card), or a link to its list while it has none. #}
+        {# Viewers have no characters.                                                                  #}
         {% url 'characters:list' game.key as characters_url %}
-        {% if characters_url and membership.role != "viewer" %}
+        {% if characters %}
+          {% include "taflor_characters/dashboard_card.html" %}
+        {% elif characters_link and characters_url and membership.role != "viewer" %}
           <section class="ui-card ui-card--link game-characters" id="characters" aria-labelledby="characters-title">
             <svg class="game-card-icon" aria-hidden="true" focusable="false"><use href="#ui-i-users"></use></svg>
             <h2 class="ui-card-title" id="characters-title"><a href="{{ characters_url }}">{% translate "Characters" %}</a></h2>
@@ -213,4 +224,5 @@
       </section>
     {% endif %}
   </div>
+  {% if is_gm %}{% include "taflor_standalone/_cover_dialog.html" with cover_game=game cover_back="game" %}{% endif %}
 {% endblock %}
