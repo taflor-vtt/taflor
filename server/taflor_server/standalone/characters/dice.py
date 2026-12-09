@@ -2,7 +2,7 @@
 rules of the characters app.
 
 A game without a system, or with ``standard``, rolls by the declarative spec of
-the bundled ``standard`` plugin (``dice_spec.SpecSystem``), so every suffix the
+the bundled ``standard`` plugin (``api.SpecSystem``), so every suffix the
 spec's grammar has works at the table: ``4d6kh3``, ``2d6!``, ``6d10>=8``. The
 characters app adds:
 
@@ -20,7 +20,7 @@ import functools
 
 from django.utils.translation import gettext as _
 
-from taflor_server.dice_spec import SpecSystem
+from taflor_server.api import SpecSystem
 from taflor_server.host import InitiativeSpec
 
 #: The id of the bundled system plugin whose spec the characters' dice use.
@@ -82,5 +82,5 @@ def standard(system):
 @functools.lru_cache(maxsize=64)
 def _over(system):
     # One instance per spec system: the core keeps one per plugin version and
-    # spec (``dice_spec.system_of``), and a table asks for its dice often.
+    # spec, and a table asks for its dice often.
     return CharactersDice(system.id, system.spec)

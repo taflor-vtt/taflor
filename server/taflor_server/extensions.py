@@ -31,7 +31,7 @@ from django.dispatch import receiver
 #: The version of the server API (``taflor_server.api``, SPEC §9.4), semver. Extensions name
 #: the versions they work with as a PEP 440 range in their descriptor's ``api`` (§9.2). It is
 #: not the client plugin API's ``API_VERSION`` of ``@taflor/protocol``.
-API_VERSION = "1.0.0"
+API_VERSION = "1.1.0"
 
 #: ``Extension.status``, as ``ExtensionRecord.status`` names them (§10.2).
 ACTIVE = "active"

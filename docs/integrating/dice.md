@@ -20,7 +20,8 @@ as `D20System` further down.
 
 A game without a system, or with `standard`, rolls by the declarative spec of the bundled
 `standard` plugin, so the tray takes `4d6kh3`, `2d6!` and `6d10>=8` like any spec system. The
-characters app subclasses `SpecSystem` from `taflor_server.dice_spec` and adds two rules:
+characters app subclasses `api.SpecSystem` ([Declarative
+dice](../extending/reference/server-api.md#spec-dice)) and adds two rules:
 
 ```python
 --8<-- "dice.py:system"

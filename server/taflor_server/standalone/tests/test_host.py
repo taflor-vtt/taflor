@@ -67,7 +67,7 @@ class StandaloneHostTests(StandaloneWorld, TestCase):
 
         from taflor_server.standalone import settings
 
-        # The default is the characters host (design-ex), a StandaloneHost.
+        # The default is the characters host, a StandaloneHost.
         self.assertEqual(
             settings.TABLE_HOST,
             "taflor_server.standalone.characters.host.CharactersHost",

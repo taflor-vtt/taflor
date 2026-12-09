@@ -41,6 +41,9 @@ versions it works with as a PEP 440 range (§9.2).
   its form with ``max_upload_bytes``, ``MAX_IMAGE_SIDE`` and ``DEFAULT_SIZES``.
 - Pages without a socket: ``offline_config`` for a sandbox and
   ``preview_config`` for a preview.
+- Dice: ``SpecSystem`` rolls by a system plugin's declarative dice spec, and
+  ``SpecPlan`` is its parsed roll. A host subclasses it to add rules of its
+  own to a spec (since 1.1.0).
 - Server extensions register their object kinds, shapes, data-key policies,
   capabilities and document kinds in ``registry`` (SPEC §9.3), and ask
   whether they count in a table's game with ``extension_enabled``.
@@ -91,6 +94,8 @@ from taflor_server import (
     saved_views,
     shaping,
 )
+from taflor_server.dice_spec import Plan as SpecPlan
+from taflor_server.dice_spec import SpecSystem
 from taflor_server.extensions import API_VERSION
 from taflor_server.host import ROLE_GM, ROLE_PLAYER, SourceRef, get_host
 from taflor_server.labels import table_labels
@@ -120,6 +125,8 @@ __all__ = [
     "KeepRefused",
     "ProtocolError",
     "SourceRef",
+    "SpecPlan",
+    "SpecSystem",
     "UploadError",
     "add_combatant",
     "archive_game",

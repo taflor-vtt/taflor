@@ -236,6 +236,34 @@ class ChangesTests(unittest.TestCase):
             },
         )
 
+    def test_a_new_interface_version_is_no_change(self):
+        # The versions are compared on their own: raising API_VERSION breaks nothing.
+        base = surface(
+            server_api={
+                "API_VERSION": {"text": "API_VERSION = '1.0.0'", "params": None}
+            },
+            plugin_api={
+                "API_VERSION": {
+                    "text": 'export const API_VERSION: "1.0.0";',
+                    "experimental": True,
+                }
+            },
+        )
+        current = surface(
+            server="1.1.0",
+            plugin="1.1.0",
+            server_api={
+                "API_VERSION": {"text": "API_VERSION = '1.1.0'", "params": None}
+            },
+            plugin_api={
+                "API_VERSION": {
+                    "text": 'export const API_VERSION: "1.1.0";',
+                    "experimental": True,
+                }
+            },
+        )
+        self.assertEqual(api_surface.changes(base, current), [])
+
     def test_a_stable_name_that_turns_experimental_is_checked(self):
         base = surface(plugin_api={"cssId": {"text": "a", "experimental": False}})
         current = surface(plugin_api={"cssId": {"text": "b", "experimental": True}})

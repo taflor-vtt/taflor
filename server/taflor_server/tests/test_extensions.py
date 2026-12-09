@@ -58,7 +58,7 @@ class RangeTests(SimpleTestCase):
 
 class CheckTests(SimpleTestCase):
     def test_the_server_api_has_a_version(self):
-        self.assertEqual(api.API_VERSION, "1.0.0")
+        self.assertEqual(api.API_VERSION, "1.1.0")
         self.assertIn("API_VERSION", api.__all__)
 
     def test_a_good_descriptor_is_active(self):
@@ -82,7 +82,7 @@ class CheckTests(SimpleTestCase):
         extension = extensions.check(app(DESCRIPTOR, api=">=2"))
         self.assertEqual(extension.status, extensions.INCOMPATIBLE)
         self.assertEqual(
-            extension.reasons, ["needs the server API >=2, this server has 1.0.0"]
+            extension.reasons, ["needs the server API >=2, this server has 1.1.0"]
         )
         extension = extensions.check(app(DESCRIPTOR, protocol=[2]))
         self.assertEqual(extension.status, extensions.INCOMPATIBLE)

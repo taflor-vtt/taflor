@@ -6,7 +6,7 @@ import random
 
 from django.test import SimpleTestCase
 
-from taflor_server import bundled, dice_spec
+from taflor_server import api, bundled
 from taflor_server.host import InitiativeSpec, SourceRecord, SourceRef
 from taflor_server.standalone.characters.dice import (
     DICE,
@@ -132,7 +132,7 @@ class StandardTests(SimpleTestCase):
 
     def test_the_games_standard_spec_gets_the_characters_rules(self):
         spec = {"explode": True}
-        system = standard(dice_spec.SpecSystem(STANDARD, spec))
+        system = standard(api.SpecSystem(STANDARD, spec))
         self.assertIsInstance(system, CharactersDice)
         self.assertEqual((system.id, system.spec), (STANDARD, spec))
 
@@ -144,5 +144,5 @@ class StandardTests(SimpleTestCase):
         self.assertIs(standard(own), own)
 
     def test_one_instance_per_spec_system(self):
-        base = dice_spec.SpecSystem(STANDARD, {})
+        base = api.SpecSystem(STANDARD, {})
         self.assertIs(standard(base), standard(base))

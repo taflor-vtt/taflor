@@ -256,7 +256,7 @@ class DashboardTests(StandaloneWorld, TestCase):
             descriptor={"plugin": "pbta"},
         )
         broken.fail(
-            extensions.INCOMPATIBLE, "needs the server API >=2, this server has 1.0.0"
+            extensions.INCOMPATIBLE, "needs the server API >=2, this server has 1.1.0"
         )
         loaded = [*extensions.all_extensions(), broken]
         with mock.patch.object(extensions, "all_extensions", return_value=loaded):
@@ -267,7 +267,7 @@ class DashboardTests(StandaloneWorld, TestCase):
         self.assertContains(response, "pbta 1.2.0")
         self.assertContains(response, "incompatible")
         self.assertContains(
-            response, "needs the server API &gt;=2, this server has 1.0.0"
+            response, "needs the server API &gt;=2, this server has 1.1.0"
         )
 
     def test_safe_mode(self):
