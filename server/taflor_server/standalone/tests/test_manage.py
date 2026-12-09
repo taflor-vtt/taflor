@@ -3,15 +3,16 @@ screen, the audit log a GM sees, the strict policy on every page and the setup w
 
 import os
 import re
-from datetime import timedelta
+from datetime import date, timedelta
 from unittest import mock
 
 from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from taflor_server.manage import plugin_errors
+from taflor_server.manage.forms import DateInput
 from taflor_server.models import AuditEntry
 from taflor_server.standalone.tests.test_host import HOST, StandaloneWorld
 from taflor_server.standalone.tests.test_setup import SetupTestCase
@@ -214,6 +215,27 @@ class AuditTests(StandaloneWorld, TestCase):
         self.assertContains(german, f'value="{today:%d.%m.%Y}"')
         self.assertContains(german, 'placeholder="TT.MM.JJJJ"')
         self.assertNotContains(german, 'type="date"')
+
+    def test_the_date_fields_keep_taflors_formats_on_any_host(self):
+        # A host without Taflor's formats (Django's own: month first in English) still reads
+        # 09/12/2026 as the 9th of December, as the field's placeholder says.
+        self.log_in(self.admin)
+        with override_settings(FORMAT_MODULE_PATH=None):
+            for lang, typed in (
+                ("en", "09/12/2026"),
+                ("de", "09.12.2026"),
+                ("en", "2026-12-09"),
+            ):
+                with self.subTest(lang=lang, typed=typed):
+                    response = self.client.get(
+                        AUDIT, {"since": typed}, HTTP_ACCEPT_LANGUAGE=lang
+                    )
+                    form = response.context["form"]
+                    self.assertEqual(form.cleaned_data["since"], date(2026, 12, 9))
+            # A date the field shows itself comes in the same format.
+            for lang, shown in (("en", "09/12/2026"), ("de", "09.12.2026")):
+                with translation.override(lang):
+                    self.assertEqual(DateInput().format_value(date(2026, 12, 9)), shown)
 
     def test_codes_in_words(self):
         from taflor_server.models import TableProp

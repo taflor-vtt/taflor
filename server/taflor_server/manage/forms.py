@@ -3,16 +3,38 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from taflor_server import formats
 from taflor_server.manage import audit_labels
 from taflor_server.models import Game
 
 
+class DateInput(forms.DateInput):
+    """Shows its date in the first of the language's formats (``formats.date_input_formats``)."""
+
+    def format_value(self, value):
+        if hasattr(value, "strftime"):
+            return value.strftime(formats.date_input_formats()[0])
+        return super().format_value(value)
+
+
+class _LanguageFormats:
+    """The active language's date formats each time a field parses: a form's fields live as
+    long as the process, the language changes per request."""
+
+    def __iter__(self):
+        return iter(formats.date_input_formats())
+
+
 class DateField(forms.DateField):
-    """A date as text in the language's own format (``DATE_INPUT_FORMATS``), the format the
-    pages show their dates in. A browser's date field would show the browser's format instead."""
+    """A date as text in the language's own format (``formats.date_input_formats``), the
+    format the pages show their dates in. A browser's date field would show the browser's
+    format instead. Taflor's formats, not the host's (``FORMAT_MODULE_PATH``), so the
+    placeholder and the parsing agree on every host; ISO dates work too."""
+
+    widget = DateInput
 
     def __init__(self, **kwargs):
-        super().__init__(localize=True, **kwargs)
+        super().__init__(input_formats=_LanguageFormats(), **kwargs)
 
     def widget_attrs(self, widget):
         return {
