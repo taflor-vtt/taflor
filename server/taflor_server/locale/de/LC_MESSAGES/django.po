@@ -11585,6 +11585,7 @@ msgstr "Angaben"
 #: templates/taflor_manage/styleguide.html
 msgid "Icons"
 msgstr "Symbole"
+
 #: standalone/host.py
 msgid ""
 "Tokens come from the game's characters. Create them on the characters page, "
