@@ -2,10 +2,15 @@
 secret key (``standalone.environment``)."""
 
 import io
+import json
 import os
 import shutil
 import stat
+import subprocess
+import sys
 import tempfile
+import threading
+import time
 from pathlib import Path
 from unittest import mock
 
@@ -70,6 +75,40 @@ class StoredSecretKeyTests(TempDirMixin, SimpleTestCase):
     def test_an_existing_key_is_used(self):
         (self.dir / "secret-key").write_text("the operator's key\n")
         self.assertEqual(environment.stored_secret_key(self.dir), "the operator's key")
+
+    def test_no_hard_links_needed(self):
+        # Volumes such as SMB shares refuse hard links: the key is created on its final name.
+        with mock.patch("os.link", side_effect=PermissionError("no links here")):
+            key = environment.stored_secret_key(self.dir)
+        self.assertEqual(environment.stored_secret_key(self.dir), key)
+
+    def test_racing_processes_agree_on_one_key(self):
+        keys = []
+        threads = [
+            threading.Thread(
+                target=lambda: keys.append(environment.stored_secret_key(self.dir))
+            )
+            for _ in range(8)
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(len(set(keys)), 1)
+        self.assertEqual(len(keys), 8)
+
+    def test_a_reader_waits_for_the_writer(self):
+        path = self.dir / "secret-key"
+        path.write_text("half")
+
+        def finish():
+            time.sleep(0.2)
+            path.write_text("half-and-done\n")
+
+        writer = threading.Thread(target=finish)
+        writer.start()
+        self.addCleanup(writer.join)
+        self.assertEqual(environment.stored_secret_key(self.dir), "half-and-done")
 
     def test_an_empty_or_unusable_file_stops_the_start(self):
         (self.dir / "secret-key").write_text("\n")
@@ -252,17 +291,74 @@ class CommandTests(UnattendedTestCase):
             self.assertIn("Nothing to do", self.run_command("setup", "apply"))
 
 
-class SettingsTests(SimpleTestCase):
-    def test_the_settings_read_their_secrets_through_env_value(self):
-        source = (Path(__file__).resolve().parents[1] / "settings.py").read_text()
-        for name in (
-            "SECRET_KEY",
-            "DATABASE_PASSWORD",
-            "REDIS_URL",
-            "EMAIL_URL",
-            "POLY_PIZZA_API_KEY",
-            "SKETCHFAB_API_TOKEN",
-        ):
-            with self.subTest(name=name):
-                self.assertIn(f'env_value("{name}")', source)
-                self.assertNotIn(f'os.environ.get("{name}"', source)
+SERVER = Path(__file__).resolve().parents[3]
+
+#: Imports the standalone settings in a fresh interpreter and prints what they read.
+READ_SETTINGS = """
+import json
+from taflor_server.standalone import settings as s
+print(json.dumps({
+    "SECRET_KEY": s.SECRET_KEY,
+    "DATABASE_PASSWORD": s.DATABASES["default"]["PASSWORD"],
+    "REDIS_URL": s.REDIS_URL,
+    "EMAIL_HOST_PASSWORD": getattr(s, "EMAIL_HOST_PASSWORD", None),
+    "POLY_PIZZA_API_KEY": s.POLY_PIZZA_API_KEY,
+    "SKETCHFAB_API_TOKEN": s.SKETCHFAB_API_TOKEN,
+}))
+"""
+
+
+class SettingsTests(TempDirMixin, SimpleTestCase):
+    """The standalone settings as a fresh process reads them from its environment."""
+
+    def read_settings(self, **env):
+        environ = {
+            "PATH": os.environ.get("PATH", ""),
+            "HOME": str(self.dir),
+            "TABLE_DATA_DIR": str(self.dir / "data"),
+            "TAFLOR_EXTENSIONS_SKIP": "1",
+            **env,
+        }
+        done = subprocess.run(
+            [sys.executable, "-c", READ_SETTINGS],
+            cwd=SERVER,
+            env=environ,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return json.loads(done.stdout)
+
+    def test_every_secret_from_a_file(self):
+        values = {
+            "SECRET_KEY": "key from a file",
+            "DATABASE_PASSWORD": "db password",
+            "REDIS_URL": "redis://:pw@redis:6379/0",
+            "EMAIL_URL": "smtps://taflor:mail-password@mail.example.org?from=t@example.org",
+            "POLY_PIZZA_API_KEY": "poly key",
+            "SKETCHFAB_API_TOKEN": "sketchfab token",
+        }
+        read = self.read_settings(
+            **{
+                f"{name}_FILE": self.secret(name.lower(), value + "\n")
+                for name, value in values.items()
+            }
+        )
+        self.assertEqual(
+            read,
+            {
+                "SECRET_KEY": "key from a file",
+                "DATABASE_PASSWORD": "db password",
+                "REDIS_URL": "redis://:pw@redis:6379/0",
+                "EMAIL_HOST_PASSWORD": "mail-password",
+                "POLY_PIZZA_API_KEY": "poly key",
+                "SKETCHFAB_API_TOKEN": "sketchfab token",
+            },
+        )
+
+    def test_without_a_secret_key_one_is_generated_and_kept(self):
+        first = self.read_settings()["SECRET_KEY"]
+        self.assertEqual((self.dir / "data" / "secret-key").read_text().strip(), first)
+        self.assertEqual(self.read_settings()["SECRET_KEY"], first)
+        self.assertEqual(self.read_settings(SECRET_KEY="set")["SECRET_KEY"], "set")

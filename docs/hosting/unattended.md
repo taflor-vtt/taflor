@@ -50,7 +50,9 @@ keeps its default until you set it, with a variable, in the file or in the wizar
 
 1. On a new instance, whose setup was never completed, it creates the administrator and
    completes setup. When an administrator of that name exists already, for example from
-   `taflor createadmin`, it takes that one and needs no password.
+   `taflor createadmin`, it takes that one and needs no password. A wizard that was started but
+   never finished counts as new: the variables finish it, also when the wizard had made another
+   administrator.
 2. On every later start setup is completed already, and the variables change nothing. You can
    leave them in place. A password changed on the instance stays as it is, and another name in
    `TAFLOR_ADMIN_USERNAME` makes no second administrator: use `taflor createadmin` for that.

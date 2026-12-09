@@ -19,7 +19,7 @@ Imported by the settings: nothing here may import Django's models or settings.
 
 import os
 import secrets
-import tempfile
+import time
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -30,6 +30,8 @@ FILE_SUFFIX = "_FILE"
 SECRET_KEY_FILE_NAME = "secret-key"
 #: 50 random bytes as URL-safe base64, longer than Django's own 50 characters.
 SECRET_KEY_BYTES = 50
+#: How long a reader waits for another process to finish writing a new key file.
+WRITE_WAIT_SECONDS = 5
 
 
 def env_value(name, environ=None):
@@ -56,8 +58,11 @@ def env_value(name, environ=None):
 
 def stored_secret_key(data_dir):
     """The secret key in ``<data_dir>/secret-key``, generated there on the first call. Two
-    processes that start at once agree on one key: the file is created exclusively, and the
-    loser reads the winner's. ``ImproperlyConfigured`` when the directory can't take the file."""
+    processes that start at once agree on one key: the file is created exclusively
+    (``O_CREAT | O_EXCL`` on its final name, which NFS and other network volumes support, unlike
+    hard links), and the loser reads the winner's. The key ends with a line break, written in one
+    go: a reader that finds a fresh file without it waits for the writer (``_read_key``).
+    ``ImproperlyConfigured`` when the directory can't take the file."""
     path = Path(data_dir) / SECRET_KEY_FILE_NAME
     try:
         return _read_key(path)
@@ -68,15 +73,7 @@ def stored_secret_key(data_dir):
     key = secrets.token_urlsafe(SECRET_KEY_BYTES)
     try:
         path.parent.mkdir(mode=0o750, parents=True, exist_ok=True)
-        # Written in full to a file of its own, then linked into place: the link fails when
-        # another process was first, and nobody ever reads a half-written key.
-        descriptor, temporary = tempfile.mkstemp(dir=path.parent, prefix=".secret-key-")
-        try:
-            with os.fdopen(descriptor, "w", encoding="utf-8") as file:
-                file.write(key + "\n")
-            os.link(temporary, path)
-        finally:
-            os.unlink(temporary)
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     except FileExistsError:
         try:
             return _read_key(path)
@@ -84,11 +81,33 @@ def stored_secret_key(data_dir):
             raise _unusable(path, error) from None
     except OSError as error:
         raise _unusable(path, error) from None
+    try:
+        data = (key + "\n").encode()
+        while data:
+            data = data[os.write(descriptor, data) :]
+        os.fsync(descriptor)
+    except OSError as error:
+        raise _unusable(path, error) from None
+    finally:
+        os.close(descriptor)
     return key
 
 
 def _read_key(path):
-    key = path.read_text(encoding="utf-8").strip()
+    """The key in ``path``. A file younger than ``WRITE_WAIT_SECONDS`` without its final line
+    break is still being written by another process: read it again until it is complete or that
+    time has passed. An older file is the operator's and may lack the line break."""
+    deadline = time.monotonic() + WRITE_WAIT_SECONDS
+    while True:
+        text = path.read_text(encoding="utf-8")
+        if (
+            text.endswith("\n")
+            or time.time() - path.stat().st_mtime >= WRITE_WAIT_SECONDS
+            or time.monotonic() >= deadline
+        ):
+            break
+        time.sleep(0.05)
+    key = text.strip()
     if not key:
         raise ImproperlyConfigured(
             f"{path} is empty. Delete it to have Taflor generate a new secret key, or set "
