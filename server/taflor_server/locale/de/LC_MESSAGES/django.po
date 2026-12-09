@@ -12469,3 +12469,11 @@ msgstr[1] "%(counter)s inaktiv"
 #, python-format
 msgid "Changes since %(version)s"
 msgstr "Änderungen seit %(version)s"
+
+#: standalone/templates/taflor_standalone/game.html
+msgid "Change cover"
+msgstr "Titelbild ändern"
+
+#: standalone/templates/taflor_standalone/new_game.html
+msgid "Without a choice the game gets one of the covers. You can change it later on the game page."
+msgstr "Ohne Auswahl bekommt das Spiel eines der Titelbilder. Ändern kannst du es später auf der Spielseite."

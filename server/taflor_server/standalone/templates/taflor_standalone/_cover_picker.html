@@ -1,0 +1,21 @@
+{% load i18n %}{# A game's cover: one of the default covers or an upload (cover.css). Needs ``covers`` #}
+{# (name and address of each default cover), ``cover_form`` (CoverForm), ``cover_id`` (a prefix   #}
+{# for the ids) and ``cover_chosen`` (the default cover to check, or nothing).                     #}
+<fieldset class="ui-field">
+  <legend>{{ cover_form.art.label }}</legend>
+  <div class="cover-art">
+    {% for name, url in covers %}
+      <label class="cover-art-choice">
+        <input type="radio" name="art" value="{{ name }}"{% if cover_chosen == name %} checked{% endif %}>
+        <img src="{{ url }}" alt="{{ name }}" width="160" height="90" loading="lazy">
+      </label>
+    {% endfor %}
+  </div>
+  {% for error in cover_form.art.errors %}<span class="ui-error">{{ error }}</span>{% endfor %}
+</fieldset>
+<div class="ui-field">
+  <label for="{{ cover_id }}-picture">{{ cover_form.picture.label }}</label>
+  <input id="{{ cover_id }}-picture" type="file" name="picture" accept="{{ cover_form.picture.field.widget.attrs.accept }}" aria-describedby="{{ cover_id }}-picture-hint">
+  <span class="ui-hint" id="{{ cover_id }}-picture-hint">{{ cover_form.picture.help_text }}</span>
+  {% for error in cover_form.picture.errors %}<span class="ui-error">{{ error }}</span>{% endfor %}
+</div>

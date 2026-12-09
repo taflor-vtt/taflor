@@ -126,6 +126,19 @@ class CoverViewTests(StandaloneWorld, TestCase):
         self.assertFalse(Game.objects.get(pk=self.game.pk).cover)
         self.assertContains(response, "ui-toast--error")
 
+    def test_back_to_the_game_page_from_its_dialog(self):
+        self.log_in(self.gm)
+        game_page = reverse("games:game", args=["nordlicht"])
+        response = self.client.post(
+            cover_url("nordlicht"), {"art": "sea", "back": "game"}
+        )
+        self.assertRedirects(response, game_page)
+        # Nothing else is a way back: an address given there leads home.
+        response = self.client.post(
+            cover_url("nordlicht"), {"art": "sea", "back": "https://example.org/"}
+        )
+        self.assertRedirects(response, HOME)
+
     def test_nothing_chosen_and_an_unknown_cover(self):
         self.log_in(self.gm)
         for data in ({}, {"art": "unknown"}):

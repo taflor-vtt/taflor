@@ -1,0 +1,20 @@
+{% load i18n %}{# The cover dialog of ``cover_game`` (games:cover), opened by data-ui-open="cover-<key>". #}
+{# ``cover_back`` says where the view goes back to: "game" (the game page) or the home page.     #}
+{# Needs cover.css, ``covers`` and ``cover_form`` (_cover_picker.html).                          #}
+<dialog class="ui-dialog cover-dialog" id="cover-{{ cover_game.key }}" aria-labelledby="cover-{{ cover_game.key }}-title">
+  <form method="post" action="{% url 'games:cover' cover_game.key %}" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% if cover_back %}<input type="hidden" name="back" value="{{ cover_back }}">{% endif %}
+    <div class="ui-dialog-head">
+      <h2 id="cover-{{ cover_game.key }}-title">{% blocktranslate with name=cover_game.name %}Cover of {{ name }}{% endblocktranslate %}</h2>
+      <button class="ui-close" type="button" data-ui-close><svg aria-hidden="true" focusable="false"><use href="#ui-i-close"></use></svg><span class="ui-visually-hidden">{% translate "Close" %}</span></button>
+    </div>
+    <div class="ui-dialog-body ui-form">
+      {% if cover_game.cover %}{% include "taflor_standalone/_cover_picker.html" with cover_id="cover-"|add:cover_game.key cover_chosen="" %}{% else %}{% include "taflor_standalone/_cover_picker.html" with cover_id="cover-"|add:cover_game.key cover_chosen=cover_game.cover_art %}{% endif %}
+    </div>
+    <div class="ui-dialog-foot">
+      <button class="ui-button ui-button--secondary" type="button" data-ui-close>{% translate "Cancel" %}</button>
+      <button class="ui-button" type="submit">{% translate "Save cover" %}</button>
+    </div>
+  </form>
+</dialog>

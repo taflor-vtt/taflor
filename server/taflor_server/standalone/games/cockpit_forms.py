@@ -1,4 +1,5 @@
-"""The cockpit's form: a game's cover (``cockpit_views.change_cover``)."""
+"""A game's cover: on the cockpit and the game page (``cockpit_views.change_cover``), and on
+the New game page (``views.new_game``, ``NewGameCoverForm``)."""
 
 from django import forms
 from django.core.validators import FileExtensionValidator
@@ -46,3 +47,19 @@ class CoverForm(forms.Form):
         if not data.get("picture") and not data.get("art") and not self.errors:
             raise forms.ValidationError(_("Choose a picture or one of the covers."))
         return data
+
+
+class NewGameCoverForm(CoverForm):
+    """The cover of a new game: optional, without one the game shows a default cover."""
+
+    def clean(self):
+        return forms.Form.clean(self)
+
+
+def apply(game, data):
+    """Give ``game`` the cover of a valid form's ``data``: its picture, else its default cover,
+    else nothing. ``UploadError`` for a picture that isn't one (``covers.encode``)."""
+    if data.get("picture"):
+        covers.set_cover(game, data["picture"])
+    elif data.get("art"):
+        covers.set_art(game, data["art"])

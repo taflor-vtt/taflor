@@ -33,14 +33,18 @@ screens, for the instance's admin and for game masters ([Managing a game](managi
 3. Choose a *System*, the rules the game's sheets and documents follow. `standard` rolls plain
    dice and is always there. Other systems come from installed [system](../glossary.md#system)
    plugins.
-4. Click *Create game*.
+4. Pick a cover if you like: one of the eight pictures, or *Or upload your own* for a JPEG, PNG,
+   GIF or WebP picture, which Taflor crops to 16:9. Without a choice the game gets one of the
+   eight.
+5. Click *Create game*.
 
 You become the [game master](../glossary.md#game-master) of the new game, and its page opens.
 
 ## The game page { #game-page }
 
-The game page shows the game's name, your role, its system and how many tables and members it
-has. For the game master and the instance's admin, *Manage* at the top opens the game's
+The game page shows the game's cover and name, your role, its system and how many tables and
+members it has. The game master changes the cover with *Change cover* on it, as on *Your games*.
+For the game master and the instance's admin, *Manage* at the top opens the game's
 management screen ([Managing a game](managing-a-game.md)). Below are these parts:
 
 ![The game page of a game master, with tables, members and invites](img/games-game-page.png)

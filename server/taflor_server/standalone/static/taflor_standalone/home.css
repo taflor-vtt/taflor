@@ -66,45 +66,8 @@
 .cockpit-cover-button:focus-visible {
   opacity: 1;
 }
-.cockpit-cover-dialog .ui-field + .ui-field {
-  margin-top: var(--ui-space-4);
-}
 .cockpit-nomatch {
   color: var(--ui-soft);
-}
-.cockpit-art {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--ui-space-2);
-}
-.cockpit-art-choice {
-  position: relative;
-  display: block;
-  cursor: pointer;
-}
-.cockpit-art-choice input {
-  position: absolute;
-  opacity: 0;
-}
-.cockpit-art-choice img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border: 2px solid transparent;
-  border-radius: var(--ui-radius-s);
-}
-.cockpit-art-choice input:checked + img {
-  border-color: var(--ui-amber);
-  box-shadow: 0 0 0 3px rgb(227 167 47 / 0.25);
-}
-.cockpit-art-choice input:focus-visible + img {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: 2px;
-}
-.cockpit-cover-dialog {
-  width: min(40rem, calc(100vw - 2rem));
 }
 .cockpit-systems,
 .cockpit-plugins {

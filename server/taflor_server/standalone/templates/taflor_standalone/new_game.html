@@ -1,15 +1,17 @@
 {% extends "taflor_standalone/base.html" %}
 {% load i18n static %}
 {% block title %}{% translate "New game" %} · Taflor{% endblock %}
-{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'taflor_standalone/game.css' %}">{% endblock %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'taflor_standalone/game.css' %}"><link rel="stylesheet" href="{% static 'taflor_standalone/cover.css' %}">{% endblock %}
 {% block back %}<nav class="ui-breadcrumbs" aria-label="{% translate 'Breadcrumbs' %}"><ol><li><a href="{% url 'games:home' %}">{% translate "Your games" %}</a></li><li><span aria-current="page">{% translate "New game" %}</span></li></ol></nav>{% endblock %}
 {% block in_page_title %}{% translate "New game" %}{% endblock %}
 {% block in_page_subtitle %}{% translate "You lead the game you create: you add its tables and invite its players." %}{% endblock %}
 {% block content %}
   <section class="ui-card game-task" aria-label="{% translate 'New game' %}">
-    <form method="post" class="ui-form">
+    <form method="post" class="ui-form" enctype="multipart/form-data">
       {% csrf_token %}
       {% include "taflor_ui/fields.html" %}
+      {% include "taflor_standalone/_cover_picker.html" with cover_id="cover" %}
+      <p class="ui-soft game-cover-note">{% translate "Without a choice the game gets one of the covers. You can change it later on the game page." %}</p>
       <div class="ui-actions">
         <button type="submit" class="ui-button"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% translate "Create game" %}</button>
         <a class="ui-button ui-button--quiet" href="{% url 'games:home' %}">{% translate "Cancel" %}</a>

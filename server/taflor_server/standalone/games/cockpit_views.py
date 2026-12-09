@@ -9,7 +9,7 @@ from django.views.decorators.http import require_POST
 from taflor_server import covers
 from taflor_server.manage import status
 from taflor_server.manage.access import access_of
-from taflor_server.standalone.games import cockpit
+from taflor_server.standalone.games import cockpit, cockpit_forms
 from taflor_server.standalone.games.cockpit_forms import CoverForm
 from taflor_server.standalone.games.views import (
     game_account_of,
@@ -60,15 +60,13 @@ def home(request):
 @require_POST
 def change_cover(request, game):
     """A GM gives their game a cover: a picture of their own or one of the default ones
-    (``covers``). Back to the cockpit."""
+    (``covers``). Back to the cockpit, or with ``back=game`` to the game page, where the
+    dialog is too."""
     game = gm_membership(request.user, game).game
     form = CoverForm(request.POST, request.FILES)
     if form.is_valid():
         try:
-            if form.cleaned_data["picture"]:
-                covers.set_cover(game, form.cleaned_data["picture"])
-            else:
-                covers.set_art(game, form.cleaned_data["art"])
+            cockpit_forms.apply(game, form.cleaned_data)
         except UploadError as error:
             messages.error(request, str(error))
         else:
@@ -79,4 +77,6 @@ def change_cover(request, game):
         for errors in form.errors.values():
             for error in errors:
                 messages.error(request, error)
+    if request.POST.get("back") == "game":
+        return redirect("games:game", game.key)
     return redirect("games:home")

@@ -33,7 +33,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST
 
-from taflor_server import api
+from taflor_server import api, covers
 from taflor_server.host import ROLE_GM
 from taflor_server.installs import audit, services
 from taflor_server.installs.policy import is_instance_admin
@@ -44,6 +44,7 @@ from taflor_server.standalone.accounts.sessions import end_sessions
 from taflor_server.standalone.games.forms import GameForm, RoleForm, TableForm
 from taflor_server.standalone.host import member_name
 from taflor_server.standalone.models import Membership, instance_setting
+from taflor_server.uploads import UploadError
 
 # Who may create games (SPEC §4.3): "users", any instance user (the default),
 # or "admins", the instance admins only. Game accounts never may.
@@ -182,8 +183,33 @@ def game(request, game):
             "invite_form": InviteForm() if is_gm else None,
             "may_manage": manages,
             "settings": game_settings(game) if manages else None,
+            "cover_url": covers.url(game),
+            **(cover_context() if is_gm else {}),
+            **characters_card(membership),
         },
     )
+
+
+def cover_context():
+    """What the cover dialog needs (``_cover_dialog.html``, ``_cover_picker.html``)."""
+    from taflor_server.standalone.games.cockpit_forms import CoverForm
+
+    return {
+        "covers": [(name, covers.art_url(name)) for name in covers.DEFAULT_COVERS],
+        "cover_form": CoverForm(auto_id="cover-%s"),
+    }
+
+
+def characters_card(membership):
+    """The dashboard's characters card: ``{"characters": ...}`` from the characters app's
+    ``dashboard_context`` (``taflor_characters/dashboard_card.html``), nothing for a viewer.
+    ``{"characters_link": True}``, a plain link card, while the app has no card of its own."""
+    from taflor_server.standalone.characters import views as characters
+
+    dashboard = getattr(characters, "dashboard_context", None)
+    if dashboard is None:
+        return {"characters_link": True}
+    return dashboard(membership) or {}
 
 
 def game_settings(game):
@@ -223,10 +249,20 @@ def may_set_password(membership, user):
 
 @login_required
 def new_game(request):
+    """A new game with its system and its cover, the cover dialog's (``cockpit_forms``): one
+    of the default covers, a picture, or neither, and then a default cover."""
+    from taflor_server.standalone.games import cockpit_forms
+
     if not may_create_games(request.user):
         raise PermissionDenied
-    form = GameForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
+    posted = request.method == "POST"
+    form = GameForm(request.POST if posted else None)
+    cover_form = cockpit_forms.NewGameCoverForm(
+        request.POST if posted else None,
+        request.FILES if posted else None,
+        auto_id="cover-%s",
+    )
+    if posted and form.is_valid() and cover_form.is_valid():
         name = form.cleaned_data["name"]
         try:
             with transaction.atomic():
@@ -235,13 +271,26 @@ def new_game(request):
                 audit.record(
                     GAME_CREATE, actor=request.user, target=game.key, game=game
                 )
+                # Last, so a picture that isn't one leaves no game behind.
+                cockpit_forms.apply(game, cover_form.cleaned_data)
         except ValidationError as error:
             form.add_error(None, error.messages)
         except services.Refused as error:
             form.add_error("system", error.message)
+        except UploadError as error:
+            cover_form.add_error("picture", str(error))
         else:
             return redirect("games:game", game.key)
-    return render(request, "taflor_standalone/new_game.html", {"form": form})
+    return render(
+        request,
+        "taflor_standalone/new_game.html",
+        {
+            **cover_context(),
+            "form": form,
+            "cover_form": cover_form,
+            "cover_chosen": cover_form.data.get("art", "") if posted else "",
+        },
+    )
 
 
 @game_login_required

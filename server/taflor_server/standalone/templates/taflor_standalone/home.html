@@ -4,7 +4,7 @@
 {# and plugins and the instance's status. "What's new" is the installed version's changelog.     #}
 {% block title %}{% translate "Your games" %} · Taflor{% endblock %}
 {% block ui_body_class %} taflor-pages cockpit-page{% endblock %}
-{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'taflor_standalone/home.css' %}">{% endblock %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'taflor_standalone/home.css' %}"><link rel="stylesheet" href="{% static 'taflor_standalone/cover.css' %}">{% endblock %}
 {% block in_page_title %}{% translate "Your games" %}{% endblock %}
 {% block in_page_subtitle %}{% if cards %}{% blocktranslate count counter=cards|length %}{{ counter }} game{% plural %}{{ counter }} games{% endblocktranslate %}{% if filtered %} · {% blocktranslate %}filtered by "{{ query }}"{% endblocktranslate %}{% endif %}{% endif %}{% endblock %}
 {% block content %}
@@ -54,37 +54,7 @@
         </ul>
         <p class="cockpit-nomatch" data-ui-filter-empty="cockpit-games" hidden>{% translate "No game matches." %}</p>
         {% for card in cards %}{% if card.is_gm %}
-          <dialog class="ui-dialog cockpit-cover-dialog" id="cover-{{ card.game.key }}" aria-labelledby="cover-{{ card.game.key }}-title">
-            <form method="post" action="{% url 'games:cover' card.game.key %}" enctype="multipart/form-data">
-              {% csrf_token %}
-              <div class="ui-dialog-head">
-                <h2 id="cover-{{ card.game.key }}-title">{% blocktranslate with name=card.game.name %}Cover of {{ name }}{% endblocktranslate %}</h2>
-                <button class="ui-close" type="button" data-ui-close><svg aria-hidden="true" focusable="false"><use href="#ui-i-close"></use></svg><span class="ui-visually-hidden">{% translate "Close" %}</span></button>
-              </div>
-              <div class="ui-dialog-body ui-form">
-                <fieldset class="ui-field">
-                  <legend>{{ cover_form.art.label }}</legend>
-                  <div class="cockpit-art">
-                    {% for name, url in covers %}
-                      <label class="cockpit-art-choice">
-                        <input type="radio" name="art" value="{{ name }}"{% if not card.game.cover and card.game.cover_art == name %} checked{% endif %}>
-                        <img src="{{ url }}" alt="{{ name }}" width="160" height="90" loading="lazy">
-                      </label>
-                    {% endfor %}
-                  </div>
-                </fieldset>
-                <div class="ui-field">
-                  <label for="cover-{{ card.game.key }}-picture">{{ cover_form.picture.label }}</label>
-                  <input id="cover-{{ card.game.key }}-picture" type="file" name="picture" accept="{{ cover_form.picture.field.widget.attrs.accept }}">
-                  <span class="ui-hint">{{ cover_form.picture.help_text }}</span>
-                </div>
-              </div>
-              <div class="ui-dialog-foot">
-                <button class="ui-button ui-button--secondary" type="button" data-ui-close>{% translate "Cancel" %}</button>
-                <button class="ui-button" type="submit">{% translate "Save cover" %}</button>
-              </div>
-            </form>
-          </dialog>
+          {% include "taflor_standalone/_cover_dialog.html" with cover_game=card.game %}
         {% endif %}{% endfor %}
       {% elif filtered %}
         <div class="ui-empty">
