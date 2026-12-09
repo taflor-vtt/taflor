@@ -8,6 +8,7 @@ only read, so they answer GET and HEAD alone (``require_safe``).
 from datetime import date, datetime, time, timedelta
 
 from django.core.paginator import Paginator
+from django.db.models import Q
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_safe
@@ -15,7 +16,7 @@ from django.views.decorators.http import require_safe
 from taflor_server import extensions
 from taflor_server.host import get_host
 from taflor_server.installs.policy import policy
-from taflor_server.manage import health, plugin_errors, sections
+from taflor_server.manage import audit_labels, health, plugin_errors, sections
 from taflor_server.manage.access import manage_view
 from taflor_server.manage.forms import AuditFilterForm
 from taflor_server.models import AuditEntry, Game
@@ -59,12 +60,17 @@ def health_context():
             for check in checks
         ],
         "healthy": all(check.status != health.FAIL for check in checks),
+        "passing": sum(check.status == health.OK for check in checks),
+        "failing": sum(check.status == health.FAIL for check in checks),
     }
 
 
 @require_safe
 @manage_view()
 def dashboard(request):
+    """The technical status: versions, processes, the health checks, the server extensions
+    and the plugins' recent errors."""
+    loaded = [extension.as_dict() for extension in extensions.all_extensions()]
     return render_page(
         request,
         "taflor_manage/dashboard.html",
@@ -73,9 +79,10 @@ def dashboard(request):
             "versions": health.versions(),
             "process": health.process_model(),
             "safe_mode": policy().safe_mode,
-            "extensions": [
-                extension.as_dict() for extension in extensions.all_extensions()
-            ],
+            "extensions": loaded,
+            "extensions_down": sum(
+                extension["status"] != "active" for extension in loaded
+            ),
             "plugin_errors": [
                 {
                     **entry,
@@ -116,6 +123,11 @@ def audit(request):
     form = AuditFilterForm(request.GET or None, actions=list(actions), games=games)
     if form.is_bound and form.is_valid():
         data = form.cleaned_data
+        if data["area"]:
+            area = Q()
+            for prefix in audit_labels.AREAS[data["area"]][1]:
+                area |= Q(action__startswith=prefix)
+            rows = rows.filter(area)
         if data["action"]:
             rows = rows.filter(action=data["action"])
         if data["actor"]:
@@ -135,10 +147,19 @@ def audit(request):
     )
     query = request.GET.copy()
     query.pop("page", None)
+    entries = [(entry, audit_labels.readable(entry)) for entry in page.object_list]
     return render_page(
         request,
         "taflor_manage/audit.html",
-        {"section": "audit", "form": form, "page": page, "query": query.urlencode()},
+        {
+            "section": "audit",
+            "form": form,
+            "page": page,
+            "entries": entries,
+            "query": query.urlencode(),
+            "filtered": form.is_bound
+            and any(form.data.get(key) for key in form.fields),
+        },
     )
 
 

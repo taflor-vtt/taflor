@@ -1,0 +1,26 @@
+{% load i18n %}{# The installed plugins as cards: plugins, and link (whether a card leads to the plugin's page). #}
+<ul class="ui-grid ui-grid--wide manage-plugins">
+  {% for plugin in plugins %}
+    <li class="ui-card manage-plugin">
+      <div class="ui-card-head">
+        <h3 class="ui-card-title" id="plugin-{{ prefix }}-{{ plugin.id }}">{% if link %}<a href="{% url 'manage:plugin' plugin.id %}">{{ plugin.title }}</a>{% else %}{{ plugin.title }}{% endif %}</h3>
+        {% include "taflor_manage/plugins/_tier.html" with tier=plugin.versions.0.tier %}
+      </div>
+      <p class="ui-soft"><code>{{ plugin.id }}</code> · {% include "taflor_manage/plugins/_kind.html" with kind=plugin.kind %}</p>
+      <ul class="manage-versions">
+        {% for item in plugin.versions %}
+          <li>
+            <div class="manage-version-head">
+              <strong>{{ item.version }}</strong>
+              {% if item.dev %}<span class="ui-badge ui-badge--warn">{% translate "dev link" %}</span>{% elif item.verified %}<span class="ui-badge ui-badge--ok">{% translate "verified" %}</span>{% else %}<span class="ui-badge ui-badge--warn">{% translate "not verified" %}</span>{% endif %}
+              {% if item.sha256 %}<code class="ui-soft" title="sha256 {{ item.sha256 }}">{{ item.sha256|truncatechars:13 }}</code>{% endif %}
+            </div>
+            <span class="ui-soft">{% include "taflor_manage/plugins/_source.html" with source=item.source %}</span>
+            <span class="ui-soft">{% translate "Games using it:" %} {% for game in item.games %}{{ game.name }}{% if not forloop.last %}, {% endif %}{% empty %}{% translate "none" context "plugin list" %}{% endfor %}</span>
+          </li>
+        {% endfor %}
+      </ul>
+      {% if link %}<div class="ui-card-foot"><a class="ui-button ui-button--secondary ui-button--small" href="{% url 'manage:plugin' plugin.id %}" aria-describedby="plugin-{{ prefix }}-{{ plugin.id }}">{% translate "Open" %}</a></div>{% endif %}
+    </li>
+  {% endfor %}
+</ul>

@@ -1,0 +1,1 @@
+The management screens use the design of Taflor's other pages and show plugins, systems, users, server extensions and security settings as cards. Plugins are installed from a dialog on the plugin list, and the audit log groups its entries by day, names actions and details in plain words and filters by area.

@@ -2,7 +2,9 @@
 
 These pages load nothing but their own stylesheet and htmx from the static files: no inline
 script or style, no frames, no plugin origin. The policy is always enforced, whatever
-``TABLE_CSP`` says for the table page, since nothing on these pages needs an exception.
+``TABLE_CSP`` says for the table page. The one exception is pictures: a view may name more
+image origins on its response (``allow_images``), as the props library does for the uploads
+and for the thumbnails of a model search.
 """
 
 from functools import wraps
@@ -31,6 +33,16 @@ def manage_policy():
     }
 
 
+def allow_images(response, origins):
+    """Let ``response`` show pictures from ``origins`` too (``https://host`` strings), on top of
+    ``manage_policy``'s own. Scripts, styles and requests stay as strict as before."""
+    origins = {origin for origin in origins if origin}
+    response.manage_img_src = sorted(
+        {*getattr(response, "manage_img_src", ()), *origins}
+    )
+    return response
+
+
 def strict_policy(view):
     """Send ``manage_policy`` as ``Content-Security-Policy`` with the response of ``view`` (a
     view function; ``method_decorator`` for a class). It replaces a policy that is already
@@ -41,7 +53,11 @@ def strict_policy(view):
         response = view(request, *args, **kwargs)
         # str(): the names are enum members, and a WSGI server takes only str.
         response.headers.pop(str(CSP.HEADER_REPORT_ONLY), None)
-        response.headers[str(CSP.HEADER_ENFORCE)] = build_policy(manage_policy())
+        policy = manage_policy()
+        extra = [origin for origin in getattr(response, "manage_img_src", ()) if origin]
+        if extra:
+            policy["img-src"] = [*policy["img-src"], *extra]
+        response.headers[str(CSP.HEADER_ENFORCE)] = build_policy(policy)
         return response
 
     return wrapped

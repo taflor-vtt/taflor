@@ -1,58 +1,79 @@
 {% extends "taflor_manage/base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{% translate "Systems" %}{% endblock %}
 {% block heading %}{% translate "Systems" %}{% endblock %}
 {% block content %}
-  <section class="manage-card" aria-labelledby="installed-title">
+<div class="ui-stack">
+  <div class="manage-toolbar">
+    <p class="ui-soft">{% translate "A game system brings its own sheets, rules and dice to a game. Each game picks one on its own page." %}</p>
+    <div class="ui-actions">
+      {% if access.is_admin %}<a class="ui-button" href="{% url 'manage:plugin_install' %}?kind=system"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% translate "Install a system" %}</a>{% endif %}
+      <a class="ui-button ui-button--secondary" href="{% url 'manage:plugins' %}"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plugin"></use></svg>{% translate "All plugins" %}</a>
+    </div>
+  </div>
+
+  <section aria-labelledby="installed-title">
     <h2 id="installed-title">{% translate "Installed systems" %}</h2>
     {% if installed %}
-      <table class="manage-table">
-        <thead><tr><th scope="col">{% translate "System" %}</th><th scope="col">{% translate "Version" %}</th><th scope="col">{% translate "Installed for" %}</th><th scope="col">{% translate "Entity types" %}</th></tr></thead>
-        <tbody>
-          {% for row in installed %}
-            <tr>
-              <th scope="row"><code>{{ row.id }}</code></th>
-              <td>{{ row.version }}</td>
-              <td>{% if row.scope == "bundled" %}{% translate "bundled" %}{% elif row.game %}{{ row.game.name }}{% else %}{% translate "the instance" %}{% endif %}</td>
-              <td>
-                {% for type, subtype, version in row.types %}<code>{{ type }}/{{ subtype }}</code> <span class="manage-hint">{% blocktranslate %}schema {{ version }}{% endblocktranslate %}</span>{% if not forloop.last %}, {% endif %}
-                {% empty %}<span class="manage-hint">{% translate "none" %}</span>{% endfor %}
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <ul class="ui-grid ui-grid--wide manage-systems">
+        {% for row in installed %}
+          <li class="ui-card">
+            <div class="ui-card-head">
+              <h3 class="ui-card-title"><code>{{ row.id }}</code> {{ row.version }}</h3>
+              {% if row.scope == "bundled" %}<span class="ui-badge">{% translate "bundled" %}</span>{% elif row.game %}<span class="ui-badge ui-badge--role">{{ row.game.name }}</span>{% else %}<span class="ui-badge ui-badge--info">{% translate "the instance" %}</span>{% endif %}
+            </div>
+            <h4 class="manage-label">{% translate "Entity types" %}</h4>
+            {% if row.types %}
+              <ul class="manage-chips">
+                {% for type, subtype, version in row.types %}<li><code>{{ type }}/{{ subtype }}</code> <span class="ui-soft">{% blocktranslate %}schema {{ version }}{% endblocktranslate %}</span></li>{% endfor %}
+              </ul>
+            {% else %}
+              <p class="ui-soft">{% translate "none" %}</p>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
     {% else %}
-      <p>{% translate "No system plugin is installed. Games use a system of their host, or none." %}</p>
+      <div class="ui-card">
+        <div class="ui-empty">
+          <img src="{% static 'taflor_ui/img/empty.webp' %}" alt="" width="512" height="320">
+          <h3>{% translate "No system installed yet" %}</h3>
+          <p>{% translate "No system plugin is installed. Games use a system of their host, or none." %}</p>
+          {% if access.is_admin %}<a class="ui-button" href="{% url 'manage:plugin_install' %}?kind=system"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% translate "Install a system" %}</a>{% endif %}
+        </div>
+      </div>
     {% endif %}
   </section>
 
-  <section class="manage-card" aria-labelledby="games-title">
-    <h2 id="games-title">{% translate "Games" %}</h2>
+  <section class="ui-card" aria-labelledby="games-title">
+    <div class="ui-card-head"><h2 id="games-title">{% translate "Games" %}</h2></div>
     {% if games %}
-      <table class="manage-table">
-        <thead><tr><th scope="col">{% translate "Game" %}</th><th scope="col">{% translate "System" %}</th><th scope="col">{% translate "Documents" %}</th><th scope="col">{% translate "Migration" %}</th></tr></thead>
-        <tbody>
-          {% for row in games %}
-            <tr>
-              <th scope="row"><a href="{% url 'manage:game' row.game.key %}">{{ row.game.name }}</a></th>
-              <td>
-                {% if row.system %}<code>{{ row.system }}</code>
-                  {% if row.version %} {{ row.version }}{% else %} <span class="manage-hint">{% translate "the host's own, nothing read" %}</span>{% endif %}
-                {% else %}<span class="manage-hint">{% translate "none" %}</span>{% endif %}
-              </td>
-              <td>{% blocktranslate with total=row.documents of_system=row.of_system %}{{ total }} in all, {{ of_system }} of the system{% endblocktranslate %}</td>
-              <td>
-                {% if row.behind %}<span class="manage-status manage-status--warn">{% blocktranslate count counter=row.behind %}{{ counter }} document below its schema version{% plural %}{{ counter }} documents below their schema version{% endblocktranslate %}</span>
-                {% elif row.version %}<span class="manage-status manage-status--ok">{% translate "up to date" %}</span>{% endif %}
-                {% if row.last %}<span class="manage-detail">{% blocktranslate with from=row.last.from_version|default:"-" to=row.last.to_version documents=row.last.documents when=row.last.ran_at|date:"SHORT_DATETIME_FORMAT" %}Last: {{ from }} to {{ to }}, {{ documents }} documents, {{ when }}{% endblocktranslate %}</span>{% endif %}
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="ui-table-wrap">
+        <table class="ui-table">
+          <thead><tr><th scope="col">{% translate "Game" %}</th><th scope="col">{% translate "System" %}</th><th scope="col">{% translate "Documents" %}</th><th scope="col">{% translate "Migration" %}</th></tr></thead>
+          <tbody>
+            {% for row in games %}
+              <tr>
+                <th scope="row"><a href="{% url 'manage:game' row.game.key %}">{{ row.game.name }}</a></th>
+                <td>
+                  {% if row.system %}<code>{{ row.system }}</code>
+                    {% if row.version %} {{ row.version }}{% else %} <span class="ui-soft">{% translate "the host's own, nothing read" %}</span>{% endif %}
+                  {% else %}<span class="ui-soft">{% translate "none" %}</span>{% endif %}
+                </td>
+                <td>{% blocktranslate with total=row.documents of_system=row.of_system %}{{ total }} in all, {{ of_system }} of the system{% endblocktranslate %}</td>
+                <td>
+                  {% if row.behind %}<span class="ui-badge ui-badge--warn">{% blocktranslate count counter=row.behind %}{{ counter }} document below its schema version{% plural %}{{ counter }} documents below their schema version{% endblocktranslate %}</span>
+                  {% elif row.version %}<span class="ui-badge ui-badge--ok">{% translate "up to date" %}</span>{% endif %}
+                  {% if row.last %}<span class="manage-detail ui-soft">{% blocktranslate with from=row.last.from_version|default:"-" to=row.last.to_version documents=row.last.documents when=row.last.ran_at|date:"SHORT_DATETIME_FORMAT" %}Last: {{ from }} to {{ to }}, {{ documents }} documents, {{ when }}{% endblocktranslate %}</span>{% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     {% else %}
       <p>{% translate "No games yet." %}</p>
     {% endif %}
   </section>
+</div>
 {% endblock %}

@@ -1,0 +1,65 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "3D objects" %}{% endblock %}
+{% block heading %}{% translate "3D objects" %}{% endblock %}
+{% block content %}
+<div class="ui-stack">
+  <p class="ui-soft">{% translate "The models the tables offer in their prop picker. New ones come in switched off: look at them first, then offer them." %}</p>
+  <div class="ui-grid manage-stats">
+    <div class="ui-card ui-stat"><span class="ui-stat-value">{{ counts.all }}</span><span class="ui-stat-label">{% translate "3D objects" %}</span></div>
+    <div class="ui-card ui-stat"><span class="ui-stat-value">{{ counts.active }}</span><span class="ui-stat-label">{% translate "offered at the tables" %}</span></div>
+    <div class="ui-card ui-stat{% if counts.inactive %} ui-stat--warn{% endif %}"><span class="ui-stat-value">{{ counts.inactive }}</span><span class="ui-stat-label">{% translate "not offered yet" %}</span></div>
+  </div>
+  {% if counts.all %}
+    <div class="manage-toolbar">
+      <form class="manage-filters" method="get" action="{% url 'manage:props' %}" role="search">
+        {% include "taflor_manage/_ui_field.html" with field=form.q %}
+        {% include "taflor_manage/_ui_field.html" with field=form.state %}
+        <div class="ui-actions">
+          <button class="ui-button ui-button--secondary" type="submit"><svg aria-hidden="true" focusable="false"><use href="#ui-i-search"></use></svg>{% translate "Filter" %}</button>
+          {% if filtered %}<a class="ui-button ui-button--quiet" href="{% url 'manage:props' %}">{% translate "Show all" %}</a>{% endif %}
+        </div>
+      </form>
+      <a class="ui-button" href="{% url 'manage:prop_import' %}"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% translate "Add 3D objects" %}</a>
+    </div>
+  {% endif %}
+  {% if page.object_list %}
+    <ul class="ui-grid manage-props">
+      {% for prop in page.object_list %}
+        <li class="ui-card manage-prop">
+          <div class="manage-prop-art">
+            {% if prop.preview %}<img src="{{ prop.preview.url }}" alt="" width="256" height="256" loading="lazy">{% else %}<svg aria-hidden="true" focusable="false"><use href="#ui-i-dice"></use></svg>{% endif %}
+          </div>
+          <div class="ui-card-head">
+            <h2 class="ui-card-title" id="prop-{{ prop.pk }}"><a href="{% url 'manage:prop' prop.pk %}">{{ prop.name }}</a></h2>
+            {% if prop.is_active %}<span class="ui-badge ui-badge--ok">{% translate "offered" %}</span>{% else %}<span class="ui-badge ui-badge--warn">{% translate "off" %}</span>{% endif %}
+          </div>
+          <p class="ui-soft"><code>{{ prop.identifier }}</code> · {% blocktranslate with size=prop.size %}{{ size }} m{% endblocktranslate %}{% if prop.light_color %} · {% translate "gives light" %}{% endif %}{% if prop.procedural %} · {% translate "built in" %}{% endif %}</p>
+          <p class="ui-soft">{% include "taflor_manage/props/_credit.html" %}</p>
+          <div class="ui-card-foot ui-actions">
+            <form method="post" action="{% url 'manage:prop_active' prop.pk %}">{% csrf_token %}
+              <input type="hidden" name="back" value="{{ here }}">
+              <input type="hidden" name="active" value="{% if prop.is_active %}0{% else %}1{% endif %}">
+              <button class="ui-button ui-button--small{% if prop.is_active %} ui-button--secondary{% endif %}" type="submit" aria-describedby="prop-{{ prop.pk }}">{% if prop.is_active %}{% translate "Switch off" %}{% else %}{% translate "Offer at the tables" %}{% endif %}</button>
+            </form>
+            <a class="ui-button ui-button--quiet ui-button--small" href="{% url 'manage:prop' prop.pk %}" aria-describedby="prop-{{ prop.pk }}">{% translate "Settings" %}</a>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+    {% translate "Pages of the 3D objects" as label %}{% translate "Previous" as previous %}{% translate "Next" as next %}
+    {% include "taflor_manage/_pages.html" with page=page query=query label=label previous=previous next=next %}
+  {% elif counts.all %}
+    <p>{% translate "No 3D object matches." %}</p>
+  {% else %}
+    <div class="ui-card">
+      <div class="ui-empty">
+        <img src="{% static 'taflor_ui/img/empty.webp' %}" alt="" width="512" height="320">
+        <h2>{% translate "No 3D objects yet" %}</h2>
+        <p>{% translate "Import models from Poly Haven, Poly Pizza or Sketchfab, or upload a .glb of your own." %}</p>
+        <a class="ui-button" href="{% url 'manage:prop_import' %}"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% translate "Add 3D objects" %}</a>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

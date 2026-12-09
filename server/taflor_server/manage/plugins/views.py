@@ -78,17 +78,18 @@ def installed(request):
         plugins = services.installed(game=game, game_ids=game_ids)
         if plugins:
             own.append({"game": game, "plugins": plugins})
-    return render_page(
-        request,
-        "taflor_manage/plugins/installed.html",
-        {
-            "section": "plugins",
-            "plugins": services.installed(game_ids=game_ids),
-            "own": own,
-            "bundled": services.bundled_ids(),
-            "may_install": _may_install(request),
-        },
-    )
+    may_install = _may_install(request)
+    context = {
+        "section": "plugins",
+        "plugins": services.installed(game_ids=game_ids),
+        "own": own,
+        "bundled": services.bundled_ids(),
+        "may_install": may_install,
+    }
+    if may_install:
+        # The install dialog holds what the install screen holds.
+        context.update(_install_context(request, *_install_forms(request)))
+    return render_page(request, "taflor_manage/plugins/installed.html", context)
 
 
 def _may_install(request):
@@ -403,21 +404,33 @@ def install(request):
         forms_, allowed = _install_forms(request)
         bound = {}
     forms_.update(bound)
-    filters = CatalogueFilterForm(request.GET or None)
     return render_page(
         request,
         "taflor_manage/plugins/install.html",
         {
-            "section": "plugins_install",
-            "forms": list(forms_.values()),
-            "catalogue": "catalog" in allowed,
-            "filters": filters,
-            "query": request.GET.urlencode(),
-            "games": list(_games(access)) if not access.is_admin else [],
-            "game": _chosen_game(request, _games(access)),
+            "section": "plugins",
+            **_install_context(request, forms_, allowed),
+            "bound_source": next(iter(bound), ""),
         },
         status=400 if bound else 200,
     )
+
+
+def _install_context(request, forms_, allowed):
+    """What the install screen and the plugin list's install dialog show: the source forms,
+    the catalogue browser and its filter."""
+    access = request.manage
+    games = list(_games(access))
+    return {
+        "forms": list(forms_.values()),
+        "catalogue": "catalog" in allowed,
+        "filters": CatalogueFilterForm(request.GET or None),
+        "query": request.GET.urlencode(),
+        "games": games if not access.is_admin else [],
+        "game": _chosen_game(request, games),
+        # The source whose form shows again with its errors: its tab comes first.
+        "bound_source": "",
+    }
 
 
 @require_safe
@@ -451,7 +464,7 @@ def catalogue(request):
         request,
         template,
         {
-            "section": "plugins_install",
+            "section": "plugins",
             "entries": found["entries"],
             "problems": found["problems"],
             "game": game,
@@ -474,7 +487,7 @@ def _job(request, job_id):
 def _job_context(request, job):
     review = job.review or {}
     context = {
-        "section": "plugins_install",
+        "section": "plugins",
         "job": job,
         "stale": jobs.is_stale(job),
         "poll": POLL_SECONDS,
@@ -553,7 +566,7 @@ def job_commit(request, job_id):
         request,
         "taflor_manage/plugins/installed_done.html",
         {
-            "section": "plugins_install",
+            "section": "plugins",
             "record": record,
             "moved": moved,
             "left": left,

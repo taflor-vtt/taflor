@@ -1,0 +1,1 @@
+{% load i18n %}{% if kind == "content" %}{% translate "Content" %}{% elif kind == "skin" %}{% translate "Skin" %}{% elif kind == "client" %}{% translate "Client" %}{% elif kind == "system" %}{% translate "System" %}{% else %}{{ kind }}{% endif %}

@@ -1,0 +1,1 @@
+{% load i18n %}{# A prop's credit in one line: license, author, source. #}{% with credit=prop.credit %}{% if credit %}{{ credit.license }}{% if credit.author %} · {{ credit.author }}{% endif %}{% if credit.source %} · {{ credit.source }}{% endif %}{% else %}{% translate "own work" %}{% endif %}{% endwith %}

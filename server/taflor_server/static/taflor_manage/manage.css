@@ -347,3 +347,376 @@ section.manage-banner button:hover {
   background: var(--manage-subtle);
   border-radius: var(--ui-radius-m);
 }
+
+/* ---- UI-3: the screens on the design system's cards -------------------------------------- */
+
+.manage-main .ui-card-title {
+  margin: 0;
+  font-size: var(--ui-step-1);
+  overflow-wrap: anywhere;
+}
+.manage-main .ui-card-title a {
+  color: inherit;
+  text-decoration: none;
+}
+.manage-main .ui-card-title a:hover,
+.manage-main .ui-card-title a:focus-visible {
+  color: var(--ui-amber);
+  text-decoration: underline;
+}
+.manage-main .ui-card p {
+  margin: 0 0 var(--ui-space-2);
+}
+.manage-main .ui-facts + p {
+  margin-top: var(--ui-space-4);
+}
+/* A small heading inside a card. */
+.manage-label {
+  margin: var(--ui-space-4) 0 var(--ui-space-2);
+  font-family: var(--ui-sans);
+  font-size: var(--ui-step--1);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-soft);
+}
+.manage-card-icon {
+  width: 1.4rem;
+  height: 1.4rem;
+  color: var(--ui-soft);
+}
+/* A row of stat cards: small, one line on a wide screen. */
+.manage-stats {
+  --ui-grid-min: 11rem;
+}
+.manage-stats .ui-stat-value {
+  overflow-wrap: anywhere;
+}
+/* An intro or a filter on the left, the screen's main action on the right. */
+.manage-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--ui-space-4);
+}
+.manage-toolbar > p {
+  flex: 1 1 24rem;
+  margin: 0;
+}
+/* Two cards side by side, one under the other on a phone. */
+.manage-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--ui-space-5);
+  align-items: start;
+}
+/* A filter in one row: the fields grow, the buttons sit at their foot. */
+.manage-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--ui-space-3) var(--ui-space-4);
+  margin: 0;
+}
+.manage-filters .ui-field {
+  flex: 1 1 11rem;
+  min-width: 0;
+}
+.manage-filters .ui-actions {
+  flex: 0 0 auto;
+}
+.manage-filters .ui-hint {
+  display: none;
+}
+.manage-filters--audit .ui-field {
+  flex-basis: 10rem;
+}
+.manage-pages {
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-space-4);
+  margin: var(--ui-space-5) 0 0;
+}
+/* Short lists of things with a line or two each: providers, accounts, jobs. */
+.manage-rows {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.manage-rows > li {
+  display: grid;
+  gap: var(--ui-space-1);
+  padding: var(--ui-space-3) 0;
+  border-top: 1px solid var(--ui-line);
+}
+.manage-rows > li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.manage-row-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+.manage-chips,
+.manage-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.manage-chips code {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.manage-chips > li {
+  padding: 0.15rem 0.6rem;
+  background: var(--ui-sunken);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-pill);
+}
+.manage-lock {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  margin: var(--ui-space-1) 0 0;
+}
+.manage-lock svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+/* Health: one row per check. */
+.manage-checks {
+  display: grid;
+  gap: 0;
+  margin: var(--ui-space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.manage-check-row {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: var(--ui-space-3);
+  align-items: start;
+  padding: var(--ui-space-3) 0;
+  border-top: 1px solid var(--ui-line);
+}
+.manage-check-row .ui-badge {
+  justify-self: start;
+}
+.manage-check-row h3 {
+  margin: 0;
+  font-family: var(--ui-sans);
+  font-size: var(--ui-step-0);
+}
+.manage-check-row p {
+  margin: var(--ui-space-1) 0 0;
+}
+
+/* Plugins: a card per plugin, a line per version. */
+.manage-versions {
+  display: grid;
+  gap: var(--ui-space-3);
+  margin: var(--ui-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.manage-versions > li {
+  display: grid;
+  gap: var(--ui-space-1);
+  padding: var(--ui-space-3);
+  background: var(--ui-sunken);
+  border-radius: var(--ui-radius-s);
+  overflow-wrap: anywhere;
+}
+.manage-version-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+.manage-install-dialog {
+  width: min(52rem, calc(100vw - 2rem));
+}
+.manage-install .ui-form {
+  max-width: none;
+}
+.manage-catalogue {
+  --ui-grid-min: 15rem;
+  margin-top: var(--ui-space-5);
+}
+.manage-entry .ui-card-foot {
+  justify-content: space-between;
+}
+
+/* 3D objects: a picture on top of each card. */
+.manage-props {
+  --ui-grid-min: 14rem;
+}
+.manage-prop-art,
+.ui-card > .manage-prop-art:first-child {
+  margin: calc(var(--ui-space-5) * -1) calc(var(--ui-space-5) * -1) var(--ui-space-4);
+}
+.manage-prop-art {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 40%, rgb(227 167 47 / 0.12), transparent 60%),
+    var(--ui-sunken);
+  border-bottom: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-m) var(--ui-radius-m) 0 0;
+}
+.manage-prop-art {
+  position: relative;
+}
+.manage-prop-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.manage-prop-art svg {
+  width: 30%;
+  height: 30%;
+  color: var(--ui-line-strong);
+}
+.manage-prop-art--large {
+  aspect-ratio: 4 / 3;
+}
+.manage-prop .ui-card-head {
+  margin-bottom: var(--ui-space-2);
+}
+.manage-prop.is-refused {
+  opacity: 0.6;
+}
+.manage-results {
+  display: grid;
+  gap: var(--ui-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.manage-results > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ui-space-2);
+}
+.manage-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+  padding: 0 0 var(--ui-space-4);
+  border: 0;
+  border-bottom: 1px solid var(--ui-line);
+}
+.manage-group legend {
+  margin-bottom: var(--ui-space-2);
+  font-family: var(--ui-serif);
+  font-size: var(--ui-step-1);
+  font-weight: 600;
+}
+.manage-danger summary {
+  cursor: pointer;
+  color: var(--ui-rust);
+  font-weight: 600;
+}
+.manage-danger[open] summary {
+  margin-bottom: var(--ui-space-3);
+}
+
+/* Security: a card per group of settings. */
+.manage-settings .ui-form {
+  max-width: none;
+}
+.manage-settings-card.is-on {
+  border-color: var(--ui-warn);
+}
+.manage-setting.is-locked {
+  opacity: 0.75;
+}
+
+/* The audit log: a day heading, then a card per entry. */
+.manage-log {
+  display: grid;
+  gap: var(--ui-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.manage-log-day h3 {
+  margin: var(--ui-space-4) 0 0;
+  font-size: var(--ui-step-0);
+  color: var(--ui-soft);
+}
+.manage-log-day:first-child h3 {
+  margin-top: 0;
+}
+.manage-log-entry {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--ui-space-4);
+  padding: var(--ui-space-4);
+}
+.manage-log-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.1rem;
+  color: var(--ui-soft);
+}
+.manage-log-body {
+  display: grid;
+  gap: var(--ui-space-1);
+  min-width: 0;
+}
+.manage-log-body p {
+  margin: 0;
+}
+.manage-log-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ui-space-2) var(--ui-space-3);
+}
+.manage-log-head time {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.manage-log-target {
+  overflow-wrap: anywhere;
+}
+.manage-log-facts {
+  margin-top: var(--ui-space-2);
+  padding: var(--ui-space-3);
+  font-size: var(--ui-step--1);
+  background: var(--ui-sunken);
+  border-radius: var(--ui-radius-s);
+}
+.manage-log-facts dd {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 47.99rem) {
+  .manage-check-row {
+    grid-template-columns: 1fr;
+    gap: var(--ui-space-2);
+  }
+  .manage-log-entry {
+    grid-template-columns: 1fr;
+  }
+  .manage-log-icon {
+    display: none;
+  }
+}

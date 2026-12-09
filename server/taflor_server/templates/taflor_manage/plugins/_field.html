@@ -1,6 +1,1 @@
-<div class="manage-field">
-  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-  {{ field }}
-  {% if field.help_text %}<span class="manage-hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</span>{% endif %}
-  {% for error in field.errors %}<span class="manage-error">{{ error }}</span>{% endfor %}
-</div>
+{% include "taflor_manage/_ui_field.html" %}

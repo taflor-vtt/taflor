@@ -1,0 +1,63 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n %}
+{% block title %}{{ prop.name }} · {% translate "3D objects" %}{% endblock %}
+{% block heading %}{{ prop.name }}{% endblock %}
+{% block content %}
+<div class="ui-stack">
+  <nav class="ui-breadcrumbs" aria-label="{% translate 'Breadcrumbs' %}">
+    <ol>
+      <li><a href="{% url 'manage:props' %}">{% translate "3D objects" %}</a></li>
+      <li><span aria-current="page">{{ prop.name }}</span></li>
+    </ol>
+  </nav>
+  <div class="manage-split">
+    <section class="ui-card manage-prop" aria-labelledby="model-title">
+      <div class="manage-prop-art manage-prop-art--large">
+        {% if prop.preview %}<img src="{{ prop.preview.url }}" alt="" width="512" height="512">{% else %}<svg aria-hidden="true" focusable="false"><use href="#ui-i-dice"></use></svg>{% endif %}
+      </div>
+      <h2 id="model-title">{% translate "Model" %}</h2>
+      <dl class="ui-facts">
+        <dt>{% translate "Identifier" %}</dt><dd><code>{{ prop.identifier }}</code></dd>
+        <dt>{% translate "Model" %}</dt><dd>{% if prop.procedural %}{{ prop.get_procedural_display }} <span class="ui-soft">({% translate "built in" %})</span>{% elif prop.model_file %}<a href="{{ prop.model_file.url }}" download>{% translate ".glb file" %}</a>{% endif %}</dd>
+        <dt>{% translate "Credits" %}</dt><dd>{% include "taflor_manage/props/_credit.html" %}</dd>
+        {% if prop.source_url %}<dt>{% translate "Source" %}</dt><dd><a href="{{ prop.source_url }}" target="_blank" rel="noopener noreferrer">{{ prop.get_source_display }}</a></dd>{% endif %}
+      </dl>
+      <p class="ui-hint">{% translate "Import the model's link again to bring in a new version of it. Names, size and light stay as you set them here." %}</p>
+    </section>
+
+    <form class="ui-card ui-form" method="post" action="{% url 'manage:prop' prop.pk %}" novalidate>{% csrf_token %}
+      {% for error in form.non_field_errors %}<div class="ui-notice ui-notice--fail"><svg aria-hidden="true" focusable="false"><use href="#ui-i-error"></use></svg><div><p>{{ error }}</p></div></div>{% endfor %}
+      <fieldset class="manage-group">
+        <legend>{% translate "Names" %}</legend>
+        <p class="ui-hint">{% translate "The players see the name in their language, else the English one." %}</p>
+        {% for field in names %}{% include "taflor_manage/_ui_field.html" %}{% endfor %}
+      </fieldset>
+      <fieldset class="manage-group">
+        <legend>{% translate "At the table" %}</legend>
+        {% for field in groups.look %}{% include "taflor_manage/_ui_field.html" %}{% endfor %}
+      </fieldset>
+      <fieldset class="manage-group">
+        <legend>{% translate "Light" %}</legend>
+        {% for field in groups.light %}{% include "taflor_manage/_ui_field.html" %}{% endfor %}
+      </fieldset>
+      <fieldset class="manage-group">
+        <legend>{% translate "Credits" %}</legend>
+        <p class="ui-hint">{% translate "Everyone at the table sees them. Only CC0, CC-BY and CC-BY-SA models may be used." %}</p>
+        {% for field in groups.credits %}{% include "taflor_manage/_ui_field.html" %}{% endfor %}
+      </fieldset>
+      <div class="ui-actions">
+        <button class="ui-button" type="submit">{% translate "Save changes" %}</button>
+        <a class="ui-button ui-button--quiet" href="{% url 'manage:props' %}">{% translate "Back to the list" %}</a>
+      </div>
+    </form>
+  </div>
+
+  <details class="ui-card manage-danger">
+    <summary>{% translate "Delete this 3D object" %}</summary>
+    <p>{% translate "The model and its picture go with it, and tables that show it lose it. Switched off, it stays where it lies on the tables but no picker offers it." %}</p>
+    <form method="post" action="{% url 'manage:prop_delete' prop.pk %}">{% csrf_token %}
+      <button class="ui-button ui-button--danger" type="submit">{% blocktranslate with name=prop.name %}Delete {{ name }}{% endblocktranslate %}</button>
+    </form>
+  </details>
+</div>
+{% endblock %}
