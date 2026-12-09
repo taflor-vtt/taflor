@@ -1,0 +1,10 @@
+FLUX Kommunity License v1.0 (Black Forest Labs)
+
+PLACEHOLDER, NOT THE LICENCE TEXT. The text is gated on Hugging Face
+(https://huggingface.co/black-forest-labs/flux-3-image-klein, LICENSE.md) and is
+fetched only after accepting its access terms. Replace this file with the full
+text before a release or a public push.
+
+Applies to the images in server/taflor_server/static/taflor_ui/img/, generated
+with FLUX 3 Image Klein (flux3-image-klein-int8-convrot.safetensors); see
+docs/assets.md.

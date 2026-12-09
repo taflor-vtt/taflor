@@ -41,18 +41,20 @@ the same licence texts next to them:
 
 The "to check" note on the Source Serif 4 licence above applies to this copy as well.
 
-Its images are generated on our own machine in ComfyUI with FLUX 3 Image Klein from our own
-prompts (no reference images), then cropped, scaled and saved as WebP. Workflow
-`flux3_klein_t2i.json`: diffusion model `flux3-image-klein-int8-convrot.safetensors`, text
-encoder `qwen3vl_4b_int8_convrot.safetensors`, VAE `flux2-vae.safetensors`, 16 steps, cfg 1.
-To check before a release: whether the model's licence attaches conditions to its outputs that
-the CC0 dedication below doesn't allow for.
+Its images are AI-generated: made on our own hardware in ComfyUI with FLUX 3 Image Klein by
+Black Forest Labs, from our own prompts (no reference images), then cropped, scaled and saved as
+WebP. Workflow `flux3_klein_t2i.json`: diffusion model
+`flux3-image-klein-int8-convrot.safetensors`, text encoder `qwen3vl_4b_int8_convrot.safetensors`,
+VAE `flux2-vae.safetensors`, 16 steps, cfg 1. They come under the model's licence, the FLUX
+Kommunity License v1.0 (`LICENSES/LicenseRef-FLUX-Kommunity-1.0.txt`). To do before a release:
+that file is a placeholder, because the licence text is gated on Hugging Face
+(`black-forest-labs/flux-3-image-klein`). Replace it with the full text.
 
 | file | what | licence |
 |---|---|---|
-| `server/taflor_server/static/taflor_ui/img/hall.webp` | the lamplit hall behind the top of every page | CC0 1.0 (`LICENSES/CC0-1.0.txt`) |
-| `server/taflor_server/static/taflor_ui/img/covers/*.webp` | eight default game covers (cyberpunk, fantasy, horror, sci-fi, sea, steampunk, western, wilderness) | CC0 1.0 |
-| `server/taflor_server/static/taflor_ui/img/empty.webp` | a board under a candle, for empty states | CC0 1.0 |
+| `server/taflor_server/static/taflor_ui/img/hall.webp` | the lamplit hall behind the top of every page | FLUX Kommunity License v1.0 |
+| `server/taflor_server/static/taflor_ui/img/covers/*.webp` | eight default game covers (cyberpunk, fantasy, horror, sci-fi, sea, steampunk, western, wilderness) | FLUX Kommunity License v1.0 |
+| `server/taflor_server/static/taflor_ui/img/empty.webp` | a board under a candle, for empty states | FLUX Kommunity License v1.0 |
 
 The icons (`server/taflor_server/templates/taflor_ui/icons.html`) are own drawings under the
 REUSE.toml default, GPL-3.0-or-later.

@@ -59,16 +59,23 @@ SPDX-FileCopyrightText = "2026 The Taflor authors"
 SPDX-License-Identifier = "MPL-2.0"
 
 # Own artwork dedicated to the public domain (plugins/cloth-patterns/LICENSE.md,
-# dev-media/README.md, docs/assets.md for the design system's images). After the plugins' MPL-2.0 block: the later annotation wins.
+# dev-media/README.md). After the plugins' MPL-2.0 block: the later annotation wins.
 [[annotations]]
 path = [
     "server/taflor_server/plugins/cloth-patterns/tiles/**",
     "server/taflor_server/plugins/cloth-patterns/LICENSE.md",
     "server/taflor_server/static/table/dev-media/crate.glb",
-    "server/taflor_server/static/taflor_ui/img/**",
 ]
 SPDX-FileCopyrightText = "2026 The Taflor authors"
 SPDX-License-Identifier = "CC0-1.0"
+
+# The design system's images: AI-generated with FLUX 3 Image Klein on our own hardware
+# (docs/assets.md), under the model's licence.
+[[annotations]]
+path = "server/taflor_server/static/taflor_ui/img/**"
+SPDX-FileCopyrightText = "2026 The Taflor authors"
+SPDX-License-Identifier = "LicenseRef-FLUX-Kommunity-1.0"
+SPDX-FileComment = "AI-generated with FLUX 3 Image Klein (Black Forest Labs), weights flux3-image-klein-int8-convrot.safetensors, under the FLUX Kommunity License v1.0. LICENSES/LicenseRef-FLUX-Kommunity-1.0.txt is a placeholder until the gated licence text is fetched."
 
 # Vendored libraries (static/table/js/vendor/README.md).
 [[annotations]]
