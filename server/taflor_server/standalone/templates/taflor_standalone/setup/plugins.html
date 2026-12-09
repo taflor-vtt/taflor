@@ -1,14 +1,17 @@
 {% extends "taflor_standalone/setup/base.html" %}
 {% load i18n %}
-{% block content %}
-  <p>{% translate "These plugins come with Taflor, and every table has them. You can't switch them off in this version." %}</p>
-  <ul class="taflor-plugins">
+{% block step %}
+  <p>{% translate "These plugins come with Taflor and update with it. Every new game has them, and a game master can switch them off for their game." %}</p>
+  <ul class="ui-grid taflor-plugin-grid">
     {% for plugin in plugins %}
-      <li><strong>{{ plugin.title }}</strong>{% if plugin.description %}<br><span class="taflor-muted">{{ plugin.description }}</span>{% endif %}</li>
+      <li class="taflor-plugin">
+        <h3>{{ plugin.title }}</h3>
+        {% if plugin.description %}<p>{{ plugin.description }}</p>{% endif %}
+      </li>
     {% endfor %}
   </ul>
-  <form method="post" class="taflor-form">
+  <form method="post">
     {% csrf_token %}
-    <button type="submit" class="taflor-button">{% translate "Continue" %}</button>
+    {% include "taflor_standalone/setup/foot.html" %}
   </form>
 {% endblock %}

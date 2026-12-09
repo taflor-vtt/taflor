@@ -806,6 +806,27 @@
   align-items: center;
   gap: var(--ui-space-2);
 }
+/* A field's help and errors as the field renderer writes them (taflor_ui/field.html). */
+.ui-field .ui-hint p,
+.ui-field .ui-error p {
+  margin: 0;
+}
+.ui-field .ui-hint ul {
+  margin: var(--ui-space-1) 0 0;
+  padding-left: 1.2rem;
+}
+.ui-field label .ui-hint {
+  font-weight: 400;
+}
+.ui-field--check .ui-hint,
+.ui-field--check .ui-error {
+  padding-left: calc(1.15rem + var(--ui-space-2));
+}
+.ui input[aria-invalid="true"],
+.ui select[aria-invalid="true"],
+.ui textarea[aria-invalid="true"] {
+  border-color: var(--ui-rust);
+}
 .ui fieldset {
   margin: 0;
   padding: 0;
@@ -1004,6 +1025,13 @@
 }
 .ui-notice--warn > svg {
   color: var(--ui-warn);
+}
+.ui-notice--ok {
+  background: var(--ui-moss-bg);
+  border-color: rgb(143 168 110 / 0.45);
+}
+.ui-notice--ok > svg {
+  color: var(--ui-moss);
 }
 .ui-notice--fail {
   background: var(--ui-rust-bg);

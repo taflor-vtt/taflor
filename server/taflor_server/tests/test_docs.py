@@ -21,7 +21,7 @@ from django.test import TestCase
 from django.urls import resolve
 from django.utils import translation
 
-from taflor_server import api, docs, fog, operations, protocol
+from taflor_server import api, convert, docs, fog, operations, protocol
 from taflor_server.docs import core as doc_core
 from taflor_server.docs import tables as doc_tables
 from taflor_server.models import TableObject, TableProp
@@ -472,6 +472,93 @@ class ObjectWriteTests(DocsTestCase):
             self.write_object(die, {"roll": False, "name": "Rounds"}),
             answer.split(";")[0],
         )
+
+    def note(self, text, **fields):
+        return make_object(
+            self.table, kind=TableObject.KIND_NOTE, data={"text": text}, **fields
+        )
+
+    def test_a_longer_text_grows_the_note(self):
+        note = self.create({"kind": TableObject.KIND_NOTE, "text": "Short."})
+        self.assertEqual((note.width, note.height), (360, 200))
+        text = "\n".join(f"Line {n} of the handout." for n in range(14))
+        self.write_object(note, {"data": {"text": text}})
+        note.refresh_from_db()
+        self.assertEqual((note.width, note.height), (360, convert.note_height(text)))
+        self.assertGreater(note.height, 200)
+        # A shorter text leaves the box as it is.
+        self.write_object(note, {"data": {"text": "Short again."}})
+        note.refresh_from_db()
+        self.assertEqual(note.height, convert.note_height(text))
+
+    def test_a_note_sized_by_hand_keeps_its_size_until_its_text_outgrows_it(self):
+        note = self.note("Short.", width=500, height=450)
+        # Longer, but the box still holds it: the GM's size stays.
+        self.write_object(note, {"data": {"text": "Two\nlines."}})
+        note.refresh_from_db()
+        self.assertEqual((note.width, note.height), (500, 450))
+        text = "\n".join("x" for _ in range(40))
+        self.write_object(note, {"data": {"text": text}})
+        note.refresh_from_db()
+        self.assertEqual((note.width, note.height), (500, 600))
+
+    def test_a_size_in_the_same_write_wins(self):
+        note = self.note("Short.", width=360, height=200)
+        text = "\n".join("x" for _ in range(40))
+        self.write_object(note, {"data": {"text": text}, "height": 150})
+        note.refresh_from_db()
+        self.assertEqual((note.width, note.height), (360, 150))
+        self.write_object(note, {"data": {"text": text + "\ny"}, "width": 400})
+        note.refresh_from_db()
+        self.assertEqual((note.width, note.height), (400, 150))
+
+    def test_a_label_grows_both_ways(self):
+        label = self.create(
+            {"kind": TableObject.KIND_NOTE, "text": "Hall", "style": "label"}
+        )
+        before = (label.width, label.height)
+        self.assertEqual(before, protocol.label_size("Hall"))
+        text = "The great hall of the old keep\nwith its broken stairs"
+        self.write_object(label, {"data": {"text": text}})
+        label.refresh_from_db()
+        self.assertEqual((label.width, label.height), protocol.label_size(text))
+        self.assertGreater(label.width, before[0])
+        self.assertGreater(label.height, before[1])
+
+    def test_the_data_hint_says_how_a_note_grows(self):
+        hint = docs.tables.object_fields(TableObject.KIND_NOTE)["data"]
+        self.assertIn("grows the box to fit it", hint)
+        self.assertIn("never shrinks", hint)
+
+    def test_a_token_frame_is_a_known_one(self):
+        token = make_object(self.table, kind=TableObject.KIND_TOKEN, data={})
+        self.assertInvalid(
+            "data.frame: unknown frame 'nonsense'; one of classic, sea-pack:helm",
+            self.write_object,
+            token,
+            {"data": {"frame": "nonsense"}},
+        )
+        token.refresh_from_db()
+        self.assertNotIn("frame", token.data)
+        self.write_object(token, {"data": {"frame": "token-frames:vine"}})
+        token.refresh_from_db()
+        self.assertEqual(token.data["frame"], "token-frames:vine")
+        self.write_object(token, {"data": {"frame": None}})
+        token.refresh_from_db()
+        self.assertIsNone(token.data.get("frame"))
+        hint = docs.tables.object_fields(TableObject.KIND_TOKEN)["data"]
+        self.assertIn("an unknown name is refused", hint)
+
+    def test_gm_info_isnt_listed_as_hidden(self):
+        gminfo = make_object(
+            self.table, kind=TableObject.KIND_GMINFO, hidden=True, data={"text": "x"}
+        )
+        note = self.note("x", hidden=True)
+        listing = self.read(docs.ObjectsIndex)
+        (gm_line,) = [line for line in listing.splitlines() if str(gminfo.pk) in line]
+        (note_line,) = [line for line in listing.splitlines() if str(note.pk) in line]
+        self.assertNotIn("hidden", gm_line)
+        self.assertTrue(note_line.endswith(", hidden"))
 
     def test_a_note_becomes_gm_info_and_back(self):
         note = make_object(

@@ -46,6 +46,8 @@ from taflor_server import (
     table_settings,
 )
 from taflor_server.host import (
+    HINT_LINKS_MAX,
+    HINT_TEXT_MAX,
     LIBRARY_ICONS,
     ROLE_DENIED,
     ROLE_GM,
@@ -273,6 +275,69 @@ def host_page_config(host, request, table, participant):
         }
         for part, values in fragment.items()
     }
+
+
+#: The places of ``TableHost.empty_hints`` that take one hint, and those that take a hint by id.
+HINT_PLACES = {"tokens", "library", "props"}
+HINT_PLACES_BY_ID = {"tokenKinds", "libraries"}
+
+
+def host_empty_hints(host, request, table, role):
+    """The host's hints for empty pickers (``TableHost.empty_hints``), checked: only
+    ``HINT_PLACES`` and ``HINT_PLACES_BY_ID``, each hint ``{"text", "links"?}`` with a text of
+    at most ``HINT_TEXT_MAX`` characters and at most ``HINT_LINKS_MAX`` links, each url a path or
+    an http(s) URL. Anything else is a host bug."""
+    hints = host.empty_hints(request, table, role) or {}
+    name = f"{type(host).__name__}.empty_hints"
+    if not isinstance(hints, dict) or set(hints) - HINT_PLACES - HINT_PLACES_BY_ID:
+        raise ImproperlyConfigured(
+            f"{name}: takes only {sorted(HINT_PLACES | HINT_PLACES_BY_ID)}, not {hints!r}"
+        )
+    for place, value in hints.items():
+        if place in HINT_PLACES:
+            check_hint(name, place, value)
+            continue
+        if not isinstance(value, dict) or not all(
+            isinstance(key, str) and key for key in value
+        ):
+            raise ImproperlyConfigured(f"{name}: {place} is no dict of hints by id")
+        for key, hint in value.items():
+            check_hint(name, f"{place}[{key!r}]", hint)
+    return hints
+
+
+def check_hint(name, where, hint):
+    """``ImproperlyConfigured`` unless ``hint`` is ``{"text", "links"?}`` as
+    ``host_empty_hints`` says."""
+    if (
+        not isinstance(hint, dict)
+        or "text" not in hint
+        or set(hint) - {"text", "links"}
+        or not isinstance(hint["text"], str)
+        or not hint["text"].strip()
+        or len(hint["text"]) > HINT_TEXT_MAX
+    ):
+        raise ImproperlyConfigured(
+            f"{name}: {where} takes {{'text', 'links'?}} with a text of 1 to "
+            f"{HINT_TEXT_MAX} characters, not {hint!r}"
+        )
+    links = hint.get("links", [])
+    if (
+        not isinstance(links, list)
+        or len(links) > HINT_LINKS_MAX
+        or not all(
+            isinstance(link, dict)
+            and set(link) == {"url", "label"}
+            and isinstance(link["label"], str)
+            and link["label"].strip()
+            and host_url_ok(link["url"])
+            for link in links
+        )
+    ):
+        raise ImproperlyConfigured(
+            f"{name}: {where}.links takes at most {HINT_LINKS_MAX} {{'url', 'label'}} "
+            "texts, each url a path or an http(s) URL"
+        )
 
 
 #: What ``TableHost.denied_links`` may give a denied visitor.
@@ -559,12 +624,22 @@ class TableDetailView(TemplateView):
                 "theme": {"skin": table.game.skin},
                 "i18n": {"lang": get_language() or settings.LANGUAGE_CODE},
                 **manage_link(table, self.role),
+                # What the pickers say when they list nothing (since 1.1.0), for the GM and
+                # the players: the host's hints, by place.
+                **self.empty_hints(participant),
                 **{key: value for key, value in host_part.items() if key != "dice"},
             },
             # The game's plugin lock (§7.4, §10.6) as ``state.plugins`` has
             # it, with the manifest fields the client's loader needs.
             "plugins": plugin_entries(self.plugin_lock, self.table.game),
         }
+
+    def empty_hints(self, participant):
+        """``host.hints`` for a participant whose host gives any, else nothing."""
+        if not participant:
+            return {}
+        hints = host_empty_hints(self.host, self.request, self.table, self.role)
+        return {"hints": hints} if hints else {}
 
     def identity_base(self, members):
         """Who the user is at this table, and where an anonymous viewer logs in."""

@@ -480,6 +480,12 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
 - `docs.accessUrl` is the GM's route to a document's access (§6.9), with `{id}` for the
   document. The core sets it on tables with the capability `docs` for the GM only, and the table
   offers the access dialog with it (§5.5).
+- `hints` (since 1.1.0) are what the pickers say when they list nothing, from
+  `TableHost.empty_hints()` (§5.8), for the GM and the players: `tokens` for the token picker,
+  `tokenKinds` by kind, `libraries` by library id, `library` for any other library and `props` for
+  the prop picker. A hint is `{text, links?}`, and its links open in a new tab. The client shows a
+  hint only for a list that is empty without a search or a filter, and the core's neutral text
+  where the host gives none.
 - `frames_url` is the folder of the game's system plugin on the frames route (§10.8), ending in
   `/`, when that plugin is installed for the whole instance and has a `frames` directory: the
   table loads the manifest's `sheets` from below it. Documents open only in their system's
@@ -715,6 +721,7 @@ class TableHost(Protocol):
     def page_config(self, request, table) -> dict: ...                # the host's part of the page config (§3.5)
     def denied_links(self, request, table) -> dict: ...               # the way back for a denied visitor (§3.5)
     def page_head(self, request, table) -> list[dict]: ...            # links in the page's head: stylesheets, icons
+    def empty_hints(self, request, table, role) -> dict: ...          # what empty pickers say (since 1.1.0)
     def table_page_redirect(self, request, table, role) -> str | None: ...  # the core's page address sends role elsewhere
 ```
 
@@ -736,8 +743,13 @@ class TableHost(Protocol):
   anything else is a configuration error. The page's CSP (§10.9) allows stylesheets and fonts
   only from the site and its static files. Enforced (the default) it blocks others, Report-Only only
   reports them.
-- The host's link URLs (`backUrl`, every `links` entry's `url`, every `page_head` entry's `href`)
-  MUST be a path or an http(s) URL. The core refuses any other scheme as a configuration error.
+- `empty_hints` gives the GM and the players hints for empty pickers (§3.5 `hints`):
+  `{"tokens"?, "tokenKinds"?, "library"?, "libraries"?, "props"?}`, a hint being
+  `{"text", "links"?}` with a text of at most 500 characters and at most 4 links
+  `{"url", "label"}`. `role` lets the host give links only to users who can act on the page
+  behind them. Any other key or value is a configuration error. The default gives none.
+- The host's link URLs (`backUrl`, every `links` entry's `url`, every `page_head` entry's `href`,
+  every hint link's `url`) MUST be a path or an http(s) URL. The core refuses any other scheme as a configuration error.
 - `table_page_redirect` is asked on every request of the core's address of the table page. A
   URL sends the user there, None shows the page. A host MAY serve the page at an address of its
   own (the core's view in its URLconf with `table_kwarg` and `host_redirect=False`), where the

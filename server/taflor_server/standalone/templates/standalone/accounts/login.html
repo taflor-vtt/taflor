@@ -1,14 +1,17 @@
-{% extends "taflor_standalone/base.html" %}
+{% extends "taflor_standalone/flow_base.html" %}
 {% load i18n %}
 {% block title %}{% blocktranslate with name=game.name %}Log in to {{ name }}{% endblocktranslate %} · Taflor{% endblock %}
+{% block back %}<p class="taflor-eyebrow">{% translate "Game account" %}</p>{% endblock %}
 {% block in_page_title %}{% blocktranslate with name=game.name %}Log in to {{ name }}{% endblocktranslate %}{% endblock %}
-{% block in_page_subtitle %}{% translate "With the name and password you got for this game." %}{% endblock %}
+{% block in_page_subtitle %}{% translate "With the name and password of your game account." %}{% endblock %}
 {% block content %}
-  <form method="post" class="taflor-form">
-    {% csrf_token %}
-    {{ form.as_div }}
-    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-    <button type="submit" class="taflor-button">{% translate "Log in" %}</button>
-  </form>
-  <p><a href="{% url 'login' %}">{% translate "Log in with an account of this site instead" %}</a></p>
+  <section class="ui-card taflor-flow-card" aria-label="{% translate 'Log in' %}">
+    <form method="post" class="ui-form">
+      {% csrf_token %}
+      {% include "taflor_ui/fields.html" %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      <button type="submit" class="ui-button">{% translate "Log in" %}</button>
+    </form>
+  </section>
+  <ul class="taflor-flow-links"><li><a href="{% url 'login' %}">{% translate "Log in with an account of this site instead" %}</a></li></ul>
 {% endblock %}

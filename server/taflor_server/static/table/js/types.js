@@ -443,6 +443,20 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * @property {{skin: string}} [theme]  a `skins` entry; empty: the core's look
  * @property {{lang: string}} [i18n]
  * @property {{url: string}} [manage]  the game's page of the management screens (GM)
+ * @property {Record<string, any>} [hints]  what empty pickers say (since 1.1.0, GM and players,
+ *   `hints.readHints`)
+ */
+
+/**
+ * A hint in an empty picker (`TableHost.empty_hints`): a text and links that open in a new tab.
+ * @typedef {{text: string, links: {url: string, label: string}[]}} EmptyHint
+ */
+
+/**
+ * The host's hints in empty pickers (since 1.1.0), as `hints.readHints` reads them: the token
+ * picker's for all kinds and by kind, a library's by id and any library's, the prop picker's.
+ * @typedef {{tokens: EmptyHint | null, tokenKinds: Map<string, EmptyHint>, library: EmptyHint | null,
+ *   libraries: Map<string, EmptyHint>, props: EmptyHint | null}} EmptyHints
  */
 
 /**
@@ -489,6 +503,8 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  * @property {{skin: string}} theme
  * @property {{lang: string}} i18n
  * @property {{url: string}} [manage]  the game's page of the management screens, for the GM
+ * @property {EmptyHints} [hints]  what empty pickers say, the host's (since 1.1.0); none: the
+ *   core's neutral texts
  * @property {Set<string>} capabilities  the table's (`state.capabilities`, SPEC §6.4), fed by the
  *   table with every state; empty before the first
  */

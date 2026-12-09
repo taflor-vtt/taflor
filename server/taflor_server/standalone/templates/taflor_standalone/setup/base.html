@@ -1,19 +1,39 @@
-{% extends "taflor_standalone/base.html" %}
+{% extends "taflor_standalone/flow_base.html" %}
 {% load i18n %}
+{# A step of the setup wizard (setup/views.py page()): the steps in a rail with the progress,  #}
+{# the step's card beside it. A step fills the card (block step) and its foot (block foot).    #}
 {% block title %}{{ title }} · {% translate "Setup" %} · Taflor{% endblock %}
-{% block ui_body_class %} taflor-pages taflor-setup{% endblock %}
+{% block flow_class %} taflor-setup{% endblock %}
 {% block ui_brand_context %}<span class="ui-brand-context">{% translate "Setup" %}</span>{% endblock %}
 {# Until setup is done, every page is the wizard's: no way to the management UI or out. #}
 {% block ui_iconbar %}{% endblock %}
-{% block back %}
-  <nav class="taflor-steps" aria-label="{% translate 'Setup steps' %}">
-    <ol>
-      {% for item in steps %}
-        <li class="taflor-step{% if item.done %} taflor-step--done{% endif %}{% if item.current %} taflor-step--current{% endif %}">
-          {% if item.current %}<span aria-current="step">{{ item.title }}</span>{% elif item.reachable %}<a href="{{ item.url }}">{{ item.title }}</a>{% else %}<span>{{ item.title }}</span>{% endif %}
-        </li>
-      {% endfor %}
-    </ol>
-  </nav>
-{% endblock %}
+{% block back %}<p class="taflor-eyebrow">{% blocktranslate with number=step_number count=step_count %}Step {{ number }} of {{ count }}{% endblocktranslate %}</p>{% endblock %}
 {% block in_page_title %}{{ title }}{% endblock %}
+{% block in_page_subtitle %}{{ intro }}{% endblock %}
+{% block content %}
+  <div class="taflor-wizard">
+    <nav class="taflor-rail" aria-label="{% translate 'Setup steps' %}">
+      <p class="taflor-rail-count" id="setup-progress"><span>{% translate "Setup" %}</span><strong>{% blocktranslate with done=done_count count=step_count %}{{ done }} of {{ count }} done{% endblocktranslate %}</strong></p>
+      <progress class="taflor-progress" value="{{ done_count }}" max="{{ step_count }}" aria-labelledby="setup-progress"></progress>
+      <ol class="taflor-rail-steps">
+        {% for item in steps %}
+          <li class="taflor-rail-step{% if item.done %} taflor-rail-step--done{% endif %}{% if item.current %} taflor-rail-step--current{% endif %}">
+            {% if item.current %}<span aria-current="step">{% elif item.reachable %}<a href="{{ item.url }}">{% else %}<span>{% endif %}
+              <span class="taflor-rail-mark" aria-hidden="true">{% if item.done and not item.current %}<svg focusable="false"><use href="#ui-i-check"></use></svg>{% else %}{{ forloop.counter }}{% endif %}</span>
+              <span class="taflor-rail-title">{{ item.title }}{% if item.done %}<span class="ui-visually-hidden"> ({% translate "done" %})</span>{% endif %}</span>
+            {% if item.reachable and not item.current %}</a>{% else %}</span>{% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    </nav>
+    <section class="ui-card taflor-flow-card taflor-wizard-card" aria-label="{{ title }}">
+      {% if insecure_cookies %}
+        <div class="ui-notice ui-notice--fail" role="alert">
+          <svg aria-hidden="true" focusable="false"><use href="#ui-i-error"></use></svg>
+          <div><p>{% translate "This page came over plain HTTP, but the instance sends its cookies over HTTPS only, so no form here works. Serve Taflor over HTTPS, or set TABLE_SECURE_COOKIES=false for a local network and restart it." %}</p></div>
+        </div>
+      {% endif %}
+      {% block step %}{% endblock %}
+    </section>
+  </div>
+{% endblock %}

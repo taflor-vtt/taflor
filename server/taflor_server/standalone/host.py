@@ -6,7 +6,7 @@ viewer. Everyone else is denied: an instance admin too, who leads only the
 games they belong to.
 """
 
-from django.urls import reverse
+from django.urls import NoReverseMatch, reverse
 from django.utils.translation import gettext as _
 
 from taflor_server import api, bundled, locks
@@ -49,6 +49,38 @@ def system_declares_documents(game):
                 name != "plugin-state" for name in types
             )
     return False
+
+
+def _link(name, label, *args):
+    """``{"url", "label"}`` of the URL named ``name``, None where it isn't mounted."""
+    try:
+        return {"url": reverse(name, args=args), "label": label}
+    except NoReverseMatch:
+        return None
+
+
+def _hint(text, *links):
+    """A hint of ``TableHost.empty_hints``: ``text`` and the links that are there."""
+    links = [link for link in links if link]
+    return {"text": text, "links": links} if links else {"text": text}
+
+
+def _plugins_link(user):
+    """The management UI's plugins, for an instance admin."""
+    from taflor_server.installs.policy import is_instance_admin
+
+    return _link("manage:plugins", _("Plugins")) if is_instance_admin(user) else None
+
+
+def _may_add_props(user):
+    """Whether ``user`` adds props in the admin: staff with the permission."""
+    return bool(
+        user is not None
+        and user.is_authenticated
+        and user.is_active
+        and user.is_staff
+        and user.has_perm("table.add_tableprop")
+    )
 
 
 class StandaloneHost(DefaultHost):
@@ -120,6 +152,67 @@ class StandaloneHost(DefaultHost):
             # at the table, so it is on.
             "host": {"dice": {"roller": True}},
         }
+
+    def empty_hints(self, request, table, role):
+        """How the GM fills the empty pickers, and a plain word for the players.
+
+        The token picker and the character library point to the game's
+        characters page, the prop picker to the props in the admin (an admin's
+        only). The GM gets the game's page of the management screens, where
+        the game's system is chosen, and an instance admin the plugins too."""
+        user = getattr(request, "user", None)
+        gm = role == ROLE_GM
+        hints = {}
+        token_ids = {provider.id for provider in self.token_providers(table)}
+        library_ids = {provider.id for provider in self.library_providers(table)}
+        if "characters" in token_ids | library_ids:
+            # Only where the host lists the game's characters (CharactersHost).
+            from taflor_server.standalone.characters.models import KIND, PROVIDER_ID
+
+            characters = _link("characters:list", _("Characters"), table.game.key)
+            if PROVIDER_ID in token_ids:
+                if gm:
+                    hint = _hint(
+                        _(
+                            "Tokens come from the game's characters. Create them on the "
+                            "characters page, or drop a picture onto the table and keep it "
+                            "as a character. A game system with actors of its own lists "
+                            "them here too."
+                        ),
+                        characters,
+                        _link("manage:game", _("Game settings"), table.game.key),
+                        _plugins_link(user),
+                    )
+                else:
+                    hint = _hint(
+                        _(
+                            "Tokens come from the game's characters. The game master "
+                            "adds them."
+                        )
+                    )
+                hints["tokens"] = hint
+                hints["tokenKinds"] = {KIND: hint}
+            if PROVIDER_ID in library_ids:
+                text = _(
+                    "Characters without a player show up here. Create them on the "
+                    "characters page, or keep a picture on the table as a character."
+                )
+                hints["libraries"] = {
+                    PROVIDER_ID: _hint(text, characters if gm else None)
+                }
+        if _may_add_props(user):
+            hints["props"] = _hint(
+                _("3D objects are models that an administrator adds to this server."),
+                _link("admin:table_tableprop_changelist", _("3D objects")),
+            )
+        elif gm:
+            hints["props"] = _hint(
+                _(
+                    "3D objects are models that an administrator adds to this server. "
+                    "Ask the administrator for some."
+                )
+            )
+        return hints
 
     def denied_links(self, request, table):
         """Back to the visitor's own games, without naming this one."""

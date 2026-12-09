@@ -1,0 +1,1 @@
+Table documents: a note grows when a write makes its text longer than its box holds, unless the same write gives `width` or `height`, and it never shrinks. A token's `data.frame` refuses an unknown name with the names the game knows instead of storing null, and the object list no longer calls GM info "hidden".

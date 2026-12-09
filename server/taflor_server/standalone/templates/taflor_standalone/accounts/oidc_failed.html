@@ -1,9 +1,14 @@
-{% extends "taflor_standalone/base.html" %}
+{% extends "taflor_standalone/flow_base.html" %}
 {% load i18n %}
 {% block title %}{% translate "Login failed" %} · Taflor{% endblock %}
+{% block back %}<p class="taflor-eyebrow">{% blocktranslate with name=provider.label %}Log in with {{ name }}{% endblocktranslate %}</p>{% endblock %}
 {% block in_page_title %}{% translate "Login failed" %}{% endblock %}
-{% block in_page_subtitle %}{% blocktranslate with name=provider.label %}Log in with {{ name }}{% endblocktranslate %}{% endblock %}
 {% block content %}
-  <p>{{ message }}</p>
-  <p><a class="taflor-button" href="{% url 'login' %}">{% translate "Back to the login" %}</a></p>
+  <section class="ui-card taflor-flow-card" aria-label="{% translate 'Login failed' %}">
+    <div class="ui-notice ui-notice--fail">
+      <svg aria-hidden="true" focusable="false"><use href="#ui-i-error"></use></svg>
+      <div><p>{{ message }}</p></div>
+    </div>
+    <a class="ui-button" href="{% url 'login' %}">{% translate "Back to the login" %}</a>
+  </section>
 {% endblock %}

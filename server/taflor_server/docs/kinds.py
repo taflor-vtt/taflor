@@ -163,9 +163,46 @@ def image_keys():
     }
 
 
+#: How a note's box grows with its text (``note_growth``).
+NOTE_GROWTH = (
+    f"a paper note up to {convert.NOTE_HEIGHTS[1]} px high, where a longer text "
+    "scrolls, a label in both directions"
+)
+
+
+def note_fit(data):
+    """The box ``(width, height)`` that fits a note with ``data``: a paper note's
+    fixed width and the height of its text, a label's box around its text."""
+    text = data.get("text") if isinstance(data.get("text"), str) else ""
+    if data.get("style") == protocol.NOTE_LABEL:
+        size = data.get("size") if data.get("size") in protocol.NOTE_SIZES else None
+        return protocol.label_size(text, size)
+    return convert.NOTE_WIDTH, convert.note_height(text)
+
+
+def note_growth(obj, data):
+    """The ``width`` and ``height`` a note's box grows to when a write gives it
+    the data ``data``: in each direction where its new text needs more room
+    than its old one did and more than the box has. A box the game master sized
+    by hand keeps its size until the text outgrows it, and it never shrinks."""
+    old = obj.data if isinstance(obj.data, dict) else {}
+    new = {**old, **data}
+    if new.get("text") == old.get("text"):
+        return {}
+    grown = {}
+    for name, before, after in zip(
+        ("width", "height"), note_fit(old), note_fit(new), strict=True
+    ):
+        if after > before and after > getattr(obj, name):
+            grown[name] = after
+    return grown
+
+
 def note_keys():
     return {
-        "text": f"the note's Markdown text, up to {MAX_NOTE_CHARACTERS} characters",
+        "text": f"the note's Markdown text, up to {MAX_NOTE_CHARACTERS} characters; "
+        f"a text that needs more room grows the box to fit it ({NOTE_GROWTH}), a "
+        "box never shrinks, and a write that gives width or height keeps that size",
         "color": f"a paper's colour, {COLOR_HINT}",
         "style": f"the paper: {choices(protocol.note_styles())}; label is no paper, "
         "only the outlined text, to name what lies on a map or picture (size the box "
@@ -250,7 +287,25 @@ def _check_gminfo(obj, data):
 def _check_token(obj, data):
     if "shape" in data and data["shape"] not in ("round", "square"):
         raise ValidationError("data.shape: round or square")
+    frame = data.get("frame")
+    if frame is not None:
+        known = token_frames(obj.table.game)
+        if frame not in known:
+            raise ValidationError(
+                f"data.frame: unknown frame {frame!r}; one of {choices(known)}, or "
+                "null for the frame its player or the game master chose"
+            )
     return data
+
+
+def token_frames(game):
+    """The frames a token of ``game`` may have: the core's plain ring, then
+    those of the game's plugins (``protocol.clean_token_frame``)."""
+    from taflor_server import locks
+    from taflor_server.preferences import DEFAULT_TOKEN_FRAME
+
+    with locks.using_game(game):
+        return [DEFAULT_TOKEN_FRAME, *locks.ids("tokenFrames")]
 
 
 def _summary_die(obj, data):
@@ -313,7 +368,9 @@ CORE_KINDS = (
         {
             "border": f"{{color ({COLOR_HINT}), width, style: solid, double, dashed or glow}}",
             "shape": "round or square",
-            "frame": "a frame around the token by name, or null",
+            "frame": "a frame around the token by name, or null for the frame its "
+            "player or the game master chose; an unknown name is refused with the "
+            "names the game knows",
         },
         check_data=_check_token,
     ),

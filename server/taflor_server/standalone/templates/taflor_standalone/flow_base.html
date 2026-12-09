@@ -1,0 +1,6 @@
+{% extends "taflor_standalone/base.html" %}
+{% load static %}
+{# The flows' base (flows.css): the setup wizard, the logins, the invite and the account pages. #}
+{# flow_class sets the width: taflor-flow--narrow (the default, one card) or --medium.         #}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'taflor_standalone/flows.css' %}">{% endblock %}
+{% block ui_body_class %} taflor-pages taflor-flow{% block flow_class %} taflor-flow--narrow{% endblock %}{% endblock %}
