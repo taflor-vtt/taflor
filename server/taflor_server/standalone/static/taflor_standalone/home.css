@@ -1,0 +1,202 @@
+/* The cockpit, the standalone host's home page (taflor_standalone/home.html), on the design
+   system (taflor_ui/ui.css) and the pages' stylesheet (pages.css). */
+.taflor-pages .ui-main > .cockpit {
+  max-width: none;
+}
+.cockpit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: var(--ui-space-6);
+  align-items: start;
+}
+.cockpit-main {
+  min-width: 0;
+}
+.cockpit-main > .ui-tabs {
+  margin-bottom: var(--ui-space-5);
+}
+.cockpit-panel > .ui-soft:first-child {
+  margin-top: 0;
+}
+.cockpit-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-3);
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--ui-space-5);
+}
+.cockpit-filter {
+  position: relative;
+  flex: 1 1 16rem;
+  max-width: 24rem;
+}
+.cockpit-filter svg {
+  position: absolute;
+  top: 50%;
+  left: var(--ui-space-3);
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--ui-soft);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+.taflor-pages .cockpit-filter input {
+  width: 100%;
+  padding-left: 2.4rem;
+}
+.cockpit-games {
+  --ui-grid-min: 16rem;
+}
+.cockpit-games .ui-cover-body {
+  min-height: 3.5rem;
+}
+/* The cover button: on the picture, top right, above the card's stretched link. */
+.ui-iconbtn.cockpit-cover-button {
+  position: absolute;
+  top: var(--ui-space-3);
+  right: var(--ui-space-3);
+  z-index: 2;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  padding: 0 var(--ui-space-2);
+  opacity: 0.85;
+}
+.ui-card:hover .cockpit-cover-button,
+.cockpit-cover-button:focus-visible {
+  opacity: 1;
+}
+.cockpit-cover-dialog .ui-field + .ui-field {
+  margin-top: var(--ui-space-4);
+}
+.cockpit-nomatch {
+  color: var(--ui-soft);
+}
+.cockpit-art {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ui-space-2);
+}
+.cockpit-art-choice {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+.cockpit-art-choice input {
+  position: absolute;
+  opacity: 0;
+}
+.cockpit-art-choice img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 2px solid transparent;
+  border-radius: var(--ui-radius-s);
+}
+.cockpit-art-choice input:checked + img {
+  border-color: var(--ui-amber);
+  box-shadow: 0 0 0 3px rgb(227 167 47 / 0.25);
+}
+.cockpit-art-choice input:focus-visible + img {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.cockpit-cover-dialog {
+  width: min(40rem, calc(100vw - 2rem));
+}
+.cockpit-systems,
+.cockpit-plugins {
+  --ui-grid-min: 14rem;
+  margin-bottom: var(--ui-space-5);
+}
+
+/* The side panel. */
+.cockpit-side {
+  display: grid;
+  gap: var(--ui-space-5);
+}
+.cockpit-side .ui-card-head h2 {
+  font-size: var(--ui-step-1);
+}
+.cockpit-status {
+  border-top: 3px solid var(--ui-moss);
+}
+.cockpit-status--warn {
+  border-top-color: var(--ui-warn);
+}
+.cockpit-status--fail {
+  border-top-color: var(--ui-rust);
+}
+.cockpit-status-items {
+  display: grid;
+  gap: var(--ui-space-2);
+  margin: 0 0 var(--ui-space-4);
+  padding: 0;
+  list-style: none;
+}
+.cockpit-status-item {
+  display: grid;
+  grid-template-columns: 1.1rem 1fr;
+  gap: var(--ui-space-2);
+  font-size: var(--ui-step--1);
+}
+.cockpit-status-item svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.15rem;
+  color: var(--ui-rune);
+}
+.cockpit-status-item--warn svg {
+  color: var(--ui-warn);
+}
+.cockpit-status-item--fail svg {
+  color: var(--ui-rust);
+}
+.cockpit-side .ui-facts {
+  font-size: var(--ui-step--1);
+}
+.cockpit-side-link {
+  margin: var(--ui-space-4) 0 0;
+  font-size: var(--ui-step--1);
+}
+.cockpit-news-list {
+  margin: 0 0 var(--ui-space-3);
+  padding-left: var(--ui-space-4);
+  font-size: var(--ui-step--1);
+}
+.cockpit-news-list li + li {
+  margin-top: var(--ui-space-2);
+}
+.cockpit-news-list p,
+.cockpit-news-body li p {
+  margin: 0;
+}
+.cockpit-news-dialog {
+  width: min(44rem, calc(100vw - 2rem));
+}
+.cockpit-news-body {
+  max-height: 65vh;
+  overflow-y: auto;
+}
+.cockpit-news-body h3 {
+  margin: var(--ui-space-4) 0 var(--ui-space-2);
+}
+.cockpit-news-body h3:first-child {
+  margin-top: 0;
+}
+.cockpit-news-body li + li {
+  margin-top: var(--ui-space-3);
+}
+
+@media (max-width: 63.99rem) {
+  .cockpit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 47.99rem) {
+  .cockpit-art {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

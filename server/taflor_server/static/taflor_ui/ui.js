@@ -11,6 +11,10 @@
  *   `TOAST_SECONDS`, unless the pointer or the focus is on it.
  * - Tabs: `[data-ui-tabs]` holds a `[role=tablist]` of buttons whose `aria-controls` name the
  *   panels. Arrow keys, Home and End move between them.
+ * - Filters: an `<input data-ui-filter="<id>">` hides the items of the list `<id>` whose
+ *   `data-ui-filter-text` doesn't contain what is typed, and shows the element
+ *   `[data-ui-filter-empty="<id>"]` when none is left. Its form still filters on the server
+ *   (Enter, or without this module).
  */
 
 const TOAST_SECONDS = 8;
@@ -120,4 +124,24 @@ for (const tabs of document.querySelectorAll("[data-ui-tabs]")) {
     event.preventDefault();
     select(buttons[next], true);
   });
+}
+
+for (const input of document.querySelectorAll("input[data-ui-filter]")) {
+  if (!(input instanceof HTMLInputElement)) continue;
+  const id = input.dataset.uiFilter || "";
+  const list = document.getElementById(id);
+  if (!list) continue;
+  const empty = document.querySelector(`[data-ui-filter-empty="${CSS.escape(id)}"]`);
+  const apply = () => {
+    const needle = input.value.trim().toLowerCase();
+    let shown = 0;
+    for (const item of list.querySelectorAll("[data-ui-filter-text]")) {
+      if (!(item instanceof HTMLElement)) continue;
+      const hit = !needle || (item.dataset.uiFilterText || "").includes(needle);
+      item.hidden = !hit;
+      if (hit) shown += 1;
+    }
+    if (empty instanceof HTMLElement) empty.hidden = shown > 0;
+  };
+  input.addEventListener("input", apply);
 }

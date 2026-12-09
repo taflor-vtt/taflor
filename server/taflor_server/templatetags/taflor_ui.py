@@ -1,5 +1,8 @@
 """Template tags of the design system's shell (``taflor_ui/base.html``).
 
+``{% ui_status as status %}``: the instance's status for an instance admin
+(``manage.status.Status``: what needs a look, its count, the dashboard's address), else None.
+
 ``{% ui_manage_url as manage_url %}``: the management UI's start page for a user who may open
 it (an instance admin or a game's GM, as the standalone home's link), else None. Also None
 where the host doesn't mount the management UI.
@@ -26,3 +29,17 @@ def ui_manage_url(context):
     if access.is_admin or access.led_game_ids:
         return url
     return None
+
+
+@register.simple_tag(takes_context=True)
+def ui_status(context):
+    request = context.get("request")
+    user = context.get("user")
+    if request is None or user is None or not user.is_authenticated:
+        return None
+    # A page that has it already (the cockpit) passes it.
+    if "status" in context:
+        return context["status"]
+    from taflor_server.manage import status
+
+    return status.for_request(request)

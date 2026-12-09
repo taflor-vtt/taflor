@@ -131,31 +131,6 @@ def game_login_required(view):
     return wrapped
 
 
-@login_required
-def home(request):
-    account = game_account_of(request.user)
-    if account is not None:
-        # A game account belongs to one game.
-        return redirect("games:game", account.game.key)
-    # An archived game drops out here. Its page and the games screen still have it.
-    access = access_of(request.user)
-    memberships = (
-        Membership.objects.filter(user=request.user, game__archived_at=None)
-        .select_related("game")
-        .order_by("game__name", "game__key")
-    )
-    return render(
-        request,
-        "taflor_standalone/home.html",
-        {
-            "memberships": memberships,
-            "may_create": may_create_games(request.user),
-            # The management UI, for whoever may open it: an admin, a GM, an importer.
-            "may_manage": bool(access.is_admin or access.led_game_ids),
-        },
-    )
-
-
 @game_login_required
 def game(request, game):
     # Here: the invite views use this module's helpers.

@@ -77,6 +77,7 @@ from taflor_server import (
     capabilities,
     combat,
     conf,
+    covers,
     dice,
     docs,
     documents,
@@ -1058,7 +1059,13 @@ def create_game(key, name, *, system=""):
     links its own record to it (a foreign key to ``"table.Game"``). A
     ``name`` longer than ``GAME_NAME_MAX_LENGTH`` is refused.
     ``ValidationError`` for an invalid or taken key or system."""
-    game = Game(key=key, name=name, system=system)
+    # The default covers take turns (``covers``); the GM can choose another or upload one.
+    game = Game(
+        key=key,
+        name=name,
+        system=system,
+        cover_art=covers.default_for(Game.objects.count()),
+    )
     game.full_clean()
     try:
         # A savepoint: a key taken since the check fails here alone.

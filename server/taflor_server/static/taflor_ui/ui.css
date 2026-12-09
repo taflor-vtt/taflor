@@ -164,6 +164,10 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* What a script hides stays hidden, whatever display its component has. */
+.ui [hidden] {
+  display: none !important;
+}
 .ui-soft {
   color: var(--ui-soft);
 }
@@ -338,6 +342,20 @@
   color: var(--ui-on-amber);
   background: var(--ui-amber);
   border-radius: var(--ui-radius-pill);
+}
+/* The status button: its icon in the colour of the worst that needs a look. */
+.ui .ui-iconbtn--warn svg {
+  color: var(--ui-warn);
+}
+.ui .ui-iconbtn--fail svg {
+  color: var(--ui-rust);
+}
+.ui-iconbtn--fail .ui-iconbtn-count {
+  color: #fff;
+  background: var(--ui-rust-solid);
+}
+.ui .ui-iconbtn--ok svg {
+  color: var(--ui-moss);
 }
 
 .ui-page-head {
@@ -862,6 +880,16 @@
 .ui-tab-panel[hidden] {
   display: none;
 }
+.ui-tab-count {
+  min-width: 1.4rem;
+  padding: 0 0.35rem;
+  font-size: 0.75rem;
+  line-height: 1.4rem;
+  text-align: center;
+  color: var(--ui-text);
+  background: var(--ui-raised-2);
+  border-radius: var(--ui-radius-pill);
+}
 
 /* ---- Tables: kept for data that is a table ---------------------------------------------- */
 
@@ -895,7 +923,8 @@
    closed; with the script, a success closes itself after a while (ui.js). */
 .ui-toasts {
   position: fixed;
-  top: var(--ui-space-4);
+  /* Below the top bar's icons. */
+  top: 4.75rem;
   right: var(--ui-space-4);
   z-index: 20;
   display: flex;
@@ -1023,6 +1052,10 @@
   border: 1px solid var(--ui-line-strong);
   border-radius: var(--ui-radius-l);
   box-shadow: var(--ui-shadow-3);
+}
+/* Centred wherever it sits: a container's spacing of its children doesn't move it. */
+.ui .ui-dialog {
+  margin: auto;
 }
 .ui-dialog::backdrop {
   background: rgb(4 12 16 / 0.72);

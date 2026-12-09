@@ -1,5 +1,6 @@
 import posixpath
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -37,6 +38,12 @@ class TimestampedModel(models.Model):
         abstract = True
 
 
+def game_cover_path(instance, filename):
+    """``covers/<random hex>/<file name>``: media is served without a login, so a cover's
+    address can't be guessed from its game."""
+    return posixpath.join("covers", uuid.uuid4().hex, posixpath.basename(filename))
+
+
 class Game(TimestampedModel):
     """What tables, members and documents belong to (SPEC §5.1).
 
@@ -66,6 +73,17 @@ class Game(TimestampedModel):
     settings = models.JSONField(_("settings"), default=dict, blank=True)
     public_view = models.BooleanField(_("public view"), default=False)
     archived_at = models.DateTimeField(_("archived at"), null=True, blank=True)
+    #: The game's own cover picture (``covers.set_cover``), else ``cover_art``.
+    #: The ``db_default``s let an older release's code insert games (0012).
+    cover = models.ImageField(
+        _("cover"), upload_to=game_cover_path, blank=True, db_default=""
+    )
+    #: One of the default covers (``covers.DEFAULT_COVERS``), shown while ``cover`` is empty.
+    cover_art = models.CharField(
+        _("default cover"), max_length=20, blank=True, db_default=""
+    )
+    #: When a member last came to one of its tables (``Game.mark_played``).
+    played_at = models.DateTimeField(_("last played"), null=True, blank=True)
 
     class Meta:
         ordering = ("name", "key")
@@ -77,6 +95,18 @@ class Game(TimestampedModel):
 
     #: The key of ``settings`` that holds the skin of the game's table pages (§7.6).
     SKIN_KEY = "skin"
+
+    #: ``played_at`` moves at most this often: a member's every join doesn't write the row.
+    PLAYED_RESOLUTION = timedelta(minutes=5)
+
+    @classmethod
+    def mark_played(cls, game_id, now=None):
+        """Stamp ``played_at`` of the game: a member came to one of its tables. Leaves
+        ``modified_at`` as it is."""
+        now = now or timezone.now()
+        cls.objects.filter(pk=game_id).filter(
+            Q(played_at=None) | Q(played_at__lt=now - cls.PLAYED_RESOLUTION)
+        ).update(played_at=now)
 
     @property
     def skin(self):

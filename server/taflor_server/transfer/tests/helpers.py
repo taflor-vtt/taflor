@@ -97,6 +97,7 @@ class GameMixin(DocumentsMixin):
         game = self.game
         game.settings = {"clock-size": 6, "test-lock": "main"}
         game.public_view = True
+        game.cover_art = "sea"
         game.save()
         rook = self.create(name="Rook", data=character(harm=2, look="pale"))
         save_file(rook.image, "rook.png", ContentFile(png()))
