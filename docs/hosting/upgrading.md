@@ -1,6 +1,6 @@
 ---
 id: upgrading-standalone
-summary: Upgrading a standalone instance to a new release, what changes from 0.12 to 1.0, and going back to the old one.
+summary: Upgrading a standalone instance to a new release, what changes from 0.12 to 1.0 and from 1.0 to 1.1, and going back to the old one.
 kind: how-to
 since: 0.8.0
 applies_to: pre-release
@@ -66,6 +66,37 @@ empty, `mv` stops instead of putting the old folder inside it.
 Then add `TABLE_DATA_DIR=/var/lib/taflor/data` to `/etc/taflor/taflor.env` and go on with step 2,
 which collects the static files into the new place. If you set `TAFLOR_CONFIG` or `MEDIA_ROOT` to
 a path inside the old folder, change them too.
+
+## From 1.0 to 1.1 { #from-1-0 }
+
+1.1 brings the new start page *Your games*, the game page as the game's dashboard, the management
+screen *3D objects* and the unattended setup. The upgrade is the one above. Nothing in
+`compose.yaml`, `.env`, `taflor.toml` or `taflor.env` has to change. The new `compose.yaml` only
+changes its comments.
+
+- One new migration, `table.0015`, adds a cover and the time it was last played to every game.
+  The existing games get the eight default covers in turn, in the order they were made, and a
+  game master changes them later ([Games](../using/games.md#cover)). It takes a moment at the
+  first start.
+- `SECRET_KEY` is optional from 1.1 on, but keep yours. Without it, Taflor generates a new key into
+  `secret-key` in the data directory, and everyone has to log in again
+  ([The secret key](unattended.md#secret-key)). `SECRET_KEY`, `DATABASE_PASSWORD`, `REDIS_URL`,
+  `EMAIL_URL` and the other secrets can now come from a file, named by the same variable with
+  `_FILE` at the end ([Secrets from files](unattended.md#secret-files)).
+- New and optional: `TAFLOR_ADMIN_USERNAME`, `TAFLOR_ADMIN_PASSWORD` (or
+  `TAFLOR_ADMIN_PASSWORD_FILE`) and `TAFLOR_ADMIN_EMAIL` set up a new instance without the
+  wizard ([Unattended setup](unattended.md)). On an instance that is set up already they change
+  nothing.
+- A game archive imports into the release that made it or a newer one. 1.1 imports the archives
+  of 1.0, and 1.0 refuses those of 1.1, which can carry a cover ([Backup and
+  restore](backup.md)).
+- The image and the package `taflor-server` now contain the pictures of the new design: the hall
+  at the top of every page, the default covers and the picture of empty states. They are
+  AI-generated with FLUX 3 Image Klein and come under the FLUX Kommunity License v1.0, which the
+  package's licence expression names (`LICENSES/LicenseRef-FLUX-Kommunity-1.0.txt`, and the list
+  of assets in `docs/assets.md`).
+
+Nothing in 1.1 breaks an instance that runs 1.0.
 
 ## From 0.12 to 1.0 { #from-0-12 }
 
