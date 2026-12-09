@@ -163,10 +163,29 @@ class NoteHtmlTests(SimpleTestCase):
             '<a href="JaVaScRiPt:alert(1)">evil</a>'
         )
         self.assertIn(
-            '<a target="_blank" rel="noopener" href="https://example.com/map">map</a>',
+            '<a target="_blank" rel="noopener noreferrer" '
+            'href="https://example.com/map">map</a>',
             html,
         )
         self.assertNotIn("javascript", html.lower())
+
+    def test_links_to_paths_stay_and_to_other_hosts_without_scheme_go(self):
+        html = note_html(
+            "[Tilda](/worlds/sea/wiki/tilda/) [mail](mailto:gm@example.org) "
+            "[evil](//evil.example/x) [evil](/\\evil.example/x) "
+            '<a href=" //evil.example">evil</a> <a href="/\t/evil.example">evil</a> '
+            "[evil](javascript:alert(1))"
+        )
+        self.assertIn(
+            '<a target="_blank" rel="noopener noreferrer" '
+            'href="/worlds/sea/wiki/tilda/">Tilda</a>',
+            html,
+        )
+        self.assertIn('href="mailto:gm@example.org"', html)
+        self.assertEqual(html.count("href="), 2)
+        self.assertNotIn("javascript", html)
+        # The dropped links keep their text.
+        self.assertEqual(html.count(">evil</a>"), 5)
 
         note_markup._cached_render.cache_clear()
         note_html("*short*")

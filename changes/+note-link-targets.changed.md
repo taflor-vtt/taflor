@@ -1,0 +1,1 @@
+Links in notes and GM info open with `rel="noopener noreferrer"`, and a link without a scheme to another host (`//example.org/`) loses its target, as a `javascript:` link already did. Paths on the same site (`/wiki/page/`) stay links.

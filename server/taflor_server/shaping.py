@@ -3,7 +3,8 @@
 An object's wire shape (protocol v3, SPEC §6.5) needs three things from the
 host: the record of its source (``owner``, the token picture), the host's
 ``meta`` (``TableHost.extend_object``) and the data-key policies of the
-table's providers. The server extensions enabled for the table's game add to
+table's providers. A note's and GM info's shape also needs the host's
+version of its text (``TableHost.note_text``), for a host that has one. The server extensions enabled for the table's game add to
 ``meta`` and to the policies (``registry.object_shape``,
 ``registry.data_policies``, §9.3), and their ``meta`` is cached with the
 host's. Moves, previews and cursors must not call the host
@@ -11,6 +12,8 @@ host's. Moves, previews and cursors must not call the host
 
 - records per table and source reference,
 - ``meta`` per object, for the GM and for players,
+- the host's note text per object and role, with the digest of the text it
+  was made from,
 - the policies per table.
 
 They are forgotten when the host says something changed: ``api.sync_source``,
@@ -34,6 +37,7 @@ import hashlib
 import json
 
 from django.core.cache import cache
+from django.core.exceptions import ImproperlyConfigured
 
 from taflor_server import conf, data_policies, registry
 from taflor_server.host import SourceRef, get_host
@@ -71,6 +75,24 @@ def meta_keys(object_id):
     return [meta_key(object_id, True), meta_key(object_id, False)]
 
 
+def note_text_key(object_id, for_gm):
+    """The cache key of the host's text of a note or GM info, for one role."""
+    return f"taflor:note-text:{object_id}:{'gm' if for_gm else 'players'}"
+
+
+def _text_digest(text):
+    return hashlib.sha1(text.encode(), usedforsecurity=False).hexdigest()
+
+
+def host_has_note_text(host):
+    """Whether ``host`` changes note texts: a host that leaves ``note_text`` to
+    ``DefaultHost`` is never asked, and nothing is cached for it."""
+    from taflor_server.host import DefaultHost
+
+    method = getattr(type(host), "note_text", None)
+    return method is not None and method is not DefaultHost.note_text
+
+
 def policies_key(table_id):
     return f"taflor:policies:{table_id}"
 
@@ -81,8 +103,12 @@ def forget_source(table_ids, ref):
 
 
 def forget_object(obj):
-    """Forget ``obj``'s meta and the record of its source."""
-    keys = meta_keys(obj.pk)
+    """Forget ``obj``'s meta, its host note texts and the record of its source."""
+    keys = [
+        *meta_keys(obj.pk),
+        note_text_key(obj.pk, True),
+        note_text_key(obj.pk, False),
+    ]
     if obj.source:
         keys.append(record_key(obj.table_id, obj.source_ref))
     cache.delete_many(keys)
@@ -184,6 +210,31 @@ class Shaper:
             cache.set(key, cached, cache_seconds())
         return cached[1] or None
 
+    def note_text(self, obj, for_gm):
+        """The text ``obj``'s ``html`` is rendered from: the host's version
+        of ``data.text`` (``TableHost.note_text``), or None for the text as it
+        is (not a note, no text, or a host without ``note_text``). Cached per
+        object and role with the digest of the text it was made from."""
+        if obj.kind not in (obj.KIND_NOTE, obj.KIND_GMINFO):
+            return None
+        text = obj.data.get("text") if isinstance(obj.data, dict) else None
+        if not isinstance(text, str) or not text.strip():
+            return None
+        if not host_has_note_text(self.host):
+            return None
+        key = note_text_key(obj.pk, for_gm)
+        digest = _text_digest(text)
+        cached = cache.get(key)
+        if cached is not None and cached[0] == digest:
+            return cached[1]
+        result = self.host.note_text(self.table, obj, text, for_gm)
+        if not isinstance(result, str):
+            raise ImproperlyConfigured(
+                f"TableHost.note_text must return a str, not {type(result).__name__}."
+            )
+        cache.set(key, (digest, result), cache_seconds())
+        return result
+
     def owner_user_ids(self, item):
         """The owners of an object's source (or of a ``source`` dict)."""
         record = self.record(item)
@@ -213,6 +264,7 @@ class Shaper:
             meta=self.meta(obj, for_gm),
             url=record.image_url if record is not None else None,
             controllers=controllers,
+            note_text=self.note_text(obj, for_gm),
         )
 
 

@@ -764,6 +764,20 @@ class TableHost(Protocol):
         or value raises ``ImproperlyConfigured``."""
         ...
 
+    def note_text(
+        self, table: "Table", obj: "TableObject", text: str, for_gm: bool
+    ) -> str:
+        """The Markdown the core renders for a note's or GM info's text (since 1.1.0):
+        ``text`` is the object's ``data.text``, unchanged in the database. A host
+        turns its own notation into Markdown here, its wiki links into links,
+        say. ``for_gm`` is the role the shape is for, so a host can keep a link
+        to a page players may not open from them. The core renders the result
+        like any note text, so links survive and HTML, images and scripts don't.
+        Asked only for a non-empty text and cached per object and role until
+        the text changes, ``api.object_changed`` or ``TABLE_SOURCE_CACHE_SECONDS``.
+        Anything but a ``str`` raises ``ImproperlyConfigured``."""
+        ...
+
     def table_page_redirect(self, request, table: "Table", role: Role) -> str | None:
         """Where the core's address of the table page (``table:detail``)
         sends ``role`` instead: a URL, or None to show the page there. Asked
@@ -905,6 +919,10 @@ class DefaultHost:
     def empty_hints(self, request, table, role):
         """None: empty pickers show the core's neutral text."""
         return {}
+
+    def note_text(self, table, obj, text, for_gm):
+        """The text as it is."""
+        return text
 
     def table_page_redirect(self, request, table, role):
         """Every table page is shown at the core's address."""

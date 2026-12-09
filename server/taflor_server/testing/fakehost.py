@@ -308,6 +308,9 @@ class FakeHost(DefaultHost):
         self.hints: dict[int, dict[str, dict]] = {}
         #: ``{table pk: {role: URL}}`` (``table_page_redirect``); none: shown here.
         self.redirects: dict[int, dict[str, str]] = {}
+        #: ``note_text``'s answer: ``callable(table, obj, text, for_gm)``; none:
+        #: the text as it is.
+        self.note_texts = None
         self.provider = FakeProvider(self)
         self.rolls = FakeRollLog()
         self.calls = Counter()
@@ -393,3 +396,9 @@ class FakeHost(DefaultHost):
 
     def table_page_redirect(self, request, table, role):
         return self.redirects.get(table.pk, {}).get(role)
+
+    def note_text(self, table, obj, text, for_gm):
+        self.calls["note_text"] += 1
+        if self.note_texts is None:
+            return text
+        return self.note_texts(table, obj, text, for_gm)

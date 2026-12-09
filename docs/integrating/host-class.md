@@ -72,6 +72,12 @@ library sends the game master to the game's character list, and players get a te
 links. A host of your own answers `empty_hints(request, table, role)` the same way,
 see [Hints in empty pickers](../extending/reference/host.md#empty-hints).
 
+Notes and GM info can carry the host's own notation, wiki links like `[[slug|Label]]` for
+instance. `note_text(table, obj, text, for_gm)` (since 1.1.0) returns the Markdown the table shows
+for such a text, and the stored text stays as it is, see
+[Note texts](../extending/reference/host.md#note-text). `StandaloneHost` leaves it to
+`DefaultHost`, which returns the text unchanged.
+
 ## A new table { #table-created }
 
 `table_created(table, user)` runs when the core creates a table, inside the transaction that

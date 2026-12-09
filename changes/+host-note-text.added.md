@@ -1,0 +1,1 @@
+Hosts can change the text of notes and GM info before the table shows it, through the optional `TableHost.note_text(table, obj, text, for_gm)` (server API 1.1.0): PhaseSix turns its wiki links `[[slug|Label]]` into links this way. The stored text stays as typed, and the core renders the host's text with the same sanitiser as any note.
