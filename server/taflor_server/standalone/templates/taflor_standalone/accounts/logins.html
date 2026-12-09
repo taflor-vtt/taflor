@@ -27,7 +27,7 @@
           {% for identity in identities %}
             <li>
               <span class="taflor-row-text"><strong>{{ identity.label }}</strong>
-              <span>{% blocktranslate with date=identity.created_at|date:"Y-m-d" %}connected on {{ date }}{% endblocktranslate %}{% if not identity.works %} · {% translate "this site's login is off here" %}{% endif %}</span></span>
+              <span>{% blocktranslate with date=identity.created_at|date:"SHORT_DATE_FORMAT" %}connected on {{ date }}{% endblocktranslate %}{% if not identity.works %} · {% translate "this site's login is off here" %}{% endif %}</span></span>
               {% if identity.removable %}
                 <form method="post" action="{% url 'account_disconnect' identity.pk %}">{% csrf_token %}<button type="submit" class="ui-button ui-button--quiet ui-button--small" aria-label="{% blocktranslate with name=identity.label %}Disconnect your {{ name }} login{% endblocktranslate %}">{% translate "Disconnect" %}</button></form>
               {% else %}

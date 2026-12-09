@@ -54,7 +54,7 @@ def health_context():
                 "title": health.TITLES.get(check.name, check.name),
                 "status": check.status,
                 "status_label": health.STATUS_LABELS.get(check.status, check.status),
-                "detail": check.detail,
+                "detail": health.detail_text(check),
                 "hint": check.hint,
             }
             for check in checks
@@ -147,7 +147,10 @@ def audit(request):
     )
     query = request.GET.copy()
     query.pop("page", None)
-    entries = [(entry, audit_labels.readable(entry)) for entry in page.object_list]
+    names = audit_labels.prop_names(page.object_list)
+    entries = [
+        (entry, audit_labels.readable(entry, names)) for entry in page.object_list
+    ]
     return render_page(
         request,
         "taflor_manage/audit.html",

@@ -46,10 +46,10 @@ class LinksForm(forms.Form):
         ),
     )
     license = forms.ChoiceField(
-        label=_("License of direct .glb links"),
+        label=_("Licence of direct .glb links"),
         choices=[("", "–")] + LICENSE_CHOICES,
         required=False,
-        help_text=_("The sites tell their license themselves."),
+        help_text=_("The sites tell their licence themselves."),
     )
 
     def clean_links(self):
@@ -83,7 +83,7 @@ class UploadForm(forms.Form):
         help_text=_("Empty: from the file name."),
     )
     license = forms.ChoiceField(
-        label=_("License"),
+        label=_("Licence"),
         choices=[(TableProp.LICENSE_OWN, TableProp.LICENSE_CHOICES[0][1])]
         + LICENSE_CHOICES,
     )
@@ -103,7 +103,7 @@ class UploadForm(forms.Form):
             TableProp.LICENSE_OWN,
             TableProp.LICENSE_CC0,
         ) and not data.get("author"):
-            self.add_error("author", _("CC-BY licenses need the author."))
+            self.add_error("author", _("CC-BY licences need the author."))
         return data
 
 

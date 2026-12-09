@@ -4,10 +4,12 @@
   "version": "2.0.0",
   "kind": "system",
   "title": {
-    "en": "Standard dice"
+    "en": "Standard dice",
+    "de": "Standardwürfel"
   },
   "description": {
-    "en": "The standard dice system: NdS and NdS+M, summed, with the declarative suffixes (explode, keep highest or lowest, count successes) where a roll names them, no classes, and initiative entered by hand."
+    "en": "Plain dice rolls such as 2d6 or 1d20+3, added up. A roll can also let dice explode, keep the highest or lowest dice or count successes. There are no character classes, and initiative is typed in by hand.",
+    "de": "Einfache Würfelwürfe wie 2d6 oder 1d20+3, zusammengezählt. Ein Wurf kann Würfel auch explodieren lassen, die höchsten oder niedrigsten Würfel behalten oder Erfolge zählen. Es gibt keine Charakterklassen, und die Initiative trägt man von Hand ein."
   },
   "api": "^1.0",
   "protocol": [

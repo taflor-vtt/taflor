@@ -22,13 +22,12 @@
             <svg class="manage-log-icon" aria-hidden="true" focusable="false"><use href="#ui-i-{{ words.icon }}"></use></svg>
             <div class="manage-log-body">
               <div class="manage-log-head">
-                <span class="ui-badge{% if words.tone %} ui-badge--{{ words.tone }}{% endif %}">{{ words.label }}</span>
-                {% if entry.target %}<strong class="manage-log-target">{{ entry.target }}</strong>{% endif %}
+                <span class="ui-badge{% if words.tone %} ui-badge--{{ words.tone }}{% endif %}" title="{{ entry.action }}">{{ words.label }}</span>
+                {% if words.target %}<strong class="manage-log-target"{% if words.target != entry.target %} title="{{ entry.target }}"{% endif %}>{{ words.target }}</strong>{% endif %}
                 <time class="ui-soft" datetime="{{ entry.at|date:'c' }}">{{ entry.at|time:"H:i:s" }}</time>
               </div>
               <p class="ui-soft">
                 {% if entry.actor_name %}{% blocktranslate with who=entry.actor_name %}by {{ who }}{% endblocktranslate %}{% else %}{% translate "without an account" %}{% endif %}{% if entry.game %} · {% blocktranslate with game=entry.game.name %}in {{ game }}{% endblocktranslate %}{% endif %}
-                · <code title="{% translate 'Action' %}">{{ entry.action }}</code>
               </p>
               {% if words.facts or entry.sha256 %}
                 <dl class="ui-facts manage-log-facts">

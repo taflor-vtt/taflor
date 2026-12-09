@@ -31,6 +31,7 @@ class InviteForm(forms.Form):
         max_value=1000,
         required=False,
         help_text=_("Empty: no limit."),
+        widget=forms.NumberInput(attrs={"placeholder": _("No limit")}),
     )
 
     def expires_at(self):

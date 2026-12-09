@@ -72,15 +72,23 @@
   height: 1.75rem;
   color: var(--ui-amber);
 }
-/* Above the card's link, which covers the card. */
-.game-table-delete {
-  position: relative;
+/* Above the card's link, which covers the card. Quiet until it is pointed at: the page it opens
+   asks before anything is deleted. */
+.ui-iconbtn.game-table-delete {
   z-index: 1;
-  font-size: var(--ui-step--1);
-  color: var(--ui-rust);
+  min-width: 2.25rem;
+  height: 2.25rem;
+  padding: 0 var(--ui-space-2);
+  background: transparent;
+  border-color: transparent;
 }
-.ui .game-table-delete {
+.ui .ui-iconbtn.game-table-delete {
+  color: var(--ui-soft);
+}
+.ui .ui-iconbtn.game-table-delete:hover,
+.ui .ui-iconbtn.game-table-delete:focus-visible {
   color: var(--ui-rust);
+  border-color: var(--ui-rust);
 }
 
 /* Members and invites beside the characters. */
@@ -95,7 +103,6 @@
 }
 .game-role {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--ui-space-2);
 }
@@ -112,6 +119,8 @@
 .game-row-actions form {
   margin: 0;
 }
+/* Narrow: the name on its own line, the role below it and the actions at the end of that line,
+   or on one more line where they don't fit beside it. */
 .game-member-list {
   margin: 0;
   padding: 0;
@@ -121,19 +130,19 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-space-2) var(--ui-space-4);
+  gap: var(--ui-space-2) var(--ui-space-3);
   padding: var(--ui-space-3) 0;
   border-bottom: 1px solid var(--ui-line);
 }
 .game-member-name {
-  flex: 1 1 8rem;
+  flex: 1 0 100%;
   font-weight: 600;
 }
 .game-member-role {
   color: var(--ui-soft);
 }
 .game-member-list .game-row-actions {
-  flex: 1 1 auto;
+  margin-left: auto;
 }
 
 .game-characters .ui-card-title,
@@ -151,20 +160,14 @@
   padding: 0;
   list-style: none;
 }
+/* Role, terms and the button in the same columns for every invite. */
 .game-invite-list li {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: var(--ui-space-2) var(--ui-space-3);
   padding: var(--ui-space-2) 0;
   border-bottom: 1px solid var(--ui-line);
-}
-.game-invite-list li > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--ui-space-2);
 }
 .game-invite-list .ui-soft {
   font-size: var(--ui-step--1);
@@ -183,7 +186,8 @@
   max-width: none;
 }
 .game-invite-form > p,
-.game-invite-form > .ui-actions {
+.game-invite-form > .ui-actions,
+.game-invite-form > .ui-field:has([name="max_uses"]) {
   grid-column: 1 / -1;
   margin: 0;
   font-size: var(--ui-step--1);
@@ -239,14 +243,28 @@
   color: var(--ui-rust);
 }
 
-/* Wide enough: name, role and actions in columns that line up from member to member. */
-@media (min-width: 40rem) {
+/* A card wide enough: one grid for the whole list, each member a row of it (subgrid), so names,
+   roles and actions line up from member to member. */
+.game-members {
+  container-type: inline-size;
+}
+@container (min-width: 36rem) {
+  .game-member-list {
+    display: grid;
+    grid-template-columns: minmax(6rem, 1fr) auto auto;
+    column-gap: var(--ui-space-4);
+  }
   .game-member-list li {
     display: grid;
-    grid-template-columns: minmax(6rem, 1fr) 13rem 15rem;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+  .game-member-name {
+    grid-column: 1;
   }
   .game-member-list .game-row-actions {
     grid-column: 3;
+    margin-left: 0;
   }
 }
 

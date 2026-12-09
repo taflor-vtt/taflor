@@ -683,7 +683,7 @@ class ImportTests(TestCase):
         )
         with translation.override("en"):
             self.assertIn(
-                "license",
+                "licence",
                 importer.import_link("https://example.org/packs/old_barrel.glb").error,
             )
 

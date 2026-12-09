@@ -4,10 +4,12 @@
   "version": "1.0.0",
   "kind": "client",
   "title": {
-    "en": "Dice skins"
+    "en": "Dice skins",
+    "de": "Würfeldesigns"
   },
   "description": {
-    "en": "How the dice look: 43 skins in seven families, from ivory and gems to clockwork and pixel art."
+    "en": "How the dice look: 43 skins in seven families, from ivory and gems to clockwork and pixel art.",
+    "de": "So sehen die Würfel aus: 43 Designs in sieben Familien, von Elfenbein und Edelsteinen bis Uhrwerk und Pixelgrafik."
   },
   "api": "^1.0",
   "protocol": [

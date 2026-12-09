@@ -129,7 +129,7 @@ def import_link(link, license=None):
         site, remote_id = site_for(link)
         if site.key == TableProp.SOURCE_DIRECT and not license:
             raise ImportRefused(
-                _("Choose the license of a direct link in the form: %(url)s")
+                _("Choose the licence of a direct link in the form: %(url)s")
                 % {"url": link}
             )
         remote = site.info(remote_id)

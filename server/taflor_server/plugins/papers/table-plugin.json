@@ -8,7 +8,8 @@
     "de": "Notizpapiere"
   },
   "description": {
-    "en": "How notes look: eight papers from the sticky note to the hologram, nine fonts and a text label's inks."
+    "en": "How notes look: eight papers from the sticky note to the hologram, nine fonts and a text label's inks.",
+    "de": "So sehen Notizen aus: acht Papiere vom Haftzettel bis zum Hologramm, neun Schriften und die Tinten einer Textbeschriftung."
   },
   "license": "MPL-2.0 AND OFL-1.1 AND Apache-2.0",
   "contributes": {

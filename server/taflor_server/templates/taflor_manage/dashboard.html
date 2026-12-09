@@ -63,7 +63,7 @@
           <tbody>
             {% for error in plugin_errors %}
               <tr>
-                <td>{{ error.at|date:"Y-m-d H:i" }}</td>
+                <td>{{ error.at|date:"SHORT_DATETIME_FORMAT" }}</td>
                 <td>{{ error.plugin }} {{ error.version }}</td>
                 <td>{{ error.where }}{% if error.count > 1 %} ({% blocktranslate count counter=error.count %}{{ counter }} time{% plural %}{{ counter }} times{% endblocktranslate %}){% endif %}</td>
                 <td><code>{{ error.message }}</code></td>

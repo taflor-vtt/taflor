@@ -77,7 +77,7 @@
                     </span>
                   {% endfor %}
                 </td>
-                <td>{{ person.last_login|date:"Y-m-d H:i"|default:_("never") }}</td>
+                <td>{{ person.last_login|date:"SHORT_DATETIME_FORMAT"|default:_("never") }}</td>
                 {% if sessions_kept %}
                   <td><form class="manage-inline" method="post" action="{% url 'standalone_users:end_sessions' person.pk %}">{% csrf_token %}<button class="ui-button ui-button--quiet ui-button--small" type="submit" aria-label="{% blocktranslate with name=person.get_username %}End all sessions of {{ name }}{% endblocktranslate %}">{% translate "End all sessions" %}</button></form></td>
                 {% endif %}
@@ -105,7 +105,7 @@
             {% if game.manage_accounts %}
               <ul class="manage-rows">
                 {% for account in game.manage_accounts %}
-                  <li><div class="manage-row-main"><strong>{{ account.username }}</strong></div><span class="ui-soft">{% translate "Last login" %}: {{ account.user.last_login|date:"Y-m-d H:i"|default:_("never") }} · {% translate "Made" %}: {{ account.created_at|date:"Y-m-d" }}</span></li>
+                  <li><div class="manage-row-main"><strong>{{ account.username }}</strong></div><span class="ui-soft">{% translate "Last login" %}: {{ account.user.last_login|date:"SHORT_DATETIME_FORMAT"|default:_("never") }} · {% translate "Made" %}: {{ account.created_at|date:"SHORT_DATE_FORMAT" }}</span></li>
                 {% endfor %}
               </ul>
             {% else %}
@@ -120,7 +120,7 @@
                       <strong>{% translate "Joins as" %} {{ invite.get_role_display }}</strong>
                       {% if invite.works %}<span class="ui-badge ui-badge--ok">{% translate "works" %}</span>{% else %}<span class="ui-badge ui-badge--warn">{% translate "used up or expired" %}</span>{% endif %}
                     </div>
-                    <span class="ui-soft">{% translate "Used" %}: {% if invite.max_uses %}{% blocktranslate with uses=invite.uses most=invite.max_uses %}{{ uses }} of {{ most }}{% endblocktranslate %}{% else %}{{ invite.uses }}{% endif %} · {% translate "Expires" %}: {{ invite.expires_at|date:"Y-m-d H:i"|default:_("never") }}</span>
+                    <span class="ui-soft">{% translate "Used" %}: {% if invite.max_uses %}{% blocktranslate with uses=invite.uses most=invite.max_uses %}{{ uses }} of {{ most }}{% endblocktranslate %}{% else %}{{ invite.uses }}{% endif %} · {% translate "Expires" %}: {{ invite.expires_at|date:"SHORT_DATETIME_FORMAT"|default:_("never") }}</span>
                   </li>
                 {% endfor %}
               </ul>

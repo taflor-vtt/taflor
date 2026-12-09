@@ -10,7 +10,10 @@
     </div>
     <div class="taflor-link-box">
       <label for="invite-link">{% translate "Invite link" %}</label>
-      <input type="text" id="invite-link" class="taflor-invite-link" value="{{ link }}" readonly aria-describedby="invite-link-terms">
+      <span class="taflor-link-row">
+        <input type="text" id="invite-link" class="taflor-invite-link" value="{{ link }}" readonly aria-describedby="invite-link-terms">
+        <button type="button" class="ui-button ui-button--secondary" data-ui-copy="invite-link" data-ui-copied="{% translate 'Copied' %}" hidden>{% translate "Copy" %}</button>
+      </span>
       <p class="ui-hint" id="invite-link-terms">{% include "taflor_standalone/invite_terms.html" %}</p>
     </div>
   {% elif invite %}

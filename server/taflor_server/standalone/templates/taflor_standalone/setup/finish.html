@@ -9,7 +9,7 @@
       <dt>{% translate "First game" %}</dt><dd>{% if game %}{{ game.name }}{% else %}{% translate "none" %}{% endif %}</dd>
     </dl>
   </div>
-  <p>{% translate "Finishing locks the wizard and deletes the setup token. To open it again, run taflor setup reset on the server." %}</p>
+  <p>{% blocktranslate with command="<code>taflor setup reset</code>"|safe %}Finishing locks the wizard and deletes the setup token. To open it again, run {{ command }} on the server.{% endblocktranslate %}</p>
   <form method="post">
     {% csrf_token %}
     {% translate "Finish setup" as label %}

@@ -15,6 +15,9 @@
  *   `data-ui-filter-text` doesn't contain what is typed, and shows the element
  *   `[data-ui-filter-empty="<id>"]` when none is left. Its form still filters on the server
  *   (Enter, or without this module).
+ * - Copy: a button with `data-ui-copy="<id>"` copies the value of the field `<id>` and says so
+ *   with its `data-ui-copied` text for a moment. It starts `hidden` and shows only where the
+ *   clipboard can be used, since the field alone works too.
  */
 
 const TOAST_SECONDS = 8;
@@ -144,4 +147,24 @@ for (const input of document.querySelectorAll("input[data-ui-filter]")) {
     if (empty instanceof HTMLElement) empty.hidden = shown > 0;
   };
   input.addEventListener("input", apply);
+}
+
+for (const button of document.querySelectorAll("button[data-ui-copy]")) {
+  if (!(button instanceof HTMLButtonElement) || !navigator.clipboard) continue;
+  const field = document.getElementById(button.dataset.uiCopy || "");
+  if (!(field instanceof HTMLInputElement)) continue;
+  const label = button.textContent;
+  button.hidden = false;
+  button.addEventListener("click", async () => {
+    field.select();
+    try {
+      await navigator.clipboard.writeText(field.value);
+    } catch {
+      return;
+    }
+    button.textContent = button.dataset.uiCopied || label;
+    window.setTimeout(() => {
+      button.textContent = label;
+    }, 2000);
+  });
 }

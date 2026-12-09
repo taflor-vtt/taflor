@@ -4,10 +4,12 @@
   "version": "1.0.0",
   "kind": "client",
   "title": {
-    "en": "Token frames"
+    "en": "Token frames",
+    "de": "Token-Rahmen"
   },
   "description": {
-    "en": "Frames around the tokens: 25 decorations from vine and wood to lightning and web, most of them with a slow animation."
+    "en": "Frames around the tokens: 25 decorations from vine and wood to lightning and web, most of them with a slow animation.",
+    "de": "Rahmen um die Token: 25 Verzierungen von Ranke und Holz bis Blitz und Spinnennetz, die meisten mit einer langsamen Animation."
   },
   "api": "^1.0",
   "protocol": [

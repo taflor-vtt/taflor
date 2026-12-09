@@ -4,10 +4,12 @@
   "version": "1.0.0",
   "kind": "client",
   "title": {
-    "en": "Image frames"
+    "en": "Image frames",
+    "de": "Bilderrahmen"
   },
   "description": {
-    "en": "Frames for images and battlemaps: 25 of them, from carved wood and gilded mouldings to an old film strip and tape."
+    "en": "Frames for images and battlemaps: 25 of them, from carved wood and gilded mouldings to an old film strip and tape.",
+    "de": "Rahmen für Bilder und Battlemaps: 25 Stück, von geschnitztem Holz und vergoldeten Leisten bis zu einem alten Filmstreifen und Klebeband."
   },
   "api": "^1.0",
   "protocol": [

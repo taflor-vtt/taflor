@@ -375,12 +375,11 @@ class TwoPlayersJoinTests(InviteTestCase):
 class InviteTermsTests(SimpleTestCase):
     """The sentence with the invite's end has one full stop, also where the time ends on one."""
 
-    def terms(self, lang, end):
+    def terms(self, lang, end, role="player"):
         class Stub:
             expires_at = end
 
-            def get_role_display(self):
-                return "player"
+        Stub.role = role
 
         with translation.override(lang), timezone.override("UTC"):
             text = render_to_string(
@@ -388,14 +387,21 @@ class InviteTermsTests(SimpleTestCase):
             )
         return " ".join(text.split())
 
-    def test_an_english_time_ends_the_sentence_with_its_own_full_stop(self):
+    def test_the_terms_in_each_language_with_its_date_format(self):
         afternoon = datetime(2026, 12, 15, 16, 58, tzinfo=UTC)
         self.assertEqual(
             self.terms("en", afternoon),
-            "Who follows it joins as player. It works until 12/15/2026 4:58 p.m.",
+            "Who follows it joins as a player. It works until 15/12/2026 16:58.",
         )
         self.assertTrue(
-            self.terms("en", afternoon.replace(hour=9)).endswith("9:58 a.m.")
+            self.terms("en", afternoon, role="viewer").startswith(
+                "Who follows it joins as a viewer."
+            )
+        )
+        self.assertTrue(
+            self.terms("de", afternoon, role="viewer").startswith(
+                "Über den Link tritt man als Zuschauer bei."
+            )
         )
         self.assertTrue(
             self.terms("de", afternoon).endswith("Er gilt bis 15.12.2026 16:58.")
