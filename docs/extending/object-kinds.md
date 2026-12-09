@@ -89,7 +89,9 @@ export default {
 ```
 
 `renderContent()` fills `this.content`, the element inside the object, and runs again when the
-object's data changes. `this.data` is the object as the table has it, with its own data in
+object's data changes. The element draws no box of its own (no shadow, background or border). A
+kind that should look like a card styles it in its plugin's CSS, through a class that
+`renderContent()` adds to it. `this.data` is the object as the table has it, with its own data in
 `this.data.data`. `inspector` adds fieldsets to the inspector, as
 [`ctx.ui.inspector.fieldset`](plugins.md#mounts) does, and `menu` adds a group of entries to the
 object's context menu.

@@ -7,8 +7,8 @@
 // The GM adds a note through the context menu, writes in it, drags it and hides it from the
 // players. The player and the viewer see it come, move and go, and the viewer can't change it.
 // The player's connection drops while the GM changes the note and comes back with the change. A page whose JavaScript speaks an older protocol reloads
-// once and connects. No page logs an error. Each step prints one line; the first failure ends the
-// run with exit code 1.
+// once and connects. Markers and a prop, on a second table, draw no box. No page logs an error.
+// Each step prints one line; the first failure ends the run with exit code 1.
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -35,7 +35,7 @@ const { values: args } = parseArgs({
 });
 if (!args.base || !args.seed) throw new Error("usage: smoke.mjs --base URL --seed FILE [--browser chromium|firefox]");
 const base = args.base.replace(/\/$/, "");
-/** @type {{table: string, login: string, logins: Record<"gm" | "player" | "viewer", {username: string, password: string}>}} */
+/** @type {{table: string, login: string, logins: Record<"gm" | "player" | "viewer", {username: string, password: string}>, boxless_table: string, boxless: string[]}} */
 const seed = JSON.parse(readFileSync(args.seed, "utf8"));
 const tableUrl = base + seed.table;
 
@@ -219,6 +219,28 @@ try {
   const note2 = await outdated.evaluate(() => sessionStorage.getItem("table.protocolReload"));
   check(note2 === null, "the page kept its reload note after it matched");
   log("an outdated page was closed with 4426, reloaded once and connected");
+
+  // Markers and props draw no box: only the glyph, the effect or the model shows, without the
+  // shadow, background or border of a card on their object's box, on the map layer without a
+  // battlemap's halo (table.css, markers.css; a stale kind selector once left markers on the
+  // content's shadowed box). They are on a table of their own, which keeps them out of the note's
+  // steps.
+  const boxlessPage = await gm.context.newPage();
+  await boxlessPage.goto(base + seed.boxless_table);
+  await waitConnected(boxlessPage);
+  for (const id of seed.boxless) await waitForObject(boxlessPage, id);
+  const boxes = await boxlessPage.evaluate((ids) => ids.map((id) => {
+    const object = document.querySelector(`[data-object-id="${id}"]`);
+    const content = object?.querySelector(":scope > .table-object__content");
+    const style = content && getComputedStyle(content);
+    return style && { id, kind: object.dataset.kind, layer: object.dataset.layer, shadow: style.boxShadow, background: style.backgroundColor, border: style.borderTopStyle };
+  }), seed.boxless);
+  for (const [index, box] of boxes.entries()) {
+    check(box !== null, `object ${seed.boxless[index]} has no content`);
+    check(box.shadow === "none" && box.background === "rgba(0, 0, 0, 0)" && box.border === "none", `a ${box.kind} draws a box: ${JSON.stringify(box)}`);
+  }
+  await boxlessPage.close();
+  log("markers and a prop on the map layer draw no box");
 
   // Many round trips after the viewer's drag: had the server taken it, the GM would see it.
   const end = await objectPosition(gm.page, note);
