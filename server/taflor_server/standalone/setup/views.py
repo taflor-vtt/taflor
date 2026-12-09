@@ -79,6 +79,23 @@ TITLES = {
     "finish": gettext_lazy("Finish"),
 }
 
+#: What each step is about, in a line below its title.
+INTROS = {
+    "token": gettext_lazy("The token shows that you run this server."),
+    "checks": gettext_lazy(
+        "Taflor checks the database, the data directory, the disk and Redis."
+    ),
+    "admin": gettext_lazy("The account that manages this instance."),
+    "instance": gettext_lazy(
+        "The name and address of this instance, and its defaults."
+    ),
+    "auth": gettext_lazy("How people sign in to this instance."),
+    "plugins": gettext_lazy("The plugins that come with Taflor."),
+    "game": gettext_lazy("A game with its first table, so you can play right away."),
+    "invite": gettext_lazy("A link that brings your players into the game."),
+    "finish": gettext_lazy("Check what you set and lock the wizard."),
+}
+
 #: Session keys: the digest of the entered token, the steps done, the first game's pk.
 SESSION_TOKEN = "taflor-setup-token"
 SESSION_DONE = "taflor-setup-done"
@@ -162,7 +179,22 @@ def page(request, step, template, context=None, status=200):
     return render(
         request,
         f"taflor_standalone/setup/{template}.html",
-        {"step": step, "title": TITLES[step], "steps": steps, **(context or {})},
+        {
+            "step": step,
+            "title": TITLES[step],
+            "intro": INTROS[step],
+            "steps": steps,
+            "step_number": STEPS.index(step) + 1,
+            "step_count": len(STEPS),
+            "done_count": len(done),
+            # The step before, to go back to (not the token: it is entered once).
+            "previous": (
+                step_url(STEPS[STEPS.index(step) - 1])
+                if STEPS.index(step) > 1
+                else None
+            ),
+            **(context or {}),
+        },
         status=status,
     )
 

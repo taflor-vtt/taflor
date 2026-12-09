@@ -1,22 +1,22 @@
-{% extends "taflor_standalone/base.html" %}
+{% extends "taflor_standalone/flow_base.html" %}
 {% load i18n %}
 {% block title %}{% translate "Log in" %} · Taflor{% endblock %}
 {% block in_page_title %}{% translate "Log in" %}{% endblock %}
 {% block in_page_subtitle %}{% translate "With your account of this site. A game account logs in on its game's login page." %}{% endblock %}
 {% block content %}
-  <form method="post" action="{% url 'login' %}" class="taflor-form">
-    {% csrf_token %}
-    {{ form.as_div }}
-    <input type="hidden" name="next" value="{{ next }}">
-    <button type="submit" class="taflor-button">{% translate "Log in" %}</button>
-  </form>
-  {% if password_reset_on %}<p><a href="{% url 'password_reset' %}">{% translate "Forgot your password?" %}</a></p>{% endif %}
-  {% if other_logins %}
-    <section class="taflor-section" aria-labelledby="other-logins-heading">
-      <h2 id="other-logins-heading">{% translate "Or log in with" %}</h2>
-      <p class="taflor-actions-row">
-        {% for label, url in other_logins %}<a class="taflor-button" href="{{ url }}">{{ label }}</a>{% endfor %}
-      </p>
-    </section>
-  {% endif %}
+  <section class="ui-card taflor-flow-card" aria-label="{% translate 'Log in' %}">
+    <form method="post" action="{% url 'login' %}" class="ui-form">
+      {% csrf_token %}
+      {% include "taflor_ui/fields.html" %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit" class="ui-button">{% translate "Log in" %}</button>
+    </form>
+    {% if other_logins %}
+      <p class="taflor-divider">{% translate "Or log in with" %}</p>
+      <div class="taflor-alt-logins">
+        {% for label, url in other_logins %}<a class="ui-button ui-button--secondary" href="{{ url }}">{{ label }}</a>{% endfor %}
+      </div>
+    {% endif %}
+  </section>
+  {% if password_reset_on %}<ul class="taflor-flow-links"><li><a href="{% url 'password_reset' %}">{% translate "Forgot your password?" %}</a></li></ul>{% endif %}
 {% endblock %}

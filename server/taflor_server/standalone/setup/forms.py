@@ -172,8 +172,8 @@ class AuthForm(LockableForm):
         label=_("Game accounts"),
         required=False,
         help_text=_(
-            "Game masters create accounts that belong to one game, for players without an "
-            "account on the instance. They sign in on their game's page."
+            "Players without an account on the instance make one on the invite page. It "
+            "belongs to that game only, and they sign in on the game's page."
         ),
     )
 

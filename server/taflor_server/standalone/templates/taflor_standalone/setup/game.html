@@ -1,17 +1,23 @@
 {% extends "taflor_standalone/setup/base.html" %}
 {% load i18n %}
-{% block content %}
-  <form method="post" class="taflor-form">
+{% block step %}
+  <form method="post" class="ui-form">
     {% csrf_token %}
     {% if game %}
-      <p>{% blocktranslate with name=game.name %}You created the game {{ name }} with its first table. You lead it as its game master.{% endblocktranslate %}</p>
-      <button type="submit" class="taflor-button">{% translate "Continue" %}</button>
+      <div class="ui-notice ui-notice--ok">
+        <svg aria-hidden="true" focusable="false"><use href="#ui-i-check"></use></svg>
+        <div><p>{% blocktranslate with name=game.name %}You created the game {{ name }} with its first table. You lead it as its game master.{% endblocktranslate %}</p></div>
+      </div>
+      {% include "taflor_standalone/setup/foot.html" %}
     {% else %}
       <p>{% translate "Create the first game and its first table. You lead the game as its game master. You can also skip this and create games later on the home page." %}</p>
-      {{ form.as_div }}
-      <div class="taflor-actions">
-        <button type="submit" class="taflor-button">{% translate "Create game" %}</button>
-        <button type="submit" name="skip" value="1" formnovalidate class="taflor-button taflor-button--plain">{% translate "Skip" %}</button>
+      {% include "taflor_ui/fields.html" %}
+      <div class="taflor-wizard-foot">
+        {% if previous %}<a class="ui-button ui-button--quiet" href="{{ previous }}">{% translate "Back" %}</a>{% endif %}
+        <div class="ui-actions">
+          <button type="submit" class="ui-button">{% translate "Create game" %}</button>
+          <button type="submit" name="skip" value="1" formnovalidate class="ui-button ui-button--secondary">{% translate "Skip" %}</button>
+        </div>
       </div>
     {% endif %}
   </form>

@@ -1,0 +1,501 @@
+/* The standalone host's flows on the design system (taflor_ui/ui.css): the setup wizard, the
+   login pages, the invite a player follows and the account pages. Loaded after pages.css by
+   taflor_standalone/flow_base.html. Body classes: taflor-flow on all of them, with
+   taflor-flow--narrow (one card, a login) or taflor-flow--medium (the invite) for the width,
+   and taflor-setup for the wizard. */
+
+/* ---- Width and page head ------------------------------------------------------------------ */
+
+.taflor-flow .ui-main > *,
+.taflor-flow .ui-page-head > * {
+  max-width: none;
+}
+.taflor-flow--narrow .ui-page-head,
+.taflor-flow--narrow .ui-main {
+  max-width: calc(30rem + 2 * var(--ui-gutter));
+}
+.taflor-flow--medium .ui-page-head,
+.taflor-flow--medium .ui-main {
+  max-width: calc(56rem + 2 * var(--ui-gutter));
+}
+.taflor-flow--narrow .ui-page-head,
+.taflor-flow--medium .ui-page-head {
+  padding-top: var(--ui-space-7);
+  text-align: center;
+}
+.taflor-flow--narrow .ui-page-head h1,
+.taflor-flow--medium .ui-page-head h1 {
+  font-size: var(--ui-step-3);
+}
+.taflor-flow .ui-page-head .ui-lede:empty {
+  display: none;
+}
+.taflor-flow--narrow .ui-page-head .ui-lede,
+.taflor-flow--medium .ui-page-head .ui-lede {
+  margin-inline: auto;
+  font-size: var(--ui-step-0);
+}
+
+.taflor-flow--medium .ui-breadcrumbs ol {
+  justify-content: center;
+}
+
+/* A small line above the title: where in a flow the page is ("Setup · Step 3 of 9"). */
+.taflor-eyebrow {
+  margin: 0 0 var(--ui-space-2);
+  font-size: var(--ui-step--1);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ui-amber-soft);
+  text-transform: uppercase;
+}
+
+/* ---- The flow's card ------------------------------------------------------------------------ */
+
+/* One card that holds the page's task, with a thin amber edge on top: the lamp of the hall. */
+.taflor-flow-card {
+  overflow: hidden;
+  box-shadow: var(--ui-shadow-3);
+}
+.taflor-flow-card::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  content: "";
+  background: linear-gradient(90deg, transparent, var(--ui-amber) 30%, var(--ui-amber) 70%, transparent);
+  opacity: 0.8;
+}
+.taflor-flow-card .ui-form {
+  max-width: none;
+}
+.taflor-flow-card .ui-form input:not([type="checkbox"], [type="radio"]),
+.taflor-flow-card .ui-form select {
+  width: 100%;
+}
+.taflor-flow--narrow .taflor-flow-card .ui-form > .ui-button {
+  width: 100%;
+}
+.taflor-flow-card > * + * {
+  margin-top: var(--ui-space-4);
+}
+.taflor-flow-card.ui-empty > * + * {
+  margin-top: 0;
+}
+.taflor-flow-card h2 {
+  font-size: var(--ui-step-1);
+}
+
+/* "or log in with": a line with a word in it, then the other ways in. */
+.taflor-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  font-size: var(--ui-step--1);
+  color: var(--ui-soft);
+}
+.taflor-divider::before,
+.taflor-divider::after {
+  flex: 1;
+  height: 1px;
+  content: "";
+  background: var(--ui-line);
+}
+.taflor-flow .taflor-divider {
+  max-width: none;
+}
+.taflor-alt-logins {
+  display: grid;
+  gap: var(--ui-space-2);
+}
+.taflor-alt-logins .ui-button {
+  width: 100%;
+}
+
+/* Links under a card: the other login, the password reset. */
+.taflor-flow-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ui-space-2) var(--ui-space-5);
+  margin: var(--ui-space-5) 0 0;
+  padding: 0;
+  font-size: var(--ui-step--1);
+  list-style: none;
+}
+.taflor-flow-links a {
+  color: var(--ui-soft);
+}
+.taflor-flow-links a:hover {
+  color: var(--ui-link);
+}
+
+/* A row of rows on a card: logins at other sites. */
+.taflor-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.taflor-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-2) var(--ui-space-4);
+  padding: var(--ui-space-3) 0;
+  border-top: 1px solid var(--ui-line);
+}
+.taflor-rows li:first-child {
+  border-top: 0;
+}
+.taflor-rows form {
+  margin: 0;
+}
+.taflor-row-text {
+  display: flex;
+  flex-direction: column;
+}
+.taflor-row-text strong {
+  font-weight: 600;
+}
+.taflor-row-text span {
+  font-size: var(--ui-step--1);
+  color: var(--ui-soft);
+}
+
+/* The invite: who invites to what, then the ways in, side by side. */
+.taflor-invite-ways {
+  align-items: start;
+}
+.taflor-icon-title {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+.taflor-icon-title svg {
+  flex: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  color: var(--ui-amber);
+}
+
+/* A link to copy: the invite link, in a field that selects as one piece. */
+.taflor-link-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+}
+.taflor-link-box label {
+  font-weight: 600;
+}
+.taflor-flow .taflor-link-box input {
+  width: 100%;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: var(--ui-step--1);
+  color: var(--ui-amber-soft);
+}
+
+/* ---- The setup wizard ------------------------------------------------------------------------ */
+
+/* The steps in a rail beside the step's card: a square per step as on the board of the logo,
+   the done ones in lichen with a tick, the current one in amber. */
+.taflor-wizard {
+  display: grid;
+  grid-template-columns: minmax(13rem, 16rem) minmax(0, 46rem);
+  gap: var(--ui-space-6);
+  align-items: start;
+}
+.taflor-rail {
+  position: sticky;
+  top: var(--ui-space-5);
+  padding: var(--ui-space-4);
+  background: rgb(10 26 34 / 0.72);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-m);
+  backdrop-filter: blur(6px);
+}
+.taflor-rail-count {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 var(--ui-space-2);
+  font-size: var(--ui-step--1);
+  color: var(--ui-soft);
+}
+.taflor-rail-count strong {
+  color: var(--ui-text);
+}
+.taflor-progress {
+  display: block;
+  width: 100%;
+  height: 0.5rem;
+  margin: 0 0 var(--ui-space-4);
+  overflow: hidden;
+  appearance: none;
+  background: var(--ui-sunken);
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+}
+.taflor-progress::-webkit-progress-bar {
+  background: var(--ui-sunken);
+  border-radius: var(--ui-radius-pill);
+}
+.taflor-progress::-webkit-progress-value {
+  background: linear-gradient(90deg, var(--ui-moss), var(--ui-amber));
+  border-radius: var(--ui-radius-pill);
+}
+.taflor-progress::-moz-progress-bar {
+  background: linear-gradient(90deg, var(--ui-moss), var(--ui-amber));
+  border-radius: var(--ui-radius-pill);
+}
+.taflor-rail-steps {
+  display: grid;
+  gap: var(--ui-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.taflor-rail-step > a,
+.taflor-rail-step > span {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  padding: var(--ui-space-1) var(--ui-space-2);
+  color: var(--ui-soft);
+  text-decoration: none;
+  border-radius: var(--ui-radius-s);
+}
+.taflor-rail-step > a:hover {
+  color: var(--ui-text);
+  background: var(--ui-raised);
+}
+.taflor-rail-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: var(--ui-step--1);
+  font-weight: 700;
+  color: var(--ui-soft);
+  background: var(--ui-raised-2);
+  border: 1px solid var(--ui-line);
+  border-radius: 5px;
+}
+.taflor-rail-mark svg {
+  width: 1rem;
+  height: 1rem;
+}
+.taflor-rail-step--done .taflor-rail-mark {
+  color: var(--ui-on-amber);
+  background: var(--ui-moss);
+  border-color: var(--ui-moss);
+}
+.taflor-rail-step--done > a,
+.taflor-rail-step--done > span {
+  color: var(--ui-text);
+}
+.taflor-rail-step--current > span {
+  font-weight: 600;
+  color: var(--ui-text);
+  background: var(--ui-warn-bg);
+}
+.taflor-rail-step--current .taflor-rail-mark {
+  color: var(--ui-on-amber);
+  background: var(--ui-amber);
+  border-color: var(--ui-amber);
+  box-shadow: 0 0 0 3px rgb(227 167 47 / 0.25);
+}
+
+/* The step's card: what the step is about, its form, and the way on at its foot. */
+.taflor-wizard-card > * + * {
+  margin-top: var(--ui-space-4);
+}
+.taflor-wizard-card .ui-form {
+  max-width: none;
+}
+.taflor-wizard-card .ui-form input:not([type="checkbox"], [type="radio"]),
+.taflor-wizard-card .ui-form select {
+  width: 100%;
+  max-width: 28rem;
+}
+.taflor-wizard-foot {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-3);
+  margin-top: var(--ui-space-5);
+  padding-top: var(--ui-space-4);
+  border-top: 1px solid var(--ui-line);
+}
+/* The main button comes first in the form (Enter submits it) and stands rightmost. */
+.taflor-wizard-foot .ui-actions {
+  flex-direction: row-reverse;
+  margin-left: auto;
+}
+.taflor-code {
+  margin: 0;
+  padding: var(--ui-space-3) var(--ui-space-4);
+  overflow-x: auto;
+  font-size: var(--ui-step--1);
+  background: var(--ui-sunken);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-s);
+}
+
+/* The checks: a badge, the check's name and what it found, its hint below. */
+.taflor-check-list {
+  display: grid;
+  gap: var(--ui-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.taflor-check {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: var(--ui-space-1) var(--ui-space-3);
+  align-items: baseline;
+  padding: var(--ui-space-3) var(--ui-space-4);
+  background: var(--ui-sunken);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-s);
+}
+.taflor-check .ui-badge {
+  justify-self: start;
+}
+.taflor-check-what code {
+  font-weight: 600;
+}
+.taflor-check-what span {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--ui-soft);
+}
+.taflor-check-hint {
+  grid-column: 2;
+  font-size: var(--ui-step--1);
+  color: var(--ui-amber-soft);
+}
+
+/* The sign-in methods: a card per method, the one that is always on without a switch. */
+.taflor-options {
+  display: grid;
+  gap: var(--ui-space-3);
+}
+.taflor-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--ui-space-1) var(--ui-space-3);
+  align-items: start;
+  padding: var(--ui-space-4);
+  background: var(--ui-sunken);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-m);
+}
+.taflor-option:has(input:checked:not(:disabled)) {
+  border-color: var(--ui-amber);
+  box-shadow: 0 0 0 1px var(--ui-amber) inset;
+}
+.taflor-option input {
+  margin-top: 0.3rem;
+}
+.taflor-option-title {
+  font-weight: 600;
+}
+.taflor-option .ui-hint,
+.taflor-option .ui-error {
+  grid-column: 2 / -1;
+  margin: 0;
+  font-size: var(--ui-step--1);
+  color: var(--ui-soft);
+}
+.taflor-option .ui-error {
+  color: var(--ui-rust);
+}
+.taflor-option .ui-hint p,
+.taflor-option .ui-error p {
+  margin: 0;
+}
+
+/* The plugins every game has: small cards in a grid. */
+.taflor-plugin-grid {
+  --ui-grid-min: 13rem;
+  gap: var(--ui-space-3);
+}
+.taflor-plugin {
+  padding: var(--ui-space-3) var(--ui-space-4);
+  background: var(--ui-sunken);
+  border: 1px solid var(--ui-line);
+  border-left: 3px solid var(--ui-moss);
+  border-radius: var(--ui-radius-s);
+}
+.taflor-plugin h3 {
+  margin: 0;
+  font-family: var(--ui-sans);
+  font-size: var(--ui-step-0);
+}
+.taflor-plugin p {
+  margin: var(--ui-space-1) 0 0;
+  font-size: var(--ui-step--1);
+  color: var(--ui-soft);
+}
+
+/* The summary before the wizard locks. */
+.taflor-summary-box {
+  padding: var(--ui-space-4);
+  background: var(--ui-sunken);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-s);
+}
+
+/* ---- Narrow screens ------------------------------------------------------------------------ */
+
+@media (max-width: 47.99rem) {
+  .taflor-flow--narrow .ui-page-head,
+  .taflor-flow--medium .ui-page-head {
+    padding-top: var(--ui-space-5);
+  }
+  /* The rail becomes a row of squares above the card, the current step's title beside them. */
+  .taflor-wizard {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ui-space-4);
+  }
+  .taflor-rail {
+    position: static;
+    padding: var(--ui-space-3);
+  }
+  .taflor-progress {
+    margin-bottom: var(--ui-space-3);
+  }
+  .taflor-rail-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ui-space-1);
+  }
+  .taflor-rail-step > a,
+  .taflor-rail-step > span {
+    gap: var(--ui-space-2);
+    padding: 0;
+  }
+  .taflor-rail-step--current > span {
+    padding-right: var(--ui-space-2);
+  }
+  .taflor-rail-step:not(.taflor-rail-step--current) .taflor-rail-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .taflor-check {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .taflor-check-hint {
+    grid-column: 1;
+  }
+  .taflor-wizard-foot .ui-actions,
+  .taflor-wizard-foot .ui-actions .ui-button {
+    width: 100%;
+  }
+}
