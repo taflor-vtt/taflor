@@ -1,6 +1,6 @@
 ---
 id: upgrading
-summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7, from 0.7 to 0.8, from 0.8 to 0.9, from 0.10 to 0.11 and from 0.12 to 1.0.
+summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7, from 0.7 to 0.8, from 0.8 to 0.9, from 0.10 to 0.11, from 0.12 to 1.0 and from 1.0 to 1.1.
 kind: how-to
 since: 0.6.0
 applies_to: pre-release
@@ -13,6 +13,53 @@ Moving the pin always takes the same steps: read the changelog sections between 
 bump the pin, run `manage.py migrate` and `manage.py collectstatic`. This page adds what a host
 checks for each minor release. In the changelog, the entries a host has to look at start with
 "Hosts upgrading from X.Y:".
+
+## From 1.0 to 1.1 { #from-1-0 }
+
+1.1 adds to the server API and changes nothing a host relies on. Run `manage.py migrate` and
+`collectstatic` as always. The new methods are optional, and a host without them works as it did
+with 1.0. Check your notes for links to other hosts (the last section): that is the only change a
+host may notice.
+
+### Migrations { #migrations-1-1 }
+
+`manage.py migrate` runs `table.0015_game_cover_played`. It adds three fields to `Game`: `cover`,
+a picture of the game's own, `cover_art`, one of the default covers, and `played_at`, when a
+member last came to one of its tables. It gives every existing game a default cover, in turn in
+the order the games were made, and `api.create_game` does the same for a new game. The table's
+socket stamps `played_at` when a member joins, at most once in five minutes per game. A host that
+doesn't show covers can ignore the fields.
+
+### The server API is 1.1.0 { #api-1-1 }
+
+`api.API_VERSION` is `"1.1.0"`. An extension that needs what 1.1 adds names the range
+`>=1.1,<2`. What is new:
+
+- `TableHost.empty_hints(request, table, role)` gives the texts and links of empty pickers, for
+  the GM and for the players. The page config carries them as `host.hints`
+  ([Hints in empty pickers](../extending/reference/host.md#empty-hints)). The default, `{}`,
+  keeps the pickers' own texts.
+- `TableHost.note_text(table, obj, text, for_gm)` returns the Markdown the table shows for a note
+  or GM info, in place of `data.text`. The stored text stays as typed, and the core renders the
+  result with the same sanitiser as any note ([Note texts](../extending/reference/host.md#note-text)).
+  When something the method reads changes, `api.object_changed(obj)` sends the object again.
+- `TableHost.new_game_url(request)` names the host's own *New game* page. The management screen
+  *Games* then links it, and refuses its own form. `TableHost.game_url(request, game)` names the
+  host's page of a game, which the game's management screen links as the way back. Both return
+  None by default, which keeps the screens as they were.
+- `api.SpecSystem` and `api.SpecPlan` roll by a declarative dice spec, as the core does for a
+  system plugin's `dice`. A host subclasses `SpecSystem` to add a rule of its own and keeps the
+  roll field's check in the browser ([Declarative dice](../extending/reference/server-api.md#spec-dice),
+  [Dice](dice.md)).
+
+### Links in notes { #note-links-1-1 }
+
+The sanitiser of note and GM info texts is stricter. A link keeps its target only with `http`,
+`https` or `mailto`, or without a scheme on the same site, such as `/wiki/page/`. A link to another
+host without a scheme, `//example.org/`, is no longer a link, also when character references such
+as `&#47;` or control characters hide the slashes or the scheme. Links open with
+`rel="noopener noreferrer"` now, where 1.0 sent only `noopener`. If your notes, or the text your
+`note_text` returns, link to another site, write the full `https://` address.
 
 ## From 0.12 to 1.0 { #from-0-12 }
 
