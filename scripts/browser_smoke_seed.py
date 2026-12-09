@@ -2,8 +2,9 @@
 
 Runs in server/'s environment with the standalone settings. Setup is completed, and a game has a
 game master, a player and a viewer, each an instance account with a password, one table for the
-note and a second one with two markers and a prop on the map layer. Prints what the smoke needs as
-JSON: the tables' paths, the three logins and the ids of the markers and the prop.
+note and a second one with two markers, a prop and a note on the map layer. Prints what the smoke
+needs as JSON: the tables' paths, the three logins, the markers and the prop (id and style) and the
+map layer's note.
 """
 
 import json
@@ -78,6 +79,17 @@ boxless = [
         data={"prop": "smoke-lamp"},
     ),
 ]
+# A note on the map layer lies in the battlemap's halo.
+map_note = TableObject.objects.create(
+    table=boxless_table,
+    kind="note",
+    layer="map",
+    x=100,
+    y=200,
+    width=160,
+    height=100,
+    data={"text": "Map note"},
+)
 
 json.dump(
     {
@@ -85,7 +97,11 @@ json.dump(
         "login": reverse("login"),
         "logins": logins,
         "boxless_table": reverse("table:detail", args=[boxless_table.pk]),
-        "boxless": [str(boxless_object.pk) for boxless_object in boxless],
+        "boxless": [
+            {"id": str(boxless_object.pk), "style": boxless_object.data.get("style")}
+            for boxless_object in boxless
+        ],
+        "map_note": str(map_note.pk),
     },
     sys.stdout,
 )

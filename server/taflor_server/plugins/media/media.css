@@ -2,12 +2,17 @@
    from table.css unchanged. */
 
 /* The players are cards: they lift off the table with the shadow of the core's cards
-   (table.css, .table-note), which the content of other kinds doesn't draw. */
+   (table.css, .table-note), which the content of other kinds doesn't draw, and lie in their halo
+   on the map layer. */
 .table-audio,
 .table-video {
   box-shadow:
     0 2px 4px rgba(var(--table-black-rgb), 0.35),
     0 10px 28px rgba(var(--table-black-rgb), 0.45);
+}
+
+.table-object[data-layer="map"] > :is(.table-audio, .table-video) {
+  box-shadow: 0 0 60px rgba(var(--table-black-rgb), 0.6);
 }
 
 .table-audio {

@@ -6,7 +6,6 @@
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  isolation: isolate;
 }
 
 .table-marker__glyph {
@@ -52,30 +51,13 @@
   opacity: 0.85;
 }
 
-/* A soft ground shadow under a position marker on the table and in the picker. On the table the
-   object's content is positioned already and fills the object. */
+/* Only the glyph shows, on the table and in the picker: no box and no ground shadow under it. */
 .table-marker-picker__swatch--position {
-  position: relative;
   width: 48px;
   height: 48px;
 }
 
-.table-object__content.table-marker[data-group="position"]::before,
-.table-marker-picker__swatch--position::before {
-  position: absolute;
-  right: 16%;
-  bottom: 1%;
-  left: 16%;
-  height: 16%;
-  z-index: -1;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(var(--table-black-rgb, 0, 0, 0), 0.5),
-    rgba(var(--table-black-rgb, 0, 0, 0), 0.2) 62%, transparent);
-  content: "";
-  pointer-events: none;
-}
-
-/* Idle motion: the whole SVG moves (transform only); its shadow follows a floating marker. */
+/* Idle motion: the whole SVG moves (transform only). */
 .table-marker > .table-marker__glyph,
 .table-marker-picker__swatch--position > .table-marker__glyph {
   animation-delay: var(--marker-phase, 0s);
@@ -104,11 +86,6 @@
   animation-duration: 2.4s;
 }
 
-.table-marker:has(> .table-marker__glyph--bob)::before,
-.table-marker-picker__swatch--position:has(> .table-marker__glyph--bob)::before {
-  animation: table-marker-shadow 1.7s ease-in-out infinite alternate;
-}
-
 @keyframes table-marker-bob {
   from { transform: translateY(0); }
   to { transform: translateY(-8%); }
@@ -124,27 +101,16 @@
   to { transform: scale(1.03); }
 }
 
-@keyframes table-marker-shadow {
-  from { opacity: 1; transform: scale(1); }
-  to { opacity: 0.7; transform: scale(0.84); }
-}
-
 /* Reduced effects: markers stand still (their rest pose is the drawing itself). `!important`, as
-   in marker-effects.css: the `:has()` shadow rule is as specific as these. */
+   in marker-effects.css. */
 body.table-effect-off--image-effects .table-marker > .table-marker__glyph,
-body.table-effect-off--image-effects .table-marker::before,
 body.table-effect-off--image-effects .table-marker-picker__swatch--position > .table-marker__glyph,
-body.table-effect-off--image-effects .table-marker-picker__swatch--position::before,
 .is-effects-reduced .table-marker > .table-marker__glyph,
-.is-effects-reduced .table-marker::before,
-.is-effects-reduced .table-marker-picker__swatch--position > .table-marker__glyph,
-.is-effects-reduced .table-marker-picker__swatch--position::before {
+.is-effects-reduced .table-marker-picker__swatch--position > .table-marker__glyph {
   animation: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .table-marker > .table-marker__glyph,
-  .table-marker::before,
-  .table-marker-picker__swatch--position > .table-marker__glyph,
-  .table-marker-picker__swatch--position::before { animation: none !important; }
+  .table-marker-picker__swatch--position > .table-marker__glyph { animation: none !important; }
 }
