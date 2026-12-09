@@ -40,7 +40,7 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
 from taflor_server.installs.policy import GM_TIERS, SOURCES, STANDALONE_DEFAULTS, TIERS
-from taflor_server.standalone.environment import env_value
+from taflor_server.standalone.environment import FILE_SUFFIX, env_value
 
 logger = logging.getLogger(__name__)
 
@@ -119,10 +119,16 @@ PROCESS_ENV = frozenset(
         "TAFLOR_VERSION",
         "TAFLOR_CONFIG",
         "TAFLOR_EXTENSIONS_SKIP",
-        # The unattended setup's administrator (setup.unattended).
-        "TAFLOR_ADMIN_USERNAME",
-        "TAFLOR_ADMIN_EMAIL",
-        "TAFLOR_ADMIN_PASSWORD",
+        # The unattended setup's administrator (setup.unattended), each also from a file.
+        *(
+            name + suffix
+            for name in (
+                "TAFLOR_ADMIN_USERNAME",
+                "TAFLOR_ADMIN_EMAIL",
+                "TAFLOR_ADMIN_PASSWORD",
+            )
+            for suffix in ("", FILE_SUFFIX)
+        ),
     }
 )
 
@@ -145,7 +151,15 @@ def env_names(key):
     return (instance_setting_env(key), *spec.env)
 
 
-assert not {name for key in KEYS for name in env_names(key)} & PROCESS_ENV
+assert (
+    not {
+        name + suffix
+        for key in KEYS
+        for name in env_names(key)
+        for suffix in ("", FILE_SUFFIX)
+    }
+    & PROCESS_ENV
+)
 
 
 # --- env ---------------------------------------------------------------------------------------
