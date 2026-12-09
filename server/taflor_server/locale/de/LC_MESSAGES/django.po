@@ -11369,3 +11369,57 @@ msgstr "läuft"
 
 msgid "done"
 msgstr "fertig"
+
+#: standalone/host.py
+msgid ""
+"Tokens come from the game's characters. Create them on the characters page, "
+"or drop a picture onto the table and keep it as a character. A game system "
+"with actors of its own lists them here too."
+msgstr ""
+"Tokens entstehen aus den Charakteren des Spiels. Du legst sie auf der "
+"Charakterseite an, oder du ziehst ein Bild auf den Tisch und legst es als "
+"Charakter ab. Bringt das Spielsystem eigene Figuren mit, stehen sie ebenfalls "
+"hier."
+
+#: standalone/host.py
+msgid "Tokens come from the game's characters. The game master adds them."
+msgstr ""
+"Tokens entstehen aus den Charakteren des Spiels. Die Spielleitung legt sie an."
+
+#: standalone/host.py
+msgid ""
+"Characters without a player show up here. Create them on the characters "
+"page, or keep a picture on the table as a character."
+msgstr ""
+"Hier stehen die Charaktere ohne Spieler. Du legst sie auf der Charakterseite "
+"an oder legst ein Bild auf dem Tisch als Charakter ab."
+
+#: standalone/host.py
+msgid "3D objects are models that an administrator adds to this server."
+msgstr "3D-Objekte sind Modelle, die die Administration dieses Servers anlegt."
+
+#: standalone/host.py
+msgid ""
+"3D objects are models that an administrator adds to this server. Ask the "
+"administrator for some."
+msgstr ""
+"3D-Objekte sind Modelle, die die Administration dieses Servers anlegt. Frag "
+"dort nach."
+
+#: standalone/host.py
+msgid "Game settings"
+msgstr "Spieleinstellungen"
+
+#: standalone/host.py
+msgid "3D objects"
+msgstr "3D-Objekte"
+
+#: labels.py
+msgctxt "table"
+msgid "There is nothing to place as a token yet."
+msgstr "Es gibt noch nichts, was du als Token auf den Tisch stellen kannst."
+
+#: labels.py
+msgctxt "table"
+msgid "{label} (opens in a new tab)"
+msgstr "{label} (öffnet sich in einem neuen Tab)"

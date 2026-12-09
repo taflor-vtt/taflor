@@ -15,7 +15,7 @@ change in any release. The host interface itself (`TableHost`, the providers, `D
 
 ## Its version { #version }
 
-`api.API_VERSION` is the server API's version, `"1.0.0"` since 1.0.0. MINOR adds names,
+`api.API_VERSION` is the server API's version, `"1.1.0"` since 1.1.0 (`"1.0.0"` in 1.0). MINOR adds names,
 MAJOR breaks them, as for the plugin API. It is a version of its own: the plugin API's
 `API_VERSION` in `@taflor/protocol` is the client's. A server extension names the versions it
 works with as a PEP 440 range in its descriptor's `api`, such as `">=1.0,<2"`, and the server

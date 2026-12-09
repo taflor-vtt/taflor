@@ -203,6 +203,69 @@ class StandaloneHostTests(StandaloneWorld, TestCase):
         )
 
 
+CHARACTERS_HOST = "taflor_server.standalone.characters.host.CharactersHost"
+
+
+class EmptyHintsTests(StandaloneWorld, TestCase):
+    """``empty_hints``: how the GM fills the empty pickers, a plain word for the players."""
+
+    def hints(self, user, role):
+        request = RequestFactory().get("/")
+        request.user = user
+        return get_host().empty_hints(request, self.table, role)
+
+    def links(self, hint):
+        return [link["url"] for link in hint.get("links", [])]
+
+    @override_settings(TABLE_HOST=CHARACTERS_HOST)
+    def test_the_gm_is_sent_to_the_characters_and_the_games_settings(self):
+        characters = reverse("characters:list", args=[self.game.key])
+        hints = self.hints(self.gm, "gm")
+        self.assertEqual(
+            self.links(hints["tokens"]),
+            [characters, reverse("manage:game", args=[self.game.key])],
+        )
+        self.assertEqual(hints["tokenKinds"], {"character": hints["tokens"]})
+        self.assertEqual(self.links(hints["libraries"]["characters"]), [characters])
+        # 3D objects come from the admin, which the GM can't open.
+        self.assertEqual(self.links(hints["props"]), [])
+        self.assertIn("administrator", hints["props"]["text"])
+
+    @override_settings(TABLE_HOST=CHARACTERS_HOST)
+    def test_an_admin_gets_the_plugins_and_the_3d_objects(self):
+        hints = self.hints(self.admin, "gm")
+        self.assertEqual(self.links(hints["tokens"])[-1], reverse("manage:plugins"))
+        self.assertEqual(
+            self.links(hints["props"]),
+            [reverse("admin:table_tableprop_changelist")],
+        )
+
+    @override_settings(TABLE_HOST=CHARACTERS_HOST)
+    def test_players_get_no_links(self):
+        hints = self.hints(self.player, "player")
+        self.assertEqual(set(hints), {"tokens", "tokenKinds", "libraries"})
+        for hint in (hints["tokens"], hints["libraries"]["characters"]):
+            self.assertNotIn("links", hint)
+
+    @override_settings(TABLE_HOST=HOST)
+    def test_without_characters_only_the_3d_objects(self):
+        self.assertEqual(set(self.hints(self.gm, "gm")), {"props"})
+        self.assertEqual(self.hints(self.player, "player"), {})
+
+    @override_settings(TABLE_HOST=CHARACTERS_HOST)
+    def test_the_gms_table_page_carries_them(self):
+        self.client.force_login(self.gm)
+        response = self.client.get(reverse("table:detail", args=[self.table.pk]))
+        config = json.loads(
+            response.content.decode()
+            .split('<script id="table-config" type="application/json">')[1]
+            .split("</script>")[0]
+        )
+        self.assertEqual(
+            set(config["host"]["hints"]), {"tokens", "tokenKinds", "libraries", "props"}
+        )
+
+
 @override_settings(TABLE_HOST=HOST)
 class StandaloneSocketTests(StandaloneWorld, TableSocketTestMixin, TestCase):
     def test_members_play_with_their_role(self):

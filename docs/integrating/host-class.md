@@ -67,6 +67,11 @@ Then the app adds three things for the game master and the players:
 The core drops `myActors` and `sheets` for viewers anyway. The app returns early for them all the
 same, so a viewer's page costs no queries for characters.
 
+`StandaloneHost` also fills `empty_hints` (since 1.1.0): an empty token picker or character
+library sends the game master to the game's character list, and players get the same text
+without the link. A host of your own answers `empty_hints(request, table, role)` the same way,
+see [Hints in empty pickers](../extending/reference/host.md#empty-hints).
+
 ## A new table { #table-created }
 
 `table_created(table, user)` runs when the core creates a table, inside the transaction that

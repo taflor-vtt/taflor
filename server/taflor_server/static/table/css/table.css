@@ -3422,6 +3422,38 @@ body.is-transforming .table-step-arrows {
   color: var(--table-accent);
 }
 
+/* A hint in an empty picker (hints.js emptyHint): the host's text and its links, which open in a
+   new tab. It spans the prop picker's whole grid. */
+.table-empty-hint {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 6px;
+  line-height: 1.45;
+}
+
+.table-empty-hint__text {
+  margin: 0;
+}
+
+.table-empty-hint__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.table-empty-hint__link {
+  color: var(--table-accent);
+  font-weight: 600;
+}
+
+/* The sign of a new tab, after the label: its accessible name says it in words. */
+.table-empty-hint__link::after {
+  content: " \2197" / "";
+}
+
 /* A plugin's drawer (Drawers.js): the pickers' panel, its body scrolls. */
 .table-drawer__body {
   flex: 1 1 auto;

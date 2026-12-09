@@ -661,6 +661,7 @@ def table_labels() -> dict[str, str]:
         "tokens.anyChoice": pgettext("table", "Any"),
         "tokens.loading": pgettext("table", "Loading…"),
         "tokens.empty": pgettext("table", "No matching characters"),
+        "tokens.none": pgettext("table", "There is nothing to place as a token yet."),
         "tokens.error": pgettext("table", "Could not load the token list: {message}"),
         "tokens.hint": pgettext(
             "table", "Drag onto the table, or click to place in the middle"
@@ -753,6 +754,7 @@ def table_labels() -> dict[str, str]:
         ),
         "library.empty": pgettext("table", "There is nothing to add here yet."),
         "library.noMatch": pgettext("table", "Nothing matches the search."),
+        "hints.newTab": pgettext("table", "{label} (opens in a new tab)"),
         "library.folder": pgettext("table", "Folder"),
         "library.open": pgettext("table", "Open {name}"),
         "library.add": pgettext("table", "Add {name}"),

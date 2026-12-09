@@ -6,3 +6,8 @@
 # entry = "server-api:create_object"
 # digest = "<the digest the check prints>"
 # reason = "a new keyword parameter with a default"
+
+[[reviewed]]
+entry = "server-api:API_VERSION"
+digest = "e362e8d870fada1e"
+reason = "the MINOR raise to 1.1.0 for TableHost.empty_hints (UI-5): the version's value, no break"

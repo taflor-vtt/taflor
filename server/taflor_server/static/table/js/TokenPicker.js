@@ -1,4 +1,5 @@
 // @ts-check
+import { emptyHint, noHints } from "./hints.js";
 import { t } from "./i18n.js";
 import { icon } from "./objects/icons.js";
 import { sourceGroup, sourceRef } from "./objectSource.js";
@@ -39,13 +40,16 @@ export class TokenPicker {
    * @param {{root: HTMLElement, viewport: HTMLElement, camera: Camera, sync: Sync,
    *   tokens?: import("./types.js").TokensProvider, onError: (message: string) => void, onShowcase?: (source: import("./types.js").SourceRef) => void,
    *   snapDrop?: (at: {x: number, y: number}) => {x: number, y: number},
-   *   freeDrop?: (at: {x: number, y: number}) => {x: number, y: number}, isMaster?: () => boolean}} options
+   *   freeDrop?: (at: {x: number, y: number}) => {x: number, y: number}, isMaster?: () => boolean,
+   *   hints?: import("./types.js").EmptyHints}} options
    *   `tokens`: the host's token sources (none without); `snapDrop`: where a token dropped at a
    *   point goes (the table's snapping); `freeDrop`: where a clicked one goes, placed in the middle
    *   of the view (the nearest cell there no token takes); `isMaster`: whether it is a master
-   *   plot's table, whose characters are its pregens
+   *   plot's table, whose characters are its pregens; `hints`: what the host says when the list
+   *   is empty (`tokens`, `tokenKinds`)
    */
-  constructor({ root, viewport, camera, sync, tokens, onError, onShowcase, snapDrop = (at) => at, freeDrop = snapDrop, isMaster = () => false }) {
+  constructor({ root, viewport, camera, sync, tokens, onError, onShowcase, snapDrop = (at) => at, freeDrop = snapDrop, isMaster = () => false, hints = noHints() }) {
+    this.hints = hints;
     /** Shows the source's image to everyone; the button is left out without it. */
     this.onShowcase = onShowcase;
     this.snapDrop = snapDrop;
@@ -65,6 +69,9 @@ export class TokenPicker {
     this.kind = "";
     /** @type {Record<string, string>} */
     this.filters = {};
+    /** What the shown sources were listed for (`where`): an empty list says so by it. */
+    /** @type {{q: string, kind: string, filters: Record<string, string>}} */
+    this.listed = { q: "", kind: "", filters: {} };
     this._loading = false;
     /** The answer of the newest request counts, older ones are dropped. */
     this._request = 0;
@@ -150,11 +157,13 @@ export class TokenPicker {
     this._loading = true;
     // A new search or filter keeps the old list until the answer replaces it.
     if (!this.sources) this._message(t("tokens.loading"));
+    const where = this.where;
     try {
-      const answer = this.tokens ? await this.tokens.list(this.where) : { kinds: [], sources: [] };
+      const answer = this.tokens ? await this.tokens.list(where) : { kinds: [], sources: [] };
       if (request !== this._request) return;
       this.kinds = answer.kinds;
       this.sources = answer.sources;
+      this.listed = where;
     } catch (error) {
       if (request !== this._request) return;
       this.sources = null;
@@ -252,7 +261,7 @@ export class TokenPicker {
     const sources = this.sources;
     this.list.replaceChildren();
     if (!sources.length) {
-      this._message(t("tokens.empty"));
+      this._empty();
       return;
     }
     if (this.kinds.length) {
@@ -414,6 +423,20 @@ export class TokenPicker {
   /** @param {string} text */
   _message(text) {
     this.list.replaceChildren(message(text));
+  }
+
+  /**
+   * An empty list: after a search or a filter, that nothing matches; else the host's hint for the
+   * chosen kind (all kinds: for the picker), or the core's text without one.
+   */
+  _empty() {
+    const { q, kind, filters } = this.listed;
+    if (q || Object.keys(filters).length) {
+      this._message(t("tokens.empty"));
+      return;
+    }
+    const hint = kind ? this.hints.tokenKinds.get(kind) : this.hints.tokens;
+    this.list.replaceChildren(emptyHint(hint, t("tokens.none")));
   }
 }
 

@@ -30,6 +30,7 @@ SHEETS = {
     "vehicle": "/sheets/vehicle/{id}/",
     "origins": ["https://sheets.example.org"],
 }
+CHARACTERS_LINK = {"url": "/games/1/characters/", "label": "Characters"}
 ACTORS = [
     {
         "id": 7,
@@ -133,6 +134,60 @@ class FakeHostPageConfigTests(TestCase):
         ):
             with self.subTest(fragment=fragment):
                 self.host.pages[self.table.pk] = fragment
+                self.client.force_login(self.gm)
+                with (
+                    self.assertRaises(ImproperlyConfigured),
+                    self.assertLogs("django.request", "ERROR"),
+                ):
+                    self.client.get(self.url)
+
+    def test_the_gm_and_the_players_get_the_hosts_hints_by_role(self):
+        hint = {"text": "Create characters first.", "links": [CHARACTERS_LINK]}
+        self.host.hints[self.table.pk] = {
+            "gm": {
+                "tokens": hint,
+                "tokenKinds": {"character": hint},
+                "libraries": {"npcs": {"text": "Create NPCs first."}},
+                "props": {"text": "Ask the admin."},
+            },
+            "player": {"tokens": {"text": "The GM adds them."}},
+            "viewer": {"tokens": hint},
+        }
+        gm = self.config(self.gm)["host"]["hints"]
+        self.assertEqual(gm["tokens"], hint)
+        self.assertEqual(gm["tokenKinds"], {"character": hint})
+        self.assertEqual(gm["libraries"], {"npcs": {"text": "Create NPCs first."}})
+        self.assertEqual(
+            self.config(self.player)["host"]["hints"],
+            {"tokens": {"text": "The GM adds them."}},
+        )
+        # Viewers add nothing: the host isn't asked for them.
+        make_public(self)
+        calls = self.host.calls["empty_hints"]
+        self.assertNotIn("hints", self.config(self.stranger)["host"])
+        self.assertEqual(self.host.calls["empty_hints"], calls)
+
+    def test_no_hints_no_key(self):
+        self.assertNotIn("hints", self.config(self.gm)["host"])
+
+    def test_hints_outside_the_contract_are_refused(self):
+        for hints in (
+            {"dice": {"text": "x"}},
+            {"tokens": "x"},
+            {"tokens": {}},
+            {"tokens": {"text": " "}},
+            {"tokens": {"text": "x" * 501}},
+            {"tokens": {"text": "x", "title": "y"}},
+            {"props": {"text": "x", "links": [CHARACTERS_LINK] * 5}},
+            {"props": {"text": "x", "links": [{"url": "/a/"}]}},
+            {"props": {"text": "x", "links": [{"url": "javascript:x", "label": "a"}]}},
+            {"props": {"text": "x", "links": [{"url": "/a/", "label": ""}]}},
+            {"tokenKinds": [{"text": "x"}]},
+            {"tokenKinds": {"": {"text": "x"}}},
+            {"libraries": {"npcs": {"links": []}}},
+        ):
+            with self.subTest(hints=hints):
+                self.host.hints[self.table.pk] = {"gm": hints}
                 self.client.force_login(self.gm)
                 with (
                     self.assertRaises(ImproperlyConfigured),
