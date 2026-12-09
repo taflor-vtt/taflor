@@ -1,6 +1,6 @@
 ---
 id: management-screens
-summary: The screens under /manage/ for instance admins and game masters, and what stays in the Django admin, including 3D objects.
+summary: The screens under /manage/ for instance admins and game masters, the library of 3D objects, and what stays in the Django admin.
 kind: how-to
 since: 0.9.0
 applies_to: pre-release
@@ -8,8 +8,8 @@ applies_to: pre-release
 
 # Management screens { #management-screens }
 
-The management screens under `/manage/` run the instance: plugins, games, systems, users, security
-and the audit log. Instance admins see all of them ([Users and sign-in](users.md#admins)). A game
+The management screens under `/manage/` run the instance: plugins, games, systems, users, server
+extensions, 3D objects, security and the audit log. Instance admins see all of them ([Users and sign-in](users.md#admins)). A game
 master sees the screens marked GM below, limited to the games they lead. A few things still live in
 the Django admin at `/admin/` ([below](#admin)).
 
@@ -22,14 +22,15 @@ own look, which its skin sets.
 
 | screen | for | what it does |
 |---|---|---|
-| *Dashboard* | admin | the versions of Taflor, the plugin API and the table protocol, the process model, the checks of `taflor doctor`, safe mode, and the plugin errors that players' browsers reported in the last seven days |
-| *Plugins* | admin, GM | the installed plugins with every version, its source and hash, and the games that use it. A plugin's page updates, rolls back, switches it off in every game or uninstalls it ([Plugins](plugins.md)) |
-| *Install* | admin, GM | installs a plugin from a folder on the server, a zip archive, a GitHub repository, a manifest URL, or a catalogue when the instance names one (`plugins.catalogs`). A GM installs content, and skins where allowed, into a game they lead |
+| *Dashboard* | admin | the versions of Taflor, the plugin API and the table protocol, the process model, the checks of `taflor doctor`, safe mode, the server extensions, and the plugin errors that players' browsers reported in the last seven days |
+| *Plugins* | admin, GM | the installed plugins with every version, its source and hash, and the games that use it. A plugin's page updates, rolls back, switches it off in every game or uninstalls it ([Plugins](plugins.md)). *Install a plugin* opens a dialog that installs from a catalogue when the instance names one (`plugins.catalogs`), a folder on the server, a zip archive, a GitHub repository or a manifest URL. A GM installs content, and skins where allowed, into a game they lead. Without JavaScript the button opens the same form as a page of its own |
 | *Games* | admin, GM | the games with their keys and tables. *New game*, *Import a game* ([Backup and restore](backup.md#import)) and a game's page with its plugins, skin, system, documents, export and archive ([Managing a game](../using/managing-a-game.md)) |
-| *Systems* | admin, GM | the installed [systems](../glossary.md#system), which games use them, how many documents they hold and the last migration of those documents |
+| *Systems* | admin, GM | the installed [systems](../glossary.md#system), which games use them, how many documents they hold and the last migration of those documents. An admin installs a system from here |
 | *Users* | admin, GM | accounts, sessions, sign-in methods and OIDC providers, game accounts and invites ([Users and sign-in](users.md#users-screen)) |
+| *Server extensions* | admin | the server extensions, their Django apps and migrations, and the installation of a new one |
+| *3D objects* | admin | the library of 3D objects the tables offer ([below](#props)) |
 | *Security* | admin | where plugins may come from, which tiers may be installed, what game masters may install, the catalogues, the origins plugins may add to the page's security policy, the origin of plugin frames, and safe mode |
-| *Audit log* | admin, GM | installs, updates, enable changes, setting changes and logins, with who, when, what and which hash. Filters by action, person, game and date. A GM sees the rows of their own games |
+| *Audit log* | admin, GM | installs, updates, enable changes, setting changes and logins, with who, when, what and which hash, grouped by day. Filters by area (plugins, games, accounts, settings), action, person, game and date. A GM sees the rows of their own games |
 
 A setting the operator made in the environment or in `taflor.toml` can't be changed on these
 screens, which say who set it ([Configuration](configuration.md#instance-settings)).
@@ -44,13 +45,12 @@ have yet:
 - *Users*: creating instance accounts, superusers and the permission `table.manage_instance`.
 - *Memberships*: to look into and correct. Game masters change roles on the game page.
 - *Invites*, *Game accounts* and *Characters*, to look into and correct.
-- *Table props*: the 3D objects ([below](#props)).
 
 ## 3D objects { #props }
 
 A new instance has no 3D objects, so the drawer *Objects* on the table is empty
-([Decorating the table](../using/decorating.md#objects)). An admin adds them in `/admin/` under
-*Table props* with *Import*:
+([Decorating the table](../using/decorating.md#objects)). An admin adds them on the screen
+*3D objects* with *Add 3D objects*:
 
 - paste links to models on Poly Haven, Poly Pizza or Sketchfab, or to any `.glb` file,
 - search Poly Haven and Poly Pizza, or
@@ -59,4 +59,5 @@ A new instance has no 3D objects, so the drawer *Objects* on the table is empty
 Poly Haven needs no key. Poly Pizza and Sketchfab need `POLY_PIZZA_API_KEY` and
 `SKETCHFAB_API_TOKEN` in the environment ([Settings](settings-reference.md#files)). Only CC0,
 CC BY and CC BY-SA licences are taken. Imported objects stay inactive until an admin has looked at
-them in the preview and switched them on. Tables name their authors under *Credits*.
+them in the preview and switched them on with *Offer at the tables*. An object's *Settings* change
+its names, size, light and credits. Tables name their authors under *Credits*.

@@ -1,0 +1,1 @@
+Instance admins manage the 3D objects on the new management screen *3D objects*: they import them from Poly Haven, Poly Pizza, Sketchfab or a `.glb` link, upload them, change their names, size and light, and switch them on for the tables. The Django admin is no longer needed for this.

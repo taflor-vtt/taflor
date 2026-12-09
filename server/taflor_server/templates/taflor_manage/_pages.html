@@ -1,0 +1,8 @@
+{% load i18n %}{# Previous and next page of a Paginator page: page, query (the other GET keys), label, previous, next. #}
+{% if page.has_other_pages %}
+  <nav class="manage-pages" aria-label="{{ label }}">
+    {% if page.has_previous %}<a class="ui-button ui-button--secondary ui-button--small" href="?{% if query %}{{ query }}&amp;{% endif %}page={{ page.previous_page_number }}" rel="prev">{{ previous }}</a>{% endif %}
+    <span class="ui-soft">{% blocktranslate with number=page.number total=page.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktranslate %}</span>
+    {% if page.has_next %}<a class="ui-button ui-button--secondary ui-button--small" href="?{% if query %}{{ query }}&amp;{% endif %}page={{ page.next_page_number }}" rel="next">{{ next }}</a>{% endif %}
+  </nav>
+{% endif %}

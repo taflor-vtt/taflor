@@ -124,7 +124,24 @@ class AccessTests(ScreenTestCase):
         self.log_in(self.gm)
         response = self.client.get(reverse("manage:audit"))
         self.assertContains(response, f'href="{PLUGINS}"')
-        self.assertContains(response, f'href="{INSTALL}"')
+        # The install screen opens from the plugin list, as a dialog or (without its
+        # script) as a page.
+        self.assertNotContains(response, f'href="{INSTALL}"')
+
+    def test_the_plugin_list_opens_the_install_dialog(self):
+        self.log_in(self.admin)
+        with override_settings(TABLE_PLUGINS=standalone(catalogs=[CATALOG])):
+            response = self.client.get(PLUGINS)
+        self.assertContains(
+            response,
+            f'<a class="ui-button" href="{INSTALL}" data-ui-open="install-dialog">',
+        )
+        self.assertContains(response, '<dialog class="ui-dialog manage-install-dialog"')
+        for source in ("folder", "zip", "github", "manifest_url"):
+            self.assertContains(response, f'name="source_type" value="{source}"')
+        # A closed dialog asks the catalogues nothing: their list loads when it shows.
+        self.assertContains(response, 'hx-trigger="intersect once"')
+        self.assertNotContains(response, 'hx-trigger="load"')
 
     def test_a_job_belongs_to_whoever_started_it(self):
         self.log_in(self.admin)
@@ -527,12 +544,12 @@ class SourceTests(ScreenTestCase):
         self.assertEqual(
             self.forms(response), {"folder", "zip", "github", "manifest_url"}
         )
-        self.assertContains(response, "Browse the catalogues")
+        self.assertContains(response, 'id="install-panel-catalog"')
 
     def test_no_catalogue_browser_without_a_catalogue(self):
         self.log_in(self.admin)
         response = self.client.get(INSTALL)
-        self.assertNotContains(response, "Browse the catalogues")
+        self.assertNotContains(response, 'id="install-panel-catalog"')
         self.assertEqual(
             self.forms(response), {"folder", "zip", "github", "manifest_url"}
         )
@@ -542,7 +559,7 @@ class SourceTests(ScreenTestCase):
         with override_settings(TABLE_PLUGINS=standalone(sources=["bundled", "github"])):
             response = self.client.get(INSTALL)
             self.assertEqual(self.forms(response), {"github"})
-            self.assertNotContains(response, "Browse the catalogues")
+            self.assertNotContains(response, 'id="install-panel-catalog"')
             refused = self.client.post(
                 INSTALL,
                 {"source_type": "zip", "zip-archive": upload(plugin({"a.json": {}}))},

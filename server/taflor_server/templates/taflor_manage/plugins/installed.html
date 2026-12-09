@@ -1,27 +1,56 @@
 {% extends "taflor_manage/base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{% translate "Plugins" %}{% endblock %}
 {% block heading %}{% translate "Plugins" %}{% endblock %}
 {% block content %}
-  <p>{% if access.is_admin %}{% translate "The plugins installed on this instance, every version with its source and hash, and the games that use it. Open a plugin to update, roll back, switch it off everywhere or uninstall it." %}{% else %}{% translate "The plugins installed on this instance and the games you lead that use them. The instance admin manages them." %}{% endif %}</p>
-  {% if may_install %}<p><a class="manage-button" href="{% url 'manage:plugin_install' %}">{% translate "Install a plugin" %}</a></p>{% endif %}
-  <section class="manage-card" aria-labelledby="instance-plugins">
+<div class="ui-stack">
+  <div class="manage-toolbar">
+    <p class="ui-soft">{% if access.is_admin %}{% translate "The plugins installed on this instance, every version with its source and hash, and the games that use it. Open a plugin to update, roll back, switch it off everywhere or uninstall it." %}{% else %}{% translate "The plugins installed on this instance and the games you lead that use them. The instance admin manages them." %}{% endif %}</p>
+    {% if may_install %}
+      {# Without the dialog's script, the link opens the install screen. #}
+      <a class="ui-button" href="{% url 'manage:plugin_install' %}" data-ui-open="install-dialog"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% translate "Install a plugin" %}</a>
+    {% endif %}
+  </div>
+
+  <section aria-labelledby="instance-plugins">
     <h2 id="instance-plugins">{% translate "For the whole instance" %}</h2>
     {% if plugins %}
-      {% include "taflor_manage/plugins/_plugins_table.html" with plugins=plugins link=True %}
+      {% include "taflor_manage/plugins/_plugin_cards.html" with plugins=plugins link=True prefix="" %}
     {% else %}
-      <p>{% translate "No plugin is installed yet." %}</p>
+      <div class="ui-card">
+        <div class="ui-empty">
+          <img src="{% static 'taflor_ui/img/empty.webp' %}" alt="" width="512" height="320">
+          <h3>{% translate "No plugin is installed yet." %}</h3>
+          <p>{% translate "Plugins bring game systems, content, skins and tools to the tables." %}</p>
+          {% if may_install %}<a class="ui-button" href="{% url 'manage:plugin_install' %}" data-ui-open="install-dialog"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% translate "Install a plugin" %}</a>{% endif %}
+        </div>
+      </div>
     {% endif %}
   </section>
+
   {% for entry in own %}
-    <section class="manage-card" aria-labelledby="game-{{ entry.game.key }}">
+    <section aria-labelledby="game-{{ entry.game.key }}">
       <h2 id="game-{{ entry.game.key }}">{% blocktranslate with name=entry.game.name %}Only in {{ name }}{% endblocktranslate %}</h2>
-      {% include "taflor_manage/plugins/_plugins_table.html" with plugins=entry.plugins link=False %}
+      {% include "taflor_manage/plugins/_plugin_cards.html" with plugins=entry.plugins link=False prefix=entry.game.key %}
     </section>
   {% endfor %}
-  <section class="manage-card" aria-labelledby="bundled-plugins">
-    <h2 id="bundled-plugins">{% translate "Bundled with Taflor" %}</h2>
-    <p>{% translate "They come with Taflor and update with it. A game can only switch them off." %}</p>
-    <p>{% for id in bundled %}<code>{{ id }}</code>{% if not forloop.last %}, {% endif %}{% empty %}{% translate "none" context "plugin list" %}{% endfor %}</p>
+
+  <section class="ui-card" aria-labelledby="bundled-plugins">
+    <div class="ui-card-head"><h2 id="bundled-plugins">{% translate "Bundled with Taflor" %}</h2></div>
+    <p class="ui-soft">{% translate "They come with Taflor and update with it. A game can only switch them off." %}</p>
+    <ul class="manage-chips">{% for id in bundled %}<li><code>{{ id }}</code></li>{% empty %}<li>{% translate "none" context "plugin list" %}</li>{% endfor %}</ul>
   </section>
+</div>
+
+{% if may_install %}
+  <dialog class="ui-dialog manage-install-dialog" id="install-dialog" aria-labelledby="install-dialog-title">
+    <div class="ui-dialog-head">
+      <h2 id="install-dialog-title">{% translate "Install a plugin" %}</h2>
+      <button class="ui-close" type="button" data-ui-close><svg aria-hidden="true" focusable="false"><use href="#ui-i-close"></use></svg><span class="ui-visually-hidden">{% translate "Close" %}</span></button>
+    </div>
+    <div class="ui-dialog-body">
+      {% include "taflor_manage/plugins/_install.html" %}
+    </div>
+  </dialog>
+{% endif %}
 {% endblock %}

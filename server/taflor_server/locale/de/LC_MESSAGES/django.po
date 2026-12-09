@@ -7778,14 +7778,8 @@ msgstr "Alle Prüfungen sind bestanden."
 msgid "At least one check fails. The hint next to it says what to do."
 msgstr "Mindestens eine Prüfung schlägt fehl. Der Hinweis daneben sagt, was zu tun ist."
 
-msgid "Check"
-msgstr "Prüfung"
-
 msgid "Status"
 msgstr "Status"
-
-msgid "Detail"
-msgstr "Einzelheiten"
 
 msgid "Installs, updates, enable changes, setting changes and logins of this instance."
 msgstr "Installationen, Updates, Aktivierungen, geänderte Einstellungen und Anmeldungen auf dieser Instanz."
@@ -7801,18 +7795,6 @@ msgstr "Alle zeigen"
 
 msgid "When"
 msgstr "Wann"
-
-msgid "Who"
-msgstr "Wer"
-
-msgid "What"
-msgstr "Was"
-
-msgid "Details"
-msgstr "Details"
-
-msgid "no account"
-msgstr "kein Konto"
 
 msgid "Pages of the audit log"
 msgstr "Seiten des Protokolls"
@@ -10074,9 +10056,6 @@ msgstr[1] "%(counter)s Dokumente: Besitzer und Zugriff"
 msgid "Installed systems"
 msgstr "Installierte Systeme"
 
-msgid "Installed for"
-msgstr "Installiert für"
-
 msgid "Entity types"
 msgstr "Entitätstypen"
 
@@ -10975,9 +10954,6 @@ msgstr "Deine Anmeldung bei %(name)s trennen"
 msgid "Disconnect"
 msgstr "Trennen"
 
-msgid "First login"
-msgstr "Erste Anmeldung"
-
 msgid "Issuer"
 msgstr "Aussteller"
 
@@ -11585,6 +11561,7 @@ msgstr "Angaben"
 #: templates/taflor_manage/styleguide.html
 msgid "Icons"
 msgstr "Symbole"
+
 #: standalone/host.py
 msgid ""
 "Tokens come from the game's characters. Create them on the characters page, "
@@ -11638,3 +11615,432 @@ msgstr "Es gibt noch nichts, was du als Token auf den Tisch stellen kannst."
 msgctxt "table"
 msgid "{label} (opens in a new tab)"
 msgstr "{label} (öffnet sich in einem neuen Tab)"
+
+#: manage/audit_labels.py
+msgid "Account created"
+msgstr "Konto angelegt"
+
+#: manage/audit_labels.py
+msgid "Document access changed"
+msgstr "Dokumentzugriff geändert"
+
+#: manage/audit_labels.py
+msgid "Server extension installed"
+msgstr "Servererweiterung installiert"
+
+#: manage/audit_labels.py
+msgid "Server extension removed"
+msgstr "Servererweiterung entfernt"
+
+#: manage/audit_labels.py
+msgid "Game archived"
+msgstr "Spiel archiviert"
+
+#: manage/audit_labels.py
+msgid "Game created"
+msgstr "Spiel angelegt"
+
+#: manage/audit_labels.py
+msgid "Game exported"
+msgstr "Spiel exportiert"
+
+#: manage/audit_labels.py
+msgid "Game imported"
+msgstr "Spiel importiert"
+
+#: manage/audit_labels.py
+msgid "Game restored"
+msgstr "Spiel wiederhergestellt"
+
+#: manage/audit_labels.py
+msgid "Game system changed"
+msgstr "Spielsystem geändert"
+
+#: manage/audit_labels.py
+msgid "Game account password set"
+msgstr "Passwort eines Spielkontos gesetzt"
+
+#: manage/audit_labels.py
+msgid "Login connected"
+msgstr "Anmeldung verknüpft"
+
+#: manage/audit_labels.py
+msgid "Login removed"
+msgstr "Anmeldung entfernt"
+
+#: manage/audit_labels.py
+msgid "Logged in"
+msgstr "Angemeldet"
+
+#: manage/audit_labels.py
+msgid "Member removed"
+msgstr "Mitglied entfernt"
+
+#: manage/audit_labels.py
+msgid "Role changed"
+msgstr "Rolle geändert"
+
+#: manage/audit_labels.py
+msgid "Plugin switched off"
+msgstr "Plugin abgeschaltet"
+
+#: manage/audit_labels.py
+msgid "Plugin switched on"
+msgstr "Plugin eingeschaltet"
+
+#: manage/audit_labels.py
+msgid "Plugin installed"
+msgstr "Plugin installiert"
+
+#: manage/audit_labels.py
+msgid "Plugin removed"
+msgstr "Plugin entfernt"
+
+#: manage/audit_labels.py
+msgid "Plugin rolled back"
+msgstr "Plugin zurückgesetzt"
+
+#: manage/audit_labels.py
+msgid "Plugin updated"
+msgstr "Plugin aktualisiert"
+
+#: manage/audit_labels.py
+msgid "Server restarted"
+msgstr "Server neu gestartet"
+
+#: manage/audit_labels.py
+msgid "Sessions ended"
+msgstr "Sitzungen beendet"
+
+#: manage/audit_labels.py
+msgid "Setting changed"
+msgstr "Einstellung geändert"
+
+#: manage/audit_labels.py
+msgid "Table deleted"
+msgstr "Spieltisch gelöscht"
+
+#: manage/audit_labels.py
+msgid "Plugins and extensions"
+msgstr "Plugins und Erweiterungen"
+
+#: manage/audit_labels.py
+msgid "Games and tables"
+msgstr "Spiele und Spieltische"
+
+#: manage/audit_labels.py
+msgid "Logins and accounts"
+msgstr "Anmeldungen und Konten"
+
+#: manage/audit_labels.py
+msgid "Settings and server"
+msgstr "Einstellungen und Server"
+
+#: manage/audit_labels.py
+msgid "Data"
+msgstr "Daten"
+
+#: manage/audit_labels.py
+msgid "File"
+msgstr "Datei"
+
+#: manage/audit_labels.py
+msgid "Before"
+msgstr "Vorher"
+
+#: manage/audit_labels.py
+msgid "Asks for more"
+msgstr "Verlangt mehr"
+
+#: manage/audit_labels.py
+msgid "Data kept"
+msgstr "Daten behalten"
+
+#: manage/audit_labels.py
+msgid "Left behind"
+msgstr "Zurückgeblieben"
+
+#: manage/audit_labels.py
+msgid "Sign-in method"
+msgstr "Anmeldemethode"
+
+#: manage/audit_labels.py
+msgid "Note"
+msgstr "Hinweis"
+
+#: manage/audit_labels.py
+msgid "Reason"
+msgstr "Grund"
+
+#: manage/audit_labels.py
+msgid "After"
+msgstr "Nachher"
+
+#: manage/audit_labels.py
+msgid "Value"
+msgstr "Wert"
+
+#: manage/audit_labels.py
+msgid "yes"
+msgstr "ja"
+
+#: manage/audit_labels.py
+msgid "no"
+msgstr "nein"
+
+#: manage/forms.py
+msgid "Area"
+msgstr "Bereich"
+
+#: manage/forms.py
+msgid "Everything"
+msgstr "Alles"
+
+#: manage/props/forms.py
+msgid "All"
+msgstr "Alle"
+
+#: manage/props/forms.py
+msgid "Offered at the tables"
+msgstr "An den Spieltischen angeboten"
+
+#: manage/props/forms.py
+msgid "Not offered yet"
+msgstr "Noch nicht angeboten"
+
+#: manage/props/views.py
+#, python-format
+msgid "The tables offer %(name)s now."
+msgstr "Die Spieltische bieten %(name)s jetzt an."
+
+#: manage/props/views.py
+#, python-format
+msgid "The tables no longer offer %(name)s."
+msgstr "Die Spieltische bieten %(name)s nicht mehr an."
+
+#: manage/props/views.py
+#, python-format
+msgid "%(name)s is saved."
+msgstr "%(name)s ist gespeichert."
+
+#: manage/security/views.py
+msgid "Where plugins come from"
+msgstr "Woher Plugins kommen"
+
+#: manage/security/views.py
+msgid ""
+"The ways in for a plugin, and the catalogues the install screen browses."
+msgstr "Die Wege, auf denen Plugins hereinkommen, und die Kataloge, die die Installation durchsucht."
+
+#: manage/security/views.py
+msgid "What may be installed"
+msgstr "Was installiert werden darf"
+
+#: manage/security/views.py
+msgid "The tiers say how far a plugin reaches into the table page."
+msgstr "Die Stufen legen fest, wie weit ein Plugin in die Seite des Spieltischs eingreift."
+
+#: manage/security/views.py templates/taflor_manage/props/prop.html
+msgid "At the table"
+msgstr "Am Spieltisch"
+
+#: manage/security/views.py
+msgid "What the table page lets plugins load, and where their frames live."
+msgstr "Was die Seite des Spieltischs Plugins laden lässt und woher ihre Frames kommen."
+
+#: manage/security/views.py
+msgid ""
+"For when a plugin breaks the tables: every table runs with the bundled "
+"plugins alone until you switch it off again."
+msgstr "Für den Fall, dass ein Plugin die Spieltische lahmlegt: Bis du den Modus wieder abschaltest, laufen alle Spieltische nur mit den mitgelieferten Plugins."
+
+#: standalone/templates/taflor_manage_extensions/list.html
+msgid ""
+"A server extension adds to the server itself: its own pages, data and "
+"services next to the plugins' tables."
+msgstr "Eine Servererweiterung ergänzt den Server selbst um eigene Seiten, Daten und Dienste neben den Spieltischen der Plugins."
+
+#: templates/taflor_manage/audit.html
+#, python-format
+msgid "by %(who)s"
+msgstr "von %(who)s"
+
+#: templates/taflor_manage/audit.html
+msgid "without an account"
+msgstr "ohne Konto"
+
+#: templates/taflor_manage/audit.html
+#, python-format
+msgid "in %(game)s"
+msgstr "in %(game)s"
+
+#: templates/taflor_manage/dashboard.html
+msgid "checks pass"
+msgstr "Prüfungen bestanden"
+
+#: templates/taflor_manage/dashboard.html
+msgid "server extensions"
+msgstr "Servererweiterungen"
+
+#: templates/taflor_manage/dashboard.html
+msgid "plugin errors in 7 days"
+msgstr "Plugin-Fehler in 7 Tagen"
+
+#: templates/taflor_manage/plugins/_install.html
+msgid "Where the plugin comes from"
+msgstr "Woher das Plugin kommt"
+
+#: templates/taflor_manage/plugins/_plugin_cards.html
+msgid "Games using it:"
+msgstr "Genutzt von:"
+
+#: templates/taflor_manage/plugins/installed.html
+msgid "Plugins bring game systems, content, skins and tools to the tables."
+msgstr "Plugins bringen Spielsysteme, Inhalte, Optiken und Werkzeuge an die Spieltische."
+
+#: templates/taflor_manage/props/import.html
+#: templates/taflor_manage/props/import.html
+#: templates/taflor_manage/props/import.html
+#: templates/taflor_manage/props/list.html
+#: templates/taflor_manage/props/list.html
+msgid "Add 3D objects"
+msgstr "3D-Objekte hinzufügen"
+
+#: templates/taflor_manage/props/import.html
+msgid ""
+"New 3D objects come in switched off. Look at them in the list, then offer "
+"them at the tables."
+msgstr "Neue 3D-Objekte kommen abgeschaltet an. Sieh sie dir in der Liste an und biete sie dann an den Spieltischen an."
+
+#: templates/taflor_manage/props/import.html
+msgid "Imported"
+msgstr "Importiert"
+
+#: templates/taflor_manage/props/import.html
+msgid "To the list"
+msgstr "Zur Liste"
+
+#: templates/taflor_manage/props/import.html
+#: templates/taflor_manage/props/import.html
+msgid "Ways in"
+msgstr "Wege"
+
+#: templates/taflor_manage/props/import.html
+msgid "Your own models, or packs such as Kenney's or Quaternius'."
+msgstr "Eigene Modelle oder Pakete wie die von Kenney oder Quaternius."
+
+#: templates/taflor_manage/props/list.html
+msgid ""
+"The models the tables offer in their prop picker. New ones come in switched "
+"off: look at them first, then offer them."
+msgstr "Die Modelle, die die Spieltische in ihrer Objektauswahl anbieten. Neue kommen abgeschaltet an. Sieh sie dir an, bevor du sie anbietest."
+
+#: templates/taflor_manage/props/list.html
+msgid "offered at the tables"
+msgstr "an den Spieltischen angeboten"
+
+#: templates/taflor_manage/props/list.html
+msgid "not offered yet"
+msgstr "noch nicht angeboten"
+
+#: templates/taflor_manage/props/list.html
+#, python-format
+msgid "%(size)s m"
+msgstr "%(size)s m"
+
+#: templates/taflor_manage/props/list.html
+msgid "gives light"
+msgstr "leuchtet"
+
+#: templates/taflor_manage/props/list.html
+#: templates/taflor_manage/props/prop.html
+msgid "built in"
+msgstr "eingebaut"
+
+#: templates/taflor_manage/props/list.html
+msgid "Offer at the tables"
+msgstr "An den Spieltischen anbieten"
+
+#: templates/taflor_manage/props/list.html
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: templates/taflor_manage/props/list.html
+msgid "Pages of the 3D objects"
+msgstr "Seiten der 3D-Objekte"
+
+#: templates/taflor_manage/props/list.html
+msgid "No 3D object matches."
+msgstr "Kein 3D-Objekt passt."
+
+#: templates/taflor_manage/props/list.html
+msgid "No 3D objects yet"
+msgstr "Noch keine 3D-Objekte"
+
+#: templates/taflor_manage/props/list.html
+msgid ""
+"Import models from Poly Haven, Poly Pizza or Sketchfab, or upload a .glb of "
+"your own."
+msgstr "Importiere Modelle von Poly Haven, Poly Pizza oder Sketchfab, oder lade eine eigene .glb-Datei hoch."
+
+#: templates/taflor_manage/props/prop.html
+msgid "Identifier"
+msgstr "Kennung"
+
+#: templates/taflor_manage/props/prop.html
+msgid ""
+"Import the model's link again to bring in a new version of it. Names, size "
+"and light stay as you set them here."
+msgstr "Importiere den Link des Modells noch einmal, um eine neue Version davon zu holen. Namen, Größe und Licht bleiben so, wie du sie hier eingestellt hast."
+
+#: templates/taflor_manage/props/prop.html
+msgid "Names"
+msgstr "Namen"
+
+#: templates/taflor_manage/props/prop.html
+msgid "The players see the name in their language, else the English one."
+msgstr "Die Spieler sehen den Namen in ihrer Sprache, sonst den englischen."
+
+#: templates/taflor_manage/props/prop.html
+msgid ""
+"Everyone at the table sees them. Only CC0, CC-BY and CC-BY-SA models may be "
+"used."
+msgstr "Alle am Spieltisch sehen sie. Erlaubt sind nur Modelle unter CC0, CC-BY und CC-BY-SA."
+
+#: templates/taflor_manage/props/prop.html
+msgid "Back to the list"
+msgstr "Zurück zur Liste"
+
+#: templates/taflor_manage/props/prop.html
+msgid "Delete this 3D object"
+msgstr "Dieses 3D-Objekt löschen"
+
+#: templates/taflor_manage/props/prop.html
+msgid ""
+"The model and its picture go with it, and tables that show it lose it. "
+"Switched off, it stays where it lies on the tables but no picker offers it."
+msgstr "Modell und Bild werden mit gelöscht, und Spieltische, auf denen es liegt, verlieren es. Abgeschaltet bleibt es liegen, wo es schon liegt, nur bietet es keine Auswahl mehr an."
+
+#: templates/taflor_manage/props/prop.html
+#, python-format
+msgid "Delete %(name)s"
+msgstr "%(name)s löschen"
+
+#: templates/taflor_manage/systems.html
+msgid ""
+"A game system brings its own sheets, rules and dice to a game. Each game "
+"picks one on its own page."
+msgstr "Ein Spielsystem bringt eigene Bögen, Regeln und Würfel in ein Spiel. Jedes Spiel wählt sein System auf seiner eigenen Seite."
+
+#: templates/taflor_manage/systems.html
+#: templates/taflor_manage/systems.html
+msgid "Install a system"
+msgstr "System installieren"
+
+#: templates/taflor_manage/systems.html
+msgid "No system installed yet"
+msgstr "Noch kein System installiert"
+
+#: manage/audit_labels.py
+msgid "Verified"
+msgstr "Geprüft"
