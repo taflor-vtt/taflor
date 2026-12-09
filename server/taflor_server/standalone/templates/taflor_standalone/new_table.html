@@ -8,7 +8,7 @@
   <section class="ui-card game-task" aria-label="{% translate 'New table' %}">
     <form method="post" class="ui-form">
       {% csrf_token %}
-      {% include "taflor_standalone/_fields.html" %}
+      {% include "taflor_ui/fields.html" %}
       <div class="ui-actions">
         <button type="submit" class="ui-button">{% translate "Create table" %}</button>
         <a class="ui-button ui-button--quiet" href="{% url 'games:game' game.key %}">{% translate "Cancel" %}</a>

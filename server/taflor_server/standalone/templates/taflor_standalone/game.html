@@ -165,13 +165,7 @@
             <h3>{% translate "New invite" %}</h3>
             <form method="post" action="{% url 'games:invite_create' game.key %}" class="ui-form game-invite-form">
               {% csrf_token %}
-              {% for field in invite_form %}
-                <div class="ui-field">
-                  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-                  {{ field }}
-                  {% if field.help_text %}<span class="ui-hint">{{ field.help_text }}</span>{% endif %}
-                </div>
-              {% endfor %}
+              {% for field in invite_form %}{% include "taflor_ui/field.html" %}{% endfor %}
               <p class="ui-soft">{% translate "You get a link to send to the people you invite. It is shown only once." %}</p>
               <div class="ui-actions"><button type="submit" class="ui-button">{% translate "Create invite link" %}</button></div>
             </form>

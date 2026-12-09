@@ -9,7 +9,7 @@
   <section class="ui-card game-task" aria-label="{% translate 'New game' %}">
     <form method="post" class="ui-form">
       {% csrf_token %}
-      {% include "taflor_standalone/_fields.html" %}
+      {% include "taflor_ui/fields.html" %}
       <div class="ui-actions">
         <button type="submit" class="ui-button"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% translate "Create game" %}</button>
         <a class="ui-button ui-button--quiet" href="{% url 'games:home' %}">{% translate "Cancel" %}</a>
