@@ -24,6 +24,8 @@ COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
 ENV UV_NO_CACHE=1 UV_PYTHON_DOWNLOADS=never
 WORKDIR /src
 COPY LICENSES/ LICENSES/
+# server/taflor_server/CHANGELOG.md links to it (the cockpit's "What's new").
+COPY CHANGELOG.md CHANGELOG.md
 COPY protocol/ protocol/
 COPY server/ server/
 COPY --from=bundles /src/server/taflor_server/plugins/ server/taflor_server/plugins/

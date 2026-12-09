@@ -963,6 +963,8 @@ class StylesheetUrlTests(SimpleTestCase):
         root = self.STATIC_DIR.resolve()
         sheets = sorted(root.rglob("*.css"))
         self.assertIn(root / "table" / "css" / "table.css", sheets)
+        # The design system's fonts and its hall picture (UI-0).
+        self.assertIn(root / "taflor_ui" / "ui.css", sheets)
         # None since Pirata One went to sea-pack (D18); any the core gets is checked here.
         for sheet in sheets:
             self.check_sheet(sheet, root)

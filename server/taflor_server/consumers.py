@@ -44,7 +44,7 @@ from taflor_server import (
 from taflor_server.documents import socket as doc_socket
 from taflor_server.host import ROLE_DENIED, SourceRef, get_host
 from taflor_server.manage import plugin_errors
-from taflor_server.models import Table, TableObject
+from taflor_server.models import Game, Table, TableObject
 from taflor_server.protocol import ProtocolError
 
 logger = logging.getLogger(__name__)
@@ -274,6 +274,8 @@ class TableConsumer(WebsocketConsumer):
         if getattr(user, "is_authenticated", False) and any(
             person["user_id"] == user.pk and person["count"] == 1 for person in people
         ):
+            # The game's "last played" (the standalone cockpit's cards).
+            Game.mark_played(table.game_id)
             hooks.send(hooks.member_joined, table=table, user=user)
         self.accept()
         self.send_protocol_version()

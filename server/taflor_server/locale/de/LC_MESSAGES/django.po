@@ -6614,10 +6614,6 @@ msgid "Your games"
 msgstr "Deine Spiele"
 
 #: standalone/templates/taflor_standalone/home.html
-msgid "You aren't in a game yet."
-msgstr "Du bist noch in keinem Spiel."
-
-#: standalone/templates/taflor_standalone/home.html
 msgid "A game master can invite you with a link."
 msgstr "Eine Spielleitung kann dich mit einem Link einladen."
 
@@ -11585,3 +11581,165 @@ msgstr "Angaben"
 #: templates/taflor_manage/styleguide.html
 msgid "Icons"
 msgstr "Symbole"
+
+#: standalone
+msgid "cover"
+msgstr "Titelbild"
+
+#: standalone
+msgid "default cover"
+msgstr "Standard-Titelbild"
+
+#: standalone
+msgid "last played"
+msgstr "zuletzt gespielt"
+
+#: standalone
+msgid "Or upload your own"
+msgstr "Oder lade ein eigenes hoch"
+
+#: standalone
+msgid "JPEG, PNG, GIF or WebP. Taflor cuts it to 16:9."
+msgstr "JPEG, PNG, GIF oder WebP. Taflor schneidet es auf 16:9 zu."
+
+#: standalone
+msgid "Choose a cover"
+msgstr "Wähl ein Titelbild"
+
+#: standalone
+msgid "Choose a picture or one of the covers."
+msgstr "Wähl ein Bild oder eines der Titelbilder."
+
+#: standalone
+#, python-format
+msgid "%(name)s has a new cover."
+msgstr "%(name)s hat ein neues Titelbild."
+
+#: standalone
+#, python-format
+msgid "filtered by \"%(query)s\""
+msgstr "gefiltert nach „%(query)s“"
+
+#: standalone
+msgid "Your server"
+msgstr "Dein Server"
+
+#: standalone
+msgid "Filter your games"
+msgstr "Spiele filtern"
+
+#: standalone
+#, python-format
+msgid "Change the cover of %(name)s"
+msgstr "Titelbild von %(name)s ändern"
+
+#: standalone
+#, python-format
+msgid "Played %(time)s ago"
+msgstr "Vor %(time)s gespielt"
+
+#: standalone
+msgid "Not played yet"
+msgstr "Noch nicht gespielt"
+
+#: standalone
+msgid "No game matches."
+msgstr "Kein Spiel passt."
+
+#: standalone
+#, python-format
+msgid "Cover of %(name)s"
+msgstr "Titelbild von %(name)s"
+
+#: standalone
+msgid "Save cover"
+msgstr "Titelbild speichern"
+
+#: standalone
+#, python-format
+msgid "No game matches \"%(query)s\""
+msgstr "Kein Spiel passt zu „%(query)s“"
+
+#: standalone
+msgid "Show all your games"
+msgstr "Alle deine Spiele zeigen"
+
+#: standalone
+msgid "You aren't in a game yet"
+msgstr "Du bist noch in keinem Spiel"
+
+#: standalone
+msgid "The rules a game follows: its sheets, documents and dice."
+msgstr "Die Regeln, denen ein Spiel folgt: seine Bögen, Dokumente und Würfel."
+
+#: standalone
+msgid "Manage systems"
+msgstr "Systeme verwalten"
+
+#: standalone
+msgid "No plugin is installed on this server yet."
+msgstr "Auf diesem Server ist noch kein Plugin installiert."
+
+#: standalone
+msgid "Manage plugins"
+msgstr "Plugins verwalten"
+
+#: standalone
+msgid "This server"
+msgstr "Dieser Server"
+
+#: standalone
+msgid "All good"
+msgstr "Alles in Ordnung"
+
+#: standalone
+msgid "Technical status"
+msgstr "Technischer Status"
+
+#: standalone
+#, python-format
+msgid "What's new in %(version)s"
+msgstr "Neu in %(version)s"
+
+#: standalone
+msgid "Read all changes"
+msgstr "Alle Änderungen lesen"
+
+#: standalone
+msgid "need a look"
+msgstr "zu prüfen"
+
+#: standalone
+#, python-format
+msgid "%(counter)s game"
+msgid_plural "%(counter)s games"
+msgstr[0] "%(counter)s Spiel"
+msgstr[1] "%(counter)s Spiele"
+
+#: standalone
+#, python-format
+msgid "%(counter)s plugin comes with Taflor and is on in every game unless a game master switches it off."
+msgid_plural "%(counter)s plugins come with Taflor and are on in every game unless a game master switches them off."
+msgstr[0] "%(counter)s Plugin kommt mit Taflor und ist in jedem Spiel an, solange die Spielleitung es nicht abschaltet."
+msgstr[1] "%(counter)s Plugins kommen mit Taflor und sind in jedem Spiel an, solange die Spielleitung sie nicht abschaltet."
+
+#: standalone
+#, python-format
+msgid "Used by %(counter)s game"
+msgid_plural "Used by %(counter)s games"
+msgstr[0] "In %(counter)s Spiel genutzt"
+msgstr[1] "In %(counter)s Spielen genutzt"
+
+#: standalone
+#, python-format
+msgid "%(counter)s needs a look"
+msgid_plural "%(counter)s need a look"
+msgstr[0] "%(counter)s zu prüfen"
+msgstr[1] "%(counter)s zu prüfen"
+
+#: standalone
+#, python-format
+msgid "%(counter)s inactive"
+msgid_plural "%(counter)s inactive"
+msgstr[0] "%(counter)s inaktiv"
+msgstr[1] "%(counter)s inaktiv"

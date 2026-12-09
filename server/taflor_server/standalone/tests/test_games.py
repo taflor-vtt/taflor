@@ -49,7 +49,7 @@ class HomeTests(StandaloneWorld, TestCase):
         self.log_in(self.stranger)
         response = self.client.get(reverse("games:home"))
         self.assertNotContains(response, "/g/")
-        self.assertContains(response, "in a game yet.")
+        self.assertContains(response, "in a game yet")
 
     def test_a_game_account_goes_to_its_game(self):
         self.log_in(self.account.user)

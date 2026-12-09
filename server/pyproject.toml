@@ -6,9 +6,10 @@ description = "Taflor, a self-hosted, plugin-based virtual tabletop: server and 
 readme = "README.md"
 requires-python = ">=3.14"
 # Everything the wheel bundles (REUSE.toml): the server GPL, the client MPL, three.js and cannon-es
-# MIT, the table fonts OFL and Apache, the patterns CC0, the management pages' htmx 0BSD. LICENSES
-# is a link to the repository's LICENSES/, so the texts go into the sdist and the wheel.
-license = "GPL-3.0-or-later AND MPL-2.0 AND MIT AND OFL-1.1 AND Apache-2.0 AND CC0-1.0 AND 0BSD"
+# MIT, the table fonts OFL and Apache, the patterns CC0, the management pages' htmx 0BSD, the
+# design system's AI-generated images the FLUX Kommunity License. LICENSES is a link to the
+# repository's LICENSES/, so the texts go into the sdist and the wheel.
+license = "GPL-3.0-or-later AND MPL-2.0 AND MIT AND OFL-1.1 AND Apache-2.0 AND CC0-1.0 AND 0BSD AND LicenseRef-FLUX-Kommunity-1.0"
 license-files = [
     "LICENSES/GPL-3.0-or-later.txt",
     "LICENSES/MPL-2.0.txt",
@@ -17,6 +18,7 @@ license-files = [
     "LICENSES/Apache-2.0.txt",
     "LICENSES/CC0-1.0.txt",
     "LICENSES/0BSD.txt",
+    "LICENSES/LicenseRef-FLUX-Kommunity-1.0.txt",
 ]
 dependencies = [
     "Django>=6.1",
@@ -108,7 +110,8 @@ exclude = [
 # (SPEC §3.1): a host installs the wheel and runs collectstatic. The compiled catalogues (.mo) are
 # committed, so installing needs no gettext tools.
 [tool.setuptools.package-data]
-taflor_server = ["static/**/*", "templates/**/*", "plugins/**/*", "locale/*/LC_MESSAGES/*.po", "locale/*/LC_MESSAGES/*.mo"]
+# CHANGELOG.md, a link to the repository's, is the cockpit's "What's new".
+taflor_server = ["static/**/*", "templates/**/*", "plugins/**/*", "locale/*/LC_MESSAGES/*.po", "locale/*/LC_MESSAGES/*.mo", "CHANGELOG.md"]
 # The standalone host's pages, their stylesheet and the presets (taflor.toml fragments).
 "taflor_server.standalone" = ["static/**/*", "templates/**/*", "presets/*.toml"]
 # The characters app's pages and their stylesheet and script, and its host plugin
