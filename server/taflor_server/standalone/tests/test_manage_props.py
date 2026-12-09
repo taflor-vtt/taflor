@@ -1,12 +1,14 @@
 """The props library in the management UI (UI-3): the list, a prop's settings, the import by
 link, search and upload with ``prop_import``, and who may open it."""
 
+import hashlib
+
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from taflor_server.models import TableProp
+from taflor_server.models import AuditEntry, TableProp
 from taflor_server.standalone.tests.test_host import HOST, StandaloneWorld
 from taflor_server.standalone.tests.test_manage import StrictPolicyMixin
 from taflor_server.tests.fakeweb import FakeResponse, FakeWeb
@@ -26,6 +28,10 @@ def make_prop(identifier, *, active=True, **fields):
     prop.model_file.save(f"{identifier}.glb", ContentFile(tiny_glb()), save=False)
     prop.save()
     return prop
+
+
+def audit_rows(action):
+    return list(AuditEntry.objects.filter(action=action).order_by("pk"))
 
 
 @override_settings(TABLE_HOST=HOST)
@@ -112,6 +118,12 @@ class PropsListTests(StrictPolicyMixin, StandaloneWorld, TestCase):
         self.client.post(url, {"active": "0"})
         prop.refresh_from_db()
         self.assertFalse(prop.is_active)
+        # A row per change, none when nothing changes.
+        self.client.post(url, {"active": "0"})
+        [enable] = audit_rows("prop.enable")
+        [disable] = audit_rows("prop.disable")
+        self.assertEqual((enable.target, enable.actor), ("lantern", self.admin))
+        self.assertEqual(disable.target, "lantern")
         self.assertEqual(self.client.get(url).status_code, 405)
 
     def test_previews_from_the_uploads_origin_are_allowed(self):
@@ -165,6 +177,15 @@ class PropSettingsTests(StrictPolicyMixin, StandaloneWorld, TestCase):
         # The identifier and the model stay.
         self.assertEqual(self.prop.identifier, "barrel")
         self.assertTrue(self.prop.model_file.name.endswith(".glb"))
+        [row] = audit_rows("prop.change")
+        self.assertEqual((row.target, row.actor), ("barrel", self.admin))
+        self.assertEqual(
+            row.detail["fields"],
+            ["light_color", "light_flicker", "name_de", "size"],
+        )
+        # Saving it unchanged writes no row.
+        self.client.post(self.url, self.data(light_color="#ffb35c", light_flicker="on"))
+        self.assertEqual(len(audit_rows("prop.change")), 1)
 
     def test_wrong_values_show_again(self):
         response = self.client.post(self.url, self.data(size="0", light_color="red"))
@@ -172,6 +193,7 @@ class PropSettingsTests(StrictPolicyMixin, StandaloneWorld, TestCase):
         self.assertContains(response, "ui-error", count=2, status_code=400)
         self.prop.refresh_from_db()
         self.assertNotEqual(self.prop.light_color, "red")
+        self.assertEqual(audit_rows("prop.change"), [])
 
     def test_cc_by_needs_the_author(self):
         response = self.client.post(
@@ -195,6 +217,9 @@ class PropSettingsTests(StrictPolicyMixin, StandaloneWorld, TestCase):
         self.assertRedirects(response, PROPS, fetch_redirect_response=False)
         self.assertFalse(TableProp.objects.filter(pk=self.prop.pk).exists())
         self.assertFalse(storage.exists(name))
+        [row] = audit_rows("prop.delete")
+        self.assertEqual((row.target, row.actor), ("barrel", self.admin))
+        self.assertEqual(row.detail, {"name": self.prop.name})
 
 
 @override_settings(TABLE_HOST=HOST, POLY_PIZZA_API_KEY="pp-key")
@@ -240,6 +265,10 @@ class PropImportTests(StrictPolicyMixin, StandaloneWorld, TestCase):
         )
         self.assertFalse(prop.is_active)
         self.assertEqual(prop.author, "Quaternius")
+        [row] = audit_rows("prop.import")
+        self.assertEqual((row.target, row.actor), (prop.identifier, self.admin))
+        self.assertEqual(row.detail, {"source": prop.source, "license": prop.license})
+        self.assertEqual(row.sha256, hashlib.sha256(self.model).hexdigest())
 
     def test_many_links_show_a_result_each(self):
         response = self.client.post(
@@ -253,6 +282,8 @@ class PropImportTests(StrictPolicyMixin, StandaloneWorld, TestCase):
         self.assertEqual([r.ok for r in response.context["results"]], [True, False])
         self.assertContains(response, "Wooden Barrel")
         self.assertContains(response, "ui-badge--fail")
+        # Only the imported one has a row.
+        self.assertEqual(len(audit_rows("prop.import")), 1)
 
     def test_the_search_allows_only_the_sites_thumbnails(self):
         response = self.client.get(IMPORT, {"site": "polypizza", "q": "barrel"})
@@ -282,6 +313,13 @@ class PropImportTests(StrictPolicyMixin, StandaloneWorld, TestCase):
         )
         # The results show again, the imported one as an update.
         self.assertContains(response, "Update")
+        self.client.post(
+            f"{IMPORT}?site=polypizza&q=barrel",
+            {"what": "pick", "link": "https://poly.pizza/m/Ab12"},
+        )
+        first, again = audit_rows("prop.import")
+        self.assertNotIn("note", first.detail)
+        self.assertEqual(again.detail["note"], "updated")
 
     def test_an_upload_becomes_a_prop(self):
         upload = SimpleUploadedFile(
@@ -303,6 +341,9 @@ class PropImportTests(StrictPolicyMixin, StandaloneWorld, TestCase):
             fetch_redirect_response=False,
         )
         self.assertEqual(prop.name, "Crate")
+        [row] = audit_rows("prop.import")
+        self.assertEqual(row.target, prop.identifier)
+        self.assertEqual(row.sha256, hashlib.sha256(self.model).hexdigest())
 
     def test_a_cc_by_upload_without_author_shows_again(self):
         upload = SimpleUploadedFile("crate.glb", self.model)
@@ -315,3 +356,4 @@ class PropImportTests(StrictPolicyMixin, StandaloneWorld, TestCase):
             response, "CC-BY licenses need the author.", status_code=400
         )
         self.assertFalse(TableProp.objects.exists())
+        self.assertEqual(audit_rows("prop.import"), [])

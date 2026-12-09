@@ -30,7 +30,7 @@ own look, which its skin sets.
 | *Server extensions* | admin | the server extensions, their Django apps and migrations, and the installation of a new one |
 | *3D objects* | admin | the library of 3D objects the tables offer ([below](#props)) |
 | *Security* | admin | where plugins may come from, which tiers may be installed, what game masters may install, the catalogues, the origins plugins may add to the page's security policy, the origin of plugin frames, and safe mode |
-| *Audit log* | admin, GM | installs, updates, enable changes, setting changes and logins, with who, when, what and which hash, grouped by day. Filters by area (plugins, games, accounts, settings), action, person, game and date. A GM sees the rows of their own games |
+| *Audit log* | admin, GM | installs, updates, enable changes, setting changes and logins, with who, when, what and which hash, grouped by day. Filters by area (plugins, games, accounts, 3D objects, settings), action, person, game and date. A GM sees the rows of their own games |
 
 A setting the operator made in the environment or in `taflor.toml` can't be changed on these
 screens, which say who set it ([Configuration](configuration.md#instance-settings)).
@@ -60,4 +60,5 @@ Poly Haven needs no key. Poly Pizza and Sketchfab need `POLY_PIZZA_API_KEY` and
 `SKETCHFAB_API_TOKEN` in the environment ([Settings](settings-reference.md#files)). Only CC0,
 CC BY and CC BY-SA licences are taken. Imported objects stay inactive until an admin has looked at
 them in the preview and switched them on with *Offer at the tables*. An object's *Settings* change
-its names, size, light and credits. Tables name their authors under *Credits*.
+its names, size, light and credits. Tables name their authors under *Credits*. The audit log records every import, change, switch
+and deletion of a 3D object.

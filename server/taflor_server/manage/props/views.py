@@ -3,8 +3,11 @@ import by link, search or upload with the ``prop_import`` code. The admin's page
 stay, this is the way to them without the admin.
 
 Imported props start switched off, as in the admin: the list switches them on for the tables.
+Every change writes an audit row (SPEC §11.1): ``prop.import``, ``prop.change``,
+``prop.enable``, ``prop.disable`` and ``prop.delete``, with the identifier as the target.
 """
 
+import hashlib
 from urllib.parse import urlsplit
 
 from django.contrib import messages
@@ -23,6 +26,7 @@ from django.views.decorators.http import (
 )
 
 from taflor_server.csp import media_origin, url_origin
+from taflor_server.installs import audit
 from taflor_server.manage.access import manage_view
 from taflor_server.manage.csp import allow_images
 from taflor_server.manage.props.forms import PropFilterForm, PropForm
@@ -43,6 +47,40 @@ SECTION = "props"
 PAGE_SIZE = 48
 #: The list's query keys a redirect back keeps.
 LIST_KEYS = ("q", "state", "page")
+
+
+def _sha256(field):
+    """The SHA-256 of a stored file, "" when it can't be read."""
+    if not field:
+        return ""
+    digest = hashlib.sha256()
+    try:
+        with field.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1 << 16), b""):
+                digest.update(chunk)
+    except OSError:
+        return ""
+    finally:
+        field.close()
+    return digest.hexdigest()
+
+
+def _record_imports(request, results):
+    """One ``prop.import`` row per imported prop."""
+    for result in results:
+        if not result.ok:
+            continue
+        prop = result.prop
+        detail = {"source": prop.source, "license": prop.license}
+        if not result.created:
+            detail["note"] = "updated"
+        audit.record(
+            "prop.import",
+            actor=request.user,
+            target=prop.identifier,
+            detail=detail,
+            sha256=_sha256(prop.model_file),
+        )
 
 
 def _with_uploads(response):
@@ -111,8 +149,16 @@ def props(request):
 def prop_active(request, pk):
     """Offer the prop at the tables (``active=1``) or not."""
     prop = get_object_or_404(TableProp, pk=pk)
-    prop.is_active = request.POST.get("active") == "1"
-    prop.save(update_fields=["is_active", "modified_at"])
+    active = request.POST.get("active") == "1"
+    if prop.is_active != active:
+        with transaction.atomic():
+            prop.is_active = active
+            prop.save(update_fields=["is_active", "modified_at"])
+            audit.record(
+                "prop.enable" if active else "prop.disable",
+                actor=request.user,
+                target=prop.identifier,
+            )
     if prop.is_active:
         messages.success(
             request, _("The tables offer %(name)s now.") % {"name": prop.name}
@@ -132,7 +178,15 @@ def prop(request, pk):
     form_class = PropForm.for_languages()
     form = form_class(request.POST or None, instance=instance)
     if request.method == "POST" and form.is_valid():
-        form.save()
+        if form.has_changed():
+            with transaction.atomic():
+                form.save()
+                audit.record(
+                    "prop.change",
+                    actor=request.user,
+                    target=instance.identifier,
+                    detail={"fields": sorted(form.changed_data)},
+                )
         messages.success(request, _("%(name)s is saved.") % {"name": instance.name})
         return redirect("manage:props")
     names = [form[name] for name in form.fields if name.startswith("name_")]
@@ -160,11 +214,17 @@ def prop(request, pk):
 def prop_delete(request, pk):
     """Delete the prop and its files. A table that shows it loses it."""
     prop = get_object_or_404(TableProp, pk=pk)
-    name = prop.name
+    name, identifier = prop.name, prop.identifier
     files = [field for field in (prop.model_file, prop.preview) if field]
     storage_names = [(field.storage, field.name) for field in files]
     with transaction.atomic():
         prop.delete()
+        audit.record(
+            "prop.delete",
+            actor=request.user,
+            target=identifier,
+            detail={"name": str(name)},
+        )
         for storage, file_name in storage_names:
             transaction.on_commit(
                 lambda storage=storage, file_name=file_name: storage.delete(file_name)
@@ -238,6 +298,7 @@ def prop_import(request):
                 )
             ]
     if results:
+        _record_imports(request, results)
         report(request, results)
         # One new prop: straight to it, to look at its settings and switch it on.
         if len(results) == 1 and results[0].ok and what != "pick":

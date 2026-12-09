@@ -12089,3 +12089,27 @@ msgstr "(optional)"
 msgctxt "password state"
 msgid "set"
 msgstr "gesetzt"
+
+#: manage/audit_labels.py
+msgid "3D object changed"
+msgstr "3D-Objekt geändert"
+
+#: manage/audit_labels.py
+msgid "3D object deleted"
+msgstr "3D-Objekt gelöscht"
+
+#: manage/audit_labels.py
+msgid "3D object switched off"
+msgstr "3D-Objekt abgeschaltet"
+
+#: manage/audit_labels.py
+msgid "3D object offered"
+msgstr "3D-Objekt angeboten"
+
+#: manage/audit_labels.py
+msgid "3D object imported"
+msgstr "3D-Objekt importiert"
+
+#: manage/audit_labels.py
+msgid "Changed fields"
+msgstr "Geänderte Felder"

@@ -31,6 +31,11 @@ ACTIONS = {
     "plugin.remove": (_("Plugin removed"), "warn", "plugin"),
     "plugin.rollback": (_("Plugin rolled back"), "warn", "plugin"),
     "plugin.update": (_("Plugin updated"), "ok", "plugin"),
+    "prop.change": (_("3D object changed"), "", "dice"),
+    "prop.delete": (_("3D object deleted"), "warn", "dice"),
+    "prop.disable": (_("3D object switched off"), "warn", "dice"),
+    "prop.enable": (_("3D object offered"), "ok", "dice"),
+    "prop.import": (_("3D object imported"), "ok", "dice"),
     "server.restart": (_("Server restarted"), "", "pulse"),
     "sessions.end": (_("Sessions ended"), "warn", "users"),
     "setting.change": (_("Setting changed"), "", "shield"),
@@ -45,12 +50,14 @@ AREAS = {
         _("Logins and accounts"),
         ("login", "account.", "identity.", "sessions.", "game_account."),
     ),
+    "props": (_("3D objects"), ("prop.",)),
     "settings": (_("Settings and server"), ("setting.", "server.")),
 }
 
 #: The keys of a row's ``detail`` in words.
 DETAIL_LABELS = {
     "data": _("Data"),
+    "fields": _("Changed fields"),
     "file": _("File"),
     "from": _("Before"),
     "games": _("Games"),
@@ -58,7 +65,9 @@ DETAIL_LABELS = {
     "keep_data": _("Data kept"),
     "kind": _("Kind"),
     "left": _("Left behind"),
+    "license": _("License"),
     "method": _("Sign-in method"),
+    "name": _("Name"),
     "note": _("Note"),
     "provider": _("Provider"),
     "reason": _("Reason"),
