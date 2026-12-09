@@ -51,7 +51,7 @@
     </div>
 
     <section class="ui-card" aria-labelledby="accounts-title">
-      <div class="ui-card-head"><h2 id="accounts-title">{% blocktranslate count counter=page.paginator.count %}{{ counter }} account{% plural %}{{ counter }} accounts{% endblocktranslate %}</h2><svg class="manage-card-icon" aria-hidden="true" focusable="false"><use href="#ui-i-users"></use></svg></div>
+      <div class="ui-card-head"><h2 id="accounts-title">{% blocktranslate count counter=page.paginator.count %}{{ counter }} account{% plural %}{{ counter }} accounts{% endblocktranslate %}</h2><a class="ui-button ui-button--secondary ui-button--small" href="{% url 'standalone_users:account_new' %}"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% translate "Add account" %}</a></div>
       {% if not sessions_kept %}<p class="ui-hint">{% translate "This instance keeps its sessions in signed cookies, so they can't be ended here. They end when they expire." %}</p>{% endif %}
       {% if sessions_kept and not sessions_listed %}<p class="ui-hint">{% translate "This instance keeps its sessions outside the database. Ending sessions here ends the ones started with a login or a password change since this screen came in, not older ones." %}</p>{% endif %}
       <div class="ui-table-wrap">

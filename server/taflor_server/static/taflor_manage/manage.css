@@ -720,3 +720,8 @@ section.manage-banner button:hover {
     display: none;
   }
 }
+
+/* A form of a few fields on a page of its own (Add account). */
+.manage-form-narrow {
+  max-width: 36rem;
+}

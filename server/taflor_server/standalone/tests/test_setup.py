@@ -14,7 +14,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from taflor_server.models import Game
-from taflor_server.standalone import checks
+from taflor_server.standalone import checks, language, time_zone
 from taflor_server.standalone.models import (
     ROLE_GM,
     InstanceSetting,
@@ -40,6 +40,10 @@ class SetupTestCase(TestCase):
 
     def setUp(self):
         super().setUp()
+        # The wizard stores a language and a time zone, which each process caches: the
+        # next test starts without them, as its database does.
+        self.addCleanup(language.forget)
+        self.addCleanup(time_zone.forget)
         self.data = Path(tempfile.mkdtemp(prefix="taflor-setup-"))
         self.addCleanup(shutil.rmtree, self.data, ignore_errors=True)
         middleware = list(settings.MIDDLEWARE)
@@ -85,7 +89,8 @@ class SetupTestCase(TestCase):
                     {
                         "name": "Nordlicht",
                         "public_url": "http://testserver",
-                        "language": "de",
+                        # The pages after this step fall back to it (``language``).
+                        "language": "en",
                         "time_zone": "Europe/Berlin",
                     },
                 )
@@ -340,6 +345,34 @@ class AdminStepTests(SetupTestCase):
         self.assertEqual(User.objects.filter(is_superuser=True).count(), 1)
 
 
+class InstanceLanguageTests(SetupTestCase):
+    def setUp(self):
+        super().setUp()
+        InstanceSetting.objects.update_or_create(
+            key="instance.language", defaults={"value": "de"}
+        )
+        language.forget()
+
+    def test_the_fallback_when_the_browser_names_no_language_taflor_has(self):
+        response = self.client.get(url("token"), HTTP_ACCEPT_LANGUAGE="fr, it;q=0.8")
+        self.assertContains(response, '<html lang="de">')
+        response = self.client.get(url("token"))
+        self.assertContains(response, '<html lang="de">')
+
+    def test_the_browser_and_the_cookie_win(self):
+        response = self.client.get(url("token"), HTTP_ACCEPT_LANGUAGE="en-GB, de;q=0.5")
+        self.assertContains(response, '<html lang="en">')
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = "en"
+        response = self.client.get(url("token"), HTTP_ACCEPT_LANGUAGE="fr")
+        self.assertContains(response, '<html lang="en">')
+
+    def test_an_unknown_language_falls_back_to_the_default(self):
+        InstanceSetting.objects.filter(key="instance.language").update(value="xx")
+        language.forget()
+        response = self.client.get(url("token"), HTTP_ACCEPT_LANGUAGE="fr")
+        self.assertContains(response, '<html lang="en">')
+
+
 class InstanceStepTests(SetupTestCase):
     def post(self, **values):
         data = {
@@ -523,8 +556,6 @@ class InviteStepTests(SetupTestCase):
         self.assertNotIn(views.SESSION_INVITE, self.client.session)
 
     def test_the_link_shows_its_end_in_the_instance_time_zone(self):
-        from taflor_server.standalone import time_zone
-
         self.through("invite")
         InstanceSetting.objects.update_or_create(
             key="instance.time_zone", defaults={"value": "Europe/Berlin"}

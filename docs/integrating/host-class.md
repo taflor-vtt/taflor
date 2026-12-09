@@ -78,6 +78,13 @@ for such a text, and the stored text stays as it is, see
 [Note texts](../extending/reference/host.md#note-text). `StandaloneHost` leaves it to
 `DefaultHost`, which returns the text unchanged.
 
+Where your accounts have an internal username, answer `display_name(user, table=None)` (since
+1.1.0) with the name people know. The table's presence list, pings and cursors ask it with the
+table, and the audit log asks it without one and keeps the answer. `StandaloneHost` gives a game
+account its own name at its game's tables and the name with the game's name everywhere else,
+`anna (Nordlicht)`, so its synthesized `ga+` name never shows. `DefaultHost` returns the
+username.
+
 ## A new table { #table-created }
 
 `table_created(table, user)` runs when the core creates a table, inside the transaction that

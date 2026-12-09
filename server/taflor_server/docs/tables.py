@@ -25,6 +25,7 @@ from django.http import Http404
 from django.urls import path
 
 from taflor_server import api, protocol
+from taflor_server.host import display_name
 from taflor_server.models import Table, TableObject
 from taflor_server.permissions import player_permissions
 from taflor_server.protocol import ProtocolError
@@ -463,7 +464,7 @@ class ObjectDoc(Doc):
             **get_doc_host().object_frontmatter(obj, self.ctx),
             "url": absolute_url(obj.get_url()),
             "controlled_by": sorted(
-                user.get_username() for user in obj.controlled_by.all()
+                display_name(user, obj.table) for user in obj.controlled_by.all()
             ),
             "data": data,
         }

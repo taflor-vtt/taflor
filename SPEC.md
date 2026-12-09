@@ -704,6 +704,7 @@ class TableHost(Protocol):
     def recheck_role(self, table, user, role: Role) -> Role: ...     # while connected
     def gm_user_ids(self, table) -> list[int]: ...
     def members(self, table) -> list[Member]: ...                     # names, colours, roles for presence and pings
+    def display_name(self, user, table=None) -> str: ...              # the name people see (since 1.1.0)
     def controls(self, obj, user) -> bool | None: ...                 # None: the core rule (owner, controlled_by)
     # what a table offers (§6.4, §6.5)
     def table_capabilities(self, table) -> set[str]: ...
@@ -752,6 +753,12 @@ class TableHost(Protocol):
   `{"text", "links"?}` with a text of at most 500 characters and at most 4 links
   `{"url", "label"}`. `role` lets the host give links only to users who can act on the page
   behind them. Any other key or value is a configuration error. The default gives none.
+- `display_name` (since 1.1.0) is the name people see for a user. With a table, the name the
+  people at that table know: presence, pings, rulers, cursors and the table documents'
+  `controlled_by`. Without one, a name that tells the user apart on the whole instance: the audit
+  log stores it as `actor_name` when it writes a row, so the row keeps it after the account is
+  gone. A host whose accounts carry an internal username answers here, so no screen shows that
+  name. Anything but a non-empty `str` is a configuration error. The default is the username.
 - `note_text` returns the Markdown the core renders as a note's or GM info's `html` instead of
   `data.text` (§6.5), for the role `for_gm` names: a host turns its own notation, such as wiki
   links `[[slug|Label]]`, into Markdown links. The stored text, `data.text`, the table documents

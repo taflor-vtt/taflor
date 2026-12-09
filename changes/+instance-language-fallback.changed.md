@@ -1,0 +1,1 @@
+The instance's default language from the setup wizard now applies when the browser asks for no language Taflor has. Before, it was stored but unused. The pages already showed times in the instance's time zone.

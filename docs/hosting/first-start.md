@@ -58,8 +58,9 @@ database. A setting that is set in the environment or in `taflor.toml` shows as 
 and keeps that value.
 
 The pages show times, such as the end of an invite link, in the instance's time zone, in the
-format of the page's language. The pages follow the browser's language: the default language is
-stored, but no page uses it yet. The database and the logs keep UTC.
+format of the page's language. The pages follow the browser's language. The default language
+applies when the browser asks for none that Taflor has, French say. The database and the logs keep
+UTC.
 
 ## Running the wizard again { #reset }
 

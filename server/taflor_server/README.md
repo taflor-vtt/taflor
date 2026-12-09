@@ -1882,7 +1882,9 @@ Props are 3D objects on the table (a candle, a lamp) from a library that is edit
   `props-basic:lamp`),
   never both (`clean()` and a check constraint). A procedural mesh must be one a bundled
   plugin registers in `props` (`bundled.ids("props")`, checked in `clean()`); the field's
-  choices stay as migration 0001 froze them (D16). `preview` is an optional image. `size` is
+  choices stay as migration 0001 froze them (D16). Migration 0016 adds a switched-on candle
+  (`candle`) and table lamp (`table-lamp`) where no prop builds that mesh yet, so a new
+  instance's *Objects* drawer isn't empty. `preview` is an optional image. `size` is
   in metres (the longest horizontal extent). A prop with `light_color` gives light:
   `light_radius` (metres), `light_intensity` and `light_flicker`. It also has `ordering` and
   `is_active`. The admin lists them with a preview and a light swatch.
