@@ -1,7 +1,11 @@
-{% extends "taflor_standalone/base.html" %}
-{% load i18n %}
+{% extends "taflor_standalone/flow_base.html" %}
+{% load i18n static %}
 {% block title %}{% translate "This invite no longer works" %} · Taflor{% endblock %}
 {% block in_page_title %}{% translate "This invite no longer works" %}{% endblock %}
 {% block content %}
-  <p>{% translate "Ask the game master for a new link." %}</p>
+  <section class="ui-card taflor-flow-card ui-empty">
+    <img src="{% static 'taflor_ui/img/empty.webp' %}" alt="" width="512" height="320">
+    <p>{% translate "It expired, was used up or was revoked. Ask the game master for a new link." %}</p>
+    {% if user.is_authenticated %}<a class="ui-button ui-button--secondary" href="/">{% translate "Your games" %}</a>{% endif %}
+  </section>
 {% endblock %}

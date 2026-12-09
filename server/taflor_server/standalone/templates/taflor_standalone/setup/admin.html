@@ -1,22 +1,26 @@
 {% extends "taflor_standalone/setup/base.html" %}
 {% load i18n %}
-{% block content %}
+{% block step %}
   {% if signed_in %}
-    <p>{% blocktranslate with name=user.get_username %}You are signed in as the administrator {{ name }}.{% endblocktranslate %}</p>
-    <form method="post" class="taflor-form">
+    <div class="ui-notice ui-notice--ok">
+      <svg aria-hidden="true" focusable="false"><use href="#ui-i-check"></use></svg>
+      <div><p>{% blocktranslate with name=user.get_username %}You are signed in as the administrator {{ name }}.{% endblocktranslate %}</p></div>
+    </div>
+    <form method="post">
       {% csrf_token %}
-      <button type="submit" class="taflor-button">{% translate "Continue" %}</button>
+      {% include "taflor_standalone/setup/foot.html" %}
     </form>
   {% else %}
     {% if existing %}
       <p>{% translate "This instance already has an administrator. Sign in with that account to go on." %}</p>
     {% else %}
-      <p>{% translate "The administrator manages the instance under /admin/ and creates games. You sign in with this account after setup." %}</p>
+      <p>{% translate "The administrator manages the instance under /manage/: its settings, accounts and plugins. You sign in with this account after setup." %}</p>
     {% endif %}
-    <form method="post" class="taflor-form">
+    <form method="post" class="ui-form">
       {% csrf_token %}
-      {{ form.as_div }}
-      <button type="submit" class="taflor-button">{% if existing %}{% translate "Sign in" %}{% else %}{% translate "Create administrator" %}{% endif %}</button>
+      {% include "taflor_ui/fields.html" %}
+      {% if existing %}{% translate "Sign in" as label %}{% else %}{% translate "Create administrator" as label %}{% endif %}
+      {% include "taflor_standalone/setup/foot.html" %}
     </form>
   {% endif %}
 {% endblock %}

@@ -1,45 +1,54 @@
-{% extends "taflor_standalone/base.html" %}
+{% extends "taflor_standalone/flow_base.html" %}
 {% load i18n %}
 {% block title %}{% translate "Your logins" %} · Taflor{% endblock %}
-{% block back %}<p class="taflor-back"><a href="/">{% translate "Your games" %}</a></p>{% endblock %}
+{% block flow_class %} taflor-flow--medium{% endblock %}
+{% block back %}<nav class="ui-breadcrumbs" aria-label="{% translate 'Breadcrumbs' %}"><ol><li><a href="/">{% translate "Your games" %}</a></li><li><span aria-current="page">{% translate "Your logins" %}</span></li></ol></nav>{% endblock %}
 {% block in_page_title %}{% translate "Your logins" %}{% endblock %}
 {% block in_page_subtitle %}{{ user.get_username }}{% endblock %}
 {% block content %}
-  <h2>{% translate "Password" %}</h2>
-  {% if has_password %}
-    <p>{% translate "You can log in with your name and password." %}</p>
-    <p class="taflor-actions-row"><a class="taflor-button taflor-button--plain" href="{% url 'password_change' %}">{% translate "Change password" %}</a></p>
-  {% else %}
-    <p>{% translate "Your account has no password. You log in through another site below." %}</p>
-  {% endif %}
+  <div class="ui-stack">
+    <section class="ui-card taflor-flow-card" aria-labelledby="password-heading">
+      <div class="ui-card-head">
+        <h2 class="taflor-icon-title" id="password-heading"><svg aria-hidden="true" focusable="false"><use href="#ui-i-key"></use></svg>{% translate "Password" %}</h2>
+        {% if has_password %}<span class="ui-badge ui-badge--ok">{% translate "set" context "password state" %}</span>{% else %}<span class="ui-badge">{% translate "none" %}</span>{% endif %}
+      </div>
+      {% if has_password %}
+        <p>{% translate "You can log in with your name and password." %}</p>
+        <div class="ui-actions"><a class="ui-button ui-button--secondary" href="{% url 'password_change' %}">{% translate "Change password" %}</a></div>
+      {% else %}
+        <p>{% translate "Your account has no password. You log in through another site below." %}</p>
+      {% endif %}
+    </section>
 
-  <h2>{% translate "Logins at other sites" %}</h2>
-  {% if identities %}
-    <ul class="taflor-list">
-      {% for identity in identities %}
-        <li>
-          <span><strong>{{ identity.label }}</strong>
-          <span class="taflor-muted">{% blocktranslate with date=identity.created_at|date:"Y-m-d" %}connected on {{ date }}{% endblocktranslate %}{% if not identity.works %} · {% translate "this site's login is off here" %}{% endif %}</span></span>
-          <div class="taflor-row-actions">
-            {% if identity.removable %}
-              <form method="post" action="{% url 'account_disconnect' identity.pk %}">{% csrf_token %}<button type="submit" class="taflor-button taflor-button--quiet" aria-label="{% blocktranslate with name=identity.label %}Disconnect your {{ name }} login{% endblocktranslate %}">{% translate "Disconnect" %}</button></form>
-            {% else %}
-              <span class="taflor-muted">{% translate "Your only way to log in, so it stays." %}</span>
-            {% endif %}
+    <section class="ui-card taflor-flow-card" aria-labelledby="sites-heading">
+      <h2 class="taflor-icon-title" id="sites-heading"><svg aria-hidden="true" focusable="false"><use href="#ui-i-shield"></use></svg>{% translate "Logins at other sites" %}</h2>
+      {% if identities %}
+        <ul class="taflor-rows">
+          {% for identity in identities %}
+            <li>
+              <span class="taflor-row-text"><strong>{{ identity.label }}</strong>
+              <span>{% blocktranslate with date=identity.created_at|date:"Y-m-d" %}connected on {{ date }}{% endblocktranslate %}{% if not identity.works %} · {% translate "this site's login is off here" %}{% endif %}</span></span>
+              {% if identity.removable %}
+                <form method="post" action="{% url 'account_disconnect' identity.pk %}">{% csrf_token %}<button type="submit" class="ui-button ui-button--quiet ui-button--small" aria-label="{% blocktranslate with name=identity.label %}Disconnect your {{ name }} login{% endblocktranslate %}">{% translate "Disconnect" %}</button></form>
+              {% else %}
+                <span class="ui-soft">{% translate "Your only way to log in, so it stays." %}</span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="ui-soft">{% translate "No login at another site is connected." %}</p>
+      {% endif %}
+      {% if connectable %}
+        <div class="ui-card-foot">
+          <p class="ui-soft">{% translate "Connect a login at another site, then you can log in here with it as well." %}</p>
+          <div class="ui-actions">
+            {% for method in connectable %}
+              <form method="post" action="{% url 'oidc:connect' method.provider.name %}">{% csrf_token %}<button type="submit" class="ui-button ui-button--secondary">{% blocktranslate with name=method.label %}Connect {{ name }}{% endblocktranslate %}</button></form>
+            {% endfor %}
           </div>
-        </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p>{% translate "No login at another site is connected." %}</p>
-  {% endif %}
-
-  {% if connectable %}
-    <p>{% translate "Connect a login at another site, then you can log in here with it as well." %}</p>
-    <div class="taflor-actions-row">
-      {% for method in connectable %}
-        <form method="post" action="{% url 'oidc:connect' method.provider.name %}">{% csrf_token %}<button type="submit" class="taflor-button">{% blocktranslate with name=method.label %}Connect {{ name }}{% endblocktranslate %}</button></form>
-      {% endfor %}
-    </div>
-  {% endif %}
+        </div>
+      {% endif %}
+    </section>
+  </div>
 {% endblock %}

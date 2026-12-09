@@ -26,7 +26,7 @@ class AuthMethodsForm(forms.Form):
 
     game_accounts = forms.BooleanField(
         label=_(
-            "Game accounts: a game master makes accounts that log in to one game only"
+            "Game accounts: players make them on the invite page, for one game only"
         ),
         required=False,
     )

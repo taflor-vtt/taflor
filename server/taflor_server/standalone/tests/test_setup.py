@@ -379,7 +379,9 @@ class InstanceStepTests(SetupTestCase):
         self.assertContains(
             response, "ALLOWED_HOSTS doesn&#x27;t include table.example.org"
         )
-        self.assertContains(self.post(public_url="ftp://testserver"), "errorlist")
+        self.assertContains(
+            self.post(public_url="ftp://testserver"), 'aria-invalid="true"'
+        )
         self.assertEqual(self.stored(), {})
 
     def test_env_locks_a_field(self):
@@ -433,10 +435,10 @@ class PluginsStepTests(SetupTestCase):
     def test_lists_the_base_plugins(self):
         self.through("plugins")
         page = self.client.get(url("plugins"))
-        self.assertContains(page, "<strong>Dice</strong>")
+        self.assertContains(page, "<h3>Dice</h3>")
         with self.settings(LANGUAGE_CODE="de"):
             german = self.client.get(url("plugins"), HTTP_ACCEPT_LANGUAGE="de")
-        self.assertContains(german, "<strong>Würfel</strong>")
+        self.assertContains(german, "<h3>Würfel</h3>")
         self.assertRedirects(
             self.client.post(url("plugins")), url("game"), fetch_redirect_response=False
         )
@@ -458,7 +460,9 @@ class GameStepTests(SetupTestCase):
 
     def test_can_be_skipped(self):
         self.through("game")
-        self.assertContains(self.client.post(url("game"), {"game": " "}), "errorlist")
+        self.assertContains(
+            self.client.post(url("game"), {"game": " "}), 'aria-invalid="true"'
+        )
         response = self.client.post(url("game"), {"skip": "1"})
         self.assertRedirects(response, url("invite"), fetch_redirect_response=False)
         self.assertFalse(Game.objects.exists())

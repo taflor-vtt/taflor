@@ -1,0 +1,6 @@
+{% load i18n %}{# The foot of a step's card in its form: back to the step before, and the submit #}
+{# button with the text "label" ("Continue" if not given).                                     #}
+<div class="taflor-wizard-foot">
+  {% if previous %}<a class="ui-button ui-button--quiet" href="{{ previous }}">{% translate "Back" %}</a>{% endif %}
+  <div class="ui-actions"><button type="submit" class="ui-button">{{ label|default:_("Continue") }}</button></div>
+</div>
