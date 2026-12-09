@@ -6,6 +6,73 @@ release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 1.0.0 (2026-12-09)
+
+### Added
+
+- A plugin's `requires` of type `server-extension` is checked: the extension has to be active on
+  the server, at a version in the range, and enabled for the game, so one that belongs to a plugin
+  needs that plugin on too. Before, such a requirement always counted as missing. The table page
+  no longer skips a plugin that requires a server extension, and an unknown message of an enabled
+  extension is refused as unregistered, not as disabled.
+- A standalone instance can offer logins at OpenID Connect providers, such as "Log in with PhaseSix". An admin adds a provider on the *Users* screen, which shows the redirect URI to register, or the operator sets it in `[auth.oidc.<name>]` of `taflor.toml`. A client secret comes only from `taflor.toml` or `TAFLOR_AUTH_OIDC_<NAME>_CLIENT_SECRET`. A first login makes an account only when the provider allows it, or when the login follows an invite, and never links to an existing account by its e-mail address. Users connect and disconnect such logins on their new page *Your logins*, and the login methods of server extensions can be switched on beside them. The how-to "OIDC login" describes the setup.
+- A standalone instance installs server extensions with `taflor extension install`, from `pip:<package>==<version>`, a git tag or a folder, and removes them with `taflor extension remove`, which backs up the database and drops the extension's tables first. `[extensions]` in `taflor.toml` names extensions too. Each install pins the extension's wheel and its dependencies with SHA-256 hashes in `extensions/extensions.lock` and puts them in a Python environment of their own in the data directory, where Taflor's own packages come first, so an extension can't replace them. The image runs `taflor extension sync` before every start: it installs the extensions again when that environment is missing, and after an upgrade resolves them for the new version and leaves out those that no longer fit. Safe mode leaves out the extensions of `taflor extension install` from the next start, and `taflor safe-mode`, `doctor`, `extension list` and `extension sync` work while an extension stops the server from starting. The image now contains `uv` and `git`. The how-to "Server extensions" in the hosting part describes it.
+- Conformance scenarios can start with explored fog of war, documents of the new `conformance` system plugin and a running combat (`taflor-protocol`, `conformance/FORMAT.md`). `run_scenario` takes a `seat` function, so a host can run the scenarios against its own class. The standalone host passes all of them.
+- Plugins and server extensions talk through namespaced messages `x.<id>.<name>`. A plugin sends
+  its own with `ctx.messages.send` and hears them with `ctx.messages.on`. A `relay` goes to everyone
+  at the table, the game masters or the others, and a server extension registers `command`
+  messages with a handler in `api.registry.messages`. The server checks that the plugin is
+  enabled, the message declared, the role allowed, the rate kept and the payload valid, and answers
+  a message with a request with `message.done`. `query` messages come with 1.x and are refused
+  until then.
+- Server extensions register object kinds, object shapes (`meta.<id>`), data-key policies,
+  capabilities and document kinds through `api.registry`, each entry under the extension's id. A
+  name the core or another extension has already fails the extension that registers it, and an
+  extension with a `plugin` counts only in the games that use that plugin. An object kind's
+  `clean(patch, obj)` runs after the schema check, so it gets only data of the types its schema
+  promises, and data it changes is checked again.
+- Server extensions register token source and library providers, which a table lists after the
+  host's, login methods, and for a system plugin the Python form of its dice, through
+  `api.registry`. The default host rolls that dice system in the games of the system, and a host
+  with a dice system of its own keeps it. `api.hooks` has the
+  listener hooks as Django signals, sent after the commit: tables and objects created, changed
+  and deleted, combat changes, recorded rolls, document changes and users joining a table. Their
+  catalogue is `server-hooks.json` in `@taflor/protocol`.
+
+  Hosts upgrading from 0.12: the core finds a token source provider through
+  `DefaultHost.token_provider` and `resolve`, which now merge the extensions' providers after the
+  host's. A host that overrides either merges them itself, or the extensions' tokens don't resolve
+  at its tables. See "From 0.12 to 1.0" in Upgrading a host.
+- The conformance suite has 28 more scenarios, 40 in all: hidden objects, players and their permissions, fog of war, GM info and paths (`taflor-protocol`, `conformance/v3/`). Both the test host and the standalone host pass all of them.
+- The conformance suite has 28 more scenarios, 68 in all: combat, placed dice, documents, presence, ghost cursors, view pulls and a table without some capabilities (`taflor-protocol`, `conformance/v3/`). Both the test host and the standalone host pass all of them. The offline table now refuses the messages of a capability it doesn't offer, sends a die's set or roll to everyone who sees the die, and passes cursors and view pulls on to the other seats. Its combat no longer shows players a combatant in unexplored fog, and they get a new combat when the fog takes a combatant in or out.
+- The management interface has a *Server extensions* screen for instance admins. It lists the extensions with their versions, sources and states, installs one from a `pip:` source or a git source on an allowed host (`extensions.git_hosts`) after a confirmation, and removes one, with a backup and its migrations undone if its tables go. It is read-only on a preconfigured instance and with `extensions.ui_install = false`. An install keeps the running server on the extensions' environment it started with until the restart. The supervisors of `taflor serve` that share a data directory now migrate one after the other, and hypercorn's workers stop with it.
+- The server reads the descriptor `table_extension` of every installed Django app, checks its
+  `api` range against the new `api.API_VERSION` ("1.0.0") and its `protocol` list against the
+  table protocol, and mounts the URLs of each active extension at `x/<id>/`. The table's `state`
+  lists the extensions enabled for its game in `extensions`. The dashboard of the management
+  screens shows the server API's version and every extension with its status, and why an extension
+  is incompatible or failed.
+- The tutorial "Your first server extension" builds progress clocks: the server extension `taflor-clocks` with an object kind and two commands for the game master, and the client plugin `clocks` that draws them. Both are in `docs/examples/`, and Taflor's tests run the tutorial as written. The page on server extensions is complete now, with messages, enablement per game, URLs, models and the listener hooks. Environments of the extensions that no process uses any more are deleted at the next restart or sync instead of the next install, and `taflor serve` stops hypercorn's workers when hypercorn ends on its own.
+- `@taflor/testkit/browser` has helpers for a smoke test of a running Taflor in a real browser, with playwright-core as an optional peer dependency: `launchBrowser` (headless Chromium or Firefox), `watchConsole` (every page's console errors and uncaught exceptions), `openTable` and helpers that wait for the table to connect and for objects to come, go or move. CI runs a browser smoke with them on every push (a GM, a player and a viewer at one table in Chromium) and nightly in Firefox.
+- `api.extension_enabled(table, extension_id)` says whether a server extension counts in a table's game, so the listener hooks of an extension with a `plugin` can skip the games that don't use the plugin. The example `taflor-clocks` takes the table's lock in `x.clocks.tick`, so two ticks at once no longer lose one.
+- `api.registry` exports `token_providers_for(table, host=None)` and `library_providers_for(table, host=None)`: a table's token source and library providers, the host's followed by those of the server extensions enabled for its game. A host that overrides `token_provider` or `resolve` looks its providers up there with `host=self`, so the extensions' providers stay in, without importing Taflor's internals.
+- `taflor serve` runs hypercorn as a process of its own and starts it again when the management screens ask, without a restart of the container. Before it does, it runs `taflor extension sync` and `taflor migrate`, and when the migrations fail the server runs on as before. The tables' connections close with the code 1012 first, and the tables connect again on their own. Every management screen shows an instance admin a "Restart required" banner with the changes that wait for the next start, such as an installed or removed server extension, with a *Restart now* button where `taflor serve` runs the server. The how-to "Server extensions" describes it.
+
+### Fixed
+
+- A GM info card names the battlemap its GM info lies on. Before, it always said the GM info was on the table.
+- On the pages without a server (a host's sandbox, the website's demo and the dev page), the plugins' namespaced messages work: the page config's plugin entries carry the manifests' `messages`, and the offline table relays them and checks the role and rate as the server does (the payload's schema only where the page gives a check). Before, every `ctx.messages.send` there was refused with `message.unregistered`. The offline table also sends the fresh combat after fog or a hidden token took a combatant in or out to the players only, as the server does.
+- The dice log names the player who rolled as themselves. Before, it said "GM" for every roll without a character, a player's own included, while the roll's card at the table named the player. A roll for a token hidden from the reader still says "GM".
+- The install review (the management screen and `taflor plugin install`) lists the names a
+  plugin adds to a registry it fills from a data file, such as `clothPatterns: waves, dots`. It
+  showed the manifest's keys `data, names` instead. A data path written as `./inks.json` counts too.
+- The invite screens no longer end their sentence with two full stops when the end time is an English one, as in "It works until 12/15/2026 4:58 p.m.".
+- The offline table and the sandbox now check deletes like the server: a player deletes only what they see and may delete, so hidden GM info and objects in unexplored fog stay out of reach, and deleting an object that is gone is refused. Copies leave out what a player doesn't see, and previews, pings and new notes and paths follow the player permissions as on the server.
+- The result card after a roll and the dice log list the dice highest first again, as the PhaseSix table did: each kind of die in a roll on its own, a die that exploded by its sum. In the dice log, a long row of dice wraps instead of squeezing the roll's label into a narrow column.
+- The standalone image runs `tini` as its first process. The workers of a hypercorn that `taflor serve` restarted or that ended no longer stay behind as zombie processes in the container.
+- Two disconnects of the same login at the same moment record one `identity.unlink` in the audit log, not two.
+
+
 ## 0.12.2 (2026-12-08)
 
 ### Fixed

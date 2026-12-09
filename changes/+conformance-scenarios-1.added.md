@@ -1,1 +1,0 @@
-The conformance suite has 28 more scenarios, 40 in all: hidden objects, players and their permissions, fog of war, GM info and paths (`taflor-protocol`, `conformance/v3/`). Both the test host and the standalone host pass all of them.
