@@ -1,24 +1,202 @@
 {% extends "taflor_standalone/base.html" %}
-{% load i18n %}
+{% load i18n static %}
+{# The cockpit (games.cockpit): the user's games as cards; for an admin also tabs for the systems #}
+{# and plugins and the instance's status. "What's new" is the installed version's changelog.     #}
 {% block title %}{% translate "Your games" %} · Taflor{% endblock %}
+{% block ui_body_class %} taflor-pages cockpit-page{% endblock %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'taflor_standalone/home.css' %}">{% endblock %}
 {% block in_page_title %}{% translate "Your games" %}{% endblock %}
+{% block in_page_subtitle %}{% if cards %}{% blocktranslate count counter=cards|length %}{{ counter }} game{% plural %}{{ counter }} games{% endblocktranslate %}{% if filtered %} · {% blocktranslate %}filtered by "{{ query }}"{% endblocktranslate %}{% endif %}{% endif %}{% endblock %}
 {% block content %}
-  {% if memberships %}
-    <ul class="taflor-list">
-      {% for membership in memberships %}
-        <li>
-          <a href="{% url 'games:game' membership.game.key %}">{{ membership.game.name }}</a>
-          <span class="taflor-muted">{{ membership.get_role_display }}</span>
-        </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p>{% translate "You aren't in a game yet." %}
-      {% if not may_create %}{% translate "A game master can invite you with a link." %}{% endif %}</p>
+<div class="cockpit">
+  <div class="cockpit-main"{% if is_admin %} data-ui-tabs{% endif %}>
+    {% if is_admin %}
+      <div class="ui-tabs" role="tablist" aria-label="{% translate 'Your server' %}">
+        <button class="ui-tab" type="button" role="tab" id="tab-games" aria-controls="panel-games" aria-selected="true">{% translate "Games" %}</button>
+        <button class="ui-tab" type="button" role="tab" id="tab-systems" aria-controls="panel-systems" aria-selected="false">{% translate "Systems" %} <span class="ui-tab-count">{{ systems|length }}</span></button>
+        <button class="ui-tab" type="button" role="tab" id="tab-plugins" aria-controls="panel-plugins" aria-selected="false">{% translate "Plugins" %} <span class="ui-tab-count">{{ plugins.installed|length|add:plugins.bundled }}</span></button>
+      </div>
+    {% endif %}
+
+    <section class="cockpit-panel"{% if is_admin %} role="tabpanel" id="panel-games" aria-labelledby="tab-games"{% else %} aria-label="{% translate 'Games' %}"{% endif %}>
+      <div class="cockpit-toolbar">
+        <form class="cockpit-filter" method="get" action="" role="search">
+          <label class="ui-visually-hidden" for="cockpit-filter">{% translate "Filter your games" %}</label>
+          <svg aria-hidden="true" focusable="false"><use href="#ui-i-search"></use></svg>
+          <input id="cockpit-filter" type="search" name="q" value="{{ query }}" placeholder="{% translate 'Filter your games' %}" autocomplete="off" data-ui-filter="cockpit-games">
+        </form>
+        {% if may_create %}
+          <a class="ui-button" href="{% url 'games:new_game' %}"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% translate "New game" %}</a>
+        {% endif %}
+      </div>
+
+      {% if cards %}
+        <ul class="ui-grid cockpit-games" id="cockpit-games">
+          {% for card in cards %}
+            <li class="ui-card ui-card--link ui-cover" data-ui-filter-text="{{ card.game.name|lower }}">
+              <div class="ui-cover-art">
+                <img src="{{ card.cover_url }}" alt="" width="960" height="540"{% if forloop.counter > 6 %} loading="lazy"{% endif %}>
+                <h2 class="ui-card-title"><a href="{% url 'games:game' card.game.key %}">{{ card.game.name }}</a></h2>
+                {% if card.is_gm %}
+                  <button class="ui-iconbtn cockpit-cover-button" type="button" data-ui-open="cover-{{ card.game.key }}">
+                    <svg aria-hidden="true" focusable="false"><use href="#ui-i-image"></use></svg>
+                    <span class="ui-visually-hidden">{% blocktranslate with name=card.game.name %}Change the cover of {{ name }}{% endblocktranslate %}</span>
+                  </button>
+                {% endif %}
+              </div>
+              <div class="ui-cover-body">
+                <span class="ui-soft">{% if card.played_at %}{% blocktranslate with time=card.played_ago %}Played {{ time }} ago{% endblocktranslate %}{% else %}{% translate "Not played yet" %}{% endif %}</span>
+                {% if card.system %}<span class="ui-badge">{{ card.system }}</span>{% endif %}
+                <span class="ui-badge{% if card.is_gm %} ui-badge--role{% endif %}">{{ card.role_label|capfirst }}</span>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+        <p class="cockpit-nomatch" data-ui-filter-empty="cockpit-games" hidden>{% translate "No game matches." %}</p>
+        {% for card in cards %}{% if card.is_gm %}
+          <dialog class="ui-dialog cockpit-cover-dialog" id="cover-{{ card.game.key }}" aria-labelledby="cover-{{ card.game.key }}-title">
+            <form method="post" action="{% url 'games:cover' card.game.key %}" enctype="multipart/form-data">
+              {% csrf_token %}
+              <div class="ui-dialog-head">
+                <h2 id="cover-{{ card.game.key }}-title">{% blocktranslate with name=card.game.name %}Cover of {{ name }}{% endblocktranslate %}</h2>
+                <button class="ui-close" type="button" data-ui-close><svg aria-hidden="true" focusable="false"><use href="#ui-i-close"></use></svg><span class="ui-visually-hidden">{% translate "Close" %}</span></button>
+              </div>
+              <div class="ui-dialog-body ui-form">
+                <fieldset class="ui-field">
+                  <legend>{{ cover_form.art.label }}</legend>
+                  <div class="cockpit-art">
+                    {% for name, url in covers %}
+                      <label class="cockpit-art-choice">
+                        <input type="radio" name="art" value="{{ name }}"{% if not card.game.cover and card.game.cover_art == name %} checked{% endif %}>
+                        <img src="{{ url }}" alt="{{ name }}" width="160" height="90" loading="lazy">
+                      </label>
+                    {% endfor %}
+                  </div>
+                </fieldset>
+                <div class="ui-field">
+                  <label for="cover-{{ card.game.key }}-picture">{{ cover_form.picture.label }}</label>
+                  <input id="cover-{{ card.game.key }}-picture" type="file" name="picture" accept="{{ cover_form.picture.field.widget.attrs.accept }}">
+                  <span class="ui-hint">{{ cover_form.picture.help_text }}</span>
+                </div>
+              </div>
+              <div class="ui-dialog-foot">
+                <button class="ui-button ui-button--secondary" type="button" data-ui-close>{% translate "Cancel" %}</button>
+                <button class="ui-button" type="submit">{% translate "Save cover" %}</button>
+              </div>
+            </form>
+          </dialog>
+        {% endif %}{% endfor %}
+      {% elif filtered %}
+        <div class="ui-empty">
+          <h2>{% blocktranslate %}No game matches "{{ query }}"{% endblocktranslate %}</h2>
+          <p><a href="{% url 'games:home' %}">{% translate "Show all your games" %}</a></p>
+        </div>
+      {% else %}
+        <div class="ui-empty">
+          <img src="{% static 'taflor_ui/img/empty.webp' %}" alt="" width="512" height="320">
+          <h2>{% translate "You aren't in a game yet" %}</h2>
+          {% if may_create %}
+            <p>{% translate "Start a game and invite your players to its first table." %}</p>
+            <a class="ui-button" href="{% url 'games:new_game' %}"><svg aria-hidden="true" focusable="false"><use href="#ui-i-plus"></use></svg>{% translate "New game" %}</a>
+          {% else %}
+            <p>{% translate "A game master can invite you with a link." %}</p>
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+
+    {% if is_admin %}
+      <section class="cockpit-panel" role="tabpanel" id="panel-systems" aria-labelledby="tab-systems">
+        <p class="ui-soft">{% translate "The rules a game follows: its sheets, documents and dice." %}</p>
+        <ul class="ui-grid cockpit-systems">
+          {% for system in systems %}
+            <li class="ui-card">
+              <div class="ui-card-head"><h3>{{ system.title }}</h3><span class="ui-badge">{% if system.bundled %}{% translate "bundled" %}{% else %}{% translate "installed" %}{% endif %}</span></div>
+              <dl class="ui-facts">
+                <dt>{% translate "Version" %}</dt><dd>{{ system.version }}</dd>
+                <dt>{% translate "Games" %}</dt><dd>{{ system.games }}</dd>
+              </dl>
+            </li>
+          {% endfor %}
+        </ul>
+        <p><a class="ui-button ui-button--secondary" href="{% url 'manage:systems' %}">{% translate "Manage systems" %}</a></p>
+      </section>
+
+      <section class="cockpit-panel" role="tabpanel" id="panel-plugins" aria-labelledby="tab-plugins">
+        <p class="ui-soft">{% blocktranslate count counter=plugins.bundled %}{{ counter }} plugin comes with Taflor and is on in every game unless a game master switches it off.{% plural %}{{ counter }} plugins come with Taflor and are on in every game unless a game master switches them off.{% endblocktranslate %}</p>
+        {% if plugins.installed %}
+          <ul class="ui-grid cockpit-plugins">
+            {% for plugin in plugins.installed %}
+              <li class="ui-card ui-card--link">
+                <div class="ui-card-head"><h3 class="ui-card-title"><a href="{% url 'manage:plugin' plugin.id %}">{{ plugin.title }}</a></h3><span class="ui-badge">{{ plugin.version }}</span></div>
+                <p class="ui-soft">{% blocktranslate count counter=plugin.games %}Used by {{ counter }} game{% plural %}Used by {{ counter }} games{% endblocktranslate %}</p>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>{% translate "No plugin is installed on this server yet." %}</p>
+        {% endif %}
+        <p><a class="ui-button ui-button--secondary" href="{% url 'manage:plugins' %}">{% translate "Manage plugins" %}</a></p>
+      </section>
+    {% endif %}
+  </div>
+
+  <aside class="cockpit-side">
+    {% if status %}
+      <section class="ui-card cockpit-status cockpit-status--{{ status.level }}" aria-labelledby="cockpit-status-title">
+        <div class="ui-card-head">
+          <h2 id="cockpit-status-title">{% translate "This server" %}</h2>
+          {% if status.count %}
+            <span class="ui-badge ui-badge--{% if status.level == 'fail' %}fail{% else %}warn{% endif %}">{% blocktranslate count counter=status.count %}{{ counter }} needs a look{% plural %}{{ counter }} need a look{% endblocktranslate %}</span>
+          {% else %}
+            <span class="ui-badge ui-badge--ok">{% translate "All good" %}</span>
+          {% endif %}
+        </div>
+        {% if status.items %}
+          <ul class="cockpit-status-items">
+            {% for item in status.items %}
+              <li class="cockpit-status-item cockpit-status-item--{{ item.level }}">
+                <svg aria-hidden="true" focusable="false"><use href="#ui-i-{% if item.level == 'fail' %}error{% elif item.level == 'warn' %}warning{% else %}info{% endif %}"></use></svg>
+                <span><strong>{{ item.title }}</strong>{% if item.text %} <span class="ui-soft">{{ item.text }}</span>{% endif %}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+        <dl class="ui-facts">
+          <dt>{% translate "Version" %}</dt><dd>{{ instance.versions.taflor }}</dd>
+          <dt>{% translate "Games" %}</dt><dd>{{ instance.games }}</dd>
+          <dt>{% translate "Server extensions" %}</dt><dd>{% if instance.extensions %}{{ instance.extensions }}{% if instance.extensions_inactive %} <span class="ui-badge ui-badge--warn">{% blocktranslate count counter=instance.extensions_inactive %}{{ counter }} inactive{% plural %}{{ counter }} inactive{% endblocktranslate %}</span>{% endif %}{% else %}{% translate "none" %}{% endif %}</dd>
+        </dl>
+        <p class="cockpit-side-link"><a href="{{ status.url }}">{% translate "Technical status" %}</a></p>
+      </section>
+    {% endif %}
+
+    {% if news %}
+      <section class="ui-card cockpit-news" aria-labelledby="cockpit-news-title">
+        <div class="ui-card-head">
+          <h2 id="cockpit-news-title">{% if news.since %}{% blocktranslate with version=news.since %}Changes since {{ version }}{% endblocktranslate %}{% else %}{% blocktranslate with version=news.version %}What's new in {{ version }}{% endblocktranslate %}{% endif %}</h2>
+          {% if news.date %}<span class="ui-soft">{{ news.date }}</span>{% endif %}
+        </div>
+        <ul class="cockpit-news-list">
+          {% for entry in news.highlights %}<li>{{ entry.summary|safe }}</li>{% endfor %}
+        </ul>
+        <button class="ui-button ui-button--quiet ui-button--small" type="button" data-ui-open="cockpit-news-all">{% translate "Read all changes" %}</button>
+      </section>
+    {% endif %}
+  </aside>
+  {% if news %}
+    <dialog class="ui-dialog cockpit-news-dialog" id="cockpit-news-all" aria-labelledby="cockpit-news-all-title">
+      <div class="ui-dialog-head">
+        <h2 id="cockpit-news-all-title">{% if news.since %}{% blocktranslate with version=news.since %}Changes since {{ version }}{% endblocktranslate %}{% else %}{% blocktranslate with version=news.version %}What's new in {{ version }}{% endblocktranslate %}{% endif %}</h2>
+        <button class="ui-close" type="button" data-ui-close><svg aria-hidden="true" focusable="false"><use href="#ui-i-close"></use></svg><span class="ui-visually-hidden">{% translate "Close" %}</span></button>
+      </div>
+      <div class="ui-dialog-body cockpit-news-body">
+        {% for title, entries in news.groups %}
+          <h3>{{ title }}</h3>
+          <ul>{% for entry in entries %}<li>{{ entry.html|safe }}</li>{% endfor %}</ul>
+        {% endfor %}
+      </div>
+    </dialog>
   {% endif %}
-  <p class="taflor-actions-row">
-    {% if may_create %}<a class="taflor-button" href="{% url 'games:new_game' %}">{% translate "New game" %}</a>{% endif %}
-    {% if may_manage %}<a class="taflor-button taflor-button--plain" href="{% url 'manage:index' %}">{% translate "Management" %}</a>{% endif %}
-    <a class="taflor-button taflor-button--plain" href="{% url 'account_logins' %}">{% translate "Your logins" %}</a>
-  </p>
+</div>
 {% endblock %}

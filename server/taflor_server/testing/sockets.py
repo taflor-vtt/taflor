@@ -68,7 +68,14 @@ class SyncChannelLayer(BaseChannelLayer):
             self.queue.append((channel, copy.deepcopy(message)))
 
     async def receive(self, channel):
-        raise NotImplementedError("TableSockets delivers the messages")
+        """The first message queued for ``channel``, as from a real layer: the health check's
+        round trip (``manage.health.channel_layer``, run by a page's status) takes its own
+        message back. A socket's messages reach it through ``TableSockets.deliver``."""
+        for index, (name, message) in enumerate(self.queue):
+            if name == channel:
+                del self.queue[index]
+                return message
+        raise LookupError(f"nothing queued for {channel}")
 
     async def flush(self):
         self.groups.clear()

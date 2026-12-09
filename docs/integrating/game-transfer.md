@@ -66,7 +66,9 @@ with the role GM.
 
 An archive holds the game record, its tables with their objects, fog and combat, its documents and
 the files they use. Its schemas are `protocol/schemas/export/v1/` in `@taflor/protocol`. Plugins
-and the game's system are named with their version and hash, never included.
+and the game's system are named with their version and hash, never included. An archive imports
+into the release that made it or a newer one: an older release refuses what it doesn't know, such
+as a 1.1 archive's game cover in 1.0.
 
 It holds no people: no users, memberships, game accounts, invites, saved views, document access
 or roll log. The import makes the importing user the owner of every document, clears who controls

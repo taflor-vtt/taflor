@@ -113,6 +113,8 @@ docker compose cp nordlicht.taflor.zip taflor:/data/backups/
 docker compose exec taflor taflor game import /data/backups/nordlicht.taflor.zip --gm anna
 ```
 
+An archive imports into the release that made it or a newer one. An older release refuses it.
+
 An import never replaces a game. The new game gets the archive's key, or the key with `-2` when
 that is taken (`--key` sets another). The importer leads it and owns its documents. Invite the
 players again and give them their tokens and documents. A token that was linked to a character of

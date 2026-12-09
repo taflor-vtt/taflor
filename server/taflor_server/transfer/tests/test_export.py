@@ -70,6 +70,8 @@ class ExportTest(GameMixin, TestCase):
                 "system": "pbta",
                 "settings": {"clock-size": 6, "test-lock": "main"},
                 "public_view": True,
+                "cover": None,
+                "cover_art": "sea",
             },
         )
         self.assertEqual(

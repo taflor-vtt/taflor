@@ -18,6 +18,9 @@ from taflor_server.testing.fixtures import make_object, make_table
 ADDED_COLUMNS = [
     ("table_game", "archived_at", "0.9.0"),
     ("table_tableobject", "unfit", "0.12.0"),
+    ("table_game", "cover", "1.1.0"),
+    ("table_game", "cover_art", "1.1.0"),
+    ("table_game", "played_at", "1.1.0"),
 ]
 
 
