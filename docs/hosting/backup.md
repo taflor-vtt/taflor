@@ -113,7 +113,13 @@ docker compose cp nordlicht.taflor.zip taflor:/data/backups/
 docker compose exec taflor taflor game import /data/backups/nordlicht.taflor.zip --gm anna
 ```
 
-An archive imports into the release that made it or a newer one. An older release refuses it.
+An archive imports into the release that made it or a newer one. An older release refuses it
+and names what it doesn't know. Taflor 1.0, for example, refuses an archive of 1.1 with:
+
+```text
+export.json doesn't fit the game archive format.
+  export.json#/game: Additional properties are not allowed ('cover', 'cover_art' were unexpected)
+```
 
 An import never replaces a game. The new game gets the archive's key, or the key with `-2` when
 that is taken (`--key` sets another). The importer leads it and owns its documents. Invite the
