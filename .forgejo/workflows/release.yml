@@ -289,8 +289,9 @@ jobs:
           size=$(docker image inspect --format '{{.Size}}' "$IMAGE:$RELEASE_TAG")
           echo "image size: $((size / 1024 / 1024)) MB"
           # The plan's ceiling (M1-2): a growing image is a sign of something that doesn't belong.
-          [ "$size" -lt $((400 * 1024 * 1024)) ] || {
-            echo "::error::the image is larger than 400 MB"
+          # 1.0.0 added git and uv for `taflor extension` (SPEC §9.5) and tini, 406 MB in all.
+          [ "$size" -lt $((450 * 1024 * 1024)) ] || {
+            echo "::error::the image is larger than 450 MB"
             exit 1
           }
       - name: Push the image
