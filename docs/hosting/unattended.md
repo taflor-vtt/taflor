@@ -92,7 +92,9 @@ comes from:
   a new data volume doesn't change it.
 - Leave both out. On the first start Taflor generates a key into `secret-key` in the data
   directory (`/data/secret-key` in the image), readable for its own user only, and uses it from
-  then on.
+  then on. A start that crashed while it wrote the key leaves the file empty: the next start
+  replaces it with a new key and says so in the log. A file of your own there has to hold a key
+  of at least 32 characters, or end with a line break.
 
 The generated key is not part of the archives of `taflor backup`, which hold the database and the
 uploads ([Backup and restore](backup.md)). When it is lost, everyone has to log in again and
