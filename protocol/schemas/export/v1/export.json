@@ -63,6 +63,24 @@
         },
         "public_view": {
           "type": "boolean"
+        },
+        "cover": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 300,
+              "pattern": "^media/[A-Za-z0-9][A-Za-z0-9._-]{0,199}$(?![\\s\\S])",
+              "description": "Game.cover: the game's own cover picture, a file of the archive's media/ folder."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cover_art": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Game.cover_art: one of the default covers, shown while cover is empty. An unknown one gives the importing instance's default."
         }
       }
     },

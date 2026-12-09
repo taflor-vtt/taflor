@@ -100,7 +100,7 @@ def _file_size(field_file):
 def estimate(game):
     """About how many bytes ``game``'s archive takes at most: its files as stored, its
     documents' sizes, its fog as base64 and ``OBJECT_BYTES`` per object."""
-    total = 0
+    total = _file_size(game.cover) if game.cover else 0
     for table in Table.objects.filter(game=game).exclude(cloth_image=""):
         total += _file_size(table.cloth_image)
     objects = TableObject.objects.filter(table__game=game)
@@ -401,6 +401,8 @@ def _export(game, out):
                     if isinstance(game.settings, dict)
                     else {},
                     "public_view": game.public_view,
+                    "cover": writer.file(game.cover, "the game's cover"),
+                    "cover_art": game.cover_art,
                 },
                 "lock": lock_entries(game),
                 "tables": tables,

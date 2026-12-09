@@ -174,7 +174,7 @@
     {% if news %}
       <section class="ui-card cockpit-news" aria-labelledby="cockpit-news-title">
         <div class="ui-card-head">
-          <h2 id="cockpit-news-title">{% blocktranslate with version=news.version %}What's new in {{ version }}{% endblocktranslate %}</h2>
+          <h2 id="cockpit-news-title">{% if news.since %}{% blocktranslate with version=news.since %}Changes since {{ version }}{% endblocktranslate %}{% else %}{% blocktranslate with version=news.version %}What's new in {{ version }}{% endblocktranslate %}{% endif %}</h2>
           {% if news.date %}<span class="ui-soft">{{ news.date }}</span>{% endif %}
         </div>
         <ul class="cockpit-news-list">
@@ -187,7 +187,7 @@
   {% if news %}
     <dialog class="ui-dialog cockpit-news-dialog" id="cockpit-news-all" aria-labelledby="cockpit-news-all-title">
       <div class="ui-dialog-head">
-        <h2 id="cockpit-news-all-title">{% blocktranslate with version=news.version %}What's new in {{ version }}{% endblocktranslate %}</h2>
+        <h2 id="cockpit-news-all-title">{% if news.since %}{% blocktranslate with version=news.since %}Changes since {{ version }}{% endblocktranslate %}{% else %}{% blocktranslate with version=news.version %}What's new in {{ version }}{% endblocktranslate %}{% endif %}</h2>
         <button class="ui-close" type="button" data-ui-close><svg aria-hidden="true" focusable="false"><use href="#ui-i-close"></use></svg><span class="ui-visually-hidden">{% translate "Close" %}</span></button>
       </div>
       <div class="ui-dialog-body cockpit-news-body">

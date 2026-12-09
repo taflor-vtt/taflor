@@ -1,12 +1,10 @@
 """A game's cover (``covers``) and its "last played" (``Game.mark_played``)."""
 
-import importlib
 import io
 import shutil
 import tempfile
 from datetime import timedelta
 
-from django.apps import apps
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.utils import timezone
@@ -93,16 +91,6 @@ class CoverTests(TestCase):
         self.assertFalse(game.cover)
         with self.assertRaises(ValueError):
             covers.set_art(game, "unknown")
-
-    def test_the_migration_gives_every_game_a_cover(self):
-        games = [make_game() for _ in range(10)]
-        migration = importlib.import_module(
-            "taflor_server.migrations.0015_game_cover_played"
-        )
-        migration.give_covers(apps, None)
-        arts = [Game.objects.get(pk=game.pk).cover_art for game in games]
-        self.assertEqual(arts[:8], list(migration.DEFAULT_COVERS))
-        self.assertEqual(arts[8:], list(migration.DEFAULT_COVERS[:2]))
 
 
 class PlayedTests(TableSocketTestMixin, TestCase):

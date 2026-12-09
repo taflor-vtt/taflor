@@ -52,7 +52,7 @@ from django.db.models import Q
 from django.utils.translation import gettext as _
 from taflor_protocol import validator
 
-from taflor_server import bundled, conf, fog, hooks, locks
+from taflor_server import bundled, conf, covers, fog, hooks, locks
 from taflor_server.documents import access, errors, migrations, schemas, store
 from taflor_server.documents.limits import limits as document_limits
 from taflor_server.host import get_host
@@ -263,7 +263,10 @@ def _read_meta(archive, key, name):
     problems = _model_problems(wanted, ["settings"], "game")
     if problems:
         _refuse(_("The game can't be imported."), problems)
-    return _Plan(meta=meta, key=key, name=wanted.name, settings=settings)
+    plan = _Plan(meta=meta, key=key, name=wanted.name, settings=settings)
+    # The cover came in 1.1.0: an older archive has none.
+    _media_ref(plan, game.get("cover"), _IMAGE, "game", problems)
+    return plan
 
 
 def _media_ref(plan, name, kind, where, problems):
@@ -883,6 +886,18 @@ def _migrate(plan, game, command):
             _refuse(refused.message)
 
 
+def _cover(record, game, files):
+    """The archive's cover for the new ``game``: its picture, and its default cover where this
+    instance has it, else the one ``api.create_game`` gives."""
+    art = record.get("cover_art", "")
+    game.cover_art = (
+        art
+        if art in covers.DEFAULT_COVERS
+        else covers.default_for(Game.objects.count())
+    )
+    files.save(game.cover, record.get("cover"))
+
+
 def import_game(
     path, user, *, key=None, name=None, command="taflor game import <file>"
 ):
@@ -908,6 +923,7 @@ def import_game(
                     settings=plan.settings,
                     public_view=plan.meta["game"]["public_view"],
                 )
+                _cover(plan.meta["game"], game, files)
                 game.save()
                 get_host().game_imported(game, user)
                 documents = _write_documents(archive, plan, game, user, files)

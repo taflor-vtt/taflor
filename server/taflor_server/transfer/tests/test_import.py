@@ -11,9 +11,10 @@ import zlib
 from pathlib import Path
 from unittest import mock
 
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 
-from taflor_server import fog
+from taflor_server import covers, fog
 from taflor_server.models import Combat, Document, Game, Table, TableObject
 from taflor_server.transfer import export, importer
 from taflor_server.transfer.archive import ImportRefused
@@ -211,6 +212,51 @@ def zip_entries(entries):
                         data[start + flags_at] |= 0x1
                     start = data.find(signature, start + 4)
     return bytes(data)
+
+
+class CoverTest(ImportMixin, TestCase):
+    """The game's cover goes along (UI-1): its picture and its default cover."""
+
+    def test_the_cover_goes_along(self):
+        covers.set_cover(self.game, SimpleUploadedFile("cover.png", png(size=(64, 36))))
+        self.game.refresh_from_db()
+        data = self.archive_bytes()
+        meta = parts(read_archive(data))["export.json"]["game"]
+        self.assertTrue(meta["cover"].startswith("media/"))
+        report = self.run_import(data)
+        game = Game.objects.get(pk=report.game.pk)
+        self.assertEqual(report.media, 4)
+        self.assertEqual(game.cover_art, "sea")
+        self.assertTrue(game.cover.name.startswith("covers/"))
+        self.assertNotEqual(game.cover.name, self.game.cover.name)
+        with game.cover.open("rb") as copy, self.game.cover.open("rb") as original:
+            self.assertEqual(copy.read(), original.read())
+
+    def with_game(self, data, **fields):
+        files = read_archive(data)
+        meta = json.loads(files["export.json"])
+        meta["game"].update(fields)
+        for name in [name for name, value in fields.items() if value is ...]:
+            del meta["game"][name]
+        files["export.json"] = meta
+        return zip_of(files)
+
+    def test_an_older_archive_and_an_unknown_cover_get_a_default(self):
+        data = self.archive_bytes()
+        for fields in ({"cover": ..., "cover_art": ...}, {"cover_art": "moon"}):
+            with self.subTest(fields=list(fields)):
+                game = self.run_import(self.with_game(data, **fields)).game
+                self.assertIn(game.cover_art, covers.DEFAULT_COVERS)
+                self.assertFalse(game.cover)
+
+    def test_a_cover_that_isnt_a_picture_is_refused(self):
+        data = self.archive_bytes()
+        files = read_archive(data)
+        files["media/9.png"] = b"no picture"
+        meta = json.loads(files["export.json"])
+        meta["game"]["cover"] = "media/9.png"
+        files["export.json"] = meta
+        self.assertRefused(zip_of(files))
 
 
 class RefusalTest(ImportMixin, TestCase):

@@ -11842,3 +11842,8 @@ msgid "%(counter)s inactive"
 msgid_plural "%(counter)s inactive"
 msgstr[0] "%(counter)s inaktiv"
 msgstr[1] "%(counter)s inaktiv"
+
+#: standalone
+#, python-format
+msgid "Changes since %(version)s"
+msgstr "Änderungen seit %(version)s"

@@ -234,6 +234,28 @@ class WhatsNewTests(SimpleTestCase):
         )
         self.assertIsNone(whatsnew.current("0.9.0", path=self.path))
 
+    def test_a_development_version_shows_the_fragments_since_the_release(self):
+        changes = self.path.parent / "changes"
+        changes.mkdir()
+        (changes / "README.md").write_text("# Fragments", encoding="utf-8")
+        (changes / "+b.fixed.md").write_text("A fix. More.\n", encoding="utf-8")
+        (changes / "+a.added.md").write_text("A *new* thing.\n", encoding="utf-8")
+        (changes / "7.added.md").write_text("Another.\n", encoding="utf-8")
+        release = whatsnew.current("1.1.0.dev0", path=self.path)
+        self.assertEqual((release.version, release.since), ("1.1.0.dev0", "1.0.1"))
+        self.assertEqual([title for title, _ in release.groups], ["Added", "Fixed"])
+        self.assertEqual(
+            [entry.summary for entry in release.entries],
+            ["<p>A <em>new</em> thing.</p>", "<p>Another.</p>", "<p>A fix.</p>"],
+        )
+        # A release ignores them, and so does a checkout without any.
+        self.assertEqual(whatsnew.current("1.1.0", path=self.path).since, "")
+        for fragment in changes.glob("*.*.md"):
+            fragment.unlink()
+        self.assertEqual(
+            whatsnew.current("1.1.0.dev0", path=self.path).version, "1.0.1"
+        )
+
     def test_no_changelog(self):
         self.assertIsNone(
             whatsnew.current("1.0.0", path=self.path.with_name("none.md"))

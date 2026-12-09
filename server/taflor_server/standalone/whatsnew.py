@@ -1,8 +1,9 @@
 """The cockpit's "What's new": the changelog's section of the installed version.
 
 The package carries ``CHANGELOG.md`` (``taflor_server/CHANGELOG.md``, a link to the repository's),
-so this reads no outside service. A pre-release (a development version) shows the newest
-release before it.
+so this reads no outside service. A pre-release (a development version) shows the changelog
+fragments of a checkout (``changes/`` next to the linked changelog) as the changes since the
+newest release before it. Without them, as in a built package, it shows that release.
 """
 
 import re
@@ -14,6 +15,16 @@ import taflor_server
 from taflor_server.markup import markup_html
 
 CHANGELOG = Path(taflor_server.__file__).resolve().parent / "CHANGELOG.md"
+
+#: The fragment types of ``towncrier.toml``, in the changelog's order.
+FRAGMENT_TYPES = (
+    ("security", "Security"),
+    ("removed", "Removed"),
+    ("deprecated", "Deprecated"),
+    ("added", "Added"),
+    ("changed", "Changed"),
+    ("fixed", "Fixed"),
+)
 
 SECTION_RE = re.compile(r"^## (\d+)\.(\d+)\.(\d+)\s*(?:\((?P<date>[^)]*)\))?\s*$")
 GROUP_RE = re.compile(r"^### (?P<title>.+?)\s*$")
@@ -34,6 +45,8 @@ class Release:
     version: str
     date: str
     groups: list = field(default_factory=list)
+    #: For the fragments of a development version: the release they follow, else "".
+    since: str = ""
 
     @property
     def entries(self):
@@ -57,13 +70,7 @@ def parse(text):
     def close_item():
         nonlocal item
         if item is not None and group is not None:
-            body = "\n".join(item)
-            group[1].append(
-                Entry(
-                    html=markup_html(body, strip=True),
-                    summary=markup_html(first_sentence(body), strip=True),
-                )
-            )
+            group[1].append(_entry("\n".join(item)))
         item = None
 
     for line in text.splitlines():
@@ -104,9 +111,35 @@ def _releases(path, mtime):
     return parse(Path(path).read_text(encoding="utf-8"))
 
 
-def current(version=None, path=CHANGELOG):
+def _entry(text):
+    return Entry(
+        html=markup_html(text, strip=True),
+        summary=markup_html(first_sentence(text), strip=True),
+    )
+
+
+def unreleased(version, since, folder):
+    """A ``Release`` of the fragments in ``folder`` (``<name>.<type>.md``), or None without
+    any."""
+    found = {kind: [] for kind, _title in FRAGMENT_TYPES}
+    try:
+        names = sorted(path.name for path in Path(folder).glob("*.md"))
+    except OSError:
+        return None
+    for name in names:
+        kind = name.removesuffix(".md").rpartition(".")[2]
+        if kind in found:
+            text = (Path(folder) / name).read_text(encoding="utf-8").strip()
+            if text:
+                found[kind].append(_entry(text))
+    groups = [(title, found[kind]) for kind, title in FRAGMENT_TYPES if found[kind]]
+    return Release(version, "", groups, since=since) if groups else None
+
+
+def current(version=None, path=CHANGELOG, changes=None):
     """The ``Release`` of ``version`` (the installed one), else the newest one before it, or
-    None without a changelog."""
+    None without a changelog. For a pre-release with fragments in ``changes`` (by default
+    ``changes/`` next to the file the changelog links to), those."""
     try:
         releases = _releases(str(path), path.stat().st_mtime)
     except OSError:
@@ -115,8 +148,16 @@ def current(version=None, path=CHANGELOG):
     installed = _number(version)
     # A pre-release (1.1.0.dev0, 1.1.0rc1) comes before its release.
     before = bool(re.match(r"^\d+\.\d+\.\d+\S", version))
+    found = None
     for release in releases:
         number = _number(release.version)
         if number < installed or (number == installed and not before):
-            return release
-    return None
+            found = release
+            break
+    if before:
+        if changes is None:
+            changes = path.resolve().parent / "changes"
+        pending = unreleased(version, found.version if found else "", changes)
+        if pending is not None:
+            return pending
+    return found
