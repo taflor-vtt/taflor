@@ -2455,6 +2455,12 @@ Roles:
 
 Every change MUST be a POST with CSRF protection and MUST write an audit row.
 
+An audit row keeps the actor's name as `TableHost.display_name(user)` gave it when the row was
+written (§5.8), so the row still names them after the account is gone. The standalone host
+names a game account with its game, `Anna (Nordlicht)`. Game names aren't unique, so two games
+of the same name give the same text, and the row's game tells them apart while it exists. A row
+from before 1.1.0 whose game is gone names it by number, `Cleo (game 12)`.
+
 ### 11.2 Technology
 
 - The management UI MUST be server-rendered with Django templates. It SHOULD use htmx for partial

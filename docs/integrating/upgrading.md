@@ -18,8 +18,8 @@ checks for each minor release. In the changelog, the entries a host has to look 
 
 1.1 adds to the server API and changes nothing a host relies on. Run `manage.py migrate` and
 `collectstatic` as always. The new methods are optional, and a host without them works as it did
-with 1.0. Check your notes for links to other hosts (the last section): that is the only change a
-host may notice.
+with 1.0. Check your notes for links to other hosts (the last section), and the two new 3D objects
+(the migrations): those are the only changes a host may notice.
 
 ### Migrations { #migrations-1-1 }
 
@@ -29,6 +29,11 @@ member last came to one of its tables. It gives every existing game a default co
 the order the games were made, and `api.create_game` does the same for a new game. The table's
 socket stamps `played_at` when a member joins, at most once in five minutes per game. A host that
 doesn't show covers can ignore the fields.
+
+`table.0016_builtin_props` adds two `TableProp` rows, switched on: `candle` and `table-lamp`, the
+meshes the bundled plugin props-basic builds. It skips a mesh that a prop builds already, and an
+identifier that is taken. Your tables offer them unless `TableHost.table_props` leaves them out,
+or an admin switches them off or deletes them.
 
 ### The server API is 1.1.0 { #api-1-1 }
 
@@ -47,6 +52,10 @@ doesn't show covers can ignore the fields.
   *Games* then links it, and refuses its own form. `TableHost.game_url(request, game)` names the
   host's page of a game, which the game's management screen links as the way back. Both return
   None by default, which keeps the screens as they were.
+- `TableHost.display_name(user, table=None)` gives the name people see for a user: with a
+  table, for its presence list, pings, rulers, cursors and the table documents' `controlled_by`,
+  without one for the audit log, which keeps it as the row's actor name. The default is the
+  username, as 1.0 showed it ([TableHost](../extending/reference/host.md#tablehost)).
 - `api.SpecSystem` and `api.SpecPlan` roll by a declarative dice spec, as the core does for a
   system plugin's `dice`. A host subclasses `SpecSystem` to add a rule of its own and keeps the
   roll field's check in the browser ([Declarative dice](../extending/reference/server-api.md#spec-dice),

@@ -1,1 +1,0 @@
-`TableHost.display_name(user, table=None)` gives the name people see for a user. The table's presence list, pings, rulers and cursors and the audit log use it, so `StandaloneHost` shows a game account by its own name and never by its internal `ga+` name. A migration renames the game accounts in older audit rows.

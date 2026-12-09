@@ -66,5 +66,5 @@ class DisplayNameTests(StandaloneWorld, TestCase):
         )
         self.assertEqual(
             [names[kept.pk], names[gone.pk], names[gone_game.pk], names[odd.pk]],
-            ["Anna (Nordlicht)", "Bert (Nordlicht)", "Cleo", "ga+1+x"],
+            ["Anna (Nordlicht)", "Bert (Nordlicht)", "Cleo (game 999999)", "ga+1+x"],
         )

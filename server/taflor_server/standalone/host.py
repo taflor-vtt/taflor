@@ -32,7 +32,9 @@ def member_name(user):
 
 def instance_name(account):
     """A game account's name on the whole instance (the audit log): its username with its
-    game's name, so it can't pass for an instance account of the same name."""
+    game's name, so it can't pass for an instance account of the same name. Game names
+    aren't unique: two games of the same name give the same text, and an audit row's
+    ``game`` tells them apart (SPEC §11.1)."""
     return f"{account.username} ({account.game.name})"
 
 
