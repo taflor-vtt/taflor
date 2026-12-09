@@ -13,6 +13,7 @@ from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
+from PIL import Image
 
 from taflor_server import covers, fog
 from taflor_server.models import Combat, Document, Game, Table, TableObject
@@ -229,8 +230,29 @@ class CoverTest(ImportMixin, TestCase):
         self.assertEqual(game.cover_art, "sea")
         self.assertTrue(game.cover.name.startswith("covers/"))
         self.assertNotEqual(game.cover.name, self.game.cover.name)
-        with game.cover.open("rb") as copy, self.game.cover.open("rb") as original:
-            self.assertEqual(copy.read(), original.read())
+        self.assertCover(game)
+
+    def assertCover(self, game):
+        """Stored as an upload's cover: a still 960x540 WebP."""
+        self.assertTrue(game.cover.name.endswith("/cover.webp"))
+        with game.cover.open("rb") as stored, Image.open(stored) as image:
+            self.assertEqual(
+                (image.format, image.size, getattr(image, "n_frames", 1)),
+                ("WEBP", (covers.WIDTH, covers.HEIGHT), 1),
+            )
+
+    def test_an_archives_cover_is_encoded_as_an_upload(self):
+        """A large animated GIF in the archive becomes the cover an upload would."""
+        frames = [Image.new("RGB", (1600, 400), color) for color in ("red", "blue")]
+        buffer = io.BytesIO()
+        frames[0].save(buffer, "GIF", save_all=True, append_images=frames[1:])
+        files = read_archive(self.archive_bytes())
+        files["media/9.gif"] = buffer.getvalue()
+        meta = json.loads(files["export.json"])
+        meta["game"]["cover"] = "media/9.gif"
+        files["export.json"] = meta
+        game = self.run_import(zip_of(files)).game
+        self.assertCover(Game.objects.get(pk=game.pk))
 
     def with_game(self, data, **fields):
         files = read_archive(data)

@@ -47,6 +47,7 @@ from pathlib import Path
 
 from django.core.exceptions import ValidationError
 from django.core.files import File
+from django.core.files.base import ContentFile
 from django.db import transaction
 from django.db.models import Q
 from django.utils.translation import gettext as _
@@ -886,16 +887,33 @@ def _migrate(plan, game, command):
             _refuse(refused.message)
 
 
-def _cover(record, game, files):
-    """The archive's cover for the new ``game``: its picture, and its default cover where this
-    instance has it, else the one ``api.create_game`` gives."""
+def _cover_picture(plan, files):
+    """The archive's cover picture, checked like any picture and then encoded as an uploaded
+    cover is (``covers.encode``: a 960x540 WebP), or None. ``ImportRefused`` when it doesn't
+    encode."""
+    name = plan.meta["game"].get("cover")
+    if name is None:
+        return None
+    path, extension = files.checked[name]
+    try:
+        with open(path, "rb") as content:
+            return covers.encode(File(content, name=f"cover.{extension}"))
+    except (UploadError, OSError) as error:
+        _refuse(_("Files of the archive can't be imported."), [f"{name}: {error}"])
+
+
+def _cover(record, game, picture, report):
+    """The archive's cover for the new ``game``: its encoded ``picture``, and its default cover
+    where this instance has it, else the one ``api.create_game`` gives."""
     art = record.get("cover_art", "")
     game.cover_art = (
         art
         if art in covers.DEFAULT_COVERS
         else covers.default_for(Game.objects.count())
     )
-    files.save(game.cover, record.get("cover"))
+    if picture is not None:
+        save_file(game.cover, "cover.webp", ContentFile(picture), False)
+        report.media += 1
 
 
 def import_game(
@@ -915,6 +933,7 @@ def import_game(
         _check_document_schemas(archive, plan, unsaved)
         with tempfile.TemporaryDirectory(dir=export.work_dir()) as folder:
             files = _Files(_check_media(archive, plan, folder), plan.report)
+            cover = _cover_picture(plan, files)
             with remove_files_on_error(), transaction.atomic():
                 game = Game(
                     key=plan.key,
@@ -923,7 +942,7 @@ def import_game(
                     settings=plan.settings,
                     public_view=plan.meta["game"]["public_view"],
                 )
-                _cover(plan.meta["game"], game, files)
+                _cover(plan.meta["game"], game, cover, plan.report)
                 game.save()
                 get_host().game_imported(game, user)
                 documents = _write_documents(archive, plan, game, user, files)
