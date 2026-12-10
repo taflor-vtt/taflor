@@ -75,7 +75,7 @@ SPDX-License-Identifier = "CC0-1.0"
 path = "server/taflor_server/static/taflor_ui/img/**"
 SPDX-FileCopyrightText = "2026 The Taflor authors"
 SPDX-License-Identifier = "LicenseRef-FLUX-Kommunity-1.0"
-SPDX-FileComment = "AI-generated with FLUX 3 Image Klein (Black Forest Labs), weights flux3-image-klein-int8-convrot.safetensors, under the FLUX Kommunity License v1.0. LICENSES/LicenseRef-FLUX-Kommunity-1.0.txt is a placeholder until the gated licence text is fetched."
+SPDX-FileComment = "AI-generated with FLUX 3 Image Klein (Black Forest Labs), weights flux3-image-klein-int8-convrot.safetensors, under the FLUX Kommunity License v1.0."
 
 # Screenshots of the pages in the docs: own work under the docs' licence, showing the design
 # system's FLUX images above (the hall, the game covers). After the docs' block: the later

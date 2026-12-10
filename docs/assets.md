@@ -46,9 +46,8 @@ Black Forest Labs, from our own prompts (no reference images), then cropped, sca
 WebP. Workflow `flux3_klein_t2i.json`: diffusion model
 `flux3-image-klein-int8-convrot.safetensors`, text encoder `qwen3vl_4b_int8_convrot.safetensors`,
 VAE `flux2-vae.safetensors`, 16 steps, cfg 1. They come under the model's licence, the FLUX
-Kommunity License v1.0 (`LICENSES/LicenseRef-FLUX-Kommunity-1.0.txt`). To do before a release:
-that file is a placeholder, because the licence text is gated on Hugging Face
-(`black-forest-labs/flux-3-image-klein`). Replace it with the full text.
+Kommunity License v1.0 (`LICENSES/LicenseRef-FLUX-Kommunity-1.0.txt`, the `LICENSE.md` of
+`black-forest-labs/flux-3-image-klein` on Hugging Face).
 
 | file | what | licence |
 |---|---|---|
