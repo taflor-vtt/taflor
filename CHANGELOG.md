@@ -6,6 +6,49 @@ release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 1.1.0 (2026-12-10)
+
+### Added
+
+- A new instance can set itself up on the first start, without the setup wizard: `TAFLOR_ADMIN_USERNAME` and `TAFLOR_ADMIN_PASSWORD` create the first administrator and complete the setup, and `/setup/` then answers 404. The hosting docs show this for Docker Compose, Docker Swarm, Kubernetes and a local network. Secrets can come from files (`SECRET_KEY_FILE`, `DATABASE_PASSWORD_FILE` and the like), and without `SECRET_KEY` Taflor generates one into the data directory.
+- An empty token picker, library or prop picker now says how to fill it, with links that open in a
+  new tab: on the standalone server to the game's characters, its settings and, for admins, the
+  plugins and the 3D objects. A player's empty token picker says that the game master adds the
+  characters.
+- Instance admins manage the 3D objects on the new management screen *3D objects*: they import them from Poly Haven, Poly Pizza, Sketchfab or a `.glb` link, upload them, change their names, size and light, and switch them on for the tables. The audit log records each of these changes. The hint in an empty prop picker links to this screen and shows the link to instance admins only, so staff accounts with just the Django permission to add props no longer see it.
+- The Users screen has *Add account* for instance admins: a new instance account with a name and a password that meets the password rules, recorded in the audit log.
+- The standalone server's start page, *Your games*, shows your games as cards with a cover, their system, when they were last played and your role, with a filter and *New game*. A game master chooses a game's cover on its card there, on *New game* or with *Change cover* on the game page: one of eight default covers or a picture of their own. A game export carries the cover, and its schema `export/v1/export.json` has the optional `cover` and `cover_art`. An archive imports into the release that made it or a newer one, so Taflor 1.0 refuses an archive from 1.1. An instance admin also sees tabs for the systems and plugins, and a panel with the server's status (failing checks, a required restart, server extensions) and a link to the technical status. A "What's new" panel shows the installed version's changelog, read from the package, not from the web. A development checkout shows its changelog fragments as the changes since the last release. The icon bar of every page counts what needs an admin's look. Games have a cover and the time they were last played (migration `table.0015`).
+- With server API 1.1.0 (`api.API_VERSION`), a host gets five optional `TableHost` methods and the dice classes of declarative specs. `empty_hints()` gives the texts and links of empty pickers, which the page config carries as `host.hints`. `note_text(table, obj, text, for_gm)` changes the text of notes and GM info before the table shows it, and PhaseSix uses it to turn its wiki links `[[slug|Label]]` into links. The stored text stays as typed, and the core renders the host's text with the same sanitiser as any note. `new_game_url()` names the host's own *New game* page, which the management screen *Games* then links instead of its own form, and `game_url()` names the host's page of a game, which the game's management screen links as the way back. `display_name(user, table=None)` gives the name people see for a user, at a table and in the audit log, so `StandaloneHost` shows a game account by its own name and never by its internal `ga+` name. `api.SpecSystem` and `api.SpecPlan` roll by a system plugin's declarative dice spec, so a host can subclass them to add rules of its own and keep the roll field's check in the browser. Without these methods, a host works as it did with 1.0.
+
+  Hosts upgrading from 1.0: `manage.py migrate` gives every game a default cover and the time it was last played (`table.0015`), adds the candle and the table lamp as switched-on 3D objects where no prop builds them (`table.0016`), and on a standalone instance writes the game accounts' names in older audit rows as people see them (`taflor_standalone.0006`). A link in a note to another host without a scheme is no longer a link. "From 1.0 to 1.1" in Upgrading a host describes all of it.
+
+### Changed
+
+- Links in notes and GM info open with `rel="noopener noreferrer"`. A link to another host without a scheme (`//example.org/`) is no longer a link, like a `javascript:` link before, even when character references such as `&#47;` hide its slashes or scheme. Paths on the same site (`/wiki/page/`) stay links.
+- On the standalone server, games without a system or with `standard` roll by the `standard` system's dice, so the dice log's roll field takes `4d6kh3`, `2d6!` and `6d10>=8`. A single d20 still marks a 20 as a critical and a 1 as a fumble, and initiative is still 1d20 for a token without its own.
+- The characters page shows each character as a card with its picture, health bar, initiative bonus and condition, grouped into player characters and NPCs for the game master, and into your characters and the party for a player. The game master can filter the NPCs by name. The mini sheet shows the last roll with its dice, marks a natural 20 or 1, and has a field for any roll, such as 4d6kh3. The character form can remove a picture.
+- The cockpit shows *What's new* only to instance admins, since the release notes are for whoever runs the instance.
+- The game page is now the game's dashboard: its tables as cards, the characters, the members with a
+  dialog for a game account's new password, the invites and, for game masters and admins, cards for
+  each part of the game's settings. *New game* on the management screen *Games* opens the same page
+  as on the start page, *Your games*, so a game always starts with its system chosen. The *Games* screen lists the
+  games as cards with a search by name or key and links back to the game page.
+- The instance's default language from the setup wizard now applies when the browser asks for no language Taflor has. Before, it was stored but unused. The pages already showed times in the instance's time zone.
+- The management screens use the design of Taflor's other pages and show plugins, systems, users, server extensions and security settings as cards. Plugins are installed from a dialog on the plugin list, and the audit log groups its entries by day, names actions and details in plain words and filters by area.
+- The pages name things the same way everywhere: roles start with a capital ("Game master"), systems and plugins show their titles (with German titles and descriptions for the bundled plugins), and the audit log shows sign-in methods and 3D objects in words. Dates follow one format per language, "9 Dec 2026" and "09/12/2026 16:58" in English, "9. Dez. 2026" and "09.12.2026 16:58" in German, and the audit log's date fields take dates the same way. Messages now appear at the bottom right, where they no longer cover the navigation, and an invite link has a copy button in the setup wizard too.
+- The server's own pages (the start page, the game pages, the setup wizard, the login pages and the management screens) share a new dark design, with the lamplit hall at the top of every page. Its pictures, the hall, the eight default covers and the picture of empty states, are AI-generated with FLUX 3 Image Klein and come under the FLUX Kommunity License v1.0. The package `taflor-server` and the image ship them, and the package's licence expression now ends in `AND LicenseRef-FLUX-Kommunity-1.0`.
+- The setup wizard lists its steps in a rail with a progress bar and shows each step on a card, and from the third step on *Back* returns to the step before. The login, invite, password and logins pages use the design system's cards and form fields. The texts now say that players make game accounts on the invite page, that the administrator manages the instance under `/manage/` and that a game can switch off the bundled plugins.
+
+### Fixed
+
+- A roll typed on a character sheet is refused above 200 characters, and its error repeats only the start of it.
+- Error pages (not found, no access, server error) now look like the rest of Taflor and lead back home, in English and German. The setup wizard's checks, the Systems screen and the bundled plugins use the names that the management *Dashboard* and the start page, *Your games*, show. The start page says "Played just now" instead of "0 minutes ago", and the 3D object import counts its objects with the right plural.
+- On a busy computer or a slow device, dragging an object could turn into a ping, because the half-second hold fired before the browser passed on the pointer's move. The hold now waits for the next frame, so a drag started in time stays a drag.
+- Table documents: a note grows when a write makes its text longer than its box holds, unless the same write gives `width` or `height`, and it never shrinks. A token's `data.frame` refuses an unknown name with the names the game knows instead of storing null, and the object list no longer calls GM info "hidden".
+- The *Objects* drawer offers the candle and the table lamp of the bundled props. Before, nothing made 3D objects of them, so on a new instance the drawer stayed empty until an admin added some. The upgrade adds both to every instance where no 3D object builds them yet, switched on.
+- The hosting docs on going back to an older release were wrong: an older release does start on a database a newer one has migrated, but it doesn't know the new data. Restoring the backup from before the upgrade stays the way back. The docs also show the error with which 1.0 refuses a game archive of 1.1.
+
+
 ## 1.0.1 (2026-12-09)
 
 ### Fixed

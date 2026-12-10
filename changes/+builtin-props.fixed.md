@@ -1,1 +1,0 @@
-The *Objects* drawer offers the candle and the table lamp of the bundled props. Before, nothing made 3D objects of them, so on a new instance the drawer stayed empty until an admin added some. The upgrade adds both to every instance where no 3D object builds them yet, switched on.

@@ -1,1 +1,0 @@
-On a busy computer or a slow device, dragging an object could turn into a ping, because the half-second hold fired before the browser passed on the pointer's move. The hold now waits for the next frame, so a drag started in time stays a drag.

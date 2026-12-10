@@ -1,1 +1,0 @@
-Links in notes and GM info open with `rel="noopener noreferrer"`. A link to another host without a scheme (`//example.org/`) is no longer a link, like a `javascript:` link before, even when character references such as `&#47;` hide its slashes or scheme. Paths on the same site (`/wiki/page/`) stay links.
