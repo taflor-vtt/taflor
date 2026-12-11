@@ -29,7 +29,7 @@ class StandaloneConfig(AppConfig):
             restart,
         )
         from taflor_server.standalone.accounts import sessions
-        from taflor_server.standalone.ext_install import records
+        from taflor_server.standalone.ext_install import records, registry
         from taflor_server.standalone.models import (
             InstanceSetting,
             keep_game_account_name,
@@ -52,6 +52,16 @@ class StandaloneConfig(AppConfig):
             )
         # "Restart required" above every management screen (SPEC §10.7).
         banners.register("restart", restart.banner)
+        # A server extension the registry blocks as malware (SPEC §10.12): the notice above
+        # every management screen, and the block itself when the signed index comes in.
+        from taflor_server.standalone.manage_extensions.views import (
+            blocked_banner,
+            warned_banner,
+        )
+
+        banners.register("extensions-blocked", blocked_banner)
+        banners.register("extensions-warned", warned_banner)
+        registry.connect()
         # Every login: its session in the index, its row in the audit log.
         user_logged_in.connect(
             sessions.logged_in, dispatch_uid="taflor_standalone_logged_in"
