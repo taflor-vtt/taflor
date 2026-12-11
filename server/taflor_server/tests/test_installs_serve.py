@@ -1,5 +1,6 @@
 """Serving installed plugins and their frame pages (``installs.serve``, SPEC §10.8)."""
 
+import asyncio
 import html
 import json
 import os
@@ -8,9 +9,14 @@ import shutil
 import subprocess
 import tempfile
 import time
+import warnings
 from pathlib import Path
 from unittest import skipUnless
 
+from asgiref.sync import sync_to_async
+from django.core.handlers.asgi import ASGIHandler
+from django.core.signals import request_finished, request_started
+from django.db import close_old_connections
 from django.http import HttpResponse
 from django.test import LiveServerTestCase, TestCase, override_settings
 from django.urls import include, reverse
@@ -18,7 +24,11 @@ from django.urls import path as route
 from django.utils.http import http_date
 
 from taflor_server.installs.policy import TIER_CONTENT, TIER_IFRAME, TIER_MODULE
-from taflor_server.installs.serve import DOCUMENT_CSP, FRAME_SANDBOX
+from taflor_server.installs.serve import (
+    DOCUMENT_CSP,
+    FRAME_SANDBOX,
+    PluginFileResponse,
+)
 from taflor_server.installs.staging import target_of
 from taflor_server.models import PluginRecord
 from taflor_server.tests.utils import create_table_world
@@ -232,6 +242,100 @@ class ServeTests(TestCase):
         # never let html in there (§10.2), and the svg still gets the sandbox.
         response = self.client.get(self.url("frames/icon.svg"))
         self.assertEqual(response["Content-Security-Policy"], DOCUMENT_CSP)
+
+    async def asgi_get(self, path):
+        """GET ``path`` through Django's ASGI handler as hypercorn calls it: the status, the
+        headers, the body and the warnings raised meanwhile."""
+        scope = {
+            "type": "http",
+            "asgi": {"version": "3.0"},
+            "http_version": "1.1",
+            "method": "GET",
+            "scheme": "http",
+            "path": path,
+            "raw_path": path.encode(),
+            "query_string": b"",
+            "root_path": "",
+            "headers": [(b"host", b"testserver")],
+            "client": ("127.0.0.1", 40000),
+            "server": ("testserver", 80),
+        }
+        requested, sent = False, []
+
+        async def receive():
+            nonlocal requested
+            if not requested:
+                requested = True
+                return {"type": "http.request", "body": b"", "more_body": False}
+            await asyncio.Event().wait()  # the client never disconnects
+
+        async def send(message):
+            sent.append(message)
+
+        # As the test client does: the handler's signals would close the test's connection.
+        request_started.disconnect(close_old_connections)
+        request_finished.disconnect(close_old_connections)
+        try:
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                await ASGIHandler()(scope, receive, send)
+        finally:
+            request_started.connect(close_old_connections)
+            request_finished.connect(close_old_connections)
+        start = sent[0]
+        headers = {name.decode(): value.decode() for name, value in start["headers"]}
+        body = b"".join(m.get("body", b"") for m in sent[1:])
+        # Only Django's warnings about the response's iterator: loading the middleware warns
+        # about other things, such as whitenoise about a checkout without static files.
+        streaming = [str(w.message) for w in caught if "iterator" in str(w.message)]
+        return start["status"], headers, body, streaming
+
+    async def test_asgi_streams_the_file_without_the_sync_iterator_warning(self):
+        # Larger than a chunk, so it streams in several reads.
+        content = os.urandom(3 * PluginFileResponse.chunk_size + 123)
+        folder = target_of(self.root, "lantern", "1.2.0")
+        (folder / "models" / "big.glb").write_bytes(content)
+        for path, expected in (
+            ("models/big.glb", content),
+            ("main.js", b"export default {};"),
+            ("art/lamp.svg", FILES["art/lamp.svg"].encode()),
+        ):
+            with self.subTest(path=path):
+                status, headers, body, caught = await self.asgi_get(self.url(path))
+                self.assertEqual(status, 200)
+                self.assertEqual(body, expected)
+                self.assertEqual(caught, [])
+                # The same headers as through WSGI's FileResponse.
+                wsgi = await sync_to_async(self.client.get)(self.url(path))
+                self.assertEqual(b"".join(wsgi.streaming_content), expected)
+                wsgi.close()
+                for name in (
+                    "Content-Type",
+                    "Content-Length",
+                    "Cache-Control",
+                    "X-Content-Type-Options",
+                    "Access-Control-Allow-Origin",
+                    "Content-Security-Policy",
+                ):
+                    self.assertEqual(headers.get(name), wsgi.headers.get(name), name)
+                self.assertEqual(headers["Content-Length"], str(len(expected)))
+
+    async def test_replaced_content_streams_as_django_streams_it(self):
+        # A middleware such as GZipMiddleware replaces the content: no file to read then.
+        folder = target_of(self.root, "lantern", "1.2.0")
+        # The file is closed here: response.close() would send request_finished, which closes
+        # the test's database connection.
+        with (folder / "main.js").open("rb") as file:
+            response = PluginFileResponse(file)
+            response.streaming_content = (
+                part.upper() for part in response.streaming_content
+            )
+            self.assertIsNone(response.file_to_stream)
+            with warnings.catch_warnings():
+                # Django warns about the sync generator here, as it does for any.
+                warnings.simplefilter("ignore")
+                body = b"".join([part async for part in response])
+        self.assertEqual(body, b"EXPORT DEFAULT {};")
 
 
 class GameScopedTests(TestCase):
