@@ -12895,6 +12895,7 @@ msgid ""
 msgstr ""
 "TABLE_REGISTRY_KEYS enthält %(value)s, und das ist kein öffentlicher "
 "minisign-Schlüssel (die base64-Zeile einer .pub-Datei)."
+
 #: manage/audit_labels.py:13
 msgid "Server extension blocked as malware"
 msgstr "Servererweiterung als Malware gesperrt"
