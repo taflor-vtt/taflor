@@ -5,6 +5,7 @@
 // page as text, never as markup.
 
 import {
+  appendEach,
   CATEGORIES,
   TIERS,
   filterListings,
@@ -103,7 +104,7 @@ const TEXT = {
     serverApi: "Server API",
     worksWith: (release) => `Taflor ${release}`,
     yes: "works",
-    no: "no",
+    no: "doesn't",
     notes: "Notes",
     yanked: (reason) => `Yanked${reason ? `: ${reason}` : ""}`,
     tested: (version) => `tested with ${version}`,
@@ -196,7 +197,7 @@ const TEXT = {
     serverApi: "Server-API",
     worksWith: (release) => `Taflor ${release}`,
     yes: "passt",
-    no: "nein",
+    no: "passt nicht",
     notes: "Hinweise",
     yanked: (reason) => `Zurückgezogen${reason ? `: ${reason}` : ""}`,
     tested: (version) => `getestet mit ${version}`,
@@ -216,7 +217,10 @@ const status = document.getElementById("results-status");
 const notice = document.getElementById("catalogue-notice");
 const detail = document.getElementById("detail");
 const baseTitle = document.title;
+// Fetched from this site (the CSP allows no other), shown as the official address an admin enters
+// in plugins.catalogs, whichever host (www, a preview, a mirror) serves the page.
 const indexUrl = new URL(main.dataset.index, location.href).href;
+const catalogueUrl = main.dataset.catalogue;
 const context = makeContext({
   release: main.dataset.release,
   pluginApi: main.dataset.pluginApi,
@@ -225,6 +229,7 @@ const context = makeContext({
 });
 
 let listings = [];
+let systemTitles = new Map();
 let state = readState();
 
 // -- small DOM helpers ---------------------------------------------------------------------------
@@ -316,8 +321,7 @@ function typeBadge(listing) {
 function systemNames(listing) {
   if (listing.type !== "plugin") return "";
   if (!listing.systems.length) return TEXT.anySystem;
-  const titles = new Map(systemsOf(listings, LANG));
-  return listing.systems.map((system) => titles.get(system.id) || system.id).join(", ");
+  return listing.systems.map((system) => systemTitles.get(system.id) || system.id).join(", ");
 }
 
 function tile(listing) {
@@ -368,7 +372,7 @@ function setUpFilters() {
     state.category,
   );
   form.system.options[0].textContent = TEXT.any.system;
-  fillSelect(form.system, systemsOf(listings, LANG), state.system);
+  fillSelect(form.system, [...systemTitles], state.system);
   form.tier.options[0].textContent = TEXT.any.tier;
   fillSelect(
     form.tier,
@@ -392,13 +396,12 @@ function setUpFilters() {
   );
   syncFilters();
   filters.hidden = false;
-  // Wide screens show the filters beside the tiles, phones fold them above.
+  // Wide screens show the filters beside the tiles (without the fold's summary, plugins.css),
+  // phones fold them above.
   const box = document.getElementById("filter-box");
   const wide = matchMedia("(min-width: 60rem)");
-  const summary = box.querySelector("summary");
   const fit = () => {
     if (wide.matches) box.open = true;
-    summary.tabIndex = wide.matches ? -1 : 0;
   };
   box.open = wide.matches || FILTERS.some((name) => name !== "q" && state[name]);
   fit();
@@ -419,7 +422,7 @@ function syncFilters() {
 
 function renderList() {
   const shown = filterListings(listings, state, LANG);
-  tiles.replaceChildren(...shown.map(tile));
+  tiles.replaceChildren(appendEach(document.createDocumentFragment(), shown, tile));
   status.replaceChildren(TEXT.count(shown.length, listings.length));
   if (!shown.length) {
     status.append(
@@ -456,7 +459,7 @@ function installSection(listing) {
       section.append(el("p", {}, TEXT.dependencies), el("ul", { class: "address" }, offered.dependencies.map((item) => el("li", {}, code(item)))));
     }
   } else {
-    section.append(el("p", {}, TEXT.installPlugin(code(indexUrl))));
+    section.append(el("p", {}, TEXT.installPlugin(code(catalogueUrl))));
     if (offered.manifest) section.append(el("p", {}, TEXT.installManifest(offered.version)), el("p", { class: "address" }, code(offered.manifest)));
   }
   if (TEXT.tierNotes[listing.tier]) section.append(el("p", { class: "tier-note" }, tierBadge(listing.tier), " ", TEXT.tierNotes[listing.tier]));
@@ -713,6 +716,7 @@ const ready = await load();
 main.removeAttribute("aria-busy");
 status.textContent = "";
 if (ready) {
+  systemTitles = new Map(systemsOf(listings, LANG));
   finder.hidden = false;
   setUpFilters();
   render();

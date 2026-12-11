@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  appendEach,
   compareVersions,
   filterListings,
   languagesOf,
@@ -14,6 +15,7 @@ import {
   satisfies,
   satisfiesPep440,
   systemsOf,
+  url,
 } from "../src/assets/plugins/catalogue.js";
 
 const HASH = "0123456789abcdef".repeat(4);
@@ -205,4 +207,41 @@ test("filters and search", () => {
   assert.deepEqual(ids({ works: "1" }), ["ironmark", "clocks-server", "sea-patterns"]);
   assert.deepEqual(systemsOf(listings, "en"), [["ironmark", "Ironmark"]]);
   assert.deepEqual(languagesOf(listings), ["de", "en", "fr"]);
+});
+
+test("links: https or a path on this site, nothing a browser reads as another host", () => {
+  for (const value of ["https://lorebase.eu/taflor/plugins", "/registry/files/sea/icon.svg", "/docs/?a=b#c"]) {
+    assert.equal(url(value), value);
+  }
+  for (const value of [
+    "//evil.example/x",
+    "/\\evil.example/x",
+    "\\\\evil.example",
+    "/\t/evil.example",
+    "/\n/evil.example",
+    " //evil.example",
+    "\u0000//evil.example",
+    "http://example.org/",
+    "javascript:alert(1)",
+    "java\tscript:alert(1)",
+    "data:image/svg+xml,<svg/>",
+    "evil.example",
+    "",
+  ]) {
+    assert.equal(url(value), "", JSON.stringify(value));
+  }
+  // Tabs and spaces a browser would drop are dropped from what is kept.
+  assert.equal(url("/a\tb"), "/ab");
+  assert.equal(url(42), "");
+});
+
+test("a very long list is appended one by one, not spread into one call", () => {
+  const parent = {
+    count: 0,
+    append(...nodes) {
+      this.count += nodes.length;
+    },
+  };
+  const items = Array.from({ length: 200000 }, (_, i) => i);
+  assert.equal(appendEach(parent, items, (i) => ({ i })).count, 200000);
 });

@@ -144,6 +144,49 @@ class BuiltPagesTests(unittest.TestCase):
                 self.assertIn(f'<a href="{target}">Plugins</a>', self.page(name))
 
 
+class PageScriptTests(unittest.TestCase):
+    """What page.js shows and how it fills the list (RG-8b)."""
+
+    script = (SRC / "assets" / "plugins" / "page.js").read_text(encoding="utf-8")
+
+    def test_the_install_text_names_the_official_catalogue(self):
+        # Fetched from this site, but shown as the address SPEC §10.12 names, whichever host
+        # (www, a preview, a mirror) serves the page.
+        for lang, page in PAGES.items():
+            with self.subTest(lang=lang):
+                main = dict(elements((SRC / page).read_text(encoding="utf-8")))["main"]
+                self.assertEqual(
+                    main["data-catalogue"], "https://taflor.org/registry/index.json"
+                )
+        self.assertIn("TEXT.installPlugin(code(catalogueUrl))", self.script)
+        self.assertNotIn("installPlugin(code(indexUrl))", self.script)
+
+    def test_the_tiles_are_not_spread_into_one_call(self):
+        self.assertNotRegex(self.script, r"replaceChildren\(\.\.\.\w+\.map\(")
+        self.assertIn(
+            "appendEach(document.createDocumentFragment(), shown, tile)", self.script
+        )
+
+    def test_the_yes_and_no_of_a_version_match(self):
+        self.assertIn('yes: "works",\n    no: "doesn\'t",', self.script)
+        self.assertIn('yes: "passt",\n    no: "passt nicht",', self.script)
+
+
+class SummaryTests(unittest.TestCase):
+    def test_no_heading_inside_a_summary(self):
+        # A summary's children are presentational in some screen readers: the filters' heading
+        # stands before the fold.
+        for lang, page in PAGES.items():
+            html = (SRC / page).read_text(encoding="utf-8")
+            with self.subTest(lang=lang):
+                for summary in re.findall(r"<summary[^>]*>(.*?)</summary>", html, re.S):
+                    self.assertNotRegex(summary, r"<h[1-6]")
+                self.assertRegex(
+                    html,
+                    r'<h2 id="filters-title">[^<]+</h2>\s*<details id="filter-box">',
+                )
+
+
 class MarkerTests(unittest.TestCase):
     def test_a_version_marker_without_its_option_stops_the_build(self):
         dist, process = build()
