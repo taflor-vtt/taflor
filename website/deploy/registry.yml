@@ -1,0 +1,51 @@
+# The registry's submission service (taflor/registry, service/) in the taflor stack, next to the
+# website's nginx, which proxies /registry/submit/, /registry/review/, /registry/language/ and
+# /registry/static/ to it (website/nginx/default.conf). deploy.sh adds this file when .env sets
+# TAFLOR_REGISTRY_SERVICE=1. Its settings come from the same .env (website/README.md). No port is
+# published and traefik doesn't route to it: nginx on the registry network is its only peer.
+#
+# TAFLOR_REGISTRY_DATA (deploy.sh: ./registry-service) holds the SQLite queue, the service's
+# clone of taflor/registry with its lock, and ssh/ with the deploy key for lorebase.eu and its
+# known_hosts. The image runs as uid 10001, which owns the folder.
+services:
+  registry:
+    image: ${TAFLOR_REGISTRY_SERVICE_IMAGE:?deploy.sh sets it}
+    environment:
+      REGISTRY_SECRET_KEY: ${REGISTRY_SECRET_KEY:?set in .env}
+      REGISTRY_ALLOWED_HOSTS: taflor.org
+      REGISTRY_BASE_URL: https://taflor.org
+      # nginx sets it from the address traefik forwards.
+      REGISTRY_CLIENT_IP_HEADER: X-Real-IP
+      REGISTRY_DB_PATH: /data/service.sqlite3
+      REGISTRY_REPO: /data/registry
+      REGISTRY_GIT_SSH_KEY: /data/ssh/deploy_key
+      REGISTRY_GIT_KNOWN_HOSTS: /data/ssh/known_hosts
+      REGISTRY_EMAIL_HOST: ${REGISTRY_EMAIL_HOST:?set in .env}
+      REGISTRY_EMAIL_PORT: ${REGISTRY_EMAIL_PORT:-587}
+      REGISTRY_EMAIL_USER: ${REGISTRY_EMAIL_USER:?set in .env}
+      REGISTRY_EMAIL_PASSWORD: ${REGISTRY_EMAIL_PASSWORD:?set in .env}
+      REGISTRY_EMAIL_FROM: ${REGISTRY_EMAIL_FROM:-Taflor registry <registry@taflor.org>}
+      REGISTRY_MAINTAINER_EMAILS: ${REGISTRY_MAINTAINER_EMAILS:?set in .env}
+    volumes:
+      - type: bind
+        source: ${TAFLOR_REGISTRY_DATA:?deploy.sh sets it}
+        target: /data
+    healthcheck:
+      # As taflor.org: Django answers 400 to a host it doesn't serve (REGISTRY_ALLOWED_HOSTS).
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8200/registry/submit/', headers={'Host': 'taflor.org', 'X-Forwarded-Proto': 'https'}), timeout=4)"]
+      timeout: 5s
+      interval: 30s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      replicas: 1
+      # One SQLite file and one clone: never two tasks at once.
+      update_config:
+        order: stop-first
+    networks:
+      - registry
