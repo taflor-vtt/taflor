@@ -1,6 +1,6 @@
 """The banners at the top of every management screen (SPEC §10.7, §11.1), such as "restart
-required". The core shows what the providers give and has none of its own. A host registers a
-provider from its ``AppConfig.ready``::
+required". The core shows what the providers give. Its own is ``registry``, the blocked plugins
+(``manage.plugins.notices``). A host registers a provider from its ``AppConfig.ready``::
 
     from taflor_server.manage import banners
 

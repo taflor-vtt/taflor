@@ -38,3 +38,8 @@ class TableConfig(AppConfig):
         # The listener hooks (§9.3): the model signals connect on import, the document
         # store's listener here.
         hooks.connect_store()
+        # The management banner for blocked plugins (SPEC §10.12).
+        from taflor_server.manage import banners
+        from taflor_server.manage.plugins import notices
+
+        banners.register("registry", notices.banner)

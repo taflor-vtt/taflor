@@ -59,7 +59,7 @@
       "properties": {
         "algorithm": { "const": "ed25519" },
         "keyId": {
-          "description": "The key's id as minisign writes it: 8 bytes as 16 upper-case hex digits.",
+          "description": "The key's id as minisign prints it: the 8 id bytes of the key file read as a little-endian number, in 16 upper-case hex digits. Instances treat it as a hint and try every trusted key.",
           "type": "string",
           "pattern": "^[0-9A-F]{16}$(?![\\s\\S])"
         },
@@ -256,7 +256,9 @@
     "extensionVersion": {
       "allOf": [{ "$ref": "#/$defs/releaseFields" }],
       "type": "object",
-      "required": ["download", "api"],
+      "required": ["api"],
+      "if": { "required": ["status"], "properties": { "status": { "const": "blocked" } } },
+      "else": { "required": ["download"] },
       "properties": {
         "download": {
           "description": "The https URL of the wheel, mirrored by the registry. Installed with pip --require-hashes (SPEC §9.5, §10.12).",

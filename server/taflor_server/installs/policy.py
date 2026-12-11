@@ -37,11 +37,15 @@ GM_TIERS = (TIER_CONTENT, TIER_SKIN)
 #: The dev link isn't one: it is for DEBUG only and never part of a policy.
 SOURCES = ("bundled", "folder", "zip", "github", "manifest_url", "catalog")
 
-#: §10.10's defaults for standalone. ``catalogs`` is empty: the example URL there is no catalogue.
+#: The registry's signed index (§10.12), the one catalogue of the defaults.
+OFFICIAL_CATALOG = "https://taflor.org/registry/index.json"
+
+#: §10.10's defaults for standalone. ``catalogs`` lists the official registry, which the
+#: operator can remove (§10.12).
 STANDALONE_DEFAULTS = {
     "plugins": {
         "sources": list(SOURCES),
-        "catalogs": [],
+        "catalogs": [OFFICIAL_CATALOG],
         "allow_tiers": list(TIERS),
         "gm_may_install": [TIER_CONTENT],
         "max_archive_mb": 50,

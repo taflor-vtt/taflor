@@ -73,7 +73,11 @@ class SecurityForm(forms.Form):
         label=_("Catalogues"),
         widget=forms.Textarea(attrs={"rows": 3}),
         required=False,
-        help_text=_("One https address per line."),
+        help_text=_(
+            "One https address per line. The official Taflor registry, "
+            "https://taflor.org/registry/index.json, is in the list by default. Remove it to "
+            "switch the registry off."
+        ),
     )
     plugin_csp = forms.ChoiceField(
         label=_("Origins that plugins add to the page's security policy"),

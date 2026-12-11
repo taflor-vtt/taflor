@@ -18,8 +18,8 @@ a host ([Upgrading a host](../integrating/upgrading.md#table-plugins)).
 
 Give a source the policy allows: a zip file, a folder on the server, a GitHub repository with a
 tag, or the URL of a manifest. Where the instance names catalogues (`plugins.catalogs`), you can
-also pick a plugin from one. A new instance names none, and Taflor doesn't publish a catalogue
-yet. Taflor fetches the plugin and checks it before
+also pick a plugin from one. A new instance names the official Taflor registry
+([below](#registry)). Taflor fetches the plugin and checks it before
 you see anything. A plugin with a bad manifest, a file type its tier doesn't allow, a malformed
 data file or an SVG with a script is refused, with one line per reason. On a standalone instance
 the CLI does the same with `taflor plugin install` (`taflor plugin --help` lists the commands).
@@ -60,6 +60,39 @@ games".
 Game masters may install only into their own game, and only the tiers in `gm_may_install`
 (content by default). The `hosted` preset and a host without `TABLE_PLUGINS` allow no module
 plugins.
+
+## The registry { #registry }
+
+`plugins.catalogs` lists the official registry, `https://taflor.org/registry/index.json`, from
+the start. The install dialog shows its plugins with their icon, screenshots, category, systems
+and licence. Pictures come only from the registry's mirror on taflor.org, and a video is a link.
+A version marked "needs Taflor 1.2" can't be installed on Taflor 1.1. To switch the registry off,
+remove its address from the list under *Manage > Security* or from `plugins.catalogs` in
+`taflor.toml`.
+
+The registry signs its index. Taflor checks the signature with the keys it ships, and refuses an
+index that has expired, claims a time in the future or is older than the last one it accepted.
+The catalogue tab of the install dialog says why it refused one. Other catalogues aren't signed.
+
+Every catalogue can mark a version:
+
+| mark | what Taflor does |
+|---|---|
+| yanked | doesn't offer it as the newest version or as an update. A game or an install that names that exact version still gets it, with the reason on the review screen and the plugin's page |
+| blocked | refuses it from every source and in every game that doesn't have it on yet. Where it is on, it keeps running, and a banner on every management page shows the reason |
+| blocked as malware, by the official registry | switches it off in every game at once, writes a row per game to the audit log, and shows it in the banner and on the plugin's page. The plugin stays installed, so its data stays. Nothing switches it on again by itself |
+
+After a false positive, once the registry has lifted the block, the plugin's page offers "Switch
+back on": the games that had it on get it back, and the audit log records who did it. A malware
+block from a catalogue other than the official one only blocks and warns, it switches nothing
+off.
+
+Taflor reads its catalogues again when you install or check for an update, and once a day when an
+admin opens the dashboard. To check on a schedule of your own, run
+`taflor manage taflor_catalogues_check` from cron. An instance without a network loses only the
+browsing: what is installed keeps running, a game import or a lock installs from the recorded
+source and hash, and the blocks Taflor already knows stay in force until a newer index lifts
+them.
 
 ## Required and locked plugins { #locked }
 

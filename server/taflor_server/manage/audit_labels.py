@@ -30,6 +30,8 @@ ACTIONS = {
     "plugin.install": (_("Plugin installed"), "ok", "plugin"),
     "plugin.remove": (_("Plugin removed"), "warn", "plugin"),
     "plugin.rollback": (_("Plugin rolled back"), "warn", "plugin"),
+    "plugin.switch_off": (_("Plugin switched off as malware"), "fail", "plugin"),
+    "plugin.switch_off_undo": (_("Malware switch-off undone"), "warn", "plugin"),
     "plugin.update": (_("Plugin updated"), "ok", "plugin"),
     "prop.change": (_("3D object changed"), "", "dice"),
     "prop.delete": (_("3D object deleted"), "warn", "dice"),
@@ -56,6 +58,7 @@ AREAS = {
 
 #: The keys of a row's ``detail`` in words.
 DETAIL_LABELS = {
+    "catalog": _("Catalogue"),
     "data": _("Data"),
     "fields": _("Changed fields"),
     "file": _("File"),
@@ -71,6 +74,7 @@ DETAIL_LABELS = {
     "note": _("Note"),
     "provider": _("Provider"),
     "reason": _("Reason"),
+    "reasonType": _("Kind of block"),
     "role": _("Role"),
     "sessions": _("Sessions"),
     "source": _("Source"),
@@ -87,6 +91,12 @@ DETAIL_LABELS = {
 #: The values of a detail in words, where they are codes: ``key: {value: label}``. An OIDC
 #: login (``oidc:<provider>``) reads as "Login with <provider>".
 VALUE_LABELS = {
+    "reasonType": {
+        "malware": _("Malware"),
+        "license": _("Licence or rights"),
+        "broken": _("Broken"),
+        "other": _("Other"),
+    },
     "method": {
         "password": _("Password"),
         "game-account": _("Game account"),

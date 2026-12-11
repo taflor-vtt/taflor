@@ -11,7 +11,7 @@ from django.core.validators import (
     RegexValidator,
 )
 from django.db import models
-from django.db.models import F, Func, Q
+from django.db.models import F, Func, JSONField, Q, Value
 from django.db.models.lookups import Exact
 from django.urls import reverse
 from django.utils import timezone, translation
@@ -986,6 +986,13 @@ class PluginRecord(models.Model):
     )
     installed_at = models.DateTimeField(_("installed at"), default=timezone.now)
     bundled = models.BooleanField(_("bundled"), default=False)
+    #: The signed official index blocked this version as malware (SPEC §10.12): ``{"at",
+    #: "reason", "catalog"}``, empty while it isn't. Every lock drops it, and nothing switches
+    #: it on again until the admin undoes the switch-off (``installs.catalogues``).
+    #: ``db_default`` too (0012): an older release's code inserts records without it.
+    switched_off = models.JSONField(
+        _("switched off"), default=dict, blank=True, db_default=Value({}, JSONField())
+    )
 
     class Meta:
         ordering = ("plugin_id", "installed_at", "pk")
@@ -1082,7 +1089,36 @@ INSTALL_JOB_STATUSES = (
 
 #: ``ExtensionRecord.status`` (SPEC §10.2).
 EXTENSION_STATUSES = ("pending-restart", "active", "incompatible", "failed")
+
+
 #: ``ExtensionRecord.origin``: installed with ``taflor extension install`` (or the management UI),
+class CatalogueState(models.Model):
+    """What the instance keeps of a catalogue it read (SPEC §10.12), one row per URL.
+
+    ``statuses`` are the versions its last accepted index marks as yanked or blocked, so they
+    apply between fetches and after a fetch that fails or is refused (``installs.catalogues``).
+    For the signed official index ``generated`` is the newest one accepted, against an old index
+    served again, and ``expires`` ends the use of its statuses. ``problem`` says why the last
+    fetch failed or was refused, empty after one that worked.
+    """
+
+    url = models.URLField(_("URL"), max_length=500, unique=True)
+    generated = models.DateTimeField(_("generated"), null=True, blank=True)
+    expires = models.DateTimeField(_("expires"), null=True, blank=True)
+    accepted_at = models.DateTimeField(_("accepted at"), null=True, blank=True)
+    statuses = models.JSONField(_("statuses"), default=list, blank=True)
+    problem = models.TextField(_("problem"), blank=True)
+    problem_at = models.DateTimeField(_("problem at"), null=True, blank=True)
+
+    class Meta:
+        ordering = ("url",)
+        verbose_name = _("catalogue state")
+        verbose_name_plural = _("catalogue states")
+
+    def __str__(self):
+        return self.url
+
+
 #: or named in ``[extensions]`` of ``taflor.toml``.
 EXTENSION_ORIGINS = ("ui", "operator")
 

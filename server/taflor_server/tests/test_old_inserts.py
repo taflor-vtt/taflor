@@ -21,6 +21,7 @@ ADDED_COLUMNS = [
     ("table_game", "cover", "1.1.0"),
     ("table_game", "cover_art", "1.1.0"),
     ("table_game", "played_at", "1.1.0"),
+    ("table_pluginrecord", "switched_off", "1.2.0"),
 ]
 
 

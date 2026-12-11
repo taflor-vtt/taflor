@@ -6,14 +6,23 @@
       {% for entry in entries %}
         <li class="ui-card manage-entry">
           <div class="ui-card-head">
+            {% if entry.icon %}<img class="manage-entry-icon" src="{{ entry.icon }}" alt="" width="40" height="40" loading="lazy">{% endif %}
             <h3 class="ui-card-title" id="entry-{{ forloop.counter }}">{{ entry.title }}</h3>
             {% include "taflor_manage/plugins/_tier.html" with tier=entry.tier %}
           </div>
-          <p class="ui-soft"><code>{{ entry.id }}</code> {{ entry.version }}{% if entry.kind %} · {% include "taflor_manage/plugins/_kind.html" with kind=entry.kind %}{% endif %}</p>
+          <p class="ui-soft"><code>{{ entry.id }}</code> {{ entry.version }}{% if entry.kind %} · {% include "taflor_manage/plugins/_kind.html" with kind=entry.kind %}{% endif %}{% if entry.category %} · {{ entry.category }}{% endif %}</p>
+          {% if entry.deprecated is not None %}<p class="manage-status manage-status--warn">{% if entry.deprecated %}{% blocktranslate with reason=entry.deprecated %}Deprecated: {{ reason }}{% endblocktranslate %}{% else %}{% translate "Deprecated" %}{% endif %}</p>{% endif %}
           {% if entry.description %}<p>{{ entry.description }}</p>{% endif %}
+          {% if entry.screenshots %}<div class="manage-entry-media">{% for shot in entry.screenshots %}<img src="{{ shot.url }}" alt="{{ shot.caption|default:entry.title }}" loading="lazy">{% endfor %}</div>{% endif %}
+          <dl class="manage-entry-facts">
+            {% if entry.systems %}<dt>{% translate "Systems" %}</dt><dd>{{ entry.systems|join:", " }}</dd>{% endif %}
+            {% if entry.license %}<dt>{% translate "Licence" %}</dt><dd><code>{{ entry.license }}</code></dd>{% endif %}
+            {% if entry.videos %}<dt>{% translate "Videos" %}</dt><dd>{% for url in entry.videos %}<a href="{{ url }}" rel="noopener noreferrer" target="_blank">{% blocktranslate with number=forloop.counter %}Video {{ number }}{% endblocktranslate %}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+          </dl>
           <p class="ui-hint">{% if entry.verified_with %}{% blocktranslate with version=entry.verified_with %}tested with Taflor {{ version }}{% endblocktranslate %} · {% endif %}{{ entry.catalog }}</p>
           <div class="ui-card-foot ui-actions">
-            {% if entry.compatible %}<span class="ui-badge ui-badge--ok">{% blocktranslate with api=entry.api %}compatible (api {{ api }}){% endblocktranslate %}</span>{% else %}<span class="ui-badge ui-badge--fail">{% if entry.api %}{% blocktranslate with api=entry.api %}not compatible (api {{ api }}){% endblocktranslate %}{% else %}{% translate "no api range" %}{% endif %}</span>{% endif %}
+            {% if entry.needs_new %}<span class="ui-badge ui-badge--info" title="{% translate "Taflor 1.1 doesn't install this version." %}">{% translate "needs Taflor 1.2" %}</span>{% endif %}
+            {% if entry.compatible %}<span class="ui-badge ui-badge--ok">{% if entry.api %}{% blocktranslate with api=entry.api %}compatible (api {{ api }}){% endblocktranslate %}{% else %}{% translate "compatible" %}{% endif %}</span>{% else %}<span class="ui-badge ui-badge--fail">{% blocktranslate with api=entry.api %}not compatible (api {{ api }}){% endblocktranslate %}</span>{% endif %}
             {% if entry.installed %}
               <span class="ui-badge ui-badge--ok">{% translate "installed" %}</span>
             {% elif entry.compatible %}

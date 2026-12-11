@@ -57,7 +57,7 @@ from taflor_server import bundled, conf, covers, fog, hooks, locks
 from taflor_server.documents import access, errors, migrations, schemas, store
 from taflor_server.documents.limits import limits as document_limits
 from taflor_server.host import get_host
-from taflor_server.installs import semver
+from taflor_server.installs import catalogues, semver
 from taflor_server.models import (
     Combat,
     Combatant,
@@ -445,11 +445,16 @@ def _check_documents(archive, plan):
 
 def _installed_versions(plugin_id):
     """``[(version, manifest)]`` of ``plugin_id`` installed for the whole instance, newest
-    first."""
+    first. A version a catalogue blocks, or that was switched off as malware, counts as not
+    installed: an import never pins it in the new game (SPEC §10.12)."""
     found = []
-    for version, manifest in PluginRecord.objects.filter(
+    statuses = catalogues.statuses()
+    for version, manifest, sha256, switched_off in PluginRecord.objects.filter(
         game=None, bundled=False, plugin_id=plugin_id
-    ).values_list("version", "manifest"):
+    ).values_list("version", "manifest", "sha256", "switched_off"):
+        status = catalogues.status_of(plugin_id, version, sha256, found=statuses)
+        if switched_off or (status is not None and status.blocked):
+            continue
         try:
             found.append((semver.Version.parse(version), version, manifest))
         except ValueError:

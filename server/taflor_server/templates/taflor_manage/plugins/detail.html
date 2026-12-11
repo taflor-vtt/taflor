@@ -4,6 +4,20 @@
 {% block heading %}{{ plugin.title }} <code class="manage-id">{{ plugin.id }}</code>{% endblock %}
 {% block content %}
   <p><a href="{% url 'manage:plugins' %}">{% translate "All plugins" %}</a></p>
+  {% for item in plugin.versions %}
+    {% if item.switched_off %}
+      <div class="ui-notice ui-notice--fail" role="status"><svg aria-hidden="true" focusable="false"><use href="#ui-i-error"></use></svg><div>
+        <p>{% blocktranslate with version=item.version reason=item.switched_off.reason %}The official registry blocks {{ version }} as malware: {{ reason }} Taflor switched it off in every game. Its data stays, and nothing switches it on again.{% endblocktranslate %}</p>
+        {% if may_change %}<p>{% translate "Uninstall it, or move the games to a fixed version. If the block was a mistake and the registry lifted it, you can switch it back on." %}</p>
+          <form method="post" action="{% url 'manage:plugin_switch_on' plugin.id %}">{% csrf_token %}<input type="hidden" name="version" value="{{ item.version }}"><button type="submit" class="manage-button manage-button--quiet">{% blocktranslate with version=item.version %}Switch {{ version }} back on{% endblocktranslate %}</button></form>
+        {% endif %}
+      </div></div>
+    {% elif item.status.status == "blocked" %}
+      <div class="ui-notice ui-notice--warn" role="status"><svg aria-hidden="true" focusable="false"><use href="#ui-i-warning"></use></svg><div><p>{% blocktranslate with version=item.version catalog=item.status.catalog reason=item.status.reason %}{{ catalog }} blocks {{ version }}: {{ reason }} It keeps running where it is on, and no other game can switch it on.{% endblocktranslate %}</p></div></div>
+    {% elif item.status.status == "yanked" %}
+      <div class="ui-notice" role="status"><svg aria-hidden="true" focusable="false"><use href="#ui-i-info"></use></svg><div><p>{% blocktranslate with version=item.version reason=item.status.reason %}{{ version }} was yanked: {{ reason }}{% endblocktranslate %}</p></div></div>
+    {% endif %}
+  {% endfor %}
   <section class="manage-card" aria-labelledby="versions-title">
     <h2 id="versions-title">{% translate "Installed versions" %}</h2>
     <p class="manage-hint">{% translate "The instance keeps the two newest versions and every version a game pins. Installing a version changes no game." %}</p>
@@ -12,7 +26,7 @@
       <tbody>
         {% for item in plugin.versions %}
           <tr>
-            <th scope="row">{{ item.version }}</th>
+            <th scope="row">{{ item.version }} {% include "taflor_manage/plugins/_status.html" with item=item %}</th>
             <td>{% include "taflor_manage/plugins/_tier.html" with tier=item.tier %}</td>
             <td>{% include "taflor_manage/plugins/_source.html" with source=item.source %}</td>
             <td>{% if item.dev %}<span class="manage-status manage-status--warn">{% translate "dev link" %}</span>{% elif item.verified %}<span class="manage-status manage-status--ok">{% translate "verified" %}</span>{% else %}<span class="manage-status manage-status--warn">{% translate "not verified" %}</span>{% endif %}{% if item.sha256 %}<span class="manage-hash"><code>{{ item.sha256 }}</code></span>{% endif %}</td>

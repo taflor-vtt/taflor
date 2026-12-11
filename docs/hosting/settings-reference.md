@@ -208,7 +208,7 @@ them, and the environment and `taflor.toml` lock them as usual:
 | key | type | what it is | default |
 |---|---|---|---|
 | `plugins.sources` | list | where plugins may come from: `bundled`, `folder`, `zip`, `github`, `manifest_url`, `catalog` | all of them |
-| `plugins.catalogs` | list | the catalogue URLs | none |
+| `plugins.catalogs` | list | the catalogue URLs. Since 1.2.0 the official registry is in the list by default ([The registry](plugins.md#registry)) | `https://taflor.org/registry/index.json` |
 | `plugins.allow_tiers` | list | the trust tiers allowed: `content`, `skin`, `iframe`, `module` | all of them |
 | `plugins.gm_may_install` | list | what a GM may install into their own game: `content`, `skin` | `content` |
 | `plugins.max_archive_mb` | number | the largest plugin archive in MB | `50` |

@@ -1,0 +1,240 @@
+{
+ "catalogueVersion": 1,
+ "expires": "2026-12-25T12:14:29Z",
+ "extensions": [],
+ "generated": "2026-12-11T12:14:29Z",
+ "plugins": [
+  {
+   "category": "tools",
+   "description": {
+    "en": "Progress clocks the game master fills segment by segment: the example of the tutorial Your first server extension."
+   },
+   "id": "clocks",
+   "kind": "client",
+   "license": "CC0-1.0",
+   "owner": "taflor",
+   "source": "https://lorebase.eu/taflor/plugins",
+   "tags": [
+    "clocks",
+    "progress"
+   ],
+   "tier": "module",
+   "title": {
+    "de": "Fortschrittsuhren",
+    "en": "Clocks"
+   },
+   "versions": [
+    {
+     "api": "^1.0",
+     "download": "https://taflor.org/registry/files/clocks/1.0.0.zip",
+     "manifest": "https://taflor.org/registry/files/clocks/1.0.0.json",
+     "published": "2026-12-11T07:30:00Z",
+     "sha256": "cdf0ecc4c5b89eb4af5fb15905cd5489fe7f9335bd43aaeab804d7dffaa08add",
+     "size": 3014,
+     "tier": "module",
+     "version": "1.0.0"
+    }
+   ]
+  },
+  {
+   "category": "ui",
+   "description": {
+    "en": "A table skin as data: colours, a font and a stylesheet, without code. The registry reference's skins example."
+   },
+   "id": "harbour-skin",
+   "kind": "skin",
+   "license": "CC0-1.0",
+   "owner": "taflor",
+   "source": "https://lorebase.eu/taflor/plugins",
+   "tags": [
+    "skin",
+    "harbour"
+   ],
+   "tier": "skin",
+   "title": {
+    "de": "Hafen-Skin",
+    "en": "Harbour skin"
+   },
+   "versions": [
+    {
+     "download": "https://taflor.org/registry/files/harbour-skin/0.1.0.zip",
+     "manifest": "https://taflor.org/registry/files/harbour-skin/0.1.0.json",
+     "published": "2026-12-11T07:30:00Z",
+     "sha256": "3e31653de4a6be20ab69e8596b4904e57492ba4b0d27435ca914c6339058d881",
+     "size": 1506,
+     "tier": "skin",
+     "version": "0.1.0"
+    }
+   ]
+  },
+  {
+   "category": "ui",
+   "description": {
+    "en": "One more ink for text labels, data and CSS without code: the plugin authoring guide's skin example."
+   },
+   "id": "ink-cobalt",
+   "kind": "skin",
+   "license": "CC0-1.0",
+   "owner": "taflor",
+   "source": "https://lorebase.eu/taflor/plugins",
+   "tags": [
+    "ink",
+    "labels"
+   ],
+   "tier": "skin",
+   "title": {
+    "de": "Kobalttinte",
+    "en": "Cobalt ink"
+   },
+   "versions": [
+    {
+     "download": "https://taflor.org/registry/files/ink-cobalt/0.1.0.zip",
+     "manifest": "https://taflor.org/registry/files/ink-cobalt/0.1.0.json",
+     "published": "2026-12-11T07:30:00Z",
+     "sha256": "87b9ebf7ac53badadd791395a44472803dc33478553daf06d091681c25234d29",
+     "size": 1216,
+     "tier": "skin",
+     "version": "0.1.0"
+    }
+   ]
+  },
+  {
+   "category": "tools",
+   "description": {
+    "en": "A glowing table effect, a menu entry and a tool: the plugin authoring guide's example."
+   },
+   "id": "lantern",
+   "kind": "client",
+   "license": "CC0-1.0",
+   "owner": "taflor",
+   "source": "https://lorebase.eu/taflor/plugins",
+   "tags": [
+    "light",
+    "effect"
+   ],
+   "tier": "module",
+   "title": {
+    "de": "Laterne",
+    "en": "Lantern"
+   },
+   "versions": [
+    {
+     "api": "^1.0",
+     "download": "https://taflor.org/registry/files/lantern/0.1.0.zip",
+     "manifest": "https://taflor.org/registry/files/lantern/0.1.0.json",
+     "published": "2026-12-11T07:30:00Z",
+     "sha256": "b785a5bfdb2c05bd30d6b24104e127c9604f7896e160e90bc50797de1585c5d6",
+     "size": 2240,
+     "tier": "module",
+     "version": "0.1.0"
+    }
+   ]
+  },
+  {
+   "category": "dice",
+   "description": {
+    "en": "Reads 2d6 moves in the dice tray and the dice log: the systems guide's example."
+   },
+   "id": "pbta-moves",
+   "kind": "client",
+   "license": "CC0-1.0",
+   "owner": "taflor",
+   "source": "https://lorebase.eu/taflor/plugins",
+   "tags": [
+    "pbta",
+    "2d6",
+    "moves"
+   ],
+   "tier": "module",
+   "title": {
+    "de": "PbtA-Spielzüge",
+    "en": "PbtA moves"
+   },
+   "versions": [
+    {
+     "api": "^1.0",
+     "download": "https://taflor.org/registry/files/pbta-moves/0.1.0.zip",
+     "manifest": "https://taflor.org/registry/files/pbta-moves/0.1.0.json",
+     "published": "2026-12-11T07:30:00Z",
+     "sha256": "3422facdf1d1ef92e384fd621dee800c41f34c220eb70ae6872482e8fce4c3a1",
+     "size": 1502,
+     "tier": "module",
+     "version": "0.1.0"
+    }
+   ]
+  },
+  {
+   "category": "system",
+   "description": {
+    "en": "The systems guide's example: characters with four stats and harm, a sheet, and 2d6+stat rolls that miss, hit weakly or hit strongly."
+   },
+   "id": "pbta-system",
+   "kind": "system",
+   "license": "CC0-1.0",
+   "owner": "taflor",
+   "source": "https://lorebase.eu/taflor/plugins",
+   "tags": [
+    "pbta",
+    "2d6"
+   ],
+   "tier": "iframe",
+   "title": {
+    "de": "PbtA-Beispielsystem",
+    "en": "PbtA example system"
+   },
+   "versions": [
+    {
+     "api": "^1.0",
+     "download": "https://taflor.org/registry/files/pbta-system/1.0.0.zip",
+     "manifest": "https://taflor.org/registry/files/pbta-system/1.0.0.json",
+     "protocol": [
+      3
+     ],
+     "published": "2026-12-11T07:30:00Z",
+     "sha256": "47dd5c59786dcdd5e3994a150b43f294285cc8a5f979e19fcb26267cf9a25c06",
+     "size": 8285,
+     "tier": "iframe",
+     "version": "1.0.0"
+    }
+   ]
+  },
+  {
+   "category": "maps",
+   "description": {
+    "en": "Two cloth patterns for sea maps, data and pictures without code: the content plugin guide's example."
+   },
+   "id": "sea-patterns",
+   "kind": "content",
+   "license": "CC0-1.0",
+   "owner": "taflor",
+   "source": "https://lorebase.eu/taflor/plugins",
+   "tags": [
+    "sea",
+    "cloth"
+   ],
+   "tier": "content",
+   "title": {
+    "de": "Meeresmuster",
+    "en": "Sea patterns"
+   },
+   "versions": [
+    {
+     "download": "https://taflor.org/registry/files/sea-patterns/1.0.0.zip",
+     "manifest": "https://taflor.org/registry/files/sea-patterns/1.0.0.json",
+     "published": "2026-12-11T07:30:00Z",
+     "sha256": "358a2f54cda85d7016bf59599c83678dbe534d8dfded596f5eb91a9e3dc6212f",
+     "size": 1635,
+     "tier": "content",
+     "version": "1.0.0"
+    }
+   ]
+  }
+ ],
+ "signatures": [
+  {
+   "algorithm": "ed25519",
+   "keyId": "D64E56C144399227",
+   "value": "RGwSjXAjqx/XxqmUwYkVVT8IMFT5nTe27GiBJQpXvd4BtKdnws39XVHBBeOwBgvNUCpmy9jlgBEzdK+G/o0PCA=="
+  }
+ ]
+}

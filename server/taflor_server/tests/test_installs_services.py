@@ -168,7 +168,8 @@ class Network:
 
 
 class ServiceTestCase(TestCase):
-    policy = standalone()
+    # Without the official registry of the defaults: a test that reads a catalogue names it.
+    policy = standalone(catalogs=[])
 
     @classmethod
     def setUpTestData(cls):

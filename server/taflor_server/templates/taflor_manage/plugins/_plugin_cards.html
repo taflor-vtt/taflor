@@ -14,6 +14,7 @@
               <strong>{{ item.version }}</strong>
               {% if item.dev %}<span class="ui-badge ui-badge--warn">{% translate "dev link" %}</span>{% elif item.verified %}<span class="ui-badge ui-badge--ok">{% translate "verified" %}</span>{% else %}<span class="ui-badge ui-badge--warn">{% translate "not verified" %}</span>{% endif %}
               {% if item.sha256 %}<code class="ui-soft" title="sha256 {{ item.sha256 }}">{{ item.sha256|truncatechars:13 }}</code>{% endif %}
+              {% include "taflor_manage/plugins/_status.html" with item=item %}
             </div>
             <span class="ui-soft">{% include "taflor_manage/plugins/_source.html" with source=item.source %}</span>
             <span class="ui-soft">{% translate "Games using it:" %} {% for game in item.games %}{{ game.name }}{% if not forloop.last %}, {% endif %}{% empty %}{% translate "none" context "plugin list" %}{% endfor %}</span>

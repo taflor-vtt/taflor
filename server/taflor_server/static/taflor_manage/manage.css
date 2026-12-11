@@ -557,6 +557,31 @@ section.manage-banner button:hover {
 .manage-entry .ui-card-foot {
   justify-content: space-between;
 }
+.manage-entry-icon {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  object-fit: contain;
+}
+.manage-entry-media {
+  display: flex;
+  gap: var(--ui-space-2);
+  overflow-x: auto;
+}
+.manage-entry-media img {
+  height: 5rem;
+  width: auto;
+  border-radius: var(--ui-radius-s);
+}
+.manage-entry-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.1rem var(--ui-space-2);
+  margin: 0.25rem 0;
+}
+.manage-entry-facts dd {
+  margin: 0;
+}
 
 /* 3D objects: a picture on top of each card. */
 .manage-props {

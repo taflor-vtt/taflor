@@ -81,6 +81,11 @@ urlpatterns = [
         name="plugin_check_update",
     ),
     path("plugins/<slug:plugin_id>/remove/", plugins.remove, name="plugin_remove"),
+    path(
+        "plugins/<slug:plugin_id>/switch-on/",
+        plugins.switch_on,
+        name="plugin_switch_on",
+    ),
     path("security/", security.security, name="security"),
     path("props/", props.props, name="props"),
     path("props/import/", props.prop_import, name="prop_import"),

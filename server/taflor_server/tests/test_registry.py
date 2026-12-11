@@ -1,499 +1,830 @@
-"""The server extensions' registries, part 1 (SPEC §9.3, ``api.registry``): object kinds,
-object shapes, data-key policies, capabilities and document kinds. Each entry belongs to an
-extension, only an active one registers, and a conflict fails the extension that registers
-it. The test extension (``taflor_server.testing.extension``) registers one entry in each."""
+"""The registry on the server (SPEC §10.12, RG-1): the signed official index, the statuses of
+every catalogue, the malware switch-off and its undo, the banner and the catalogue browser's
+fields. No network: the canned answers of the install services' tests, and a test key pair."""
 
-from types import SimpleNamespace
-from unittest import mock
+import base64
+import hashlib
+import json
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from django.core.cache import cache
-from django.test import SimpleTestCase, TestCase
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
 
-from taflor_server import (
-    api,
-    capabilities,
-    docs,
-    extensions,
-    locks,
-    protocol,
-    registry,
-    shaping,
+from taflor_server import locks as real_locks
+from taflor_server.installs import catalogues, services, signing, sources
+from taflor_server.installs.services import Refused
+from taflor_server.installs.tests.archives import plugin, zipped
+from taflor_server.models import AuditEntry, CatalogueState, PluginRecord
+from taflor_server.testing.fixtures import make_game, make_user
+from taflor_server.tests.test_installs_services import (
+    CATALOG,
+    ServiceTestCase,
+    standalone,
 )
-from taflor_server.host import DataKeyPolicy
-from taflor_server.models import TableObject
-from taflor_server.testing.extension.apps import COUNTER
-from taflor_server.tests.utils import add_extension, create_table_world
 
-SCHEMA = {"type": "object", "properties": {"segments": {"type": "integer"}}}
+OFFICIAL = catalogues.OFFICIAL_INDEX
+MIRROR = catalogues.MIRROR
 
 
-def lock_with(*plugins, game_pk=None):
-    """A stand-in for a game's ``Lock`` with the plugins ``plugins``."""
-    return SimpleNamespace(ids=lambda: plugins, kinds=lambda: {}, game_pk=game_pk)
+def minisign_key(private, key_id=b"\x01\x02\x03\x04\x05\x06\x07\x08"):
+    """The minisign public key line of ``private``."""
+    public = private.public_key().public_bytes_raw()
+    return base64.b64encode(b"Ed" + key_id + public).decode()
 
 
-class RegistrationTests(SimpleTestCase):
-    def test_api_exports_the_registries(self):
-        self.assertIn("registry", api.__all__)
-        self.assertIs(api.registry, registry)
-        for name in registry.__all__:
-            with self.subTest(name=name):
-                self.assertTrue(hasattr(registry, name))
+CI_KEY = Ed25519PrivateKey.generate()
+BACKUP_KEY = Ed25519PrivateKey.generate()
+OTHER_KEY = Ed25519PrivateKey.generate()
+KEYS = [minisign_key(CI_KEY), minisign_key(BACKUP_KEY, b"\x09" * 8)]
 
-    def test_an_inactive_extension_registers_nothing(self):
-        add_extension(self, "pbta", status=extensions.INCOMPATIBLE)
-        with self.assertLogs("taflor_server.registry", "INFO") as logs:
-            found = registry.object_kinds.register(
-                "pbta:clock", schema=SCHEMA, extension="pbta"
-            )
-        self.assertIsNone(found)
-        self.assertNotIn("pbta:clock", registry.object_kinds.entries())
-        self.assertIn("incompatible", logs.output[0])
 
-    def test_an_unknown_extension_raises(self):
-        with self.assertRaises(LookupError):
-            registry.capabilities.register(
-                capabilities.Capability("nobody.moves"), extension="nobody"
-            )
+def stamp(moment):
+    return moment.isoformat().replace("+00:00", "Z")
 
-    def test_a_conflict_fails_the_extension_and_takes_back_its_entries(self):
-        first = add_extension(self, "pbta")
-        second = add_extension(self, "pbta-extra", plugin="pbta")
-        registry.object_kinds.register("pbta:clock", schema=SCHEMA, extension="pbta")
-        registry.data_policies.register(
-            DataKeyPolicy("token", "mood"), extension="pbta-extra"
-        )
-        with self.assertLogs("taflor_server.registry", "ERROR"):
-            found = registry.object_kinds.register(
-                "pbta:clock", schema=SCHEMA, extension="pbta-extra"
-            )
-        self.assertIsNone(found)
-        self.assertEqual(
-            (first.status, second.status), (extensions.ACTIVE, extensions.FAILED)
-        )
-        self.assertEqual(
-            second.reasons, ["object_kinds: pbta:clock is registered by pbta already"]
-        )
-        self.assertEqual(registry.object_kinds.owner("pbta:clock"), "pbta")
-        self.assertEqual(registry.data_policies.policies({"pbta-extra"}), ())
-        # It registers nothing more.
-        with self.assertLogs("taflor_server.registry", "INFO"):
-            registry.object_shape.register(
-                lambda obj, for_gm: {}, extension="pbta-extra"
-            )
-        self.assertNotIn("pbta-extra", registry.object_shape.entries())
 
-    def refused(self, register, reason, extension="pbta", plugin=None, ext=None):
-        """``register()`` fails ``extension`` (or ``ext``) with a reason that holds
-        ``reason``."""
-        if ext is None:
-            ext = add_extension(self, extension, plugin=plugin)
-        with self.assertLogs("taflor_server.registry", "ERROR"):
-            self.assertIsNone(register())
-        self.assertEqual(ext.status, extensions.FAILED)
-        self.assertIn(reason, ext.reasons[0])
+CATALOGUE_SCHEMA = None
 
-    def test_object_kinds_are_checked(self):
-        cases = {
-            "another id": (lambda: ("dnd:clock", {}, SCHEMA), "pbta:<name>"),
-            "no colon": (lambda: ("clock", {}, SCHEMA), "no kind of its own"),
-            "a bad name": (lambda: ("pbta:Clock", {}, SCHEMA), "no kind of its own"),
-            "an unknown field": (
-                lambda: ("pbta:clock", {"colour": 1}, SCHEMA),
-                "colour",
-            ),
-            "a bad layer": (lambda: ("pbta:clock", {"layer": "sky"}, SCHEMA), "layer"),
-            "dataSchema": (
-                lambda: ("pbta:clock", {"dataSchema": "x.json"}, SCHEMA),
-                "as schema",
-            ),
-            "a slow schema": (
-                lambda: ("pbta:clock", {}, {"type": "string", "pattern": "(a+)+$"}),
-                "its schema",
-            ),
+
+def valid(value):
+    """``value``, after checking it against ``catalogue/v1.json``: the tests publish only
+    catalogues the schema takes, as the registry's CI writes them."""
+    global CATALOGUE_SCHEMA
+    if CATALOGUE_SCHEMA is None:
+        import taflor_protocol
+
+        CATALOGUE_SCHEMA = taflor_protocol.validator("catalogue/v1.json")
+    errors = [error.message for error in CATALOGUE_SCHEMA.iter_errors(value)]
+    if errors:
+        raise AssertionError(f"not a valid catalogue: {errors}")
+    return value
+
+
+def unsigned(value):
+    """A catalogue of another source, valid, as bytes."""
+    return json.dumps(valid(value)).encode()
+
+
+def signed(index, *, key=CI_KEY, generated=None, expires=None):
+    """``index`` with ``generated``, ``expires`` and a signature of ``key``, as bytes."""
+    now = timezone.now()
+    body = {
+        "catalogueVersion": 1,
+        "generated": stamp(generated or now - timedelta(minutes=1)),
+        "expires": stamp(expires or now + timedelta(days=14)),
+        "plugins": [],
+        **index,
+    }
+    signature = key.sign(signing.canonical(body))
+    body["signatures"] = [
+        {
+            "algorithm": "ed25519",
+            "keyId": "0807060504030201",
+            "value": base64.b64encode(signature).decode(),
         }
-        for name, (values, reason) in cases.items():
-            with self.subTest(name):
-                kind, spec, schema = values()
-                self.refused(
-                    lambda kind=kind, spec=spec, schema=schema: (
-                        registry.object_kinds.register(
-                            kind, spec, schema=schema, extension="pbta"
-                        )
-                    ),
-                    reason,
+    ]
+    return json.dumps(valid(body), ensure_ascii=False, indent=1).encode()
+
+
+class SigningTests(TestCase):
+    def keys(self):
+        return [signing.key_from_minisign(text) for text in KEYS]
+
+    def test_the_key_id_is_minisigns_little_endian_number(self):
+        self.assertEqual(self.keys()[0].key_id, "0807060504030201")
+        with self.assertRaises(ValueError):
+            signing.key_from_minisign("RWQ=")
+
+    def test_canonical_bytes_sort_keys_and_keep_text(self):
+        self.assertEqual(
+            signing.canonical({"b": "ä/ ", "a": [1, True, None], "c": "\n\x1f"}),
+            '{"a":[1,true,null],"b":"ä/ ","c":"\\n\\u001f"}'.encode(),
+        )
+
+    def test_a_good_index_is_accepted_with_either_key(self):
+        for key in (CI_KEY, BACKUP_KEY):
+            with self.subTest(key=key):
+                accepted = signing.check(
+                    signed({"plugins": []}, key=key), keys=self.keys()
                 )
-                self.doCleanups()
+                self.assertEqual(accepted.index["plugins"], [])
 
-    def test_a_kind_of_the_extensions_plugin_is_its_own(self):
-        add_extension(self, "pbta-server", plugin="pbta")
-        spec = registry.object_kinds.register(
-            "pbta:clock",
-            {
-                "layer": "tokens",
-                "carriedByMaps": True,
-                "playerFields": {"create": True},
-            },
-            schema=SCHEMA,
-            extension="pbta-server",
-        )
-        self.assertEqual(
-            (spec.kind, spec.plugin, spec.layer, spec.carried, spec.player_create),
-            ("pbta:clock", "pbta", "tokens", "token", True),
-        )
-
-    def test_a_base_plugins_kind_stays_the_cores(self):
-        self.refused(
-            lambda: registry.object_kinds.register(
-                "dice:die", schema=SCHEMA, extension="dice-rules"
-            ),
-            "a base plugin's kind",
-            extension="dice-rules",
-            plugin="dice",
-        )
-
-    def test_data_policies_are_checked(self):
-        cases = {
-            "a core key": (DataKeyPolicy("token", "shape"),),
-            "ext": (DataKeyPolicy("token", "ext"),),
-            "twice": (DataKeyPolicy("token", "mood"), DataKeyPolicy("token", "mood")),
-            "no policy": ({"kind": "token", "key": "mood"},),
-        }
-        reasons = {
-            "a core key": "registered by the core",
-            "ext": "data.ext belongs to the plugins",
-            "twice": "given twice",
-            "no policy": "not a DataKeyPolicy",
-        }
-        for name, policies in cases.items():
-            with self.subTest(name):
-                self.refused(
-                    lambda policies=policies: registry.data_policies.register(
-                        *policies, extension="pbta"
-                    ),
-                    reasons[name],
-                )
-                self.doCleanups()
-
-    def test_capabilities_join_the_catalogue(self):
-        add_extension(self, "pbta")
-        capability = capabilities.Capability("pbta.moves", gates=("x.pbta.move",))
-        registry.capabilities.register(capability, extension="pbta")
-        self.assertEqual(capabilities.for_message("x.pbta.move"), "pbta.moves")
-        # A failed extension's capability leaves the catalogue again.
-        registry.drop("pbta")
-        self.assertNotIn(capability, capabilities.known())
-        self.assertIsNone(capabilities.for_message("x.pbta.move"))
-        self.assertIn(
-            "test-extension.counting", {each.name for each in capabilities.known()}
-        )
-
-    def test_capabilities_are_checked(self):
-        for name, reason in (
-            ("moves", "no capability of its own"),
-            ("dnd.moves", "pbta.<name>"),
-            ("test-extension.counting", "no capability of its own"),
+    def test_a_changed_or_foreign_index_is_refused(self):
+        data = signed({"plugins": []}).replace(b'"plugins": []', b'"plugins": [{}]')
+        for case, payload in (
+            ("changed", data),
+            ("foreign key", signed({"plugins": []}, key=OTHER_KEY)),
+            ("unsigned", json.dumps({"plugins": []}).encode()),
         ):
-            with self.subTest(name):
-                self.refused(
-                    lambda name=name: registry.capabilities.register(
-                        capabilities.Capability(name), extension="pbta"
-                    ),
-                    reason,
-                )
-                self.doCleanups()
+            with self.subTest(case), self.assertRaises(signing.IndexRefused):
+                signing.check(payload, keys=self.keys())
 
-    def test_doc_kinds_register_their_kind_and_creator(self):
-        add_extension(self, "pbta")
+    def test_without_a_trusted_key_nothing_verifies(self):
+        with self.assertRaisesMessage(signing.IndexRefused, "no registry key"):
+            signing.check(signed({"plugins": []}), keys=[])
+        # The shipped keys are placeholders until RG-3.
+        self.assertEqual(signing.trusted_keys(), [])
+        with override_settings(TABLE_REGISTRY_KEYS=KEYS):
+            self.assertEqual(len(signing.trusted_keys()), 2)
 
-        class ClockCreator(docs.Creator):
-            kind = "pbta:clock"
+    def test_numbers_that_jcs_writes_differently_are_refused(self):
+        for text in (
+            b'{"a": 1.5}',
+            b'{"a": 1e3}',
+            b'{"a": NaN}',
+            b'{"a": Infinity}',
+            b'{"a": 9007199254740992}',
+            '{"ä": 1}'.encode(),
+            b'{"a": "\\ud800"}',
+            b"[]",
+        ):
+            with self.subTest(text=text), self.assertRaises(signing.IndexRefused):
+                signing.parse(text)
+        self.assertEqual(signing.parse(b'{"a": 9007199254740991}')["a"], 2**53 - 1)
 
-        entry = docs.KindDoc("pbta:clock", "Clocks")
-        registry.doc_kinds.register(entry, creator=ClockCreator, extension="pbta")
-        self.assertIs(docs.kind_doc("pbta:clock"), entry)
-        self.assertIsInstance(docs.creator("pbta:clock"), ClockCreator)
-        registry.drop("pbta")
-        self.assertIsNone(docs.kind_doc("pbta:clock"))
-        self.assertIsNone(docs.creator("pbta:clock"))
+    def test_times(self):
+        now = timezone.now()
+        keys = self.keys()
+        with self.assertRaisesMessage(signing.IndexRefused, "expired"):
+            signing.check(
+                signed(
+                    {},
+                    generated=now - timedelta(days=15),
+                    expires=now - timedelta(days=1),
+                ),
+                keys=keys,
+            )
+        with self.assertRaisesMessage(signing.IndexRefused, "future"):
+            signing.check(signed({}, generated=now + timedelta(minutes=10)), keys=keys)
+        # Four minutes ahead is a clock that differs a little.
+        signing.check(signed({}, generated=now + timedelta(minutes=4)), keys=keys)
+        old = now - timedelta(hours=2)
+        with self.assertRaisesMessage(signing.IndexRefused, "old copy"):
+            signing.check(
+                signed({}, generated=old), keys=keys, newest=now - timedelta(hours=1)
+            )
+        accepted = signing.check(signed({}, generated=old), keys=keys, newest=old)
+        self.assertEqual(accepted.generated, old.replace(microsecond=old.microsecond))
 
-    def test_doc_kinds_are_checked(self):
-        class OtherCreator(docs.Creator):
-            kind = "pbta:other"
 
-        for name, (entry, creator, reason) in {
-            "another id": (
-                docs.KindDoc("dnd:clock", "Clocks"),
-                None,
-                "no kind of its own",
-            ),
-            "the core's": (
-                docs.KindDoc("dice:die", "Dice"),
-                None,
-                "registered by the core",
-            ),
-            "a creator of another kind": (
-                docs.KindDoc("pbta:clock", "Clocks"),
-                OtherCreator,
-                "no Creator of the kind",
-            ),
-        }.items():
-            with self.subTest(name):
-                self.refused(
-                    lambda entry=entry, creator=creator: registry.doc_kinds.register(
-                        entry, creator=creator, extension="pbta-dice"
-                    ),
-                    reason,
-                    extension="pbta-dice",
-                    plugin="dice" if name == "the core's" else "pbta",
-                )
-                self.doCleanups()
+class ParsingTests(TestCase):
+    def test_a_bad_entry_is_left_out_not_the_index(self):
+        index = {
+            "plugins": [
+                "nonsense",
+                {"id": 7},
+                {
+                    "id": "moss",
+                    "versions": [
+                        {
+                            "version": "1.0.0",
+                            "sha256": "a" * 64,
+                            "download": "https://x/1.zip",
+                        },
+                        {
+                            "version": "1.1.0",
+                            "sha256": "short",
+                            "download": "https://x/2.zip",
+                        },
+                        {"version": "1.2.0", "sha256": "b" * 64, "status": "odd"},
+                        {"version": "1.3.0", "sha256": "c" * 64, "status": "blocked"},
+                        {
+                            "version": "1.4.0",
+                            "sha256": "d" * 64,
+                            "manifest": "http://x/m",
+                        },
+                    ],
+                },
+            ]
+        }
+        every = sources.catalogue_versions(index)["moss"]
+        self.assertEqual([e["version"] for e in every], ["1.0.0", "1.3.0", "1.4.0"])
+        # A block without its reasonType counts as "other".
+        self.assertEqual(every[1]["reasonType"], "other")
+        installable = sources.parse_catalogue(index)["moss"]
+        self.assertEqual([e["version"] for e in installable], ["1.0.0"])
 
-    def test_one_shape_per_extension(self):
-        ext = add_extension(self, "pbta")
-        registry.object_shape.register(lambda obj, for_gm: {}, extension="pbta")
-        self.refused(
-            lambda: registry.object_shape.register(
-                lambda obj, for_gm: {}, extension="pbta"
-            ),
-            "pbta is registered by pbta already",
-            ext=ext,
+    def test_a_blocked_listing_blocks_every_version(self):
+        index = {
+            "plugins": [
+                {
+                    "id": "moss",
+                    "status": "blocked",
+                    "reason": "stolen art",
+                    "reasonType": "license",
+                    "versions": [
+                        {
+                            "version": "1.0.0",
+                            "sha256": "a" * 64,
+                            "download": "https://x/1.zip",
+                        },
+                        {
+                            "version": "1.1.0",
+                            "sha256": "b" * 64,
+                            "status": "blocked",
+                            "reason": "a miner",
+                            "reasonType": "malware",
+                        },
+                    ],
+                }
+            ]
+        }
+        found = catalogues.statuses_of_index(index, catalog=OFFICIAL, signed=True)
+        self.assertEqual(
+            [(s.version, s.reason_type, s.reason) for s in found],
+            [("1.0.0", "license", "stolen art"), ("1.1.0", "malware", "a miner")],
         )
+        self.assertEqual(sources.parse_catalogue(index), {})
 
 
-class LoadTests(SimpleTestCase):
-    """A failure a registry sets outlives the next ``load()``, and the core's ``ready`` doesn't
-    load again: an extension listed before ``taflor_server`` in ``INSTALLED_APPS`` has its
-    ``ready`` run first, and loads the descriptors through the registry it calls."""
+@override_settings(TABLE_REGISTRY_KEYS=KEYS)
+class RegistryTestCase(ServiceTestCase):
+    policy = standalone(catalogs=[OFFICIAL, CATALOG])
 
     def setUp(self):
-        self.addCleanup(extensions.load)
-        self.addCleanup(registry.drop, "pbta-extra")
-        failures = mock.patch.dict(extensions._later_failures)
-        failures.start()
-        self.addCleanup(failures.stop)
-
-    def config(self, label, **descriptor):
-        return SimpleNamespace(
-            label=label,
-            name=label,
-            table_extension={
-                "version": "1.0.0",
-                "api": ">=1.0,<2",
-                "protocol": [3],
-                **descriptor,
-            },
-        )
-
-    def test_a_registry_failure_outlives_a_new_load(self):
-        configs = [
-            self.config("pbta_table", id="pbta"),
-            self.config("pbta_extra", id="pbta-extra", plugin="pbta"),
-        ]
-        extensions.load(configs)
-        self.addCleanup(registry.drop, "pbta")
-        registry.object_kinds.register("pbta:clock", schema=SCHEMA, extension="pbta")
-        with self.assertLogs("taflor_server.registry", "ERROR"):
-            registry.object_kinds.register(
-                "pbta:clock", schema=SCHEMA, extension="pbta-extra"
-            )
-        with self.assertLogs("taflor_server.extensions", "WARNING"):
-            loaded = extensions.load(configs)
-        self.assertEqual(
-            [(ext.id, ext.status) for ext in loaded],
-            [("pbta", "active"), ("pbta-extra", "failed")],
-        )
-        self.assertEqual(
-            loaded[1].reasons,
-            ["object_kinds: pbta:clock is registered by pbta already"],
-        )
-        self.assertNotIn("pbta-extra", extensions.enabled(lock_with("pbta")))
-
-    def test_the_cores_ready_keeps_what_is_loaded(self):
-        from django.apps import apps
-
-        before = extensions.all_extensions()
-        with mock.patch.object(extensions, "load") as load:
-            apps.get_app_config("table").ready()
-        load.assert_not_called()
-        self.assertEqual(
-            [id(ext) for ext in extensions.all_extensions()],
-            [id(ext) for ext in before],
-        )
-
-
-class EnabledTests(SimpleTestCase):
-    def test_an_extension_of_a_plugin_counts_where_the_game_has_it(self):
-        add_extension(self, "pbta", plugin="pbta")
-        registry.object_kinds.register("pbta:clock", schema=SCHEMA, extension="pbta")
-        self.assertIsNotNone(
-            registry.object_kinds.spec("pbta:clock", lock_with("pbta"))
-        )
-        self.assertIsNone(registry.object_kinds.spec("pbta:clock", lock_with("dice")))
-        # Without a game's lock, the bundled plugins stand in: pbta isn't one.
-        self.assertIsNone(registry.object_kinds.spec("pbta:clock", None))
-        with locks.using(lock_with("pbta")):
-            self.assertEqual(protocol.kind_spec("pbta:clock").kind, "pbta:clock")
-            self.assertIn("pbta:clock", protocol.kind_specs())
-        with locks.using(lock_with()):
-            self.assertIsNone(protocol.kind_spec("pbta:clock"))
-            self.assertFalse(protocol.kind_available("pbta:clock"))
-            self.assertFalse(protocol.kind_creatable("pbta:clock"))
-
-    def test_api_extension_enabled_asks_for_a_tables_game(self):
-        add_extension(self, "pbta", plugin="pbta")
-        add_extension(self, "broken", status=extensions.INCOMPATIBLE)
-        table = SimpleNamespace(game_id=7, game="game 7")
-        with locks.using(lock_with("pbta", game_pk=7)):
-            self.assertTrue(api.extension_enabled(table, "pbta"))
-            self.assertTrue(api.extension_enabled(table, "test-extension"))
-            self.assertFalse(api.extension_enabled(table, "broken"))
-            self.assertFalse(api.extension_enabled(table, "nothing"))
-        # Another game's lock is no answer: the table's own game's is resolved.
-        with (
-            locks.using(lock_with("pbta", game_pk=8)),
-            mock.patch.object(locks, "resolve", return_value=lock_with()) as resolve,
-        ):
-            self.assertFalse(api.extension_enabled(table, "pbta"))
-        resolve.assert_called_once_with("game 7")
-
-    def test_the_test_extension_counts_everywhere(self):
-        self.assertEqual(extensions.enabled_ids(lock_with()), {"test-extension"})
-        with locks.using(lock_with()):
-            self.assertTrue(protocol.kind_creatable(COUNTER))
-
-    def test_failed_url_modules_take_the_entries_back(self):
-        ext = add_extension(self, "pbta")
-        ext.descriptor["urls"] = "no_such_module.urls"
-        registry.object_kinds.register("pbta:clock", schema=SCHEMA, extension="pbta")
-        with (
-            mock.patch.object(extensions, "_extensions", [ext]),
-            mock.patch.dict(extensions._later_failures),
-            self.assertLogs("taflor_server.extensions", "ERROR"),
-        ):
-            extensions.url_patterns()
-        self.assertNotIn("pbta:clock", registry.object_kinds.entries())
-
-
-class CounterTests(TestCase):
-    """The test extension's kind on a table: its defaults, its clean, its schema, its data
-    policy and its shape."""
-
-    @classmethod
-    def setUpTestData(cls):
-        create_table_world(cls)
-
-    def setUp(self):
+        super().setUp()
         cache.clear()
         self.addCleanup(cache.clear)
 
-    def create(self, **values):
-        return api.create_object(
-            self.table, self.gm, COUNTER, {"x": 100, "y": 100, **values}
-        )
-
-    def test_a_counter_takes_its_kinds_rules(self):
-        counter = self.create(data={"secret": "a trap"})
-        self.assertEqual(
-            (counter.layer, counter.width, counter.data),
-            ("objects", 64, {"count": 0, "step": 1, "secret": "a trap"}),
-        )
-        api.update_object(self.table, counter.pk, {"data": {"step": 3, "count": 9}})
-        with self.assertRaisesMessage(api.ProtocolError, "steps of 3"):
-            api.update_object(self.table, counter.pk, {"data": {"count": 10}})
-        with self.assertRaises(api.ProtocolError):
-            api.update_object(self.table, counter.pk, {"data": {"count": 102}})
-        with self.assertRaises(api.ProtocolError):
-            api.update_object(self.table, counter.pk, {"width": 10, "layer": "map"})
-
-    def test_its_clean_gets_only_data_that_matches_the_schema(self):
-        # clean_counter computes ``count % step``: a text there would be a TypeError, an
-        # internal error, before the schema check ran first.
-        for data in ({"count": "ten"}, {"step": "3", "count": 9}, {"count": None}):
-            with self.subTest(data=data):
-                with self.assertRaisesMessage(api.ProtocolError, "doesn't match"):
-                    self.create(data=data)
-        counter = self.create()
-        for data in ({"count": "ten"}, {"step": "3", "count": 9}):
-            with self.subTest(data=data):
-                with self.assertRaisesMessage(api.ProtocolError, "doesn't match"):
-                    api.update_object(self.table, counter.pk, {"data": data})
-
-    def test_data_its_clean_changes_is_checked_again(self):
-        spec = registry.object_kinds.entries()[COUNTER]
-        overflow = mock.patch.object(
-            spec, "clean", lambda patch, obj: {**patch, "data": {"count": 1000}}
-        )
-        counter = self.create()
-        with overflow:
-            with self.assertRaisesMessage(api.ProtocolError, "doesn't match"):
-                self.create()
-            with self.assertRaisesMessage(api.ProtocolError, "doesn't match"):
-                api.update_object(self.table, counter.pk, {"data": {"count": 1}})
-        self.assertEqual(api.get_object(self.table, counter.pk).data["count"], 0)
-
-    def test_data_its_clean_changes_in_place_is_checked_again(self):
-        def in_place(patch, obj):
-            patch["data"]["count"] = 1000
-            return patch
-
-        spec = registry.object_kinds.entries()[COUNTER]
-        before = TableObject.objects.filter(table=self.table).count()
-        with mock.patch.object(spec, "clean", in_place):
-            with self.assertRaisesMessage(api.ProtocolError, "doesn't match"):
-                self.create(data={"count": 1})
-        self.assertEqual(TableObject.objects.filter(table=self.table).count(), before)
-
-    def test_a_nested_change_its_clean_makes_in_place_is_checked_again(self):
-        # A kind with nested data, whose cleaner changes a value deep inside the patch.
-        add_extension(self, "pbta")
-        schema = {
-            "type": "object",
-            "properties": {
-                "track": {
-                    "type": "object",
-                    "properties": {"mark": {"type": "integer"}},
-                }
-            },
+    def release(self, version, **fields):
+        """An archive of ``moss`` at ``version`` on the mirror: its index entry."""
+        data = zipped(plugin({"a.json": {}}, version=version))
+        url = f"{MIRROR}moss/{version}.zip"
+        self.network.answers[url] = data
+        return {
+            "version": version,
+            "download": url,
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "api": "^1.0",
+            "tier": "content",
+            **fields,
         }
 
-        def deep(patch, obj):
-            if obj is not None:
-                patch["data"]["track"]["mark"] = "bad"
-            return patch
+    def publish(self, versions, listing=None, **options):
+        self.network.answers[OFFICIAL] = signed(
+            {"plugins": [{"id": "moss", "versions": versions, **(listing or {})}]},
+            **options,
+        )
 
-        registry.object_kinds.register(
-            "pbta:track", schema=schema, clean=deep, extension="pbta"
+    def block(self, entry, reason_type="malware", reason="It mines coins."):
+        blocked = {
+            key: value
+            for key, value in entry.items()
+            if key not in ("download", "manifest")
+        }
+        return {
+            **blocked,
+            "status": "blocked",
+            "reason": reason,
+            "reasonType": reason_type,
+        }
+
+    def install_moss(self, version="1.0.0", game=None):
+        staged = services.install(
+            {"type": "catalog", "catalog": OFFICIAL, "id": "moss", "version": version},
+            actor=self.admin,
+            game=game,
         )
-        track = api.create_object(
-            self.table,
-            self.gm,
-            "pbta:track",
-            {"x": 0, "y": 0, "data": {"track": {"mark": 1}}},
-        )
-        with self.assertRaisesMessage(api.ProtocolError, "doesn't match"):
-            api.update_object(self.table, track.pk, {"data": {"track": {"mark": 2}}})
+        with self.captureOnCommitCallbacks(execute=True):
+            return services.commit(staged, actor=self.admin)
+
+
+class OfficialIndexTests(RegistryTestCase):
+    def test_an_install_from_the_signed_index(self):
+        entry = self.release("1.0.0")
+        self.publish([entry])
+        record = self.install_moss()
+        self.assertTrue(record.verified)
+        self.assertEqual(record.source["download"], entry["download"])
+        state = CatalogueState.objects.get(url=OFFICIAL)
+        self.assertIsNotNone(state.generated)
+        self.assertEqual(state.problem, "")
+
+    def test_a_refused_index_says_why_and_an_old_one_is_refused_after_a_restart(self):
+        entry = self.release("1.0.0")
+        self.publish([entry])
+        catalogues.load(OFFICIAL, fresh=True)
+        self.publish([entry], generated=timezone.now() - timedelta(days=1))
+        cache.clear()
+        with self.assertRaises(signing.IndexRefused):
+            catalogues.load(OFFICIAL)
+        self.assertIn("old copy", CatalogueState.objects.get(url=OFFICIAL).problem)
+        self.network.answers[OFFICIAL] = signed({"plugins": []}, key=OTHER_KEY)
+        # A failure is cached like an index: the next fetch comes after CACHE_SECONDS.
+        self.assertIn("old copy", services.catalogue(actor=self.admin)["problems"][0])
+        cache.clear()
+        found = services.catalogue(actor=self.admin)
+        self.assertIn("No signature", found["problems"][0])
+
+    def test_an_unreachable_index_changes_nothing_installed(self):
+        entry = self.release("1.0.0")
+        self.publish([entry])
+        self.install_moss()
+        del self.network.answers[OFFICIAL]
+        self.assertEqual(catalogues.refresh()[0][0], OFFICIAL)
+        self.assertTrue(catalogues.refresh()[0][1])
+        self.assertEqual(PluginRecord.objects.get().switched_off, {})
+
+
+class StatusTests(RegistryTestCase):
+    def test_a_yanked_version_is_never_the_newest_but_installs_when_named(self):
+        old, new = self.release("1.0.0"), self.release("1.1.0")
+        self.publish([old, {**new, "status": "yanked", "reason": "A broken tile."}])
         self.assertEqual(
-            api.get_object(self.table, track.pk).data["track"], {"mark": 1}
+            services.catalogue(actor=self.admin)["entries"][0]["version"], "1.0.0"
+        )
+        staged = services.install(
+            {"type": "catalog", "catalog": OFFICIAL, "id": "moss"}, actor=self.admin
+        )
+        self.assertEqual(staged.version, "1.0.0")
+        services.discard(staged)
+        staged = services.install(
+            {"type": "catalog", "catalog": OFFICIAL, "id": "moss", "version": "1.1.0"},
+            actor=self.admin,
+        )
+        self.assertEqual(services.review(staged)["yanked"]["reason"], "A broken tile.")
+
+    def test_a_blocked_version_is_refused_from_every_source(self):
+        entry = self.release("1.0.0")
+        data = self.network.answers[entry["download"]]
+        self.publish([self.block(entry, "license", "Stolen art.")])
+        with self.assertRaises(Refused) as refused:
+            self.install_moss()
+        self.assertEqual(refused.exception.code, "blocked")
+        catalogues.load(OFFICIAL, fresh=True)
+        with self.assertRaises(Refused) as refused:
+            services.install(
+                {"type": "zip", "upload": data, "filename": "moss.zip"},
+                actor=self.admin,
+            )
+        self.assertEqual(refused.exception.code, "blocked")
+        self.assertIn("Stolen art.", refused.exception.message)
+
+    def test_a_block_keeps_it_running_but_out_of_new_games(self):
+        entry = self.release("1.0.0")
+        self.publish([entry])
+        self.install_moss()
+        playing, other = make_game(), make_game()
+        services.enable(playing, "moss", actor=self.admin)
+        self.publish([self.block(entry, "broken", "It breaks maps.")])
+        catalogues.load(OFFICIAL, fresh=True)
+        record = PluginRecord.objects.get()
+        self.assertEqual(record.switched_off, {})
+        self.assertEqual(self.locks.pins[playing.pk], {"moss": "1.0.0"})
+        with self.assertRaises(Refused) as refused:
+            services.enable(other, "moss", actor=self.admin)
+        self.assertEqual(refused.exception.code, "blocked")
+        listed = services.installed()[0]["versions"][0]
+        self.assertEqual(listed["status"].reason, "It breaks maps.")
+
+    def test_an_unsigned_catalogues_malware_block_only_warns(self):
+        data = zipped(plugin({"a.json": {}}, version="1.0.0"))
+        sha = hashlib.sha256(data).hexdigest()
+        self.network.answers["https://plugins.example.org/moss.zip"] = data
+        self.network.answers[CATALOG] = unsigned(
+            [
+                {
+                    "id": "moss",
+                    "versions": [
+                        {
+                            "version": "1.0.0",
+                            "sha256": sha,
+                            "download": "https://plugins.example.org/moss.zip",
+                        }
+                    ],
+                }
+            ]
+        )
+        staged = services.install(
+            {"type": "catalog", "catalog": CATALOG, "id": "moss"}, actor=self.admin
+        )
+        with self.captureOnCommitCallbacks(execute=True):
+            services.commit(staged, actor=self.admin)
+        self.network.answers[CATALOG] = unsigned(
+            [
+                {
+                    "id": "moss",
+                    "versions": [
+                        {
+                            "version": "1.0.0",
+                            "sha256": sha,
+                            "status": "blocked",
+                            "reason": "Coins.",
+                            "reasonType": "malware",
+                        }
+                    ],
+                }
+            ]
+        )
+        catalogues.load(CATALOG, fresh=True)
+        self.assertEqual(PluginRecord.objects.get().switched_off, {})
+        self.assertTrue(catalogues.refusal("moss", "1.0.0", sha))
+
+
+class MalwareTests(RegistryTestCase):
+    def setUp(self):
+        super().setUp()
+        self.entry = self.release("1.0.0")
+        self.publish([self.entry])
+        self.install_moss()
+        self.game, self.other = make_game(), make_game()
+        services.enable(self.game, "moss", actor=self.admin)
+
+    def switch_off(self):
+        self.publish([self.block(self.entry)])
+        catalogues.load(OFFICIAL, fresh=True)
+        return PluginRecord.objects.get()
+
+    def test_a_malware_block_switches_it_off_everywhere_with_audit_rows(self):
+        record = self.switch_off()
+        self.assertEqual(record.switched_off["reason"], "It mines coins.")
+        self.assertEqual(record.switched_off["games"], [self.game.pk])
+        rows = AuditEntry.objects.filter(action="plugin.switch_off").order_by("pk")
+        self.assertEqual([row.game_id for row in rows], [None, self.game.pk])
+        self.assertEqual(rows[0].detail["reasonType"], "malware")
+        # The data stays: the record and the pin are kept.
+        self.assertEqual(self.locks.pins[self.game.pk], {"moss": "1.0.0"})
+        # A second check doesn't switch it off twice.
+        catalogues.load(OFFICIAL, fresh=True)
+        self.assertEqual(
+            AuditEntry.objects.filter(action="plugin.switch_off").count(), 2
         )
 
-    def test_its_shape_and_policy(self):
-        counter = self.create(data={"count": 99, "secret": "a trap"})
-        shaper = shaping.Shaper(self.table)
-        for_gm = shaper.shape(counter, True)
-        for_players = shaper.shape(counter, False)
-        self.assertEqual(for_gm["meta"], {"test-extension": {"full": True}})
-        self.assertEqual(for_gm["data"]["secret"], "a trap")
-        self.assertNotIn("secret", for_players["data"])
-        self.assertEqual(for_players["meta"], {"test-extension": {"full": True}})
-        # Other kinds get no meta from it.
-        note = api.create_object(self.table, self.gm, api.KIND_NOTE, {"x": 0, "y": 0})
-        self.assertEqual(shaper.shape(note, True)["meta"], {})
+    def test_nothing_switches_it_on_again(self):
+        self.switch_off()
+        for call in (
+            lambda: services.enable(self.other, "moss", actor=self.admin),
+            lambda: services.update(self.other, "moss", "1.0.0", actor=self.admin),
+            lambda: services.update_all_games("moss", "1.0.0", actor=self.admin),
+        ):
+            with self.subTest(call=call), self.assertRaises(Refused) as refused:
+                call()
+            self.assertEqual(refused.exception.code, "blocked")
+        # Even when the index no longer blocks it: only the admin's undo brings it back.
+        self.publish([self.entry])
+        catalogues.load(OFFICIAL, fresh=True)
+        with self.assertRaises(Refused):
+            services.enable(self.other, "moss", actor=self.admin)
 
-    def test_a_shape_that_raises_is_left_out(self):
-        add_extension(self, "pbta")
-        registry.object_shape.register(lambda obj, for_gm: 1 / 0, extension="pbta")
-        counter = self.create()
-        with self.assertLogs("taflor_server.registry", "ERROR"):
-            shape = shaping.Shaper(self.table).shape(counter, True)
-        self.assertEqual(shape["meta"], {"test-extension": {"full": False}})
+    def test_the_admin_undoes_a_false_positive_once_the_block_is_lifted(self):
+        self.switch_off()
+        with self.assertRaises(Refused) as refused:
+            services.undo_switch_off("moss", "1.0.0", actor=self.admin)
+        self.assertEqual(refused.exception.code, "blocked")
+        with self.assertRaises(Refused) as refused:
+            services.undo_switch_off("moss", "1.0.0", actor=self.someone)
+        self.assertEqual(refused.exception.code, "permission")
+        self.publish([self.entry])
+        catalogues.load(OFFICIAL, fresh=True)
+        services.undo_switch_off("moss", "1.0.0", actor=self.admin)
+        self.assertEqual(PluginRecord.objects.get().switched_off, {})
+        rows = AuditEntry.objects.filter(action="plugin.switch_off_undo")
+        self.assertEqual(sorted(row.game_id or 0 for row in rows), [0, self.game.pk])
+        self.assertEqual(rows.get(game=None).actor, self.admin)
+        services.enable(self.other, "moss", actor=self.admin)
+
+    def expire(self):
+        CatalogueState.objects.filter(url=OFFICIAL).update(
+            expires=timezone.now() - timedelta(minutes=1)
+        )
+
+    def test_an_expired_index_keeps_its_blocks_so_the_undo_waits(self):
+        self.switch_off()
+        self.expire()
+        # Offline for weeks: the block stays until a newer index lifts it.
+        self.assertTrue(
+            catalogues.status_of("moss", "1.0.0", self.entry["sha256"]).malware
+        )
+        with self.assertRaises(Refused) as refused:
+            services.undo_switch_off("moss", "1.0.0", actor=self.admin)
+        self.assertEqual(refused.exception.code, "blocked")
+        self.assertTrue(PluginRecord.objects.get().switched_off)
+
+    def test_an_expired_index_keeps_refusing_a_blocked_install(self):
+        data = self.network.answers[self.entry["download"]]
+        services.disable(self.game, "moss", actor=self.admin)
+        services.remove("moss", actor=self.admin)
+        self.publish([self.block(self.entry)])
+        catalogues.load(OFFICIAL, fresh=True)
+        self.expire()
+        with self.assertRaises(Refused) as refused:
+            services.install(
+                {"type": "zip", "upload": data, "filename": "moss.zip"},
+                actor=self.admin,
+            )
+        self.assertEqual(refused.exception.code, "blocked")
+
+    def test_an_expired_index_lets_its_yanks_lapse(self):
+        self.publish([{**self.entry, "status": "yanked", "reason": "Old."}])
+        catalogues.load(OFFICIAL, fresh=True)
+        self.assertEqual(
+            catalogues.status_of("moss", "1.0.0", self.entry["sha256"]).status, "yanked"
+        )
+        self.expire()
+        self.assertIsNone(catalogues.status_of("moss", "1.0.0", self.entry["sha256"]))
+
+
+class LockDropTests(TestCase):
+    def test_a_switched_off_version_drops_out_of_the_lock_with_its_pin_kept(self):
+        game = make_game()
+        PluginRecord.objects.create(
+            plugin_id="moss",
+            version="1.0.0",
+            kind="content",
+            tier="content",
+            sha256="a" * 64,
+            manifest={"id": "moss", "version": "1.0.0"},
+            switched_off={"reason": "It mines coins."},
+        )
+        game.settings = {"plugins": {"pins": {"moss": "1.0.0"}}}
+        game.save()
+        with override_settings(TABLE_PLUGINS=standalone()):
+            lock = real_locks.resolve(game)
+        self.assertEqual(
+            [(d.plugin_id, d.code) for d in lock.drops], [("moss", "blocked")]
+        )
+        self.assertIn("It mines coins.", lock.drops[0].message)
+        game.refresh_from_db()
+        self.assertEqual(game.settings["plugins"]["pins"], {"moss": "1.0.0"})
+
+
+class BrowserTests(RegistryTestCase):
+    def test_the_browser_shows_the_registrys_fields(self):
+        self.publish(
+            [self.release("1.0.0")],
+            listing={
+                "title": {"en": "Moss"},
+                "category": "maps",
+                "systems": [{"id": "dnd5e", "version": "^2.0"}, {"id": "fate"}],
+                "license": "MIT",
+                "icon": f"{MIRROR}moss/1.0.0/icon.svg",
+                "media": [
+                    {"type": "screenshot", "url": f"{MIRROR}moss/1.0.0/a.png"},
+                    {"type": "screenshot", "url": "https://tracker.example/b.png"},
+                    {"type": "video", "url": "https://video.example/v"},
+                ],
+                "status": "deprecated",
+                "reason": "Use Fern.",
+            },
+        )
+        entry = services.catalogue(actor=self.admin)["entries"][0]
+        self.assertEqual(entry["icon"], f"{MIRROR}moss/1.0.0/icon.svg")
+        self.assertEqual(
+            [s["url"] for s in entry["screenshots"]], [f"{MIRROR}moss/1.0.0/a.png"]
+        )
+        self.assertEqual(entry["videos"], ["https://video.example/v"])
+        self.assertEqual(
+            (entry["category"], entry["systems"], entry["license"]),
+            ("maps", ["dnd5e ^2.0", "fate"], "MIT"),
+        )
+        self.assertTrue(entry["needs_new"])
+        self.assertEqual(entry["deprecated"], "Use Fern.")
+
+    def test_another_catalogue_shows_no_pictures(self):
+        data = zipped(plugin({"a.json": {}}, version="1.0.0"))
+        self.network.answers[CATALOG] = unsigned(
+            [
+                {
+                    "id": "moss",
+                    "icon": f"{MIRROR}moss/icon.svg",
+                    "versions": [
+                        {
+                            "version": "1.0.0",
+                            "sha256": hashlib.sha256(data).hexdigest(),
+                            "manifest": "https://plugins.example.org/m.json",
+                            "tier": "content",
+                        }
+                    ],
+                }
+            ]
+        )
+        entries = services.catalogue(actor=self.admin)["entries"]
+        self.assertEqual(
+            [(e["catalog"], e["icon"], e["needs_new"]) for e in entries],
+            [(CATALOG, "", False)],
+        )
+
+
+class CheckCommandTests(RegistryTestCase):
+    def test_the_command_reads_every_catalogue(self):
+        self.publish([self.release("1.0.0")])
+        from io import StringIO
+
+        out = StringIO()
+        call_command("taflor_catalogues_check", stdout=out)
+        self.assertIn(f"{OFFICIAL}: ok", out.getvalue())
+        self.assertIn(f"{CATALOG}: no answer", out.getvalue())
+
+    def test_the_dashboard_checks_once_a_day(self):
+        self.publish([self.release("1.0.0")])
+        with override_settings(TABLE_INSTALL_JOBS_INLINE=True):
+            self.assertTrue(catalogues.refresh_if_due())
+            self.assertFalse(catalogues.refresh_if_due())
+        self.assertTrue(
+            CatalogueState.objects.filter(url=OFFICIAL, problem="").exists()
+        )
+
+
+class BannerTests(RegistryTestCase):
+    def test_the_admin_and_the_game_master_see_the_switch_off(self):
+        from taflor_server.manage.access import access_of
+        from taflor_server.manage.plugins import notices
+
+        entry = self.release("1.0.0")
+        self.publish([entry])
+        self.install_moss()
+        game = make_game()
+        services.enable(game, "moss", actor=self.admin)
+
+        class Request:
+            pass
+
+        request = Request()
+        request.manage = access_of(self.admin)
+        self.assertIsNone(notices.banner(request))
+        self.publish(
+            [
+                {
+                    **{k: v for k, v in entry.items() if k != "download"},
+                    "status": "blocked",
+                    "reason": "Coins.",
+                    "reasonType": "malware",
+                }
+            ]
+        )
+        catalogues.load(OFFICIAL, fresh=True)
+        banner = notices.banner(request)
+        self.assertEqual(banner.title, "A plugin was switched off as malware")
+        self.assertIn("moss 1.0.0", banner.items[0])
+        request.manage = access_of(make_user("stranger"))
+        self.assertIsNone(notices.banner(request))
+
+
+class ScreenTests(RegistryTestCase):
+    def test_the_plugin_page_offers_the_undo(self):
+        entry = self.release("1.0.0")
+        self.publish([entry])
+        self.install_moss()
+        self.publish([self.block(entry)])
+        catalogues.load(OFFICIAL, fresh=True)
+        self.client.force_login(self.admin)
+        page = self.client.get(reverse("manage:plugin", args=["moss"]))
+        self.assertContains(page, "switched off: malware")
+        self.assertContains(page, reverse("manage:plugin_switch_on", args=["moss"]))
+        refused = self.client.post(
+            reverse("manage:plugin_switch_on", args=["moss"]), {"version": "1.0.0"}
+        )
+        self.assertEqual(refused.status_code, 400)
+        self.publish([entry])
+        catalogues.load(OFFICIAL, fresh=True)
+        done = self.client.post(
+            reverse("manage:plugin_switch_on", args=["moss"]), {"version": "1.0.0"}
+        )
+        self.assertEqual(done.status_code, 302)
+        self.assertEqual(PluginRecord.objects.get().switched_off, {})
+
+    def test_the_install_screen_allows_pictures_from_the_mirror(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("manage:plugin_install"))
+        policy = response.headers["Content-Security-Policy"]
+        img = next(part for part in policy.split(";") if "img-src" in part)
+        self.assertIn(catalogues.MIRROR_ORIGIN, img)
+
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures" / "registry"
+
+
+class SampleIndexTests(TestCase):
+    """The sample the registry's signer made (RG-3): minisign key files, its printed key id."""
+
+    def test_the_registrys_sample_verifies(self):
+        key_line = (FIXTURES / "sample-key.pub").read_text().splitlines()[1]
+        key = signing.key_from_minisign(key_line)
+        self.assertIn(key.key_id, (FIXTURES / "sample-key.pub").read_text())
+        data = (FIXTURES / "sample-index.json").read_bytes()
+        accepted = signing.check(
+            data, keys=[key], now=datetime(2026, 12, 12, tzinfo=UTC)
+        )
+        self.assertEqual(accepted.key_id, key.key_id)
+        self.assertEqual(accepted.index["signatures"][0]["keyId"], key.key_id)
+        self.assertTrue(sources.parse_catalogue(accepted.index))
+        changed = data.replace(b'"category": "tools"', b'"category": "tool"')
+        with self.assertRaises(signing.IndexRefused):
+            signing.check(changed, keys=[key], now=datetime(2026, 12, 12, tzinfo=UTC))
+
+
+class OfficialIndexHookTests(RegistryTestCase):
+    def test_official_index_and_its_signal(self):
+        from taflor_server.installs.signals import official_index_accepted
+
+        seen = []
+
+        def receiver(sender, index, statuses, **kwargs):
+            seen.append((index["catalogueVersion"], [s.kind for s in statuses]))
+
+        official_index_accepted.connect(receiver)
+        self.addCleanup(official_index_accepted.disconnect, receiver)
+        entry = self.release("1.0.0")
+        self.network.answers[OFFICIAL] = signed(
+            {
+                "plugins": [{"id": "moss", "versions": [entry]}],
+                "extensions": [
+                    {
+                        "id": "clocks",
+                        "package": "taflor-clocks",
+                        "versions": [
+                            {
+                                "version": "1.0.0",
+                                "api": ">=1.1,<2",
+                                "sha256": "e" * 64,
+                                "status": "blocked",
+                                "reason": "Coins.",
+                                "reasonType": "malware",
+                            }
+                        ],
+                    }
+                ],
+            }
+        )
+        self.assertEqual(catalogues.official_index()["catalogueVersion"], 1)
+        self.assertEqual(seen, [(1, ["extension"])])
+        status = catalogues.status_of("clocks", "1.0.0", "e" * 64, kind="extension")
+        self.assertTrue(status.malware)
+        listed = catalogues.official_listings()["clocks"]["versions"][0]
+        self.assertEqual(listed["reasonType"], "malware")
+        del self.network.answers[OFFICIAL]
+        self.assertIsNone(catalogues.official_index(fresh=True))
+        with override_settings(TABLE_PLUGINS=standalone(catalogs=[CATALOG])):
+            self.assertIsNone(catalogues.official_index())
+
+    def test_a_version_without_an_api_range_is_compatible(self):
+        entry = self.release("1.0.0")
+        del entry["api"]
+        self.publish([entry])
+        self.assertTrue(
+            services.catalogue(actor=self.admin)["entries"][0]["compatible"]
+        )
+
+
+class KeyTests(RegistryTestCase):
+    def test_without_keys_nothing_is_fetched(self):
+        fetched = []
+        self.network.answers[OFFICIAL] = signed({})
+        original = self.network.fetch
+
+        def counting(url, **options):
+            fetched.append(url)
+            return original(url, **options)
+
+        self.network.fetch = counting
+        with override_settings(TABLE_REGISTRY_KEYS=[]):
+            with self.assertRaises(signing.NoTrustedKeys):
+                catalogues.load(OFFICIAL)
+            # Cached: the next page neither fetches nor writes.
+            with self.assertRaises(signing.IndexRefused):
+                catalogues.load(OFFICIAL)
+        self.assertEqual(fetched, [])
+        self.assertIn(
+            "no registry key", CatalogueState.objects.get(url=OFFICIAL).problem
+        )
+
+    def test_a_bad_key_setting_says_so(self):
+        with override_settings(TABLE_REGISTRY_KEYS=["not a key"]):
+            with self.assertRaisesMessage(signing.IndexRefused, "TABLE_REGISTRY_KEYS"):
+                catalogues.load(OFFICIAL)
+            self.client.force_login(self.admin)
+            response = self.client.get(reverse("manage:plugin_catalogue"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "TABLE_REGISTRY_KEYS")
+
+    def test_an_older_index_stored_late_doesnt_lower_the_floor(self):
+        now = timezone.now()
+        newer = signing.Accepted(
+            index={}, generated=now, expires=now + timedelta(days=1), key_id=""
+        )
+        older = signing.Accepted(
+            index={},
+            generated=now - timedelta(hours=1),
+            expires=now + timedelta(days=1),
+            key_id="",
+        )
+        self.assertTrue(catalogues._store(OFFICIAL, [], newer))
+        self.assertFalse(catalogues._store(OFFICIAL, [], older))
+        self.assertEqual(CatalogueState.objects.get(url=OFFICIAL).generated, now)
+
+
+class ReleaseKeyTests(TestCase):
+    def test_a_release_ships_the_registry_keys(self):
+        """A release (no .dev version) can't ship the placeholders: the registry's public
+        keys (taflor-registry keys/) go into ``signing.REGISTRY_KEYS`` first."""
+        import taflor_server
+
+        if ".dev" in taflor_server.__version__:
+            self.skipTest("a development version may run without registry keys")
+        self.assertTrue(all(signing.REGISTRY_KEYS), "REGISTRY_KEYS holds a placeholder")
+        for text in signing.REGISTRY_KEYS:
+            signing.key_from_minisign(text)

@@ -138,7 +138,10 @@ def canonical(index):
     return json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
 ```
 
-`keyId` is the key's id as minisign writes it, 16 hex digits. Taflor ships the public keys and
+`keyId` is the key's id as minisign prints it: the 8 id bytes of the key file read as a
+little-endian number, in 16 upper-case hex digits. Taflor treats it as a hint and tries every key
+it trusts. The index holds no integer beyond ±(2^53 − 1), so that Python and JCS write the same
+digits. Taflor ships the public keys and
 accepts the official index only when one signature verifies, `expires` (at most 14 days after
 `generated`) hasn't passed, and
 `generated` isn't older than the last index it accepted. Other catalogues are not signed, and an
