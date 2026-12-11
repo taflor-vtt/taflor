@@ -1,0 +1,1 @@
+The Docker guide says where installed plugins and server extensions live in the container (`/data/plugins/` and `/data/extensions/`, so they stay when the container is recreated), which connections an install needs, and how to install a plugin from a zip file where the registry can't be reached.
