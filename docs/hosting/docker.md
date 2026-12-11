@@ -100,11 +100,46 @@ as healthy or unhealthy. [Settings](settings-reference.md#healthz) lists the che
 
 | volume | holds |
 |---|---|
-| `data` | Taflor's `/data`: the uploads in `media/`, the backups in `backups/`, the operator file `taflor.toml`, the generated secret key in `secret-key` and, until the wizard is done, the setup token |
+| `data` | Taflor's `/data`: the uploads in `media/`, the installed plugins in `plugins/`, the server extensions in `extensions/`, the backups in `backups/`, the operator file `taflor.toml`, the generated secret key in `secret-key` and, until the wizard is done, the setup token |
 | `db` | PostgreSQL's data |
 
 The image runs as the user `taflor` (uid and gid 10001). To mount a host directory at `/data`
 instead of the volume, give it to 10001.
+
+## Plugins and server extensions { #plugins }
+
+Plugins install in the container as everywhere else: under *Manage > Plugins*
+([Installing plugins](plugins.md)), or with the command in the container. `catalog:<id>` takes a
+plugin from the official registry:
+
+```sh
+docker compose exec taflor taflor plugin install catalog:sea-patterns
+```
+
+Taflor puts the plugin's files into `/data/plugins/<id>/<version>/` and its record into the
+database, and serves the files itself. So an installed plugin stays when you recreate the
+container or move to a new image, and an install needs no restart.
+
+For the registry the container connects to `taflor.org` on port 443, and for the other sources
+to the host they name, such as GitHub. It connects directly: Taflor ignores `HTTPS_PROXY` and the
+other proxy variables when it fetches plugins, and it checks certificates against the
+certificate authorities the image brings, not those of the host. In a network that lets
+connections out only through a proxy, or that inspects TLS with a certificate authority of its
+own, the registry can't be reached. Copy the plugin's zip file into the container and install it
+from there instead:
+
+```sh
+docker compose cp sea-patterns-1.0.0.zip taflor:/data/sea-patterns-1.0.0.zip
+docker compose exec taflor taflor plugin install /data/sea-patterns-1.0.0.zip
+```
+
+A [server extension](extensions.md) is a Python package. `taflor extension install` builds an
+environment for it in `/data/extensions/` with the `uv` and `git` the image contains, and the
+extension runs after `docker compose restart taflor`. A `registry:` extension comes from
+`taflor.org` like a plugin, on a direct connection. Its dependencies, and the `pip:` and `git+`
+sources, come through uv and git, which use the proxy variables in the container's environment and
+take their packages from PyPI or the index in `UV_INDEX_URL`. Every start of the image runs
+`taflor extension sync`, which builds the environment again after you move to a new image.
 
 ## Building the image yourself { #build }
 
