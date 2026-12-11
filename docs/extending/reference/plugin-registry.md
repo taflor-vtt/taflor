@@ -72,8 +72,10 @@ Each version:
 | `verifiedWith` | no | the Taflor version the author tested with |
 | `published` | no | when the registry accepted the version |
 
-The official index gives both `manifest` and `download` for every version, both on the mirror, so
-Taflor 1.1, which reads only `manifest`, installs from it too.
+The official index gives `download` for every version, on the mirror. It gives `manifest` too
+when the version's manifest uses no field added in Taflor 1.2, so Taflor 1.1, which reads only
+`manifest`, installs that version as well. A version that needs 1.2 has no `manifest`, and 1.1 leaves
+it out. A blocked version has neither `manifest` nor `download`.
 
 ### Server extensions { #extensions }
 
@@ -137,7 +139,8 @@ def canonical(index):
 ```
 
 `keyId` is the key's id as minisign writes it, 16 hex digits. Taflor ships the public keys and
-accepts the official index only when one signature verifies, `expires` hasn't passed, and
+accepts the official index only when one signature verifies, `expires` (at most 14 days after
+`generated`) hasn't passed, and
 `generated` isn't older than the last index it accepted. Other catalogues are not signed, and an
 instance ignores their `signatures`.
 
@@ -236,5 +239,11 @@ reviewed = {by = "sven", at = 2026-12-11T07:45:00Z}
 | `files/<id>/<version>/` | the icon and media of that version |
 | `files/<id>/<wheel file name>` | an extension's wheel |
 
-Mirrored files never change. The files of a blocked version may go, but its entry stays in the
-index, so that instances learn of the block.
+Mirrored files never change while their version is listed. The mirror deletes the files of a
+version blocked as `malware`, and may delete those of a version blocked for another reason. The
+entry of a blocked version stays in the index, so that instances learn of the block.
+
+An index that can't be fetched, has expired or is refused changes nothing that is installed:
+plugins and extensions keep running, and a lock or a game import still installs from the recorded
+source and hash. Only browsing the registry stops, and the catalogue tab of the install dialog says
+why.

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://taflor.org/schemas/catalogue/v1.json",
   "title": "Plugin and extension catalogue (index.json), version 1",
-  "description": "SPEC §10.1, §10.12. A catalogue is a static JSON index of plugins and server extensions with their versions. Instances list catalogues in plugins.catalogs, and the official registry publishes one at https://taflor.org/registry/index.json. The index is an object with 'plugins' (and 'extensions'), or, as before version 1, a bare list of plugins. Unknown fields are allowed at every level and ignored, so a catalogue of an older Taflor stays valid. The official index MUST also carry 'generated', 'expires' and 'signatures'; the server checks the signatures over the canonical bytes of the index (SPEC §10.12), which this schema can't.",
+  "description": "SPEC §10.1, §10.12. A catalogue is a static JSON index of plugins and server extensions with their versions. Instances list catalogues in plugins.catalogs, and the official registry publishes one at https://taflor.org/registry/index.json. The index is an object with 'plugins' (and 'extensions'), or, as before version 1, a bare list of plugins. Unknown fields are allowed at every level and ignored, so a catalogue of an older Taflor stays valid. The official index MUST also carry 'generated', 'expires' and 'signatures'. The server checks the signatures over the canonical bytes of the index (SPEC §10.12), which this schema can't.",
   "anyOf": [
     { "$ref": "#/$defs/index" },
     {
@@ -18,7 +18,7 @@
       "properties": {
         "$schema": { "type": "string" },
         "catalogueVersion": {
-          "description": "The catalogue format; 1 for this schema. Optional, absent in catalogues before version 1.",
+          "description": "The catalogue format, 1 for this schema. Optional, absent in catalogues before version 1.",
           "const": 1
         },
         "generated": {
@@ -209,10 +209,11 @@
     "pluginVersion": {
       "allOf": [{ "$ref": "#/$defs/releaseFields" }],
       "type": "object",
-      "anyOf": [{ "required": ["manifest"] }, { "required": ["download"] }],
+      "if": { "required": ["status"], "properties": { "status": { "const": "blocked" } } },
+      "else": { "anyOf": [{ "required": ["manifest"] }, { "required": ["download"] }] },
       "properties": {
         "manifest": {
-          "description": "The https URL of this version's manifest, whose 'download' names the archive. Instances before Taflor 1.2 need it.",
+          "description": "The https URL of this version's manifest, whose 'download' names the archive. Instances before Taflor 1.2 need it. The official index leaves it out for a version that Taflor 1.1 can't install, and a blocked version has neither it nor 'download' (SPEC §10.12).",
           "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/httpsUrl"
         },
         "download": {

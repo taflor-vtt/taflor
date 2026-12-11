@@ -2450,16 +2450,22 @@ it has no shop, no payments and no server-side code that instances talk to. Deci
 **The index.** `https://taflor.org/registry/index.json`, in the format `catalogue/v1.json` of
 `@taflor/protocol`. The same schema describes every catalogue an instance reads (§10.1), so a
 catalogue written for Taflor 1.1 stays valid, and an instance before 1.2 reads the official index
-as one more catalogue. The index carries `catalogueVersion` `1`, `generated`, `expires`, `plugins`,
+as one more catalogue, without signatures and statuses. The index carries `catalogueVersion` `1`, `generated`, `expires`, `plugins`,
 `extensions` and `signatures`. The CI of the registry repository (`taflor/registry` on lorebase)
 builds it from one TOML file per listing, `plugins/<id>.toml` and `extensions/<id>.toml` (the
-docs' reference "Registry"). An admin or a game master browses it in the install dialog (§11.1),
+docs' reference "Plugin registry"). An admin or a game master browses it in the install dialog (§11.1),
 and taflor.org renders the same index as the pages under `/plugins/`.
 
-- Every plugin version in the official index MUST give `manifest` and `download`, both on the
-  mirror. The mirrored manifest's `download` and `sha256` name the mirrored archive, so an
-  instance before 1.2 installs it through the catalogue source unchanged. That instance doesn't
-  check signatures and doesn't know version statuses.
+- Every plugin version in the official index that isn't blocked MUST give `download`, on the
+  mirror. It MUST also
+  give `manifest`, the mirrored manifest whose `download` and `sha256` name the mirrored archive,
+  when the version's own manifest uses no field added in 1.2 (§7.3). An instance before 1.2
+  installs such a version through the catalogue source unchanged. A version that uses a 1.2 field
+  has no `manifest` in the index, so 1.1 leaves it out (it needs `manifest`), and the registry's
+  pages say that it needs Taflor 1.2 or later. An instance before 1.2 doesn't check signatures and
+  doesn't know statuses: it may offer a yanked version as the newest, which is acceptable.
+- A blocked version MUST NOT give `manifest` or `download`, so an instance before 1.2 drops it.
+  An instance from 1.2 on still matches it by id, version and sha256.
 - A version also gives `size`, `api`, `tier` (computed by the registry, §10.4, and computed again
   by the instance at install), `status`, `verifiedWith` where the author named one, and
   `published`. The listing gives `title`, `description`, `kind`, `category`, `tags`, `systems`,
@@ -2483,13 +2489,20 @@ ignores `signatures` in them.
   `generated` is older than the newest it has accepted (a mirror that serves an old index). A
   refused index leaves the last accepted one in use until its `expires`, and the management
   interface says why.
-- The registry's CI builds and signs the index at least once a day, with `expires` at most 7 days
-  after `generated`. The private key is a CI secret, and its owner keeps a copy offline.
+- The registry's CI builds and signs the index on a daily schedule, with `expires` at most 14
+  days after `generated`, so the index never gets near its expiry while the CI runs. The private key is a CI secret, and its owner keeps a copy offline.
 - A new key ships in a Taflor release before the index is signed with it. During a rotation the
   index carries both signatures. Removing a key from the trust list takes a release, so a leaked
   key is a security release.
 - New instances list the official index in `plugins.catalogs` by default. An operator can remove
   it, and the install policy (`plugins.sources`, §10.10) applies to it like any catalogue.
+
+**When the index is out of reach.** An index that can't be fetched, has expired or is refused
+changes nothing on the instance. Installed plugins and extensions keep running as they are, and
+nothing is switched off or on: only browsing the registry and new status warnings stop. An exact
+pin (a lock, a game import) still installs from its recorded source and sha256 without the index.
+An instance that is offline for good, with the official index in `plugins.catalogs`, shows the
+failure in the install dialog's catalogue tab, never as a standing warning on the dashboard.
 
 **Version status.** Each version has a `status`. Absent means `stable`.
 
@@ -2554,8 +2567,9 @@ that its sha256 is the one the review saw, and copies it to
 `files/<id>/`), with the rewritten manifest next to it as `<version>.json` and the icon and media
 under `files/<id>/<version>/`. The index points to the mirror, and the author's URL stays as
 `source`. A deleted release or a moved tag upstream changes nothing for the users. Mirrored files
-never change. A blocked version's files MAY be deleted, but its index entry stays, so instances
-learn of the block.
+never change while their version is listed. The mirror MUST delete the archive and the manifest of
+a version blocked as `malware`, and MAY delete those of a version blocked for another reason. The
+index entry of a blocked version stays, so instances learn of the block.
 
 Taflor's own plugins live in one repository, `taflor/plugins`, with tags `<id>@<version>` and one
 archive per tag, and its server extensions under `extensions/<id>/` in the same repository, one
