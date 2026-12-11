@@ -22,8 +22,6 @@ services:
       REGISTRY_SECRET_KEY: ${REGISTRY_SECRET_KEY:?set in .env}
       REGISTRY_ALLOWED_HOSTS: taflor.org
       REGISTRY_BASE_URL: https://taflor.org
-      # nginx sets it from the address traefik forwards.
-      REGISTRY_CLIENT_IP_HEADER: X-Real-IP
       REGISTRY_DB_PATH: /data/service.sqlite3
       REGISTRY_REPO: /data/registry
       # Where main comes from. Empty in .env: pending is a branch of taflor/registry itself.
