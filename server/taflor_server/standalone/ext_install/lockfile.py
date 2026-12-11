@@ -17,6 +17,11 @@
   restarts. A venv that no process uses any more is deleted (``prune_venvs``).
 - ``safe-mode``: present while ``taflor safe-mode on`` is set, so the settings can see it
   without the database.
+- ``blocked.json``: the wheels the signed registry index blocks as malware (SPEC §10.12),
+  ``{sha256: {"id", "version", "reason", "at"}}``. ``ext_install.registry`` writes it when it
+  accepts the index. ``read_lock`` marks each lock entry with such a wheel ``blocked``: it stays
+  out of ``INSTALLED_APPS`` and of the next venv, whatever its origin. A running server can't
+  unload an extension, so it goes at the next start.
 
 The settings call ``settings_apps`` before Django starts, so this module imports nothing of
 Django. It adds the venv's site-packages after every other entry of ``sys.path``: the core's
@@ -49,6 +54,9 @@ ORIGIN_UI = "ui"
 ORIGIN_OPERATOR = "operator"
 INSTALLED = "installed"
 INCOMPATIBLE = "incompatible"
+#: The key ``read_lock`` adds to an entry whose wheel ``blocked.json`` lists, with that
+#: listing's fields. Never written to the lock.
+BLOCKED = "blocked"
 
 
 def extensions_dir(data_dir):
@@ -156,6 +164,59 @@ def safe_mode_marker(data_dir):
     return extensions_dir(data_dir) / "safe-mode"
 
 
+def blocked_path(data_dir):
+    return extensions_dir(data_dir) / "blocked.json"
+
+
+def read_blocked(data_dir):
+    """``blocked.json``: ``{sha256: {"id", "version", "reason", "at"}}``, empty without one. One
+    that can't be read blocks nothing, with a message on stderr."""
+    path = blocked_path(data_dir)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as error:
+        sys.stderr.write(f"taflor: {path} can't be read: {error}\n")
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return {
+        sha256: fields
+        for sha256, fields in data.items()
+        if isinstance(sha256, str) and isinstance(fields, dict)
+    }
+
+
+def write_blocked(data_dir, blocked):
+    """Write ``blocked.json`` atomically."""
+    path = blocked_path(data_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    new = path.with_suffix(".json.new")
+    new.write_text(
+        json.dumps(blocked, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    os.replace(new, path)
+
+
+def wheel_sha256(entry):
+    """The sha256 of the entry's own wheel: the built or downloaded one's, or the first of its
+    pinned line. "" when it has none."""
+    if entry.get("sha256"):
+        return entry["sha256"]
+    marker = "--hash=sha256:"
+    requirement = entry.get("requirement", "")
+    if marker in requirement:
+        return requirement.split(marker, 1)[1].split(" ", 1)[0][:64]
+    return ""
+
+
+def left_out(entry):
+    """Whether a lock entry stays out of the venv and ``INSTALLED_APPS``: incompatible, or its
+    wheel blocked."""
+    return entry.get("status") == INCOMPATIBLE or bool(entry.get(BLOCKED))
+
+
 def empty_lock():
     return {"format": LOCK_FORMAT, "extensions": {}, "packages": []}
 
@@ -177,6 +238,11 @@ def read_lock(data_dir):
         )
         return empty_lock()
     data.setdefault("packages", [])
+    blocked = read_blocked(data_dir)
+    if blocked:
+        for entry in data["extensions"].values():
+            if isinstance(entry, dict) and wheel_sha256(entry) in blocked:
+                entry[BLOCKED] = blocked[wheel_sha256(entry)]
     return data
 
 
@@ -185,17 +251,25 @@ def write_lock(data_dir, lock):
     path = lock_path(data_dir)
     path.parent.mkdir(parents=True, exist_ok=True)
     new = path.with_suffix(".lock.new")
+    lock = {
+        **lock,
+        "extensions": {
+            app: {key: value for key, value in entry.items() if key != BLOCKED}
+            for app, entry in lock["extensions"].items()
+        },
+    }
     new.write_text(json.dumps(lock, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     os.replace(new, path)
 
 
 def content_hash(lock):
     """The sha256 of what the venv is built from: the entries' pins and the packages, not their
-    statuses."""
+    statuses. A blocked entry counts as left out, so a block makes the venv unfit and the next
+    ``taflor extension sync`` builds it without that wheel."""
     pins = {
         app: [entry.get("requirement"), entry.get("wheel"), entry.get("sha256")]
         for app, entry in sorted(lock.get("extensions", {}).items())
-        if entry.get("status") != INCOMPATIBLE
+        if not left_out(entry)
     }
     data = json.dumps(
         {"pins": pins, "packages": sorted(lock.get("packages", []))}, sort_keys=True
@@ -305,7 +379,8 @@ def safe_mode(data_dir, config_safe, environ):
 def settings_apps(data_dir, config_path, environ=None):
     """The apps of the server extensions for ``INSTALLED_APPS``: those ``[extensions] enabled``
     of ``taflor.toml`` names, then those of the lock the UI installed, unless safe mode is on
-    (§10.11). An incompatible entry of the lock stays out. With ``SKIP_ENV`` set: none.
+    (§10.11). An incompatible entry of the lock stays out, and so does one whose wheel the
+    registry blocks, whatever its origin. With ``SKIP_ENV`` set: none.
 
     Puts the venv's site-packages last on ``sys.path`` when the venv was built for this Python,
     this Taflor and this lock. An app that can't be found is left out with a message on stderr,
@@ -356,12 +431,12 @@ def wanted(data_dir, config_path, environ):
     """``(apps, lock, safe)``: the apps a start would load now, before the check that each can
     be imported, the lock read, and whether safe mode is on. No side effects."""
     enabled, _sources, config_safe = operator_extensions(config_path)
-    apps = list(enabled)
     lock = read_lock(data_dir)
+    apps = [app for app in enabled if not lock["extensions"].get(app, {}).get(BLOCKED)]
     safe = safe_mode(data_dir, config_safe, environ)
     if not safe:
         for app, entry in lock["extensions"].items():
-            if entry.get("origin") == ORIGIN_UI and entry.get("status") != INCOMPATIBLE:
+            if entry.get("origin") == ORIGIN_UI and not left_out(entry):
                 apps.append(app)
     return list(dict.fromkeys(apps)), lock, safe
 

@@ -14,10 +14,12 @@ from django.db import connection
 from django.db.migrations.recorder import MigrationRecorder
 
 from taflor_server.installs import audit
-from taflor_server.standalone.ext_install import lockfile, records
+from taflor_server.standalone.ext_install import lockfile, records, registry
 from taflor_server.standalone.ext_install.pipeline import Pipeline, PipelineError
 
 INSTALL = "extension.install"
+#: An install that replaces the version of an app the lock has.
+UPDATE = "extension.update"
 REMOVE = "extension.remove"
 
 
@@ -34,7 +36,8 @@ class NotLoaded(PipelineError):
 
 
 def pipeline(runner=None):
-    return Pipeline(settings.TABLE_DATA_DIR, runner=runner)
+    """The pipeline of this instance, refusing blocked wheels (``registry.vet``)."""
+    return Pipeline(settings.TABLE_DATA_DIR, runner=runner, vet=registry.vet)
 
 
 def install(
@@ -48,9 +51,11 @@ def install(
     runner=None,
 ):
     """Install ``source_text`` (``Pipeline._install``'s arguments) under the lock, then mark it
-    pending a restart and write the audit row. ``(app, entry)``."""
+    pending a restart and write the audit row: ``extension.update`` when the lock had the app
+    already, with the version before. ``(app, entry)``."""
     worker = pipeline(runner)
     with worker.locked():
+        before = lockfile.read_lock(settings.TABLE_DATA_DIR)["extensions"]
         module, entry = worker._install(
             source_text,
             app=app,
@@ -59,11 +64,14 @@ def install(
             address=address,
         )
     records.installed(module, entry)
+    detail = {"source": entry["source"], "version": entry["version"]}
+    if module in before:
+        detail["from"] = before[module].get("version", "")
     audit.record(
-        INSTALL,
+        UPDATE if module in before else INSTALL,
         actor=actor,
         target=module,
-        detail={"source": entry["source"], "version": entry["version"]},
+        detail=detail,
         sha256=records.lock_hash(entry),
     )
     return module, entry
@@ -115,6 +123,7 @@ def remove(app, *, actor=None, keep_data=False, backup=True, out=None, runner=No
                 "migrate", app_config(app).label, "zero", interactive=False, stdout=out
             )
         worker._remove(app)
+        registry.forget(entry)
     records.removed(app)
     audit.record(
         REMOVE,

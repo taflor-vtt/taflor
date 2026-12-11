@@ -1,0 +1,1 @@
+The guide "Publishing a plugin" explains one repository per plugin or a monorepo with `<id>@<version>` tags, the release manifest `<id>-<version>.json`, a fixed URL for the newest manifest, the submission form at taflor.org/registry/submit/, the review of new versions, and yanking and blocking. The plugins page's "Suggest a plugin" leads to the form.

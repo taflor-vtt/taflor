@@ -8,13 +8,15 @@
     {{ form.source.as_hidden }}{{ form.app.as_hidden }}
     <dl class="manage-facts">
       <dt>{% translate "Source" %}</dt><dd><code>{{ form.source.value }}</code></dd>
+      {% if release %}<dt>{% translate "Extension" %}</dt><dd>{{ release.title }} {{ release.version }}</dd><dt>{% translate "Package" %}</dt><dd><code>{{ release.package }}</code></dd>{% endif %}
       {% if parsed.kind == "git" %}<dt>{% translate "Repository" %}</dt><dd><code>{{ parsed.url }}</code></dd><dt>{% translate "Tag or commit" %}</dt><dd><code>{{ parsed.ref }}</code></dd>{% endif %}
       {% if form.app.value %}<dt>{% translate "Django app" %}</dt><dd><code>{{ form.app.value }}</code></dd>{% endif %}
     </dl>
+    {% for warning in release.warnings %}<div class="ui-notice ui-notice--warn"><svg aria-hidden="true" focusable="false"><use href="#ui-i-warning"></use></svg><div><p>{{ warning }}</p></div></div>{% endfor %}
     <h2>{% translate "Before you install" %}</h2>
     <ul>
       <li>{% translate "A server extension runs with all the rights of the server: it can read and change every game, account and file of this instance. It can't be sandboxed." %}</li>
-      {% if parsed.kind == "git" %}<li>{% translate "The server clones the repository and builds a package from it. The build runs code of the repository on this server." %}</li>{% else %}<li>{% translate "The server downloads the package and its dependencies from the package index, with their hashes." %}</li>{% endif %}
+      {% if parsed.kind == "git" %}<li>{% translate "The server clones the repository and builds a package from it. The build runs code of the repository on this server." %}</li>{% elif parsed.kind == "registry" %}<li>{% translate "The server downloads the package from the registry's copy and checks it against the signed index. Its dependencies come from the package index, with their hashes." %}</li><li>{% translate "The registry reviewed this version before listing it. Its dependencies weren't reviewed." %}</li>{% else %}<li>{% translate "The server downloads the package and its dependencies from the package index, with their hashes." %}</li>{% endif %}
       <li>{% translate "It loads at the next restart, which applies its migrations to the database." %}{% if supervised %} {% translate "The restart closes the tables' connections for a few seconds. They connect again on their own." %}{% else %} {% translate "This server isn't run by taflor serve, so restart every Taflor process yourself." %}{% endif %}</li>
     </ul>
     {% include "taflor_manage/plugins/_checkbox.html" with field=form.confirm %}

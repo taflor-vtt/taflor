@@ -33,7 +33,7 @@ instance's settings in the environment ([Installing without Docker](without-dock
 | `plugin enable <plugin> --game <key>`, `plugin disable …` | switches a plugin on or off in a game |
 | `plugin recheck <plugin>` | checks the objects of the plugin in every game that uses it against the version the game uses, after you changed a version in `taflor.toml` ([Plugins](plugins.md#locked)). `--game <key>` checks one game |
 | `plugin link <folder>` | links a plugin folder for development, only with `DEBUG` ([Extending Taflor](../extending/index.md)) |
-| `extension install <source>` | installs a server extension from `pip:<package>==<version>`, `git+https://<host>/<path>@<tag>` or `path:/<folder>`. `--app <module>` names its Django app when the package doesn't. It loads at the next start ([Server extensions](extensions.md)) |
+| `extension install <source>` | installs a server extension from `registry:<id>[@<version>]` (the official registry), `pip:<package>==<version>`, `git+https://<host>/<path>@<tag>` or `path:/<folder>`. `--app <module>` names its Django app when the package doesn't. It loads at the next start ([Server extensions](extensions.md)) |
 | `extension remove <app>` | backs up the database, drops the extension's tables and uninstalls it. `--keep-data` keeps its tables, `--no-backup` skips the backup, `--yes` the question |
 | `extension list` | lists the server extensions with their source, version and state |
 | `extension sync` | installs the extensions of `extensions.lock` and `taflor.toml` again when their environment is missing or was built for another Taflor or Python version. The image runs it before every start |

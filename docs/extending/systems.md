@@ -35,6 +35,8 @@ examples shows all its files, and its tests run in Taflor's checks.
 ```text
 pbta-system/
 ├── table-plugin.json
+├── LICENSES/
+│   └── MPL-2.0.txt
 ├── schemas/
 │   └── character.json
 ├── frames/
@@ -142,8 +144,10 @@ protocol](reference/sheet-protocol.md): it reads and writes its own document and
 to roll.
 
 Copy `taflor-sheet.js` from the testkit (`testkit/src/taflor-sheet.js`) into the frames folder. It
-has no imports, answers the table's handshake and pairs requests with their answers. The example's
-page connects and reads its character:
+has no imports, answers the table's handshake and pairs requests with their answers. The file is
+MPL-2.0, so a plugin that ships it names `MPL-2.0` in its `license`, next to its own licence, and
+carries the licence's text as `LICENSES/MPL-2.0.txt` ([Getting listed](publishing.md#listing)).
+The example's page connects and reads its character:
 
 ```js
 --8<-- "plugins/pbta-system/frames/sheet.js:35:62"
@@ -205,6 +209,7 @@ node --test tests/test_pbta_system.mjs
 
 The release archive is a zip of the plugin folder without `tests/`. Leave your tests out of it:
 JavaScript outside the frames folder makes a plugin T3, and admins would have to trust code they
-don't need. Taflor's release ships the example as `example-pbta-system-1.0.0.zip`. An admin
+don't need. The example's release is `pbta-system-1.0.1.zip` in
+[taflor/plugins](https://lorebase.eu/taflor/plugins/releases) ([Publishing](publishing.md)). An admin
 installs such an archive under *Manage > Plugins* ([Installing plugins](../hosting/plugins.md)),
 where the review shows it as T2 with its document types, sheets, named rolls and result classes.

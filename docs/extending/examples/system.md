@@ -16,6 +16,8 @@ in a sandboxed frame, so it is tier T2, and it has no code that runs in the tabl
 ```text
 pbta-system/
 ├── table-plugin.json
+├── LICENSES/
+│   └── MPL-2.0.txt
 ├── schemas/
 │   └── character.json
 ├── frames/
@@ -68,7 +70,8 @@ texts in English and German and picks them by the language in `hello`:
 
 `taflor-sheet.js` is an unchanged copy of the testkit's `src/taflor-sheet.js`, the page's side of
 the [sheet protocol](../reference/sheet-protocol.md). Copy it from the testkit of the Taflor
-version you test against.
+version you test against. It is MPL-2.0, while the rest of the example is CC0-1.0, so the manifest's
+`license` is `CC0-1.0 AND MPL-2.0` and `LICENSES/MPL-2.0.txt` carries the MPL's text.
 
 ## tests/test_pbta_system.mjs { #tests }
 
@@ -81,4 +84,5 @@ repository of its own, the plugin needs `@taflor/testkit` and `ajv` as developme
 --8<-- "plugins/pbta-system/tests/test_pbta_system.mjs"
 ```
 
-Taflor's release ships the plugin without its tests as `example-pbta-system-1.0.0.zip`.
+The plugin's release, without its tests, is
+`https://lorebase.eu/taflor/plugins/releases/download/pbta-system@1.0.1/pbta-system-1.0.1.zip`.

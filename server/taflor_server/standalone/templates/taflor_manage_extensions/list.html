@@ -18,6 +18,7 @@
               {% elif row.status == "removed" %}<span class="ui-badge ui-badge--warn">{% translate "removed, runs until the restart" %}</span>
               {% elif row.status == "safe" %}<span class="ui-badge ui-badge--warn">{% translate "off in safe mode" %}</span>
               {% elif row.status == "incompatible" %}<span class="ui-badge ui-badge--warn">{% translate "incompatible" %}</span>
+              {% elif row.status == "blocked" %}<span class="ui-badge ui-badge--fail">{% translate "blocked as malware" %}</span>
               {% else %}<span class="ui-badge ui-badge--fail">{% translate "failed" %}</span>{% endif %}
             </div>
             <dl class="ui-facts">
@@ -30,6 +31,7 @@
               </dd>
             </dl>
             {% if row.detail %}<p class="ui-hint">{{ row.detail }}</p>{% endif %}
+            {% if row.catalogue %}<p class="ui-hint">{% if row.catalogue.status == "yanked" %}{% blocktranslate with reason=row.catalogue.reason %}The registry has yanked this version: {{ reason }}{% endblocktranslate %}{% else %}{% blocktranslate with reason=row.catalogue.reason %}The registry blocks this version: {{ reason }}{% endblocktranslate %}{% endif %}</p>{% endif %}
             {% if not read_only and row.removable %}<div class="ui-card-foot"><a class="ui-button ui-button--quiet ui-button--small" href="{% url 'standalone_extensions:remove' row.app %}" aria-describedby="extension-{{ forloop.counter }}">{% translate "Remove" %}</a></div>{% endif %}
           </li>
         {% endfor %}
@@ -42,6 +44,63 @@
           <p>{% translate "A server extension adds to the server itself: its own pages, data and services next to the plugins' tables." %}</p>
         </div>
       </div>
+    {% endif %}
+  </section>
+
+  <section aria-labelledby="catalogue-title">
+    <h2 id="catalogue-title">{% translate "From the catalogue" %}</h2>
+    <p class="ui-soft">{% translate "The server extensions the official Taflor registry lists. Each version was reviewed before it was listed, and the registry keeps a copy of its package. A review is no guarantee: an extension still runs with all the rights of the server." %}</p>
+    {% if catalogue_problem %}<div class="ui-notice ui-notice--warn"><svg aria-hidden="true" focusable="false"><use href="#ui-i-warning"></use></svg><div><p>{{ catalogue_problem }}</p></div></div>
+    {% elif catalogue %}
+      <ul class="ui-grid ui-grid--wide">
+        {% for item in catalogue %}
+          <li class="ui-card">
+            <div class="ui-card-head">
+              <h3 class="ui-card-title" id="listed-{{ forloop.counter }}">{{ item.title }}{% if item.offer %} <span class="ui-soft">{{ item.offer.version }}</span>{% endif %}</h3>
+              {% if item.status == "blocked" %}<span class="ui-badge ui-badge--fail">{% translate "blocked" context "registry" %}</span>
+              {% elif item.status == "deprecated" %}<span class="ui-badge ui-badge--warn">{% translate "deprecated" %}</span>
+              {% elif item.installed %}<span class="ui-badge ui-badge--ok">{% blocktranslate with version=item.installed %}{{ version }} installed{% endblocktranslate %}</span>{% endif %}
+            </div>
+            {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+            <dl class="ui-facts">
+              <dt>{% translate "Id" %}</dt><dd><code>{{ item.id }}</code></dd>
+              <dt>{% translate "Licence" %}</dt><dd>{{ item.license|default:"?" }}</dd>
+              {% if item.plugin %}<dt>{% translate "Plugin" %}</dt><dd><code>{{ item.plugin }}</code></dd>{% endif %}
+              <dt>{% translate "Compatibility" %}</dt>
+              <dd>{% if item.offer %}<span class="ui-badge ui-badge--ok">{% if item.offer.api %}{% blocktranslate with api=item.offer.api %}compatible (api {{ api }}){% endblocktranslate %}{% else %}{% translate "compatible" context "registry" %}{% endif %}</span>{% else %}<span class="ui-badge ui-badge--fail">{% translate "no version for this server" %}</span>{% endif %}</dd>
+              {% if item.offer.dependencies %}<dt>{% translate "Needs" %}</dt><dd>{% for dependency in item.offer.dependencies %}<code>{{ dependency }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+            </dl>
+            {% if item.reason %}<p class="ui-hint">{{ item.reason }}</p>{% endif %}
+            {% if item.versions %}
+              <details>
+                <summary>{% translate "Versions" %}</summary>
+                <ul class="manage-rows">
+                  {% for version in item.versions %}
+                    <li>
+                      <div class="manage-row-main">
+                        <span>{{ version.version }}</span>
+                        {% if version.status == "blocked" %}<span class="ui-badge ui-badge--fail">{% translate "blocked" context "registry" %}</span>{% elif version.status == "yanked" %}<span class="ui-badge ui-badge--warn">{% translate "yanked" context "registry" %}</span>{% endif %}
+                        {% if not version.compatible %}<span class="ui-badge ui-badge--warn">{% blocktranslate with api=version.api %}not compatible (api {{ api }}){% endblocktranslate %}</span>{% endif %}
+                      </div>
+                      {% if version.reason %}<span class="ui-soft">{{ version.reason }}</span>{% endif %}
+                    </li>
+                  {% endfor %}
+                </ul>
+              </details>
+            {% endif %}
+            {% if not read_only and not running and item.offer and item.offer.version != item.installed %}
+              <div class="ui-card-foot">
+                <form method="post" action="{% url 'standalone_extensions:install' %}">{% csrf_token %}
+                  <input type="hidden" name="source" value="registry:{{ item.id }}@{{ item.offer.version }}">
+                  <button type="submit" class="ui-button ui-button--small" aria-describedby="listed-{{ forloop.counter }}">{% if item.installed %}{% blocktranslate with version=item.offer.version %}Update to {{ version }}{% endblocktranslate %}{% else %}{% translate "Install" %}{% endif %}</button>
+                </form>
+              </div>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="ui-soft">{% translate "The registry lists no server extension yet." %}</p>
     {% endif %}
   </section>
 

@@ -1,10 +1,10 @@
 """The forms of the Server extensions screen.
 
 An install from the UI takes fewer sources than ``taflor extension install`` (review E4): a
-``pip:`` requirement from the package index the server is set up with, or a git repository on
-one of the hosts ``extensions.git_hosts`` names, over https and at a public address
-(``installs.fetch.check``). Never ``path:``: a folder on the server is the operator's to
-install.
+listing of the official registry (``registry:<id>[@<version>]``), a ``pip:`` requirement from
+the package index the server is set up with, or a git repository on one of the hosts
+``extensions.git_hosts`` names, over https and at a public address (``installs.fetch.check``).
+Never ``path:``: a folder on the server is the operator's to install.
 """
 
 from django import forms
@@ -13,6 +13,7 @@ from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
 from taflor_server.installs import fetch
+from taflor_server.standalone.ext_install import registry
 from taflor_server.standalone.ext_install.pipeline import (
     APP,
     PipelineError,
@@ -31,15 +32,16 @@ def git_hosts():
 
 class InstallForm(forms.Form):
     """The source and, for a package that doesn't name it, the Django app. A valid form has
-    ``parsed`` (``pipeline.Source``) and, for git, ``address``: the one address the clone may
-    connect to."""
+    ``parsed`` (``pipeline.Source``), for git ``address``: the one address the clone may
+    connect to, and for the registry ``release`` (``registry.Release``, from the cached
+    index: the install reads it again)."""
 
     source = forms.CharField(
         label=_("Source"),
         max_length=500,
         help_text=_(
-            "pip:<package>==<version> from the package index, or "
-            "git+https://<host>/<path>@<tag> from an allowed host."
+            "registry:<id> from the official registry, pip:<package>==<version> from the "
+            "package index, or git+https://<host>/<path>@<tag> from an allowed host."
         ),
         widget=forms.TextInput(attrs={"spellcheck": "false", "autocomplete": "off"}),
     )
@@ -56,6 +58,7 @@ class InstallForm(forms.Form):
 
     parsed = None
     address = None
+    release = None
 
     def clean_source(self):
         text = self.cleaned_data["source"].strip()
@@ -64,7 +67,8 @@ class InstallForm(forms.Form):
         except PipelineError:
             raise ValidationError(
                 gettext(
-                    "Write pip:<package>==<version> or git+https://<host>/<path>@<tag>."
+                    "Write registry:<id>, pip:<package>==<version> or "
+                    "git+https://<host>/<path>@<tag>."
                 )
             ) from None
         if source.kind == "path":
@@ -86,6 +90,13 @@ class InstallForm(forms.Form):
                     }
                 raise ValidationError(message) from None
             self.address = str(target.address)
+        if source.kind == "registry":
+            try:
+                self.release = registry.resolve(
+                    source.requirement, source.ref or None, fresh=False
+                )
+            except PipelineError as error:
+                raise ValidationError(str(error)) from None
         self.parsed = source
         return source.text
 
