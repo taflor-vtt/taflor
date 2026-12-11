@@ -12901,3 +12901,18 @@ msgid ""
 msgstr ""
 "TABLE_REGISTRY_KEYS enthält %(value)s, und das ist kein öffentlicher "
 "minisign-Schlüssel (die base64-Zeile einer .pub-Datei)."
+
+#: labels.py:39
+msgctxt "table"
+msgid ""
+"A plugin of this game was switched off because the registry blocks it. This "
+"page reloads now."
+msgstr ""
+"Ein Plugin dieses Spiels wurde abgeschaltet, weil die Registry es sperrt. Die "
+"Seite lädt jetzt neu."
+
+#: labels.py:43
+msgctxt "table"
+msgid "A plugin of this game was switched on again. This page reloads now."
+msgstr ""
+"Ein Plugin dieses Spiels wurde wieder eingeschaltet. Die Seite lädt jetzt neu."

@@ -1,0 +1,1 @@
+When the registry switches a plugin off as malware, or the admin switches it on again, the open tables of the games that use it show a notice and reload at once, through the new server message `plugins.changed`.

@@ -894,12 +894,18 @@ The JSON Schemas in `@taflor/protocol` (§6.10) are the normative definition of 
 
 Core client → server (v2 keeps v1's set and adds `plugin.error`): `object.create|update|preview|delete|duplicate|convert`, `die.set|roll`, `tokens.gather`, `ping`, `presence.ping`, `view.pull`, `showcase.show|hide`, `table.update`, `saved_views.set`, `fog.reset`, `battlemap.remove`, `ruler`, `cursor`, `cursor.leave`, `combat.add|remove|roll|set_initiative|begin|next|prev|activate|end`, `plugin.error` (below), `roll`, `table.ext` (§6.4).
 
-Core server → client: `state`, `protocol`, `error`, `object.upserted|deleted|preview|created|duplicated|converted`, `tokens.gathered`, `presence`, `presence.pong`, `cursor`, `cursor.leave`, `ping`, `ruler`, `view.pull`, `showcase`, `table.updated`, `saved_views.updated`, `looks`, `combat`, `dice.rolled`.
+Core server → client: `state`, `protocol`, `error`, `object.upserted|deleted|preview|created|duplicated|converted`, `tokens.gathered`, `presence`, `presence.pong`, `cursor`, `cursor.leave`, `ping`, `ruler`, `view.pull`, `showcase`, `table.updated`, `saved_views.updated`, `looks`, `combat`, `dice.rolled`, `plugins.changed` (since
+1.2, below).
 
 Changes from v1 in the core set (the schemas have every field):
 
 - `object.create` takes the token's `source` (`{provider, kind, id}`, §5.4; GM only) instead of v1's four link ids, and `showcase.show` takes `{source}` or, since 0.12.0, an image object's `{id}`. The server resolves name, picture and owner. It refuses an image players don't see: hidden, in or (on the map layer) under unexplored fog, or a battlemap whose own fog isn't explored everywhere, and closes the showcase for everyone once the image is hidden, fogged, deleted or gets another file.
 - `showcase` is `{key, kind, name, image_url}` or null: `key` is new for every showcase, `kind` a plain label the host chooses, `image_url` null for a name-only card.
+- `plugins.changed {plugin, change}` (new in 1.2) goes to everyone at the open tables of the games
+  whose plugin was switched off (`change` `switched_off`, a malware block, §10.12) or switched on
+  again by the admin's undo (`switched_on`). Plugin code can't be unloaded, so the client reloads
+  the page, once the user stops typing or dragging and the page answers. It reloads for a `change`
+  it doesn't know too. A client before 1.2 ignores the type and keeps the plugin until it reloads.
 - `roll {request?, expression, label?, description?, actor?, token?, context?}` (new, capability `dice`) rolls through the game's dice system: the server parses `expression` with `DiceSystem.parse` (§8.5). Without a dice system the core rolls standard expressions itself (`NdS`, `NdS±M`, §5.8). `label` becomes the header (at most 200 characters) and `description` the line under it (at most 2,000).
   - `actor` MUST be a source the sender owns (any source for a GM).
   - `token` is the token the dice land on: on this table, not hidden from the sender, and for a player a token they control or one whose source is `actor`. Any other token is refused with `object.unknown`.
@@ -2539,14 +2545,16 @@ each installed version that an index blocks:
   every game at once, and MUST refuse to switch it on again. A game import doesn't pin it either.
   A plugin stays installed, so its data stays and returns with a fixed version. An extension is disabled in every game and left out from
   the next start, as safe mode leaves it out (§10.11), and the restart banner asks for the restart.
-  The audit log records the switch-off with the reason, and the warning says that it happened
+  The audit log records the switch-off with the reason, and the warning says that it happened.
+  The open tables of those games get `plugins.changed` and reload (§6.6)
 - with any other `reasonType`, or a `malware` block from another catalogue, the server MUST NOT
   switch it off by itself: a switch-off in the middle of a session can break a game, and an
   unsigned catalogue gets no control over running instances. The warning offers "Disable
   everywhere", "Uninstall" and, for an extension, "Remove"
 - after a false positive the admin MAY undo a malware switch-off, once no accepted index blocks
   the version as malware any more. The games that pin it get it back, and the audit log records
-  the undo. Nothing switches it on by itself, also when a later index drops the block
+  the undo, and their open tables reload (`plugins.changed`). Nothing switches it on by itself,
+  also when a later index drops the block
 
 **Updates and review.** The registry reviews by risk:
 

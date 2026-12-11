@@ -142,11 +142,28 @@ export class ProtocolReload {
   }
 
   /**
-   * Follow a sync's `protocol` events.
-   * @param {{on: (event: "protocol", handler: (payload: {matches: boolean, lost?: boolean}) => void) => unknown}} sync
+   * Follow a sync's `protocol` events, and its `plugins.changed` messages.
+   * @param {{on: ((event: "protocol", handler: (payload: {matches: boolean, lost?: boolean}) => void) => unknown)
+   *   & ((event: "message", handler: (message: {type: string, change?: string}) => void) => unknown)}} sync
    */
   watch(sync) {
     sync.on("protocol", ({ matches, lost }) => (matches ? this.matched() : this.mismatched(lost)));
+    sync.on("message", (message) => {
+      if (message?.type === "plugins.changed") this.pluginsChanged(message.change);
+    });
+  }
+
+  /**
+   * A plugin of the game was switched off (the registry blocks it as malware) or on again
+   * (`plugins.changed`). Plugin code can't be unloaded, so the page reloads, as for a new
+   * version: once the user is idle, onto a page that answers, without a loop.
+   * @param {string} [change]  `switched_off`, `switched_on`, or one this page doesn't know
+   */
+  pluginsChanged(change) {
+    if (this.handling) return;
+    this.handling = true;
+    this._show(change === "switched_on" ? "plugins.switchedOn" : "plugins.switchedOff");
+    this._reloadWhenIdle();
   }
 
   /** The server speaks this version: nothing to do, and no reload to remember. */
@@ -265,7 +282,8 @@ export class ProtocolReload {
   }
 
   /**
-   * @param {"version.reloading" | "version.stale" | "version.unreachable"} key  what happened
+   * @param {"version.reloading" | "version.stale" | "version.unreachable" | "plugins.switchedOff" | "plugins.switchedOn"} key
+   *   what happened
    * @param {{button?: boolean, retry?: boolean}} [options]  `button`: with "Reload now";
    *   `retry`: it tries again on its own
    */

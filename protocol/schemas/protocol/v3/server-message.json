@@ -30,6 +30,7 @@
             "object.preview",
             "object.upserted",
             "ping",
+            "plugins.changed",
             "presence",
             "presence.pong",
             "protocol",
@@ -287,6 +288,21 @@
       },
       "then": {
         "$ref": "https://taflor.org/schemas/protocol/v3/server/ping.json"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "plugins.changed"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "https://taflor.org/schemas/protocol/v3/server/plugins.changed.json"
       }
     },
     {

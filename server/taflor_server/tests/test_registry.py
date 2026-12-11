@@ -16,16 +16,19 @@ from django.urls import reverse
 from django.utils import timezone
 
 from taflor_server import locks as real_locks
+from taflor_server.host import ROLE_GM
 from taflor_server.installs import catalogues, services, signing, sources
 from taflor_server.installs.services import Refused
 from taflor_server.installs.tests.archives import plugin, zipped
 from taflor_server.models import AuditEntry, CatalogueState, PluginRecord
-from taflor_server.testing.fixtures import make_game, make_user
+from taflor_server.testing.fixtures import make_game, make_table, make_user
+from taflor_server.testing.sockets import TableSocketTestMixin
 from taflor_server.tests.test_installs_services import (
     CATALOG,
     ServiceTestCase,
     standalone,
 )
+from taflor_server.tests.utils import create_table_world
 
 OFFICIAL = catalogues.OFFICIAL_INDEX
 MIRROR = catalogues.MIRROR
@@ -828,3 +831,59 @@ class ReleaseKeyTests(TestCase):
         self.assertTrue(all(signing.REGISTRY_KEYS), "REGISTRY_KEYS holds a placeholder")
         for text in signing.REGISTRY_KEYS:
             signing.key_from_minisign(text)
+
+
+class OpenTableTests(TableSocketTestMixin, RegistryTestCase):
+    """A switch-off and its undo reach the open tables of the games at once (§6.6
+    ``plugins.changed``): they reload, as plugin code can't be unloaded."""
+
+    def setUp(self):
+        super().setUp()
+        create_table_world(self)
+        self.entry = self.release("1.0.0")
+        self.publish([self.entry])
+        self.install_moss()
+        services.enable(self.game, "moss", actor=self.admin)
+        self.elsewhere = make_game()
+
+    def switch(self, entry):
+        self.publish([entry])
+        with self.captureOnCommitCallbacks(execute=True):
+            catalogues.load(OFFICIAL, fresh=True)
+
+    def test_the_gm_and_the_players_hear_of_the_switch_off_and_the_undo(self):
+        gm, player = self.join(self.gm), self.join(self.player)
+        self.switch(self.block(self.entry))
+        told = {"type": "plugins.changed", "plugin": "moss", "change": "switched_off"}
+        self.assertEqual(gm.receive_json_from(), told)
+        self.assertEqual(player.receive_json_from(), told)
+        # A second check switches nothing off, so it tells nobody.
+        self.switch(self.block(self.entry))
+        self.assertTrue(gm.receive_nothing())
+        self.switch(self.entry)
+        self.assertTrue(gm.receive_nothing())
+        with self.captureOnCommitCallbacks(execute=True):
+            services.undo_switch_off("moss", "1.0.0", actor=self.admin)
+        told = {**told, "change": "switched_on"}
+        self.assertEqual(gm.receive_json_from(), told)
+        self.assertEqual(player.receive_json_from(), told)
+
+    def test_a_game_without_the_plugin_hears_nothing(self):
+        table = make_table(
+            seats={"elsewhere-gm": ROLE_GM}, game=self.elsewhere, name="Elsewhere"
+        )
+        other = self.join(table["elsewhere-gm"], table=table.table)
+        gm = self.join(self.gm)
+        self.switch(self.block(self.entry))
+        self.assertEqual(gm.receive_json_from()["type"], "plugins.changed")
+        self.assertTrue(other.receive_nothing())
+
+    def test_a_refused_undo_tells_nobody(self):
+        self.switch(self.block(self.entry))
+        gm = self.join(self.gm)
+        with (
+            self.captureOnCommitCallbacks(execute=True),
+            self.assertRaises(Refused),
+        ):
+            services.undo_switch_off("moss", "1.0.0", actor=self.admin)
+        self.assertTrue(gm.receive_nothing())

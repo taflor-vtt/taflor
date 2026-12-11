@@ -1461,6 +1461,8 @@ export class Table {
       if (!this.access.isGm) this.camera.flyTo(message.rect);
       return true;
     }
+    // A plugin of the game was switched off or on: the page reloads for it (`ProtocolReload`).
+    if (message.type === "plugins.changed") return true;
     if (message.type === "tokens.gathered") {
       this.hud.notify(t("gather.done", { moved: message.moved, locked: message.locked }), "info");
       return true;

@@ -414,6 +414,38 @@ def _games_using(record):
     return [game for game in games.order_by("name", "pk") if game.pk not in own]
 
 
+#: The table message that tells the open tables of a game that one of its plugins was switched
+#: off or on again (SPEC §6.6 ``plugins.changed``). They reload, as plugin code can't be unloaded.
+PLUGINS_CHANGED = "plugins.changed"
+SWITCHED_OFF = "switched_off"
+SWITCHED_ON = "switched_on"
+
+
+def tell_tables(games, plugin_id, change):
+    """Send ``plugins.changed`` to the open tables of ``games`` (Game objects or pks) once the
+    transaction commits, so a table that reloads finds the change saved."""
+    pks = sorted({getattr(game, "pk", game) for game in games})
+    if not pks:
+        return
+
+    def send():
+        from taflor_server.models import Table
+        from taflor_server.protocol import group_send
+
+        message = {"type": PLUGINS_CHANGED, "plugin": plugin_id, "change": change}
+        for table in Table.objects.filter(game_id__in=pks).only("pk"):
+            for group in (table.gm_group, table.players_group):
+                try:
+                    group_send(group, message)
+                except Exception:
+                    logger.exception(
+                        "The tables of game %s weren't told.", table.game_id
+                    )
+                    return
+
+    transaction.on_commit(send)
+
+
 def _label(record):
     return f"{record.plugin_id}@{record.version}"
 
@@ -444,6 +476,7 @@ def apply(found):
                     "games": [game.pk for game in games],
                 }
                 record.save(update_fields=["switched_off"])
+                tell_tables(games, record.plugin_id, SWITCHED_OFF)
                 detail = {
                     "reason": status.reason,
                     "reasonType": status.reason_type,
@@ -502,6 +535,7 @@ def undo_switch_off(record, *, actor):
         record.switched_off = {}
         record.save(update_fields=["switched_off"])
         games = _games_using(record)
+        tell_tables(games, record.plugin_id, SWITCHED_ON)
         detail = {
             "reason": before.get("reason", ""),
             "catalog": before.get("catalog", ""),

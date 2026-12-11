@@ -80,12 +80,12 @@ Every catalogue can mark a version:
 |---|---|
 | yanked | doesn't offer it as the newest version or as an update. A game or an install that names that exact version still gets it, with the reason on the review screen and the plugin's page |
 | blocked | refuses it from every source and in every game that doesn't have it on yet. Where it is on, it keeps running, and a banner on every management page shows the reason |
-| blocked as malware, by the official registry | switches it off in every game at once, writes a row per game to the audit log, and shows it in the banner and on the plugin's page. The plugin stays installed, so its data stays. Nothing switches it on again by itself |
+| blocked as malware, by the official registry | switches it off in every game at once, writes a row per game to the audit log, and shows it in the banner and on the plugin's page. Open tables of those games reload at once, with a notice. The plugin stays installed, so its data stays. Nothing switches it on again by itself |
 
 After a false positive, once the registry has lifted the block, the plugin's page offers "Switch
-back on": the games that had it on get it back, and the audit log records who did it. A malware
-block from a catalogue other than the official one only blocks and warns, it switches nothing
-off.
+back on": the games that had it on get it back, their open tables reload, and the audit log
+records who did it. A malware block from a catalogue other than the official one only blocks and
+warns, it switches nothing off.
 
 Taflor reads its catalogues again when you install or check for an update, and once a day when an
 admin opens the dashboard. To check on a schedule of your own, run
