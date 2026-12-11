@@ -9,7 +9,7 @@ from django.conf import settings
 from django.core.handlers.asgi import ASGIHandler
 from django.core.signals import request_finished, request_started
 from django.db import close_old_connections
-from django.middleware.csrf import _get_new_csrf_string
+from django.utils.crypto import get_random_string
 
 
 @dataclass
@@ -32,7 +32,7 @@ async def asgi_request(path, *, method="GET", session=None, csrf=False):
     if session:
         cookies[settings.SESSION_COOKIE_NAME] = session
     if csrf:
-        token = _get_new_csrf_string()
+        token = get_random_string(32)
         cookies[settings.CSRF_COOKIE_NAME] = token
         headers.append((b"x-csrftoken", token.encode()))
     if cookies:
