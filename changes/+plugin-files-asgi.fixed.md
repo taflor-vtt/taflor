@@ -1,0 +1,1 @@
+`taflor serve` streams installed plugins' files in chunks. Before, it read each file whole into memory before sending it and logged Django's warning "StreamingHttpResponse must consume synchronous iterators".
