@@ -2497,25 +2497,32 @@ ignores `signatures` in them.
 |---|---|---|---|
 | `stable` | offered | installs | run |
 | `yanked` + `reason` | not offered, and never the target of an update | installs, with a warning that shows the reason | run, with a note on the plugin's page |
-| `blocked` + `reason` | refused | refused | run, with a warning (below) |
+| `blocked` + `reason` + `reasonType` | refused | refused | switched off for `malware`, otherwise run with a warning (below) |
 
 A listing may be `deprecated` with a reason (shown, still installable) or `blocked` (every version
-counts as blocked). `yanked` is the author's or maintainer's retraction, `blocked` the takedown for
-malware or a licence violation. An instance applies the statuses of every catalogue it reads, signed
-or not, and matches them by id, version and sha256.
+counts as blocked). `yanked` is the author's or maintainer's retraction, `blocked` the takedown. A
+block MUST carry a `reasonType`: `malware`, `license` (a licence or rights violation), `broken` or
+`other`. An instance applies the statuses of every catalogue it reads, signed or not, and matches
+them by id, version and sha256.
 
 **Blocked installs.** The server checks the installed plugins (`PluginRecord`) and server extensions
 (`ExtensionRecord`, §10.2) against each index it accepts, and again in the daily update check
-(§10.7). For each installed version that the index blocks:
+(§10.7). For each installed version that an index blocks:
 
-- the management interface MUST show a warning with the reason on the dashboard, the plugin's or
-  extension's page and the status count of the icon bar, and the games that enable it say so to
-  their game masters on the game page
+- the management interface MUST show a warning with the reason on the dashboard, the plugin list,
+  the plugin's or extension's page and the status count of the icon bar, and the games that enable
+  it say so to their game masters on the game page
 - the server MUST refuse to install it again from any source, and MUST refuse to enable it in a
   game that doesn't have it on yet
-- the server MUST NOT switch it off by itself. The admin trusts the index for installs, and it
-  gives nobody control over running instances. A switch-off in the middle of a session can also
-  break a game. The warning offers "Disable everywhere", "Uninstall" and, for an extension, "Remove".
+- with `reasonType` `malware` from the signed official index, the server MUST switch it off in
+  every game at once, and MUST refuse to switch it on again. A plugin stays installed, so its data
+  stays and returns with a fixed version. An extension is disabled in every game and left out from
+  the next start, as safe mode leaves it out (§10.11), and the restart banner asks for the restart.
+  The audit log records the switch-off with the reason, and the warning says that it happened
+- with any other `reasonType`, or a `malware` block from another catalogue, the server MUST NOT
+  switch it off by itself: a switch-off in the middle of a session can break a game, and an
+  unsigned catalogue gets no control over running instances. The warning offers "Disable
+  everywhere", "Uninstall" and, for an extension, "Remove"
 
 **Updates and review.** The registry reviews by risk:
 
@@ -3005,7 +3012,7 @@ M4 and of the 1.0 gates. OD-39 to OD-44 come from the registry plan (2026-12-11)
 | OD-41 | Who reviews new versions | every version by hand; none; by risk | **by risk**: T0-T2 versions of a listed plugin go live after the automatic checks, T3 versions and every server extension version wait for a manual Accept | §10.12 | **Decided 2026-12-11 (user)** |
 | OD-42 | Where Taflor's own plugins live | one repository each; one monorepo | **one monorepo** `taflor/plugins`, tags `<id>@<version>`, one archive per tag | §10.12 | **Decided 2026-12-11 (user)** |
 | OD-43 | Server extensions in the registry | plugins only; extensions too | **extensions too**: a version is a mirrored wheel plus sha256, installed with `pip --require-hashes`. The dependency list is reviewed, the dependencies are not | §9.5, §10.12 | **Decided 2026-12-11 (user)** |
-| OD-44 | What an instance does with an installed version the index blocks | warn; switch it off | **warn**, refuse installs and new enables, never switch off by itself (§10.12) | §10.12 | **Open: proposed in RG-0 (2026-12-11)** |
+| OD-44 | What an instance does with an installed version the index blocks | warn; switch it off | **warn**, refuse installs and new enables, never switch off by itself (§10.12) | §10.12 | **Decided 2026-12-11 (user): a block carries a `reasonType`. For `malware` the instance switches the version off in every game at once, keeps it installed with its data, refuses to switch it on again and tells the admin on the dashboard, the plugin list and in the audit log. For `license`, `broken` and `other` it warns and refuses new installs and enables** |
 
 Settled while merging (both halves agreed, no decision left):
 - Plugin object kind ids on the wire are `<plugin>:<name>` with an open `kind` string (client C8; §5.2 and §7.7 both require it).

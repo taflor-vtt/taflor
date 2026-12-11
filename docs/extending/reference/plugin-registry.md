@@ -53,7 +53,7 @@ A catalogue may also be a bare list of plugins, as before version 1.
 | `media` | no | `{type, url, caption?}`, `type` being `screenshot`, `cover` or `video`, `url` mirrored |
 | `homepage`, `source` | no | https URLs, `source` the public repository |
 | `owner` | no | who may submit new versions |
-| `status`, `reason` | no | `listed` (the default), `deprecated` or `blocked`, the last two with a `reason` |
+| `status`, `reason`, `reasonType` | no | `listed` (the default), `deprecated` or `blocked`, the last two with a `reason`, and `blocked` with a `reasonType` ([Version statuses](#status)) |
 | `tier` | no | as before version 1: the tier of the newest version |
 
 Each version:
@@ -68,7 +68,7 @@ Each version:
 | `api` | no | the manifest's `api` range |
 | `protocol` | no | the manifest's `protocol` |
 | `tier` | no | `content`, `skin`, `iframe` or `module`, computed from the files. The instance computes it again |
-| `status`, `reason` | no | `stable` (the default), `yanked` or `blocked`, the last two with a `reason` |
+| `status`, `reason`, `reasonType` | no | `stable` (the default), `yanked` or `blocked`, the last two with a `reason`, and `blocked` with a `reasonType` |
 | `verifiedWith` | no | the Taflor version the author tested with |
 | `published` | no | when the registry accepted the version |
 
@@ -102,7 +102,14 @@ The instance installs the wheel with `pip --require-hashes` and restarts
 |---|---|
 | `stable` | offers it |
 | `yanked` | doesn't offer it for new installs or updates. A lock or an import that names this exact version still installs it, with a warning that shows the reason |
-| `blocked` | refuses it from every source. An instance that has it installed warns its admin and the game masters of the games that use it, and refuses to switch it on in more games. It doesn't switch it off by itself |
+| `blocked` | refuses it from every source, and refuses to switch it on in more games. What happens to an installed copy depends on `reasonType` (below) |
+
+A block always has a `reasonType`:
+
+| `reasonType` | an installed copy |
+|---|---|
+| `malware` | switched off in every game at once, and never switched on again. A plugin stays installed, so its data stays. An extension is left out from the next start. The admin sees it on the dashboard and the plugin list, and the audit log records it. Only the signed official index does this. A `malware` block from another catalogue only warns |
+| `license`, `broken`, `other` | keeps running. The admin and the game masters of the games that use it see a warning with the reason |
 
 A listing that is `deprecated` stays installable and shows its reason. A `blocked` listing blocks
 every version.
@@ -180,7 +187,7 @@ reviewed = {by = "sven", at = 2026-12-01T10:00:00Z}
 | `manifest` | no | the URL the registry polls for new versions |
 | `category`, `tags` | no | as in the manifest, where the manifest has none |
 | `title`, `description`, `license`, `icon`, `media`, `systems` | no | the same, for a manifest that lacks them |
-| `status`, `reason` | no | `listed` (the default), `deprecated` or `blocked`, the last two with a reason |
+| `status`, `reason`, `reasonType` | no | `listed` (the default), `deprecated` or `blocked`, the last two with a reason, `blocked` with a `reasonType` |
 
 Each `[[versions]]` table:
 
@@ -193,7 +200,7 @@ Each `[[versions]]` table:
 | `size` | yes | in bytes, at most 20 MB |
 | `api` | yes | as in the manifest or descriptor |
 | `tier` | plugins | the tier the validator computed |
-| `status`, `reason` | no | `stable` (the default), `yanked` or `blocked`, the last two with a reason |
+| `status`, `reason`, `reasonType` | no | `stable` (the default), `yanked` or `blocked`, the last two with a reason, `blocked` with a `reasonType`: `malware`, `license`, `broken` or `other` |
 | `reviewed` | yes | `{by, at}`: the maintainer who accepted it, or `ci` for an automatic acceptance, and when. `at` becomes `published` in the index |
 
 An extension's file adds `package` and, if it has one, `plugin` at the top, and `dependencies`, the

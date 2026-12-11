@@ -119,12 +119,17 @@
           "description": "Why the listing is deprecated or blocked, shown to admins.",
           "type": "string",
           "minLength": 1
-        }
+        },
+        "reasonType": { "$ref": "#/$defs/reasonType" }
       },
       "allOf": [
         {
           "if": { "required": ["status"], "properties": { "status": { "enum": ["deprecated", "blocked"] } } },
           "then": { "required": ["reason"] }
+        },
+        {
+          "if": { "required": ["status"], "properties": { "status": { "const": "blocked" } } },
+          "then": { "required": ["reasonType"] }
         }
       ]
     },
@@ -150,8 +155,12 @@
       "description": "The trust tier the registry computed from the files (SPEC §10.4): content T0, skin T1, iframe T2, module T3. The instance computes it again at install.",
       "enum": ["content", "skin", "iframe", "module"]
     },
+    "reasonType": {
+      "description": "What kind of block it is, REQUIRED with status 'blocked' (SPEC §10.12). 'malware': an instance switches the version off in every game at once and refuses to switch it on again. 'license', 'broken', 'other': it warns and refuses new installs and enables.",
+      "enum": ["malware", "license", "broken", "other"]
+    },
     "versionStatus": {
-      "description": "'stable' (absent means the same), 'yanked' (not offered for new installs, an exact pin still installs with a warning) or 'blocked' (taken down: never installed, and an instance warns about installed copies). SPEC §10.12.",
+      "description": "'stable' (absent means the same), 'yanked' (not offered for new installs, an exact pin still installs with a warning) or 'blocked' with a reasonType (taken down: never installed, and an instance switches installed copies off or warns, by reasonType). SPEC §10.12.",
       "enum": ["stable", "yanked", "blocked"]
     },
     "releaseFields": {
@@ -176,6 +185,7 @@
           "type": "string",
           "minLength": 1
         },
+        "reasonType": { "$ref": "#/$defs/reasonType" },
         "verifiedWith": {
           "description": "The Taflor version the author or the registry tested it with. Advisory.",
           "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/semver"
@@ -189,6 +199,10 @@
         {
           "if": { "required": ["status"], "properties": { "status": { "enum": ["yanked", "blocked"] } } },
           "then": { "required": ["reason"] }
+        },
+        {
+          "if": { "required": ["status"], "properties": { "status": { "const": "blocked" } } },
+          "then": { "required": ["reasonType"] }
         }
       ]
     },

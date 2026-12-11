@@ -185,6 +185,7 @@ Only the listing's owner submits new versions. Nothing reaches an instance by it
 the game master still installs or updates, and sees what changed.
 
 A version can be taken back. `yanked`, with a reason, keeps it from new installs and updates, while
-games that pin it keep working. The maintainers set `blocked` for malware or a licence violation:
-instances then refuse it and warn the admins who have it installed. Ask the maintainers to yank a
+games that pin it keep working. The maintainers set `blocked` to take a version down: instances
+then refuse it. For malware they also switch it off in every game where it is installed, and for a
+licence violation or a broken version they warn the admins who have it. Ask the maintainers to yank a
 version of yours.
