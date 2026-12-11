@@ -2478,12 +2478,16 @@ ignores `signatures` in them.
 
 - The signature is ed25519 (RFC 8032, not minisign's prehashed form) over the canonical bytes of
   the index: the index object without its `signatures` member, serialised as RFC 8785 (JCS). The
-  official index MUST hold no floating-point numbers and only ASCII object keys. For such data JCS
-  equals JSON with sorted keys, no whitespace and UTF-8 text. The serialised bytes on the server
+  official index MUST hold no floating-point numbers, no integers beyond ±(2^53 − 1) and only
+  ASCII object keys, and an instance refuses an index that does, NaN and Infinity included. For
+  such data JCS equals JSON with sorted keys, no whitespace and UTF-8 text. The serialised bytes on the server
   don't matter: an instance parses the index, drops `signatures` and canonicalises it again.
 - `signatures` lists one envelope `{algorithm: "ed25519", keyId, value}` per key. `keyId` is the
-  key's 8-byte id as minisign writes it, and the key files are minisign-compatible.
-- `taflor-server` ships the registry's public keys. An instance MUST accept the official index
+  key's id as minisign prints it: the 8 id bytes of the key file read as a little-endian number,
+  in 16 upper-case hex digits. The key files are minisign-compatible. An instance treats `keyId`
+  as a hint only and tries every key it trusts on every signature.
+- `taflor-server` ships the registry's public keys: the CI's key and a backup key whose private
+  half stays offline and unused, for the day the CI key is lost. An instance MUST accept the official index
   only when at least one signature verifies with a shipped key. It MUST also refuse an index whose
   `expires` has passed, whose `generated` is more than 5 minutes in the future, or whose
   `generated` is older than the newest it has accepted (a mirror that serves an old index). A
@@ -2519,8 +2523,9 @@ block MUST carry a `reasonType`: `malware`, `license` (a licence or rights viola
 them by id, version and sha256.
 
 **Blocked installs.** The server checks the installed plugins (`PluginRecord`) and server extensions
-(`ExtensionRecord`, §10.2) against each index it accepts, and again in the daily update check
-(§10.7). For each installed version that an index blocks:
+(`ExtensionRecord`, §10.2) against each index it accepts, and reads its catalogues again once a
+day: when an admin opens the dashboard, or when the operator runs `taflor_catalogues_check`. For
+each installed version that an index blocks:
 
 - the management interface MUST show a warning with the reason on the dashboard, the plugin list,
   the plugin's or extension's page and the status count of the icon bar, and the games that enable
@@ -2528,14 +2533,17 @@ them by id, version and sha256.
 - the server MUST refuse to install it again from any source, and MUST refuse to enable it in a
   game that doesn't have it on yet
 - with `reasonType` `malware` from the signed official index, the server MUST switch it off in
-  every game at once, and MUST refuse to switch it on again. A plugin stays installed, so its data
-  stays and returns with a fixed version. An extension is disabled in every game and left out from
+  every game at once, and MUST refuse to switch it on again. A game import doesn't pin it either.
+  A plugin stays installed, so its data stays and returns with a fixed version. An extension is disabled in every game and left out from
   the next start, as safe mode leaves it out (§10.11), and the restart banner asks for the restart.
   The audit log records the switch-off with the reason, and the warning says that it happened
 - with any other `reasonType`, or a `malware` block from another catalogue, the server MUST NOT
   switch it off by itself: a switch-off in the middle of a session can break a game, and an
   unsigned catalogue gets no control over running instances. The warning offers "Disable
   everywhere", "Uninstall" and, for an extension, "Remove"
+- after a false positive the admin MAY undo a malware switch-off, once no accepted index blocks
+  the version as malware any more. The games that pin it get it back, and the audit log records
+  the undo. Nothing switches it on by itself, also when a later index drops the block
 
 **Updates and review.** The registry reviews by risk:
 

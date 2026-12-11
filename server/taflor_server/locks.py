@@ -24,7 +24,9 @@ this server misses, a ``requires`` range a bumped or removed bundled plugin
 broke, a conflict, a cycle, or files that fail ``staging.verify``. The pins
 aren't written, so a fix brings the plugin back. ``Lock.drops`` says what
 was dropped and why (the games screen, M2-11), and each drop is logged once
-per process (the dashboard's plugin errors, M2-7). Safe mode
+per process (the dashboard's plugin errors, M2-7). A version the official
+index switched off as malware (``PluginRecord.switched_off``, §10.12) is
+dropped the same way, with its pin kept. Safe mode
 (``security.safe_mode`` or ``TABLE_SAFE_MODE``) drops every installed plugin
 from every lock it serves, without writing anything (§10.11).
 
@@ -94,6 +96,7 @@ UNKNOWN = "unknown"
 NEEDED = "needed"
 FILES = "files"
 SAFE_MODE = "safe-mode"
+BLOCKED = "blocked"
 
 
 class LockRefused(Exception):
@@ -443,6 +446,20 @@ def _installed_members(game, pins, pol, safe, drops):
             continue
         member = _member(record, game)
         problem = _own_problem(member, pol)
+        if problem is None and record.switched_off:
+            # The official index blocks it as malware (§10.12, installs.catalogues): the pin
+            # stays, so the admin's undo brings it back.
+            problem = (
+                BLOCKED,
+                _(
+                    "%(plugin)s was switched off because the official index blocks it as "
+                    "malware: %(reason)s"
+                )
+                % {
+                    "plugin": member.id,
+                    "reason": record.switched_off.get("reason", ""),
+                },
+            )
         if problem is None:
             assets = member_files(member)
             if assets.problems:

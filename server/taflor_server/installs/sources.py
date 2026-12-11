@@ -20,11 +20,18 @@ install is unverified, trust on first use.
   redirects to the download hosts.
 - ``from_manifest_url``: the manifest at the URL (always the latest), then its
   ``download``, checked against its ``sha256``.
-- ``from_catalogue``: a version from a catalogue's index, then as a manifest
-  URL, checked against the index's ``sha256``.
+- ``from_catalogue``: a version from a catalogue's index, its ``download``
+  or else its manifest URL, checked against the index's ``sha256``. A
+  blocked version raises ``BlockedVersion``.
 
-A catalogue's index is JSON: a list of plugins, or ``{"plugins": [...]}``, each
-``{"id", "versions": [{"version", "manifest", "sha256", "api", "tier"}]}``.
+A catalogue's index is JSON (``catalogue/v1.json``): a list of plugins, or
+``{"plugins": [...]}``, each ``{"id", "versions": [{"version", "manifest",
+"download", "sha256", "status", "reason", "reasonType", ...}]}``. The parsers
+are lenient: an entry that misses a field or has a wrong type is left out,
+never the whole index (``catalogue_versions``, ``parse_catalogue``). A version
+is ``stable``, ``yanked`` or ``blocked`` (§10.12). Only a stable version is
+offered as the newest (``offered``), a yanked one installs when it is asked
+for by its version, and a blocked one never.
 
 ``available_version`` answers the on-demand update check (§10.7) of a stored
 ``source``: the newest version the source offers, None where it has no
@@ -403,30 +410,109 @@ def from_manifest_url(url, *, max_bytes=DEFAULT_MAX_BYTES, private_hosts=()):
     )
 
 
-def parse_catalogue(index):
-    """The plugins of a catalogue index: ``{id: [version entries]}``. Entries
-    that miss a field or have a wrong type are left out."""
-    plugins = index.get("plugins") if isinstance(index, dict) else index
-    if not isinstance(plugins, list):
+#: A version's status in a catalogue (§10.12), and what kind of block it is.
+STABLE = "stable"
+YANKED = "yanked"
+BLOCKED = "blocked"
+VERSION_STATUSES = (STABLE, YANKED, BLOCKED)
+LISTING_STATUSES = ("listed", "deprecated", BLOCKED)
+REASON_TYPES = ("malware", "license", "broken", "other")
+
+
+class BlockedVersion(FetchError):
+    """The catalogue blocks the version that was asked for."""
+
+
+def _https(value):
+    return isinstance(value, str) and value.startswith("https://")
+
+
+def _block_fields(item, fallback):
+    """``(reason, reasonType)`` of a status: a block without a known reason type counts
+    as ``other``, the safe reading of an entry the schema refuses."""
+    reason = item.get("reason") if isinstance(item.get("reason"), str) else ""
+    reason_type = item.get("reasonType")
+    if reason_type not in REASON_TYPES:
+        reason_type = fallback
+    return reason, reason_type
+
+
+def listings(index, key="plugins"):
+    """The listings under ``key`` (``plugins`` or ``extensions``) of a catalogue index, the
+    dicts with a text ``id``. A bare list is the plugins of a catalogue before version 1.
+    FetchError when the index has no such list."""
+    if isinstance(index, list):
+        items = index if key == "plugins" else []
+    elif isinstance(index, dict):
+        items = index.get(key, [] if key != "plugins" else None)
+    else:
+        items = None
+    if not isinstance(items, list):
         raise FetchError(_("The catalogue is not a list of plugins."))
+    return [
+        item
+        for item in items
+        if isinstance(item, dict) and isinstance(item.get("id"), str)
+    ]
+
+
+def catalogue_versions(index, key="plugins"):
+    """Every version of the listings under ``key``: ``{id: [entries]}``. Each entry is a
+    copy with ``status``, ``reason`` and ``reasonType`` filled in. A blocked listing blocks
+    each of its versions, with its reason where the version has none of its own. A version
+    without a text ``version`` or a valid ``sha256``, or with an unknown status, is left
+    out."""
     result = {}
-    for plugin in plugins:
-        if not isinstance(plugin, dict) or not isinstance(plugin.get("id"), str):
-            continue
+    for listing in listings(index, key):
+        listing_blocked = listing.get("status") == BLOCKED
+        listing_reason = _block_fields(listing, "other")
         versions = []
-        for entry in plugin.get("versions") or ():
-            if (
+        for entry in listing.get("versions") or ():
+            if not (
                 isinstance(entry, dict)
                 and isinstance(entry.get("version"), str)
-                and isinstance(entry.get("manifest"), str)
-                and entry["manifest"].startswith("https://")
                 and isinstance(entry.get("sha256"), str)
                 and SHA256.match(entry["sha256"])
             ):
-                versions.append(entry)
+                continue
+            status = entry.get("status", STABLE)
+            if status not in VERSION_STATUSES:
+                continue
+            entry = dict(entry)
+            reason, reason_type = _block_fields(entry, "other")
+            if status != BLOCKED and listing_blocked:
+                status = BLOCKED
+                reason, reason_type = listing_reason
+            entry["status"] = status
+            entry["reason"] = reason
+            entry["reasonType"] = reason_type if status == BLOCKED else ""
+            versions.append(entry)
         if versions:
-            result[plugin["id"]] = versions
+            result[listing["id"]] = versions
     return result
+
+
+def parse_catalogue(index):
+    """The installable plugin versions of a catalogue index: ``{id: [entries]}``, as
+    ``catalogue_versions`` gives them, without the blocked ones and those without an https
+    ``manifest`` or ``download``."""
+    result = {}
+    for plugin_id, entries in catalogue_versions(index).items():
+        versions = [
+            entry
+            for entry in entries
+            if entry["status"] != BLOCKED
+            and (_https(entry.get("manifest")) or _https(entry.get("download")))
+        ]
+        if versions:
+            result[plugin_id] = versions
+    return result
+
+
+def offered(entries):
+    """The entries of ``entries`` that are offered as a new install or update: the stable
+    ones."""
+    return [entry for entry in entries if entry.get("status", STABLE) == STABLE]
 
 
 def version_key(version):
@@ -459,22 +545,59 @@ def from_catalogue(
     plugin_id,
     version=None,
     *,
+    index=None,
     max_bytes=DEFAULT_MAX_BYTES,
     private_hosts=(),
 ):
     """``plugin_id`` from the catalogue at ``index_url``: ``version``, or the
-    newest. Then as ``from_manifest_url``, but checked against the index's
-    sha256, which a manifest's own can't override."""
-    plugins = parse_catalogue(net.fetch_json(index_url, private_hosts=private_hosts))
-    entries = {entry["version"]: entry for entry in plugins.get(plugin_id, ())}
-    chosen = version if version is not None else newest(entries)
-    entry = entries.get(chosen)
-    if entry is None and version is None:
-        raise FetchError(_("The catalogue has no %(id)s.") % {"id": plugin_id})
-    if entry is None:
-        raise FetchError(
-            _("The catalogue has no %(id)s %(version)s.")
-            % {"id": plugin_id, "version": version}
+    newest stable one. ``index`` is the index when the caller has fetched it
+    already. Its ``download`` is fetched and checked against the index's sha256.
+    A version with only a ``manifest`` goes as ``from_manifest_url``, but checked
+    against the index's sha256, which a manifest's own can't override.
+    ``BlockedVersion`` for a version the catalogue blocks."""
+    if index is None:
+        index = net.fetch_json(index_url, private_hosts=private_hosts)
+    every = {
+        entry["version"]: entry
+        for entry in catalogue_versions(index).get(plugin_id, ())
+    }
+    entries = {
+        entry["version"]: entry for entry in parse_catalogue(index).get(plugin_id, ())
+    }
+    if version is None:
+        entry = entries.get(
+            newest(entry["version"] for entry in offered(entries.values()))
+        )
+        if entry is None:
+            raise FetchError(_("The catalogue has no %(id)s.") % {"id": plugin_id})
+    else:
+        blocked = every.get(version)
+        if blocked is not None and blocked["status"] == BLOCKED:
+            raise BlockedVersion(
+                _("The catalogue blocks %(id)s %(version)s: %(reason)s")
+                % {"id": plugin_id, "version": version, "reason": blocked["reason"]}
+            )
+        entry = entries.get(version)
+        if entry is None:
+            raise FetchError(
+                _("The catalogue has no %(id)s %(version)s.")
+                % {"id": plugin_id, "version": version}
+            )
+    source = {
+        "type": "catalog",
+        "catalog": index_url,
+        "id": plugin_id,
+        "version": entry["version"],
+    }
+    if _https(entry.get("manifest")):
+        source["manifest"] = entry["manifest"]
+    if _https(entry.get("download")):
+        source["download"] = entry["download"]
+        data = net.fetch(
+            entry["download"], max_bytes=max_bytes, private_hosts=private_hosts
+        )
+        return _archive(
+            source, data, version=entry["version"], expected=entry["sha256"]
         )
     manifest = _remote_manifest(entry["manifest"], private_hosts)
     if manifest["version"] != entry["version"]:
@@ -496,24 +619,18 @@ def from_catalogue(
     data = net.fetch(
         manifest["download"], max_bytes=max_bytes, private_hosts=private_hosts
     )
-    source = {
-        "type": "catalog",
-        "catalog": index_url,
-        "id": plugin_id,
-        "version": entry["version"],
-        "manifest": entry["manifest"],
-        "download": manifest["download"],
-    }
+    source["download"] = manifest["download"]
     return _archive(source, data, version=entry["version"], expected=entry["sha256"])
 
 
 # -- update checks -----------------------------------------------------------
 
 
-def available_version(source, *, token=None, private_hosts=()):
+def available_version(source, *, token=None, private_hosts=(), index=None):
     """The newest version ``source`` (a ``Fetched.source``) offers now, for
     the on-demand update check (§10.7). None for a source without one:
-    folders, uploads, tracked branches."""
+    folders, uploads, tracked branches. A catalogue offers its newest stable
+    version, from ``index`` when the caller fetched it already."""
     kind = source.get("type")
     if kind == "github" and not source.get("track_branch"):
         owner, repo, _ref = parse_github(source["repo"])
@@ -523,8 +640,10 @@ def available_version(source, *, token=None, private_hosts=()):
     if kind == "manifest_url":
         return _remote_manifest(source["manifest"], private_hosts)["version"]
     if kind == "catalog":
-        plugins = parse_catalogue(
-            net.fetch_json(source["catalog"], private_hosts=private_hosts)
+        if index is None:
+            index = net.fetch_json(source["catalog"], private_hosts=private_hosts)
+        plugins = parse_catalogue(index)
+        return newest(
+            entry["version"] for entry in offered(plugins.get(source["id"], ()))
         )
-        return newest(entry["version"] for entry in plugins.get(source["id"], ()))
     return None

@@ -46,6 +46,9 @@ dependencies = [
     # The server extensions' install (taflor_server.standalone.ext_install, SPEC §9.5): their
     # requirements and versions, read as pip reads them.
     "packaging>=24",
+    # The signature of the official registry index (taflor_server.installs.signing, SPEC
+    # §10.12): ed25519.
+    "cryptography>=44",
 ]
 
 # The standalone instance's operator commands (taflor_server/standalone/cli.py, SPEC §2.6).

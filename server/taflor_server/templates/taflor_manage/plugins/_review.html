@@ -32,5 +32,6 @@
     <dt>{% translate "Source" %}</dt><dd>{% include "taflor_manage/plugins/_source.html" with source=review.source %}</dd>
     <dt>{% translate "Hash" %}</dt><dd><code>sha256 {{ review.sha256 }}</code> {% if review.verified %}<span class="manage-status manage-status--ok">{% translate "verified" %}</span>{% else %}<span class="manage-status manage-status--warn">{% translate "not verified: no catalogue or manifest named it" %}</span>{% endif %}</dd>
   </dl>
+  {% if review.yanked %}<div class="ui-notice ui-notice--warn" role="status"><svg aria-hidden="true" focusable="false"><use href="#ui-i-warning"></use></svg><div><p>{% blocktranslate with catalog=review.yanked.catalog reason=review.yanked.reason %}{{ catalog }} yanked this version: {{ reason }}{% endblocktranslate %}</p></div></div>{% endif %}
   {% if review.warnings %}<h3>{% translate "Warnings" %}</h3><ul class="manage-problems">{% for line in review.warnings %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
 </section>

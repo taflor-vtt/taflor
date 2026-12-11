@@ -2,7 +2,9 @@
 
 - ``installed``: the instance's plugins with their versions, sources, hashes and the games
   that use them, and the games' own installs. A GM reads it, limited to their games.
-- ``detail``: one plugin, with update, rollback, "disable everywhere" and uninstall (admin).
+- ``detail``: one plugin, with update, rollback, "disable everywhere" and uninstall (admin),
+  and what the catalogues say of its versions: yanked, blocked, switched off as malware, with
+  the admin's undo of a switch-off (``switch_on``, §10.12).
 - ``install``: the catalogue browser and the forms of the sources ``install_options`` allows.
   A source the policy leaves out isn't shown. A GM installs into a game they lead.
 - ``job``: an install runs as a ``PluginInstallJob``. Its page polls the status part (htmx)
@@ -24,8 +26,9 @@ from django.views.decorators.http import (
 
 from taflor_server import bundled
 from taflor_server.host import get_host
-from taflor_server.installs import jobs, services
+from taflor_server.installs import catalogues, jobs, services
 from taflor_server.manage.access import manage_view
+from taflor_server.manage.csp import allow_images
 from taflor_server.manage.plugins.forms import (
     SOURCE_FORMS,
     CatalogueFilterForm,
@@ -50,6 +53,12 @@ def _games(access):
 
 def _game_ids(access):
     return None if access.is_admin else list(access.led_game_ids)
+
+
+def _with_mirror(response):
+    """The catalogue browser shows icons and screenshots from the registry's mirror only
+    (§10.12): its pages allow pictures from there and nowhere else."""
+    return allow_images(response, [catalogues.MIRROR_ORIGIN])
 
 
 def _refused(request, refused, *, back, status=400, extra=None):
@@ -97,7 +106,9 @@ def installed(request):
     if may_install:
         # The install dialog holds what the install screen holds.
         context.update(_install_context(request, *_install_forms(request)))
-    return render_page(request, "taflor_manage/plugins/installed.html", context)
+    return _with_mirror(
+        render_page(request, "taflor_manage/plugins/installed.html", context)
+    )
 
 
 def _may_install(request):
@@ -240,6 +251,21 @@ def disable_everywhere(request, plugin_id):
     except services.Refused as refused:
         return _refused(request, refused, back=back)
     return _changed(request, moved=games, left=left, back=back)
+
+
+@require_POST
+@manage_view()
+def switch_on(request, plugin_id):
+    """The admin's undo of a malware switch-off after a false positive (§10.12): the games
+    that pin the version get it back."""
+    back = reverse("manage:plugin", args=[plugin_id])
+    try:
+        services.undo_switch_off(
+            plugin_id, request.POST.get("version", ""), actor=request.user
+        )
+    except services.Refused as refused:
+        return _refused(request, refused, back=back)
+    return redirect(back)
 
 
 @require_POST
@@ -412,15 +438,17 @@ def install(request):
         forms_, allowed = _install_forms(request)
         bound = {}
     forms_.update(bound)
-    return render_page(
-        request,
-        "taflor_manage/plugins/install.html",
-        {
-            "section": "plugins",
-            **_install_context(request, forms_, allowed),
-            "bound_source": next(iter(bound), ""),
-        },
-        status=400 if bound else 200,
+    return _with_mirror(
+        render_page(
+            request,
+            "taflor_manage/plugins/install.html",
+            {
+                "section": "plugins",
+                **_install_context(request, forms_, allowed),
+                "bound_source": next(iter(bound), ""),
+            },
+            status=400 if bound else 200,
+        )
     )
 
 
@@ -468,17 +496,19 @@ def catalogue(request):
         if request.headers.get("HX-Request")
         else "taflor_manage/plugins/catalogue.html"
     )
-    return render_page(
-        request,
-        template,
-        {
-            "section": "plugins",
-            "entries": found["entries"],
-            "problems": found["problems"],
-            "game": game,
-            "games": games if not access.is_admin else [],
-            "filters": filters,
-        },
+    return _with_mirror(
+        render_page(
+            request,
+            template,
+            {
+                "section": "plugins",
+                "entries": found["entries"],
+                "problems": found["problems"],
+                "game": game,
+                "games": games if not access.is_admin else [],
+                "filters": filters,
+            },
+        )
     )
 
 

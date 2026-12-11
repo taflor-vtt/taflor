@@ -15,6 +15,7 @@ from django.views.decorators.http import require_safe
 
 from taflor_server import extensions
 from taflor_server.host import get_host
+from taflor_server.installs import catalogues
 from taflor_server.installs.policy import policy
 from taflor_server.manage import audit_labels, health, plugin_errors, sections
 from taflor_server.manage.access import manage_view
@@ -71,6 +72,8 @@ def dashboard(request):
     """The technical status: versions, processes, the health checks, the server extensions
     and the plugins' recent errors."""
     loaded = [extension.as_dict() for extension in extensions.all_extensions()]
+    # The daily catalogue check (§10.12), in the background: statuses and malware blocks.
+    catalogues.refresh_if_due()
     return render_page(
         request,
         "taflor_manage/dashboard.html",

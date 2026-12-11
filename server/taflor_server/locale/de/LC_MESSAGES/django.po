@@ -7867,9 +7867,6 @@ msgstr "Was die Spielleitung in ihre Spiele installieren darf"
 msgid "Catalogues"
 msgstr "Kataloge"
 
-msgid "One https address per line."
-msgstr "Eine https-Adresse pro Zeile."
-
 msgid "Origins that plugins add to the page's security policy"
 msgstr "Origins, die Plugins zur Sicherheitsrichtlinie der Seite hinzufügen"
 
@@ -8548,8 +8545,8 @@ msgid "not compatible (api %(api)s)"
 msgstr "passt nicht (API %(api)s)"
 
 #: templates/taflor_manage/plugins/_catalogue.html:11
-msgid "no api range"
-msgstr "kein API-Bereich"
+msgid "compatible"
+msgstr "kompatibel"
 
 #: templates/taflor_manage/plugins/_catalogue.html:14
 #, python-format
@@ -12592,3 +12589,306 @@ msgid "%(counter)s document"
 msgid_plural "%(counter)s documents"
 msgstr[0] "%(counter)s Dokument"
 msgstr[1] "%(counter)s Dokumente"
+
+#: installs/catalogues.py:315
+#, python-format
+msgid "%(catalog)s blocks %(id)s %(version)s: %(reason)s"
+msgstr "%(catalog)s sperrt %(id)s %(version)s: %(reason)s"
+
+#: installs/catalogues.py:411
+#, python-format
+msgid ""
+"The official index still blocks %(plugin)s as malware. It can be switched on"
+" again once the registry lifts the block."
+msgstr ""
+"Der offizielle Index sperrt %(plugin)s noch als Malware. Einschalten lässt "
+"es sich erst wieder, wenn die Registry die Sperre aufhebt."
+
+#: installs/services.py:308 locks.py:455
+#, python-format
+msgid ""
+"%(plugin)s was switched off because the official index blocks it as malware:"
+" %(reason)s"
+msgstr ""
+"%(plugin)s wurde abgeschaltet, weil der offizielle Index es als Malware "
+"sperrt: %(reason)s"
+
+#: installs/services.py:1354
+msgid "Only the instance admin switches a blocked plugin back on."
+msgstr ""
+"Ein gesperrtes Plugin wieder einschalten darf nur, wer die Instanz "
+"verwaltet."
+
+#: installs/services.py:1360
+#, python-format
+msgid "%(plugin)s isn't switched off."
+msgstr "%(plugin)s ist nicht abgeschaltet."
+
+#: installs/signing.py:102
+#, python-format
+msgid "The index holds the number %(number)s, which isn't a whole number."
+msgstr "Der Index enthält die Zahl %(number)s, die keine ganze Zahl ist."
+
+#: installs/signing.py:118
+#, python-format
+msgid "The index holds the number %(number)s, which is too large."
+msgstr "Der Index enthält die Zahl %(number)s, die zu groß ist."
+
+#: installs/signing.py:126
+msgid "The index holds text that isn't valid."
+msgstr "Der Index enthält ungültigen Text."
+
+#: installs/signing.py:134
+msgid "The index holds a field name that isn't ASCII."
+msgstr "Der Index enthält einen Feldnamen, der nicht ASCII ist."
+
+#: installs/signing.py:147
+msgid "The index is no valid JSON."
+msgstr "Der Index ist kein gültiges JSON."
+
+#: installs/signing.py:149
+msgid "The index is no JSON object."
+msgstr "Der Index ist kein JSON-Objekt."
+
+#: installs/signing.py:170
+msgid "This Taflor trusts no registry key yet, so it can't check the index."
+msgstr ""
+"Dieses Taflor kennt noch keinen Schlüssel der Registry und kann den Index "
+"deshalb nicht prüfen."
+
+#: installs/signing.py:174
+msgid "The index is not signed."
+msgstr "Der Index ist nicht signiert."
+
+#: installs/signing.py:192
+msgid "No signature of the index verifies with a key this Taflor trusts."
+msgstr ""
+"Keine Signatur des Index passt zu einem Schlüssel, dem dieses Taflor "
+"vertraut."
+
+#: installs/signing.py:204
+#, python-format
+msgid "The index has no valid %(field)s time."
+msgstr "Der Index hat keine gültige Zeit in %(field)s."
+
+#: installs/signing.py:221
+#, python-format
+msgid "The index expired at %(time)s."
+msgstr "Der Index ist seit %(time)s abgelaufen."
+
+#: installs/signing.py:225
+#, python-format
+msgid "The index says it was made at %(time)s, which is in the future."
+msgstr "Laut Index entstand er um %(time)s, und das liegt in der Zukunft."
+
+#: installs/signing.py:231
+#, python-format
+msgid ""
+"The index was made at %(time)s, before the one accepted last (%(newest)s). A"
+" mirror may serve an old copy."
+msgstr ""
+"Der Index entstand um %(time)s, also vor dem zuletzt angenommenen "
+"(%(newest)s). Vielleicht liefert ein Mirror eine alte Kopie aus."
+
+#: installs/sources.py:577
+#, python-format
+msgid "The catalogue blocks %(id)s %(version)s: %(reason)s"
+msgstr "Der Katalog sperrt %(id)s %(version)s: %(reason)s"
+
+#: manage/audit_labels.py:33
+msgid "Plugin switched off as malware"
+msgstr "Plugin als Malware abgeschaltet"
+
+#: manage/audit_labels.py:34
+msgid "Malware switch-off undone"
+msgstr "Abschaltung als Malware zurückgenommen"
+
+#: manage/audit_labels.py:61
+msgid "Catalogue"
+msgstr "Katalog"
+
+#: manage/audit_labels.py:77
+msgid "Kind of block"
+msgstr "Art der Sperre"
+
+#: manage/audit_labels.py:95
+msgid "Malware"
+msgstr "Malware"
+
+#: manage/audit_labels.py:96
+msgid "Licence or rights"
+msgstr "Lizenz oder Rechte"
+
+#: manage/audit_labels.py:97
+msgid "Broken"
+msgstr "Defekt"
+
+#: manage/audit_labels.py:98
+msgid "Other"
+msgstr "Sonstiges"
+
+#: manage/plugins/notices.py:20
+#, python-format
+msgid "%(plugin)s: switched off as malware in %(count)d game. %(reason)s"
+msgid_plural ""
+"%(plugin)s: switched off as malware in %(count)d games. %(reason)s"
+msgstr[0] "%(plugin)s: in %(count)d Spiel als Malware abgeschaltet. %(reason)s"
+msgstr[1] ""
+"%(plugin)s: in %(count)d Spielen als Malware abgeschaltet. %(reason)s"
+
+#: manage/plugins/notices.py:28
+#, python-format
+msgid "%(plugin)s: blocked by %(catalog)s, still running. %(reason)s"
+msgstr "%(plugin)s: von %(catalog)s gesperrt, läuft aber weiter. %(reason)s"
+
+#: manage/plugins/notices.py:46
+msgid "A plugin was switched off as malware"
+msgstr "Ein Plugin wurde als Malware abgeschaltet"
+
+#: manage/plugins/notices.py:48
+msgid "A catalogue blocks an installed plugin"
+msgstr "Ein Katalog sperrt ein installiertes Plugin"
+
+#: manage/plugins/notices.py:50
+msgid ""
+"Open the plugin's page under Plugins to switch it off everywhere, uninstall "
+"it or install a fixed version."
+msgstr ""
+"Auf der Seite des Plugins unter Plugins kannst du es überall ausschalten, "
+"deinstallieren oder eine reparierte Version installieren."
+
+#: manage/plugins/notices.py:54
+msgid "The instance admin decides what happens to it."
+msgstr "Was damit geschieht, entscheidet, wer die Instanz verwaltet."
+
+#: manage/security/forms.py:77
+msgid ""
+"One https address per line. The official Taflor registry, "
+"https://taflor.org/registry/index.json, is in the list by default. Remove it"
+" to switch the registry off."
+msgstr ""
+"Eine https-Adresse pro Zeile. Die offizielle Taflor-Registry, "
+"https://taflor.org/registry/index.json, steht von Anfang an in der Liste. "
+"Wer sie entfernt, schaltet die Registry ab."
+
+#: models.py:992
+msgid "switched off"
+msgstr "abgeschaltet"
+
+#: models.py:1102
+msgid "URL"
+msgstr "URL"
+
+#: models.py:1103
+msgid "generated"
+msgstr "erzeugt"
+
+#: models.py:1104
+msgid "expires"
+msgstr "läuft ab"
+
+#: models.py:1105
+msgid "accepted at"
+msgstr "angenommen am"
+
+#: models.py:1106
+msgid "statuses"
+msgstr "Status"
+
+#: models.py:1107
+msgid "problem"
+msgstr "Problem"
+
+#: models.py:1108
+msgid "problem at"
+msgstr "Problem am"
+
+#: models.py:1112
+msgid "catalogue state"
+msgstr "Katalogstand"
+
+#: models.py:1113
+msgid "catalogue states"
+msgstr "Katalogstände"
+
+#: templates/taflor_manage/plugins/_catalogue.html:14
+#, python-format
+msgid "Deprecated: %(reason)s"
+msgstr "Veraltet: %(reason)s"
+
+#: templates/taflor_manage/plugins/_catalogue.html:14
+msgid "Deprecated"
+msgstr "Veraltet"
+
+#: templates/taflor_manage/plugins/_catalogue.html:20
+msgid "Videos"
+msgstr "Videos"
+
+#: templates/taflor_manage/plugins/_catalogue.html:20
+#, python-format
+msgid "Video %(number)s"
+msgstr "Video %(number)s"
+
+#: templates/taflor_manage/plugins/_catalogue.html:24
+msgid "Taflor 1.1 doesn't install this version."
+msgstr "Taflor 1.1 installiert diese Version nicht."
+
+#: templates/taflor_manage/plugins/_catalogue.html:24
+msgid "needs Taflor 1.2"
+msgstr "braucht Taflor 1.2"
+
+#: templates/taflor_manage/plugins/_review.html:35
+#, python-format
+msgid "%(catalog)s yanked this version: %(reason)s"
+msgstr "%(catalog)s hat diese Version zurückgezogen: %(reason)s"
+
+#: templates/taflor_manage/plugins/_status.html:1
+msgid "switched off: malware"
+msgstr "abgeschaltet: Malware"
+
+#: templates/taflor_manage/plugins/_status.html:1
+msgid "blocked"
+msgstr "gesperrt"
+
+#: templates/taflor_manage/plugins/_status.html:1
+msgid "yanked"
+msgstr "zurückgezogen"
+
+#: templates/taflor_manage/plugins/detail.html:10
+#, python-format
+msgid ""
+"The official registry blocks %(version)s as malware: %(reason)s Taflor "
+"switched it off in every game. Its data stays, and nothing switches it on "
+"again."
+msgstr ""
+"Die offizielle Registry sperrt %(version)s als Malware: %(reason)s Taflor "
+"hat es in allen Spielen abgeschaltet. Seine Daten bleiben erhalten, und von "
+"selbst schaltet es sich nicht wieder ein."
+
+#: templates/taflor_manage/plugins/detail.html:11
+msgid ""
+"Uninstall it, or move the games to a fixed version. If the block was a "
+"mistake and the registry lifted it, you can switch it back on."
+msgstr ""
+"Deinstalliere es oder stelle die Spiele auf eine reparierte Version um. War "
+"die Sperre ein Irrtum und hat die Registry sie aufgehoben, kannst du es "
+"wieder einschalten."
+
+#: templates/taflor_manage/plugins/detail.html:12
+#, python-format
+msgid "Switch %(version)s back on"
+msgstr "%(version)s wieder einschalten"
+
+#: templates/taflor_manage/plugins/detail.html:16
+#, python-format
+msgid ""
+"%(catalog)s blocks %(version)s: %(reason)s It keeps running where it is on, "
+"and no other game can switch it on."
+msgstr ""
+"%(catalog)s sperrt %(version)s: %(reason)s Wo es eingeschaltet ist, läuft es"
+" weiter, aber kein anderes Spiel kann es einschalten."
+
+#: templates/taflor_manage/plugins/detail.html:18
+#, python-format
+msgid "%(version)s was yanked: %(reason)s"
+msgstr "%(version)s wurde zurückgezogen: %(reason)s"

@@ -28,6 +28,7 @@ TABLES = {
     "table_gameimportjob",
     "table_plugininstalljob",
     "table_pluginrecord",
+    "table_cataloguestate",
     "table_removedpluginversion",
     "table_rollrecord",
     "table_savedview",

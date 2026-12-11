@@ -34,13 +34,11 @@ record points at the folder, which the ``/plugins/`` route serves with ``no-cach
 again replaces the record and moves the games that pinned the old one.
 """
 
-import hashlib
 import logging
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from django.conf import settings
-from django.core.cache import cache
 from django.db import IntegrityError, connection, transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -49,8 +47,15 @@ from django.utils.translation import ngettext
 
 from taflor_server import bundled
 from taflor_server.host import get_host
-from taflor_server.installs import audit, game_scope, semver, sources, staging, validate
-from taflor_server.installs import fetch as net
+from taflor_server.installs import (
+    audit,
+    catalogues,
+    game_scope,
+    semver,
+    sources,
+    staging,
+    validate,
+)
 from taflor_server.installs import review as reviews
 from taflor_server.installs.fetch import FetchError
 from taflor_server.installs.policy import (
@@ -103,6 +108,8 @@ class Refused(Exception):
       ``locked`` (``plugins.locked``: only the operator changes the plugin);
     - ``quota`` (a game's own installs would take more than ``game_quota_mb``) and
       ``conflict`` (the game uses the id from the other namespace, ``installs.game_scope``);
+    - ``blocked``: a catalogue in use blocks that version, or the official index switched it
+      off as malware (§10.12, ``installs.catalogues``);
     - the codes of ``taflor_server.locks.LockRefused`` for a lock change."""
 
     def __init__(self, code, message, *, errors=(), detail=None):
@@ -276,10 +283,37 @@ def install(source, *, actor, game=None):
             dev=dev,
         )
         game_scope.check_staged(staged)
+        _refuse_blocked(staged.plugin_id, staged.version, staged.sha256)
     except Refused:
         _discard(staged)
         raise
     return staged
+
+
+def _refuse_blocked(plugin_id, version, sha256):
+    """``Refused("blocked")`` when a catalogue in use blocks ``plugin_id@version`` with
+    ``sha256`` (§10.12)."""
+    reason = catalogues.refusal(plugin_id, version, sha256)
+    if reason:
+        raise Refused("blocked", reason)
+
+
+def _refuse_blocked_record(record):
+    """``Refused("blocked")`` for a pin of ``record`` it may not get: blocked, or switched off
+    as malware."""
+    if record.switched_off:
+        raise Refused(
+            "blocked",
+            _(
+                "%(plugin)s was switched off because the official index blocks it as "
+                "malware: %(reason)s"
+            )
+            % {
+                "plugin": _label(record.plugin_id, record.version),
+                "reason": record.switched_off.get("reason", ""),
+            },
+        )
+    _refuse_blocked(record.plugin_id, record.version, record.sha256)
 
 
 def review(staged):
@@ -301,6 +335,12 @@ def review(staged):
     )
     info["version"] = staged.version
     info["game"] = staged.game.key if staged.game is not None else None
+    status = catalogues.status_of(staged.plugin_id, staged.version, staged.sha256)
+    info["yanked"] = (
+        {"reason": status.reason, "catalog": status.catalog}
+        if status is not None and status.status == sources.YANKED
+        else None
+    )
     previous = newest_record(
         staged.plugin_id, game=staged.game, other_than=staged.version
     )
@@ -348,6 +388,7 @@ def commit(staged, *, actor, trust_code=False, note=None):
             game_gm=game_gm,
             dev=dev,
         )
+        _refuse_blocked(staged.plugin_id, staged.version, staged.sha256)
     except Refused:
         _discard(staged)
         raise
@@ -789,7 +830,11 @@ def update_source(plugin_id, version=None, *, game=None):
     if version is None:
         try:
             version = sources.available_version(
-                stored, token=policy().github_token or None
+                stored,
+                token=policy().github_token or None,
+                index=catalogues.load(stored["catalog"], fresh=True)
+                if kind == "catalog"
+                else None,
             )
         except FetchError as error:
             raise Refused("fetch", str(error)) from None
@@ -882,13 +927,13 @@ def _catalogue_source(pol, plugin_id, wanted):
         )
     for catalog in pol.catalogs:
         try:
-            entries = sources.parse_catalogue(net.fetch_json(catalog))
+            entries = sources.parse_catalogue(catalogues.load(catalog, fresh=True))
         except FetchError as error:
             logger.warning("The catalogue %s failed: %s", catalog, error)
             continue
         matching = [
             entry["version"]
-            for entry in entries.get(plugin_id, ())
+            for entry in sources.offered(entries.get(plugin_id, ()))
             if _satisfies(entry["version"], wanted)
         ]
         if matching:
@@ -988,6 +1033,7 @@ def _repin(action, game, plugin_id, version, actor, confirm_growth):
     _may_manage(game, actor)
     _refuse_locked(plugin_id)
     record = _visible_record(game, plugin_id, version)
+    _refuse_blocked_record(record)
     game_scope.check_pin(game, plugin_id, version)
     with transaction.atomic():
         current, change = _check_growth(game, plugin_id, record, confirm_growth)
@@ -1056,6 +1102,7 @@ def update_all_games(plugin_id, version, *, actor, confirm_growth=False):
             "missing",
             _("%(plugin)s is not installed.") % {"plugin": _label(plugin_id, version)},
         )
+    _refuse_blocked_record(record)
     # A game that pins its own install of the id stays as it is (§10.5).
     own = game_scope.own_pin_game_ids(plugin_id)
     games = [
@@ -1225,6 +1272,14 @@ def enable(game, plugin_id, *, actor, version=None):
     if plugin_id not in bundled.plugin_ids():
         # A game's own install before the instance's, and one namespace at a time (§10.5).
         version = version or game_scope.default_version(game, plugin_id)
+        if version is not None and _pinned(game, plugin_id) != version:
+            # A blocked version stays where it is on, and goes into no other game (§10.12).
+            try:
+                record = _visible_record(game, plugin_id, version)
+            except Refused:
+                record = None
+            if record is not None:
+                _refuse_blocked_record(record)
         game_scope.check_pin(game, plugin_id, version)
     with transaction.atomic():
         lock = _lock(locks.enable, game, plugin_id, version)
@@ -1289,10 +1344,29 @@ def disable_everywhere(plugin_id, *, actor):
     return games, left
 
 
-# -- what the management screens read (§11.1) -------------------------------------------------
+def undo_switch_off(plugin_id, version, *, actor, game=None):
+    """The admin's undo of a malware switch-off (§10.12) of ``plugin_id@version`` in the
+    instance's namespace, or ``game``'s own: the games that pin it get it back. Refused
+    (``blocked``) while the official index still blocks it as malware."""
+    if not is_admin(actor):
+        raise Refused(
+            "permission",
+            _("Only the instance admin switches a blocked plugin back on."),
+        )
+    record = _records(plugin_id, game=game).filter(version=version).first()
+    if record is None or not record.switched_off:
+        raise Refused(
+            "missing",
+            _("%(plugin)s isn't switched off.")
+            % {"plugin": _label(plugin_id, version)},
+        )
+    try:
+        return catalogues.undo_switch_off(record, actor=actor)
+    except ValueError as error:
+        raise Refused("blocked", str(error)) from None
 
-#: How long the catalogue browser keeps a catalogue's index.
-CATALOGUE_CACHE_SECONDS = 300
+
+# -- what the management screens read (§11.1) -------------------------------------------------
 
 
 def install_options(actor, *, game=None):
@@ -1335,11 +1409,14 @@ def installed(*, game=None, game_ids=None):
     """The installed plugins of one namespace for the screens: the instance's, or ``game``'s
     own. One dict per plugin id, by id: ``id``, ``title``, ``kind`` and ``versions``, the newest
     first, each with ``version``, ``tier``, ``source`` (the stored dict), ``verified``,
-    ``sha256``, ``installed_at``, ``installed_by`` (a name), ``dev`` and ``games``, the games
-    whose lock pins it. ``game_ids`` limits ``games`` to those a GM may see."""
+    ``sha256``, ``installed_at``, ``installed_by`` (a name), ``dev``, ``games``, the games
+    whose lock pins it, ``status`` (``catalogues.Status``: yanked or blocked, or None) and
+    ``switched_off`` (the malware switch-off, §10.12, or an empty dict). ``game_ids`` limits
+    ``games`` to those a GM may see."""
     from taflor_server import locks
 
-    records = _records(game=game).select_related("installed_by")
+    records = list(_records(game=game).select_related("installed_by"))
+    marked = catalogues.installed_statuses(records)
     by_id = {}
     for record in records:
         by_id.setdefault(record.plugin_id, []).append(record)
@@ -1378,6 +1455,8 @@ def installed(*, game=None, game_ids=None):
                         ),
                         "dev": _is_dev(record.source),
                         "games": games_by_version.get(record.version, []),
+                        "status": marked.get(record.pk),
+                        "switched_off": record.switched_off or {},
                     }
                     for record in ordered
                 ],
@@ -1392,13 +1471,16 @@ def bundled_ids():
 
 
 def catalogue(*, query="", kind="", tier="", actor, game=None):
-    """The catalogue browser (§11.1): the newest version of every plugin in the instance's
-    catalogues that ``actor`` may install (``install_options``), filtered by ``query`` (id or
-    title), ``kind`` and ``tier``. Each a dict with ``catalog``, ``id``, ``title``,
-    ``description``, ``kind``, ``version``, ``tier``, ``api``, ``compatible`` (the ``api`` range
-    holds this Taflor's API, min and max), ``verified_with`` (advisory) and ``installed``.
-    ``problems`` lists the catalogues that failed, one text each. Indexes are cached for
-    ``CATALOGUE_CACHE_SECONDS``."""
+    """The catalogue browser (§11.1): the newest stable version of every plugin in the
+    instance's catalogues that ``actor`` may install (``install_options``), filtered by
+    ``query`` (id or title), ``kind`` and ``tier``. Each a dict with ``catalog``, ``official``
+    (the signed registry), ``id``, ``title``, ``description``, ``kind``, ``version``, ``tier``,
+    ``api``, ``compatible`` (no ``api`` range, or one that holds this Taflor's API), ``verified_with``
+    (advisory), ``installed``, ``category``, ``systems``, ``license``, ``icon`` and
+    ``screenshots`` (the registry's mirror only, see ``_mirrored``), ``videos`` (links),
+    ``needs_new`` (no manifest for Taflor 1.1, §10.12) and ``deprecated`` (the listing's
+    reason, or None). ``problems`` lists the catalogues that failed, one text each. Indexes
+    are cached for ``catalogues.CACHE_SECONDS``."""
     import taflor_protocol
 
     options = install_options(actor, game=game)
@@ -1411,8 +1493,10 @@ def catalogue(*, query="", kind="", tier="", actor, game=None):
         except Refused as error:
             failed.append(f"{url}: {error.message}")
             continue
+        official = catalogues.is_official(url)
         for plugin in index:
             entry = plugin["entry"]
+            listing = plugin["listing"]
             entry_tier = entry.get("tier") or plugin.get("tier") or ""
             entry_kind = entry.get("kind") or plugin.get("kind") or ""
             if entry_tier not in options["tiers"]:
@@ -1423,16 +1507,23 @@ def catalogue(*, query="", kind="", tier="", actor, game=None):
             if query and query not in plugin["id"] and query not in title.lower():
                 continue
             api = entry.get("api") if isinstance(entry.get("api"), str) else ""
+            # No range means any plugin API, as the install validator reads a manifest
+            # without one (content plugins have none).
             try:
-                compatible = bool(api) and semver.satisfies(
+                compatible = not api or semver.satisfies(
                     taflor_protocol.API_VERSION, api
                 )
             except ValueError:
                 compatible = False
             verified_with = entry.get("verifiedWith")
+            media = (
+                listing.get("media") if isinstance(listing.get("media"), list) else []
+            )
+            media = [item for item in media if isinstance(item, dict)]
             entries.append(
                 {
                     "catalog": url,
+                    "official": official,
                     "id": plugin["id"],
                     "title": title,
                     "description": localized(plugin.get("description")),
@@ -1445,38 +1536,76 @@ def catalogue(*, query="", kind="", tier="", actor, game=None):
                     if isinstance(verified_with, str)
                     else "",
                     "installed": (plugin["id"], entry["version"]) in have,
+                    "category": _text_of(listing.get("category")),
+                    "systems": _texts_of(listing.get("systems")),
+                    "license": _text_of(listing.get("license")),
+                    "icon": _mirrored(listing.get("icon"), official),
+                    "screenshots": [
+                        {
+                            "url": _mirrored(item.get("url"), official),
+                            "caption": localized(item.get("caption")),
+                        }
+                        for item in media
+                        if item.get("type") in ("screenshot", "cover")
+                        and _mirrored(item.get("url"), official)
+                    ][:4],
+                    "videos": [
+                        item["url"]
+                        for item in media
+                        if item.get("type") == "video"
+                        and isinstance(item.get("url"), str)
+                        and item["url"].startswith("https://")
+                    ],
+                    "needs_new": not (
+                        isinstance(entry.get("manifest"), str)
+                        and entry["manifest"].startswith("https://")
+                    ),
+                    "deprecated": _text_of(listing.get("reason"))
+                    if listing.get("status") == "deprecated"
+                    else None,
                 }
             )
     entries.sort(key=lambda item: (item["title"].lower(), item["id"], item["catalog"]))
     return {"entries": entries, "problems": failed}
 
 
+def _text_of(value):
+    return value if isinstance(value, str) else ""
+
+
+def _texts_of(value):
+    if not isinstance(value, list):
+        return []
+    return [item for item in value if isinstance(item, str)]
+
+
+def _mirrored(url, official):
+    """``url`` when the official index names it on the registry's mirror, else "": the
+    management interface loads no picture from anywhere else (§10.12)."""
+    if official and isinstance(url, str) and url.startswith(catalogues.MIRROR):
+        return url
+    return ""
+
+
 def _catalogue_index(url):
     """The plugins of the catalogue at ``url``, each ``{"id", "title", "description",
-    "kind", "tier", "entry"}`` with its newest version as ``entry``, from the cache or fetched.
-    ``Refused("fetch")`` when it fails."""
-    key = "taflor:catalogue:" + hashlib.sha256(url.encode()).hexdigest()
-    plugins = cache.get(key)
-    if plugins is not None:
-        return plugins
+    "kind", "tier", "listing", "entry"}`` with its newest stable version as ``entry`` and the
+    listing's own fields as ``listing``. A plugin without a stable version is left out.
+    ``Refused("fetch")`` when the catalogue fails or is refused."""
     try:
-        raw = net.fetch_json(url)
+        raw = catalogues.load(url)
         versions = sources.parse_catalogue(raw)
+        listed = sources.listings(raw)
     except FetchError as error:
         raise Refused("fetch", str(error)) from None
-    listed = raw.get("plugins") if isinstance(raw, dict) else raw
-    meta = {
-        item["id"]: item
-        for item in listed or ()
-        if isinstance(item, dict) and isinstance(item.get("id"), str)
-    }
+    meta = {item["id"]: item for item in listed}
     plugins = []
     for plugin_id, entries in versions.items():
-        by_version = {entry["version"]: entry for entry in entries}
+        by_version = {entry["version"]: entry for entry in sources.offered(entries)}
         newest_version = sources.newest(by_version)
-        if newest_version is None:
-            continue
         info = meta.get(plugin_id, {})
+        if newest_version is None or info.get("status") == sources.BLOCKED:
+            continue
         plugins.append(
             {
                 "id": plugin_id,
@@ -1488,10 +1617,10 @@ def _catalogue_index(url):
                 else {},
                 "kind": info.get("kind") if isinstance(info.get("kind"), str) else "",
                 "tier": info.get("tier") if isinstance(info.get("tier"), str) else "",
+                "listing": info,
                 "entry": by_version[newest_version],
             }
         )
-    cache.set(key, plugins, CATALOGUE_CACHE_SECONDS)
     return plugins
 
 
@@ -1557,8 +1686,14 @@ def _from_catalogues(source, pol, max_bytes):
     for url in catalogs:
         try:
             return sources.from_catalogue(
-                url, source["id"], source.get("version"), max_bytes=max_bytes
+                url,
+                source["id"],
+                source.get("version"),
+                index=catalogues.load(url, fresh=True),
+                max_bytes=max_bytes,
             )
+        except sources.BlockedVersion as blocked:
+            raise Refused("blocked", str(blocked)) from None
         except FetchError as failed:
             error = failed
     raise error
