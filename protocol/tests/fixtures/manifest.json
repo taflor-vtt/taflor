@@ -1242,6 +1242,57 @@
       ]
      }
     ]
+   },
+   {
+    "manifestVersion": 2,
+    "id": "sea-patterns",
+    "version": "1.1.0",
+    "kind": "content",
+    "title": {
+     "en": "Sea patterns"
+    },
+    "license": "CC0-1.0",
+    "icon": "icon.svg",
+    "media": [
+     {
+      "type": "screenshot",
+      "url": "media/waves.webp",
+      "caption": {
+       "en": "Waves on the table",
+       "de": "Wellen auf dem Tisch"
+      }
+     },
+     {
+      "type": "video",
+      "url": "https://example.org/sea-patterns.webm"
+     }
+    ],
+    "category": "maps",
+    "tags": [
+     "sea",
+     "cloth",
+     "water"
+    ],
+    "systems": [
+     {
+      "id": "pbta-system",
+      "version": "^1.0"
+     },
+     {
+      "id": "standard"
+     }
+    ],
+    "languages": [
+     "en",
+     "de"
+    ],
+    "bugs": "https://example.org/sea-patterns/issues",
+    "changelog": "CHANGELOG.md",
+    "readme": "https://example.org/sea-patterns/README.md",
+    "source": "https://example.org/sea-patterns",
+    "compatibility": {
+     "verified": "1.1.0"
+    }
    }
   ],
   "invalid": [
@@ -6911,6 +6962,592 @@
      "protocol": [
       2
      ]
+    }
+   },
+   {
+    "why": "an icon that is a JPEG",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-patterns",
+     "version": "1.1.0",
+     "kind": "content",
+     "title": {
+      "en": "Sea patterns"
+     },
+     "license": "CC0-1.0",
+     "icon": "icon.jpg",
+     "media": [
+      {
+       "type": "screenshot",
+       "url": "media/waves.webp",
+       "caption": {
+        "en": "Waves on the table",
+        "de": "Wellen auf dem Tisch"
+       }
+      },
+      {
+       "type": "video",
+       "url": "https://example.org/sea-patterns.webm"
+      }
+     ],
+     "category": "maps",
+     "tags": [
+      "sea",
+      "cloth",
+      "water"
+     ],
+     "systems": [
+      {
+       "id": "pbta-system",
+       "version": "^1.0"
+      },
+      {
+       "id": "standard"
+      }
+     ],
+     "languages": [
+      "en",
+      "de"
+     ],
+     "bugs": "https://example.org/sea-patterns/issues",
+     "changelog": "CHANGELOG.md",
+     "readme": "https://example.org/sea-patterns/README.md",
+     "source": "https://example.org/sea-patterns",
+     "compatibility": {
+      "verified": "1.1.0"
+     }
+    }
+   },
+   {
+    "why": "an icon outside the plugin",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-patterns",
+     "version": "1.1.0",
+     "kind": "content",
+     "title": {
+      "en": "Sea patterns"
+     },
+     "license": "CC0-1.0",
+     "icon": "../icon.svg",
+     "media": [
+      {
+       "type": "screenshot",
+       "url": "media/waves.webp",
+       "caption": {
+        "en": "Waves on the table",
+        "de": "Wellen auf dem Tisch"
+       }
+      },
+      {
+       "type": "video",
+       "url": "https://example.org/sea-patterns.webm"
+      }
+     ],
+     "category": "maps",
+     "tags": [
+      "sea",
+      "cloth",
+      "water"
+     ],
+     "systems": [
+      {
+       "id": "pbta-system",
+       "version": "^1.0"
+      },
+      {
+       "id": "standard"
+      }
+     ],
+     "languages": [
+      "en",
+      "de"
+     ],
+     "bugs": "https://example.org/sea-patterns/issues",
+     "changelog": "CHANGELOG.md",
+     "readme": "https://example.org/sea-patterns/README.md",
+     "source": "https://example.org/sea-patterns",
+     "compatibility": {
+      "verified": "1.1.0"
+     }
+    }
+   },
+   {
+    "why": "a category not on the list",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-patterns",
+     "version": "1.1.0",
+     "kind": "content",
+     "title": {
+      "en": "Sea patterns"
+     },
+     "license": "CC0-1.0",
+     "icon": "icon.svg",
+     "media": [
+      {
+       "type": "screenshot",
+       "url": "media/waves.webp",
+       "caption": {
+        "en": "Waves on the table",
+        "de": "Wellen auf dem Tisch"
+       }
+      },
+      {
+       "type": "video",
+       "url": "https://example.org/sea-patterns.webm"
+      }
+     ],
+     "category": "music",
+     "tags": [
+      "sea",
+      "cloth",
+      "water"
+     ],
+     "systems": [
+      {
+       "id": "pbta-system",
+       "version": "^1.0"
+      },
+      {
+       "id": "standard"
+      }
+     ],
+     "languages": [
+      "en",
+      "de"
+     ],
+     "bugs": "https://example.org/sea-patterns/issues",
+     "changelog": "CHANGELOG.md",
+     "readme": "https://example.org/sea-patterns/README.md",
+     "source": "https://example.org/sea-patterns",
+     "compatibility": {
+      "verified": "1.1.0"
+     }
+    }
+   },
+   {
+    "why": "nine tags",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-patterns",
+     "version": "1.1.0",
+     "kind": "content",
+     "title": {
+      "en": "Sea patterns"
+     },
+     "license": "CC0-1.0",
+     "icon": "icon.svg",
+     "media": [
+      {
+       "type": "screenshot",
+       "url": "media/waves.webp",
+       "caption": {
+        "en": "Waves on the table",
+        "de": "Wellen auf dem Tisch"
+       }
+      },
+      {
+       "type": "video",
+       "url": "https://example.org/sea-patterns.webm"
+      }
+     ],
+     "category": "maps",
+     "tags": [
+      "t0",
+      "t1",
+      "t2",
+      "t3",
+      "t4",
+      "t5",
+      "t6",
+      "t7",
+      "t8"
+     ],
+     "systems": [
+      {
+       "id": "pbta-system",
+       "version": "^1.0"
+      },
+      {
+       "id": "standard"
+      }
+     ],
+     "languages": [
+      "en",
+      "de"
+     ],
+     "bugs": "https://example.org/sea-patterns/issues",
+     "changelog": "CHANGELOG.md",
+     "readme": "https://example.org/sea-patterns/README.md",
+     "source": "https://example.org/sea-patterns",
+     "compatibility": {
+      "verified": "1.1.0"
+     }
+    }
+   },
+   {
+    "why": "a tag with a space",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-patterns",
+     "version": "1.1.0",
+     "kind": "content",
+     "title": {
+      "en": "Sea patterns"
+     },
+     "license": "CC0-1.0",
+     "icon": "icon.svg",
+     "media": [
+      {
+       "type": "screenshot",
+       "url": "media/waves.webp",
+       "caption": {
+        "en": "Waves on the table",
+        "de": "Wellen auf dem Tisch"
+       }
+      },
+      {
+       "type": "video",
+       "url": "https://example.org/sea-patterns.webm"
+      }
+     ],
+     "category": "maps",
+     "tags": [
+      "deep sea"
+     ],
+     "systems": [
+      {
+       "id": "pbta-system",
+       "version": "^1.0"
+      },
+      {
+       "id": "standard"
+      }
+     ],
+     "languages": [
+      "en",
+      "de"
+     ],
+     "bugs": "https://example.org/sea-patterns/issues",
+     "changelog": "CHANGELOG.md",
+     "readme": "https://example.org/sea-patterns/README.md",
+     "source": "https://example.org/sea-patterns",
+     "compatibility": {
+      "verified": "1.1.0"
+     }
+    }
+   },
+   {
+    "why": "a system without its id",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-patterns",
+     "version": "1.1.0",
+     "kind": "content",
+     "title": {
+      "en": "Sea patterns"
+     },
+     "license": "CC0-1.0",
+     "icon": "icon.svg",
+     "media": [
+      {
+       "type": "screenshot",
+       "url": "media/waves.webp",
+       "caption": {
+        "en": "Waves on the table",
+        "de": "Wellen auf dem Tisch"
+       }
+      },
+      {
+       "type": "video",
+       "url": "https://example.org/sea-patterns.webm"
+      }
+     ],
+     "category": "maps",
+     "tags": [
+      "sea",
+      "cloth",
+      "water"
+     ],
+     "systems": [
+      {
+       "version": "^1.0"
+      }
+     ],
+     "languages": [
+      "en",
+      "de"
+     ],
+     "bugs": "https://example.org/sea-patterns/issues",
+     "changelog": "CHANGELOG.md",
+     "readme": "https://example.org/sea-patterns/README.md",
+     "source": "https://example.org/sea-patterns",
+     "compatibility": {
+      "verified": "1.1.0"
+     }
+    }
+   },
+   {
+    "why": "an unknown field in compatibility",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-patterns",
+     "version": "1.1.0",
+     "kind": "content",
+     "title": {
+      "en": "Sea patterns"
+     },
+     "license": "CC0-1.0",
+     "icon": "icon.svg",
+     "media": [
+      {
+       "type": "screenshot",
+       "url": "media/waves.webp",
+       "caption": {
+        "en": "Waves on the table",
+        "de": "Wellen auf dem Tisch"
+       }
+      },
+      {
+       "type": "video",
+       "url": "https://example.org/sea-patterns.webm"
+      }
+     ],
+     "category": "maps",
+     "tags": [
+      "sea",
+      "cloth",
+      "water"
+     ],
+     "systems": [
+      {
+       "id": "pbta-system",
+       "version": "^1.0"
+      },
+      {
+       "id": "standard"
+      }
+     ],
+     "languages": [
+      "en",
+      "de"
+     ],
+     "bugs": "https://example.org/sea-patterns/issues",
+     "changelog": "CHANGELOG.md",
+     "readme": "https://example.org/sea-patterns/README.md",
+     "source": "https://example.org/sea-patterns",
+     "compatibility": {
+      "verified": "1.1.0",
+      "tested": "1.0.0"
+     }
+    }
+   },
+   {
+    "why": "a verified version that is no semver",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-patterns",
+     "version": "1.1.0",
+     "kind": "content",
+     "title": {
+      "en": "Sea patterns"
+     },
+     "license": "CC0-1.0",
+     "icon": "icon.svg",
+     "media": [
+      {
+       "type": "screenshot",
+       "url": "media/waves.webp",
+       "caption": {
+        "en": "Waves on the table",
+        "de": "Wellen auf dem Tisch"
+       }
+      },
+      {
+       "type": "video",
+       "url": "https://example.org/sea-patterns.webm"
+      }
+     ],
+     "category": "maps",
+     "tags": [
+      "sea",
+      "cloth",
+      "water"
+     ],
+     "systems": [
+      {
+       "id": "pbta-system",
+       "version": "^1.0"
+      },
+      {
+       "id": "standard"
+      }
+     ],
+     "languages": [
+      "en",
+      "de"
+     ],
+     "bugs": "https://example.org/sea-patterns/issues",
+     "changelog": "CHANGELOG.md",
+     "readme": "https://example.org/sea-patterns/README.md",
+     "source": "https://example.org/sea-patterns",
+     "compatibility": {
+      "verified": "1.1"
+     }
+    }
+   },
+   {
+    "why": "a media item of an unknown type",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-patterns",
+     "version": "1.1.0",
+     "kind": "content",
+     "title": {
+      "en": "Sea patterns"
+     },
+     "license": "CC0-1.0",
+     "icon": "icon.svg",
+     "media": [
+      {
+       "type": "gif",
+       "url": "a.gif"
+      }
+     ],
+     "category": "maps",
+     "tags": [
+      "sea",
+      "cloth",
+      "water"
+     ],
+     "systems": [
+      {
+       "id": "pbta-system",
+       "version": "^1.0"
+      },
+      {
+       "id": "standard"
+      }
+     ],
+     "languages": [
+      "en",
+      "de"
+     ],
+     "bugs": "https://example.org/sea-patterns/issues",
+     "changelog": "CHANGELOG.md",
+     "readme": "https://example.org/sea-patterns/README.md",
+     "source": "https://example.org/sea-patterns",
+     "compatibility": {
+      "verified": "1.1.0"
+     }
+    }
+   },
+   {
+    "why": "a source over plain http",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-patterns",
+     "version": "1.1.0",
+     "kind": "content",
+     "title": {
+      "en": "Sea patterns"
+     },
+     "license": "CC0-1.0",
+     "icon": "icon.svg",
+     "media": [
+      {
+       "type": "screenshot",
+       "url": "media/waves.webp",
+       "caption": {
+        "en": "Waves on the table",
+        "de": "Wellen auf dem Tisch"
+       }
+      },
+      {
+       "type": "video",
+       "url": "https://example.org/sea-patterns.webm"
+      }
+     ],
+     "category": "maps",
+     "tags": [
+      "sea",
+      "cloth",
+      "water"
+     ],
+     "systems": [
+      {
+       "id": "pbta-system",
+       "version": "^1.0"
+      },
+      {
+       "id": "standard"
+      }
+     ],
+     "languages": [
+      "en",
+      "de"
+     ],
+     "bugs": "https://example.org/sea-patterns/issues",
+     "changelog": "CHANGELOG.md",
+     "readme": "https://example.org/sea-patterns/README.md",
+     "source": "http://example.org/sea-patterns",
+     "compatibility": {
+      "verified": "1.1.0"
+     }
+    }
+   },
+   {
+    "why": "a language that is no tag",
+    "data": {
+     "manifestVersion": 2,
+     "id": "sea-patterns",
+     "version": "1.1.0",
+     "kind": "content",
+     "title": {
+      "en": "Sea patterns"
+     },
+     "license": "CC0-1.0",
+     "icon": "icon.svg",
+     "media": [
+      {
+       "type": "screenshot",
+       "url": "media/waves.webp",
+       "caption": {
+        "en": "Waves on the table",
+        "de": "Wellen auf dem Tisch"
+       }
+      },
+      {
+       "type": "video",
+       "url": "https://example.org/sea-patterns.webm"
+      }
+     ],
+     "category": "maps",
+     "tags": [
+      "sea",
+      "cloth",
+      "water"
+     ],
+     "systems": [
+      {
+       "id": "pbta-system",
+       "version": "^1.0"
+      },
+      {
+       "id": "standard"
+      }
+     ],
+     "languages": [
+      "English"
+     ],
+     "bugs": "https://example.org/sea-patterns/issues",
+     "changelog": "CHANGELOG.md",
+     "readme": "https://example.org/sea-patterns/README.md",
+     "source": "https://example.org/sea-patterns",
+     "compatibility": {
+      "verified": "1.1.0"
+     }
     }
    }
   ]

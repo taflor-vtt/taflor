@@ -1,0 +1,281 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/catalogue/v1.json",
+  "title": "Plugin and extension catalogue (index.json), version 1",
+  "description": "SPEC §10.1, §10.12. A catalogue is a static JSON index of plugins and server extensions with their versions. Instances list catalogues in plugins.catalogs, and the official registry publishes one at https://taflor.org/registry/index.json. The index is an object with 'plugins' (and 'extensions'), or, as before version 1, a bare list of plugins. Unknown fields are allowed at every level and ignored, so a catalogue of an older Taflor stays valid. The official index MUST also carry 'generated', 'expires' and 'signatures'. The server checks the signatures over the canonical bytes of the index (SPEC §10.12), which this schema can't.",
+  "anyOf": [
+    { "$ref": "#/$defs/index" },
+    {
+      "description": "The plugin list alone, as catalogues before version 1 could be.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/plugin" }
+    }
+  ],
+  "$defs": {
+    "index": {
+      "type": "object",
+      "required": ["plugins"],
+      "properties": {
+        "$schema": { "type": "string" },
+        "catalogueVersion": {
+          "description": "The catalogue format, 1 for this schema. Optional, absent in catalogues before version 1.",
+          "const": 1
+        },
+        "generated": {
+          "description": "When the index was built. An instance refuses an official index older than the newest it has accepted (SPEC §10.12).",
+          "$ref": "#/$defs/timestamp"
+        },
+        "expires": {
+          "description": "After this time an instance refuses the index. REQUIRED in the official index (SPEC §10.12).",
+          "$ref": "#/$defs/timestamp"
+        },
+        "plugins": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/plugin" }
+        },
+        "extensions": {
+          "description": "Server extensions (SPEC §9), each version a wheel.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/extension" }
+        },
+        "signatures": {
+          "description": "The signature envelope (OD-16's reserved field): ed25519 signatures over the canonical bytes of the index without this member (SPEC §10.12). More than one during a key rotation.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/signature" }
+        }
+      }
+    },
+    "timestamp": {
+      "description": "An RFC 3339 time with its offset, such as 2026-12-11T08:00:00Z.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$(?![\\s\\S])"
+    },
+    "signature": {
+      "type": "object",
+      "required": ["algorithm", "keyId", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": { "const": "ed25519" },
+        "keyId": {
+          "description": "The key's id as minisign writes it: 8 bytes as 16 upper-case hex digits.",
+          "type": "string",
+          "pattern": "^[0-9A-F]{16}$(?![\\s\\S])"
+        },
+        "value": {
+          "description": "The 64-byte signature, base64 with padding.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]{86}==$(?![\\s\\S])"
+        }
+      }
+    },
+    "listing": {
+      "description": "What the registry shows of a plugin or an extension, besides its versions.",
+      "type": "object",
+      "properties": {
+        "title": { "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/localizedText" },
+        "description": { "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/localizedText" },
+        "category": { "$ref": "https://taflor.org/schemas/manifest/v2.json#/$defs/category" },
+        "tags": { "$ref": "https://taflor.org/schemas/manifest/v2.json#/$defs/tags" },
+        "license": {
+          "description": "An SPDX licence expression. The registry requires one (SPEC §10.12).",
+          "type": "string",
+          "minLength": 1
+        },
+        "icon": {
+          "description": "The icon, mirrored by the registry: a square SVG or PNG.",
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/httpsUrl"
+        },
+        "media": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "required": ["type", "url"],
+            "properties": {
+              "type": { "enum": ["screenshot", "cover", "video"] },
+              "url": { "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/httpsUrl" },
+              "caption": { "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/localizedText" }
+            }
+          }
+        },
+        "homepage": { "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/httpsUrl" },
+        "source": {
+          "description": "The public source repository.",
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/httpsUrl"
+        },
+        "owner": {
+          "description": "Who may submit new versions: a registry account or a contact name.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "status": {
+          "description": "The listing as a whole: 'listed', 'deprecated' (still installable, no longer maintained) or 'blocked' (every version taken down). Absent means 'listed'.",
+          "enum": ["listed", "deprecated", "blocked"]
+        },
+        "reason": {
+          "description": "Why the listing is deprecated or blocked, shown to admins.",
+          "type": "string",
+          "minLength": 1
+        },
+        "reasonType": { "$ref": "#/$defs/reasonType" }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["status"], "properties": { "status": { "enum": ["deprecated", "blocked"] } } },
+          "then": { "required": ["reason"] }
+        },
+        {
+          "if": { "required": ["status"], "properties": { "status": { "const": "blocked" } } },
+          "then": { "required": ["reasonType"] }
+        }
+      ]
+    },
+    "plugin": {
+      "allOf": [{ "$ref": "#/$defs/listing" }],
+      "type": "object",
+      "required": ["id", "versions"],
+      "properties": {
+        "id": { "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId" },
+        "kind": { "enum": ["content", "skin", "client", "system"] },
+        "tier": {
+          "description": "As before version 1: the tier of the newest version. Version 1 gives it per version.",
+          "$ref": "#/$defs/tier"
+        },
+        "systems": { "$ref": "https://taflor.org/schemas/manifest/v2.json#/$defs/systems" },
+        "versions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/pluginVersion" }
+        }
+      }
+    },
+    "tier": {
+      "description": "The trust tier the registry computed from the files (SPEC §10.4): content T0, skin T1, iframe T2, module T3. The instance computes it again at install.",
+      "enum": ["content", "skin", "iframe", "module"]
+    },
+    "reasonType": {
+      "description": "What kind of block it is, REQUIRED with status 'blocked' (SPEC §10.12). 'malware': an instance switches the version off in every game at once and refuses to switch it on again. 'license', 'broken', 'other': it warns and refuses new installs and enables.",
+      "enum": ["malware", "license", "broken", "other"]
+    },
+    "versionStatus": {
+      "description": "'stable' (absent means the same), 'yanked' (not offered for new installs, an exact pin still installs with a warning) or 'blocked' with a reasonType (taken down: never installed, and an instance switches installed copies off or warns, by reasonType). SPEC §10.12.",
+      "enum": ["stable", "yanked", "blocked"]
+    },
+    "releaseFields": {
+      "description": "What plugin and extension versions share.",
+      "type": "object",
+      "required": ["version", "sha256"],
+      "properties": {
+        "version": { "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/semver" },
+        "sha256": {
+          "description": "The SHA-256 of the archive or wheel, which wins over any other value (SPEC §10.2).",
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/sha256"
+        },
+        "size": {
+          "description": "The archive's or wheel's size in bytes.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "protocol": { "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/protocolVersions" },
+        "status": { "$ref": "#/$defs/versionStatus" },
+        "reason": {
+          "description": "Why the version is yanked or blocked, shown to admins.",
+          "type": "string",
+          "minLength": 1
+        },
+        "reasonType": { "$ref": "#/$defs/reasonType" },
+        "verifiedWith": {
+          "description": "The Taflor version the author or the registry tested it with. Advisory.",
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/semver"
+        },
+        "published": {
+          "description": "When the registry accepted the version.",
+          "$ref": "#/$defs/timestamp"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["status"], "properties": { "status": { "enum": ["yanked", "blocked"] } } },
+          "then": { "required": ["reason"] }
+        },
+        {
+          "if": { "required": ["status"], "properties": { "status": { "const": "blocked" } } },
+          "then": { "required": ["reasonType"] }
+        }
+      ]
+    },
+    "pluginVersion": {
+      "allOf": [{ "$ref": "#/$defs/releaseFields" }],
+      "type": "object",
+      "if": { "required": ["status"], "properties": { "status": { "const": "blocked" } } },
+      "else": { "anyOf": [{ "required": ["manifest"] }, { "required": ["download"] }] },
+      "properties": {
+        "manifest": {
+          "description": "The https URL of this version's manifest, whose 'download' names the archive. Instances before Taflor 1.2 need it. The official index leaves it out for a version that Taflor 1.1 can't install, and a blocked version has neither it nor 'download' (SPEC §10.12).",
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/httpsUrl"
+        },
+        "download": {
+          "description": "The https URL of the release archive (zip). The official index points to the registry's mirror (SPEC §10.12).",
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/httpsUrl"
+        },
+        "api": {
+          "description": "The plugin API range of the manifest's 'api'.",
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/semverRange"
+        },
+        "tier": { "$ref": "#/$defs/tier" },
+        "kind": {
+          "description": "As before version 1, per version. Version 1 gives it per plugin.",
+          "enum": ["content", "skin", "client", "system"]
+        }
+      }
+    },
+    "extension": {
+      "allOf": [{ "$ref": "#/$defs/listing" }],
+      "type": "object",
+      "required": ["id", "package", "versions"],
+      "properties": {
+        "id": { "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId" },
+        "package": {
+          "description": "The Python distribution name of the wheel (PEP 503 normalised).",
+          "type": "string",
+          "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$(?![\\s\\S])",
+          "maxLength": 128
+        },
+        "plugin": {
+          "description": "The client plugin the extension belongs to, as its descriptor names it (SPEC §9.2).",
+          "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"
+        },
+        "versions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/extensionVersion" }
+        }
+      }
+    },
+    "extensionVersion": {
+      "allOf": [{ "$ref": "#/$defs/releaseFields" }],
+      "type": "object",
+      "required": ["download", "api"],
+      "properties": {
+        "download": {
+          "description": "The https URL of the wheel, mirrored by the registry. Installed with pip --require-hashes (SPEC §9.5, §10.12).",
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://[^?#]*\\.whl$(?![\\s\\S])"
+        },
+        "api": {
+          "description": "The server API range of the descriptor's 'api', a PEP 440 specifier such as '>=1.1,<2' (SPEC §9.2).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "dependencies": {
+          "description": "The wheel's Requires-Dist, as the review saw them (PEP 508). Not reviewed themselves.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 256 }
+        }
+      }
+    }
+  }
+}

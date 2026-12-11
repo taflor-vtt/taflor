@@ -500,6 +500,104 @@ def walk(value):
         yield value
 
 
+REPO = ROOT.parent
+HEX = "0123456789abcdef" * 4
+
+
+def doc_blocks(path, language):
+    """The fenced ``language`` blocks of a docs page, in order."""
+    text = (REPO / "docs" / path).read_text(encoding="utf-8")
+    return re.findall(rf"```{language}\n(.*?)```", text, re.DOTALL)
+
+
+def placeholders_filled(text):
+    """A docs example with its hash placeholders replaced by a valid hash."""
+    return re.sub(r"<the [^>]*SHA-256 as hex>", HEX, text)
+
+
+class Catalogue(unittest.TestCase):
+    """The catalogue schema (SPEC §10.12) and the manifest fields the registry reads."""
+
+    def test_bundled_and_example_manifests_validate(self):
+        validator = tp.validator("manifest/v2.json")
+        paths = sorted(
+            [
+                *(REPO / "server" / "taflor_server" / "plugins").glob(
+                    "*/table-plugin.json"
+                ),
+                *(REPO / "docs" / "examples" / "plugins").glob("*/table-plugin.json"),
+            ]
+        )
+        self.assertGreater(len(paths), 20)
+        for path in paths:
+            with self.subTest(manifest=str(path.relative_to(REPO))):
+                manifest = json.loads(path.read_text(encoding="utf-8"))
+                errors = [
+                    f"{e.json_path}: {e.message}"
+                    for e in validator.iter_errors(manifest)
+                ]
+                self.assertEqual(errors, [])
+
+    def test_the_documented_catalogue_validates(self):
+        # docs/extending/publishing.md shows the catalogue format of Taflor 1.1, which stays valid.
+        blocks = [
+            b for b in doc_blocks("extending/publishing.md", "json") if '"plugins"' in b
+        ]
+        self.assertTrue(blocks)
+        validator = tp.validator("catalogue/v1.json")
+        for block in blocks:
+            index = json.loads(placeholders_filled(block))
+            errors = [
+                f"{e.json_path}: {e.message}" for e in validator.iter_errors(index)
+            ]
+            self.assertEqual(errors, [])
+
+    def test_the_documented_signature_envelope_has_the_schema_fields(self):
+        signature = tp.schema("catalogue/v1.json")["$defs"]["signature"]
+        block = next(
+            b
+            for b in doc_blocks("extending/reference/plugin-registry.md", "json")
+            if '"signatures"' in b
+        )
+        envelope = json.loads("{" + block + "}")["signatures"][0]
+        self.assertEqual(set(envelope), set(signature["required"]))
+
+    def test_the_documented_registry_entries_are_complete(self):
+        import tomllib
+
+        blocks = doc_blocks("extending/reference/plugin-registry.md", "toml")
+        self.assertEqual(len(blocks), 2)
+        version_fields = set(
+            tp.schema("catalogue/v1.json")["$defs"]["releaseFields"]["required"]
+        )
+        for block in blocks:
+            entry = tomllib.loads(block)
+            with self.subTest(entry=block.splitlines()[0]):
+                self.assertTrue({"owner", "source", "versions"} <= set(entry))
+                for version in entry["versions"]:
+                    self.assertTrue(
+                        version_fields | {"download", "size", "api", "reviewed"}
+                        <= set(version)
+                    )
+                    self.assertTrue({"by", "at"} <= set(version["reviewed"]))
+                    if version.get("status") in ("yanked", "blocked"):
+                        self.assertIn("reason", version)
+
+    def test_catalogue_enums_follow_the_manifest(self):
+        catalogue = tp.schema("catalogue/v1.json")["$defs"]
+        manifest = tp.schema("manifest/v2.json")
+        self.assertEqual(
+            catalogue["plugin"]["properties"]["kind"]["enum"],
+            manifest["properties"]["kind"]["enum"],
+        )
+        self.assertEqual(
+            catalogue["listing"]["properties"]["media"]["items"]["properties"]["type"][
+                "enum"
+            ],
+            manifest["$defs"]["mediaItem"]["properties"]["type"]["enum"],
+        )
+
+
 class Scenarios(unittest.TestCase):
     def test_the_conformance_system_is_a_plugin(self):
         # The system of the scenarios' documents: a manifest of manifestVersion 2, and the
