@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-// The browser smoke helpers without a browser: which Chromium they pick, and what the console
-// watcher collects from pages that emit like Playwright's. scripts/browser-smoke.sh runs them in
+// The browser smoke helpers without a browser: which Chromium they pick, what the console watcher
+// collects from pages that emit like Playwright's, and when a step runs again after a network change. scripts/browser-smoke.sh runs them in
 // a real one.
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-import { findChromium, playwrightChromium, watchConsole } from "../src/browser.js";
+import { findChromium, NETWORK_CHANGED, playwrightChromium, retryOnNetworkChange, watchConsole } from "../src/browser.js";
 
 /** A page as the watcher sees it: console and pageerror events. */
 function fakePage(url) {
@@ -26,6 +26,10 @@ function fakePage(url) {
 function fakeContext(pages = []) {
   const context = new EventEmitter();
   context.pages = () => pages;
+  context.closed = false;
+  context.close = async () => {
+    context.closed = true;
+  };
   context.open = (url) => {
     const page = fakePage(url);
     context.emit("page", page);
@@ -77,4 +81,64 @@ test("assertClean throws with what no pattern allows", () => {
   watched.assertClean([/expected noise/]);
   page.log("error", "real trouble");
   assert.throws(() => watched.assertClean([/expected noise/]), /gm: console error: real trouble/);
+});
+
+/** A request of a context that failed with `errorText`, as Playwright's `requestfailed` gives it. */
+function failRequest(context, errorText) {
+  context.emit("requestfailed", { url: () => "http://table/1/main.js", failure: () => ({ errorText }) });
+}
+
+test("a step a network change broke ends at once and runs again in fresh contexts", async () => {
+  const contexts = [];
+  const retries = [];
+  const result = await retryOnNetworkChange(
+    async (watch) => {
+      const context = watch(fakeContext());
+      contexts.push(context);
+      if (contexts.length < 3) {
+        failRequest(context, NETWORK_CHANGED);
+        failRequest(context, NETWORK_CHANGED);
+        // The table never connects: only the network change ends the attempt.
+        await new Promise(() => {});
+      }
+      return "connected";
+    },
+    { onRetry: (error, attempt) => retries.push(`${attempt}: ${error.message}`) },
+  );
+  assert.equal(result, "connected");
+  assert.deepEqual(retries, [
+    "1: a network change on the host failed http://table/1/main.js",
+    "2: a network change on the host failed http://table/1/main.js",
+  ]);
+  assert.deepEqual(contexts.map((context) => context.closed), [true, true, false]);
+
+  let runs = 0;
+  await assert.rejects(
+    retryOnNetworkChange(
+      async (watch) => {
+        runs += 1;
+        failRequest(watch(fakeContext()), NETWORK_CHANGED);
+        throw new Error("still broken");
+      },
+      { attempts: 3 },
+    ),
+    /still broken/,
+  );
+  assert.equal(runs, 3);
+});
+
+test("any other failure ends the step at once", async () => {
+  for (const errorText of [null, "net::ERR_CONNECTION_REFUSED", "net::ERR_ABORTED"]) {
+    let runs = 0;
+    await assert.rejects(
+      retryOnNetworkChange(async (watch) => {
+        runs += 1;
+        const context = watch(fakeContext());
+        if (errorText) failRequest(context, errorText);
+        throw new Error("the table never connected");
+      }),
+      /the table never connected/,
+    );
+    assert.equal(runs, 1, `${errorText} ran it again`);
+  }
 });
