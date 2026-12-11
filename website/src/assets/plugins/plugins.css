@@ -1,0 +1,848 @@
+/* The plugins page (/plugins/, /de/plugins/), on top of site.css. Every listing is a tile with a
+   piece on a board square. The tier is a row of five squares, filled up to how far the plugin
+   reaches into an instance: content, skin, sandboxed, code, server. */
+
+:root {
+  --tier-low: var(--mark);
+  --tier-high: light-dark(#a8740f, var(--amber));
+  --type-plugin: var(--mark);
+  --type-system: light-dark(#a8740f, var(--amber));
+  --type-extension: light-dark(#2f6378, #7fb0c4);
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+@supports not (color: light-dark(#000, #fff)) {
+  :root {
+    --tier-high: #a8740f;
+    --type-system: #a8740f;
+    --type-extension: #2f6378;
+  }
+}
+
+/* The board: title, lead and the search, which lies on the board like a slot to put a piece in. */
+
+.catalogue-hero .wrap {
+  padding-block: clamp(1.5rem, 5vw, 3.5rem) clamp(2rem, 5vw, 3.25rem);
+}
+
+.catalogue-hero h1 {
+  font-size: var(--step-4);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+}
+
+.catalogue-hero .lead {
+  margin: 1.25rem 0 0;
+  max-width: 36em;
+  font-size: 1.2rem;
+  line-height: 1.55;
+  color: var(--board-soft);
+}
+
+.catalogue-hero .status-note {
+  margin-top: 1.75rem;
+  max-width: 40em;
+}
+
+.finder {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 40rem;
+  margin-top: 2rem;
+  font-family: var(--sans);
+}
+
+.finder[hidden] {
+  display: none;
+}
+
+.finder label {
+  font-size: 1rem;
+  color: var(--board-soft);
+}
+
+.finder input {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border: 2px solid rgb(230 233 227 / 0.5);
+  border-radius: 0;
+  background: rgb(9 24 31 / 0.55);
+  color: var(--board-text);
+  font: inherit;
+  font-size: var(--step-1);
+}
+
+.finder input:focus {
+  border-color: var(--amber);
+  outline: none;
+}
+
+.finder input:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+}
+
+/* The page below the board: filters on the left, the tiles on the right. */
+
+.catalogue-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem 3rem;
+  align-items: start;
+  padding-block: clamp(2rem, 5vw, 3.5rem);
+}
+
+@media (min-width: 60rem) {
+  .catalogue-layout {
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+
+  .notice,
+  .detail {
+    grid-column: 1 / -1;
+  }
+}
+
+.catalogue[aria-busy="true"] .tiles {
+  visibility: hidden;
+}
+
+/* Filters */
+
+.filters {
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.filter-fields {
+  display: grid;
+  gap: 1.1rem;
+  margin-top: 1rem;
+}
+
+/* Phones fold the filters; wide screens always show them (page.js keeps them open). */
+.filters > details > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--soft);
+  cursor: pointer;
+  list-style: none;
+}
+
+.filters > details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.filters > details > summary::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+
+.filters > details[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+@media (min-width: 60rem) {
+  .filters > details > summary {
+    padding: 0;
+    border: 0;
+    pointer-events: none;
+  }
+
+  .filters > details > summary::before {
+    display: none;
+  }
+}
+
+.filters[hidden] {
+  display: none;
+}
+
+.filters h2 {
+  font-size: var(--step-1);
+}
+
+.filters > details > summary h2 {
+  display: inline;
+}
+
+.filters fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.filters legend,
+.field label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+}
+
+.types {
+  display: grid;
+  gap: 0.15rem;
+}
+
+/* The choices are squares on the board: the one shown is filled. */
+.types label,
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding-block: 0.2rem;
+  cursor: pointer;
+}
+
+.types input,
+.check input {
+  appearance: none;
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  border: 2px solid var(--soft);
+  background: var(--page);
+  cursor: pointer;
+}
+
+.types input:checked,
+.check input:checked {
+  border-color: var(--text);
+  background: var(--text);
+  box-shadow: inset 0 0 0 2px var(--page);
+}
+
+.field select {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--soft);
+  border-radius: 0;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+}
+
+@media (min-width: 36rem) and (max-width: 59.99rem) {
+  .filter-fields {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 1.5rem;
+  }
+
+  .tiers,
+  .check {
+    grid-column: 1 / -1;
+  }
+
+  .types {
+    grid-row: span 2;
+  }
+}
+
+.tiers {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--rule);
+}
+
+.tiers summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tiers p {
+  margin: 0.75rem 0 0;
+  color: var(--soft);
+}
+
+.tiers dl {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.9rem 0 0;
+}
+
+.tiers dt {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.tiers dd {
+  margin: 0.15rem 0 0;
+  color: var(--soft);
+}
+
+/* The tier: five squares, filled up to the tier's level. Code and server are amber: an
+   instance admin decides about them. */
+
+.pips {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.pips i {
+  width: 0.55rem;
+  height: 0.55rem;
+  border: 1.5px solid var(--soft);
+}
+
+[data-level="1"] .pips i:nth-child(-n + 1),
+[data-level="2"] .pips i:nth-child(-n + 2),
+[data-level="3"] .pips i:nth-child(-n + 3) {
+  border-color: var(--tier-low);
+  background: var(--tier-low);
+}
+
+[data-level="4"] .pips i:nth-child(-n + 4),
+[data-level="5"] .pips i:nth-child(-n + 5) {
+  border-color: var(--tier-high);
+  background: var(--tier-high);
+}
+
+.tier {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Results */
+
+.results[hidden],
+.detail[hidden],
+.notice[hidden] {
+  display: none;
+}
+
+.results-status {
+  margin: 0 0 1rem;
+  font-family: var(--sans);
+  font-size: 1rem;
+  color: var(--soft);
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  color: var(--mark);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tiles > li {
+  display: flex;
+}
+
+.tile {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1.1rem 1.1rem 1.2rem;
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--type-plugin);
+  background: var(--raised);
+}
+
+.tile-system {
+  border-top-color: var(--type-system);
+}
+
+.tile-extension {
+  border-top-color: var(--type-extension);
+}
+
+.tile:has(a:hover) {
+  border-color: var(--soft);
+}
+
+.tile-system:has(a:hover) {
+  border-top-color: var(--type-system);
+}
+
+.tile-plugin:has(a:hover) {
+  border-top-color: var(--type-plugin);
+}
+
+.tile-extension:has(a:hover) {
+  border-top-color: var(--type-extension);
+}
+
+.tile h3 {
+  font-size: var(--step-1);
+  line-height: 1.2;
+}
+
+.tile h3 a {
+  text-decoration: none;
+}
+
+/* The whole tile opens the listing. */
+.tile h3 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.tile h3 a:hover {
+  text-decoration: underline;
+  color: inherit;
+}
+
+.tile-text {
+  display: -webkit-box;
+  margin: 0.4rem 0 0.75rem;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+
+.badges code {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--soft);
+}
+
+/* What it is, by the shape of its marker: a square for a plugin, a disc for a system, a
+   diamond for a server extension. */
+.type {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+
+.type::before {
+  content: "";
+  width: 0.6rem;
+  height: 0.6rem;
+  background: var(--type-plugin);
+}
+
+.type-system::before {
+  border-radius: 50%;
+  background: var(--type-system);
+}
+
+.type-extension::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline: 0.05rem;
+  transform: rotate(45deg);
+  background: var(--type-extension);
+}
+
+.tile-meta {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0.75rem 0 0;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.tile-meta div {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.tile-meta dt {
+  flex: none;
+  color: var(--soft);
+}
+
+.tile-meta dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.flag {
+  margin: 0.75rem 0 0;
+  padding-left: 0.6rem;
+  border-left: 3px solid var(--tier-high);
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.flag-wide {
+  max-width: var(--measure);
+  font-size: 1rem;
+}
+
+/* The piece: an icon or a letter on a square of the board. */
+
+.piece {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  background-color: var(--board);
+  background-image:
+    linear-gradient(var(--board-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--board-line) 1px, transparent 1px);
+  background-size: 0.8125rem 0.8125rem;
+  background-position: -1px -1px;
+}
+
+.piece img {
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
+}
+
+.piece-letter {
+  color: var(--board);
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  font-weight: 650;
+  line-height: 1;
+}
+
+/* The letter sits on a round piece in the middle of the square. */
+.piece-letter {
+  background-image:
+    radial-gradient(circle, var(--board-text) 0 52%, var(--amber) 52% 60%, transparent 60%),
+    linear-gradient(var(--board-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--board-line) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    0.8125rem 0.8125rem,
+    0.8125rem 0.8125rem;
+}
+
+.piece-large {
+  width: 5.5rem;
+  height: 5.5rem;
+  font-size: 2.3rem;
+  background-size: 1.375rem 1.375rem;
+}
+
+.piece-large.piece-letter {
+  background-size:
+    100% 100%,
+    1.375rem 1.375rem,
+    1.375rem 1.375rem;
+}
+
+/* A notice in place of the tiles: the index isn't there, failed or is empty. An empty board. */
+
+.notice {
+  position: relative;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--amber);
+  background: var(--raised);
+}
+
+/* Beside the text, where there is room: an empty board with one piece waiting on it. */
+@media (min-width: 48rem) {
+  .notice {
+    min-height: 13rem;
+    padding-right: 15rem;
+  }
+
+  .notice::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: clamp(1.5rem, 4vw, 2.5rem);
+    width: 10rem;
+    height: 10rem;
+    transform: translateY(-50%);
+    background-color: var(--board);
+    background-image:
+      radial-gradient(circle at 70% 30%, var(--board-text) 0 7%, var(--amber) 7% 9%, transparent 9%),
+      linear-gradient(var(--board-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--board-line) 1px, transparent 1px);
+    background-size:
+      100% 100%,
+      2rem 2rem,
+      2rem 2rem;
+    background-position:
+      0 0,
+      -1px -1px,
+      -1px -1px;
+  }
+}
+
+.notice h2 {
+  font-size: var(--step-2);
+  margin-bottom: 0.75rem;
+}
+
+.notice p {
+  max-width: var(--measure);
+}
+
+.notice .notice-links {
+  margin: 0;
+  font-family: var(--sans);
+}
+
+/* One listing */
+
+.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+}
+
+.detail .back {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 1rem;
+}
+
+.detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
+.detail h2 {
+  font-size: var(--step-3);
+  letter-spacing: -0.015em;
+  margin-bottom: 0.5rem;
+}
+
+.detail h2:focus {
+  outline: none;
+}
+
+.detail h2:focus-visible {
+  outline: 3px solid var(--focus);
+}
+
+.detail h3 {
+  font-size: var(--step-1);
+  margin-bottom: 0.75rem;
+}
+
+.detail-text {
+  max-width: var(--measure);
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.shots {
+  display: flex;
+  gap: 1rem;
+  margin: 0;
+  padding: 0 0 0.5rem;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+}
+
+.shots li {
+  flex: 0 0 min(30rem, 85%);
+  scroll-snap-align: start;
+}
+
+.shots figure {
+  margin: 0;
+}
+
+.shots img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #4d7586;
+  background: #0f1c22;
+}
+
+.shots figcaption {
+  margin-top: 0.5rem;
+  color: var(--soft);
+  font-size: 0.95rem;
+}
+
+.shots .shot-link {
+  flex-basis: auto;
+  align-self: center;
+  font-family: var(--sans);
+}
+
+.detail-grid {
+  display: grid;
+  gap: 2rem 3rem;
+}
+
+@media (min-width: 52rem) {
+  .detail-grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.install p {
+  max-width: var(--measure);
+  font-size: 1.05rem;
+}
+
+.install .address {
+  margin: -0.25rem 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.install code,
+.facts code,
+.versions code {
+  font-family: var(--mono);
+  font-size: 0.85em;
+}
+
+.install .address code {
+  display: block;
+  padding: 0.55rem 0.75rem;
+  border-left: 3px solid var(--rule);
+  background: var(--raised);
+  overflow-wrap: anywhere;
+}
+
+.tier-note {
+  color: var(--soft);
+}
+
+.tier-note .tier {
+  color: var(--text);
+  font-family: var(--sans);
+  font-weight: 600;
+}
+
+.facts {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.facts dt {
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.versions table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.versions th,
+.versions td {
+  padding: 0.55rem 1rem 0.55rem 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+.versions thead th {
+  color: var(--soft);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.versions tbody th {
+  white-space: nowrap;
+}
+
+.versions .yanked {
+  color: var(--soft);
+}
+
+.versions .works::before,
+.versions .fails::before {
+  content: "";
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.45rem;
+  border: 1.5px solid var(--soft);
+}
+
+.versions .works::before {
+  border-color: var(--mark);
+  background: var(--mark);
+}
+
+/* Suggest a plugin */
+
+.suggest {
+  border-top: 1px solid var(--rule);
+}
+
+.button-quiet {
+  display: inline-block;
+  padding: 0.6rem 1.1rem;
+  border: 2px solid var(--text);
+  font-family: var(--sans);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.button-quiet:hover {
+  border-color: var(--mark);
+}
+
+@media print {
+  .finder,
+  .filters,
+  .suggest {
+    display: none;
+  }
+}

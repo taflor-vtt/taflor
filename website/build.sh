@@ -2,6 +2,7 @@
 # Build the Taflor website into website/dist (or $DIST):
 #   /        product page, English     (website/src)
 #   /de/     product page, German      (website/src/de)
+#   /plugins/, /de/plugins/  the catalogue of plugins (website/src), from /registry/index.json
 #   /docs/   MkDocs site, if website/mkdocs.yml exists, else a placeholder
 #   /demo/   demo table, if website/demo/ provides one, else a placeholder
 #   /schemas/ the protocol's JSON Schemas at their $id (build_schemas.py)
@@ -18,7 +19,10 @@ placeholders=()
 rm -rf "$dist"
 mkdir -p "$dist"
 # The product pages show the newest release of the changelog.
-python3 "$here/build_pages.py" "$here/src" "$dist" --changelog "$here/../CHANGELOG.md" "${placeholders[@]}"
+# The plugins page judges compatibility by the plugin API, the protocol and the server API.
+python3 "$here/build_pages.py" "$here/src" "$dist" --changelog "$here/../CHANGELOG.md" \
+    --protocol-js "$here/../protocol/version.js" \
+    --extensions-py "$here/../server/taflor_server/extensions.py" "${placeholders[@]}"
 
 # The JSON Schemas, where their $id (https://taflor.org/schemas/<path>) points.
 python3 "$here/build_schemas.py" "$here/../protocol/schemas" "$dist/schemas"

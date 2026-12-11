@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plugins für Taflor</title>
+  <meta name="description" content="Der Katalog der Plugins, Spielsysteme und Servererweiterungen für Taflor: durchsuchen, nachsehen, was jedes braucht und mit welchem Taflor-Release es läuft, und aus der eigenen Instanz installieren.">
+  <link rel="canonical" href="https://taflor.org/de/plugins/">
+  <link rel="alternate" hreflang="en" href="https://taflor.org/plugins/">
+  <link rel="alternate" hreflang="de" href="https://taflor.org/de/plugins/">
+  <link rel="alternate" hreflang="x-default" href="https://taflor.org/plugins/">
+  <meta name="theme-color" content="#173a4a">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/assets/plugins/plugins.css">
+  <script src="/assets/scheme.js"></script>
+  <script type="module" src="/assets/plugins/page.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Zum Inhalt springen</a>
+
+  <div class="on-board">
+    <!-- include: partials/header-de.html -->
+
+    <section class="catalogue-hero" aria-labelledby="catalogue-title">
+      <div class="wrap">
+        <h1 id="catalogue-title">Plugins für Taflor</h1>
+        <p class="lead">Effekte, Skins, Würfel, Werkzeuge, Spielsysteme und Servererweiterungen, die andere für Taflor geschrieben haben. Bei jedem steht, was es auf deiner Instanz darf und mit welchem Taflor-Release es läuft.</p>
+        <form class="finder" id="finder" role="search" hidden>
+          <label for="finder-q">Suche nach Name, Beschreibung, Schlagwort oder ID</label>
+          <input id="finder-q" name="q" type="search" autocomplete="off" spellcheck="false">
+        </form>
+        <noscript>
+          <p class="status-note">Diese Seite durchsucht den Katalog mit JavaScript. Ohne JavaScript liegt der Katalog unter <a href="/registry/index.json">/registry/index.json</a>, als eine JSON-Datei mit allen Einträgen und ihren Versionen.</p>
+        </noscript>
+      </div>
+    </section>
+  </div>
+
+  <main id="main" class="catalogue" data-index="/registry/index.json" data-release="<!-- release: version -->" data-plugin-api="<!-- release: plugin-api -->" data-server-api="<!-- release: server-api -->" data-protocol="<!-- release: protocol -->">
+    <div class="wrap catalogue-layout">
+      <form class="filters" id="filters" aria-labelledby="filters-title" hidden>
+        <details id="filter-box">
+          <summary><h2 id="filters-title">Filter</h2></summary>
+          <div class="filter-fields">
+          <fieldset class="types">
+            <legend>Zeigen</legend>
+            <label><input type="radio" name="type" value="" checked> <span>Alles</span></label>
+            <label><input type="radio" name="type" value="plugin"> <span>Plugins</span></label>
+            <label><input type="radio" name="type" value="system"> <span>Spielsysteme</span></label>
+            <label><input type="radio" name="type" value="extension"> <span>Servererweiterungen</span></label>
+          </fieldset>
+          <div class="field">
+            <label for="filter-category">Kategorie</label>
+            <select id="filter-category" name="category"><option value="">Alle Kategorien</option></select>
+          </div>
+          <div class="field">
+            <label for="filter-system">Für das System</label>
+            <select id="filter-system" name="system"><option value="">Alle Systeme</option></select>
+          </div>
+          <div class="field">
+            <label for="filter-tier">Stufe</label>
+            <select id="filter-tier" name="tier" aria-describedby="tiers-title"><option value="">Alle Stufen</option></select>
+          </div>
+          <div class="field">
+            <label for="filter-lang">Sprache</label>
+            <select id="filter-lang" name="lang"><option value="">Alle Sprachen</option></select>
+          </div>
+          <label class="check"><input type="checkbox" name="works" value="1"> <span>Nur, was mit Taflor <!-- release: version --> läuft</span></label>
+          <details class="tiers">
+            <summary id="tiers-title">Was die Stufen bedeuten</summary>
+            <p>Die Stufe sagt, wie weit ein Plugin in deine Instanz hineinreicht. Taflor bestimmt sie bei der Installation aus den Dateien des Plugins.</p>
+            <dl>
+              <div data-level="1"><dt><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Inhalt</dt><dd>Bilder, Muster, Klänge und Daten. Kein Code.</dd></div>
+              <div data-level="2"><dt><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Skin</dt><dd>Stylesheets und Bilder, die das Aussehen des Tischs ändern. Kein Code.</dd></div>
+              <div data-level="3"><dt><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Sandbox</dt><dd>Code, der in einem abgeschotteten Frame läuft, etwa ein Charakterbogen. An die Tischseite kommt er nicht heran.</dd></div>
+              <div data-level="4"><dt><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Code</dt><dd>JavaScript, das in der Tischseite selbst läuft. Installieren kann es nur ein Admin der Instanz, und Taflor lässt sich bestätigen, dass der Code vertrauenswürdig ist.</dd></div>
+              <div data-level="5"><dt><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Server</dt><dd>Eine Servererweiterung: Python-Code, der auf dem Server läuft. Ein Admin installiert sie, und nach einem Neustart ist sie geladen.</dd></div>
+            </dl>
+          </details>
+          </div>
+        </details>
+      </form>
+
+      <section class="results" id="results" aria-labelledby="results-title">
+        <h2 id="results-title" class="visually-hidden">Katalog</h2>
+        <p class="results-status" id="results-status" role="status"></p>
+        <ul class="tiles" id="tiles"></ul>
+      </section>
+
+      <div class="notice" id="catalogue-notice" hidden></div>
+
+      <article class="detail" id="detail" aria-labelledby="detail-title" hidden></article>
+    </div>
+
+    <section class="suggest" aria-labelledby="suggest-title">
+      <div class="wrap split">
+        <h2 id="suggest-title">Ein Plugin vorschlagen</h2>
+        <div class="prose">
+          <p>Jeder kann ein Plugin, ein Spielsystem oder eine Servererweiterung in den Katalog bringen. Dafür braucht es öffentlichen Quellcode, eine Lizenz und ein Release, das sich auf dem aktuellen Taflor installieren lässt. Code, der in der Tischseite oder auf dem Server läuft, liest ein Mensch, bevor er in den Katalog kommt.</p>
+          <p>Bis das Formular zum Einreichen fertig ist, erklärt die Anleitung zum Veröffentlichen das Release-Archiv, die Manifest-URL und den Katalogeintrag (auf Englisch).</p>
+          <p><a class="button-quiet" href="/docs/extending/publishing/#catalogue" hreflang="en">Ein Plugin veröffentlichen</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- include: partials/footer-de.html -->
+</body>
+</html>

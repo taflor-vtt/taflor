@@ -10,6 +10,12 @@ Static site for taflor.org: the product page in English (`/`) and German (`/de/`
   HTML may include `<!-- include: partials/<file> -->`; `build_pages.py` resolves it. `partials/`
   holds the shared header, footer and logo, `placeholders/` the pages shown at `/docs/` and
   `/demo/` until those exist.
+- `src/plugins/`, `src/de/plugins/`: the plugins pages, a search over the registry's catalogue
+  (`/registry/index.json`, catalogue/v1), which they fetch at runtime. Without the index (until the
+  registry is deployed) they say so. `assets/plugins/catalogue.js` reads the index and judges
+  compatibility by the plugin API, the protocol and the server API, which `build_pages.py` writes
+  into the pages from `protocol/version.js` and `server/taflor_server/extensions.py`.
+  `assets/plugins/page.js` draws the tiles, the filters and one listing at `?p=<id>`.
 - `src/impressum/`, `src/datenschutz/`: Impressum and Datenschutzerklärung (German, binding);
   `src/imprint/`, `src/privacy/`: English translations. Linked from every footer and the docs footer.
   The operator's street, postcode and town, and phone number are not in the repository: the pages
@@ -31,7 +37,8 @@ Static site for taflor.org: the product page in English (`/`) and German (`/de/`
   seven stylesheets, `fonts/`, `patterns/`, the battlemap, licence notes) to `OUTDIR` and
   `OUTDIR/table/`; `build.sh` calls it.
 - `nginx/`: server config for the image. The product page gets a strict CSP (one script of its
-  own, `assets/scheme.js`, and nothing from other origins); `/docs/`
+  own, `assets/scheme.js`, and nothing from other origins), the plugins pages the same plus
+  `connect-src 'self'` for the index; `/docs/`
   and `/demo/` have their own (the demo: scripts, fonts and connections from the site only;
   `'unsafe-inline'` styles because the client writes SVG markup and one `<style>` element;
   `blob:` images and media for fog textures and files dropped on the table). `legal.sh` runs

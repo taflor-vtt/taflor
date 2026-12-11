@@ -17,6 +17,8 @@ on:
       - "LICENSES/MPL-2.0.txt"
       - "protocol/data/hooks.json"
       - "protocol/schemas/**"
+      - "protocol/version.js"
+      - "server/taflor_server/extensions.py"
       - "server/taflor_server/manifests.py"
       - "server/taflor_server/plugins/**"
       - "server/taflor_server/standalone/characters/**"
