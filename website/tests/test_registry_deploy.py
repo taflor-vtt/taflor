@@ -115,8 +115,9 @@ class NginxTests(unittest.TestCase):
         self.assertNotIn("ports:", service)
         self.assertNotIn("traefik_public", service)
         self.assertNotIn("traefik.", service)
-        # Django refuses a host it doesn't serve: the health check asks as taflor.org.
-        self.assertIn("'Host': 'taflor.org'", service)
+        # The deploy key is a secret only the container's user can read (ssh insists).
+        self.assertIn("REGISTRY_GIT_SSH_KEY: /run/secrets/registry_git_key", service)
+        self.assertRegex(service, r'uid: "10001"\n\s+gid: "10001"\n\s+mode: 0400')
 
 
 TOOLS = all(
@@ -245,6 +246,27 @@ class ReceiveTests(unittest.TestCase):
         result = self.remote(f"activate {sums}")
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse((self.served / "current").exists())
+
+    def test_a_symlink_is_refused(self):
+        root, sums = self.tree({"index.json": b"{}", "files/a/1.0.0.zip": b"zip"})
+        self.assertEqual(self.upload(root).returncode, 0)
+        # What a stolen key could upload with rsync --links: a link whose target has the hash.
+        target = self.tmp / "elsewhere.zip"
+        target.write_bytes(b"zip")
+        link = self.served / "incoming" / "files" / "a" / "1.0.0.zip"
+        link.unlink()
+        link.symlink_to(target)
+        result = self.remote(f"activate {sums}")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("symlink", result.stderr)
+        self.assertFalse((self.served / "current").exists())
+
+    def test_a_leftover_current_new_does_not_block(self):
+        self.served.mkdir()
+        (self.served / "current.new").symlink_to("releases/gone")
+        self.deploy({"index.json": b"{}"})
+        self.assertEqual(self.served_files(), ["index.json"])
+        self.assertFalse((self.served / "current.new").is_symlink())
 
     def test_paths_outside_the_tree_are_refused(self):
         for bad in ("files/../../x", "other.txt", "files/a//b", "/etc/passwd"):

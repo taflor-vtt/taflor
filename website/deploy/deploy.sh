@@ -46,7 +46,7 @@ export TAFLOR_WEBSITE_IMAGE="$IMAGE"
 
 set -- --compose-file deployment.yml
 if [ "${TAFLOR_REGISTRY_SERVICE:-}" = 1 ]; then
-    export TAFLOR_REGISTRY_SERVICE_IMAGE="${TAFLOR_REGISTRY_SERVICE_IMAGE:-$REGISTRY/taflor/registry-service:latest}"
+    export TAFLOR_REGISTRY_SERVICE_IMAGE="${TAFLOR_REGISTRY_SERVICE_IMAGE:-$REGISTRY/sven/taflor-registry-service:latest}"
     export TAFLOR_REGISTRY_DATA="${TAFLOR_REGISTRY_DATA:-$DEPLOYMENT_DIR/registry-service}"
     mkdir -p "$TAFLOR_REGISTRY_DATA"
     docker pull "$TAFLOR_REGISTRY_SERVICE_IMAGE"

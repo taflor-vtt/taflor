@@ -5,8 +5,14 @@
 # published and traefik doesn't route to it: nginx on the registry network is its only peer.
 #
 # TAFLOR_REGISTRY_DATA (deploy.sh: ./registry-service) holds the SQLite queue, the service's
-# clone of taflor/registry with its lock, and ssh/ with the deploy key for lorebase.eu and its
-# known_hosts. The image runs as uid 10001, which owns the folder.
+# clone of taflor/registry with its lock, and ssh/known_hosts with lorebase.eu's host key. The
+# image (taflor/registry, service/Dockerfile) runs as uid 10001, which owns the folder, and
+# brings its own health check. The deploy key the service pushes with is the swarm secret
+# taflor_registry_git_key (website/README.md).
+secrets:
+  taflor_registry_git_key:
+    external: true
+
 services:
   registry:
     image: ${TAFLOR_REGISTRY_SERVICE_IMAGE:?deploy.sh sets it}
@@ -18,7 +24,7 @@ services:
       REGISTRY_CLIENT_IP_HEADER: X-Real-IP
       REGISTRY_DB_PATH: /data/service.sqlite3
       REGISTRY_REPO: /data/registry
-      REGISTRY_GIT_SSH_KEY: /data/ssh/deploy_key
+      REGISTRY_GIT_SSH_KEY: /run/secrets/registry_git_key
       REGISTRY_GIT_KNOWN_HOSTS: /data/ssh/known_hosts
       REGISTRY_EMAIL_HOST: ${REGISTRY_EMAIL_HOST:?set in .env}
       REGISTRY_EMAIL_PORT: ${REGISTRY_EMAIL_PORT:-587}
@@ -30,13 +36,13 @@ services:
       - type: bind
         source: ${TAFLOR_REGISTRY_DATA:?deploy.sh sets it}
         target: /data
-    healthcheck:
-      # As taflor.org: Django answers 400 to a host it doesn't serve (REGISTRY_ALLOWED_HOSTS).
-      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8200/registry/submit/', headers={'Host': 'taflor.org', 'X-Forwarded-Proto': 'https'}), timeout=4)"]
-      timeout: 5s
-      interval: 30s
-      retries: 3
-      start_period: 20s
+    # ssh refuses a key that others may read: the container's user alone.
+    secrets:
+      - source: taflor_registry_git_key
+        target: registry_git_key
+        uid: "10001"
+        gid: "10001"
+        mode: 0400
     logging:
       driver: json-file
       options:

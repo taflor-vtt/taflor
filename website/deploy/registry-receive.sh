@@ -56,6 +56,11 @@ if LC_ALL=C grep -E -v -q '^[0-9a-f]{64}  (index\.json|files/[^[:cntrl:]\\]+)$' 
 fi
 grep -q '^[0-9a-f]\{64\}  index\.json$' SHA256SUMS || die "SHA256SUMS has no index.json"
 sha256sum --check --strict --quiet SHA256SUMS || die "the upload is incomplete or changed"
+# sha256sum follows a symlink and ln would link the symlink itself, which nginx would then follow
+# inside its container. The publish workflow uploads none (rsync without --links).
+if [ -n "$(find . -type l -print -quit)" ]; then
+    die "incoming/ holds a symlink"
+fi
 
 name="$(date -u +%Y%m%dT%H%M%SZ)-$(printf '%s' "$sums" | cut -c1-12)"
 new="$dir/releases/$name"
@@ -74,6 +79,8 @@ while IFS= read -r line; do
 done <SHA256SUMS
 mv "$new.part" "$new"
 
+# A run killed between these two lines leaves current.new behind.
+rm -f "$dir/current.new"
 ln -s "releases/$name" "$dir/current.new"
 mv -T "$dir/current.new" "$dir/current"
 echo "registry-receive: serving releases/$name"
