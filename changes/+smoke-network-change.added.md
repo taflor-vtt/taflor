@@ -1,0 +1,1 @@
+The testkit's browser helpers have `retryOnNetworkChange`: a smoke step whose page loads a network change on the machine broke (Chromium's `net::ERR_NETWORK_CHANGED`, for example when a container starts or stops) runs again in a fresh browser context, and every other failure still ends the smoke. The repository's browser smoke uses it for its page loads.

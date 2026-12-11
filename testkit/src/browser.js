@@ -115,6 +115,56 @@ export function watchConsole(context, { label = (page) => page.url() } = {}) {
 }
 
 /**
+ * What Chromium fails every request in flight with when the host's network changes: an interface
+ * comes or goes, such as a container's virtual one whenever a container starts or stops on the
+ * machine. A page whose modules were in flight then never runs. Its open websockets survive.
+ */
+export const NETWORK_CHANGED = "net::ERR_NETWORK_CHANGED";
+
+/**
+ * Runs `step`, and again when a network change on the host (`NETWORK_CHANGED`) failed a request of
+ * a context it watched, `attempts` times in all. Such an attempt ends at once, without waiting for
+ * the step's own timeouts, and its contexts close: the next one starts afresh. Any other failure
+ * ends it. `step(watch)` passes each context it opens to `watch`, and `onRetry(error, attempt)`
+ * hears of each retry.
+ * @template T
+ * @param {(watch: (context: BrowserContext) => BrowserContext) => Promise<T>} step
+ * @param {{attempts?: number, onRetry?: (error: unknown, attempt: number) => void}} [options]
+ * @returns {Promise<T>}
+ */
+export async function retryOnNetworkChange(step, { attempts = 5, onRetry } = {}) {
+  for (let attempt = 1; ; attempt += 1) {
+    /** @type {BrowserContext[]} */
+    const contexts = [];
+    let changed = false;
+    /** @type {(error: Error) => void} */
+    let broke = () => {};
+    const broken = new Promise((resolve, reject) => (broke = reject));
+    broken.catch(() => {});
+    /** @param {BrowserContext} context */
+    const watch = (context) => {
+      contexts.push(context);
+      context.on("requestfailed", (request) => {
+        if (changed || request.failure()?.errorText !== NETWORK_CHANGED) return;
+        changed = true;
+        broke(new Error(`a network change on the host failed ${request.url()}`));
+      });
+      return context;
+    };
+    const running = step(watch);
+    running.catch(() => {});
+    try {
+      return await Promise.race([running, broken]);
+    } catch (error) {
+      if (!changed) throw error;
+      await Promise.all(contexts.map((context) => context.close().catch(() => {})));
+      if (attempt >= attempts) throw error;
+      onRetry?.(error, attempt);
+    }
+  }
+}
+
+/**
  * Waits until the table on `page` is connected: the HUD's status says `open` (`Hud.setStatus`).
  * @param {Page} page
  * @param {{timeout?: number}} [options]

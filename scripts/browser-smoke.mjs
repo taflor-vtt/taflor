@@ -9,7 +9,8 @@
 // The player's connection drops while the GM changes the note and comes back with the change. A page whose JavaScript speaks an older protocol reloads
 // once and connects. Markers and a prop, on a second table, draw no box; a note on its map layer
 // lies in a battlemap's halo. No page logs an error. Each step prints one line; the first failure
-// ends the run with exit code 1.
+// ends the run with exit code 1. A step that loads pages runs again when a network change on the
+// host broke a load (testkit's retryOnNetworkChange), each time in a fresh browser context.
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -20,6 +21,7 @@ import {
   objectElement,
   objectIds,
   objectPosition,
+  retryOnNetworkChange,
   TIMEOUT_MS,
   waitConnected,
   waitForNewObject,
@@ -42,8 +44,12 @@ const tableUrl = base + seed.table;
 
 /** What the GM writes in the note. */
 const NOTE_TEXT = "Smoke test note";
-/** Console errors the smoke causes on purpose; anything else fails it. */
-const ALLOWED = [];
+/**
+ * Console errors that aren't the table's; anything else fails the smoke. A network change on the
+ * host fails the loads in flight (testkit's NETWORK_CHANGED), such as a picture after the page
+ * connected.
+ */
+const ALLOWED = [/: console error: Failed to load resource: net::ERR_NETWORK_CHANGED$/];
 
 /** @param {string} text */
 const log = (text) => console.log(`smoke: ${text}`);
@@ -75,7 +81,40 @@ async function screenshots(folder) {
 const browser = await launchBrowser({ browser: /** @type {"chromium" | "firefox"} */ (args.browser) });
 /** @type {ReturnType<typeof watchConsole>[]} */
 const consoles = [];
+/** The consoles of attempts a network change broke: printed on a failure, not checked. */
+const retired = new Set();
 let failed = false;
+
+/**
+ * `use(context)` in a browser context of its own, its pages named `label` in the console log, with
+ * the cookies of `from` when given. When a network change on the host broke a load, the context
+ * closes and `use` runs again in a fresh one (testkit's retryOnNetworkChange).
+ * @template T
+ * @param {string} what  the step, for the log
+ * @param {string} label
+ * @param {import("playwright-core").BrowserContext | null} from
+ * @param {(context: import("playwright-core").BrowserContext) => Promise<T>} use
+ * @returns {Promise<T>}
+ */
+function inOwnContext(what, label, from, use) {
+  /** @type {ReturnType<typeof watchConsole> | null} */
+  let watched = null;
+  return retryOnNetworkChange(
+    async (watch) => {
+      const storageState = from ? await from.storageState() : undefined;
+      const context = watch(await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "en-GB", storageState }));
+      watched = watchConsole(context, { label: () => label });
+      consoles.push(watched);
+      return use(context);
+    },
+    {
+      onRetry: (error, attempt) => {
+        if (watched) retired.add(watched);
+        log(`a network change on the host broke ${what} (attempt ${attempt}), again: ${String(error).split("\n")[0]}`);
+      },
+    },
+  );
+}
 
 try {
   // The player's socket goes through this route, so the smoke can cut it and let it come back.
@@ -85,26 +124,27 @@ try {
    * A context of its own for `role`, logged in through the login form, on the table.
    * @param {"gm" | "player" | "viewer"} role
    */
-  async function join(role) {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "en-GB" });
-    consoles.push(watchConsole(context, { label: () => role }));
-    const page = await context.newPage();
-    if (role === "player") {
-      await page.routeWebSocket(/\/ws\//, (socket) => {
-        if (!playerLink.up) {
-          socket.close({ code: 1012, reason: "smoke: link down" });
-          return;
-        }
-        socket.connectToServer();
-        playerLink.open.add(socket);
-      });
-    }
-    await page.goto(`${base}${seed.login}?next=${encodeURIComponent(seed.table)}`);
-    await page.fill("input[name=username]", seed.logins[role].username);
-    await page.fill("input[name=password]", seed.logins[role].password);
-    await Promise.all([page.waitForURL(tableUrl, { timeout: TIMEOUT_MS }), page.press("input[name=password]", "Enter")]);
-    await waitConnected(page);
-    return { context, page };
+  function join(role) {
+    return inOwnContext(`the ${role}'s join`, role, null, async (context) => {
+      const page = await context.newPage();
+      if (role === "player") {
+        playerLink.open.clear();
+        await page.routeWebSocket(/\/ws\//, (socket) => {
+          if (!playerLink.up) {
+            socket.close({ code: 1012, reason: "smoke: link down" });
+            return;
+          }
+          socket.connectToServer();
+          playerLink.open.add(socket);
+        });
+      }
+      await page.goto(`${base}${seed.login}?next=${encodeURIComponent(seed.table)}`);
+      await page.fill("input[name=username]", seed.logins[role].username);
+      await page.fill("input[name=password]", seed.logins[role].password);
+      await Promise.all([page.waitForURL(tableUrl, { timeout: TIMEOUT_MS }), page.press("input[name=password]", "Enter")]);
+      await waitConnected(page);
+      return { context, page };
+    });
   }
 
   const gm = await join("gm");
@@ -201,66 +241,71 @@ try {
   log("the player's link dropped and came back with what the GM changed meanwhile");
 
   // Version mismatch: a page whose JavaScript speaks protocol 2 is closed with 4426, reloads once,
-  // and the reload, with the server's JavaScript, connects.
-  const outdated = await viewer.context.newPage();
-  let patched = 0;
-  await outdated.route(/protocolVersion[^/]*\.js(\?.*)?$/, async (route) => {
-    if (patched > 0) return route.continue();
-    patched += 1;
-    const response = await route.fetch();
-    const body = (await response.text()).replace(/PROTOCOL_VERSION = \d+/, "PROTOCOL_VERSION = 2");
-    await route.fulfill({ response, body });
+  // and the reload, with the server's JavaScript, connects. The viewer's, in a context of its own.
+  await inOwnContext("the outdated page", "viewer", viewer.context, async (context) => {
+    const outdated = await context.newPage();
+    let patched = 0;
+    await outdated.route(/protocolVersion[^/]*\.js(\?.*)?$/, async (route) => {
+      if (patched > 0) return route.continue();
+      patched += 1;
+      const response = await route.fetch();
+      const body = (await response.text()).replace(/PROTOCOL_VERSION = \d+/, "PROTOCOL_VERSION = 2");
+      await route.fulfill({ response, body });
+    });
+    let loads = 0;
+    outdated.on("load", () => (loads += 1));
+    await outdated.goto(tableUrl);
+    await outdated.waitForFunction(() => document.querySelector('[data-status="open"]') !== null, null, { timeout: 30000 });
+    check(patched === 1, "the page never loaded protocolVersion.js: the mismatch wasn't tested");
+    check(loads === 2, `the outdated page loaded ${loads} times, not twice`);
+    const note2 = await outdated.evaluate(() => sessionStorage.getItem("table.protocolReload"));
+    check(note2 === null, "the page kept its reload note after it matched");
   });
-  let loads = 0;
-  outdated.on("load", () => (loads += 1));
-  await outdated.goto(tableUrl);
-  await outdated.waitForFunction(() => document.querySelector('[data-status="open"]') !== null, null, { timeout: 30000 });
-  check(patched === 1, "the page never loaded protocolVersion.js: the mismatch wasn't tested");
-  check(loads === 2, `the outdated page loaded ${loads} times, not twice`);
-  const note2 = await outdated.evaluate(() => sessionStorage.getItem("table.protocolReload"));
-  check(note2 === null, "the page kept its reload note after it matched");
   log("an outdated page was closed with 4426, reloaded once and connected");
 
   // Markers and props draw no box: only the glyph, the effect or the model shows, without the
   // shadow, background or border of a card on their object's box or a ground shadow under it, on
   // the map layer without a battlemap's halo (table.css, markers.css; a stale kind selector once
   // left markers on the content's shadowed box). A note there lies in the halo. They are on a
-  // table of their own, which keeps them out of the note's steps.
-  const boxlessPage = await gm.context.newPage();
-  await boxlessPage.goto(base + seed.boxless_table);
-  await waitConnected(boxlessPage);
-  for (const { id } of [...seed.boxless, { id: seed.map_note }]) await waitForObject(boxlessPage, id);
-  const looks = await boxlessPage.evaluate((ids) => ids.map((id) => {
-    const object = document.querySelector(`[data-object-id="${id}"]`);
-    const content = object?.querySelector(":scope > .table-object__content");
-    if (!content) return null;
-    const style = getComputedStyle(content);
-    return {
-      id, kind: object.dataset.kind, layer: object.dataset.layer, style: content.dataset.style ?? null,
-      shadow: style.boxShadow, background: style.backgroundColor, border: style.borderTopStyle,
-      before: getComputedStyle(content, "::before").content,
-    };
-  }), [...seed.boxless.map(({ id }) => id), seed.map_note]);
-  const mapNote = looks.pop();
-  for (const [index, look] of looks.entries()) {
-    const seeded = seed.boxless[index];
-    check(look !== null, `object ${seeded.id} has no content`);
-    check(look.shadow === "none" && look.background === "rgba(0, 0, 0, 0)" && look.border === "none" && look.before === "none", `a ${look.kind} draws a box: ${JSON.stringify(look)}`);
-    check(look.style === seeded.style, `a ${look.kind} shows the style ${look.style}, not ${seeded.style}`);
-  }
-  check(mapNote !== null && mapNote.shadow.includes("60px"), `the map layer's note has no halo: ${JSON.stringify(mapNote)}`);
-  // The prop starts the 3D layer (PropLayer): its canvas, or without WebGL the flat fallback. The
-  // page stays open until then, or closing it would race the set-up and hide whether WebGL ran.
-  await boxlessPage.waitForFunction(() => document.querySelector("canvas.table-props, .is-without-3d") !== null, null, { timeout: TIMEOUT_MS });
-  check(await boxlessPage.locator("canvas.table-props").count() === 1, "the prop's 3D layer did not start: the browser has no WebGL");
-  await boxlessPage.close();
+  // table of their own, which keeps them out of the note's steps, seen by the GM in a context of
+  // its own.
+  await inOwnContext("the boxless table", "gm", gm.context, async (context) => {
+    const boxlessPage = await context.newPage();
+    await boxlessPage.goto(base + seed.boxless_table);
+    await waitConnected(boxlessPage);
+    for (const { id } of [...seed.boxless, { id: seed.map_note }]) await waitForObject(boxlessPage, id);
+    const looks = await boxlessPage.evaluate((ids) => ids.map((id) => {
+      const object = document.querySelector(`[data-object-id="${id}"]`);
+      const content = object?.querySelector(":scope > .table-object__content");
+      if (!content) return null;
+      const style = getComputedStyle(content);
+      return {
+        id, kind: object.dataset.kind, layer: object.dataset.layer, style: content.dataset.style ?? null,
+        shadow: style.boxShadow, background: style.backgroundColor, border: style.borderTopStyle,
+        before: getComputedStyle(content, "::before").content,
+      };
+    }), [...seed.boxless.map(({ id }) => id), seed.map_note]);
+    const mapNote = looks.pop();
+    for (const [index, look] of looks.entries()) {
+      const seeded = seed.boxless[index];
+      check(look !== null, `object ${seeded.id} has no content`);
+      check(look.shadow === "none" && look.background === "rgba(0, 0, 0, 0)" && look.border === "none" && look.before === "none", `a ${look.kind} draws a box: ${JSON.stringify(look)}`);
+      check(look.style === seeded.style, `a ${look.kind} shows the style ${look.style}, not ${seeded.style}`);
+    }
+    check(mapNote !== null && mapNote.shadow.includes("60px"), `the map layer's note has no halo: ${JSON.stringify(mapNote)}`);
+    // The prop starts the 3D layer (PropLayer): its canvas, or without WebGL the flat fallback. The
+    // page stays open until then, or closing it would race the set-up and hide whether WebGL ran.
+    await boxlessPage.waitForFunction(() => document.querySelector("canvas.table-props, .is-without-3d") !== null, null, { timeout: TIMEOUT_MS });
+    check(await boxlessPage.locator("canvas.table-props").count() === 1, "the prop's 3D layer did not start: the browser has no WebGL");
+    await context.close();
+  });
   log("markers and a prop on the map layer draw no box, a note there lies in the halo, the prop is in 3D");
 
   // Many round trips after the viewer's drag: had the server taken it, the GM would see it.
   const end = await objectPosition(gm.page, note);
   check(end.x === placed.x && end.y === placed.y, `the GM's note moved after the GM's drag (${JSON.stringify({ placed, end })})`);
 
-  for (const watched of consoles) watched.assertClean(ALLOWED);
+  for (const watched of consoles) if (!retired.has(watched)) watched.assertClean(ALLOWED);
   log(`no page logged an error (${args.browser})`);
 } catch (error) {
   failed = true;
