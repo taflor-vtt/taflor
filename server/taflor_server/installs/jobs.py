@@ -32,7 +32,7 @@ from django.db import close_old_connections, transaction
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
-from taflor_server.installs import services, staging
+from taflor_server.installs import semver, services, staging
 from taflor_server.installs.policy import TIER_MODULE
 from taflor_server.installs.storage import plugins_root
 from taflor_server.models import Game, PluginInstallJob
@@ -140,7 +140,7 @@ def run(job_id, source, one_click=None):
         job.review = services.review(staged)
         job.status = PluginInstallJob.STAGED
         if one_click is not None:
-            reason = held(job.review, one_click)
+            reason = held(job.review, one_click, services.available_versions(job.game))
             if reason:
                 job.review["held"] = reason
             else:
@@ -156,24 +156,48 @@ def run(job_id, source, one_click=None):
     job.save()
 
 
-def held(review, tier):
+def held(review, tier, available=None):
     """Why a one-click install of a plugin whose card showed ``tier`` stops at the review
     (``review`` as ``services.review`` made it), or "": ``tier`` (it is of another tier),
     ``module`` (code for the table page wants the trust confirmation), ``asks`` (it asks for
-    permissions, table capabilities or CSP origins, which the card can't show), ``update``
-    (another version is installed: the review shows what changed and offers to move the games)
-    or ``yanked``."""
+    permissions, table capabilities or CSP origins, which the card can't show), ``requires``
+    (a plugin it requires is missing from ``available``, ``services.available_versions``, or
+    one it conflicts with is there: a catalogue doesn't list either), ``update`` (another
+    version is installed: the review shows what changed and offers to move the games) or
+    ``yanked``."""
     if review.get("tier") != tier:
         return "tier"
     if tier == TIER_MODULE:
         return "module"
     if review.get("permissions") or review.get("needs") or review.get("csp"):
         return "asks"
+    available = available or {}
+    if any(not _has(available, item) for item in review.get("requires") or ()) or any(
+        _has(available, item) for item in review.get("conflicts") or ()
+    ):
+        return "requires"
     if review.get("update_of"):
         return "update"
     if review.get("yanked"):
         return "yanked"
     return ""
+
+
+def _has(available, item):
+    """Whether ``available`` has a version of ``item`` (``{"id", "version"}``) in its range;
+    any version for an empty range, and a bundled plugin always."""
+    if item["id"] not in available:
+        return False
+    versions = available[item["id"]]
+    if versions is None or not item.get("version"):
+        return True
+    for version in versions:
+        try:
+            if semver.satisfies(version, item["version"]):
+                return True
+        except ValueError:
+            continue
+    return False
 
 
 def _commit_now(job, staged):

@@ -434,10 +434,11 @@ def install(request):
             )
         if form.is_valid():
             game = form.cleaned_data.get("game")
-            # One click installs for the admin only: a GM's install keeps its review.
+            # One click installs for the admin and for the whole instance only: a GM's
+            # install and one into a game keep their review.
             one_click = (
                 form.one_click_tier()
-                if source_type == "catalog" and access.is_admin
+                if source_type == "catalog" and access.is_admin and game is None
                 else None
             )
             job = jobs.start(
