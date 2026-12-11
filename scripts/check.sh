@@ -299,7 +299,7 @@ test_package() {
 test_protocol() {
     command -v node >/dev/null || { echo "node is not installed"; return 1; }
     (cd "$root/protocol" && uv run --frozen --quiet python -m unittest discover -s tests) &&
-        node_packages && (cd "$root/protocol" && node --test tests/)
+        node_packages && (cd "$root/protocol" && node --test $(find tests -name '*.test.js' | sort))
 }
 
 types_packages() {
