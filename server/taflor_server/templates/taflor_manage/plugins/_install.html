@@ -1,33 +1,46 @@
-{% load i18n %}{# What the install screen and the plugin list's install dialog hold: the catalogues and the source forms, one tab each. #}
+{% load i18n %}{# What the install screen and the plugin list's install dialog hold: the catalogues first, then the other sources' forms, one tab each. heading_level: the level of the two section headings. #}
 {% if not access.is_admin %}<p class="ui-soft">{% translate "You can install content, and skins where the instance allows it, into the games you lead." %}</p>{% endif %}
 {% if catalogue or forms %}
-  <div class="manage-install" data-ui-tabs>
-    <div class="ui-tabs" role="tablist" aria-label="{% translate 'Where the plugin comes from' %}">
-      {% if catalogue %}<button class="ui-tab" type="button" role="tab" id="install-tab-catalog" aria-controls="install-panel-catalog" aria-selected="{% if bound_source %}false{% else %}true{% endif %}">{% translate "Catalogues" %}</button>{% endif %}
-      {% for form in forms %}<button class="ui-tab" type="button" role="tab" id="install-tab-{{ form.source_type }}" aria-controls="install-panel-{{ form.source_type }}" aria-selected="{% if form.source_type == bound_source or not bound_source and not catalogue and forloop.first %}true{% else %}false{% endif %}">{{ form.title }}</button>{% endfor %}
-    </div>
-    {% if catalogue %}
-      <div class="ui-tab-panel" role="tabpanel" id="install-panel-catalog" aria-labelledby="install-tab-catalog">
+  <div class="manage-install ui-stack">
+    <section class="manage-install-section" aria-labelledby="install-catalogue-title" id="install-catalogue">
+      <h{{ heading_level|default:"3" }} id="install-catalogue-title">{% if registry %}{% translate "From the registry" %}{% else %}{% translate "From the catalogues" %}{% endif %}</h{{ heading_level|default:"3" }}>
+      {% if catalogue %}
         {% include "taflor_manage/plugins/_catalogue_filter.html" %}
-        {# Loaded when it comes into view: a closed dialog asks the catalogues nothing. #}
-        <div id="catalogue-results" hx-get="{% url 'manage:plugin_catalogue' %}{% if query %}?{{ query }}{% endif %}" hx-trigger="intersect once" hx-swap="outerHTML">
-          <p><a href="{% url 'manage:plugin_catalogue' %}{% if query %}?{{ query }}{% endif %}">{% translate "Show the catalogues' plugins" %}</a></p>
+        {% if catalogue_now %}
+          {% include "taflor_manage/plugins/_catalogue.html" %}
+        {% else %}
+          {# Loaded when it comes into view: a closed dialog asks the catalogues nothing. #}
+          <div id="catalogue-results" hx-get="{% url 'manage:plugin_catalogue' %}{% if query %}?{{ query }}{% endif %}" hx-trigger="intersect once" hx-swap="outerHTML">
+            <p><a href="{% url 'manage:plugin_catalogue' %}{% if query %}?{{ query }}{% endif %}">{% translate "Show the catalogues' plugins" %}</a></p>
+          </div>
+        {% endif %}
+      {% else %}
+        <div class="ui-notice ui-notice--warn"><svg aria-hidden="true" focusable="false"><use href="#ui-i-warning"></use></svg><div><p>{% if catalogue_off == "source" %}{% translate "The operator switched off installs from catalogues (plugins.sources)." %}{% elif catalogue_off == "none" %}{% translate "The operator named no catalogue (plugins.catalogs)." %}{% else %}{% translate "The catalogues offer you nothing to install here." %}{% endif %}{% if forms %} {% translate "The other sources below still work." %}{% endif %}</p></div></div>
+      {% endif %}
+    </section>
+    {% if forms %}
+      <section class="manage-install-section" aria-labelledby="install-other-title">
+        <h{{ heading_level|default:"3" }} id="install-other-title">{% translate "Other sources" %}</h{{ heading_level|default:"3" }}>
+        <p class="ui-hint">{% translate "Nothing from these sources is installed before you have seen the review." %}</p>
+        <div data-ui-tabs>
+          <div class="ui-tabs" role="tablist" aria-label="{% translate 'Where the plugin comes from' %}">
+            {% for form in forms %}<button class="ui-tab" type="button" role="tab" id="install-tab-{{ form.source_type }}" aria-controls="install-panel-{{ form.source_type }}" aria-selected="{% if form.source_type == bound_source or not bound_source and forloop.first %}true{% else %}false{% endif %}">{{ form.title }}</button>{% endfor %}
+          </div>
+          {% for form in forms %}
+            <div class="ui-tab-panel" role="tabpanel" id="install-panel-{{ form.source_type }}" aria-labelledby="install-tab-{{ form.source_type }}">
+              <form class="ui-form" method="post" action="{% url 'manage:plugin_install' %}"{% if form.source_type == "zip" %} enctype="multipart/form-data"{% endif %}>{% csrf_token %}
+                <input type="hidden" name="source_type" value="{{ form.source_type }}">
+                {% for error in form.non_field_errors %}<p class="ui-error">{{ error }}</p>{% endfor %}
+                {% for field in form.visible_fields %}{% include "taflor_manage/_ui_field.html" %}{% endfor %}
+                {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+                <div class="ui-actions"><button type="submit" class="ui-button">{% translate "Fetch and check" %}</button></div>
+              </form>
+            </div>
+          {% endfor %}
         </div>
-      </div>
+      </section>
     {% endif %}
-    {% for form in forms %}
-      <div class="ui-tab-panel" role="tabpanel" id="install-panel-{{ form.source_type }}" aria-labelledby="install-tab-{{ form.source_type }}">
-        <form class="ui-form" method="post" action="{% url 'manage:plugin_install' %}"{% if form.source_type == "zip" %} enctype="multipart/form-data"{% endif %}>{% csrf_token %}
-          <input type="hidden" name="source_type" value="{{ form.source_type }}">
-          {% for error in form.non_field_errors %}<p class="ui-error">{{ error }}</p>{% endfor %}
-          {% for field in form.visible_fields %}{% include "taflor_manage/_ui_field.html" %}{% endfor %}
-          {% for field in form.hidden_fields %}{{ field }}{% endfor %}
-          <div class="ui-actions"><button type="submit" class="ui-button">{% translate "Fetch and check" %}</button></div>
-        </form>
-      </div>
-    {% endfor %}
   </div>
-  <p class="ui-hint">{% translate "Nothing is installed before you have seen the review." %}</p>
 {% else %}
   <p>{% translate "This instance allows no install source for you." %}</p>
 {% endif %}

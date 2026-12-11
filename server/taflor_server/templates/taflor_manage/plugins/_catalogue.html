@@ -1,7 +1,8 @@
-{% load i18n %}
+{% load i18n %}{# The catalogue browser's cards. The admin's install button installs with one click (installs.jobs.held), a GM's and a code plugin's goes to the review. #}
 <div id="catalogue-results">
-  {% for problem in problems %}<div class="ui-notice ui-notice--fail"><svg aria-hidden="true" focusable="false"><use href="#ui-i-error"></use></svg><div><p>{% blocktranslate %}A catalogue failed: {{ problem }}{% endblocktranslate %}</p></div></div>{% endfor %}
+  {% for problem in problems %}<div class="ui-notice ui-notice--fail" role="status"><svg aria-hidden="true" focusable="false"><use href="#ui-i-error"></use></svg><div><p>{% if problem.refused %}{% blocktranslate with catalog=problem.catalog %}Taflor didn't accept the index of {{ catalog }}, so it offers nothing from there:{% endblocktranslate %}{% else %}{% blocktranslate with catalog=problem.catalog %}{{ catalog }} can't be read right now, so it offers nothing:{% endblocktranslate %}{% endif %} {{ problem.message }}</p><p>{% translate "The other sources still work." %}</p></div></div>{% endfor %}
   {% if entries %}
+    {% if one_click %}<p class="ui-hint">{% translate "Install puts a plugin on the whole instance with one click. Should it ask for permissions, you check them first." %}</p>{% endif %}
     <ul class="ui-grid manage-catalogue">
       {% for entry in entries %}
         <li class="ui-card manage-entry">
@@ -15,31 +16,42 @@
           {% if entry.description %}<p>{{ entry.description }}</p>{% endif %}
           {% if entry.screenshots %}<div class="manage-entry-media">{% for shot in entry.screenshots %}<img src="{{ shot.url }}" alt="{{ shot.caption|default:entry.title }}" loading="lazy">{% endfor %}</div>{% endif %}
           <dl class="manage-entry-facts">
+            <dt>{% translate "What it gets" %}</dt><dd>{% include "taflor_manage/plugins/_tier_gets.html" with tier=entry.tier %}</dd>
             {% if entry.systems %}<dt>{% translate "Systems" %}</dt><dd>{{ entry.systems|join:", " }}</dd>{% endif %}
             {% if entry.license %}<dt>{% translate "Licence" %}</dt><dd><code>{{ entry.license }}</code></dd>{% endif %}
             {% if entry.videos %}<dt>{% translate "Videos" %}</dt><dd>{% for url in entry.videos %}<a href="{{ url }}" rel="noopener noreferrer" target="_blank">{% blocktranslate with number=forloop.counter %}Video {{ number }}{% endblocktranslate %}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
           </dl>
           <p class="ui-hint">{% if entry.verified_with %}{% blocktranslate with version=entry.verified_with %}tested with Taflor {{ version }}{% endblocktranslate %} · {% endif %}{{ entry.catalog }}</p>
+          {% if entry.refused and not entry.installed_version %}<p class="manage-status manage-status--warn">{{ entry.refused }}</p>{% endif %}
+          {% if entry.compatible and not entry.refused and not entry.installed_version %}{% if not one_click or entry.tier == "module" %}<p class="ui-hint">{% translate "You see the review before it is installed." %}</p>{% endif %}{% endif %}
+          {% if entry.update and entry.compatible and not entry.refused %}<p class="ui-hint">{% translate "You see what changed before it is installed." %}</p>{% endif %}
           <div class="ui-card-foot ui-actions">
             {% if entry.needs_new %}<span class="ui-badge ui-badge--info" title="{% translate "Taflor 1.1 doesn't install this version." %}">{% translate "needs Taflor 1.2" %}</span>{% endif %}
             {% if entry.compatible %}<span class="ui-badge ui-badge--ok">{% if entry.api %}{% blocktranslate with api=entry.api %}compatible (api {{ api }}){% endblocktranslate %}{% else %}{% translate "compatible" %}{% endif %}</span>{% else %}<span class="ui-badge ui-badge--fail">{% blocktranslate with api=entry.api %}not compatible (api {{ api }}){% endblocktranslate %}</span>{% endif %}
-            {% if entry.installed %}
-              <span class="ui-badge ui-badge--ok">{% translate "installed" %}</span>
-            {% elif entry.compatible %}
+            {% if entry.installed_version %}<span class="ui-badge ui-badge--ok">{% if entry.installed %}{% translate "installed" %}{% else %}{% blocktranslate with version=entry.installed_version %}{{ version }} installed{% endblocktranslate %}{% endif %}</span>{% endif %}
+            {% if entry.compatible and not entry.refused %}{% if entry.update or not entry.installed_version %}
               <form method="post" action="{% url 'manage:plugin_install' %}">{% csrf_token %}
                 <input type="hidden" name="source_type" value="catalog">
                 <input type="hidden" name="catalog-catalog" value="{{ entry.catalog }}">
                 <input type="hidden" name="catalog-plugin" value="{{ entry.id }}">
                 <input type="hidden" name="catalog-version" value="{{ entry.version }}">
                 {% if game %}<input type="hidden" name="catalog-game" value="{{ game.pk }}">{% endif %}
-                <button type="submit" class="ui-button ui-button--small" aria-describedby="entry-{{ forloop.counter }}">{% translate "Fetch and check" %}</button>
+                {% if entry.update %}
+                  <button type="submit" class="ui-button ui-button--small" aria-describedby="entry-{{ forloop.counter }}">{% blocktranslate with version=entry.version %}Update to {{ version }}{% endblocktranslate %}</button>
+                {% elif one_click and entry.tier != "module" %}
+                  <input type="hidden" name="catalog-one_click" value="1">
+                  <input type="hidden" name="catalog-tier" value="{{ entry.tier }}">
+                  <button type="submit" class="ui-button ui-button--small" aria-describedby="entry-{{ forloop.counter }}">{% translate "Install" %}</button>
+                {% else %}
+                  <button type="submit" class="ui-button ui-button--small" aria-describedby="entry-{{ forloop.counter }}">{% translate "Fetch and check" %}</button>
+                {% endif %}
               </form>
-            {% endif %}
+            {% endif %}{% endif %}
           </div>
         </li>
       {% endfor %}
     </ul>
-  {% else %}
+  {% elif not problems %}
     <p>{% translate "No plugin in the catalogues matches." %}</p>
   {% endif %}
 </div>

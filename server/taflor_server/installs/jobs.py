@@ -4,6 +4,10 @@ screen starts a ``PluginInstallJob`` and polls it.
 - ``start`` writes the job and runs ``installs.services.install`` in a thread of this process.
   The job keeps the staged plugin (``Staged`` as JSON) and its review, so the commit takes them
   from the database, never from the form.
+- ``start(..., one_click=tier)`` is the catalogue card's install button (§11.1): the job
+  commits the plugin right after staging, as the card showed it, a plugin of ``tier``. When the
+  staged plugin asks for more than the card could say (``held``), the job stops at the review
+  as any other and keeps the reason in ``review["held"]``.
 - ``check_update`` does the same for the on-demand update check (§10.7): it asks the plugin's
   source for a newer version and stages that, or ends as ``current``.
 - ``staged_of`` gives the ``Staged`` back for ``services.commit`` and ``services.discard``.
@@ -29,6 +33,7 @@ from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
 from taflor_server.installs import services, staging
+from taflor_server.installs.policy import TIER_MODULE
 from taflor_server.installs.storage import plugins_root
 from taflor_server.models import Game, PluginInstallJob
 
@@ -69,14 +74,15 @@ def _without_upload(source):
     return {key: value for key, value in source.items() if key != "upload"}
 
 
-def start(source, *, actor, game=None):
+def start(source, *, actor, game=None, one_click=None):
     """A new job that installs ``source`` (``services.install``'s shape, an upload's bytes
-    included) for ``actor``, into ``game`` if given. Runs it in a thread, or inline."""
+    included) for ``actor``, into ``game`` if given. Runs it in a thread, or inline.
+    ``one_click``: the tier the catalogue card showed, to commit without the review."""
     discard_abandoned()
     job = PluginInstallJob.objects.create(
         actor=actor, game=game, source=_without_upload(source)
     )
-    _launch(job.pk, source)
+    _launch(job.pk, source, one_click)
     return job
 
 
@@ -85,9 +91,9 @@ def check_update(plugin_id, *, actor, game=None):
     return start({"type": "update", "plugin": plugin_id}, actor=actor, game=game)
 
 
-def _launch(job_id, source):
+def _launch(job_id, source, one_click=None):
     if getattr(settings, "TABLE_INSTALL_JOBS_INLINE", False):
-        run(job_id, source)
+        run(job_id, source, one_click)
         return
     # The thread doesn't inherit the request's language: the job's lines are in the user's.
     language = translation.get_language()
@@ -95,24 +101,25 @@ def _launch(job_id, source):
     transaction.on_commit(
         lambda: threading.Thread(
             target=_run_in_thread,
-            args=(job_id, source, language),
+            args=(job_id, source, language, one_click),
             name=f"taflor-install-{job_id}",
             daemon=True,
         ).start()
     )
 
 
-def _run_in_thread(job_id, source, language=None):
+def _run_in_thread(job_id, source, language=None, one_click=None):
     close_old_connections()
     try:
         with translation.override(language):
-            run(job_id, source)
+            run(job_id, source, one_click)
     finally:
         close_old_connections()
 
 
-def run(job_id, source):
-    """Fetch, validate and stage for the job ``job_id``, and keep the outcome on it."""
+def run(job_id, source, one_click=None):
+    """Fetch, validate and stage for the job ``job_id``, and keep the outcome on it. With
+    ``one_click`` (the tier the card showed), commit what was staged unless it is ``held``."""
     job = PluginInstallJob.objects.select_related("actor", "game").get(pk=job_id)
     job.status = PluginInstallJob.RUNNING
     job.save(update_fields=["status", "updated_at"])
@@ -132,6 +139,12 @@ def run(job_id, source):
         job.staged = _stored(staged)
         job.review = services.review(staged)
         job.status = PluginInstallJob.STAGED
+        if one_click is not None:
+            reason = held(job.review, one_click)
+            if reason:
+                job.review["held"] = reason
+            else:
+                _commit_now(job, staged)
     except services.Refused as refused:
         job.status = PluginInstallJob.FAILED
         job.message = refused.message
@@ -141,6 +154,43 @@ def run(job_id, source):
         job.status = PluginInstallJob.FAILED
         job.message = _("The install failed. The server log has the details.")
     job.save()
+
+
+def held(review, tier):
+    """Why a one-click install of a plugin whose card showed ``tier`` stops at the review
+    (``review`` as ``services.review`` made it), or "": ``tier`` (it is of another tier),
+    ``module`` (code for the table page wants the trust confirmation), ``asks`` (it asks for
+    permissions, table capabilities or CSP origins, which the card can't show), ``update``
+    (another version is installed: the review shows what changed and offers to move the games)
+    or ``yanked``."""
+    if review.get("tier") != tier:
+        return "tier"
+    if tier == TIER_MODULE:
+        return "module"
+    if review.get("permissions") or review.get("needs") or review.get("csp"):
+        return "asks"
+    if review.get("update_of"):
+        return "update"
+    if review.get("yanked"):
+        return "yanked"
+    return ""
+
+
+def _commit_now(job, staged):
+    """Commit ``staged`` for the one-click ``job``: committed, or failed with the refusal and
+    the staged files removed."""
+    try:
+        services.commit(staged, actor=job.actor)
+    except services.Refused as refused:
+        try:
+            services.discard(staged)
+        except Exception:  # noqa: BLE001 - the services removed it already
+            pass
+        job.status = PluginInstallJob.FAILED
+        job.message = refused.message
+        job.errors = refused.errors
+        return
+    job.status = PluginInstallJob.COMMITTED
 
 
 def is_stale(job):

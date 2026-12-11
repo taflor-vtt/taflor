@@ -1,9 +1,10 @@
 {% extends "taflor_manage/base.html" %}
 {% load i18n %}
-{% block title %}{% if job.status == "staged" %}{% translate "Review" %}{% else %}{% translate "Install" %}{% endif %}{% endblock %}
-{% block heading %}{% if job.status == "staged" %}{% blocktranslate with id=review.id version=review.version %}Review {{ id }} {{ version }}{% endblocktranslate %}{% else %}{% translate "Install a plugin" %}{% endif %}{% endblock %}
+{% block title %}{% if job.status == "staged" %}{% translate "Review" %}{% elif job.status == "committed" %}{% translate "Installed" %}{% else %}{% translate "Install" %}{% endif %}{% endblock %}
+{% block heading %}{% if job.status == "staged" %}{% blocktranslate with id=review.id version=review.version %}Review {{ id }} {{ version }}{% endblocktranslate %}{% elif job.status == "committed" %}{% translate "Installed" %}{% else %}{% translate "Install a plugin" %}{% endif %}{% endblock %}
 {% block content %}
   {% if job.status == "staged" %}
+    {% if review.held %}<div class="ui-notice ui-notice--warn" role="status"><svg aria-hidden="true" focusable="false"><use href="#ui-i-warning"></use></svg><div><p>{% translate "The one-click install stopped here, so you can check the plugin first." %} {% if review.held == "tier" %}{% translate "Its tier isn't the one its card showed." %}{% elif review.held == "module" %}{% translate "It brings code for the table page, which needs your confirmation." %}{% elif review.held == "asks" %}{% translate "It asks for permissions, table capabilities or CSP origins, which its card couldn't show." %}{% elif review.held == "update" %}{% translate "Another version of it is installed. The review shows what changed." %}{% elif review.held == "yanked" %}{% translate "Its catalogue yanked this version." %}{% endif %}</p></div></div>{% endif %}
     {% include "taflor_manage/plugins/_review.html" %}
     <form class="manage-card manage-form" method="post" action="{% url 'manage:plugin_job_commit' job.pk %}">{% csrf_token %}
       <h2>{% translate "Install" %}</h2>
