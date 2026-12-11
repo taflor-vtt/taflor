@@ -2,7 +2,8 @@
 one refusing test per rule, and the bundled and example plugins pass."""
 
 import hashlib
-import importlib.util
+import io
+import json
 import os
 import tempfile
 import time
@@ -32,19 +33,25 @@ from taflor_server.installs.tests.archives import (
 from taflor_server.installs.validate import InvalidPlugin, Limits
 
 EXAMPLES = Path(__file__).resolve().parents[4] / "docs" / "examples" / "plugins"
-BUILD_EXAMPLES = (
-    Path(__file__).resolve().parents[4] / "scripts" / "build-example-plugins.py"
-)
 
 
-def example_archives():
-    """The release job's builder of the example archives (scripts/build-example-plugins.py)."""
-    spec = importlib.util.spec_from_file_location(
-        "build_example_plugins", BUILD_EXAMPLES
-    )
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+def example_archive(folder):
+    """The release archive of the example in ``folder``, built as taflor/plugins'
+    scripts/build.py builds it: the folder as ``<id>-<version>/``, without its tests and
+    hidden files."""
+    manifest = json.loads((folder / "table-plugin.json").read_text(encoding="utf-8"))
+    top = f"{manifest['id']}-{manifest['version']}"
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zipped:
+        for path in sorted(folder.rglob("*")):
+            relative = path.relative_to(folder)
+            parts = relative.parts
+            if not path.is_file() or parts[0] == "tests":
+                continue
+            if any(part.startswith(".") for part in parts):
+                continue
+            zipped.writestr(f"{top}/{relative.as_posix()}", path.read_bytes())
+    return buffer.getvalue()
 
 
 CLEAN_SVG = (
@@ -895,8 +902,8 @@ class ShippedPluginTests(SimpleTestCase):
                 validate.check(files, folder_name=folder.name)
 
     def test_the_examples_as_archives(self):
-        # The archives the release attaches (scripts/build-example-plugins.py), checked as an
-        # install checks them.
+        # The examples as their releases in taflor/plugins ship them, checked as an install
+        # checks them.
         expected = {
             # The client half of the server extension example: code, so T3.
             "clocks": "module",
@@ -910,13 +917,11 @@ class ShippedPluginTests(SimpleTestCase):
             # Patterns and their tiles only, no code: T0.
             "sea-patterns": "content",
         }
-        builder = example_archives()
-        folders = builder.examples()
+        folders = sorted(path.parent for path in EXAMPLES.glob("*/table-plugin.json"))
         self.assertEqual(sorted(folder.name for folder in folders), sorted(expected))
         for folder in folders:
             with self.subTest(folder.name):
-                name, data = builder.archive(folder)
-                self.assertEqual(builder.archive(folder), (name, data))
+                data = example_archive(folder)
                 files = validate.read_zip(data)
                 self.assertFalse([path for path in files if path.startswith("tests/")])
                 checked = validate.check(
@@ -925,7 +930,6 @@ class ShippedPluginTests(SimpleTestCase):
                 self.assertEqual(
                     (checked.id, checked.tier), (folder.name, expected[folder.name])
                 )
-                self.assertEqual(name, f"example-{checked.id}-{checked.version}.zip")
 
 
 class LimitAndLanguageTests(Refusals):

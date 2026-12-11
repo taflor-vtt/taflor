@@ -168,6 +168,15 @@ refuses a `tag` that isn't of the form `X.Y.Z`, and the checkout fails on a tag 
 exist. The checks job then compares the checked-out commit with the tag's. What the first run
 published stays and is skipped, as above.
 
+## The example plugins
+
+A release carries no plugins. The example plugins of the docs, `docs/examples/plugins/`, are
+released one by one in [taflor/plugins](https://lorebase.eu/taflor/plugins), with tags
+`<id>@<version>`, and the docs link those releases. The two copies have to stay in step: a change
+to an example here needs a new version of that plugin, the same change in taflor/plugins and a
+release there, and the docs' links name the new version. A change that alters no file of the
+archive (only its tests) needs no new version.
+
 ## npm
 
 Taflor publishes nothing to npm from 0.8.0 on (decided on 7 December 2026). Milestone M4 decides

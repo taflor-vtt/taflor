@@ -1,11 +1,11 @@
 {
   "manifestVersion": 2,
   "id": "pbta-system",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "kind": "system",
   "title": {"en": "PbtA example system", "de": "PbtA-Beispielsystem"},
   "description": {"en": "The systems guide's example: characters with four stats and harm, a sheet, and 2d6+stat rolls that miss, hit weakly or hit strongly."},
-  "license": "CC0-1.0",
+  "license": "CC0-1.0 AND MPL-2.0",
   "api": "^1.0",
   "protocol": [3],
   "types": {

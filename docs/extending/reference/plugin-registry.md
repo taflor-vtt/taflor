@@ -159,7 +159,7 @@ manifest has none.
 # plugins/sea-patterns.toml
 owner = "taflor"
 source = "https://lorebase.eu/taflor/plugins"
-manifest = "https://lorebase.eu/taflor/plugins/raw/branch/main/sea-patterns/table-plugin.json"
+manifest = "https://lorebase.eu/taflor/plugins/raw/branch/manifests/sea-patterns.json"
 category = "maps"
 tags = ["sea", "cloth"]
 status = "listed"
@@ -190,7 +190,7 @@ reviewed = {by = "sven", at = 2026-12-01T10:00:00Z}
 | `owner` | yes | who may submit new versions: a lorebase account or the name the submission form recorded |
 | `source` | yes | the public source repository, an https URL |
 | `path` | no | the folder of the plugin or extension in `source`, for a repository with several, such as `extensions/clocks` |
-| `manifest` | no | the URL the registry polls for new versions |
+| `manifest` | no | the URL the registry polls for new versions: the plugin's [newest manifest](../publishing.md#latest-manifest) |
 | `category`, `tags` | no | as in the manifest, where the manifest has none |
 | `title`, `description`, `license`, `icon`, `media`, `systems` | no | the same, for a manifest that lacks them |
 | `status`, `reason`, `reasonType` | no | `listed` (the default), `deprecated` or `blocked`, the last two with a reason, `blocked` with a `reasonType` |
@@ -201,7 +201,7 @@ Each `[[versions]]` table:
 |---|---|---|
 | `version` | yes | the version, as in its manifest |
 | `download` | yes | the author's URL of the archive or wheel. The index points to the mirror instead |
-| `manifest` | no | for a plugin, the release's own manifest `<id>-<version>.json`, which the registry reads instead of the one in the archive ([Publishing](../publishing.md#manifest-url)) |
+| `manifest` | no | for a plugin, the release's own manifest `<id>-<version>.json`, which the registry reads instead of the one in the archive ([Publishing](../publishing.md#release-manifest)) |
 | `sha256` | yes | the hash the review saw. The mirror refuses other bytes |
 | `size` | yes | in bytes, at most 20 MB |
 | `api` | yes | as in the manifest or descriptor |

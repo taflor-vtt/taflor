@@ -21,7 +21,10 @@ table uses, so they work with the Taflor version these docs describe.
 | [Game system](system.md) | `pbta-system` | system | a character type, a sheet and named rolls |
 | [Your first server extension](../first-server-extension.md) | `clocks` | client, with a server extension | an object kind and two commands on the server, drawn by the plugin |
 
-Every Taflor release carries the examples as zips, without their tests:
-`example-<id>-<version>.zip` under
-`https://lorebase.eu/taflor/taflor/releases/download/<release>/`. An instance admin installs one
-by upload or by its URL ([Installing plugins](../../hosting/plugins.md)).
+The examples are released one by one in the repository
+[taflor/plugins](https://lorebase.eu/taflor/plugins), as zips without their tests:
+`https://lorebase.eu/taflor/plugins/releases/download/<id>@<version>/<id>-<version>.zip`. An
+instance admin installs one by upload, or by the URL of its release manifest
+`<id>-<version>.json` next to it ([Installing plugins](../../hosting/plugins.md)). The Taflor
+registry lists them. Taflor 1.0 and 1.1 attached them to their own releases as
+`example-<id>-<version>.zip`, and those files stay there.
