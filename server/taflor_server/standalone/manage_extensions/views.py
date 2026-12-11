@@ -94,6 +94,7 @@ def rows():
     safe = lockfile.safe_mode(data_dir, config_safe, os.environ)
     venv = lockfile.current_venv(data_dir)
     also = [lockfile.site_packages(venv)] if venv and lockfile.fits(venv, lock) else []
+    statuses = registry.statuses()
     found = {}
     for app, state in records.state().items():
         entry = lock["extensions"].get(app, {})
@@ -114,7 +115,7 @@ def rows():
             "catalogue": None,
         }
         in_process = app in settings.INSTALLED_APPS
-        if entry.get(lockfile.BLOCKED):
+        if lockfile.BLOCKED in entry:
             row.update(
                 status=BLOCKED,
                 detail=_(
@@ -142,8 +143,8 @@ def rows():
             )
         elif state["status"] not in (ACTIVE, INCOMPATIBLE):
             row["status"] = FAILED
-        if row["status"] != BLOCKED and lockfile.wheel_sha256(entry):
-            status = registry.status_of(lockfile.wheel_sha256(entry))
+        if row["status"] != BLOCKED:
+            status = registry.status_of(entry, statuses)
             if status is not None:
                 row["catalogue"] = {
                     "status": status.status,
@@ -192,13 +193,20 @@ def _page(request, template, context, status=200):
 
 def catalogue_rows(installed):
     """``(rows, problem)`` of ``registry.catalogue`` from the cached index, each row with
-    ``installed``: the version of it this instance has, or ""."""
+    ``installed``: the version of it this instance has, or "", and ``older``: whether the
+    offered version is older than that one (a yanked version named at the install, or one from
+    another source), so the button installs it rather than updates to it."""
+    from taflor_server.installs import sources
+
     listed, problem = registry.catalogue()
     versions = {
         row["registry"]: row["version"] for row in installed if row.get("registry")
     }
     for row in listed:
         row["installed"] = versions.get(row["id"], "")
+        have = sources.version_key(row["installed"])
+        want = sources.version_key((row.get("offer") or {}).get("version"))
+        row["older"] = have is not None and want is not None and want < have
     return listed, problem
 
 
@@ -232,7 +240,7 @@ def blocked_banner(request):
         return None
     lock = lockfile.read_lock(settings.TABLE_DATA_DIR)
     blocked = sorted(
-        app for app, entry in lock["extensions"].items() if entry.get(lockfile.BLOCKED)
+        app for app, entry in lock["extensions"].items() if lockfile.BLOCKED in entry
     )
     if not blocked:
         return None
@@ -251,6 +259,7 @@ def blocked_banner(request):
             for app in blocked
         ],
         level="failed",
+        count_items=True,
     )
 
 
@@ -262,12 +271,14 @@ def warned_banner(request):
     if access is None or not access.is_admin:
         return None
     lock = lockfile.read_lock(settings.TABLE_DATA_DIR)
+    statuses = registry.statuses()
+    if not statuses:
+        return None
     items = []
     for app, entry in sorted(lock["extensions"].items()):
-        sha256 = lockfile.wheel_sha256(entry)
-        if entry.get(lockfile.BLOCKED) or not sha256:
+        if lockfile.BLOCKED in entry:
             continue
-        status = registry.status_of(sha256)
+        status = registry.status_of(entry, statuses)
         if status is not None and status.blocked:
             items.append(
                 _("%(app)s: %(reason)s")
@@ -282,6 +293,7 @@ def warned_banner(request):
             "version the catalogue doesn't block."
         ),
         items=items,
+        count_items=True,
     )
 
 

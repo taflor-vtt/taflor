@@ -150,7 +150,7 @@ def changes(loaded, apps, lock, safe):
                 % {"app": app, "version": version}
             )
     for app in loaded.apps:
-        if now.get(app, {}).get(lockfile.BLOCKED):
+        if lockfile.BLOCKED in now.get(app, {}):
             found.append(
                 _("%(app)s is blocked by the registry as malware and stays out.")
                 % {"app": app}

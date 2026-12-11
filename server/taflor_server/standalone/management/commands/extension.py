@@ -167,7 +167,7 @@ class Command(BaseCommand):
             entry = lock["extensions"].get(app, {})
             # The server's own view, as its last start (or the install since) left it. This
             # command loads no extension (cli), so without a row only the lock says more.
-            if entry.get(lockfile.BLOCKED):
+            if lockfile.BLOCKED in entry:
                 status = "blocked"
                 detail = records.blocked_detail(entry[lockfile.BLOCKED])
             elif record:

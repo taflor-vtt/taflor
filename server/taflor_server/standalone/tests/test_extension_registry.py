@@ -4,8 +4,10 @@ versions, the wheel pinned by the index's sha256, the malware block at the next 
 "From the catalogue" list and ``taflor extension``. The registry's index is a stand-in for
 ``installs.catalogues``, and uv a ``FakeRunner``, so nothing here reaches the network."""
 
+import fcntl
 import hashlib
 import io
+import threading
 from dataclasses import dataclass
 from unittest import mock
 
@@ -17,6 +19,7 @@ from taflor_server.models import AuditEntry, ExtensionRecord
 from taflor_server.standalone import operator, restart
 from taflor_server.standalone.ext_install import actions, lockfile, pipeline, registry
 from taflor_server.standalone.ext_install.pipeline import PipelineError
+from taflor_server.standalone.manage_extensions import views
 from taflor_server.standalone.management.commands import extension as extension_command
 from taflor_server.standalone.tests.test_extension_install import PipelineMixin
 from taflor_server.standalone.tests.test_manage_extensions import (
@@ -376,6 +379,76 @@ class InstallTests(RegistryMixin, PipelineMixin, TestCase):
         ):
             self.install()
 
+    def two_hashes(self, blocked_sha):
+        """A pinned pip line with two wheels, ``blocked_sha`` the second, in the lock."""
+        first = "a" * 64
+        lock = lockfile.empty_lock()
+        lock["extensions"]["demo_ext"] = {
+            "source": "pip:demo-ext==1.2.0",
+            "origin": lockfile.ORIGIN_UI,
+            "version": "1.2.0",
+            "status": lockfile.INSTALLED,
+            "requirement": (
+                f"demo-ext==1.2.0 --hash=sha256:{first} --hash=sha256:{blocked_sha}"
+            ),
+        }
+        lockfile.write_lock(self.data, lock)
+        return lock["extensions"]["demo_ext"]
+
+    def test_every_hash_of_a_pinned_line_counts(self):
+        # uv writes one hash per wheel of the version, and pip installs any of them: a block
+        # of the second is a block of the line.
+        blocked_sha = "b" * 64
+        entry = self.two_hashes(blocked_sha)
+        self.assertEqual(lockfile.wheel_hashes(entry), {"a" * 64, blocked_sha})
+        self.catalogues.found = [self.malware(blocked_sha)]
+        with self.assertRaisesMessage(
+            PipelineError, "blocks this wheel (demo-ext 1.2.0)"
+        ):
+            registry.vet(entry)
+        self.assertEqual(
+            registry.block(statuses=[self.malware(blocked_sha)]), ["demo_ext"]
+        )
+        self.assertIn(blocked_sha, lockfile.read_blocked(self.data))
+        self.assertIn("blocked", self.lock()["extensions"]["demo_ext"])
+        self.catalogues.found = []
+        with self.assertRaisesMessage(
+            PipelineError, "blocked this wheel (demo-ext 1.2.0)"
+        ):
+            registry.vet(entry)
+        # Gone from the lock, it leaves blocked.json.
+        lockfile.write_lock(self.data, lockfile.empty_lock())
+        registry.forget(entry)
+        self.assertEqual(lockfile.read_blocked(self.data), {})
+
+    def test_an_entry_without_fields_blocks(self):
+        # A hand-edited blocked.json: the key alone blocks.
+        self.two_hashes("b" * 64)
+        lockfile.write_blocked(self.data, {"b" * 64: {}})
+        entry = self.lock()["extensions"]["demo_ext"]
+        self.assertTrue(lockfile.left_out(entry))
+        apps, _lock, _safe = lockfile.wanted(self.data, "", {})
+        self.assertEqual(apps, [])
+        with self.assertRaisesMessage(PipelineError, "blocked this wheel (? ?)"):
+            registry.vet(entry)
+
+    def test_forget_waits_for_the_blocked_lock(self):
+        # block and forget change blocked.json under blocked.lock, so neither loses the
+        # other's change. forget touches no database, which a thread here mustn't.
+        entry = self.two_hashes("b" * 64)
+        lockfile.write_lock(self.data, lockfile.empty_lock())
+        lockfile.write_blocked(self.data, {"b" * 64: {"id": "demo-ext"}})
+        path = self.data / "extensions" / "blocked.lock"
+        with open(path, "a") as held:
+            fcntl.flock(held, fcntl.LOCK_EX)
+            worker = threading.Thread(target=registry.forget, args=(entry,))
+            worker.start()
+            worker.join(0.3)
+            self.assertTrue(worker.is_alive())
+            self.assertIn("b" * 64, lockfile.read_blocked(self.data))
+        worker.join(10)
+        self.assertEqual(lockfile.read_blocked(self.data), {})
+
     def pin_of(self, source):
         scratch = self.data / "pin"
         scratch.mkdir()
@@ -548,6 +621,30 @@ class ScreenTests(RegistryMixin, ScreenMixin, TestCase):
         response = self.client.post(INSTALL, {"source": "registry:demo-ext@1.4.0"})
         self.assertEqual(response.status_code, 400)
         self.assertIn("steals tokens", response.content.decode())
+
+    def test_an_older_offer_installs_rather_than_updates(self):
+        # 1.3.0 is yanked and installed by name: the offer, 1.2.0, is older.
+        self.catalogues.listings["demo-ext"]["versions"][2]["sha256"] = WHEEL_SHA
+        self.catalogues.listings["demo-ext"]["versions"][1]["sha256"] = "0" * 64
+        self.runner.packages["demo-ext"]["version"] = "1.3.0"
+        self.install("registry:demo-ext@1.3.0")
+        html = self.client.get(LIST).content.decode()
+        self.assertIn("Install 1.2.0", html)
+        self.assertNotIn("Update to 1.2.0", html)
+
+    def test_the_statuses_are_read_once_for_the_list(self):
+        self.install("registry:demo-ext@1.2.0")
+        lock = self.lock()
+        lock["extensions"]["other_ext"] = dict(
+            lock["extensions"]["demo_ext"], sha256="c" * 64
+        )
+        lockfile.write_lock(self.data, lock)
+        with mock.patch.object(
+            self.catalogues, "statuses", wraps=self.catalogues.statuses
+        ) as statuses:
+            views.rows()
+            views.warned_banner(mock.Mock(manage=mock.Mock(is_admin=True)))
+        self.assertEqual(statuses.call_count, 2)
 
     def test_the_index_unavailable(self):
         from taflor_server.installs.fetch import FetchError

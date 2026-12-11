@@ -1,6 +1,7 @@
 """The instance's status in short, for an instance admin: what needs a look, from the
 dashboard's health checks and the management banners (``banners``, such as "restart required").
-The design system's icon bar counts it and the standalone cockpit lists it.
+The design system's icon bar counts it and the standalone cockpit lists it. A banner of blocked
+installs (``Banner.count_items``) counts each of them (SPEC §10.12).
 
 The health checks are kept in the cache for ``CHECKS_SECONDS``: a page shows the count without
 running them each time. The dashboard runs them fresh.
@@ -70,14 +71,14 @@ def for_request(request):
         return None
     # The banner providers read the user's access from ``request.manage``, as on a screen.
     request.manage = access
-    items = [
-        Item(
-            "info" if banner.level == "info" else "warn",
-            banner.title,
-            banner.text,
-        )
-        for banner in banners.for_request(request)
-    ]
+    items = []
+    for banner in banners.for_request(request):
+        level = "info" if banner.level == "info" else "warn"
+        if banner.count_items and banner.items:
+            # One per blocked install, so the count is theirs (SPEC §10.12).
+            items.extend(Item(level, banner.title, str(line)) for line in banner.items)
+        else:
+            items.append(Item(level, banner.title, banner.text))
     for name, status, detail in checks():
         if status != health.OK:
             items.append(

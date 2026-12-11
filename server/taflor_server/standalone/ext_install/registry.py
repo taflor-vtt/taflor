@@ -8,7 +8,8 @@ pinned by the index's sha256. Its dependencies resolve as for any other wheel.
   this server's API. A yanked version installs only when named, with a warning. A blocked one
   never does, from any catalogue in use (``installs.catalogues.refusal``).
 - ``vet`` refuses a wheel that a catalogue in use blocks, whatever the source says: a ``pip:``
-  or ``git+`` source of a blocked wheel is refused by its sha256 too.
+  or ``git+`` source of a blocked wheel is refused by its sha256 too, any hash of a pinned line
+  (``lockfile.wheel_hashes``).
 - ``block`` is connected to ``installs.signals.official_index_accepted``. For each installed
   wheel the signed index blocks as malware it writes ``extensions/blocked.json``, an audit row
   and the extension's record. A running server can't unload a Django app, so the extension stays
@@ -53,12 +54,8 @@ BLOCK = "extension.block"
 
 def _catalogues():
     """``installs.catalogues``, imported when first used."""
-    try:
-        from taflor_server.installs import catalogues
-    except (
-        ImportError
-    ):  # pragma: no cover - only before the registry's server part is in
-        raise PipelineError("This server can't read the registry yet.") from None
+    from taflor_server.installs import catalogues
+
     return catalogues
 
 
@@ -277,12 +274,13 @@ def check_inspected(resolved, distribution, version):
 
 def vet(entry):
     """Refuse the wheel of a pinned lock ``entry`` when it is blocked: in ``blocked.json``, or
-    by a catalogue in use, matched by its sha256 whatever the source."""
-    sha256 = lockfile.wheel_sha256(entry)
-    if not sha256:
+    by a catalogue in use, matched by each of its hashes whatever the source."""
+    if not lockfile.wheel_hashes(entry):
         return
-    blocked = lockfile.read_blocked(settings.TABLE_DATA_DIR).get(sha256)
-    if blocked:
+    blocked = lockfile.blocked_entry(
+        entry, lockfile.read_blocked(settings.TABLE_DATA_DIR)
+    )
+    if blocked is not None:
         raise PipelineError(
             _(
                 "The registry blocked this wheel (%(id)s %(version)s) as malware: "
@@ -294,7 +292,7 @@ def vet(entry):
                 "reason": blocked.get("reason", ""),
             }
         )
-    status = status_of(sha256)
+    status = status_of(entry)
     if status is not None and status.blocked:
         raise PipelineError(
             _("%(catalog)s blocks this wheel (%(id)s %(version)s): %(reason)s")
@@ -307,19 +305,30 @@ def vet(entry):
         )
 
 
-def status_of(sha256):
-    """The gravest catalogue status of the extension wheel ``sha256``, or None (also when the
-    catalogues can't be read here, such as before the migrations)."""
+def statuses():
+    """``{sha256: [Status]}`` of the extension wheels the catalogues in use list as yanked or
+    blocked, in one query. Empty when the catalogues can't be read here, such as before the
+    migrations."""
+    found = {}
     try:
-        catalogues = _catalogues()
-        found = [
-            status
-            for status in catalogues.statuses(EXTENSION)
-            if status.sha256 == sha256
-        ]
+        for status in _catalogues().statuses(EXTENSION):
+            found.setdefault(status.sha256.lower(), []).append(status)
     except Exception:  # noqa: BLE001 - no statuses is no block, blocked.json still holds
         logger.debug("No catalogue statuses for extensions", exc_info=True)
-        return None
+        return {}
+    return found
+
+
+def status_of(entry, found=None):
+    """The gravest catalogue status of the lock ``entry``'s wheel, any of its hashes, or None.
+    ``found`` is ``statuses()``, read once for a list of entries."""
+    if found is None:
+        found = statuses()
+    found = [
+        status
+        for sha256 in lockfile.wheel_hashes(entry)
+        for status in found.get(sha256, ())
+    ]
     if not found:
         return None
     return max(
@@ -338,30 +347,33 @@ def block(sender=None, *, statuses=(), **kwargs):
     if not malware:
         return []
     data_dir = settings.TABLE_DATA_DIR
-    lock = lockfile.read_lock(data_dir)
-    hits = {
-        app: entry
-        for app, entry in lock["extensions"].items()
-        if lockfile.wheel_sha256(entry) in malware and not entry.get(lockfile.BLOCKED)
-    }
-    if not hits:
-        return []
-    blocked = lockfile.read_blocked(data_dir)
-    now = datetime.now(UTC).isoformat(timespec="seconds")
-    for entry in hits.values():
-        status = malware[lockfile.wheel_sha256(entry)]
-        blocked[status.sha256] = {
-            "id": status.id,
-            "version": status.version,
-            "reason": status.reason,
-            "at": now,
-        }
-    lockfile.write_blocked(data_dir, blocked)
+    with lockfile.blocked_lock(data_dir):
+        lock = lockfile.read_lock(data_dir)
+        hits = {}
+        for app, entry in lock["extensions"].items():
+            if lockfile.BLOCKED in entry:
+                continue
+            found = sorted(lockfile.wheel_hashes(entry) & set(malware))
+            if found:
+                hits[app] = [malware[sha256] for sha256 in found]
+        if not hits:
+            return []
+        blocked = lockfile.read_blocked(data_dir)
+        now = datetime.now(UTC).isoformat(timespec="seconds")
+        for found in hits.values():
+            for status in found:
+                blocked[status.sha256.lower()] = {
+                    "id": status.id,
+                    "version": status.version,
+                    "reason": status.reason,
+                    "at": now,
+                }
+        lockfile.write_blocked(data_dir, blocked)
     from taflor_server.installs import audit
     from taflor_server.standalone.ext_install import records
 
-    for app, entry in hits.items():
-        status = malware[lockfile.wheel_sha256(entry)]
+    for app, found in hits.items():
+        status = found[0]
         logger.error(
             "The registry blocks %s %s (%s) as malware: it stays out from the next start",
             status.id,
@@ -386,30 +398,28 @@ def forget(entry):
     """``entry`` left the lock: its wheel leaves ``blocked.json``, unless another entry has it.
     Installing it again then asks the catalogues only: refused while the block stands, allowed
     once the registry has lifted it (a false positive)."""
-    sha256 = lockfile.wheel_sha256(entry)
     data_dir = settings.TABLE_DATA_DIR
-    blocked = lockfile.read_blocked(data_dir)
-    if sha256 not in blocked:
-        return
-    lock = lockfile.read_lock(data_dir)
-    if any(
-        lockfile.wheel_sha256(other) == sha256 for other in lock["extensions"].values()
-    ):
-        return
-    del blocked[sha256]
-    lockfile.write_blocked(data_dir, blocked)
+    with lockfile.blocked_lock(data_dir):
+        blocked = lockfile.read_blocked(data_dir)
+        gone = lockfile.wheel_hashes(entry) & set(blocked)
+        if not gone:
+            return
+        # read_lock reads blocked.json too, which this lock keeps as it is.
+        lock = lockfile.read_lock(data_dir)
+        for other in lock["extensions"].values():
+            gone -= lockfile.wheel_hashes(other)
+        if not gone:
+            return
+        for sha256 in gone:
+            del blocked[sha256]
+        lockfile.write_blocked(data_dir, blocked)
 
 
 def connect():
-    """Connect ``block`` to the registry's signal, once that exists."""
-    try:
-        from taflor_server.installs.signals import official_index_accepted
-    except (
-        ImportError
-    ):  # pragma: no cover - only before the registry's server part is in
-        return False
+    """Connect ``block`` to the registry's signal."""
+    from taflor_server.installs.signals import official_index_accepted
+
     official_index_accepted.connect(block, dispatch_uid="taflor-extensions-block")
-    return True
 
 
 # --- the screen's list
