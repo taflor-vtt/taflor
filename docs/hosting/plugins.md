@@ -70,8 +70,10 @@ A version marked "needs Taflor 1.2" can't be installed on Taflor 1.1. To switch 
 remove its address from the list under *Manage > Security* or from `plugins.catalogs` in
 `taflor.toml`.
 
-The registry signs its index. Taflor checks the signature with the keys it ships, and refuses an
-index that has expired, claims a time in the future or is older than the last one it accepted.
+The registry signs its index. Taflor checks the signature with the keys it ships, the CI's key
+`10752545BCEBBCD6` and the spare `74516BB28BC99427` (the `.pub` files in the registry's `keys/`
+folder), and refuses an index that has expired, claims a time in the future or is older than the
+last one it accepted.
 The catalogue tab of the install dialog says why it refused one. Other catalogues aren't signed.
 
 Every catalogue can mark a version:

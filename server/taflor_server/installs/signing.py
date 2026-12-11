@@ -37,14 +37,15 @@ from django.utils.translation import gettext as _
 
 from taflor_server.installs.fetch import FetchError
 
-#: PLACEHOLDERS until RG-3: the registry's key script makes the real key pair, and a release
-#: ships its public half here. An empty key verifies nothing, so until then every official
-#: index is refused, unless ``TABLE_REGISTRY_KEYS`` names a key.
-PLACEHOLDER_CI_KEY = ""
-PLACEHOLDER_BACKUP_KEY = ""
+#: The registry CI's public key, id 10752545BCEBBCD6 (taflor-registry ``keys/10752545BCEBBCD6.pub``).
+CI_KEY = "RWTWvOu8RSV1EObkNId+38B1ckOcfIfLEqc1UReJ5h77OZ0mtv6yzrA8"
+#: The spare, id 74516BB28BC99427 (``keys/74516BB28BC99427.pub``): its private half stays offline
+#: and unused, for the day the CI key is lost.
+BACKUP_KEY = "RWQnlMmLsmtRdMxNnuTYOB5983JgxUEtBOlAXpEsCcr+DXS2iXi9xlmr"
 
 #: The registry's public keys this release trusts: the CI's key, then the offline backup key.
-REGISTRY_KEYS = (PLACEHOLDER_CI_KEY, PLACEHOLDER_BACKUP_KEY)
+#: A new key ships here in a release before the index is signed with it (SPEC §10.12).
+REGISTRY_KEYS = (CI_KEY, BACKUP_KEY)
 
 #: How far ``generated`` may lie in the future, for clocks that differ a little.
 CLOCK_SKEW = timedelta(minutes=5)
@@ -59,8 +60,8 @@ class IndexRefused(FetchError):
 
 
 class NoTrustedKeys(IndexRefused):
-    """This Taflor has no key to check the official index with: the shipped keys are
-    placeholders and ``TABLE_REGISTRY_KEYS`` names none. Nothing is fetched then."""
+    """This Taflor has no key to check the official index with: ``TABLE_REGISTRY_KEYS`` is set
+    to an empty list (the test settings do that). Nothing is fetched then."""
 
 
 @dataclass(frozen=True)
@@ -95,7 +96,7 @@ def key_from_minisign(text):
 
 def trusted_keys():
     """The keys the official index must be signed with: ``TABLE_REGISTRY_KEYS`` or the
-    shipped ``REGISTRY_KEYS``, without the empty placeholders. ``IndexRefused`` for a
+    shipped ``REGISTRY_KEYS``, empty entries left out. ``IndexRefused`` for a
     setting that holds something else than minisign public keys."""
     configured = getattr(settings, "TABLE_REGISTRY_KEYS", None)
     texts = REGISTRY_KEYS if configured is None else configured

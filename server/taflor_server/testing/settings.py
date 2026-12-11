@@ -55,3 +55,8 @@ if importlib.util.find_spec("taflor_server.testing.standin") is not None:
 # A server extension (SPEC §9) for the loader's tests, from the repository only too.
 if importlib.util.find_spec("taflor_server.testing.extension") is not None:
     INSTALLED_APPS = [*INSTALLED_APPS, "taflor_server.testing.extension"]
+
+# No test reads the official registry from taflor.org: without a trusted key the instance fetches
+# nothing (installs.signing.NoTrustedKeys). The registry's tests trust their fixture keys with
+# ``override_settings(TABLE_REGISTRY_KEYS=...)``, and ``None`` there means the shipped keys.
+TABLE_REGISTRY_KEYS = []
