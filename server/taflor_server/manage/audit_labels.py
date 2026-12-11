@@ -10,8 +10,10 @@ from django.utils.translation import gettext_lazy as _
 ACTIONS = {
     "account.create": (_("Account created"), "ok", "users"),
     "document.access": (_("Document access changed"), "", "scroll"),
+    "extension.block": (_("Server extension blocked as malware"), "fail", "plugin"),
     "extension.install": (_("Server extension installed"), "ok", "plugin"),
     "extension.remove": (_("Server extension removed"), "warn", "plugin"),
+    "extension.update": (_("Server extension updated"), "ok", "plugin"),
     "game.archive": (_("Game archived"), "warn", "games"),
     "game.create": (_("Game created"), "ok", "games"),
     "game.export": (_("Game exported"), "", "games"),

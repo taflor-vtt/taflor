@@ -150,7 +150,12 @@ def changes(loaded, apps, lock, safe):
                 % {"app": app, "version": version}
             )
     for app in loaded.apps:
-        if app not in apps and not (safe and not loaded.safe and app in now):
+        if now.get(app, {}).get(lockfile.BLOCKED):
+            found.append(
+                _("%(app)s is blocked by the registry as malware and stays out.")
+                % {"app": app}
+            )
+        elif app not in apps and not (safe and not loaded.safe and app in now):
             found.append(_("%(app)s is removed.") % {"app": app})
     return found
 

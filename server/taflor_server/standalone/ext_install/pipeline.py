@@ -7,8 +7,10 @@ A source is one of:
 - ``git+https://<host>/<path>@<tag or commit>``: cloned at that ref, built into a wheel with
   ``uv build``. The lock keeps the commit.
 - ``path:/<folder>``: built into a wheel with ``uv build``.
+- ``registry:<id>`` or ``registry:<id>@<version>``: the wheel the signed official registry index
+  lists, from its mirror, pinned by the index's sha256 (``registry``).
 
-A built wheel goes to ``extensions/wheels/`` with its sha256, since ``--require-hashes`` refuses
+A built or downloaded wheel goes to ``extensions/wheels/`` with its sha256, since ``--require-hashes`` refuses
 VCS and folder requirements. Every install, removal and rebuild builds a new venv next to the old
 one and swaps it in only when everything is in:
 
@@ -54,6 +56,10 @@ from taflor_server.standalone.ext_install import lockfile
 ENTRY_POINT_GROUP = "taflor.extensions"
 GIT_URL = re.compile(r"git\+(https://[^\s@]+(?:/[^\s@]+)*?)@([A-Za-z0-9._/+-]+)")
 COMMIT = re.compile(r"[0-9a-f]{40}")
+#: ``registry:<id>[@<version>]``: a plugin id (SPEC §7.3) and a semver version.
+REGISTRY_SOURCE = re.compile(
+    r"registry:([a-z0-9][a-z0-9-]{1,31})(?:@([0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.+-]+)?))?"
+)
 APP = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*")
 #: How long one uv or git call may take.
 TIMEOUT_SECONDS = 15 * 60
@@ -75,7 +81,8 @@ class PipelineError(Exception):
 
 @dataclass(frozen=True)
 class Source:
-    """A parsed source: ``kind`` is ``pip``, ``git`` or ``path``."""
+    """A parsed source: ``kind`` is ``pip``, ``git``, ``path`` or ``registry`` (``requirement``
+    is the listing's id, ``ref`` the version named or "")."""
 
     text: str
     kind: str
@@ -86,7 +93,7 @@ class Source:
 
 
 def parse_source(text):
-    """The ``Source`` of ``text``, or ``PipelineError`` naming the three forms."""
+    """The ``Source`` of ``text``, or ``PipelineError`` naming the forms."""
     text = (text or "").strip()
     if text.startswith("pip:"):
         requirement = text[4:].strip()
@@ -111,8 +118,15 @@ def parse_source(text):
         if not path.startswith("/"):
             raise PipelineError(f"{text!r}: a path source names an absolute folder")
         return Source(text, "path", path=path)
+    if text.startswith("registry:"):
+        match = REGISTRY_SOURCE.fullmatch(text)
+        if match is None:
+            raise PipelineError(
+                f"{text!r}: a registry source is registry:<id> or registry:<id>@<version>"
+            )
+        return Source(text, "registry", requirement=match[1], ref=match[2] or "")
     raise PipelineError(
-        f"{text!r} is no source. Write pip:<package>==<version>, "
+        f"{text!r} is no source. Write registry:<id>, pip:<package>==<version>, "
         "git+https://<host>/<path>@<tag>, or path:/<folder>"
     )
 
@@ -447,9 +461,12 @@ class Built:
 class Pipeline:
     """The install, removal and rebuild of the extensions in ``data_dir/extensions``."""
 
-    def __init__(self, data_dir, runner=None):
+    def __init__(self, data_dir, runner=None, vet=None):
         self.data_dir = Path(data_dir)
         self.runner = runner or Runner()
+        #: Called with each new pinned entry before it is installed, raises ``PipelineError``
+        #: to refuse it: ``registry.vet``, which refuses blocked wheels.
+        self.vet = vet
 
     @property
     def venv(self):
@@ -471,6 +488,8 @@ class Pipeline:
         """The lock fields of ``source``: ``requirement`` (pip) or ``wheel`` with ``sha256``,
         and ``resolved``, what the source was at. ``address``: the only address a git source
         may be cloned from (``Runner.clone``)."""
+        if source.kind == "registry":
+            return self.registry_pin(source)
         if source.kind == "pip":
             requirements = scratch / "pin.in"
             requirements.write_text(source.requirement + "\n", encoding="utf-8")
@@ -536,6 +555,47 @@ class Pipeline:
             "resolved": resolved,
             "build": build,
         }
+
+    def registry_pin(self, source):
+        """The wheel of a ``registry:`` source in ``wheels/<sha256>/``, downloaded unless it is
+        there already. ``resolved`` keeps the listing's id, version and package, which the
+        installed wheel must match (``registry.check_inspected``), and ``warnings``, a yanked
+        version's."""
+        from taflor_server.standalone.ext_install import registry
+
+        release = registry.resolve(source.requirement, source.ref or None)
+        name = release.url.rsplit("/", 1)[-1]
+        folder = self.wheels / release.sha256
+        folder.mkdir(parents=True, exist_ok=True)
+        wheel = folder / name
+        if not (wheel.is_file() and sha256_of(wheel) == release.sha256):
+            registry.download(release, wheel)
+        return {
+            "wheel": f"{release.sha256}/{name}",
+            "sha256": release.sha256,
+            "resolved": {
+                "type": "registry",
+                "id": release.id,
+                "version": release.version,
+                "package": release.package,
+                "url": release.url,
+                **({"warnings": list(release.warnings)} if release.warnings else {}),
+            },
+        }
+
+    def check_pinned(self, entry):
+        """``vet`` the pinned ``entry``, if set."""
+        if self.vet is not None:
+            self.vet(entry)
+
+    @staticmethod
+    def check_inspected(entry, distribution, version):
+        """A ``registry:`` entry's wheel must be what the listing says."""
+        resolved = entry.get("resolved") or {}
+        if resolved.get("type") == "registry":
+            from taflor_server.standalone.ext_install import registry
+
+            registry.check_inspected(resolved, distribution, version)
 
     def build_pins(self, folder, scratch):
         """The build dependencies of the project in ``folder``, pinned with hashes, as wheels
@@ -777,7 +837,7 @@ class Pipeline:
         return {
             app: entry
             for app, entry in lock["extensions"].items()
-            if entry.get("status") != lockfile.INCOMPATIBLE
+            if not lockfile.left_out(entry)
         }
 
     # --- the operations
@@ -837,7 +897,9 @@ class Pipeline:
                 "source": source.text,
                 **self.pin(source, scratch, address=address),
             }
+            self.check_pinned(entry)
             distribution, version, announced = self.inspect(entry, scratch)
+            self.check_inspected(entry, distribution, version)
             module = app or announced
             if not module:
                 raise PipelineError(
@@ -959,7 +1021,9 @@ class Pipeline:
                         "source": source.text,
                         **self.pin(source, scratch),
                     }
+                    self.check_pinned(entry)
                     distribution, version, _announced = self.inspect(entry, scratch)
+                    self.check_inspected(entry, distribution, version)
                 except PipelineError as error:
                     said.append(
                         f"{name}: {source_text_of(text)} can't be installed: {error}"
