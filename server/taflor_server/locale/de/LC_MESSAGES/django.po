@@ -360,6 +360,14 @@ msgctxt "table"
 msgid "Reload now"
 msgstr "Jetzt neu laden"
 
+#: labels.py:38
+msgctxt "table"
+msgid ""
+"The table didn't load completely. Check your connection and reload the page."
+msgstr ""
+"Der Tisch wurde nicht vollständig geladen. Prüf deine Verbindung und lade "
+"die Seite neu."
+
 #: labels.py:39
 msgctxt "table"
 msgid "Not connected – your changes will be sent on reconnect"
