@@ -240,15 +240,32 @@ export function pick(value, lang) {
   return value[lang] || value.en || Object.values(value)[0] || "";
 }
 
+// What a browser ignores in a URL: leading C0 controls and spaces, tabs and newlines anywhere.
+// Dropping all of them, as Taflor's note sanitiser does (note_markup.py), is stricter.
+const URL_IGNORED = /[\x00-\x20]/g;
+// "//host" and "/\host" (a browser reads "\" as "/"): another site, without a scheme.
+const OTHER_HOST = /^[/\\]{2}/;
+const BASE = "https://site.invalid";
+
 /** An https URL, or a path on this site; anything else gives "". */
-function url(value) {
+export function url(value) {
   if (!text(value)) return "";
-  if (value.startsWith("/") && !value.startsWith("//")) return value;
+  const cleaned = value.replace(URL_IGNORED, "");
+  if (OTHER_HOST.test(cleaned)) return "";
   try {
-    return new URL(value).protocol === "https:" ? value : "";
+    const resolved = new URL(cleaned, BASE);
+    if (cleaned.startsWith("/")) return resolved.origin === BASE ? cleaned : "";
+    return /^https:/i.test(cleaned) && resolved.protocol === "https:" ? cleaned : "";
   } catch {
     return "";
   }
+}
+
+/** `make(item)` of every item appended to `parent`, one by one: spreading them into one call
+ *  would hit the call-stack limit for a very long list. */
+export function appendEach(parent, items, make) {
+  for (const item of items) parent.append(make(item));
+  return parent;
 }
 
 function list(value) {
