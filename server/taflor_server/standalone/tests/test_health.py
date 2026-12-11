@@ -1,16 +1,20 @@
 """The standalone instance's checks (``standalone.checks``), ``/healthz`` and the uploads it
 serves itself (``standalone.media``) (M1-2). The entrypoint is in ``test_cli``."""
 
+import os
 import shutil
 import tempfile
 from collections import namedtuple
 from pathlib import Path
 from unittest import mock
 
+from asgiref.sync import sync_to_async
 from django.db import DatabaseError
 from django.test import TestCase, override_settings
 
+from taflor_server.responses import StreamingFileResponse
 from taflor_server.standalone import checks, media
+from taflor_server.tests.asgi import asgi_request
 
 Usage = namedtuple("Usage", "total used free")
 
@@ -224,6 +228,22 @@ class MediaTests(TempDataDirMixin, TestCase):
             # Django's serve refuses a path out of MEDIA_ROOT as suspicious.
             self.assertEqual(self.client.get("/media/../settings.py").status_code, 400)
             self.assertEqual(self.client.get("/media/maps/").status_code, 404)
+
+    async def test_asgi_streams_uploads_without_the_sync_iterator_warning(self):
+        content = os.urandom(3 * StreamingFileResponse.chunk_size + 5)
+        (self.data / "media" / "maps").mkdir(parents=True)
+        (self.data / "media" / "maps" / "big.webp").write_bytes(content)
+        answer = await asgi_request("/media/maps/big.webp")
+        self.assertEqual(answer.status, 200)
+        self.assertEqual(answer.body, content)
+        self.assertEqual(answer.iterator_warnings, [])
+        # The same headers as through WSGI: type, length, Last-Modified and the sandbox.
+        wsgi = await sync_to_async(self.client.get)("/media/maps/big.webp")
+        self.assertEqual(b"".join(wsgi.streaming_content), content)
+        wsgi.close()
+        self.assertEqual(answer.headers, dict(wsgi.items()))
+        self.assertEqual(answer.headers["Content-Security-Policy"], media.MEDIA_CSP)
+        self.assertEqual(answer.headers["Content-Length"], str(len(content)))
 
     def test_nothing_served_while_media_root_holds_the_data_dir(self):
         with (

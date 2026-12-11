@@ -25,17 +25,15 @@ file (``.install.json``), a folder or an unknown file type answer 404. A
 dev link (``source.dev``, §10.1) is served from its folder on the server,
 with ``no-cache`` so a change shows on reload, and only with DEBUG on.
 
-Under ASGI (``taflor serve``) a file streams in chunks, each read in a
-worker thread (``PluginFileResponse``). Under WSGI it is served as a plain
-``FileResponse``.
+Under ASGI (``taflor serve``) a file streams in chunks
+(``responses.StreamingFileResponse``).
 """
 
-import asyncio
 import re
 from pathlib import Path
 
 from django.conf import settings
-from django.http import FileResponse, Http404, HttpResponseNotModified
+from django.http import Http404, HttpResponseNotModified
 from django.utils.http import http_date
 from django.views.decorators.clickjacking import xframe_options_exempt
 from django.views.decorators.http import require_safe
@@ -47,6 +45,7 @@ from taflor_server.installs.staging import target_of
 from taflor_server.installs.storage import plugins_root
 from taflor_server.installs.validate import frames_prefix
 from taflor_server.models import PluginRecord, Table
+from taflor_server.responses import StreamingFileResponse
 
 #: The URL patterns' parts: a plugin id (§7.3), a version (semver, with its
 #: pre-release and build parts), a game key, and the path inside the folder.
@@ -91,32 +90,6 @@ FRAME_SANDBOX = "sandbox allow-scripts allow-forms allow-popups"
 IMMUTABLE = "max-age=31536000, immutable"
 #: An origin for ``frame-ancestors``, with an optional ``*.`` subdomain wildcard.
 ORIGIN = re.compile(r"https?://(\*\.)?[A-Za-z0-9.-]+(:\d+)?")
-
-
-class PluginFileResponse(FileResponse):
-    """A ``FileResponse`` that an ASGI server reads chunk by chunk.
-
-    Django's ASGI handler reads a response through ``__aiter__``. For the sync
-    iterator of a ``FileResponse`` that warns and reads the whole file into a
-    list in a thread before it sends a byte. Here each chunk is read in a
-    worker thread as it goes out, so the event loop never waits on the disk (a
-    shared ``/data`` may be a network file system) and no file is held whole
-    in memory. WSGI iterates the response as it does a ``FileResponse``, with
-    the server's ``wsgi.file_wrapper``. When a middleware has replaced the
-    content (``file_to_stream`` is then None), Django's own ``__aiter__``
-    reads it.
-    """
-
-    chunk_size = 64 * 1024
-
-    async def __aiter__(self):
-        filelike = self.file_to_stream
-        if filelike is None:
-            async for part in super().__aiter__():
-                yield part
-            return
-        while chunk := await asyncio.to_thread(filelike.read, self.chunk_size):
-            yield chunk
 
 
 def _record(plugin_id, version, game_key=None):
@@ -191,7 +164,7 @@ def _respond(request, target, kind, *, dev, private=False):
     ):
         response = HttpResponseNotModified()
     else:
-        response = PluginFileResponse(
+        response = StreamingFileResponse(
             target.open("rb"), content_type=CONTENT_TYPES[kind]
         )
         response["Content-Length"] = str(stat.st_size)
