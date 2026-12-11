@@ -869,11 +869,13 @@ class OneClickTests(ScreenTestCase):
         )
         self.log_in(self.admin)
 
-    def offer(self, *versions, tier="content", files=None, title="Moss"):
+    def offer(self, *versions, tier="content", files=None, title="Moss", **fields):
         entries = []
         for version in versions:
             url, sha = self.network.publish(
-                files(version) if files else plugin({"a.json": {}}, version=version),
+                files(version)
+                if files
+                else plugin({"a.json": {}}, version=version, **fields),
                 version,
                 base="https://plugins.example.org/moss",
             )
@@ -925,8 +927,8 @@ class OneClickTests(ScreenTestCase):
         self.assertIn('name="catalog-tier" value="content"', page)
         self.assertIn("Data and pictures for the table. No code runs.", page)
         self.assertIn(
-            "Install puts a plugin on the whole instance with one click. Should it ask "
-            "for permissions, you check them first.",
+            "Install puts a plugin on the whole instance with one click. If it asks for "
+            "permissions or needs plugins this instance lacks, you check that first.",
             page,
         )
         # Opening the screen starts nothing.
@@ -1024,6 +1026,37 @@ class OneClickTests(ScreenTestCase):
         self.assertEqual(job.status, PluginInstallJob.FAILED)
         self.assertFalse(PluginRecord.objects.exists())
 
+    def test_one_click_into_a_game_keeps_the_review(self):
+        # The cards for a game have no one-click button, and the server doesn't take one.
+        self.click(**{"catalog-game": self.game.pk})
+        job = self.job()
+        self.assertEqual(job.game, self.game)
+        self.assertEqual(job.status, PluginInstallJob.STAGED, job.message)
+        self.assertNotIn("held", job.review)
+        self.assertFalse(PluginRecord.objects.exists())
+
+    def test_a_missing_requirement_stops_at_the_review(self):
+        self.offer("1.0.0", requires=[{"id": "lantern", "version": "^1.0"}])
+        self.click()
+        job = self.job()
+        self.assertEqual(job.status, PluginInstallJob.STAGED, job.message)
+        self.assertEqual(job.review["held"], "requires")
+        page = self.client.get(reverse("manage:plugin_job", args=[job.pk]))
+        self.assertContains(
+            page,
+            "It requires a plugin this instance lacks, or conflicts with one it has. "
+            "The review lists both.",
+        )
+        self.assertContains(page, "lantern ^1.0")
+        self.assertFalse(PluginRecord.objects.exists())
+
+    def test_a_bundled_requirement_installs_with_one_click(self):
+        self.offer("1.0.0", requires=[{"id": "dice", "version": "^1.0"}])
+        self.click()
+        self.assertEqual(
+            self.job().status, PluginInstallJob.COMMITTED, self.job().message
+        )
+
     def test_a_gm_keeps_the_review(self):
         self.log_in(self.gm)
         self.click(**{"catalog-game": self.game.pk})
@@ -1078,10 +1111,36 @@ class HeldTests(ScreenTestCase):
             ({**base, "needs": ["dice"]}, "content", "asks"),
             ({**base, "csp": {"img-src": ["https://x"]}}, "content", "asks"),
             ({**base, "update_of": "0.9.0"}, "content", "update"),
+            (
+                {**base, "requires": [{"id": "lantern", "version": ""}]},
+                "content",
+                "requires",
+            ),
+            (
+                {**base, "conflicts": [{"id": "dice", "version": ""}]},
+                "content",
+                "requires",
+            ),
             ({**base, "yanked": {"reason": "x"}}, "content", "yanked"),
         ):
             with self.subTest(review=review, tier=tier):
-                self.assertEqual(jobs.held(review, tier), reason)
+                self.assertEqual(jobs.held(review, tier, {"dice": None}), reason)
+
+    def test_requirements_by_version_range(self):
+        base = {"tier": "content", "permissions": [], "needs": [], "csp": {}}
+        available = {"lantern": ["1.2.0"], "dice": None}
+        for field, item, reason in (
+            ("requires", {"id": "lantern", "version": "^1.0"}, ""),
+            ("requires", {"id": "lantern", "version": "^2.0"}, "requires"),
+            ("requires", {"id": "dice", "version": "^9.0"}, ""),
+            ("conflicts", {"id": "lantern", "version": "<1.0"}, ""),
+            ("conflicts", {"id": "lantern", "version": "^1.0"}, "requires"),
+            ("conflicts", {"id": "moss", "version": ""}, ""),
+        ):
+            with self.subTest(field=field, item=item):
+                self.assertEqual(
+                    jobs.held({**base, field: [item]}, "content", available), reason
+                )
 
 
 class GmInstallTests(ScreenTestCase):

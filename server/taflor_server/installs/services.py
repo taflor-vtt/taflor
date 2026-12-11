@@ -1470,6 +1470,22 @@ def installed(*, game=None, game_ids=None):
     return plugins
 
 
+def available_versions(game=None):
+    """What a game can resolve a plugin's ``requires`` and ``conflicts`` against:
+    ``{plugin id: [versions]}`` of the instance's installs and, with ``game``, the game's own,
+    and the bundled plugins with None for their version (they ship with Taflor and their
+    versions are not compared)."""
+    found = {}
+    records = _records(game=None)
+    if game is not None:
+        records = records | _records(game=game)
+    for plugin_id, version in records.values_list("plugin_id", "version"):
+        found.setdefault(plugin_id, []).append(version)
+    for plugin_id in bundled.plugin_ids():
+        found[plugin_id] = None
+    return found
+
+
 def bundled_ids():
     """The ids of the plugins that come with Taflor: they can only be switched off per game."""
     return sorted(bundled.plugin_ids())

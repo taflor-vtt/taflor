@@ -13190,11 +13190,20 @@ msgstr "Was es darf"
 
 #: templates/taflor_manage/plugins/_catalogue.html
 msgid ""
-"Install puts a plugin on the whole instance with one click. Should it ask for "
-"permissions, you check them first."
+"Install puts a plugin on the whole instance with one click. If it asks for "
+"permissions or needs plugins this instance lacks, you check that first."
 msgstr ""
 "Installieren richtet ein Plugin mit einem Klick für die ganze Instanz ein. "
-"Fragt es nach Berechtigungen, prüfst du sie vorher."
+"Fragt es nach Berechtigungen oder braucht es Plugins, die hier fehlen, prüfst "
+"du das vorher."
+
+#: templates/taflor_manage/plugins/job.html
+msgid ""
+"It requires a plugin this instance lacks, or conflicts with one it has. The "
+"review lists both."
+msgstr ""
+"Es braucht ein Plugin, das dieser Instanz fehlt, oder verträgt sich nicht mit "
+"einem, das sie hat. Die Prüfung nennt beide."
 
 #: templates/taflor_manage/plugins/_catalogue.html
 msgid "You see the review before it is installed."

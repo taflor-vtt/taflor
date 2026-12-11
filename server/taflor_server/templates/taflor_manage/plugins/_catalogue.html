@@ -2,7 +2,7 @@
 <div id="catalogue-results">
   {% for problem in problems %}<div class="ui-notice ui-notice--fail" role="status"><svg aria-hidden="true" focusable="false"><use href="#ui-i-error"></use></svg><div><p>{% if problem.refused %}{% blocktranslate with catalog=problem.catalog %}Taflor didn't accept the index of {{ catalog }}, so it offers nothing from there:{% endblocktranslate %}{% else %}{% blocktranslate with catalog=problem.catalog %}{{ catalog }} can't be read right now, so it offers nothing:{% endblocktranslate %}{% endif %} {{ problem.message }}</p><p>{% translate "The other sources still work." %}</p></div></div>{% endfor %}
   {% if entries %}
-    {% if one_click %}<p class="ui-hint">{% translate "Install puts a plugin on the whole instance with one click. Should it ask for permissions, you check them first." %}</p>{% endif %}
+    {% if one_click %}<p class="ui-hint">{% translate "Install puts a plugin on the whole instance with one click. If it asks for permissions or needs plugins this instance lacks, you check that first." %}</p>{% endif %}
     <ul class="ui-grid manage-catalogue">
       {% for entry in entries %}
         <li class="ui-card manage-entry">
