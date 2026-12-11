@@ -9,6 +9,8 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
+from asgiref.sync import sync_to_async
+from django.conf import settings
 from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -17,6 +19,7 @@ from taflor_server.host import TRANSFER_NONE, DefaultHost
 from taflor_server.models import AuditEntry, Game
 from taflor_server.standalone.host import StandaloneHost
 from taflor_server.standalone.tests.test_host import HOST, StandaloneWorld
+from taflor_server.tests.asgi import asgi_request
 from taflor_server.transfer import export
 
 
@@ -73,6 +76,32 @@ class ExportViewTest(StandaloneWorld, TestCase):
         self.assertEqual(
             AuditEntry.objects.filter(action="game.export", game=self.game).count(), 2
         )
+
+    async def test_asgi_streams_the_archive_without_the_sync_iterator_warning(self):
+        await sync_to_async(self.log_in)(self.gm)
+        session = self.client.cookies[settings.SESSION_COOKIE_NAME].value
+        answer = await asgi_request(
+            export_url(self.game), method="POST", session=session, csrf=True
+        )
+        self.assertEqual(answer.status, 200)
+        self.assertEqual(answer.iterator_warnings, [])
+        with zipfile.ZipFile(io.BytesIO(answer.body)) as archive:
+            meta = json.loads(archive.read("export.json"))
+        self.assertEqual(meta["game"]["key"], "nordlicht")
+        # The same headers as through WSGI. The two archives differ in their time stamps,
+        # and so may in their length: each Content-Length is its own body's.
+        wsgi = await sync_to_async(self.client.post)(export_url(self.game))
+        wsgi_body = b"".join(wsgi.streaming_content)
+        wsgi.close()
+        wsgi_headers = dict(wsgi.items())
+        self.assertEqual(wsgi_headers.pop("Content-Length"), str(len(wsgi_body)))
+        self.assertEqual(answer.headers.pop("Content-Length"), str(len(answer.body)))
+        self.assertEqual(answer.headers, wsgi_headers)
+        self.assertEqual(
+            answer.headers["Content-Disposition"],
+            'attachment; filename="nordlicht.taflor.zip"',
+        )
+        self.assertEqual(answer.headers["Content-Type"], "application/zip")
 
     def test_the_archive_is_written_in_the_data_directory(self):
         made = []

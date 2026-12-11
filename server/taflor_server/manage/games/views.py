@@ -49,7 +49,7 @@ from django.core.exceptions import (
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Q
-from django.http import FileResponse, Http404
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
@@ -74,6 +74,7 @@ from taflor_server.models import (
     GameImportJob,
     PluginRecord,
 )
+from taflor_server.responses import StreamingFileResponse
 from taflor_server.transfer import export as transfer_export
 from taflor_server.transfer import jobs as transfer_jobs
 from taflor_server.transfer.limits import import_limits
@@ -848,7 +849,7 @@ def export_game(request, key):
         raise
     out.seek(0)
     audit.record(GAME_EXPORT, actor=request.user, target=game.key, game=game)
-    return FileResponse(
+    return StreamingFileResponse(
         out,
         as_attachment=True,
         filename=transfer_export.file_name(game),
