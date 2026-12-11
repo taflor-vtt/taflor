@@ -89,13 +89,16 @@ class NginxTests(unittest.TestCase):
         self.assertIn("proxy_pass $registry_service;", block)
         self.assertIn("set $registry_service http://registry:8200;", block)
         self.assertIn("resolver 127.0.0.11", block)
-        self.assertIn("proxy_set_header X-Real-IP $remote_addr;", block)
         self.assertIn("proxy_set_header X-Forwarded-Proto https;", block)
-        self.assertIn("limit_req zone=registry_login", block)
-        self.assertIn("limit_req zone=registry_submit", block)
+        self.assertIn("limit_req zone=registry_login burst", block)
+        self.assertIn("limit_req zone=registry_login_device burst", block)
+        self.assertIn("limit_req zone=registry_submit burst", block)
         self.assertIn("form-action 'self'", block)
-        self.assertRegex(CONF, r'"POST:/registry/review/login/" \$binary_remote_addr;')
-        self.assertRegex(CONF, r'"~\^POST:/registry/submit/" \$binary_remote_addr;')
+        # Under the ingress mesh one address is everyone: the keys are fixed, or the service's
+        # device cookie, never the client address.
+        self.assertNotIn("$binary_remote_addr", CONF)
+        self.assertIn('"~^1:(.+)$" $1;', CONF)
+        self.assertIn('"POST:/registry/submit/" "submit";', CONF)
         self.assertIn("real_ip_header X-Forwarded-For;", CONF)
 
     def test_the_stack_mounts_the_tree_read_only(self):
