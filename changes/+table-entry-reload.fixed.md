@@ -1,1 +1,0 @@
-A table page whose scripts didn't load, for example because the Wi-Fi or a VPN changed while it loaded, reloads once on its own. When that fails too, it says so and offers "Reload now" instead of staying blank.
