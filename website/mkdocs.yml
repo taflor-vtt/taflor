@@ -107,6 +107,7 @@ nav:
           - Sheet protocol: extending/reference/sheet-protocol.md
           - Dice notation: extending/reference/dice-notation.md
           - Bundled plugins: extending/reference/bundled-plugins.md
+          - Plugin registry: extending/reference/plugin-registry.md
           - Host interface: extending/reference/host.md
           - Server API: extending/reference/server-api.md
           - Document API: extending/reference/documents.md
@@ -239,7 +240,7 @@ plugins:
           - extending/systems.md: "Writing a system plugin, the rules of a game: document types with their JSON Schemas, starting data, the declarative dice, the token mapping, sheet pages in a sandboxed frame, migrations, tests and the release archive."
           - extending/dice.md: "Dice beyond the declarative spec: a host's DiceSystem in Python with RollResult and its ext data, the roll log, the browser's dice.classify and dice.summary providers, and the diceSystems registry for pages without a server."
           - extending/testing.md: "Testing a Taflor plugin with @taflor/testkit: mountPlugin, the manifest validator, the registry and namespace checks, effects and the perf probe, and running the protocol conformance suite against a server or host."
-          - extending/publishing.md: "Publishing a plugin: the release archive, versions that never change, a GitHub release, a manifest URL for updates, a catalogue of several plugins, and how hashes make an install verified."
+          - extending/publishing.md: "Publishing a plugin: the release archive, versions that never change, a GitHub release, a manifest URL for updates, a catalogue of several plugins, how hashes make an install verified, and getting listed in the Taflor registry."
           - extending/loading-and-isolation.md: "How plugins fit into Taflor: plugin kinds and trust tiers, the skin rule, namespaces, loading and rollback, failure isolation and the performance rules."
           - extending/server-extensions.md: "Extending the Taflor server with a Django app: the package, the descriptor, the registries, commands and relays for its plugin, enablement per game, URLs, models and the listener hooks."
           - extending/first-server-extension.md: "A first server extension: progress clocks as an object kind with two commands on the server and a client plugin that draws them, installed on a standalone instance and used at a table."
@@ -256,6 +257,7 @@ plugins:
           - extending/reference/sheet-protocol.md: "The sheet protocol v1 between a sheet page in its frame and the table: the handshake, the requests for documents and rolls, the events in both directions and the sandboxed frame."
           - extending/reference/dice-notation.md: "The declarative dice of a system plugin: the expression syntax, exploding, keeping and counting successes, references to an actor's data, result classes, named rolls and the initiative roll."
           - extending/reference/bundled-plugins.md: "The plugins bundled with Taflor, with their kind, tier and what they contribute, generated from their manifests."
+          - extending/reference/plugin-registry.md: "The Taflor registry of plugins, systems and server extensions: the signed index at taflor.org/registry/index.json, the catalogue format, version statuses, and the TOML entry of a listing in the registry repository."
           - extending/reference/host.md: "The server's host interface: TableHost, the providers, the dice system and roll log, the page config v1, the API functions a host calls and the settings it sets - with the contract of each part and what is stable since 0.5."
           - extending/reference/server-api.md: "The server's public API, taflor_server.api, with the operations a host calls to change tables, the helpers that link its records to games, tables and objects, and which model fields it may read."
           - extending/reference/documents.md: "The document store of a game: the shape of a document, access levels, revisions and JSON Patch updates, the socket messages, the HTTP routes, the error codes, the Python API api.documents and the limits."

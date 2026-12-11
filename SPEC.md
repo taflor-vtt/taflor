@@ -147,7 +147,8 @@ N2. **No untrusted in-page code.** Third-party code from unvetted sources runs o
 sandboxed iframes (tier T2, §10.4). In-page ES modules (T3) are trusted code installed by an
 admin. A frozen `ctx` is not a security boundary (SAS3 L-A8).
 
-N3. **No marketplace or payment handling.** Catalogues are static JSON indexes (SAS3 L-C14).
+N3. **No marketplace or payment handling.** Catalogues are static JSON indexes (SAS3 L-C14),
+the official registry's included (§10.12).
 
 N4. **No build step for development.** The core and the plugins are plain ES modules with JSDoc
 `@ts-check`, edited and run as they are. A release of `taflor-server` ships pre-built bundles of
@@ -515,7 +516,7 @@ identity, prefs, files and library over the document store (§5) and leaves shee
 |---|---|---|
 | plugin API (`ctx`, `@taflor/api`) | `API_VERSION` semver | plugins declare `api: "^1.2"`; minor adds only; deprecations warn with `since`/`until` for at least one minor (SAS3 L-C13) |
 | wire protocol | `PROTOCOL_VERSION` integer (§6) | plugin messages are namespaced and never bump it (SAS2 §5.4) |
-| manifest schema | `manifestVersion` integer | the server accepts the current one only; unknown fields are refused with an error naming the field, so a new field comes with a new `manifestVersion`. Plugin-specific extras go only in top-level fields named `x-<name>`, which the server ignores. The server extension descriptor follows the same rule (§9.2) |
+| manifest schema | `manifestVersion` integer | the server accepts the current one only. Unknown fields are refused with an error naming the field. A minor release MAY add optional fields to the current `manifestVersion`, which a server before it refuses (the registry fields of §7.3 came with 1.2). Anything else comes with a new `manifestVersion`. Plugin-specific extras go only in top-level fields named `x-<name>`, which the server ignores. The server extension descriptor follows the same rule (§9.2) |
 | sheet protocol | `v` integer in the handshake (§7.14) | both sides announce supported versions |
 | plugin | its own semver | `requires` ranges (§7.3) |
 
@@ -1058,8 +1059,9 @@ breaks no manifest. The install pipeline (§10.2) MUST NOT accept any other file
 
 Fields (REQUIRED: `manifestVersion`, `id`, `version`, `kind` and `title`, plus `api` and
 `protocol` where the table says so). Unknown fields are refused, at the top level and inside the
-fields below, with an error that names the field: a new field comes with a new `manifestVersion`,
-and the server accepts the current one only (§3.7). Plugin-specific extras go only in
+fields below, with an error that names the field. A minor release may add optional fields, which a
+server before it refuses. Anything else comes with a new `manifestVersion`, and the server accepts
+the current one only (§3.7). Plugin-specific extras go only in
 top-level fields named `x-<name>` (lower case letters, digits and `-`), which the server ignores.
 
 | field | type | rule |
@@ -1070,7 +1072,16 @@ top-level fields named `x-<name>` (lower case letters, digits and `-`), which th
 | `kind` | enum | `content` \| `skin` \| `client` \| `system` |
 | `title`, `description` | `{lang: string}` | `en` MUST be present |
 | `authors` | `[string \| {name, email?, url?}]` | |
-| `license`, `homepage` | string, URL | `license` SHOULD be an SPDX id |
+| `license`, `homepage` | string, URL | `license` SHOULD be an SPDX expression, and the registry requires one (§10.12) |
+| `icon` | path | a square SVG or PNG (256 px) inside the plugin, for the install dialog and the registry (since 1.2) |
+| `media` | `[{type: "screenshot"\|"cover"\|"video", url, caption?}]` | at most 12, `url` a path inside the plugin or an https URL, `caption` by language (since 1.2) |
+| `category` | enum | one of `system`, `dice`, `props`, `maps`, `tokens`, `ui`, `sound`, `content`, `tools`, for browsing (since 1.2) |
+| `tags` | `[short name]` | free keywords, at most 8 (since 1.2) |
+| `systems` | `[{id, version?}]` | the systems it is made for, `version` a range. Absent or empty means any (since 1.2) |
+| `languages` | `[lang]` | the languages its texts cover (since 1.2) |
+| `bugs`, `source` | URL | where to report problems, the public source (since 1.2) |
+| `changelog`, `readme` | path or URL | a file inside the plugin or an https URL (since 1.2) |
+| `compatibility` | `{verified?}` | `verified`: the Taflor version the author tested with, advisory, as a catalogue's `verifiedWith` (since 1.2) |
 | `api` | semver range | REQUIRED for `client` and `system` |
 | `protocol` | `[int]` | the `PROTOCOL_VERSION`s it works with, as in the server extension descriptor (§9.2); REQUIRED when the plugin declares `messages` |
 | `requires`, `recommends`, `conflicts` | `[{id, version, reason?, type?: "plugin"\|"server-extension"}]` | enforced at enable time (SAS3 L-C4). A required server extension MUST be active on the server, at a version in the range, and enabled for the game: one whose descriptor names a `plugin` only together with that plugin (§9.2). A server extension orders nothing in the load order |
@@ -2037,7 +2048,7 @@ All sources MUST feed one pipeline: **fetch → validate → stage → review �
 | zip upload | management UI or CLI, size-capped | manifest `version` + archive sha256 | via manifest `manifest` if present |
 | GitHub | `owner/repo[@tag]` → a release (latest or the given tag) → asset `*.zip` containing `table-plugin.json`; without an asset, the tag's source archive. MUST NOT install a branch head, except a dev install flagged "track branch" | tag + commit sha + archive sha256 | latest release tag (semver) |
 | manifest URL | GET `manifest` (always the latest), then `download` (an immutable zip of exactly that version), then `sha256` (SAS3 L-C3) | manifest `version` + sha256 | re-fetch `manifest` |
-| catalogue | a static JSON index of `{id, versions: [{version, manifest, sha256, api, tier}]}` named in config | as manifest URL | as manifest URL |
+| catalogue | a static JSON index, `catalogue/v1.json`: `{plugins: [{id, versions: [{version, manifest, sha256, api, tier}]}]}`, named in config. The official registry is one (§10.12) | as manifest URL | as manifest URL |
 
 Every network fetch MUST:
 - use https only
@@ -2104,7 +2115,9 @@ class ExtensionRecord(Model):       # one row per server extension in extensions
 
 ### 10.3 Signatures
 
-Not in v1. The trust anchors are the sha256 hashes plus the catalogue (OD-16).
+Single plugins and entries carry no signatures. The trust anchors are the sha256 hashes plus the
+catalogue (OD-16). The official registry's index is signed as a whole (§10.12), in the
+`signatures` field OD-16 reserved, and other catalogues stay unsigned.
 
 ### 10.4 Trust tiers
 
@@ -2426,6 +2439,139 @@ installs no plugins and never a module plugin.
 table. After a restart it MUST also skip the server extensions installed through the UI
 (`extensions.lock`); those the operator lists in host settings or `taflor.toml` stay. The management UI MUST keep
 working in safe mode, which it can because it never loads plugins (§11.3).
+
+### 10.12 Registry
+
+The registry is Taflor's own catalogue (§10.1): a static, signed JSON index with mirrored files,
+from which instances install plugins, systems and server extensions. It is no marketplace (N3):
+it has no shop, no payments and no server-side code that instances talk to. Decided 2026-12-11
+(OD-39 to OD-43).
+
+**The index.** `https://taflor.org/registry/index.json`, in the format `catalogue/v1.json` of
+`@taflor/protocol`. The same schema describes every catalogue an instance reads (§10.1), so a
+catalogue written for Taflor 1.1 stays valid, and an instance before 1.2 reads the official index
+as one more catalogue. The index carries `catalogueVersion` `1`, `generated`, `expires`, `plugins`,
+`extensions` and `signatures`. The CI of the registry repository (`taflor/registry` on lorebase)
+builds it from one TOML file per listing, `plugins/<id>.toml` and `extensions/<id>.toml` (the
+docs' reference "Registry"). An admin or a game master browses it in the install dialog (§11.1),
+and taflor.org renders the same index as the pages under `/plugins/`.
+
+- Every plugin version in the official index MUST give `manifest` and `download`, both on the
+  mirror. The mirrored manifest's `download` and `sha256` name the mirrored archive, so an
+  instance before 1.2 installs it through the catalogue source unchanged. That instance doesn't
+  check signatures and doesn't know version statuses.
+- A version also gives `size`, `api`, `tier` (computed by the registry, §10.4, and computed again
+  by the instance at install), `status`, `verifiedWith` where the author named one, and
+  `published`. The listing gives `title`, `description`, `kind`, `category`, `tags`, `systems`,
+  `license`, `icon`, `media`, `source` and `owner`, taken from the manifest's fields (§7.3) or
+  from the TOML file where the manifest has none.
+- The index's sha256 of a version wins over every other value, as in any catalogue (§10.2).
+
+**Trust.** The official index is signed. Other catalogues stay unsigned (§10.3), and an instance
+ignores `signatures` in them.
+
+- The signature is ed25519 (RFC 8032, not minisign's prehashed form) over the canonical bytes of
+  the index: the index object without its `signatures` member, serialised as RFC 8785 (JCS). The
+  official index MUST hold no floating-point numbers and only ASCII object keys. For such data JCS
+  equals JSON with sorted keys, no whitespace and UTF-8 text. The serialised bytes on the server
+  don't matter: an instance parses the index, drops `signatures` and canonicalises it again.
+- `signatures` lists one envelope `{algorithm: "ed25519", keyId, value}` per key. `keyId` is the
+  key's 8-byte id as minisign writes it, and the key files are minisign-compatible.
+- `taflor-server` ships the registry's public keys. An instance MUST accept the official index
+  only when at least one signature verifies with a shipped key. It MUST also refuse an index whose
+  `expires` has passed, whose `generated` is more than 5 minutes in the future, or whose
+  `generated` is older than the newest it has accepted (a mirror that serves an old index). A
+  refused index leaves the last accepted one in use until its `expires`, and the management
+  interface says why.
+- The registry's CI builds and signs the index at least once a day, with `expires` at most 7 days
+  after `generated`. The private key is a CI secret, and its owner keeps a copy offline.
+- A new key ships in a Taflor release before the index is signed with it. During a rotation the
+  index carries both signatures. Removing a key from the trust list takes a release, so a leaked
+  key is a security release.
+- New instances list the official index in `plugins.catalogs` by default. An operator can remove
+  it, and the install policy (`plugins.sources`, §10.10) applies to it like any catalogue.
+
+**Version status.** Each version has a `status`. Absent means `stable`.
+
+| status | new installs and updates | an exact pin (a lock, an import) | installed copies |
+|---|---|---|---|
+| `stable` | offered | installs | run |
+| `yanked` + `reason` | not offered, and never the target of an update | installs, with a warning that shows the reason | run, with a note on the plugin's page |
+| `blocked` + `reason` | refused | refused | run, with a warning (below) |
+
+A listing may be `deprecated` with a reason (shown, still installable) or `blocked` (every version
+counts as blocked). `yanked` is the author's or maintainer's retraction, `blocked` the takedown for
+malware or a licence violation. An instance applies the statuses of every catalogue it reads, signed
+or not, and matches them by id, version and sha256.
+
+**Blocked installs.** The server checks the installed plugins (`PluginRecord`) and server extensions
+(`ExtensionRecord`, §10.2) against each index it accepts, and again in the daily update check
+(§10.7). For each installed version that the index blocks:
+
+- the management interface MUST show a warning with the reason on the dashboard, the plugin's or
+  extension's page and the status count of the icon bar, and the games that enable it say so to
+  their game masters on the game page
+- the server MUST refuse to install it again from any source, and MUST refuse to enable it in a
+  game that doesn't have it on yet
+- the server MUST NOT switch it off by itself. The admin trusts the index for installs, and it
+  gives nobody control over running instances. A switch-off in the middle of a session can also
+  break a game. The warning offers "Disable everywhere", "Uninstall" and, for an extension, "Remove".
+
+**Updates and review.** The registry reviews by risk:
+
+- A new listing always waits for a maintainer's Accept.
+- A new version of a listed plugin goes live with the next index after the automatic checks, when
+  its tier is T0, T1 or T2. The checks run Taflor's own install validator with the current release
+  (§10.2), compare the hash, the size and the licence, and validate the manifest.
+- A T3 version, a version whose tier rose to T3, and every version of a server extension wait for
+  a maintainer's manual Accept. A T3 version gets a read of its code.
+- New versions come from the listing's `source` or manifest URL only. A version submitted by
+  anyone but the listing's `owner` waits for an Accept.
+
+Nothing installs by itself on an instance: an update still takes the admin or a game master
+(§10.6, §10.7), with the review screen and its diff (§10.5).
+
+**Server extensions.** An extension's version names a wheel: `download` (a mirrored `.whl`),
+`sha256`, `size`, `api` (a PEP 440 range for the server API, §9.2), `protocol` and `dependencies`,
+the wheel's `Requires-Dist` as the review saw them. The listing names the extension's `package`
+and, if it has one, its `plugin`. The instance installs it through the extension installer of §9.5
+with `pip --require-hashes` and the index's hash, and the restart follows (§10.7). The
+dependencies are not reviewed: they resolve as wheels under the core's constraints and are hashed
+into `extensions.lock` at install, as for any source. The review checks the list. Installing from
+the registry is an instance admin's action, and `[extensions] ui_install = false` turns it off
+(§10.5, §10.10).
+
+**Mirroring.** The registry's CI downloads every accepted version from the author's URL, checks
+that its sha256 is the one the review saw, and copies it to
+`https://taflor.org/registry/files/<id>/<version>.zip` (an extension's wheel under its file name in
+`files/<id>/`), with the rewritten manifest next to it as `<version>.json` and the icon and media
+under `files/<id>/<version>/`. The index points to the mirror, and the author's URL stays as
+`source`. A deleted release or a moved tag upstream changes nothing for the users. Mirrored files
+never change. A blocked version's files MAY be deleted, but its index entry stays, so instances
+learn of the block.
+
+Taflor's own plugins live in one repository, `taflor/plugins`, with tags `<id>@<version>` and one
+archive per tag, and its server extensions under `extensions/<id>/` in the same repository, one
+wheel per tag. A release MAY attach the version's own manifest, `<id>-<version>.json` with
+`download` and `sha256`, which a registry entry names as that version's `manifest`. The registry
+lists them like everyone else's.
+
+**Listing.** To be listed, a plugin or extension needs:
+
+- a public source repository on any forge and a licence as an SPDX expression in `license`
+- the licence's text in the archive (`LICENSE.md`, `LICENSE.txt` or `LICENSES/<spdx-id>.txt`, as the
+  validator refuses a file without a suffix) where the licence demands that its text ships with
+  the work, as MIT, BSD, MPL and GPL do. CC0 and the like need none
+- the rights to every asset in it: art and rule text of commercial games only with permission or
+  under their community licence (ORC, a CC-BY SRD and the like), and no whole pages of a rulebook
+- an English `title` and `description` (German welcome)
+- a clean install on the current Taflor release, through the validator
+- no minified code without its source, no tracking, and no requests to third parties without a
+  `csp` entry in the manifest and a note in the description
+- at most 20 MB per version
+
+Submissions come through a form on taflor.org, which puts them in the review queue, or through a
+pull request to the registry repository.
 
 ---
 
@@ -2812,7 +2958,7 @@ handoff from the PhaseSix team (2026-12-05) the user changed the migration order
 early"; OD-9, OD-12 and OD-20 follow from it. §0-§14 follow the decisions; "affects" names the
 sections each one shaped. The "recommendation" column is kept as the record of what was proposed.
 OD-28 to OD-38 are the decisions of the plan to 1.0 (2026-12-08), taken from the gap analyses of
-M4 and of the 1.0 gates.
+M4 and of the 1.0 gates. OD-39 to OD-44 come from the registry plan (2026-12-11).
 
 | id | question | options | recommendation | affects | decides |
 |---|---|---|---|---|---|
@@ -2854,6 +3000,12 @@ M4 and of the 1.0 gates.
 | OD-36 | Conformance for 1.0 (Q1, Q2) | every multi-client test as a scenario or a set per capability | **about 50 to 60 scenarios**, and a scenario passes in every runner whose target claims its capability | §13.2 | **Decided 2026-12-08 (user, Q1, team default, Q2)** |
 | OD-37 | CI and T24 for 1.0 (Q3, Q4) | every §13.4 row or a set | **the set of §13.4**, Firefox on every push, T24 in CI, the plugin check image and downstream in 1.x. T24 on the release candidate against 0.12.2 and 0.10.0 | §13.4, §14.5 | **Decided 2026-12-08 (user): as recommended** |
 | OD-38 | Docs as built (Q5-Q7) | §13.1 as written or §13.1 to what was built | **to what was built**: four parts by reader, hand-written API reference with drift checks, local docs in 1.x. 1.0 is shown by a manual acceptance run on the release candidate plus the Chromium smoke | §13.1, §14.5 | **Decided 2026-12-08 (team, conventional defaults, the user did not object)** |
+| OD-39 | A registry of plugins, systems and server extensions (§10.12) | none; a list of links; a signed index with mirrored files | **a signed index with mirrored files**: one TOML file per listing in `taflor/registry`, CI validates, mirrors, builds and signs `index.json`, ed25519 with a shipped key and an expiry | §10.1, §10.3, §10.12 | **Decided 2026-12-11 (user)** |
+| OD-40 | How plugins get listed | pull requests only; a form | **a form on taflor.org** with a review queue, whose Accept commits to the registry repository. Pull requests stay possible | §10.12 | **Decided 2026-12-11 (user)** |
+| OD-41 | Who reviews new versions | every version by hand; none; by risk | **by risk**: T0-T2 versions of a listed plugin go live after the automatic checks, T3 versions and every server extension version wait for a manual Accept | §10.12 | **Decided 2026-12-11 (user)** |
+| OD-42 | Where Taflor's own plugins live | one repository each; one monorepo | **one monorepo** `taflor/plugins`, tags `<id>@<version>`, one archive per tag | §10.12 | **Decided 2026-12-11 (user)** |
+| OD-43 | Server extensions in the registry | plugins only; extensions too | **extensions too**: a version is a mirrored wheel plus sha256, installed with `pip --require-hashes`. The dependency list is reviewed, the dependencies are not | §9.5, §10.12 | **Decided 2026-12-11 (user)** |
+| OD-44 | What an instance does with an installed version the index blocks | warn; switch it off | **warn**, refuse installs and new enables, never switch off by itself (§10.12) | §10.12 | **Open: proposed in RG-0 (2026-12-11)** |
 
 Settled while merging (both halves agreed, no decision left):
 - Plugin object kind ids on the wire are `<plugin>:<name>` with an open `kind` string (client C8; §5.2 and §7.7 both require it).

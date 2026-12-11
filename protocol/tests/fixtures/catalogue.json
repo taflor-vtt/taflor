@@ -1,0 +1,1867 @@
+[
+  {
+    "schema": "catalogue/v1.json",
+    "valid": [
+      {
+        "plugins": [
+          {
+            "id": "sea-patterns",
+            "versions": [
+              {
+                "version": "1.0.0",
+                "manifest": "https://example.org/sea-patterns/1.0.0/table-plugin.json",
+                "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                "api": "^1.0",
+                "tier": "content"
+              }
+            ]
+          }
+        ]
+      },
+      [
+        {
+          "id": "sea-patterns",
+          "title": {
+            "en": "Sea patterns"
+          },
+          "versions": [
+            {
+              "version": "1.0.0",
+              "manifest": "https://example.org/sea-patterns/table-plugin.json",
+              "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            }
+          ]
+        }
+      ],
+      {
+        "plugins": [
+          {
+            "id": "lantern",
+            "title": {
+              "en": "Lantern",
+              "de": "Laterne"
+            },
+            "description": {
+              "en": "A lantern that lights the table."
+            },
+            "kind": "client",
+            "tier": "module",
+            "x-mirror": "kept",
+            "versions": [
+              {
+                "version": "0.9.0",
+                "manifest": "https://example.org/lantern/0.9.0.json",
+                "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                "api": "^1.0",
+                "tier": "module",
+                "kind": "client",
+                "verifiedWith": "1.0.1"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "catalogueVersion": 1,
+        "generated": "2026-12-11T08:00:00Z",
+        "expires": "2026-12-18T08:00:00Z",
+        "plugins": [
+          {
+            "id": "sea-patterns",
+            "title": {
+              "en": "Sea patterns",
+              "de": "Meeresmuster"
+            },
+            "description": {
+              "en": "Cloth patterns of the sea."
+            },
+            "kind": "content",
+            "category": "maps",
+            "tags": [
+              "sea",
+              "cloth"
+            ],
+            "systems": [],
+            "license": "CC0-1.0",
+            "icon": "https://taflor.org/registry/files/sea-patterns/1.1.0/icon.svg",
+            "media": [
+              {
+                "type": "screenshot",
+                "url": "https://taflor.org/registry/files/sea-patterns/1.1.0/shot-1.webp",
+                "caption": {
+                  "en": "Waves on the table"
+                }
+              }
+            ],
+            "source": "https://lorebase.eu/taflor/plugins",
+            "homepage": "https://taflor.org/plugins/sea-patterns/",
+            "owner": "taflor",
+            "status": "listed",
+            "versions": [
+              {
+                "version": "1.1.0",
+                "manifest": "https://taflor.org/registry/files/sea-patterns/1.1.0.json",
+                "download": "https://taflor.org/registry/files/sea-patterns/1.1.0.zip",
+                "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                "size": 48213,
+                "api": "^1.0",
+                "tier": "content",
+                "status": "stable",
+                "verifiedWith": "1.1.0",
+                "published": "2026-12-11T07:30:00Z"
+              },
+              {
+                "version": "1.0.0",
+                "manifest": "https://taflor.org/registry/files/sea-patterns/1.0.0.json",
+                "download": "https://taflor.org/registry/files/sea-patterns/1.0.0.zip",
+                "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                "size": 47002,
+                "api": "^1.0",
+                "tier": "content",
+                "status": "yanked",
+                "reason": "A broken tile; use 1.1.0.",
+                "published": "2026-12-01T10:00:00Z"
+              }
+            ]
+          },
+          {
+            "id": "pbta-system",
+            "title": {
+              "en": "Powered by the Apocalypse"
+            },
+            "kind": "system",
+            "category": "system",
+            "license": "MIT",
+            "owner": "taflor",
+            "source": "https://lorebase.eu/taflor/plugins",
+            "status": "deprecated",
+            "reason": "Replaced by pbta-core.",
+            "versions": [
+              {
+                "version": "0.3.0",
+                "download": "https://taflor.org/registry/files/pbta-system/0.3.0.zip",
+                "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                "size": 120044,
+                "api": "^1.0",
+                "protocol": [
+                  3
+                ],
+                "tier": "iframe",
+                "status": "blocked",
+                "reason": "Malware report, under review."
+              }
+            ]
+          }
+        ],
+        "extensions": [
+          {
+            "id": "clocks",
+            "package": "taflor-clocks",
+            "plugin": "clocks",
+            "title": {
+              "en": "Progress clocks"
+            },
+            "category": "tools",
+            "license": "GPL-3.0-or-later",
+            "owner": "taflor",
+            "source": "https://lorebase.eu/taflor/clocks",
+            "versions": [
+              {
+                "version": "1.0.0",
+                "download": "https://taflor.org/registry/files/clocks/taflor_clocks-1.0.0-py3-none-any.whl",
+                "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                "size": 30211,
+                "api": ">=1.1,<2",
+                "protocol": [
+                  3
+                ],
+                "dependencies": [],
+                "published": "2026-12-11T07:45:00Z"
+              }
+            ]
+          }
+        ],
+        "signatures": [
+          {
+            "algorithm": "ed25519",
+            "keyId": "0123456789ABCDEF",
+            "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+Pw=="
+          }
+        ]
+      }
+    ],
+    "invalid": [
+      {
+        "why": "a version without its sha256",
+        "data": {
+          "plugins": [
+            {
+              "id": "sea-patterns",
+              "versions": [
+                {
+                  "version": "1.0.0",
+                  "manifest": "https://example.org/sea-patterns/1.0.0/table-plugin.json",
+                  "api": "^1.0",
+                  "tier": "content"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "why": "a manifest over plain http",
+        "data": {
+          "plugins": [
+            {
+              "id": "sea-patterns",
+              "versions": [
+                {
+                  "version": "1.0.0",
+                  "manifest": "http://example.org/m.json",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "api": "^1.0",
+                  "tier": "content"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "why": "a version with neither manifest nor download",
+        "data": {
+          "plugins": [
+            {
+              "id": "sea-patterns",
+              "versions": [
+                {
+                  "version": "1.0.0",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "api": "^1.0",
+                  "tier": "content"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "why": "a title as plain text",
+        "data": {
+          "plugins": [
+            {
+              "id": "sea-patterns",
+              "versions": [
+                {
+                  "version": "1.0.0",
+                  "manifest": "https://example.org/sea-patterns/1.0.0/table-plugin.json",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "api": "^1.0",
+                  "tier": "content"
+                }
+              ],
+              "title": "Sea patterns"
+            }
+          ]
+        }
+      },
+      {
+        "why": "a yanked version without a reason",
+        "data": {
+          "catalogueVersion": 1,
+          "generated": "2026-12-11T08:00:00Z",
+          "expires": "2026-12-18T08:00:00Z",
+          "plugins": [
+            {
+              "id": "sea-patterns",
+              "title": {
+                "en": "Sea patterns",
+                "de": "Meeresmuster"
+              },
+              "description": {
+                "en": "Cloth patterns of the sea."
+              },
+              "kind": "content",
+              "category": "maps",
+              "tags": [
+                "sea",
+                "cloth"
+              ],
+              "systems": [],
+              "license": "CC0-1.0",
+              "icon": "https://taflor.org/registry/files/sea-patterns/1.1.0/icon.svg",
+              "media": [
+                {
+                  "type": "screenshot",
+                  "url": "https://taflor.org/registry/files/sea-patterns/1.1.0/shot-1.webp",
+                  "caption": {
+                    "en": "Waves on the table"
+                  }
+                }
+              ],
+              "source": "https://lorebase.eu/taflor/plugins",
+              "homepage": "https://taflor.org/plugins/sea-patterns/",
+              "owner": "taflor",
+              "status": "listed",
+              "versions": [
+                {
+                  "version": "1.1.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.1.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.1.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 48213,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "stable",
+                  "verifiedWith": "1.1.0",
+                  "published": "2026-12-11T07:30:00Z"
+                },
+                {
+                  "version": "1.0.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.0.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.0.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 47002,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "yanked",
+                  "published": "2026-12-01T10:00:00Z"
+                }
+              ]
+            },
+            {
+              "id": "pbta-system",
+              "title": {
+                "en": "Powered by the Apocalypse"
+              },
+              "kind": "system",
+              "category": "system",
+              "license": "MIT",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/plugins",
+              "status": "deprecated",
+              "reason": "Replaced by pbta-core.",
+              "versions": [
+                {
+                  "version": "0.3.0",
+                  "download": "https://taflor.org/registry/files/pbta-system/0.3.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 120044,
+                  "api": "^1.0",
+                  "protocol": [
+                    3
+                  ],
+                  "tier": "iframe",
+                  "status": "blocked",
+                  "reason": "Malware report, under review."
+                }
+              ]
+            }
+          ],
+          "extensions": [
+            {
+              "id": "clocks",
+              "package": "taflor-clocks",
+              "plugin": "clocks",
+              "title": {
+                "en": "Progress clocks"
+              },
+              "category": "tools",
+              "license": "GPL-3.0-or-later",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/clocks",
+              "versions": [
+                {
+                  "version": "1.0.0",
+                  "download": "https://taflor.org/registry/files/clocks/taflor_clocks-1.0.0-py3-none-any.whl",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 30211,
+                  "api": ">=1.1,<2",
+                  "protocol": [
+                    3
+                  ],
+                  "dependencies": [],
+                  "published": "2026-12-11T07:45:00Z"
+                }
+              ]
+            }
+          ],
+          "signatures": [
+            {
+              "algorithm": "ed25519",
+              "keyId": "0123456789ABCDEF",
+              "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+Pw=="
+            }
+          ]
+        }
+      },
+      {
+        "why": "a blocked listing without a reason",
+        "data": {
+          "catalogueVersion": 1,
+          "generated": "2026-12-11T08:00:00Z",
+          "expires": "2026-12-18T08:00:00Z",
+          "plugins": [
+            {
+              "id": "sea-patterns",
+              "title": {
+                "en": "Sea patterns",
+                "de": "Meeresmuster"
+              },
+              "description": {
+                "en": "Cloth patterns of the sea."
+              },
+              "kind": "content",
+              "category": "maps",
+              "tags": [
+                "sea",
+                "cloth"
+              ],
+              "systems": [],
+              "license": "CC0-1.0",
+              "icon": "https://taflor.org/registry/files/sea-patterns/1.1.0/icon.svg",
+              "media": [
+                {
+                  "type": "screenshot",
+                  "url": "https://taflor.org/registry/files/sea-patterns/1.1.0/shot-1.webp",
+                  "caption": {
+                    "en": "Waves on the table"
+                  }
+                }
+              ],
+              "source": "https://lorebase.eu/taflor/plugins",
+              "homepage": "https://taflor.org/plugins/sea-patterns/",
+              "owner": "taflor",
+              "status": "listed",
+              "versions": [
+                {
+                  "version": "1.1.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.1.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.1.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 48213,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "stable",
+                  "verifiedWith": "1.1.0",
+                  "published": "2026-12-11T07:30:00Z"
+                },
+                {
+                  "version": "1.0.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.0.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.0.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 47002,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "yanked",
+                  "reason": "A broken tile; use 1.1.0.",
+                  "published": "2026-12-01T10:00:00Z"
+                }
+              ]
+            },
+            {
+              "id": "pbta-system",
+              "title": {
+                "en": "Powered by the Apocalypse"
+              },
+              "kind": "system",
+              "category": "system",
+              "license": "MIT",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/plugins",
+              "status": "deprecated",
+              "versions": [
+                {
+                  "version": "0.3.0",
+                  "download": "https://taflor.org/registry/files/pbta-system/0.3.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 120044,
+                  "api": "^1.0",
+                  "protocol": [
+                    3
+                  ],
+                  "tier": "iframe",
+                  "status": "blocked",
+                  "reason": "Malware report, under review."
+                }
+              ]
+            }
+          ],
+          "extensions": [
+            {
+              "id": "clocks",
+              "package": "taflor-clocks",
+              "plugin": "clocks",
+              "title": {
+                "en": "Progress clocks"
+              },
+              "category": "tools",
+              "license": "GPL-3.0-or-later",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/clocks",
+              "versions": [
+                {
+                  "version": "1.0.0",
+                  "download": "https://taflor.org/registry/files/clocks/taflor_clocks-1.0.0-py3-none-any.whl",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 30211,
+                  "api": ">=1.1,<2",
+                  "protocol": [
+                    3
+                  ],
+                  "dependencies": [],
+                  "published": "2026-12-11T07:45:00Z"
+                }
+              ]
+            }
+          ],
+          "signatures": [
+            {
+              "algorithm": "ed25519",
+              "keyId": "0123456789ABCDEF",
+              "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+Pw=="
+            }
+          ]
+        }
+      },
+      {
+        "why": "an unknown version status",
+        "data": {
+          "catalogueVersion": 1,
+          "generated": "2026-12-11T08:00:00Z",
+          "expires": "2026-12-18T08:00:00Z",
+          "plugins": [
+            {
+              "id": "sea-patterns",
+              "title": {
+                "en": "Sea patterns",
+                "de": "Meeresmuster"
+              },
+              "description": {
+                "en": "Cloth patterns of the sea."
+              },
+              "kind": "content",
+              "category": "maps",
+              "tags": [
+                "sea",
+                "cloth"
+              ],
+              "systems": [],
+              "license": "CC0-1.0",
+              "icon": "https://taflor.org/registry/files/sea-patterns/1.1.0/icon.svg",
+              "media": [
+                {
+                  "type": "screenshot",
+                  "url": "https://taflor.org/registry/files/sea-patterns/1.1.0/shot-1.webp",
+                  "caption": {
+                    "en": "Waves on the table"
+                  }
+                }
+              ],
+              "source": "https://lorebase.eu/taflor/plugins",
+              "homepage": "https://taflor.org/plugins/sea-patterns/",
+              "owner": "taflor",
+              "status": "listed",
+              "versions": [
+                {
+                  "version": "1.1.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.1.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.1.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 48213,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "withdrawn",
+                  "verifiedWith": "1.1.0",
+                  "published": "2026-12-11T07:30:00Z"
+                },
+                {
+                  "version": "1.0.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.0.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.0.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 47002,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "yanked",
+                  "reason": "A broken tile; use 1.1.0.",
+                  "published": "2026-12-01T10:00:00Z"
+                }
+              ]
+            },
+            {
+              "id": "pbta-system",
+              "title": {
+                "en": "Powered by the Apocalypse"
+              },
+              "kind": "system",
+              "category": "system",
+              "license": "MIT",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/plugins",
+              "status": "deprecated",
+              "reason": "Replaced by pbta-core.",
+              "versions": [
+                {
+                  "version": "0.3.0",
+                  "download": "https://taflor.org/registry/files/pbta-system/0.3.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 120044,
+                  "api": "^1.0",
+                  "protocol": [
+                    3
+                  ],
+                  "tier": "iframe",
+                  "status": "blocked",
+                  "reason": "Malware report, under review."
+                }
+              ]
+            }
+          ],
+          "extensions": [
+            {
+              "id": "clocks",
+              "package": "taflor-clocks",
+              "plugin": "clocks",
+              "title": {
+                "en": "Progress clocks"
+              },
+              "category": "tools",
+              "license": "GPL-3.0-or-later",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/clocks",
+              "versions": [
+                {
+                  "version": "1.0.0",
+                  "download": "https://taflor.org/registry/files/clocks/taflor_clocks-1.0.0-py3-none-any.whl",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 30211,
+                  "api": ">=1.1,<2",
+                  "protocol": [
+                    3
+                  ],
+                  "dependencies": [],
+                  "published": "2026-12-11T07:45:00Z"
+                }
+              ]
+            }
+          ],
+          "signatures": [
+            {
+              "algorithm": "ed25519",
+              "keyId": "0123456789ABCDEF",
+              "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+Pw=="
+            }
+          ]
+        }
+      },
+      {
+        "why": "an unknown tier",
+        "data": {
+          "plugins": [
+            {
+              "id": "sea-patterns",
+              "versions": [
+                {
+                  "version": "1.0.0",
+                  "manifest": "https://example.org/sea-patterns/1.0.0/table-plugin.json",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "api": "^1.0",
+                  "tier": "T0"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "why": "a signature that is not 64 bytes",
+        "data": {
+          "catalogueVersion": 1,
+          "generated": "2026-12-11T08:00:00Z",
+          "expires": "2026-12-18T08:00:00Z",
+          "plugins": [
+            {
+              "id": "sea-patterns",
+              "title": {
+                "en": "Sea patterns",
+                "de": "Meeresmuster"
+              },
+              "description": {
+                "en": "Cloth patterns of the sea."
+              },
+              "kind": "content",
+              "category": "maps",
+              "tags": [
+                "sea",
+                "cloth"
+              ],
+              "systems": [],
+              "license": "CC0-1.0",
+              "icon": "https://taflor.org/registry/files/sea-patterns/1.1.0/icon.svg",
+              "media": [
+                {
+                  "type": "screenshot",
+                  "url": "https://taflor.org/registry/files/sea-patterns/1.1.0/shot-1.webp",
+                  "caption": {
+                    "en": "Waves on the table"
+                  }
+                }
+              ],
+              "source": "https://lorebase.eu/taflor/plugins",
+              "homepage": "https://taflor.org/plugins/sea-patterns/",
+              "owner": "taflor",
+              "status": "listed",
+              "versions": [
+                {
+                  "version": "1.1.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.1.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.1.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 48213,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "stable",
+                  "verifiedWith": "1.1.0",
+                  "published": "2026-12-11T07:30:00Z"
+                },
+                {
+                  "version": "1.0.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.0.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.0.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 47002,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "yanked",
+                  "reason": "A broken tile; use 1.1.0.",
+                  "published": "2026-12-01T10:00:00Z"
+                }
+              ]
+            },
+            {
+              "id": "pbta-system",
+              "title": {
+                "en": "Powered by the Apocalypse"
+              },
+              "kind": "system",
+              "category": "system",
+              "license": "MIT",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/plugins",
+              "status": "deprecated",
+              "reason": "Replaced by pbta-core.",
+              "versions": [
+                {
+                  "version": "0.3.0",
+                  "download": "https://taflor.org/registry/files/pbta-system/0.3.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 120044,
+                  "api": "^1.0",
+                  "protocol": [
+                    3
+                  ],
+                  "tier": "iframe",
+                  "status": "blocked",
+                  "reason": "Malware report, under review."
+                }
+              ]
+            }
+          ],
+          "extensions": [
+            {
+              "id": "clocks",
+              "package": "taflor-clocks",
+              "plugin": "clocks",
+              "title": {
+                "en": "Progress clocks"
+              },
+              "category": "tools",
+              "license": "GPL-3.0-or-later",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/clocks",
+              "versions": [
+                {
+                  "version": "1.0.0",
+                  "download": "https://taflor.org/registry/files/clocks/taflor_clocks-1.0.0-py3-none-any.whl",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 30211,
+                  "api": ">=1.1,<2",
+                  "protocol": [
+                    3
+                  ],
+                  "dependencies": [],
+                  "published": "2026-12-11T07:45:00Z"
+                }
+              ]
+            }
+          ],
+          "signatures": [
+            {
+              "algorithm": "ed25519",
+              "keyId": "0123456789ABCDEF",
+              "value": "c2hvcnQ="
+            }
+          ]
+        }
+      },
+      {
+        "why": "an empty signature envelope",
+        "data": {
+          "catalogueVersion": 1,
+          "generated": "2026-12-11T08:00:00Z",
+          "expires": "2026-12-18T08:00:00Z",
+          "plugins": [
+            {
+              "id": "sea-patterns",
+              "title": {
+                "en": "Sea patterns",
+                "de": "Meeresmuster"
+              },
+              "description": {
+                "en": "Cloth patterns of the sea."
+              },
+              "kind": "content",
+              "category": "maps",
+              "tags": [
+                "sea",
+                "cloth"
+              ],
+              "systems": [],
+              "license": "CC0-1.0",
+              "icon": "https://taflor.org/registry/files/sea-patterns/1.1.0/icon.svg",
+              "media": [
+                {
+                  "type": "screenshot",
+                  "url": "https://taflor.org/registry/files/sea-patterns/1.1.0/shot-1.webp",
+                  "caption": {
+                    "en": "Waves on the table"
+                  }
+                }
+              ],
+              "source": "https://lorebase.eu/taflor/plugins",
+              "homepage": "https://taflor.org/plugins/sea-patterns/",
+              "owner": "taflor",
+              "status": "listed",
+              "versions": [
+                {
+                  "version": "1.1.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.1.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.1.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 48213,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "stable",
+                  "verifiedWith": "1.1.0",
+                  "published": "2026-12-11T07:30:00Z"
+                },
+                {
+                  "version": "1.0.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.0.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.0.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 47002,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "yanked",
+                  "reason": "A broken tile; use 1.1.0.",
+                  "published": "2026-12-01T10:00:00Z"
+                }
+              ]
+            },
+            {
+              "id": "pbta-system",
+              "title": {
+                "en": "Powered by the Apocalypse"
+              },
+              "kind": "system",
+              "category": "system",
+              "license": "MIT",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/plugins",
+              "status": "deprecated",
+              "reason": "Replaced by pbta-core.",
+              "versions": [
+                {
+                  "version": "0.3.0",
+                  "download": "https://taflor.org/registry/files/pbta-system/0.3.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 120044,
+                  "api": "^1.0",
+                  "protocol": [
+                    3
+                  ],
+                  "tier": "iframe",
+                  "status": "blocked",
+                  "reason": "Malware report, under review."
+                }
+              ]
+            }
+          ],
+          "extensions": [
+            {
+              "id": "clocks",
+              "package": "taflor-clocks",
+              "plugin": "clocks",
+              "title": {
+                "en": "Progress clocks"
+              },
+              "category": "tools",
+              "license": "GPL-3.0-or-later",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/clocks",
+              "versions": [
+                {
+                  "version": "1.0.0",
+                  "download": "https://taflor.org/registry/files/clocks/taflor_clocks-1.0.0-py3-none-any.whl",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 30211,
+                  "api": ">=1.1,<2",
+                  "protocol": [
+                    3
+                  ],
+                  "dependencies": [],
+                  "published": "2026-12-11T07:45:00Z"
+                }
+              ]
+            }
+          ],
+          "signatures": []
+        }
+      },
+      {
+        "why": "a lower-case key id",
+        "data": {
+          "catalogueVersion": 1,
+          "generated": "2026-12-11T08:00:00Z",
+          "expires": "2026-12-18T08:00:00Z",
+          "plugins": [
+            {
+              "id": "sea-patterns",
+              "title": {
+                "en": "Sea patterns",
+                "de": "Meeresmuster"
+              },
+              "description": {
+                "en": "Cloth patterns of the sea."
+              },
+              "kind": "content",
+              "category": "maps",
+              "tags": [
+                "sea",
+                "cloth"
+              ],
+              "systems": [],
+              "license": "CC0-1.0",
+              "icon": "https://taflor.org/registry/files/sea-patterns/1.1.0/icon.svg",
+              "media": [
+                {
+                  "type": "screenshot",
+                  "url": "https://taflor.org/registry/files/sea-patterns/1.1.0/shot-1.webp",
+                  "caption": {
+                    "en": "Waves on the table"
+                  }
+                }
+              ],
+              "source": "https://lorebase.eu/taflor/plugins",
+              "homepage": "https://taflor.org/plugins/sea-patterns/",
+              "owner": "taflor",
+              "status": "listed",
+              "versions": [
+                {
+                  "version": "1.1.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.1.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.1.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 48213,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "stable",
+                  "verifiedWith": "1.1.0",
+                  "published": "2026-12-11T07:30:00Z"
+                },
+                {
+                  "version": "1.0.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.0.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.0.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 47002,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "yanked",
+                  "reason": "A broken tile; use 1.1.0.",
+                  "published": "2026-12-01T10:00:00Z"
+                }
+              ]
+            },
+            {
+              "id": "pbta-system",
+              "title": {
+                "en": "Powered by the Apocalypse"
+              },
+              "kind": "system",
+              "category": "system",
+              "license": "MIT",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/plugins",
+              "status": "deprecated",
+              "reason": "Replaced by pbta-core.",
+              "versions": [
+                {
+                  "version": "0.3.0",
+                  "download": "https://taflor.org/registry/files/pbta-system/0.3.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 120044,
+                  "api": "^1.0",
+                  "protocol": [
+                    3
+                  ],
+                  "tier": "iframe",
+                  "status": "blocked",
+                  "reason": "Malware report, under review."
+                }
+              ]
+            }
+          ],
+          "extensions": [
+            {
+              "id": "clocks",
+              "package": "taflor-clocks",
+              "plugin": "clocks",
+              "title": {
+                "en": "Progress clocks"
+              },
+              "category": "tools",
+              "license": "GPL-3.0-or-later",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/clocks",
+              "versions": [
+                {
+                  "version": "1.0.0",
+                  "download": "https://taflor.org/registry/files/clocks/taflor_clocks-1.0.0-py3-none-any.whl",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 30211,
+                  "api": ">=1.1,<2",
+                  "protocol": [
+                    3
+                  ],
+                  "dependencies": [],
+                  "published": "2026-12-11T07:45:00Z"
+                }
+              ]
+            }
+          ],
+          "signatures": [
+            {
+              "algorithm": "ed25519",
+              "keyId": "0123456789abcdef",
+              "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+Pw=="
+            }
+          ]
+        }
+      },
+      {
+        "why": "an extension download that is no wheel",
+        "data": {
+          "catalogueVersion": 1,
+          "generated": "2026-12-11T08:00:00Z",
+          "expires": "2026-12-18T08:00:00Z",
+          "plugins": [
+            {
+              "id": "sea-patterns",
+              "title": {
+                "en": "Sea patterns",
+                "de": "Meeresmuster"
+              },
+              "description": {
+                "en": "Cloth patterns of the sea."
+              },
+              "kind": "content",
+              "category": "maps",
+              "tags": [
+                "sea",
+                "cloth"
+              ],
+              "systems": [],
+              "license": "CC0-1.0",
+              "icon": "https://taflor.org/registry/files/sea-patterns/1.1.0/icon.svg",
+              "media": [
+                {
+                  "type": "screenshot",
+                  "url": "https://taflor.org/registry/files/sea-patterns/1.1.0/shot-1.webp",
+                  "caption": {
+                    "en": "Waves on the table"
+                  }
+                }
+              ],
+              "source": "https://lorebase.eu/taflor/plugins",
+              "homepage": "https://taflor.org/plugins/sea-patterns/",
+              "owner": "taflor",
+              "status": "listed",
+              "versions": [
+                {
+                  "version": "1.1.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.1.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.1.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 48213,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "stable",
+                  "verifiedWith": "1.1.0",
+                  "published": "2026-12-11T07:30:00Z"
+                },
+                {
+                  "version": "1.0.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.0.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.0.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 47002,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "yanked",
+                  "reason": "A broken tile; use 1.1.0.",
+                  "published": "2026-12-01T10:00:00Z"
+                }
+              ]
+            },
+            {
+              "id": "pbta-system",
+              "title": {
+                "en": "Powered by the Apocalypse"
+              },
+              "kind": "system",
+              "category": "system",
+              "license": "MIT",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/plugins",
+              "status": "deprecated",
+              "reason": "Replaced by pbta-core.",
+              "versions": [
+                {
+                  "version": "0.3.0",
+                  "download": "https://taflor.org/registry/files/pbta-system/0.3.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 120044,
+                  "api": "^1.0",
+                  "protocol": [
+                    3
+                  ],
+                  "tier": "iframe",
+                  "status": "blocked",
+                  "reason": "Malware report, under review."
+                }
+              ]
+            }
+          ],
+          "extensions": [
+            {
+              "id": "clocks",
+              "package": "taflor-clocks",
+              "plugin": "clocks",
+              "title": {
+                "en": "Progress clocks"
+              },
+              "category": "tools",
+              "license": "GPL-3.0-or-later",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/clocks",
+              "versions": [
+                {
+                  "version": "1.0.0",
+                  "download": "https://example.org/clocks-1.0.0.tar.gz",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 30211,
+                  "api": ">=1.1,<2",
+                  "protocol": [
+                    3
+                  ],
+                  "dependencies": [],
+                  "published": "2026-12-11T07:45:00Z"
+                }
+              ]
+            }
+          ],
+          "signatures": [
+            {
+              "algorithm": "ed25519",
+              "keyId": "0123456789ABCDEF",
+              "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+Pw=="
+            }
+          ]
+        }
+      },
+      {
+        "why": "an extension without its package name",
+        "data": {
+          "catalogueVersion": 1,
+          "generated": "2026-12-11T08:00:00Z",
+          "expires": "2026-12-18T08:00:00Z",
+          "plugins": [
+            {
+              "id": "sea-patterns",
+              "title": {
+                "en": "Sea patterns",
+                "de": "Meeresmuster"
+              },
+              "description": {
+                "en": "Cloth patterns of the sea."
+              },
+              "kind": "content",
+              "category": "maps",
+              "tags": [
+                "sea",
+                "cloth"
+              ],
+              "systems": [],
+              "license": "CC0-1.0",
+              "icon": "https://taflor.org/registry/files/sea-patterns/1.1.0/icon.svg",
+              "media": [
+                {
+                  "type": "screenshot",
+                  "url": "https://taflor.org/registry/files/sea-patterns/1.1.0/shot-1.webp",
+                  "caption": {
+                    "en": "Waves on the table"
+                  }
+                }
+              ],
+              "source": "https://lorebase.eu/taflor/plugins",
+              "homepage": "https://taflor.org/plugins/sea-patterns/",
+              "owner": "taflor",
+              "status": "listed",
+              "versions": [
+                {
+                  "version": "1.1.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.1.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.1.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 48213,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "stable",
+                  "verifiedWith": "1.1.0",
+                  "published": "2026-12-11T07:30:00Z"
+                },
+                {
+                  "version": "1.0.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.0.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.0.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 47002,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "yanked",
+                  "reason": "A broken tile; use 1.1.0.",
+                  "published": "2026-12-01T10:00:00Z"
+                }
+              ]
+            },
+            {
+              "id": "pbta-system",
+              "title": {
+                "en": "Powered by the Apocalypse"
+              },
+              "kind": "system",
+              "category": "system",
+              "license": "MIT",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/plugins",
+              "status": "deprecated",
+              "reason": "Replaced by pbta-core.",
+              "versions": [
+                {
+                  "version": "0.3.0",
+                  "download": "https://taflor.org/registry/files/pbta-system/0.3.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 120044,
+                  "api": "^1.0",
+                  "protocol": [
+                    3
+                  ],
+                  "tier": "iframe",
+                  "status": "blocked",
+                  "reason": "Malware report, under review."
+                }
+              ]
+            }
+          ],
+          "extensions": [
+            {
+              "id": "clocks",
+              "plugin": "clocks",
+              "title": {
+                "en": "Progress clocks"
+              },
+              "category": "tools",
+              "license": "GPL-3.0-or-later",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/clocks",
+              "versions": [
+                {
+                  "version": "1.0.0",
+                  "download": "https://taflor.org/registry/files/clocks/taflor_clocks-1.0.0-py3-none-any.whl",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 30211,
+                  "api": ">=1.1,<2",
+                  "protocol": [
+                    3
+                  ],
+                  "dependencies": [],
+                  "published": "2026-12-11T07:45:00Z"
+                }
+              ]
+            }
+          ],
+          "signatures": [
+            {
+              "algorithm": "ed25519",
+              "keyId": "0123456789ABCDEF",
+              "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+Pw=="
+            }
+          ]
+        }
+      },
+      {
+        "why": "an extension version without its api range",
+        "data": {
+          "catalogueVersion": 1,
+          "generated": "2026-12-11T08:00:00Z",
+          "expires": "2026-12-18T08:00:00Z",
+          "plugins": [
+            {
+              "id": "sea-patterns",
+              "title": {
+                "en": "Sea patterns",
+                "de": "Meeresmuster"
+              },
+              "description": {
+                "en": "Cloth patterns of the sea."
+              },
+              "kind": "content",
+              "category": "maps",
+              "tags": [
+                "sea",
+                "cloth"
+              ],
+              "systems": [],
+              "license": "CC0-1.0",
+              "icon": "https://taflor.org/registry/files/sea-patterns/1.1.0/icon.svg",
+              "media": [
+                {
+                  "type": "screenshot",
+                  "url": "https://taflor.org/registry/files/sea-patterns/1.1.0/shot-1.webp",
+                  "caption": {
+                    "en": "Waves on the table"
+                  }
+                }
+              ],
+              "source": "https://lorebase.eu/taflor/plugins",
+              "homepage": "https://taflor.org/plugins/sea-patterns/",
+              "owner": "taflor",
+              "status": "listed",
+              "versions": [
+                {
+                  "version": "1.1.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.1.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.1.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 48213,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "stable",
+                  "verifiedWith": "1.1.0",
+                  "published": "2026-12-11T07:30:00Z"
+                },
+                {
+                  "version": "1.0.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.0.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.0.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 47002,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "yanked",
+                  "reason": "A broken tile; use 1.1.0.",
+                  "published": "2026-12-01T10:00:00Z"
+                }
+              ]
+            },
+            {
+              "id": "pbta-system",
+              "title": {
+                "en": "Powered by the Apocalypse"
+              },
+              "kind": "system",
+              "category": "system",
+              "license": "MIT",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/plugins",
+              "status": "deprecated",
+              "reason": "Replaced by pbta-core.",
+              "versions": [
+                {
+                  "version": "0.3.0",
+                  "download": "https://taflor.org/registry/files/pbta-system/0.3.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 120044,
+                  "api": "^1.0",
+                  "protocol": [
+                    3
+                  ],
+                  "tier": "iframe",
+                  "status": "blocked",
+                  "reason": "Malware report, under review."
+                }
+              ]
+            }
+          ],
+          "extensions": [
+            {
+              "id": "clocks",
+              "package": "taflor-clocks",
+              "plugin": "clocks",
+              "title": {
+                "en": "Progress clocks"
+              },
+              "category": "tools",
+              "license": "GPL-3.0-or-later",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/clocks",
+              "versions": [
+                {
+                  "version": "1.0.0",
+                  "download": "https://taflor.org/registry/files/clocks/taflor_clocks-1.0.0-py3-none-any.whl",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 30211,
+                  "protocol": [
+                    3
+                  ],
+                  "dependencies": [],
+                  "published": "2026-12-11T07:45:00Z"
+                }
+              ]
+            }
+          ],
+          "signatures": [
+            {
+              "algorithm": "ed25519",
+              "keyId": "0123456789ABCDEF",
+              "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+Pw=="
+            }
+          ]
+        }
+      },
+      {
+        "why": "nine tags",
+        "data": {
+          "catalogueVersion": 1,
+          "generated": "2026-12-11T08:00:00Z",
+          "expires": "2026-12-18T08:00:00Z",
+          "plugins": [
+            {
+              "id": "sea-patterns",
+              "title": {
+                "en": "Sea patterns",
+                "de": "Meeresmuster"
+              },
+              "description": {
+                "en": "Cloth patterns of the sea."
+              },
+              "kind": "content",
+              "category": "maps",
+              "tags": [
+                "t0",
+                "t1",
+                "t2",
+                "t3",
+                "t4",
+                "t5",
+                "t6",
+                "t7",
+                "t8"
+              ],
+              "systems": [],
+              "license": "CC0-1.0",
+              "icon": "https://taflor.org/registry/files/sea-patterns/1.1.0/icon.svg",
+              "media": [
+                {
+                  "type": "screenshot",
+                  "url": "https://taflor.org/registry/files/sea-patterns/1.1.0/shot-1.webp",
+                  "caption": {
+                    "en": "Waves on the table"
+                  }
+                }
+              ],
+              "source": "https://lorebase.eu/taflor/plugins",
+              "homepage": "https://taflor.org/plugins/sea-patterns/",
+              "owner": "taflor",
+              "status": "listed",
+              "versions": [
+                {
+                  "version": "1.1.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.1.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.1.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 48213,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "stable",
+                  "verifiedWith": "1.1.0",
+                  "published": "2026-12-11T07:30:00Z"
+                },
+                {
+                  "version": "1.0.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.0.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.0.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 47002,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "yanked",
+                  "reason": "A broken tile; use 1.1.0.",
+                  "published": "2026-12-01T10:00:00Z"
+                }
+              ]
+            },
+            {
+              "id": "pbta-system",
+              "title": {
+                "en": "Powered by the Apocalypse"
+              },
+              "kind": "system",
+              "category": "system",
+              "license": "MIT",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/plugins",
+              "status": "deprecated",
+              "reason": "Replaced by pbta-core.",
+              "versions": [
+                {
+                  "version": "0.3.0",
+                  "download": "https://taflor.org/registry/files/pbta-system/0.3.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 120044,
+                  "api": "^1.0",
+                  "protocol": [
+                    3
+                  ],
+                  "tier": "iframe",
+                  "status": "blocked",
+                  "reason": "Malware report, under review."
+                }
+              ]
+            }
+          ],
+          "extensions": [
+            {
+              "id": "clocks",
+              "package": "taflor-clocks",
+              "plugin": "clocks",
+              "title": {
+                "en": "Progress clocks"
+              },
+              "category": "tools",
+              "license": "GPL-3.0-or-later",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/clocks",
+              "versions": [
+                {
+                  "version": "1.0.0",
+                  "download": "https://taflor.org/registry/files/clocks/taflor_clocks-1.0.0-py3-none-any.whl",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 30211,
+                  "api": ">=1.1,<2",
+                  "protocol": [
+                    3
+                  ],
+                  "dependencies": [],
+                  "published": "2026-12-11T07:45:00Z"
+                }
+              ]
+            }
+          ],
+          "signatures": [
+            {
+              "algorithm": "ed25519",
+              "keyId": "0123456789ABCDEF",
+              "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+Pw=="
+            }
+          ]
+        }
+      },
+      {
+        "why": "an unknown category",
+        "data": {
+          "catalogueVersion": 1,
+          "generated": "2026-12-11T08:00:00Z",
+          "expires": "2026-12-18T08:00:00Z",
+          "plugins": [
+            {
+              "id": "sea-patterns",
+              "title": {
+                "en": "Sea patterns",
+                "de": "Meeresmuster"
+              },
+              "description": {
+                "en": "Cloth patterns of the sea."
+              },
+              "kind": "content",
+              "category": "music",
+              "tags": [
+                "sea",
+                "cloth"
+              ],
+              "systems": [],
+              "license": "CC0-1.0",
+              "icon": "https://taflor.org/registry/files/sea-patterns/1.1.0/icon.svg",
+              "media": [
+                {
+                  "type": "screenshot",
+                  "url": "https://taflor.org/registry/files/sea-patterns/1.1.0/shot-1.webp",
+                  "caption": {
+                    "en": "Waves on the table"
+                  }
+                }
+              ],
+              "source": "https://lorebase.eu/taflor/plugins",
+              "homepage": "https://taflor.org/plugins/sea-patterns/",
+              "owner": "taflor",
+              "status": "listed",
+              "versions": [
+                {
+                  "version": "1.1.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.1.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.1.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 48213,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "stable",
+                  "verifiedWith": "1.1.0",
+                  "published": "2026-12-11T07:30:00Z"
+                },
+                {
+                  "version": "1.0.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.0.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.0.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 47002,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "yanked",
+                  "reason": "A broken tile; use 1.1.0.",
+                  "published": "2026-12-01T10:00:00Z"
+                }
+              ]
+            },
+            {
+              "id": "pbta-system",
+              "title": {
+                "en": "Powered by the Apocalypse"
+              },
+              "kind": "system",
+              "category": "system",
+              "license": "MIT",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/plugins",
+              "status": "deprecated",
+              "reason": "Replaced by pbta-core.",
+              "versions": [
+                {
+                  "version": "0.3.0",
+                  "download": "https://taflor.org/registry/files/pbta-system/0.3.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 120044,
+                  "api": "^1.0",
+                  "protocol": [
+                    3
+                  ],
+                  "tier": "iframe",
+                  "status": "blocked",
+                  "reason": "Malware report, under review."
+                }
+              ]
+            }
+          ],
+          "extensions": [
+            {
+              "id": "clocks",
+              "package": "taflor-clocks",
+              "plugin": "clocks",
+              "title": {
+                "en": "Progress clocks"
+              },
+              "category": "tools",
+              "license": "GPL-3.0-or-later",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/clocks",
+              "versions": [
+                {
+                  "version": "1.0.0",
+                  "download": "https://taflor.org/registry/files/clocks/taflor_clocks-1.0.0-py3-none-any.whl",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 30211,
+                  "api": ">=1.1,<2",
+                  "protocol": [
+                    3
+                  ],
+                  "dependencies": [],
+                  "published": "2026-12-11T07:45:00Z"
+                }
+              ]
+            }
+          ],
+          "signatures": [
+            {
+              "algorithm": "ed25519",
+              "keyId": "0123456789ABCDEF",
+              "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+Pw=="
+            }
+          ]
+        }
+      },
+      {
+        "why": "plugins as an object",
+        "data": {
+          "plugins": {
+            "sea-patterns": {}
+          }
+        }
+      },
+      {
+        "why": "an expiry that is no date",
+        "data": {
+          "catalogueVersion": 1,
+          "generated": "2026-12-11T08:00:00Z",
+          "expires": "next week",
+          "plugins": [
+            {
+              "id": "sea-patterns",
+              "title": {
+                "en": "Sea patterns",
+                "de": "Meeresmuster"
+              },
+              "description": {
+                "en": "Cloth patterns of the sea."
+              },
+              "kind": "content",
+              "category": "maps",
+              "tags": [
+                "sea",
+                "cloth"
+              ],
+              "systems": [],
+              "license": "CC0-1.0",
+              "icon": "https://taflor.org/registry/files/sea-patterns/1.1.0/icon.svg",
+              "media": [
+                {
+                  "type": "screenshot",
+                  "url": "https://taflor.org/registry/files/sea-patterns/1.1.0/shot-1.webp",
+                  "caption": {
+                    "en": "Waves on the table"
+                  }
+                }
+              ],
+              "source": "https://lorebase.eu/taflor/plugins",
+              "homepage": "https://taflor.org/plugins/sea-patterns/",
+              "owner": "taflor",
+              "status": "listed",
+              "versions": [
+                {
+                  "version": "1.1.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.1.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.1.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 48213,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "stable",
+                  "verifiedWith": "1.1.0",
+                  "published": "2026-12-11T07:30:00Z"
+                },
+                {
+                  "version": "1.0.0",
+                  "manifest": "https://taflor.org/registry/files/sea-patterns/1.0.0.json",
+                  "download": "https://taflor.org/registry/files/sea-patterns/1.0.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 47002,
+                  "api": "^1.0",
+                  "tier": "content",
+                  "status": "yanked",
+                  "reason": "A broken tile; use 1.1.0.",
+                  "published": "2026-12-01T10:00:00Z"
+                }
+              ]
+            },
+            {
+              "id": "pbta-system",
+              "title": {
+                "en": "Powered by the Apocalypse"
+              },
+              "kind": "system",
+              "category": "system",
+              "license": "MIT",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/plugins",
+              "status": "deprecated",
+              "reason": "Replaced by pbta-core.",
+              "versions": [
+                {
+                  "version": "0.3.0",
+                  "download": "https://taflor.org/registry/files/pbta-system/0.3.0.zip",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 120044,
+                  "api": "^1.0",
+                  "protocol": [
+                    3
+                  ],
+                  "tier": "iframe",
+                  "status": "blocked",
+                  "reason": "Malware report, under review."
+                }
+              ]
+            }
+          ],
+          "extensions": [
+            {
+              "id": "clocks",
+              "package": "taflor-clocks",
+              "plugin": "clocks",
+              "title": {
+                "en": "Progress clocks"
+              },
+              "category": "tools",
+              "license": "GPL-3.0-or-later",
+              "owner": "taflor",
+              "source": "https://lorebase.eu/taflor/clocks",
+              "versions": [
+                {
+                  "version": "1.0.0",
+                  "download": "https://taflor.org/registry/files/clocks/taflor_clocks-1.0.0-py3-none-any.whl",
+                  "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+                  "size": 30211,
+                  "api": ">=1.1,<2",
+                  "protocol": [
+                    3
+                  ],
+                  "dependencies": [],
+                  "published": "2026-12-11T07:45:00Z"
+                }
+              ]
+            }
+          ],
+          "signatures": [
+            {
+              "algorithm": "ed25519",
+              "keyId": "0123456789ABCDEF",
+              "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+Pw=="
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

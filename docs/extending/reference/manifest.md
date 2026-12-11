@@ -14,7 +14,8 @@ folder. Taflor takes no other file name. The manifest validates against the JSON
 With that URL in `$schema`, an editor that reads JSON Schemas completes and checks the manifest.
 
 Unknown fields are refused, at the top level and inside the fields below, with an error that names
-the field. Fields of your own go at the top level under names that start with `x-` (lower case
+the field. The fields marked "since 1.2" came with Taflor 1.2, and Taflor 1.1 refuses a manifest
+that has them. Fields of your own go at the top level under names that start with `x-` (lower case
 letters, digits and `-`), which Taflor ignores. Paths are relative to the plugin's folder and may
 not leave it.
 
@@ -30,8 +31,19 @@ not leave it.
 | `title` | yes | texts by language | the name, `{"en": "…", "de": "…"}`. English is required |
 | `description` | no | texts by language | a description, English required if present |
 | `authors` | no | list | names, or `{name, email?, url?}` |
-| `license` | no | text | an SPDX id such as `MIT` or `CC0-1.0` |
+| `license` | no | text | an SPDX id such as `MIT` or `CC0-1.0`. The registry requires one |
 | `homepage` | no | URL | the plugin's page |
+| `icon` | no | path | a square SVG or PNG (256 px) for the install dialog and the registry. Since 1.2 |
+| `media` | no | list | at most 12 of `{type, url, caption?}`: `type` `screenshot`, `cover` or `video`, `url` a path or an https URL, `caption` texts by language. Since 1.2 |
+| `category` | no | text | one of `system`, `dice`, `props`, `maps`, `tokens`, `ui`, `sound`, `content` and `tools`. Since 1.2 |
+| `tags` | no | list | at most 8 keywords, each like a short name (`sea`, `deep-sea`). Since 1.2 |
+| `systems` | no | list | the systems it is made for, `{id, version?}` with `version` a range. Empty or absent: any. Since 1.2 |
+| `languages` | no | list | the languages its texts cover, such as `["en", "de"]`. Since 1.2 |
+| `bugs` | no | URL | where to report problems. Since 1.2 |
+| `changelog` | no | path or URL | the changelog, a file in the plugin or an https URL. Since 1.2 |
+| `readme` | no | path or URL | the long description in Markdown, a file in the plugin or an https URL. Since 1.2 |
+| `source` | no | URL | the public source repository. Since 1.2 |
+| `compatibility` | no | object | `{verified}`: the Taflor version you tested with, shown as advice. Since 1.2 |
 | `api` | for `client` and `system` | semver range | the plugin API versions it works with, such as `"^1.0"` |
 | `protocol` | with `messages` | list of integers | the table protocol versions it works with, such as `[3]` |
 | `requires` | no | list | plugins or server extensions it needs: `{id, version, reason?, type?}`, `type` being `plugin` (the default) or `server-extension`. Checked when a game switches it on. A server extension has to be active on the server, in range, and enabled for the game: one that belongs to a plugin only when the game has that plugin on too |
