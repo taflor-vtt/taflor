@@ -256,7 +256,9 @@
     "extensionVersion": {
       "allOf": [{ "$ref": "#/$defs/releaseFields" }],
       "type": "object",
-      "required": ["download", "api"],
+      "required": ["api"],
+      "if": { "required": ["status"], "properties": { "status": { "const": "blocked" } } },
+      "else": { "required": ["download"] },
       "properties": {
         "download": {
           "description": "The https URL of the wheel, mirrored by the registry. Installed with pip --require-hashes (SPEC §9.5, §10.12).",

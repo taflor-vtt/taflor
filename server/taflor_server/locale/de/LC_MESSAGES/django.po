@@ -12892,3 +12892,12 @@ msgstr ""
 #, python-format
 msgid "%(version)s was yanked: %(reason)s"
 msgstr "%(version)s wurde zurückgezogen: %(reason)s"
+
+#: installs/signing.py:113
+#, python-format
+msgid ""
+"TABLE_REGISTRY_KEYS holds %(value)s, which is no minisign public key (the "
+"base64 line of a .pub file)."
+msgstr ""
+"TABLE_REGISTRY_KEYS enthält %(value)s, und das ist kein öffentlicher "
+"minisign-Schlüssel (die base64-Zeile einer .pub-Datei)."

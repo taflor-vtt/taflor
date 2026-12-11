@@ -2464,7 +2464,8 @@ and taflor.org renders the same index as the pages under `/plugins/`.
   has no `manifest` in the index, so 1.1 leaves it out (it needs `manifest`), and the registry's
   pages say that it needs Taflor 1.2 or later. An instance before 1.2 doesn't check signatures and
   doesn't know statuses: it may offer a yanked version as the newest, which is acceptable.
-- A blocked version MUST NOT give `manifest` or `download`, so an instance before 1.2 drops it.
+- A blocked version, of a plugin or a server extension, MUST NOT give `manifest` or `download`,
+  so an instance before 1.2 drops it, and none installs it.
   An instance from 1.2 on still matches it by id, version and sha256.
 - A version also gives `size`, `api`, `tier` (computed by the registry, §10.4, and computed again
   by the instance at install), `status`, `verifiedWith` where the author named one, and
@@ -2491,7 +2492,7 @@ ignores `signatures` in them.
   only when at least one signature verifies with a shipped key. It MUST also refuse an index whose
   `expires` has passed, whose `generated` is more than 5 minutes in the future, or whose
   `generated` is older than the newest it has accepted (a mirror that serves an old index). A
-  refused index leaves the last accepted one in use until its `expires`, and the management
+  refused index leaves the last accepted one in use until its `expires` (its blocks longer, below), and the management
   interface says why.
 - The registry's CI builds and signs the index on a daily schedule, with `expires` at most 14
   days after `generated`, so the index never gets near its expiry while the CI runs. The private key is a CI secret, and its owner keeps a copy offline.
@@ -2503,7 +2504,9 @@ ignores `signatures` in them.
 
 **When the index is out of reach.** An index that can't be fetched, has expired or is refused
 changes nothing on the instance. Installed plugins and extensions keep running as they are, and
-nothing is switched off or on: only browsing the registry and new status warnings stop. An exact
+nothing is switched off or on: only browsing the registry and new status warnings stop. The
+blocks of the last accepted official index stay in force past its `expires`, until a newer
+accepted index replaces them, since a block only restricts. Its yanks lapse with it. An exact
 pin (a lock, a game import) still installs from its recorded source and sha256 without the index.
 An instance that is offline for good, with the official index in `plugins.catalogs`, shows the
 failure in the install dialog's catalogue tab, never as a standing warning on the dashboard.

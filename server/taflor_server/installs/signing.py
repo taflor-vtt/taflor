@@ -58,6 +58,11 @@ class IndexRefused(FetchError):
     """The official index failed a rule of §10.12. The message says which."""
 
 
+class NoTrustedKeys(IndexRefused):
+    """This Taflor has no key to check the official index with: the shipped keys are
+    placeholders and ``TABLE_REGISTRY_KEYS`` names none. Nothing is fetched then."""
+
+
 @dataclass(frozen=True)
 class Key:
     key_id: str
@@ -90,11 +95,37 @@ def key_from_minisign(text):
 
 def trusted_keys():
     """The keys the official index must be signed with: ``TABLE_REGISTRY_KEYS`` or the
-    shipped ``REGISTRY_KEYS``, without the empty placeholders. ValueError for a key that
-    isn't one."""
+    shipped ``REGISTRY_KEYS``, without the empty placeholders. ``IndexRefused`` for a
+    setting that holds something else than minisign public keys."""
     configured = getattr(settings, "TABLE_REGISTRY_KEYS", None)
     texts = REGISTRY_KEYS if configured is None else configured
-    return [key_from_minisign(text) for text in texts if text]
+    if isinstance(texts, str) or not isinstance(texts, (list, tuple)):
+        texts = [texts]
+    keys = []
+    for text in texts:
+        if not text:
+            continue
+        try:
+            keys.append(key_from_minisign(str(text)))
+        except ValueError:
+            raise IndexRefused(
+                _(
+                    "TABLE_REGISTRY_KEYS holds %(value)s, which is no minisign public key "
+                    "(the base64 line of a .pub file)."
+                )
+                % {"value": repr(str(text))[:60]}
+            ) from None
+    return keys
+
+
+def usable_keys():
+    """``trusted_keys()``, or ``NoTrustedKeys`` when there are none."""
+    keys = trusted_keys()
+    if not keys:
+        raise NoTrustedKeys(
+            _("This Taflor trusts no registry key yet, so it can't check the index.")
+        )
+    return keys
 
 
 def _refuse_number(text):
@@ -166,7 +197,7 @@ def verify(index, keys):
     """The id of the first key in ``keys`` that verifies one of ``index``'s signatures.
     ``IndexRefused`` when none does."""
     if not keys:
-        raise IndexRefused(
+        raise NoTrustedKeys(
             _("This Taflor trusts no registry key yet, so it can't check the index.")
         )
     envelopes = index.get("signatures")

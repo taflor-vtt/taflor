@@ -90,8 +90,9 @@ off.
 Taflor reads its catalogues again when you install or check for an update, and once a day when an
 admin opens the dashboard. To check on a schedule of your own, run
 `taflor manage taflor_catalogues_check` from cron. An instance without a network loses only the
-browsing: what is installed keeps running, and a game import or a lock installs from the
-recorded source and hash.
+browsing: what is installed keeps running, a game import or a lock installs from the recorded
+source and hash, and the blocks Taflor already knows stay in force until a newer index lifts
+them.
 
 ## Required and locked plugins { #locked }
 

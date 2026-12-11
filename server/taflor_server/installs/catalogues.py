@@ -138,12 +138,41 @@ def _fetch(url):
     if not is_official(url):
         index = net.fetch_json(url, max_bytes=MAX_INDEX_BYTES)
         return index, None
+    # Without a key there is nothing to check, so nothing is fetched.
+    keys = signing.usable_keys()
     state = CatalogueState.objects.filter(url=url).first()
     accepted = signing.check(
         net.fetch(url, max_bytes=MAX_INDEX_BYTES),
         newest=state.generated if state is not None else None,
+        keys=keys,
     )
     return accepted.index, accepted
+
+
+def _store(url, statuses, accepted):
+    """Keep what an accepted index says, under a lock on its row. ``False`` when another
+    request stored a newer official index meanwhile: the older one changes nothing, so the
+    rollback floor only rises."""
+    now = timezone.now()
+    with transaction.atomic():
+        state, _created = CatalogueState.objects.select_for_update().get_or_create(
+            url=url
+        )
+        if (
+            accepted is not None
+            and state.generated is not None
+            and accepted.generated < state.generated
+        ):
+            return False
+        state.statuses = [status.as_dict() for status in statuses]
+        state.accepted_at = now
+        state.problem = ""
+        state.problem_at = None
+        if accepted is not None:
+            state.generated = accepted.generated
+            state.expires = accepted.expires
+        state.save()
+    return True
 
 
 def _note_problem(url, problem):
@@ -157,28 +186,34 @@ def load(url, *, fresh=False):
     statuses stored and applied. ``fresh`` fetches it in any case. ``FetchError`` (with
     ``signing.IndexRefused`` among them) when it fails, with the reason noted."""
     key = _cache_key(url)
+    failed_key = key + ":failed"
     if not fresh:
         index = cache.get(key)
         if index is not None:
             return index
+        # A failure is kept as long as an index: no fetch, log line and write per page.
+        failure = cache.get(failed_key)
+        if failure is not None:
+            refused, message = failure
+            raise (signing.IndexRefused if refused else FetchError)(message)
     try:
         index, accepted = _fetch(url)
         statuses = statuses_of_index(index, catalog=url, signed=accepted is not None)
     except FetchError as error:
-        logger.warning("The catalogue %s failed: %s", url, error)
+        if isinstance(error, signing.NoTrustedKeys):
+            logger.info("The catalogue %s isn't read: %s", url, error)
+        else:
+            logger.warning("The catalogue %s failed: %s", url, error)
         _note_problem(url, error)
+        cache.set(
+            failed_key,
+            (isinstance(error, signing.IndexRefused), str(error)),
+            CACHE_SECONDS,
+        )
         raise
-    now = timezone.now()
-    defaults = {
-        "statuses": [status.as_dict() for status in statuses],
-        "accepted_at": now,
-        "problem": "",
-        "problem_at": None,
-    }
-    if accepted is not None:
-        defaults["generated"] = accepted.generated
-        defaults["expires"] = accepted.expires
-    CatalogueState.objects.update_or_create(url=url, defaults=defaults)
+    cache.delete(failed_key)
+    if not _store(url, statuses, accepted):
+        return index
     apply(statuses)
     cache.set(key, index, CACHE_SECONDS)
     if accepted is not None:
@@ -311,8 +346,10 @@ def problems():
 
 
 def statuses(kind=PLUGIN):
-    """The ``Status``es in use: those of the catalogues in ``plugins.catalogs``, the official
-    index's until its ``expires``."""
+    """The ``Status``es in use: those of the catalogues in ``plugins.catalogs``. Past its
+    ``expires`` the official index's blocks stay in use until a newer accepted index replaces
+    them, as a block only ever restricts, and only its yanks lapse (§10.12: an index out of
+    reach changes nothing on the instance)."""
     pol = policy()
     if not pol.catalogs:
         return []
@@ -320,10 +357,11 @@ def statuses(kind=PLUGIN):
     found = []
     for state in CatalogueState.objects.filter(url__in=pol.catalogs):
         signed = is_official(state.url)
-        if signed and (state.expires is None or state.expires <= now):
-            continue
+        expired = signed and (state.expires is None or state.expires <= now)
         for item in state.statuses or ():
             if not isinstance(item, dict) or item.get("kind") != kind:
+                continue
+            if expired and item.get("status") != sources.BLOCKED:
                 continue
             try:
                 found.append(Status(**{**item, "catalog": state.url, "signed": signed}))

@@ -1537,7 +1537,7 @@ def catalogue(*, query="", kind="", tier="", actor, game=None):
                     else "",
                     "installed": (plugin["id"], entry["version"]) in have,
                     "category": _text_of(listing.get("category")),
-                    "systems": _texts_of(listing.get("systems")),
+                    "systems": _systems_of(listing.get("systems")),
                     "license": _text_of(listing.get("license")),
                     "icon": _mirrored(listing.get("icon"), official),
                     "screenshots": [
@@ -1573,10 +1573,22 @@ def _text_of(value):
     return value if isinstance(value, str) else ""
 
 
-def _texts_of(value):
+def _systems_of(value):
+    """The listing's ``systems`` (``[{"id", "version"?}]``, manifest/v2) as texts: the id, and
+    the version range where it has one."""
     if not isinstance(value, list):
         return []
-    return [item for item in value if isinstance(item, str)]
+    found = []
+    for item in value:
+        if not isinstance(item, dict) or not isinstance(item.get("id"), str):
+            continue
+        version = item.get("version")
+        found.append(
+            f"{item['id']} {version}"
+            if isinstance(version, str) and version
+            else item["id"]
+        )
+    return found
 
 
 def _mirrored(url, official):

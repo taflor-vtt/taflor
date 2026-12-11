@@ -47,6 +47,28 @@ def stamp(moment):
     return moment.isoformat().replace("+00:00", "Z")
 
 
+CATALOGUE_SCHEMA = None
+
+
+def valid(value):
+    """``value``, after checking it against ``catalogue/v1.json``: the tests publish only
+    catalogues the schema takes, as the registry's CI writes them."""
+    global CATALOGUE_SCHEMA
+    if CATALOGUE_SCHEMA is None:
+        import taflor_protocol
+
+        CATALOGUE_SCHEMA = taflor_protocol.validator("catalogue/v1.json")
+    errors = [error.message for error in CATALOGUE_SCHEMA.iter_errors(value)]
+    if errors:
+        raise AssertionError(f"not a valid catalogue: {errors}")
+    return value
+
+
+def unsigned(value):
+    """A catalogue of another source, valid, as bytes."""
+    return json.dumps(valid(value)).encode()
+
+
 def signed(index, *, key=CI_KEY, generated=None, expires=None):
     """``index`` with ``generated``, ``expires`` and a signature of ``key``, as bytes."""
     now = timezone.now()
@@ -54,6 +76,7 @@ def signed(index, *, key=CI_KEY, generated=None, expires=None):
         "catalogueVersion": 1,
         "generated": stamp(generated or now - timedelta(minutes=1)),
         "expires": stamp(expires or now + timedelta(days=14)),
+        "plugins": [],
         **index,
     }
     signature = key.sign(signing.canonical(body))
@@ -64,7 +87,7 @@ def signed(index, *, key=CI_KEY, generated=None, expires=None):
             "value": base64.b64encode(signature).decode(),
         }
     ]
-    return json.dumps(body, ensure_ascii=False, indent=1).encode()
+    return json.dumps(valid(body), ensure_ascii=False, indent=1).encode()
 
 
 class SigningTests(TestCase):
@@ -291,6 +314,9 @@ class OfficialIndexTests(RegistryTestCase):
             catalogues.load(OFFICIAL)
         self.assertIn("old copy", CatalogueState.objects.get(url=OFFICIAL).problem)
         self.network.answers[OFFICIAL] = signed({"plugins": []}, key=OTHER_KEY)
+        # A failure is cached like an index: the next fetch comes after CACHE_SECONDS.
+        self.assertIn("old copy", services.catalogue(actor=self.admin)["problems"][0])
+        cache.clear()
         found = services.catalogue(actor=self.admin)
         self.assertIn("No signature", found["problems"][0])
 
@@ -359,7 +385,7 @@ class StatusTests(RegistryTestCase):
         data = zipped(plugin({"a.json": {}}, version="1.0.0"))
         sha = hashlib.sha256(data).hexdigest()
         self.network.answers["https://plugins.example.org/moss.zip"] = data
-        self.network.answers[CATALOG] = json.dumps(
+        self.network.answers[CATALOG] = unsigned(
             [
                 {
                     "id": "moss",
@@ -372,13 +398,13 @@ class StatusTests(RegistryTestCase):
                     ],
                 }
             ]
-        ).encode()
+        )
         staged = services.install(
             {"type": "catalog", "catalog": CATALOG, "id": "moss"}, actor=self.admin
         )
         with self.captureOnCommitCallbacks(execute=True):
             services.commit(staged, actor=self.admin)
-        self.network.answers[CATALOG] = json.dumps(
+        self.network.answers[CATALOG] = unsigned(
             [
                 {
                     "id": "moss",
@@ -387,12 +413,13 @@ class StatusTests(RegistryTestCase):
                             "version": "1.0.0",
                             "sha256": sha,
                             "status": "blocked",
+                            "reason": "Coins.",
                             "reasonType": "malware",
                         }
                     ],
                 }
             ]
-        ).encode()
+        )
         catalogues.load(CATALOG, fresh=True)
         self.assertEqual(PluginRecord.objects.get().switched_off, {})
         self.assertTrue(catalogues.refusal("moss", "1.0.0", sha))
@@ -460,13 +487,45 @@ class MalwareTests(RegistryTestCase):
         self.assertEqual(rows.get(game=None).actor, self.admin)
         services.enable(self.other, "moss", actor=self.admin)
 
-    def test_an_expired_index_ends_its_statuses_but_not_the_switch_off(self):
-        self.switch_off()
+    def expire(self):
         CatalogueState.objects.filter(url=OFFICIAL).update(
             expires=timezone.now() - timedelta(minutes=1)
         )
-        self.assertIsNone(catalogues.status_of("moss", "1.0.0", self.entry["sha256"]))
+
+    def test_an_expired_index_keeps_its_blocks_so_the_undo_waits(self):
+        self.switch_off()
+        self.expire()
+        # Offline for weeks: the block stays until a newer index lifts it.
+        self.assertTrue(
+            catalogues.status_of("moss", "1.0.0", self.entry["sha256"]).malware
+        )
+        with self.assertRaises(Refused) as refused:
+            services.undo_switch_off("moss", "1.0.0", actor=self.admin)
+        self.assertEqual(refused.exception.code, "blocked")
         self.assertTrue(PluginRecord.objects.get().switched_off)
+
+    def test_an_expired_index_keeps_refusing_a_blocked_install(self):
+        data = self.network.answers[self.entry["download"]]
+        services.disable(self.game, "moss", actor=self.admin)
+        services.remove("moss", actor=self.admin)
+        self.publish([self.block(self.entry)])
+        catalogues.load(OFFICIAL, fresh=True)
+        self.expire()
+        with self.assertRaises(Refused) as refused:
+            services.install(
+                {"type": "zip", "upload": data, "filename": "moss.zip"},
+                actor=self.admin,
+            )
+        self.assertEqual(refused.exception.code, "blocked")
+
+    def test_an_expired_index_lets_its_yanks_lapse(self):
+        self.publish([{**self.entry, "status": "yanked", "reason": "Old."}])
+        catalogues.load(OFFICIAL, fresh=True)
+        self.assertEqual(
+            catalogues.status_of("moss", "1.0.0", self.entry["sha256"]).status, "yanked"
+        )
+        self.expire()
+        self.assertIsNone(catalogues.status_of("moss", "1.0.0", self.entry["sha256"]))
 
 
 class LockDropTests(TestCase):
@@ -500,7 +559,7 @@ class BrowserTests(RegistryTestCase):
             listing={
                 "title": {"en": "Moss"},
                 "category": "maps",
-                "systems": ["dnd5e"],
+                "systems": [{"id": "dnd5e", "version": "^2.0"}, {"id": "fate"}],
                 "license": "MIT",
                 "icon": f"{MIRROR}moss/1.0.0/icon.svg",
                 "media": [
@@ -520,14 +579,14 @@ class BrowserTests(RegistryTestCase):
         self.assertEqual(entry["videos"], ["https://video.example/v"])
         self.assertEqual(
             (entry["category"], entry["systems"], entry["license"]),
-            ("maps", ["dnd5e"], "MIT"),
+            ("maps", ["dnd5e ^2.0", "fate"], "MIT"),
         )
         self.assertTrue(entry["needs_new"])
         self.assertEqual(entry["deprecated"], "Use Fern.")
 
     def test_another_catalogue_shows_no_pictures(self):
         data = zipped(plugin({"a.json": {}}, version="1.0.0"))
-        self.network.answers[CATALOG] = json.dumps(
+        self.network.answers[CATALOG] = unsigned(
             [
                 {
                     "id": "moss",
@@ -542,7 +601,7 @@ class BrowserTests(RegistryTestCase):
                     ],
                 }
             ]
-        ).encode()
+        )
         entries = services.catalogue(actor=self.admin)["entries"]
         self.assertEqual(
             [(e["catalog"], e["icon"], e["needs_new"]) for e in entries],
@@ -676,9 +735,11 @@ class OfficialIndexHookTests(RegistryTestCase):
                 "extensions": [
                     {
                         "id": "clocks",
+                        "package": "taflor-clocks",
                         "versions": [
                             {
                                 "version": "1.0.0",
+                                "api": ">=1.1,<2",
                                 "sha256": "e" * 64,
                                 "status": "blocked",
                                 "reason": "Coins.",
@@ -707,3 +768,63 @@ class OfficialIndexHookTests(RegistryTestCase):
         self.assertTrue(
             services.catalogue(actor=self.admin)["entries"][0]["compatible"]
         )
+
+
+class KeyTests(RegistryTestCase):
+    def test_without_keys_nothing_is_fetched(self):
+        fetched = []
+        self.network.answers[OFFICIAL] = signed({})
+        original = self.network.fetch
+
+        def counting(url, **options):
+            fetched.append(url)
+            return original(url, **options)
+
+        self.network.fetch = counting
+        with override_settings(TABLE_REGISTRY_KEYS=[]):
+            with self.assertRaises(signing.NoTrustedKeys):
+                catalogues.load(OFFICIAL)
+            # Cached: the next page neither fetches nor writes.
+            with self.assertRaises(signing.IndexRefused):
+                catalogues.load(OFFICIAL)
+        self.assertEqual(fetched, [])
+        self.assertIn(
+            "no registry key", CatalogueState.objects.get(url=OFFICIAL).problem
+        )
+
+    def test_a_bad_key_setting_says_so(self):
+        with override_settings(TABLE_REGISTRY_KEYS=["not a key"]):
+            with self.assertRaisesMessage(signing.IndexRefused, "TABLE_REGISTRY_KEYS"):
+                catalogues.load(OFFICIAL)
+            self.client.force_login(self.admin)
+            response = self.client.get(reverse("manage:plugin_catalogue"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "TABLE_REGISTRY_KEYS")
+
+    def test_an_older_index_stored_late_doesnt_lower_the_floor(self):
+        now = timezone.now()
+        newer = signing.Accepted(
+            index={}, generated=now, expires=now + timedelta(days=1), key_id=""
+        )
+        older = signing.Accepted(
+            index={},
+            generated=now - timedelta(hours=1),
+            expires=now + timedelta(days=1),
+            key_id="",
+        )
+        self.assertTrue(catalogues._store(OFFICIAL, [], newer))
+        self.assertFalse(catalogues._store(OFFICIAL, [], older))
+        self.assertEqual(CatalogueState.objects.get(url=OFFICIAL).generated, now)
+
+
+class ReleaseKeyTests(TestCase):
+    def test_a_release_ships_the_registry_keys(self):
+        """A release (no .dev version) can't ship the placeholders: the registry's public
+        keys (taflor-registry keys/) go into ``signing.REGISTRY_KEYS`` first."""
+        import taflor_server
+
+        if ".dev" in taflor_server.__version__:
+            self.skipTest("a development version may run without registry keys")
+        self.assertTrue(all(signing.REGISTRY_KEYS), "REGISTRY_KEYS holds a placeholder")
+        for text in signing.REGISTRY_KEYS:
+            signing.key_from_minisign(text)
