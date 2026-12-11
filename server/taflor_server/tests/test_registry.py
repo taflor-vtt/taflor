@@ -129,10 +129,27 @@ class SigningTests(TestCase):
     def test_without_a_trusted_key_nothing_verifies(self):
         with self.assertRaisesMessage(signing.IndexRefused, "no registry key"):
             signing.check(signed({"plugins": []}), keys=[])
-        # The shipped keys are placeholders until RG-3.
+        # The test settings trust no key, so no test reads taflor.org.
         self.assertEqual(signing.trusted_keys(), [])
         with override_settings(TABLE_REGISTRY_KEYS=KEYS):
             self.assertEqual(len(signing.trusted_keys()), 2)
+
+    def test_the_shipped_keys_are_the_registrys(self):
+        """The keys of taflor-registry ``keys/``: the CI's and the spare, each with the id its
+        file is named after."""
+        self.assertEqual(
+            [signing.key_from_minisign(text).key_id for text in signing.REGISTRY_KEYS],
+            ["10752545BCEBBCD6", "74516BB28BC99427"],
+        )
+        with override_settings(TABLE_REGISTRY_KEYS=None):
+            self.assertEqual(
+                [key.key_id for key in signing.trusted_keys()],
+                ["10752545BCEBBCD6", "74516BB28BC99427"],
+            )
+        # A fixture key verifies nothing the shipped keys don't sign.
+        with override_settings(TABLE_REGISTRY_KEYS=None):
+            with self.assertRaisesMessage(signing.IndexRefused, "No signature"):
+                signing.check(signed({}), keys=signing.trusted_keys())
 
     def test_numbers_that_jcs_writes_differently_are_refused(self):
         for text in (
@@ -821,16 +838,13 @@ class KeyTests(RegistryTestCase):
 
 
 class ReleaseKeyTests(TestCase):
-    def test_a_release_ships_the_registry_keys(self):
-        """A release (no .dev version) can't ship the placeholders: the registry's public
-        keys (taflor-registry keys/) go into ``signing.REGISTRY_KEYS`` first."""
-        import taflor_server
-
-        if ".dev" in taflor_server.__version__:
-            self.skipTest("a development version may run without registry keys")
-        self.assertTrue(all(signing.REGISTRY_KEYS), "REGISTRY_KEYS holds a placeholder")
-        for text in signing.REGISTRY_KEYS:
-            signing.key_from_minisign(text)
+    def test_every_version_ships_the_registry_keys(self):
+        """No version, a development one included, ships an empty key or one that doesn't
+        parse: the CI's key and a spare, the registry's public keys (taflor-registry keys/)."""
+        self.assertEqual(len(signing.REGISTRY_KEYS), 2)
+        self.assertTrue(all(signing.REGISTRY_KEYS), "REGISTRY_KEYS holds an empty key")
+        ids = {signing.key_from_minisign(text).key_id for text in signing.REGISTRY_KEYS}
+        self.assertEqual(len(ids), 2, "the CI's key and the spare are the same")
 
 
 class OpenTableTests(TableSocketTestMixin, RegistryTestCase):
