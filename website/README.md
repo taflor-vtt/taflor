@@ -45,7 +45,9 @@ Static site for taflor.org: the product page in English (`/`) and German (`/de/`
   from the image's `/docker-entrypoint.d/` and fills the legal pages' placeholders from the
   environment. Without a value the container stops.
 - `deploy/`: swarm stack and deploy script for `~/deployments/taflor` (traefik, `myresolver`;
-  www.taflor.org, taflor.de and www.taflor.de redirect permanently to https://taflor.org).
+  www.taflor.org, taflor.de and www.taflor.de redirect permanently to https://taflor.org), and
+  the plugin registry's parts: `registry-receive.sh`, `registry.yml`, `registry-manage.sh` (see
+  Deploy).
 
 ## Build
 
@@ -81,6 +83,45 @@ TAFLOR_LEGAL_PHONE="<phone number>"
 `deploy.sh` refuses to deploy without them, and `deployment.yml` passes them to the container,
 where `nginx/legal.sh` writes them into the four legal pages. Changing a value needs another
 `deploy.sh` run, not a new image.
+
+### The plugin registry
+
+nginx serves the registry's signed index and mirror, `/registry/index.json` and
+`/registry/files/`, from `~/deployments/taflor/registry/current` on the host, mounted read-only
+at `/srv/registry` (`deploy.sh` creates the folder). The registry's publish workflow
+(taflor/registry) fills it over ssh with a deploy key whose `authorized_keys` line allows only
+`registry-receive.sh`:
+
+```text
+restrict,command="/home/<user>/deployments/taflor/registry-receive.sh" ssh-ed25519 AAAA... taflor-registry-publish
+```
+
+The script lets rsync write into `registry/incoming/` (rrsync, write-only) and, on `activate`,
+checks the upload against the run's `SHA256SUMS`, hard-links exactly those files into
+`registry/releases/<time>-<hash>/` and points `current` at it in one rename. The five newest
+releases stay. A rollback points `current` back at an older one:
+
+```sh
+cd ~/deployments/taflor/registry
+ln -s releases/<older> current.new && mv -T current.new current
+```
+
+Instances refuse an index older than the newest they have accepted, so a rollback helps against
+broken files, not against a bad index: for that the registry publishes a new one.
+
+The submission service (`/registry/submit/`, `/registry/review/`) runs in the same stack once
+`.env` sets `TAFLOR_REGISTRY_SERVICE=1` and the service's settings (`registry.yml` lists them).
+Its image is `lorebase.eu/sven/taflor-registry-service` (taflor/registry, `service/Dockerfile`).
+Its data (the SQLite queue, its clone of taflor/registry, `ssh/known_hosts` for lorebase.eu)
+lives in `~/deployments/taflor/registry-service`, and its deploy key for lorebase.eu is the swarm
+secret `taflor_registry_git_key`. Without the service those paths answer 502 and the rest of the
+site works. Cron runs its commands through `registry-manage.sh`, each run skipped while the last
+one still runs:
+
+```cron
+* * * * *  flock -n /tmp/taflor-registry-check.lock ~/deployments/taflor/registry-manage.sh check_submissions
+17 * * * * flock -n /tmp/taflor-registry-poll.lock ~/deployments/taflor/registry-manage.sh poll_listings
+```
 
 ## Writing
 

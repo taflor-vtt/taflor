@@ -3,9 +3,17 @@
 # with REGISTRY_TOKEN (or FORGEJO_TOKEN) for lorebase.eu and the operator's address and phone
 # number for the legal pages (TAFLOR_LEGAL_STREET, TAFLOR_LEGAL_PLACE, TAFLOR_LEGAL_PHONE, see
 # website/nginx/legal.sh). They are not in the repository or the image.
+#
+# /registry/ serves the plugin registry's signed index and mirror from TAFLOR_REGISTRY_DIR on the
+# host (deploy.sh sets it to ./registry), which the registry's CI fills through
+# registry-receive.sh. registry.yml adds the submission service to this stack (website/README.md).
 networks:
   traefik_public:
     external: true
+  # nginx and the submission service (registry.yml). Not internal: the service fetches
+  # submissions, pushes to lorebase.eu and sends mail.
+  registry:
+    driver: overlay
 
 services:
   web:
@@ -14,6 +22,12 @@ services:
       TAFLOR_LEGAL_STREET: ${TAFLOR_LEGAL_STREET:?set in .env}
       TAFLOR_LEGAL_PLACE: ${TAFLOR_LEGAL_PLACE:?set in .env}
       TAFLOR_LEGAL_PHONE: ${TAFLOR_LEGAL_PHONE:?set in .env}
+    volumes:
+      # releases/ and the symlink current, read-only: nginx follows current per request.
+      - type: bind
+        source: ${TAFLOR_REGISTRY_DIR:?deploy.sh sets it}
+        target: /srv/registry
+        read_only: true
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
       timeout: 5s
@@ -54,3 +68,4 @@ services:
         order: start-first
     networks:
       - traefik_public
+      - registry

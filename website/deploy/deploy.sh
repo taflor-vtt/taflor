@@ -1,5 +1,7 @@
 #!/bin/sh
 # Deploy the Taflor website stack. Usage: ./deploy.sh [image tag, default latest]
+# With TAFLOR_REGISTRY_SERVICE=1 in .env, the stack also runs the registry's submission service
+# (registry.yml, its settings in .env as well, website/README.md).
 set -eu
 
 STACK_NAME="taflor"
@@ -34,7 +36,20 @@ for name in TAFLOR_LEGAL_STREET TAFLOR_LEGAL_PLACE TAFLOR_LEGAL_PHONE; do
     export "$name"
 done
 
+# The registry's tree (registry-receive.sh fills it), mounted into nginx at /srv/registry.
+export TAFLOR_REGISTRY_DIR="${TAFLOR_REGISTRY_DIR:-$DEPLOYMENT_DIR/registry}"
+mkdir -p "$TAFLOR_REGISTRY_DIR/releases"
+
 printf '%s' "$REGISTRY_TOKEN" | docker login -u "$REGISTRY_USER" --password-stdin "$REGISTRY"
 docker pull "$IMAGE"
 export TAFLOR_WEBSITE_IMAGE="$IMAGE"
-docker stack deploy "$STACK_NAME" --compose-file deployment.yml --with-registry-auth
+
+set -- --compose-file deployment.yml
+if [ "${TAFLOR_REGISTRY_SERVICE:-}" = 1 ]; then
+    export TAFLOR_REGISTRY_SERVICE_IMAGE="${TAFLOR_REGISTRY_SERVICE_IMAGE:-$REGISTRY/sven/taflor-registry-service:latest}"
+    export TAFLOR_REGISTRY_DATA="${TAFLOR_REGISTRY_DATA:-$DEPLOYMENT_DIR/registry-service}"
+    mkdir -p "$TAFLOR_REGISTRY_DATA"
+    docker pull "$TAFLOR_REGISTRY_SERVICE_IMAGE"
+    set -- "$@" --compose-file registry.yml
+fi
+docker stack deploy "$STACK_NAME" "$@" --with-registry-auth
