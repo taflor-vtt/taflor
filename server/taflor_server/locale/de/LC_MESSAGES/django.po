@@ -8537,11 +8537,6 @@ msgstr "Plugin-Installation"
 msgid "plugin install jobs"
 msgstr "Plugin-Installationen"
 
-#: templates/taflor_manage/plugins/_catalogue.html:3
-#, python-format
-msgid "A catalogue failed: %(problem)s"
-msgstr "Ein Katalog ist fehlgeschlagen: %(problem)s"
-
 #: templates/taflor_manage/plugins/_catalogue.html:11
 #, python-format
 msgid "compatible (api %(api)s)"
@@ -8618,10 +8613,6 @@ msgstr "%(plugin)s ist aktuell."
 #: templates/taflor_manage/plugins/removed.html:11
 msgid "Back to the plugin"
 msgstr "Zurück zum Plugin"
-
-#: templates/taflor_manage/plugins/_job_status.html:17
-msgid "Installed."
-msgstr "Installiert."
 
 #: templates/taflor_manage/plugins/_job_status.html:17
 #: templates/taflor_manage/plugins/detail.html:6
@@ -8916,10 +8907,6 @@ msgstr "Plugins der Kataloge zeigen"
 #: templates/taflor_manage/plugins/install.html:28
 msgid "This instance allows no install source for you."
 msgstr "Diese Instanz erlaubt dir keine Quelle zum Installieren."
-
-#: templates/taflor_manage/plugins/install.html:30
-msgid "Nothing is installed before you have seen the review."
-msgstr "Installiert wird erst, wenn du die Prüfung gesehen hast."
 
 #: templates/taflor_manage/plugins/installed.html:6
 msgid ""
@@ -13171,3 +13158,139 @@ msgstr "%(version)s installieren"
 #: standalone/templates/taflor_manage_extensions/list.html:103
 msgid "The registry lists no server extension yet."
 msgstr "Die Registry führt noch keine Servererweiterung."
+
+#: installs/services.py
+#, python-format
+msgid "The operator allows plugins of these tiers only: %(tiers)s."
+msgstr "Der Betreiber erlaubt nur Plugins dieser Stufen: %(tiers)s."
+
+#: templates/taflor_manage/plugins/_catalogue.html
+#, python-format
+msgid ""
+"Taflor didn't accept the index of %(catalog)s, so it offers nothing from "
+"there:"
+msgstr ""
+"Taflor hat den Index von %(catalog)s nicht angenommen und bietet von dort "
+"nichts an:"
+
+#: templates/taflor_manage/plugins/_catalogue.html
+#, python-format
+msgid "%(catalog)s can't be read right now, so it offers nothing:"
+msgstr ""
+"%(catalog)s lässt sich gerade nicht lesen, deshalb bietet Taflor von dort "
+"nichts an:"
+
+#: templates/taflor_manage/plugins/_catalogue.html
+msgid "The other sources still work."
+msgstr "Die anderen Quellen funktionieren weiterhin."
+
+#: templates/taflor_manage/plugins/_catalogue.html
+msgid "What it gets"
+msgstr "Was es darf"
+
+#: templates/taflor_manage/plugins/_catalogue.html
+msgid ""
+"Install puts a plugin on the whole instance with one click. Should it ask for "
+"permissions, you check them first."
+msgstr ""
+"Installieren richtet ein Plugin mit einem Klick für die ganze Instanz ein. "
+"Fragt es nach Berechtigungen, prüfst du sie vorher."
+
+#: templates/taflor_manage/plugins/_catalogue.html
+msgid "You see the review before it is installed."
+msgstr "Vor der Installation siehst du die Prüfung."
+
+#: templates/taflor_manage/plugins/_catalogue.html
+msgid "You see what changed before it is installed."
+msgstr "Vor der Installation siehst du, was sich geändert hat."
+
+#: templates/taflor_manage/plugins/_install.html
+msgid "From the registry"
+msgstr "Aus der Registry"
+
+#: templates/taflor_manage/plugins/_install.html
+msgid "From the catalogues"
+msgstr "Aus den Katalogen"
+
+#: templates/taflor_manage/plugins/_install.html
+msgid "The operator switched off installs from catalogues (plugins.sources)."
+msgstr ""
+"Der Betreiber hat Installationen aus Katalogen abgeschaltet (plugins.sources)."
+
+#: templates/taflor_manage/plugins/_install.html
+msgid "The operator named no catalogue (plugins.catalogs)."
+msgstr "Der Betreiber hat keinen Katalog eingetragen (plugins.catalogs)."
+
+#: templates/taflor_manage/plugins/_install.html
+msgid "The catalogues offer you nothing to install here."
+msgstr "Aus den Katalogen kannst du hier nichts installieren."
+
+#: templates/taflor_manage/plugins/_install.html
+msgid "The other sources below still work."
+msgstr "Die anderen Quellen unten funktionieren weiterhin."
+
+#: templates/taflor_manage/plugins/_install.html
+msgid ""
+"Nothing from these sources is installed before you have seen the review."
+msgstr ""
+"Aus diesen Quellen wird erst installiert, wenn du die Prüfung gesehen hast."
+
+#: templates/taflor_manage/plugins/_job_status.html
+msgid "Install another plugin"
+msgstr "Weiteres Plugin installieren"
+
+#: templates/taflor_manage/plugins/_tier_gets.html
+msgid "Data and pictures for the table. No code runs."
+msgstr "Daten und Bilder für den Spieltisch. Es läuft kein Code."
+
+#: templates/taflor_manage/plugins/_tier_gets.html
+msgid "Colours, fonts and a stylesheet for the table. No code runs."
+msgstr ""
+"Farben, Schriften und ein Stylesheet für den Spieltisch. Es läuft kein Code."
+
+#: templates/taflor_manage/plugins/_tier_gets.html
+msgid "Code that runs in a sandboxed frame, apart from the table page."
+msgstr ""
+"Code, der abgeschottet in einem eigenen Rahmen läuft, getrennt von der Seite "
+"des Spieltischs."
+
+#: templates/taflor_manage/plugins/_tier_gets.html
+msgid ""
+"Code that runs in the table page, with the rights of everyone who opens it."
+msgstr ""
+"Code, der in der Seite des Spieltischs läuft, mit den Rechten aller, die sie "
+"öffnen."
+
+#: templates/taflor_manage/plugins/job.html
+msgid "The one-click install stopped here, so you can check the plugin first."
+msgstr ""
+"Die Installation per Klick hält hier an, damit du das Plugin vorher prüfen "
+"kannst."
+
+#: templates/taflor_manage/plugins/job.html
+msgid "Its tier isn't the one its card showed."
+msgstr "Seine Stufe ist nicht die, die seine Karte gezeigt hat."
+
+#: templates/taflor_manage/plugins/job.html
+msgid "It brings code for the table page, which needs your confirmation."
+msgstr ""
+"Es bringt Code für die Seite des Spieltischs mit, den du erst bestätigen "
+"musst."
+
+#: templates/taflor_manage/plugins/job.html
+msgid ""
+"It asks for permissions, table capabilities or CSP origins, which its card "
+"couldn't show."
+msgstr ""
+"Es fragt nach Berechtigungen, Fähigkeiten des Spieltischs oder CSP-Quellen, "
+"die seine Karte nicht zeigen konnte."
+
+#: templates/taflor_manage/plugins/job.html
+msgid "Another version of it is installed. The review shows what changed."
+msgstr ""
+"Eine andere Version ist schon installiert. Die Prüfung zeigt, was sich "
+"geändert hat."
+
+#: templates/taflor_manage/plugins/job.html
+msgid "Its catalogue yanked this version."
+msgstr "Sein Katalog hat diese Version zurückgezogen."

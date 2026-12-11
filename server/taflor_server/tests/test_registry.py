@@ -335,10 +335,12 @@ class OfficialIndexTests(RegistryTestCase):
         self.assertIn("old copy", CatalogueState.objects.get(url=OFFICIAL).problem)
         self.network.answers[OFFICIAL] = signed({"plugins": []}, key=OTHER_KEY)
         # A failure is cached like an index: the next fetch comes after CACHE_SECONDS.
-        self.assertIn("old copy", services.catalogue(actor=self.admin)["problems"][0])
+        self.assertIn(
+            "old copy", services.catalogue(actor=self.admin)["problems"][0]["message"]
+        )
         cache.clear()
         found = services.catalogue(actor=self.admin)
-        self.assertIn("No signature", found["problems"][0])
+        self.assertIn("No signature", found["problems"][0]["message"])
 
     def test_an_unreachable_index_changes_nothing_installed(self):
         entry = self.release("1.0.0")

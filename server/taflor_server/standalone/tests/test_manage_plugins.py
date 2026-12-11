@@ -544,12 +544,17 @@ class SourceTests(ScreenTestCase):
         self.assertEqual(
             self.forms(response), {"folder", "zip", "github", "manifest_url"}
         )
-        self.assertContains(response, 'id="install-panel-catalog"')
+        self.assertContains(response, 'id="catalogue-results"')
+        # The catalogues are no tab among the other sources.
+        self.assertNotContains(response, 'id="install-tab-catalog"')
 
     def test_no_catalogue_browser_without_a_catalogue(self):
         self.log_in(self.admin)
         response = self.client.get(INSTALL)
-        self.assertNotContains(response, 'id="install-panel-catalog"')
+        self.assertNotContains(response, 'id="catalogue-results"')
+        self.assertContains(
+            response, "The operator named no catalogue (plugins.catalogs)."
+        )
         self.assertEqual(
             self.forms(response), {"folder", "zip", "github", "manifest_url"}
         )
@@ -559,7 +564,12 @@ class SourceTests(ScreenTestCase):
         with override_settings(TABLE_PLUGINS=standalone(sources=["bundled", "github"])):
             response = self.client.get(INSTALL)
             self.assertEqual(self.forms(response), {"github"})
-            self.assertNotContains(response, 'id="install-panel-catalog"')
+            self.assertNotContains(response, 'id="catalogue-results"')
+            self.assertContains(
+                response,
+                "The operator switched off installs from catalogues (plugins.sources).",
+            )
+            self.assertContains(response, "The other sources below still work.")
             refused = self.client.post(
                 INSTALL,
                 {"source_type": "zip", "zip-archive": upload(plugin({"a.json": {}}))},
@@ -733,16 +743,27 @@ class CatalogueBrowserTests(ScreenTestCase):
         self.log_in(self.gm)
         response = self.client.get(CATALOGUE)
         self.assertContains(response, "Moss")
-        self.assertNotContains(response, "Lantern")
+        # What the GM may not install shows without a button, and says why.
+        self.assertContains(response, "Lantern")
+        self.assertContains(
+            response, "A game takes content and skins only. Ask the instance admin."
+        )
+        self.assertContains(response, 'name="catalog-plugin"', count=1)
         self.assertContains(response, f'name="catalog-game" value="{self.game.pk}"')
+        # A GM's install keeps its review.
+        self.assertNotContains(response, 'name="catalog-one_click"')
+        self.assertContains(response, "You see the review before it is installed.")
 
     def test_an_admin_browses_for_one_game(self):
         self.log_in(self.admin)
         response = self.client.get(CATALOGUE, {"game": self.game.key})
         self.assertContains(response, "Moss")
         # Into a game: content and skins only.
-        self.assertNotContains(response, "Lantern")
+        self.assertContains(
+            response, "A game takes content and skins only. Ask the instance admin."
+        )
         self.assertContains(response, f'name="catalog-game" value="{self.game.pk}"')
+        self.assertNotContains(response, 'name="catalog-one_click"')
         self.assertContains(
             response, f'type="hidden" name="game" value="{self.game.key}"'
         )
@@ -750,7 +771,317 @@ class CatalogueBrowserTests(ScreenTestCase):
     def test_a_failing_catalogue_is_named(self):
         self.network.answers.pop(CATALOG)
         self.log_in(self.admin)
-        self.assertContains(self.client.get(CATALOGUE), "A catalogue failed")
+        response = self.client.get(CATALOGUE)
+        self.assertContains(
+            response, f"{CATALOG} can't be read right now, so it offers nothing:"
+        )
+        self.assertContains(response, f"no answer for {CATALOG}")
+        self.assertNotContains(response, "No plugin in the catalogues matches.")
+
+    def test_a_refused_index_is_named_and_the_other_sources_stay(self):
+        from taflor_server.installs import catalogues, signing
+
+        self.log_in(self.admin)
+        with mock.patch.object(
+            catalogues,
+            "load",
+            side_effect=signing.IndexRefused("The index expired at 2026-12-01."),
+        ):
+            response = self.client.get(INSTALL)
+        self.assertContains(
+            response,
+            f"Taflor didn't accept the index of {CATALOG}, so it offers nothing "
+            "from there: The index expired at 2026-12-01.",
+        )
+        self.assertContains(response, "The other sources still work.")
+        self.assertContains(response, 'name="source_type" value="zip"')
+
+    def test_a_tier_the_operator_leaves_out_shows_why(self):
+        self.log_in(self.admin)
+        with override_settings(
+            TABLE_PLUGINS=standalone(
+                catalogs=[CATALOG], allow_tiers=["content", "skin", "iframe"]
+            )
+        ):
+            response = self.client.get(CATALOGUE)
+        self.assertContains(response, "Lantern")
+        self.assertContains(
+            response,
+            "The operator allows plugins of these tiers only: T0 content, T1 skin, "
+            "T2 frame.",
+        )
+        self.assertContains(response, 'name="catalog-plugin"', count=1)
+
+    def test_yanked_and_blocked_versions_are_never_offered(self):
+        index = json.loads(self.network.answers[CATALOG])
+        moss, lantern = index["plugins"]
+        moss["versions"][1]["status"] = "yanked"
+        moss["versions"][1]["reason"] = "broken"
+        lantern["status"] = "blocked"
+        lantern["reason"] = "malware"
+        self.network.answers[CATALOG] = json.dumps(index).encode()
+        self.log_in(self.admin)
+        response = self.client.get(CATALOGUE)
+        # The newest stable version instead of the yanked one, and nothing of a blocked
+        # plugin.
+        self.assertContains(response, 'name="catalog-version" value="1.0.0"')
+        self.assertNotContains(response, "1.2.0")
+        self.assertNotContains(response, "Lantern")
+
+    def test_a_version_another_catalogue_blocks_is_left_out(self):
+        from taflor_server.models import CatalogueState
+
+        other = "https://other.example.org/index.json"
+        CatalogueState.objects.create(
+            url=other,
+            statuses=[
+                {
+                    "kind": "plugin",
+                    "id": "moss",
+                    "version": "1.2.0",
+                    "sha256": "b" * 64,
+                    "status": "blocked",
+                    "reason": "stolen art",
+                    "reason_type": "license",
+                }
+            ],
+        )
+        self.log_in(self.admin)
+        with override_settings(TABLE_PLUGINS=standalone(catalogs=[CATALOG, other])):
+            # The other catalogue is out of reach: what it marked last stays in use.
+            response = self.client.get(CATALOGUE)
+        self.assertNotContains(response, "Moss")
+        self.assertContains(response, "Lantern")
+
+
+class OneClickTests(ScreenTestCase):
+    """The admin's install button on a catalogue card (PI-1): one POST installs the plugin
+    for the whole instance, unless it asks for more than its card showed."""
+
+    def setUp(self):
+        super().setUp()
+        from django.core.cache import cache
+
+        cache.clear()
+        self.offer("1.0.0")
+        self.enterContext(
+            override_settings(TABLE_PLUGINS=standalone(catalogs=[CATALOG]))
+        )
+        self.log_in(self.admin)
+
+    def offer(self, *versions, tier="content", files=None, title="Moss"):
+        entries = []
+        for version in versions:
+            url, sha = self.network.publish(
+                files(version) if files else plugin({"a.json": {}}, version=version),
+                version,
+                base="https://plugins.example.org/moss",
+            )
+            entries.append(
+                {"version": version, "manifest": url, "sha256": sha, "tier": tier}
+            )
+        self.network.answers[CATALOG] = json.dumps(
+            {
+                "plugins": [
+                    {
+                        "id": "moss" if not files else "lantern",
+                        "title": {"en": title},
+                        "kind": "content",
+                        "tier": tier,
+                        "versions": entries,
+                    }
+                ]
+            }
+        ).encode()
+        from django.core.cache import cache
+
+        cache.clear()
+
+    def click(self, plugin_id="moss", version="1.0.0", tier="content", **extra):
+        data = {
+            "source_type": "catalog",
+            "catalog-catalog": CATALOG,
+            "catalog-plugin": plugin_id,
+            "catalog-version": version,
+            "catalog-one_click": "1",
+            "catalog-tier": tier,
+            **extra,
+        }
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(INSTALL, data)
+        self.assertEqual(response.status_code, 302, response.content[:2000])
+        return response
+
+    def test_the_install_screen_shows_the_registry_first(self):
+        response = self.client.get(INSTALL)
+        self.assert_strict(response)
+        page = response.content.decode()
+        # The cards are on the page itself, before the other sources.
+        self.assertIn("Moss", page)
+        self.assertLess(page.index("Moss"), page.index("Other sources"))
+        self.assertLess(page.index("Moss"), page.index('value="zip"'))
+        self.assertNotIn('hx-trigger="intersect once"', page)
+        self.assertIn('name="catalog-one_click" value="1"', page)
+        self.assertIn('name="catalog-tier" value="content"', page)
+        self.assertIn("Data and pictures for the table. No code runs.", page)
+        self.assertIn(
+            "Install puts a plugin on the whole instance with one click. Should it ask "
+            "for permissions, you check them first.",
+            page,
+        )
+        # Opening the screen starts nothing.
+        self.assertFalse(PluginInstallJob.objects.exists())
+
+    def test_one_click_installs_the_plugin(self):
+        response = self.click()
+        job = self.job()
+        self.assertRedirects(response, reverse("manage:plugin_job", args=[job.pk]))
+        self.assertEqual(job.status, PluginInstallJob.COMMITTED, job.message)
+        record = PluginRecord.objects.get()
+        self.assertEqual(
+            (record.plugin_id, record.version, record.game, record.installed_by),
+            ("moss", "1.0.0", None, self.admin),
+        )
+        self.assertTrue(record.verified)
+        self.assertEqual(record.source["type"], "catalog")
+        self.assertTrue(
+            AuditEntry.objects.filter(
+                action="plugin.install", target="moss@1.0.0"
+            ).exists()
+        )
+        self.assertTrue((plugins_root() / "moss" / "1.0.0").is_dir())
+        page = self.client.get(response["Location"])
+        self.assertContains(page, "moss 1.0.0 is installed.")
+        self.assertContains(page, reverse("manage:plugin", args=["moss"]))
+        self.assertContains(
+            self.client.get(PLUGINS), reverse("manage:plugin", args=["moss"])
+        )
+        # The card says so and offers it no more.
+        card = self.client.get(CATALOGUE)
+        self.assertContains(card, ">installed</span>")
+        self.assertNotContains(card, 'name="catalog-plugin"')
+
+    def test_a_newer_version_is_an_update_with_its_review(self):
+        self.click()
+        self.offer("1.0.0", "1.1.0")
+        card = self.client.get(CATALOGUE)
+        self.assertContains(card, "1.0.0 installed")
+        self.assertContains(card, "Update to 1.1.0")
+        self.assertContains(card, "You see what changed before it is installed.")
+        self.assertNotContains(card, 'name="catalog-one_click"')
+        # The click of an older card still stops at the review.
+        self.click(version="1.1.0")
+        job = self.job()
+        self.assertEqual(job.status, PluginInstallJob.STAGED, job.message)
+        self.assertEqual(job.review["held"], "update")
+        page = self.client.get(reverse("manage:plugin_job", args=[job.pk]))
+        self.assertContains(
+            page,
+            "The one-click install stopped here, so you can check the plugin first.",
+        )
+        self.assertContains(page, 'name="all_games"')
+        self.assertEqual(PluginRecord.objects.count(), 1)
+
+    def test_a_plugin_of_another_tier_stops_at_the_review(self):
+        # The catalogue lists a code plugin as content.
+        self.offer("1.0.0", files=lambda version: module(version), title="Lantern")
+        self.click(plugin_id="lantern")
+        job = self.job()
+        self.assertEqual(job.status, PluginInstallJob.STAGED, job.message)
+        self.assertEqual(job.review["held"], "tier")
+        page = self.client.get(reverse("manage:plugin_job", args=[job.pk]))
+        self.assertContains(page, "Its tier isn't the one its card showed.")
+        self.assertContains(page, 'name="trust_code"')
+        self.assertFalse(PluginRecord.objects.exists())
+
+    def test_a_code_plugin_goes_to_the_review(self):
+        self.offer("1.0.0", tier="module", files=lambda version: module(version))
+        card = self.client.get(CATALOGUE)
+        self.assertContains(
+            card,
+            "Code that runs in the table page, with the rights of everyone who opens it.",
+        )
+        self.assertContains(card, "You see the review before it is installed.")
+        self.assertNotContains(card, 'name="catalog-one_click"')
+        self.click(plugin_id="lantern", tier="module")
+        job = self.job()
+        self.assertEqual(job.status, PluginInstallJob.STAGED, job.message)
+        self.assertEqual(job.review["held"], "module")
+        self.assertFalse(PluginRecord.objects.exists())
+
+    def test_the_policy_still_decides(self):
+        self.offer("1.0.0", tier="module", files=lambda version: module(version))
+        with override_settings(
+            TABLE_PLUGINS=standalone(catalogs=[CATALOG], allow_tiers=["content"])
+        ):
+            card = self.client.get(CATALOGUE)
+            self.assertContains(
+                card, "The operator allows plugins of these tiers only: T0 content."
+            )
+            self.assertNotContains(card, 'name="catalog-plugin"')
+            self.click(plugin_id="lantern", tier="module")
+        job = self.job()
+        self.assertEqual(job.status, PluginInstallJob.FAILED)
+        self.assertFalse(PluginRecord.objects.exists())
+
+    def test_a_gm_keeps_the_review(self):
+        self.log_in(self.gm)
+        self.click(**{"catalog-game": self.game.pk})
+        job = self.job()
+        self.assertEqual(job.status, PluginInstallJob.STAGED, job.message)
+        self.assertNotIn("held", job.review)
+        self.assertFalse(PluginRecord.objects.exists())
+
+    def test_a_refused_commit_ends_the_job_as_failed(self):
+        with mock.patch.object(
+            services,
+            "commit",
+            side_effect=services.Refused(
+                "installed", "moss@1.0.0 is installed already."
+            ),
+        ):
+            self.click()
+        job = self.job()
+        self.assertEqual(job.status, PluginInstallJob.FAILED)
+        self.assertEqual(job.message, "moss@1.0.0 is installed already.")
+        self.assertFalse(
+            (plugins_root() / ".staging").exists()
+            and any((plugins_root() / ".staging").iterdir())
+        )
+        page = self.client.get(reverse("manage:plugin_job", args=[job.pk]))
+        self.assertContains(page, "moss@1.0.0 is installed already.")
+
+    def test_one_click_needs_a_post(self):
+        response = self.client.get(
+            INSTALL,
+            {
+                "source_type": "catalog",
+                "catalog-catalog": CATALOG,
+                "catalog-plugin": "moss",
+                "catalog-version": "1.0.0",
+                "catalog-one_click": "1",
+                "catalog-tier": "content",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(PluginInstallJob.objects.exists())
+
+
+class HeldTests(ScreenTestCase):
+    def test_what_stops_a_one_click_install(self):
+        base = {"tier": "content", "permissions": [], "needs": [], "csp": {}}
+        for review, tier, reason in (
+            (base, "content", ""),
+            (base, "skin", "tier"),
+            ({**base, "tier": "module"}, "module", "module"),
+            ({**base, "permissions": [{"name": "sound"}]}, "content", "asks"),
+            ({**base, "needs": ["dice"]}, "content", "asks"),
+            ({**base, "csp": {"img-src": ["https://x"]}}, "content", "asks"),
+            ({**base, "update_of": "0.9.0"}, "content", "update"),
+            ({**base, "yanked": {"reason": "x"}}, "content", "yanked"),
+        ):
+            with self.subTest(review=review, tier=tier):
+                self.assertEqual(jobs.held(review, tier), reason)
 
 
 class GmInstallTests(ScreenTestCase):

@@ -267,10 +267,6 @@ section.manage-banner button:hover {
   padding: 0;
   list-style: none;
 }
-.manage-entry {
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--manage-border);
-}
 .manage-entry p {
   margin: 0.25rem 0;
 }
@@ -553,6 +549,10 @@ section.manage-banner button:hover {
 .manage-catalogue {
   --ui-grid-min: 15rem;
   margin-top: var(--ui-space-5);
+}
+.manage-entry {
+  /* A catalogue's address is one long word. */
+  overflow-wrap: anywhere;
 }
 .manage-entry .ui-card-foot {
   justify-content: space-between;
