@@ -118,6 +118,11 @@ class NginxTests(unittest.TestCase):
         # The deploy key is a secret only the container's user can read (ssh insists).
         self.assertIn("REGISTRY_GIT_SSH_KEY: /run/secrets/registry_git_key", service)
         self.assertRegex(service, r'uid: "10001"\n\s+gid: "10001"\n\s+mode: 0400')
+        # The service pushes to the queue repository and follows taflor/registry's main.
+        self.assertIn(
+            "REGISTRY_GIT_UPSTREAM: ${REGISTRY_GIT_UPSTREAM-https://lorebase.eu/taflor/registry.git}",
+            service,
+        )
 
 
 TOOLS = all(
