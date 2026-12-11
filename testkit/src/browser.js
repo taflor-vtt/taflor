@@ -64,8 +64,10 @@ export function playwrightChromium(cache = process.env.PLAYWRIGHT_BROWSERS_PATH 
 
 /**
  * A headless browser: Chromium (`findChromium()`) or, with `browser: "firefox"`, the Firefox
- * build Playwright installs (`npx playwright-core install firefox`). WebGL runs in software
- * (SwiftShader), as on a machine without a GPU.
+ * build Playwright installs (`npx playwright-core install firefox`). WebGL runs in software, as on
+ * a machine without a GPU: Chromium's on SwiftShader, Firefox's on Mesa's llvmpipe. Firefox on
+ * Linux needs an X display for that, such as Xvfb (`xvfb-run`): without one it has no WebGL, and
+ * three.js logs an error wherever the table draws a prop or a die.
  * @param {{browser?: "chromium" | "firefox", executablePath?: string}} [options]
  * @returns {Promise<Browser>}
  */

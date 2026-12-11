@@ -249,8 +249,12 @@ try {
     check(look.style === seeded.style, `a ${look.kind} shows the style ${look.style}, not ${seeded.style}`);
   }
   check(mapNote !== null && mapNote.shadow.includes("60px"), `the map layer's note has no halo: ${JSON.stringify(mapNote)}`);
+  // The prop starts the 3D layer (PropLayer): its canvas, or without WebGL the flat fallback. The
+  // page stays open until then, or closing it would race the set-up and hide whether WebGL ran.
+  await boxlessPage.waitForFunction(() => document.querySelector("canvas.table-props, .is-without-3d") !== null, null, { timeout: TIMEOUT_MS });
+  check(await boxlessPage.locator("canvas.table-props").count() === 1, "the prop's 3D layer did not start: the browser has no WebGL");
   await boxlessPage.close();
-  log("markers and a prop on the map layer draw no box, a note there lies in the halo");
+  log("markers and a prop on the map layer draw no box, a note there lies in the halo, the prop is in 3D");
 
   // Many round trips after the viewer's drag: had the server taken it, the GM would see it.
   const end = await objectPosition(gm.page, note);

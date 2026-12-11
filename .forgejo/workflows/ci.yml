@@ -253,10 +253,14 @@ jobs:
         run: |
           pip install --quiet "uv==$UV_VERSION"
           cd testkit && npm ci --no-audit --no-fund && npx playwright-core install --with-deps firefox
+          apt-get install --yes --quiet --no-install-recommends xauth
       - name: Dependencies
         run: cd server && uv sync --frozen
+      # Headless Firefox on Linux has WebGL only with an X display: without one it gets no GL
+      # context at all, and three.js logs an error for every prop or die. Xvfb gives it one, and
+      # WebGL runs in software on Mesa's llvmpipe, as Chromium's on SwiftShader.
       - name: Browser smoke in Firefox
-        run: scripts/browser-smoke.sh firefox
+        run: xvfb-run --auto-servernum scripts/browser-smoke.sh firefox
 
   dco:
     if: github.event_name == 'pull_request'
