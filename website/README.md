@@ -112,9 +112,11 @@ broken files, not against a bad index: for that the registry publishes a new one
 The submission service (`/registry/submit/`, `/registry/review/`) runs in the same stack once
 `.env` sets `TAFLOR_REGISTRY_SERVICE=1` and the service's settings (`registry.yml` lists them).
 Its image is `lorebase.eu/sven/taflor-registry-service` (taflor/registry, `service/Dockerfile`).
-Its data (the SQLite queue, its clone of taflor/registry, `ssh/known_hosts` for lorebase.eu)
-lives in `~/deployments/taflor/registry-service`, and its deploy key for lorebase.eu is the swarm
-secret `taflor_registry_git_key`. Without the service those paths answer 502 and the rest of the
+Its data (the SQLite queue, its clone of the queue repository taflor/registry-queue,
+`ssh/known_hosts` for lorebase.eu) lives in `~/deployments/taflor/registry-service`, and its
+deploy key for lorebase.eu is the swarm secret `taflor_registry_git_key`. That key writes only to
+the queue's branch `pending`. Main moves on through taflor/registry's promote workflow or a
+maintainer's merge (taflor/registry's README, "The queue"). Without the service those paths answer 502 and the rest of the
 site works. Cron runs its commands through `registry-manage.sh`, each run skipped while the last
 one still runs:
 

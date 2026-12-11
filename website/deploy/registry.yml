@@ -5,10 +5,12 @@
 # published and traefik doesn't route to it: nginx on the registry network is its only peer.
 #
 # TAFLOR_REGISTRY_DATA (deploy.sh: ./registry-service) holds the SQLite queue, the service's
-# clone of taflor/registry with its lock, and ssh/known_hosts with lorebase.eu's host key. The
-# image (taflor/registry, service/Dockerfile) runs as uid 10001, which owns the folder, and
-# brings its own health check. The deploy key the service pushes with is the swarm secret
-# taflor_registry_git_key (website/README.md).
+# clone of the queue repository taflor/registry-queue with its lock, and ssh/known_hosts with
+# lorebase.eu's host key. The image (taflor/registry, service/Dockerfile) runs as uid 10001, which
+# owns the folder, and brings its own health check. The deploy key the service pushes with is the
+# swarm secret taflor_registry_git_key (website/README.md). It writes only to the queue's branch
+# pending: taflor/registry's promote workflow or a maintainer moves main (taflor/registry
+# README.md, "The queue").
 secrets:
   taflor_registry_git_key:
     external: true
@@ -24,6 +26,8 @@ services:
       REGISTRY_CLIENT_IP_HEADER: X-Real-IP
       REGISTRY_DB_PATH: /data/service.sqlite3
       REGISTRY_REPO: /data/registry
+      # Where main comes from. Empty in .env: pending is a branch of taflor/registry itself.
+      REGISTRY_GIT_UPSTREAM: ${REGISTRY_GIT_UPSTREAM-https://lorebase.eu/taflor/registry.git}
       REGISTRY_GIT_SSH_KEY: /run/secrets/registry_git_key
       REGISTRY_GIT_KNOWN_HOSTS: /data/ssh/known_hosts
       REGISTRY_EMAIL_HOST: ${REGISTRY_EMAIL_HOST:?set in .env}
