@@ -21,7 +21,8 @@ class Banner:
     """``title`` and ``text`` say what it is, ``items`` lists the details (the pending changes).
     ``action`` and ``action_label``: a form that posts to that URL with one button, or none.
     ``hidden`` adds hidden fields to it, ``{name: value}``. ``level`` is ``warning`` or
-    ``info``."""
+    ``info``. ``count_items``: the icon bar's status counts each item, one blocked install
+    each (SPEC §10.12), not the banner once."""
 
     title: str
     text: str = ""
@@ -30,6 +31,7 @@ class Banner:
     action_label: str = ""
     hidden: dict = field(default_factory=dict)
     level: str = "warning"
+    count_items: bool = False
 
 
 _providers = {}

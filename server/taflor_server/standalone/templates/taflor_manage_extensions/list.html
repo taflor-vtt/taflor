@@ -92,7 +92,7 @@
               <div class="ui-card-foot">
                 <form method="post" action="{% url 'standalone_extensions:install' %}">{% csrf_token %}
                   <input type="hidden" name="source" value="registry:{{ item.id }}@{{ item.offer.version }}">
-                  <button type="submit" class="ui-button ui-button--small" aria-describedby="listed-{{ forloop.counter }}">{% if item.installed %}{% blocktranslate with version=item.offer.version %}Update to {{ version }}{% endblocktranslate %}{% else %}{% translate "Install" %}{% endif %}</button>
+                  <button type="submit" class="ui-button ui-button--small" aria-describedby="listed-{{ forloop.counter }}">{% if item.installed and not item.older %}{% blocktranslate with version=item.offer.version %}Update to {{ version }}{% endblocktranslate %}{% elif item.installed %}{% blocktranslate with version=item.offer.version %}Install {{ version }}{% endblocktranslate %}{% else %}{% translate "Install" %}{% endif %}</button>
                 </form>
               </div>
             {% endif %}

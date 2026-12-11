@@ -201,6 +201,29 @@ class StatusTests(CleanStatusMixin, StandaloneWorld, TestCase):
         self.assertContains(response, "2 need a look")
         self.assertContains(response, 'class="ui-iconbtn-count">2<')
 
+    def test_each_blocked_install_counts(self):
+        # A banner of blocked installs counts each one (SPEC §10.12), another banner once.
+        banners.register(
+            "zz-blocked",
+            lambda request: banners.Banner(
+                "A catalogue blocks an installed plugin",
+                items=["sea 1.0.0: no licence", "moss 2.0.0: broken"],
+                count_items=True,
+            ),
+        )
+        banners.register(
+            "zz-restart",
+            lambda request: banners.Banner("Restart required.", items=["a", "b"]),
+        )
+        self.addCleanup(banners.unregister, "zz-blocked")
+        self.addCleanup(banners.unregister, "zz-restart")
+        self.log_in(self.admin)
+        with mock.patch.object(health, "run", return_value=[]):
+            response = self.client.get(HOME)
+        self.assertContains(response, "sea 1.0.0: no licence")
+        self.assertContains(response, "moss 2.0.0: broken")
+        self.assertContains(response, 'class="ui-iconbtn-count">3<')
+
     def test_the_checks_are_cached(self):
         self.log_in(self.admin)
         with mock.patch.object(health, "run", return_value=[]) as run:

@@ -53,4 +53,5 @@ def banner(request):
         if access.is_admin
         else _("The instance admin decides what happens to it."),
         items=[_line(record, status) for record, status in found],
+        count_items=True,
     )

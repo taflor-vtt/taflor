@@ -19,9 +19,10 @@
   without the database.
 - ``blocked.json``: the wheels the signed registry index blocks as malware (SPEC §10.12),
   ``{sha256: {"id", "version", "reason", "at"}}``. ``ext_install.registry`` writes it when it
-  accepts the index. ``read_lock`` marks each lock entry with such a wheel ``blocked``: it stays
-  out of ``INSTALLED_APPS`` and of the next venv, whatever its origin. A running server can't
-  unload an extension, so it goes at the next start.
+  accepts the index, under ``blocked_lock``. ``read_lock`` marks each lock entry with such a
+  wheel ``blocked`` (any hash of its pinned line counts): it stays out of ``INSTALLED_APPS``
+  and of the next venv, whatever its origin. A running server can't unload an extension, so
+  it goes at the next start.
 
 The settings call ``settings_apps`` before Django starts, so this module imports nothing of
 Django. It adds the venv's site-packages after every other entry of ``sys.path``: the core's
@@ -34,9 +35,11 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import tomllib
+from contextlib import contextmanager
 from dataclasses import dataclass
 from importlib.machinery import PathFinder
 from pathlib import Path
@@ -55,8 +58,9 @@ ORIGIN_OPERATOR = "operator"
 INSTALLED = "installed"
 INCOMPATIBLE = "incompatible"
 #: The key ``read_lock`` adds to an entry whose wheel ``blocked.json`` lists, with that
-#: listing's fields. Never written to the lock.
+#: listing's fields. Never written to the lock. Its presence blocks, even with no fields.
 BLOCKED = "blocked"
+PINNED_HASH = re.compile(r"--hash=sha256:([0-9A-Fa-f]{64})")
 
 
 def extensions_dir(data_dir):
@@ -188,6 +192,21 @@ def read_blocked(data_dir):
     }
 
 
+@contextmanager
+def blocked_lock(data_dir):
+    """Hold ``blocked.lock`` for a read, change and write of ``blocked.json``: ``registry.block``
+    and ``registry.forget`` run in different processes. Not the install pipeline's lock, so a
+    block never waits for an install."""
+    path = extensions_dir(data_dir) / "blocked.lock"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a") as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(stream, fcntl.LOCK_UN)
+
+
 def write_blocked(data_dir, blocked):
     """Write ``blocked.json`` atomically."""
     path = blocked_path(data_dir)
@@ -200,8 +219,8 @@ def write_blocked(data_dir, blocked):
 
 
 def wheel_sha256(entry):
-    """The sha256 of the entry's own wheel: the built or downloaded one's, or the first of its
-    pinned line. "" when it has none."""
+    """The sha256 of the entry's own wheel, for display: the built or downloaded one's, or the
+    first of its pinned line. "" when it has none. A block matches ``wheel_hashes``."""
     if entry.get("sha256"):
         return entry["sha256"]
     marker = "--hash=sha256:"
@@ -211,10 +230,35 @@ def wheel_sha256(entry):
     return ""
 
 
+def wheel_hashes(entry):
+    """Every sha256 the entry's own wheel may have: the built or downloaded one's, and each
+    hash of its pinned line. ``uv pip compile --generate-hashes`` writes one per wheel of the
+    version, and ``--require-hashes`` installs any of them."""
+    found = set()
+    if entry.get("sha256"):
+        found.add(entry["sha256"].lower())
+    found.update(
+        sha256.lower() for sha256 in PINNED_HASH.findall(entry.get("requirement", ""))
+    )
+    return found
+
+
+def blocked_entry(entry, blocked):
+    """The ``blocked.json`` fields of the entry's wheel, any of its hashes, or None."""
+    return next(
+        (
+            blocked[sha256]
+            for sha256 in sorted(wheel_hashes(entry))
+            if sha256 in blocked
+        ),
+        None,
+    )
+
+
 def left_out(entry):
     """Whether a lock entry stays out of the venv and ``INSTALLED_APPS``: incompatible, or its
     wheel blocked."""
-    return entry.get("status") == INCOMPATIBLE or bool(entry.get(BLOCKED))
+    return entry.get("status") == INCOMPATIBLE or BLOCKED in entry
 
 
 def empty_lock():
@@ -241,8 +285,10 @@ def read_lock(data_dir):
     blocked = read_blocked(data_dir)
     if blocked:
         for entry in data["extensions"].values():
-            if isinstance(entry, dict) and wheel_sha256(entry) in blocked:
-                entry[BLOCKED] = blocked[wheel_sha256(entry)]
+            if isinstance(entry, dict):
+                fields = blocked_entry(entry, blocked)
+                if fields is not None:
+                    entry[BLOCKED] = fields
     return data
 
 
@@ -432,7 +478,7 @@ def wanted(data_dir, config_path, environ):
     be imported, the lock read, and whether safe mode is on. No side effects."""
     enabled, _sources, config_safe = operator_extensions(config_path)
     lock = read_lock(data_dir)
-    apps = [app for app in enabled if not lock["extensions"].get(app, {}).get(BLOCKED)]
+    apps = [app for app in enabled if BLOCKED not in lock["extensions"].get(app, {})]
     safe = safe_mode(data_dir, config_safe, environ)
     if not safe:
         for app, entry in lock["extensions"].items():

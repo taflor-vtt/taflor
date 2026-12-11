@@ -13140,6 +13140,11 @@ msgstr "zurückgezogen"
 msgid "Update to %(version)s"
 msgstr "Auf %(version)s aktualisieren"
 
+#: standalone/templates/taflor_manage_extensions/list.html:95
+#, python-format
+msgid "Install %(version)s"
+msgstr "%(version)s installieren"
+
 #: standalone/templates/taflor_manage_extensions/list.html:103
 msgid "The registry lists no server extension yet."
 msgstr "Die Registry führt noch keine Servererweiterung."

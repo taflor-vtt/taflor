@@ -59,7 +59,7 @@ def state():
     for app, row in rows.items():
         entry = lock["extensions"].get(app, {})
         extension = loaded.get(app)
-        if entry.get(lockfile.BLOCKED):
+        if lockfile.BLOCKED in entry:
             row.update(status=FAILED, detail=blocked_detail(entry[lockfile.BLOCKED]))
         elif entry.get("status") == lockfile.INCOMPATIBLE:
             row.update(status=INCOMPATIBLE, detail=entry.get("detail", ""))

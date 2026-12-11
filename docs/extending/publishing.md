@@ -80,8 +80,10 @@ Update checks and the registry need a URL that stays the same and always gives t
 release manifest. Publish it as `<id>.json`, with the content of the newest `<id>-<version>.json`,
 wherever a fixed URL can serve it: a branch of the repository, a Pages site or any web server.
 Write it in the release job after the release exists, so the URL never names an archive that
-isn't there yet. The `table-plugin.json` on the main branch can't take this role: it has no
-`download` and no `sha256`, and its version changes before the release.
+isn't there yet. Leave a pre-release such as `1.1.0-beta.1` out of it: the registry polls this
+URL and would take the pre-release as the new version. The `table-plugin.json` on the main branch
+can't take this role: it has no `download` and no `sha256`, and its version changes before the
+release.
 
 ### Taflor's own plugins { #taflor-plugins }
 
@@ -99,7 +101,8 @@ scripts can be copied:
   release with the three files.
 - Then it writes `<id>.json` to the branch `manifests`, so the newest manifest of `lantern` is
   always at `https://lorebase.eu/taflor/plugins/raw/branch/manifests/lantern.json`. The plugins'
-  registry listings name these URLs.
+  registry listings name these URLs. A pre-release tag gets its release, but `<id>.json` keeps
+  the release before it.
 
 ## Sources { #sources }
 
