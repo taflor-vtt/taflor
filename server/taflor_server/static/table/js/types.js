@@ -222,6 +222,7 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  *   | {type: "cursor", x: number, y: number, by: number, name: string, gm: boolean, style?: string}
  *   | {type: "cursor.leave", by: number}
  *   | {type: "view.pull", rect: Rect, by: number}
+ *   | {type: "plugins.changed", plugin: string, change: string}
  *   | {type: "table.updated", table: TableInfo}
  *   | {type: "saved_views.updated", saved_views: SavedView[]}
  *   | {type: "message.done", request: string, reply?: unknown}

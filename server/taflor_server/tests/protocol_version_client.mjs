@@ -493,4 +493,63 @@ wiredSocket.receive({ type: "protocol", version: PROTOCOL_VERSION + 1 });
 await settle();
 assert.equal(wired.state.reloads, 1);
 
+// A plugin of the game was switched off (the registry blocks it as malware): the page says so
+// and reloads, as plugin code can't be unloaded. The message reaches no other listener's notice.
+{
+  timers.clear();
+  pageStatus = 200;
+  const switched = page(tabStorage());
+  const { socket, sync, seen } = client();
+  switched.reload.watch(sync);
+  socket.receive({ type: "protocol", version: PROTOCOL_VERSION });
+  socket.receive({ type: "plugins.changed", plugin: "moss", change: "switched_off" });
+  assert.match(switched.text(), /switched off because the registry blocks it/);
+  assert.equal(switched.button(), null);
+  await settle();
+  assert.equal(switched.state.reloads, 1);
+  assert.deepEqual(seen.messages, ["plugins.changed"]);
+  // A second one while the first is handled changes nothing.
+  socket.receive({ type: "plugins.changed", plugin: "fern", change: "switched_off" });
+  await settle();
+  assert.equal(switched.state.reloads, 1);
+}
+// Switched on again (the admin's undo), and a change this page doesn't know: it reloads too.
+for (const [change, text] of [["switched_on", /switched on again/], ["removed", /switched off/]]) {
+  timers.clear();
+  const again = page(tabStorage());
+  const { socket, sync } = client();
+  again.reload.watch(sync);
+  socket.receive({ type: "plugins.changed", plugin: "moss", change });
+  assert.match(again.text(), text);
+  await settle();
+  assert.equal(again.state.reloads, 1, change);
+}
+// It waits while the user types, as for a new version.
+{
+  timers.clear();
+  const typing = page(tabStorage());
+  document.activeElement = { tagName: "TEXTAREA" };
+  typing.reload.pluginsChanged("switched_off");
+  await settle();
+  assert.equal(typing.state.reloads, 0);
+  document.activeElement = null;
+  advance(250);
+  await settle();
+  assert.equal(typing.state.reloads, 1);
+}
+// The page doesn't answer: no reload, it tries again later.
+{
+  timers.clear();
+  pageStatus = 503;
+  const down = page(tabStorage());
+  down.reload.pluginsChanged("switched_off");
+  await settle();
+  assert.equal(down.state.reloads, 0);
+  pageStatus = 200;
+  advance(20000);
+  await settle();
+  assert.equal(down.state.reloads, 1);
+  timers.clear();
+}
+
 console.log(JSON.stringify({ protocolVersion: PROTOCOL_VERSION, closeCode: CLOSE_PROTOCOL }));

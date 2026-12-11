@@ -482,6 +482,9 @@ Server (`protocol.py`) and client (`grid.js`, `Table.js`) share one rule:
   measuring socket.
 - `view.pull` `{rect, by}` to the players group only.
 - `table.updated` `{table}` to everyone (the sender too) after `table.update` or a cloth change.
+- `plugins.changed` `{plugin, change}` to everyone at every table of the games concerned, after
+  the registry's malware switch-off or the admin's undo (`installs.catalogues.tell_tables`, sent
+  on commit). `ProtocolReload` answers it with a notice and a reload, as for a new version.
 - `showcase` `{showcase}` to everyone when the GM shows or hides an image; `state` carries the
   current one as `showcase` (or null).
 - `combat` `{combat}` to both groups (filtered per group) after every combat change; `state`

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://taflor.org/schemas/protocol/v3/server/plugins.changed.json",
+  "title": "plugins.changed (server → client)",
+  "description": "A plugin of this table's game was switched off (the registry blocks it as malware) or switched on again (the admin's undo). Sent to everyone at the game's open tables since Taflor 1.2 (SPEC §6.6, §10.12). The client reloads the page, since plugin code can't be unloaded, and it does so for any 'change', also one it doesn't know.",
+  "type": "object",
+  "required": [
+    "type",
+    "plugin",
+    "change"
+  ],
+  "properties": {
+    "type": {
+      "const": "plugins.changed"
+    },
+    "plugin": {
+      "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId"
+    },
+    "change": {
+      "description": "switched_off: the registry blocks the version the game uses as malware. switched_on: the admin switched it on again after the registry lifted the block.",
+      "enum": [
+        "switched_off",
+        "switched_on"
+      ]
+    }
+  }
+}

@@ -18,6 +18,8 @@ const ENGLISH = {
   "version.retry": "It tries again on its own in a while.",
   "version.lost": "Changes made while the connection was down were not saved.",
   "version.reload": "Reload now",
+  "plugins.switchedOff": "A plugin of this game was switched off because the registry blocks it. This page reloads now.",
+  "plugins.switchedOn": "A plugin of this game was switched on again. This page reloads now.",
   "status.queued": "Not connected – your changes will be sent on reconnect",
   "presence.title": "At the table",
   "presence.count": "{count} at the table",

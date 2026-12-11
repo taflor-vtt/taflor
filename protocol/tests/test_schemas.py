@@ -323,7 +323,7 @@ class Schemas(unittest.TestCase):
         server = (
             "state protocol error object.upserted object.deleted object.preview object.created "
             "object.duplicated object.converted tokens.gathered presence presence.pong cursor "
-            "cursor.leave ping ruler view.pull showcase table.updated saved_views.updated looks "
+            "cursor.leave ping plugins.changed ruler view.pull showcase table.updated saved_views.updated looks "
             "combat dice.rolled doc.subscribed doc.got doc.upserted doc.deleted message.done"
         ).split()
         for direction, types in (("client", client), ("server", server)):

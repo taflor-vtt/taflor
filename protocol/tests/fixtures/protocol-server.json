@@ -595,6 +595,46 @@
   ]
  },
  {
+  "schema": "protocol/v3/server/plugins.changed.json",
+  "valid": [
+   {
+    "type": "plugins.changed",
+    "plugin": "moss",
+    "change": "switched_off"
+   },
+   {
+    "type": "plugins.changed",
+    "plugin": "moss",
+    "change": "switched_on"
+   }
+  ],
+  "invalid": [
+   {
+    "why": "change missing",
+    "data": {
+     "type": "plugins.changed",
+     "plugin": "moss"
+    }
+   },
+   {
+    "why": "an unknown change",
+    "data": {
+     "type": "plugins.changed",
+     "plugin": "moss",
+     "change": "removed"
+    }
+   },
+   {
+    "why": "plugin is no plugin id",
+    "data": {
+     "type": "plugins.changed",
+     "plugin": "Moss Plugin",
+     "change": "switched_off"
+    }
+   }
+  ]
+ },
+ {
   "schema": "protocol/v3/server/showcase.json",
   "valid": [
    {
