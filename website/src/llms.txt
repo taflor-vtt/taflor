@@ -4,5 +4,6 @@
 
 - [Product page (English)](https://taflor.org/): what Taflor is, how it fits together, where it stands
 - [Product page (German)](https://taflor.org/de/): the same in German
+- [Plugins](https://taflor.org/plugins/): the catalogue of plugins, game systems and server extensions, read from https://taflor.org/registry/index.json
 - [Documentation index for agents](https://taflor.org/docs/llms.txt): one line per docs page
 - [Changelog](https://taflor.org/docs/changelog/): what each release changed
