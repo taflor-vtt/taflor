@@ -11,7 +11,12 @@ that are not there yet.
 `<!-- release: date -->` with the newest release of that file (its first
 heading `## X.Y.Z (YYYY-MM-DD)`): the version, and the date as a `<time>`
 element written in the page's language (its `<html lang>`, English or German).
-A page with such a marker fails the build without `--changelog`.
+`--protocol-js protocol/version.js` fills `<!-- release: plugin-api -->` and
+`<!-- release: protocol -->` with its API_VERSION and PROTOCOL_VERSION, and
+`--extensions-py server/taflor_server/extensions.py` fills
+`<!-- release: server-api -->` with its API_VERSION: the versions the plugins
+page judges compatibility by. A page with a marker fails the build without the
+option that fills it.
 """
 
 import argparse
@@ -21,7 +26,11 @@ import sys
 from pathlib import Path
 
 INCLUDE = re.compile(r"<!--\s*include:\s*([\w./-]+)\s*-->")
-RELEASE = re.compile(r"<!--\s*release:\s*(version|date)\s*-->")
+RELEASE = re.compile(
+    r"<!--\s*release:\s*(version|date|plugin-api|server-api|protocol)\s*-->"
+)
+API_VERSION = re.compile(r"^(?:export const )?API_VERSION = \"([^\"]+)\"", re.MULTILINE)
+PROTOCOL_VERSION = re.compile(r"^export const PROTOCOL_VERSION = (\d+);", re.MULTILINE)
 RELEASE_HEADING = re.compile(
     r"^## (\d+\.\d+\.\d+) \((\d{4})-(\d{2})-(\d{2})\)$", re.MULTILINE
 )
@@ -41,10 +50,28 @@ def latest_release(changelog: Path) -> tuple[str, str, int, int]:
     return version, f"{year}-{month}-{day}", int(day), int(month)
 
 
+def found(pattern: re.Pattern[str], path: Path) -> str:
+    """The first group of ``pattern`` in the file ``path``; the build stops without it."""
+    match = pattern.search(path.read_text(encoding="utf-8"))
+    if not match:
+        sys.exit(f"{path}: no {pattern.pattern!r}")
+    return match.group(1)
+
+
 def fill_release(
-    html: str, release: tuple[str, str, int, int] | None, path: Path
+    html: str,
+    release: tuple[str, str, int, int] | None,
+    path: Path,
+    versions: dict[str, str] | None = None,
 ) -> str:
     """The page with its release markers replaced (see the module's docstring)."""
+    if not RELEASE.search(html):
+        return html
+    versions = versions or {}
+    for name in {m.group(1) for m in RELEASE.finditer(html)} - {"version", "date"}:
+        if name not in versions:
+            sys.exit(f"{path}: the marker release: {name} needs its option")
+    html = RELEASE.sub(lambda m: versions.get(m.group(1), m.group(0)), html)
     if not RELEASE.search(html):
         return html
     if release is None:
@@ -82,9 +109,17 @@ def main() -> None:
     parser.add_argument("dist", type=Path)
     parser.add_argument("--placeholder", action="append", default=[])
     parser.add_argument("--changelog", type=Path)
+    parser.add_argument("--protocol-js", type=Path)
+    parser.add_argument("--extensions-py", type=Path)
     args = parser.parse_args()
     src, dist = args.src, args.dist
     release = latest_release(args.changelog) if args.changelog else None
+    versions = {}
+    if args.protocol_js:
+        versions["plugin-api"] = found(API_VERSION, args.protocol_js)
+        versions["protocol"] = found(PROTOCOL_VERSION, args.protocol_js)
+    if args.extensions_py:
+        versions["server-api"] = found(API_VERSION, args.extensions_py)
 
     for path in sorted(src.rglob("*")):
         rel = path.relative_to(src)
@@ -94,7 +129,8 @@ def main() -> None:
         out.parent.mkdir(parents=True, exist_ok=True)
         if path.suffix == ".html":
             out.write_text(
-                fill_release(render(path, src), release, path), encoding="utf-8"
+                fill_release(render(path, src), release, path, versions),
+                encoding="utf-8",
             )
         else:
             shutil.copy2(path, out)
@@ -103,7 +139,9 @@ def main() -> None:
         page = src / "placeholders" / name / "index.html"
         out = dist / name / "index.html"
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(fill_release(render(page, src), release, page), encoding="utf-8")
+        out.write_text(
+            fill_release(render(page, src), release, page, versions), encoding="utf-8"
+        )
 
 
 if __name__ == "__main__":

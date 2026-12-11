@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plugins for Taflor</title>
+  <meta name="description" content="The catalogue of Taflor plugins, game systems and server extensions: search them, see what each needs and which Taflor release it works with, and install it from your instance.">
+  <link rel="canonical" href="https://taflor.org/plugins/">
+  <link rel="alternate" hreflang="en" href="https://taflor.org/plugins/">
+  <link rel="alternate" hreflang="de" href="https://taflor.org/de/plugins/">
+  <link rel="alternate" hreflang="x-default" href="https://taflor.org/plugins/">
+  <meta name="theme-color" content="#173a4a">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/assets/plugins/plugins.css">
+  <script src="/assets/scheme.js"></script>
+  <script type="module" src="/assets/plugins/page.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="on-board">
+    <!-- include: partials/header-en.html -->
+
+    <section class="catalogue-hero" aria-labelledby="catalogue-title">
+      <div class="wrap">
+        <h1 id="catalogue-title">Plugins for Taflor</h1>
+        <p class="lead">Effects, skins, dice, tools, game systems and server extensions that others have written for Taflor. Each one shows what it may do on your instance and which Taflor release it works with.</p>
+        <form class="finder" id="finder" role="search" hidden>
+          <label for="finder-q">Search by name, description, tag or id</label>
+          <input id="finder-q" name="q" type="search" autocomplete="off" spellcheck="false">
+        </form>
+        <noscript>
+          <p class="status-note">This page searches the catalogue with JavaScript. Without it, the catalogue is at <a href="/registry/index.json">/registry/index.json</a>, one JSON file with every listing and its versions.</p>
+        </noscript>
+      </div>
+    </section>
+  </div>
+
+  <main id="main" class="catalogue" data-index="/registry/index.json" data-catalogue="https://taflor.org/registry/index.json" data-release="<!-- release: version -->" data-plugin-api="<!-- release: plugin-api -->" data-server-api="<!-- release: server-api -->" data-protocol="<!-- release: protocol -->">
+    <div class="wrap catalogue-layout">
+      <form class="filters" id="filters" aria-labelledby="filters-title" hidden>
+        <h2 id="filters-title">Filters</h2>
+        <details id="filter-box">
+          <summary>Filters</summary>
+          <div class="filter-fields">
+          <fieldset class="types">
+            <legend>Show</legend>
+            <label><input type="radio" name="type" value="" checked> <span>Everything</span></label>
+            <label><input type="radio" name="type" value="plugin"> <span>Plugins</span></label>
+            <label><input type="radio" name="type" value="system"> <span>Game systems</span></label>
+            <label><input type="radio" name="type" value="extension"> <span>Server extensions</span></label>
+          </fieldset>
+          <div class="field">
+            <label for="filter-category">Category</label>
+            <select id="filter-category" name="category"><option value="">Any category</option></select>
+          </div>
+          <div class="field">
+            <label for="filter-system">Made for the system</label>
+            <select id="filter-system" name="system"><option value="">Any system</option></select>
+          </div>
+          <div class="field">
+            <label for="filter-tier">Tier</label>
+            <select id="filter-tier" name="tier" aria-describedby="tiers-title"><option value="">Any tier</option></select>
+          </div>
+          <div class="field">
+            <label for="filter-lang">Language</label>
+            <select id="filter-lang" name="lang"><option value="">Any language</option></select>
+          </div>
+          <label class="check"><input type="checkbox" name="works" value="1"> <span>Only what works with Taflor <!-- release: version --></span></label>
+          <details class="tiers">
+            <summary id="tiers-title">What the tiers mean</summary>
+            <p>The tier says how far a plugin reaches into your instance. Taflor works it out from the plugin's files when you install it.</p>
+            <dl>
+              <div data-level="1"><dt><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Content</dt><dd>Pictures, patterns, sounds and data. No code.</dd></div>
+              <div data-level="2"><dt><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Skin</dt><dd>Style sheets and pictures that change how the table looks. No code.</dd></div>
+              <div data-level="3"><dt><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Sandboxed</dt><dd>Code that runs in a sandboxed frame, such as a character sheet. It can't reach the table page.</dd></div>
+              <div data-level="4"><dt><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Code</dt><dd>JavaScript that runs in the table page itself. Only an instance admin can install it, and Taflor asks them to confirm that they trust it.</dd></div>
+              <div data-level="5"><dt><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Server</dt><dd>A server extension: Python code that runs on the server. An admin installs it, and it loads after a restart.</dd></div>
+            </dl>
+          </details>
+          </div>
+        </details>
+      </form>
+
+      <section class="results" id="results" aria-labelledby="results-title">
+        <h2 id="results-title" class="visually-hidden">Catalogue</h2>
+        <p class="results-status" id="results-status" role="status"></p>
+        <ul class="tiles" id="tiles"></ul>
+      </section>
+
+      <div class="notice" id="catalogue-notice" hidden></div>
+
+      <article class="detail" id="detail" aria-labelledby="detail-title" hidden></article>
+    </div>
+
+    <section class="suggest" aria-labelledby="suggest-title">
+      <div class="wrap split">
+        <h2 id="suggest-title">Suggest a plugin</h2>
+        <div class="prose">
+          <p>Anyone can put a plugin, a game system or a server extension in the catalogue. It needs a public source, a licence and a release that installs on the current Taflor. Code that runs in the table page or on the server is read by a person before it is listed.</p>
+          <p>Until the submission form is ready, the guide to publishing explains the release archive, the manifest URL and the catalogue entry.</p>
+          <p><a class="button-quiet" href="/docs/extending/publishing/#catalogue">Publishing a plugin</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- include: partials/footer-en.html -->
+</body>
+</html>

@@ -72,6 +72,11 @@ class ProductPageReleaseTests(unittest.TestCase):
                     out,
                     "--changelog",
                     CHANGELOG,
+                    # The plugins pages name the API versions (test_plugins_page.py).
+                    "--protocol-js",
+                    WEBSITE.parent / "protocol" / "version.js",
+                    "--extensions-py",
+                    WEBSITE.parent / "server" / "taflor_server" / "extensions.py",
                 ],
                 check=True,
             )

@@ -10,13 +10,16 @@ WORKDIR /src
 # The product pages show the newest release of CHANGELOG.md. The docs hooks (website/docs_hooks.py)
 # read the changelog, the bundled plugins' manifests, the hook catalogue, the manifest schema and
 # manifests.py. The docs include the characters app's code (pymdownx.snippets in mkdocs.yml).
-# build_schemas.py copies every JSON Schema to /schemas/, where their $id points. The demo (website/demo/build.sh) copies the table client, the bundled plugins and
+# build_schemas.py copies every JSON Schema to /schemas/, where their $id points. The plugins page
+# names the plugin API, the protocol and the server API (protocol/version.js, extensions.py). The demo (website/demo/build.sh) copies the table client, the bundled plugins and
 # the client's licence. website/tests/test_dockerfile.py holds this list to those scripts.
 COPY CHANGELOG.md CHANGELOG.md
 COPY docs/ docs/
 COPY LICENSES/MPL-2.0.txt LICENSES/MPL-2.0.txt
 COPY protocol/data/hooks.json protocol/data/hooks.json
 COPY protocol/schemas/ protocol/schemas/
+COPY protocol/version.js protocol/version.js
+COPY server/taflor_server/extensions.py server/taflor_server/extensions.py
 COPY server/taflor_server/manifests.py server/taflor_server/manifests.py
 COPY server/taflor_server/plugins/ server/taflor_server/plugins/
 COPY server/taflor_server/standalone/characters/ server/taflor_server/standalone/characters/
