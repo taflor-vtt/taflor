@@ -56,11 +56,13 @@ class TablePagePolicyTests(TestCase):
         self.assertNotIn(REPORT_ONLY, response.headers)
         policy = directives(response)
         nonce = re.fullmatch(r"'nonce-(.+)'", policy["script-src"][-1]).group(1)
-        # The import map and the entry script carry the same nonce.
+        # The import map, the entry's guard and the entry script carry the same nonce.
         content = response.content.decode()
         self.assertIn(f'<script type="importmap" nonce="{nonce}">', content)
         self.assertRegex(
-            content, rf'<script type="module" nonce="{nonce}" src="[^"]*main\.js'
+            content,
+            rf'<script nonce="{nonce}" src="[^"]*entryGuard\.js[^"]*"></script>\s*'
+            rf'<script type="module" id="table-entry" nonce="{nonce}" src="[^"]*main\.js',
         )
         self.assertEqual(set(page_nonces(response)), {nonce})
         self.assertEqual(

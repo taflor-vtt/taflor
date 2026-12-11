@@ -35,6 +35,10 @@ def table_labels() -> dict[str, str]:
             "table", "Changes made while the connection was down were not saved."
         ),
         "version.reload": pgettext("table", "Reload now"),
+        "entry.failed": pgettext(
+            "table",
+            "The table didn't load completely. Check your connection and reload the page.",
+        ),
         "plugins.switchedOff": pgettext(
             "table",
             "A plugin of this game was switched off because the registry blocks it. This page reloads now.",

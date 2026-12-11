@@ -35,6 +35,8 @@
   {% table_import_map %}
   {% table_plugin_preloads %}
   {# The import map, the preloads and the entry module carry the request's CSP nonce (csp.py, SPEC §10.9) #}
-  <script type="module" nonce="{{ csp_nonce }}" src="{% table_module_url 'table/js/main.js' %}"></script>
+  {# The entry's guard reloads once when main.js or one of its modules fails to load (entryGuard.js) #}
+  <script nonce="{{ csp_nonce }}" src="{% table_asset_url 'table/js/entryGuard.js' %}"></script>
+  <script type="module" id="table-entry" nonce="{{ csp_nonce }}" src="{% table_module_url 'table/js/main.js' %}"></script>
 </body>
 </html>
