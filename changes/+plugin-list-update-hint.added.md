@@ -1,1 +1,0 @@
-*Manage > Plugins* says when a catalogue lists a newer version of an installed plugin: its card has *Update to* with the version, which leads to the same review of what changed as the button in the catalogue. The list takes this from the last index Taflor read and never reads a catalogue itself, so nothing shows while a catalogue can't be read.

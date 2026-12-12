@@ -6,6 +6,21 @@ release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 1.4.0 (2026-12-12)
+
+### Added
+
+- *Manage > Plugins* says when a catalogue lists a newer version of an installed plugin: its card has *Update to* with the version, which leads to the same review of what changed as the button in the catalogue. The list takes this from the last index Taflor read and never reads a catalogue itself, so nothing shows while a catalogue can't be read.
+- Hosts upgrading from 1.3: the server API is 1.2.0. `api.rename_source(ref, name, *, old=None)` gives the tokens of a renamed source the new name, and the document store's `Change` has `old_name`. A host whose own token sources can be renamed calls it where it called `api.object_changed` for a new name ("Upgrading a host" explains it).
+- In a game whose system has its own character sheets, *Characters* at the top of the table opens a drawer with the system's characters instead of the standalone characters page. The game master sees all of them, a player their own and the ones shared with them. It creates new ones, opens their sheets, and the game master places their tokens from it. A host switches the drawer on with `host.docs.characters` in its `page_config` (page config schema: `host.docs.characters` and `host.docs.system`, since 1.4.0).
+- On the standalone server a new table starts with two welcome notes in the creator's language: one for everyone on moving around and adding things, one for the game master on invites, hiding objects, GM info and fog of war, hidden from the players. They are ordinary notes, so the game master changes, shows or deletes them, and imported or copied tables get none.
+- The example system pbta-system 1.1.0 has an edit mode on its sheet, where the character's owner and the GM change its name, look, stats, harm clock and notes. A click on a stat rolls only in play. A new character opens in edit mode, so its owner names it first.
+
+### Fixed
+
+- A token linked to a document or a character now takes its new name when the document or the character is renamed, on every table and for everyone at once: the label, the properties panel, the sheet panel's title and the dice tray. A token numbered after the old name keeps its number ("Ghoul 3" becomes "Ghast 3"), and every other token gets the new name, one the game master gave it by hand included, until it is renamed again.
+
+
 ## 1.3.0 (2026-12-12)
 
 ### Changed
