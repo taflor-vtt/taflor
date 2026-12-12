@@ -195,8 +195,36 @@ try {
         () => false,
       );
   check(await moved(gm.page, from), `the GM's drag didn't move the note (${JSON.stringify({ from, to: await objectCentre(gm.page, note) })})`);
+  // The others get the drag's previews first (at most one each 50 ms, SyncClient) and the drop
+  // after them, once the server has saved it. Each page waits until its note stands where the GM
+  // dropped it: read at a preview's place, the viewer's check below would see a move that isn't
+  // theirs.
+  const dropped = await objectPosition(gm.page, note);
+  /**
+   * Whether `page` shows the note at `at` on the table (as objectPosition reads it), within the
+   * timeout.
+   * @param {import("playwright-core").Page} page
+   * @param {{x: number, y: number}} at
+   */
+  const standsAt = (page, at) =>
+    page
+      .waitForFunction(
+        ({ id, at }) => {
+          const element = /** @type {HTMLElement | null} */ (document.querySelector(`[data-object-id="${id}"]`));
+          if (!element) return false;
+          const match = /translate\(\s*(-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(element.style.transform);
+          return match !== null && Number(match[1]) === at.x && Number(match[2]) === at.y;
+        },
+        { id: note, at },
+        { timeout: TIMEOUT_MS },
+      )
+      .then(
+        () => true,
+        () => false,
+      );
   for (const [role, page] of /** @type {const} */ ([["player", player.page], ["viewer", viewer.page]])) {
     check(await moved(page, start[role]), `the ${role} didn't see the note move`);
+    check(await standsAt(page, dropped), `the ${role}'s note didn't come to where the GM dropped it (${JSON.stringify({ dropped, at: await objectPosition(page, note) })})`);
   }
   log("the GM moved the note, and the player and the viewer see it move");
 

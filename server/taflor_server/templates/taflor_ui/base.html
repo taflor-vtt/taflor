@@ -29,11 +29,13 @@
         <div class="ui-iconbar">
           {% block ui_iconbar %}
             {% if user.is_authenticated %}
-              {# Management carries the count of what needs an admin's look. Its Status tab lists it. #}
+              {# Management carries the count of what needs an admin's look, and with a count it leads to #}
+              {# the Status tab, which lists it. It is the current page on the management UI's screens, #}
+              {# not on a game's own (ui_in_game, taflor_manage/game_base.html). #}
               {% ui_manage_url as manage_url %}
               {% if manage_url %}
                 {% ui_status as ui_status_now %}
-                <a class="ui-iconbtn{% if ui_status_now.count %} ui-iconbtn--{{ ui_status_now.level }}{% endif %}" href="{{ manage_url }}"{% if ui_in_manage %} aria-current="page"{% endif %}>
+                <a class="ui-iconbtn{% if ui_status_now.count %} ui-iconbtn--{{ ui_status_now.level }}{% endif %}" href="{% if ui_status_now.count %}{{ ui_status_now.url }}{% else %}{{ manage_url }}{% endif %}"{% if ui_in_manage and not ui_in_game %} aria-current="page"{% endif %}>
                   <svg aria-hidden="true" focusable="false"><use href="#ui-i-manage"></use></svg>
                   <span class="ui-iconbtn-label">{% translate "Management" %}</span>
                   {% if ui_status_now.count %}<span class="ui-iconbtn-count">{{ ui_status_now.count }}<span class="ui-visually-hidden"> {% translate "need a look" %}</span></span>{% endif %}
