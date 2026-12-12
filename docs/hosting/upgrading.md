@@ -16,7 +16,7 @@ database migrations run when Taflor starts, so an upgrade is: read, back up, swi
 1. Read the [changelog](../changelog.md) between your release and the new one. An entry that an
    operator has to act on says so.
 2. Back up and copy the archive off the machine ([Backup and restore](backup.md)).
-3. Set the new release in `.env` (`TAFLOR_VERSION=1.3.0`), then:
+3. Set the new release in `.env` (`TAFLOR_VERSION=1.2.0`), then:
 
     ```sh
     docker compose pull
@@ -34,7 +34,7 @@ Take the new release's `compose.yaml` as well when the changelog says it changed
 2. Install the new version and collect its static files:
 
     ```sh
-    sudo -u taflor /var/lib/taflor/venv/bin/pip install "taflor-server==1.3.0"
+    sudo -u taflor /var/lib/taflor/venv/bin/pip install "taflor-server==1.2.0"
     sudo -u taflor sh -c 'set -a && . /etc/taflor/taflor.env && /var/lib/taflor/venv/bin/taflor manage collectstatic --noinput'
     sudo -u taflor sh -c 'set -a && . /etc/taflor/taflor.env && /var/lib/taflor/venv/bin/taflor extension sync'
     sudo systemctl restart taflor

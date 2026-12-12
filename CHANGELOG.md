@@ -6,22 +6,6 @@ release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
-## 1.3.0 (2026-12-12)
-
-### Changed
-
-- A game's management page moved from the management screens to the game: `/g/<key>/manage/` on the standalone server, with the game's name, *Back to the game* and the tabs *Settings* and *Documents* in place of the management tabs. The game page's *Manage* cards and the games under *Games* lead there, and on *Your games* the card of a game you may manage has a button for it. The old addresses under `/manage/games/g/<key>/` redirect to the new ones. Who may open the page is unchanged: the game's game masters and the instance admins, never a game account. On *Games*, the panel for no games yet and *Import a game* have space between them again.
-- Hosts upgrading from 1.2: a game's management screens show the game's own layout instead of the management tabs, and `taflor_server.manage.games.urls` gives them a second address under the host's game address, as the standalone server's `/g/<key>/manage/`. A host that mounts only `manage.urls` keeps its addresses, and one that mounts both gets two working addresses per screen ("Upgrading a host" explains both).
-- The management tabs start with *Games*, and the dashboard is now *Status*, the last tab. The top bar
-  drops *Status*, whose count moves onto *Management*, and *Change password*, which is on the account
-  page. While something needs a look, *Management* leads to *Status*. Plugin cards show what a plugin
-  gets as chips, and *Server extensions* says how to install one.
-
-### Fixed
-
-- After *Restart now* in the banner "Restart required", `taflor extension list` showed a newly installed server extension as `pending-restart` until the next start of the container, although it was running. The restart now notes each extension's state as a start does. On *Server extensions*, a catalogue entry's *Needs* no longer breaks a requirement such as `taflor-server>=1.0.0.dev0` at its hyphen. The review of a plugin install says for each requirement whether this server has it: in range, missing, or at another version, server extensions included.
-
-
 ## 1.2.0 (2026-12-11)
 
 ### Added

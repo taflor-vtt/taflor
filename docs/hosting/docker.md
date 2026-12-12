@@ -20,7 +20,7 @@ both, with a volume each. All settings come from an `.env` file next to `compose
 
     ```sh
     mkdir -p /srv/taflor && cd /srv/taflor
-    curl -fsSLO https://lorebase.eu/taflor/taflor/raw/tag/1.3.0/compose.yaml
+    curl -fsSLO https://lorebase.eu/taflor/taflor/raw/tag/1.2.0/compose.yaml
     ```
 
 2. Write an `.env` next to it. `POSTGRES_PASSWORD` is required and should be a long random
@@ -33,7 +33,7 @@ both, with a volume each. All settings come from an `.env` file next to `compose
     ALLOWED_HOSTS=table.example.org
     CSRF_TRUSTED_ORIGINS=https://table.example.org
     TABLE_BEHIND_PROXY=true
-    TAFLOR_VERSION=1.3.0
+    TAFLOR_VERSION=1.2.0
     ```
 
     `ALLOWED_HOSTS` lists the names the instance is reached by, and `CSRF_TRUSTED_ORIGINS` the same
@@ -64,12 +64,12 @@ For a first look, Taflor runs on `localhost` without a domain and without TLS:
 
 ```sh
 mkdir taflor && cd taflor
-curl -fsSLO https://lorebase.eu/taflor/taflor/raw/tag/1.3.0/compose.yaml
+curl -fsSLO https://lorebase.eu/taflor/taflor/raw/tag/1.2.0/compose.yaml
 cat > .env <<EOF
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 ALLOWED_HOSTS=localhost
 TABLE_SECURE_COOKIES=false
-TAFLOR_VERSION=1.3.0
+TAFLOR_VERSION=1.2.0
 EOF
 chmod 600 .env
 docker compose up -d --wait
