@@ -20,7 +20,7 @@ An instance admin installs and removes extensions on the management screen *Serv
 ## Installing an extension { #install }
 
 ```sh
-docker compose exec taflor taflor extension install registry:pbta-table
+docker compose exec taflor taflor extension install registry:clocks
 docker compose restart taflor
 ```
 
@@ -32,7 +32,7 @@ The source is one of four kinds:
 
 | source | example | what Taflor does |
 |---|---|---|
-| `registry:<id>` or `registry:<id>@<version>` | `registry:pbta-table@1.2.0` | downloads the wheel the official registry lists from its mirror, pinned by the hash of the signed index ([From the registry](#registry)) |
+| `registry:<id>` or `registry:<id>@<version>` | `registry:clocks@1.0.0` | downloads the wheel the official registry lists from its mirror, pinned by the hash of the signed index ([From the registry](#registry)) |
 | `pip:<requirement>` | `pip:pbta-table==1.2.0` | downloads the package's wheel from the package index, pinned to one version and its hash |
 | `git+https://<host>/<path>@<tag or commit>` | `git+https://github.com/example/pbta-table@v1.2.0` | clones the repository at that tag and builds a wheel with `uv build`. It keeps the commit |
 | `path:/<folder>` | `path:/srv/ext/pbta-table` | builds a wheel from a copy of the folder, which may be read-only |
@@ -61,7 +61,8 @@ it with `--migrate`.
 ## From the registry { #registry }
 
 The official Taflor registry lists server extensions that its maintainers reviewed, and keeps a
-copy of each wheel on taflor.org. `registry:<id>` installs the newest version whose extension API
+copy of each wheel on taflor.org. One of them is `clocks`, which the plugin of the same name needs
+([Your first server extension](../extending/first-server-extension.md)). `registry:<id>` installs the newest version whose extension API
 range admits this server's (`>=1.1,<2` admits Taflor's server API 1.1.0, for example).
 `registry:<id>@<version>` installs that version. Taflor reads the signed index again for every
 install, downloads the wheel from the mirror and checks its size and SHA-256 hash against the

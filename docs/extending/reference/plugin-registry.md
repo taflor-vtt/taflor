@@ -212,7 +212,8 @@ Each `[[versions]]` table:
 An extension's file adds `package` and, if it has one, `plugin` at the top, and `dependencies`, the
 wheel's `Requires-Dist`, to each version. Extensions may live in a repository with plugins, as
 Taflor's own do: `taflor/plugins` keeps them under `extensions/<id>/` and releases each as a wheel
-under the tag `<id>@<version>`.
+under the tag `<package>@<version>`, because `<id>@<version>` may already name the release of the
+plugin with the same id. The listing of the extension `clocks`, which the plugin `clocks` needs:
 
 ```toml
 # extensions/clocks.toml
@@ -221,16 +222,18 @@ source = "https://lorebase.eu/taflor/plugins"
 path = "extensions/clocks"
 package = "taflor-clocks"
 plugin = "clocks"
+title = { en = "Clocks", de = "Fortschrittsuhren" }
 category = "tools"
+tags = ["clocks", "progress"]
 
 [[versions]]
 version = "1.0.0"
-download = "https://lorebase.eu/taflor/plugins/releases/download/clocks%401.0.0/taflor_clocks-1.0.0-py3-none-any.whl"
-sha256 = "<the wheel's SHA-256 as hex>"
-size = 30211
-api = ">=1.1,<2"
-dependencies = []
-reviewed = {by = "sven", at = 2026-12-11T07:45:00Z}
+download = "https://lorebase.eu/taflor/plugins/releases/download/taflor-clocks%401.0.0/taflor_clocks-1.0.0-py3-none-any.whl"
+sha256 = "a58ac51a0b0e86b3ea5a7773a87186140f60f05d59a46fe2354bd652c8767e93"
+size = 3962
+api = ">=1.0,<2"
+dependencies = ["taflor-server>=1.0.0.dev0"]
+reviewed = { by = "sven", at = 2026-12-12T10:41:00Z }
 ```
 
 ## Mirrored files { #files }
