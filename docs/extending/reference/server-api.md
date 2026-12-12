@@ -15,7 +15,8 @@ change in any release. The host interface itself (`TableHost`, the providers, `D
 
 ## Its version { #version }
 
-`api.API_VERSION` is the server API's version, `"1.1.0"` since 1.1.0 (`"1.0.0"` in 1.0). MINOR adds names,
+`api.API_VERSION` is the server API's version, `"1.2.0"` since 1.4.0 (`"1.1.0"` from 1.1 to 1.3,
+`"1.0.0"` in 1.0). MINOR adds names,
 MAJOR breaks them, as for the plugin API. It is a version of its own: the plugin API's
 `API_VERSION` in `@taflor/protocol` is the client's. A server extension names the versions it
 works with as a PEP 440 range in its descriptor's `api`, such as `">=1.0,<2"`, and the server
@@ -240,6 +241,7 @@ client's duplicate own their files.
 | function | what it does |
 |---|---|
 | `sync_source(ref, values, *, keys=None, for_table=None, dry_run=False)` | writes `values` into the data of every token that links `ref`. A `None` value removes the key. See below |
+| `rename_source(ref, name, *, old=None)` | the source is called `name` now: every token that links `ref` takes the name (since API 1.2.0). See below |
 | `source_removed(ref)` | the source is gone: its tokens lose the link and keep their last data. Tokens no player owns any more go into the fog where it is unexplored |
 | `repoint_sources(mapping, tables=None)` | points the tokens of each old `SourceRef` in `mapping` to its new one (`None` unlinks), on `tables` only if given. The tokens keep their data, so call `sync_source` when the new source mirrors other values. A token whose owners change goes into or out of the fog |
 | `object_changed(obj)` | sends the object again after something the host shows of it changed: a name, a picture, the owners or a note's text from `TableHost.note_text`. After an owner change the token goes into or out of the fog, so call it for every token of a record whose owners changed |
@@ -312,6 +314,19 @@ def for_table(table, values):
 
 api.sync_source(ref, {"health": 3, "conditions": ["prone"]}, for_table=for_table)
 ```
+
+A token's name is its own, copied from the record when the token is placed, so a source's new
+name doesn't reach it through the record. `rename_source(ref, name, old=old_name)` writes it, with
+one `UPDATE` for all tokens of `ref`, and sends them again:
+
+- A token numbered after the old name keeps its number: "Ghoul 3" becomes "Ghast 3". Without
+  `old` only a token numbered after `name` already keeps its name.
+- Every other token gets `name`, a name the GM gave it by hand included. The source's name wins,
+  and a token renamed by hand keeps its own name until the source is renamed again.
+
+It forgets the cached record of `ref` too, so a host calls it instead of `object_changed` for a new
+name. The `docs` provider and the standalone characters call it when an actor or a character is
+renamed.
 
 ## Declarative dice { #spec-dice }
 

@@ -361,6 +361,22 @@ class CreateEditDeleteTests(PageTestCase):
         self.assertEqual([c.args[0].pk for c in changed.call_args_list], [token.pk])
         token.refresh_from_db()
         self.assertEqual(token.data["health"], {"value": 6, "max": 6})
+        self.assertEqual(token.name, "Anna B.")
+
+    def test_a_renamed_npc_renames_its_tokens_and_keeps_their_numbers(self):
+        tokens = [self.token(self.goblin) for _number in range(3)]
+        for token, name in zip(tokens, ("Goblin 1", "Goblin 2", "Sneaky"), strict=True):
+            TableObject.objects.filter(pk=token.pk).update(name=name)
+        self.as_user(self.gm)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(
+                self.url("edit", self.goblin.pk),
+                {"name": "Orc", "health_max": 10, "initiative_bonus": 0, "owner": ""},
+            )
+        self.assertEqual(
+            [TableObject.objects.get(pk=token.pk).name for token in tokens],
+            ["Orc 1", "Orc 2", "Orc"],
+        )
 
     def test_only_values_changed_syncs_only_the_values(self):
         self.token(self.anna)

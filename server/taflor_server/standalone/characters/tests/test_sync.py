@@ -63,6 +63,26 @@ class SyncTests(CharactersWorld, TestCase):
         token.refresh_from_db()
         self.assertEqual(token.data["health"], {"value": 12, "max": 12})
 
+    def test_renaming_in_the_admin_renames_the_tokens(self):
+        token = make_object(self.table, kind="token", source=self.bert.ref, name="Bert")
+        form = self.admin.get_form(self.request, self.bert)(
+            {
+                "name": "Bertram",
+                "game": self.bert.game_id,
+                "owner": self.bert.owner_id or "",
+                "health": self.bert.health,
+                "health_max": self.bert.health_max,
+                "initiative_bonus": self.bert.initiative_bonus,
+                "condition": self.bert.condition,
+            },
+            instance=self.bert,
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.admin.save_model(self.request, form.save(commit=False), form, True)
+        token.refresh_from_db()
+        self.assertEqual(token.name, "Bertram")
+
     def test_deleting_a_game_with_placed_characters(self):
         for character in (self.anna, self.goblin):
             make_object(self.table, kind="token", source=character.ref)

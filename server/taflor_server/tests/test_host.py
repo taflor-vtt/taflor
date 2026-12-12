@@ -398,6 +398,7 @@ class SyncSourceTests(TestCase):
         moved = SourceRef("fake", "character", "elsewhere")
         for name, call, keys in (
             ("sync_source", lambda: api.sync_source(self.ref, {"health": 1}), [record]),
+            ("rename_source", lambda: api.rename_source(self.ref, "Mira"), [record]),
             ("object_changed", lambda: api.object_changed(token), [record, *meta]),
             (
                 "repoint_sources",
@@ -432,6 +433,56 @@ class SyncSourceTests(TestCase):
                 api.object_changed(self.unrelated)
         # With its controllers, read once for the batch (none here).
         broadcast.assert_called_once_with(self.unrelated, [])
+
+    def rename(self, *args, **kwargs):
+        from django.test.utils import CaptureQueriesContext
+
+        with (
+            mock.patch.object(api, "_broadcast_upserted") as broadcast,
+            self.captureOnCommitCallbacks(execute=True),
+            CaptureQueriesContext(connection) as queries,
+        ):
+            changed = api.rename_source(*args, **kwargs)
+        updates = [q for q in queries if q["sql"].startswith("UPDATE")]
+        return changed, [call.args[0] for call in broadcast.call_args_list], updates
+
+    def test_rename_source_names_every_token(self):
+        by_hand = make_object(
+            self.fixture.table, kind="token", source=self.ref, name="Scout"
+        )
+        TableObject.objects.filter(pk=self.tokens[0].pk).update(name="Mira")
+        TableObject.objects.filter(pk=self.tokens[1].pk).update(name="Mira 2")
+        TableObject.objects.filter(pk=self.unrelated.pk).update(name="Mira")
+        before = TableObject.objects.get(pk=by_hand.pk).modified_at
+        changed, sent, updates = self.rename(self.ref, "Mara", old="Mira")
+        tokens = [*self.tokens, by_hand]
+        self.assertCountEqual(changed, tokens)
+        self.assertCountEqual(sent, tokens)
+        self.assertEqual(len(updates), 1)
+        names = dict(
+            TableObject.objects.filter(
+                pk__in=[token.pk for token in (*tokens, self.unrelated)]
+            ).values_list("pk", "name")
+        )
+        self.assertEqual(
+            [names[token.pk] for token in (*tokens, self.unrelated)],
+            ["Mara", "Mara 2", "Mara", "Mira"],
+        )
+        self.assertGreater(TableObject.objects.get(pk=by_hand.pk).modified_at, before)
+        # Named so already: nothing to write, nothing sent.
+        self.assertEqual(self.rename(self.ref, "Mara", old="Mira")[:2], ([], []))
+        # Without the old name a number after the new one stays, any other name goes.
+        TableObject.objects.filter(pk=by_hand.pk).update(name="Scout")
+        changed, sent, _updates = self.rename(self.ref, "Mara")
+        self.assertEqual((changed, sent), ([by_hand], [by_hand]))
+        self.assertEqual(
+            list(
+                TableObject.objects.filter(pk__in=[token.pk for token in tokens])
+                .order_by("name")
+                .values_list("name", flat=True)
+            ),
+            ["Mara", "Mara", "Mara 2"],
+        )
 
 
 class TableLockTests(TestCase):

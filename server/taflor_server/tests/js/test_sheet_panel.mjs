@@ -264,3 +264,34 @@ test("a plugin's sheet loads in a sandboxed frame, and its access button shows o
   assert.equal(gm.panel.accessButton.hidden, true);
   assert.equal(gm.panel._pending.getAttribute("sandbox"), null);
 });
+
+test("the title follows the name of the token the sheet was opened for, before and after its page loads", async () => {
+  const target = {
+    key: "sheet:docs/actor@t1", url: "/plugin-frames/pbta/1.0.0/frames/actor.html", ref: ref("actor", "d1", "docs"),
+    token: "t1", alias: null, sandboxed: true, v1: true, origins: [], plugin: "pbta",
+  };
+  const { panel } = panelFor();
+  panel.openSheet(target, "Character (new)");
+  assert.equal(panel.title.textContent, "Character (new)");
+  // The document is renamed while its page loads: the title says so at once and keeps it.
+  panel.followToken("t1", { id: "t1", kind: "token", name: "Dremmer", data: {} });
+  assert.equal(panel.title.textContent, "Dremmer");
+  await loadFrame(panel);
+  assert.equal(panel.title.textContent, "Dremmer");
+  // And again once it is shown, with the frame's accessible title.
+  panel.followToken("t1", { id: "t1", kind: "token", name: "Wren", data: {} });
+  assert.equal(panel.title.textContent, "Wren");
+  assert.equal(panel.element.getAttribute("aria-label"), "Wren");
+  assert.match(panel.frame.title, /Wren/);
+  // Another token's name, or none, leaves it alone.
+  panel.followToken("t2", { id: "t2", kind: "token", name: "Rook", data: {} });
+  panel.followToken("t1", { id: "t1", kind: "token", data: {} });
+  assert.equal(panel.title.textContent, "Wren");
+});
+
+test("a character's panel, opened by its source, keeps its title when a token changes", () => {
+  const { panel } = panelFor();
+  panel.open("5", "Aldric", ref("character", "5"));
+  panel.followToken("t1", { id: "t1", kind: "token", name: "Aldric 2", data: {} });
+  assert.equal(panel.title.textContent, "Aldric");
+});

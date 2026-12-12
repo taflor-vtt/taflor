@@ -7,6 +7,9 @@ and these calls tell it of a change sooner:
   character gets them (``api.sync_source``). ``values_changed_on_commit``
   does it after the change's transaction, for a change made under the
   character's lock, and reads the values under the tables' locks.
+- ``renamed``: the name changed, so every token takes it
+  (``api.rename_source``): "Goblin 3" becomes "Orc 3", any other name the
+  new one, a name the GM gave a token by hand included.
 - ``shown_changed``: the name, the picture or the owner changed, so every
   token is sent again (``api.object_changed``), and the GM's NPC marks follow.
 - ``removed``: the character is gone, its tokens keep their last data
@@ -86,6 +89,13 @@ def after_commit(send):
 
 
 # --8<-- [start:shown_changed]
+def renamed(character, old_name):
+    """The character was called ``old_name`` and is ``character.name`` now:
+    its tokens take the new name and are sent again. A token numbered after
+    the old name keeps its number."""
+    return api.rename_source(character.ref, character.name, old=old_name)
+
+
 def shown_changed(character):
     """The name, picture or owner changed: the tokens are sent again, and the
     tables' NPC sets are read afresh."""
