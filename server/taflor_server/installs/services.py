@@ -1506,8 +1506,6 @@ def catalogue(*, query="", kind="", tier="", actor, game=None):
     out (§10.12). ``problems`` lists the catalogues that failed, each a dict with ``catalog``,
     ``message`` and ``refused`` (the index came but wasn't accepted: signature, expiry). Indexes
     are cached for ``catalogues.CACHE_SECONDS``."""
-    import taflor_protocol
-
     options = install_options(actor, game=game)
     entries, failed = [], []
     query = query.strip().lower()
@@ -1551,14 +1549,7 @@ def catalogue(*, query="", kind="", tier="", actor, game=None):
                     entry_tier, options, actor=actor, game=game
                 )
             api = entry.get("api") if isinstance(entry.get("api"), str) else ""
-            # No range means any plugin API, as the install validator reads a manifest
-            # without one (content plugins have none).
-            try:
-                compatible = not api or semver.satisfies(
-                    taflor_protocol.API_VERSION, api
-                )
-            except ValueError:
-                compatible = False
+            compatible = _compatible(api)
             verified_with = entry.get("verifiedWith")
             media = (
                 listing.get("media") if isinstance(listing.get("media"), list) else []
@@ -1616,6 +1607,55 @@ def catalogue(*, query="", kind="", tier="", actor, game=None):
             )
     entries.sort(key=lambda item: (item["title"].lower(), item["id"], item["catalog"]))
     return {"entries": entries, "problems": failed}
+
+
+def listed_updates(plugins, *, actor, game=None):
+    """For the plugin list: ``{id: {"version", "catalog"}}`` of the plugins of ``plugins``
+    (``installed`` of the namespace of ``game``) that a catalogue lists a newer version of, which
+    ``actor`` may install there. The version is the one the catalogue browser offers as "Update
+    to": the newest stable one, compatible, of a tier ``install_options`` has, neither yanked
+    nor blocked by a catalogue in use (§10.12), and newer than the newest installed one. Where
+    two catalogues list one, the newer wins. Read from what each catalogue's last accepted
+    index left (``catalogues.newest_listed``), never fetched: nothing from a catalogue that
+    can't be read."""
+    options = install_options(actor, game=game)
+    if "catalog" not in options["sources"]:
+        return {}
+    listed = catalogues.newest_listed()
+    if not listed:
+        return {}
+    in_use = catalogues.statuses()
+    updates = {}
+    for plugin in plugins:
+        have = plugin["versions"][0]["version"] if plugin["versions"] else ""
+        for url, newest in listed:
+            entry = newest.get(plugin["id"])
+            if (
+                entry is None
+                or not _newer(entry["version"], have)
+                or entry["tier"] not in options["tiers"]
+                or not _compatible(entry["api"])
+                or catalogues.status_of(
+                    plugin["id"], entry["version"], entry["sha256"], found=in_use
+                )
+            ):
+                continue
+            best = updates.get(plugin["id"])
+            if best is None or _newer(entry["version"], best["version"]):
+                updates[plugin["id"]] = {"version": entry["version"], "catalog": url}
+    return updates
+
+
+def _compatible(api):
+    """Whether a catalogue entry's ``api`` range holds this Taflor's plugin API. No range
+    means any plugin API, as the install validator reads a manifest without one (content
+    plugins have none)."""
+    import taflor_protocol
+
+    try:
+        return not api or semver.satisfies(taflor_protocol.API_VERSION, api)
+    except ValueError:
+        return False
 
 
 def _tier_names():
@@ -1689,23 +1729,15 @@ def _catalogue_index(url):
     ``Refused("fetch")`` when the catalogue fails or is refused, the latter with
     ``detail={"refused": True}``."""
     try:
-        raw = catalogues.load(url)
-        versions = sources.parse_catalogue(raw)
-        listed = sources.listings(raw)
+        found = sources.newest_offered(catalogues.load(url))
     except FetchError as error:
         raise Refused(
             "fetch",
             str(error),
             detail={"refused": isinstance(error, signing.IndexRefused)},
         ) from None
-    meta = {item["id"]: item for item in listed}
     plugins = []
-    for plugin_id, entries in versions.items():
-        by_version = {entry["version"]: entry for entry in sources.offered(entries)}
-        newest_version = sources.newest(by_version)
-        info = meta.get(plugin_id, {})
-        if newest_version is None or info.get("status") == sources.BLOCKED:
-            continue
+    for plugin_id, (info, entry) in found.items():
         plugins.append(
             {
                 "id": plugin_id,
@@ -1718,7 +1750,7 @@ def _catalogue_index(url):
                 "kind": info.get("kind") if isinstance(info.get("kind"), str) else "",
                 "tier": info.get("tier") if isinstance(info.get("tier"), str) else "",
                 "listing": info,
-                "entry": by_version[newest_version],
+                "entry": entry,
             }
         )
     return plugins

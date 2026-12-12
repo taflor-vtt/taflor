@@ -90,7 +90,11 @@ records who did it. A malware block from a catalogue other than the official one
 warns, it switches nothing off.
 
 Taflor reads its catalogues again when you install or check for an update, and once a day when an
-admin opens the management screen *Status*. To check on a schedule of your own, run
+admin opens the management screen *Status*. When the index it read last lists a newer version of an
+installed plugin, its card under *Manage > Plugins* has *Update to* with the version. The button
+leads to the review of what changed, as in the catalogue. The list never reads a catalogue itself:
+the button shows only once Taflor has read the index, and goes away when the catalogue can't be
+read or Taflor hasn't read it for two days. A GM sees it on the plugins of their own game. To check on a schedule of your own, run
 `taflor manage taflor_catalogues_check` from cron. An instance without a network loses only the
 browsing: what is installed keeps running, a game import or a lock installs from the recorded
 source and hash, and the blocks Taflor already knows stay in force until a newer index lifts

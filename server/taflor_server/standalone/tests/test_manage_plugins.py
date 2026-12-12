@@ -1107,6 +1107,162 @@ class OneClickTests(ScreenTestCase):
         self.assertFalse(PluginInstallJob.objects.exists())
 
 
+class ListedUpdateTests(ScreenTestCase):
+    """The plugin list says when a catalogue lists a newer version (TB-3): the catalogue
+    browser's "Update to" on the card, from what the last accepted index left, never
+    fetched for the list."""
+
+    offer = OneClickTests.offer
+    click = OneClickTests.click
+
+    def setUp(self):
+        super().setUp()
+        from django.core.cache import cache
+
+        cache.clear()
+        self.offer("1.0.0")
+        self.enterContext(
+            override_settings(TABLE_PLUGINS=standalone(catalogs=[CATALOG]))
+        )
+        self.log_in(self.admin)
+        self.click()
+        self.offer("1.0.0", "1.1.0")
+
+    def plugins_without_fetching(self):
+        """The plugin list, failing the test if it fetches anything."""
+        from taflor_server.installs import fetch as net
+
+        refused = AssertionError("the plugin list fetched")
+        with (
+            mock.patch.object(net, "fetch", side_effect=refused),
+            mock.patch.object(net, "fetch_json", side_effect=refused),
+        ):
+            response = self.client.get(PLUGINS)
+        self.assertEqual(response.status_code, 200)
+        return response
+
+    def relist(self, **fields):
+        """The catalogue again, with ``fields`` on its version 1.1.0, read at once."""
+        from django.core.cache import cache
+
+        index = json.loads(self.network.answers[CATALOG])
+        for entry in index["plugins"][0]["versions"]:
+            if entry["version"] == "1.1.0":
+                entry.update(fields)
+        self.network.answers[CATALOG] = json.dumps(index).encode()
+        cache.clear()
+        self.client.get(CATALOGUE)
+
+    def test_the_card_offers_the_update_with_its_review(self):
+        # The catalogue browser read the index: the list knows 1.1.0 from then on.
+        self.client.get(CATALOGUE)
+        response = self.plugins_without_fetching()
+        self.assert_strict(response)
+        card = response.content.decode()
+        card = card[card.index('<li class="ui-card manage-plugin">') :]
+        card = card[: card.index("</li>\n  \n</ul>")]
+        self.assertIn("Update to 1.1.0", card)
+        self.assertIn("You see what changed before it is installed.", card)
+        self.assertIn(f'name="catalog-catalog" value="{CATALOG}"', card)
+        self.assertIn('name="catalog-plugin" value="moss"', card)
+        self.assertIn('name="catalog-version" value="1.1.0"', card)
+        self.assertNotIn("catalog-one_click", card)
+        self.assertNotIn('name="catalog-game"', card)
+        # The button sends what the catalogue's "Update to" sends: the job stops at the
+        # review of what changed.
+        data = dict(
+            re.findall(r'<input type="hidden" name="([^"]+)" value="([^"]*)">', card)
+        )
+        data.pop("csrfmiddlewaretoken", None)
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(INSTALL, data)
+        self.assertEqual(response.status_code, 302, response.content[:2000])
+        job = self.job()
+        self.assertEqual(job.status, PluginInstallJob.STAGED, job.message)
+        page = self.client.get(reverse("manage:plugin_job", args=[job.pk]))
+        self.assertContains(page, "What changed since 1.0.0")
+        self.assertContains(page, 'name="all_games"')
+        with self.captureOnCommitCallbacks(execute=True):
+            self.commit(job, all_games=True)
+        self.assertTrue(PluginRecord.objects.filter(version="1.1.0").exists())
+        # Up to date: no button any more.
+        self.assertNotContains(self.plugins_without_fetching(), "Update to")
+
+    def test_the_hint_outlives_the_index_cache(self):
+        from django.core.cache import cache
+
+        from taflor_server.installs import catalogues
+
+        self.client.get(CATALOGUE)
+        cache.delete(catalogues._cache_key(CATALOG))
+        self.assertContains(self.plugins_without_fetching(), "Update to 1.1.0")
+
+    def test_nothing_before_the_catalogue_was_read(self):
+        self.assertNotContains(self.plugins_without_fetching(), "Update to")
+
+    def test_nothing_when_the_last_read_failed(self):
+        from taflor_server.installs import catalogues
+
+        self.client.get(CATALOGUE)
+        del self.network.answers[CATALOG]
+        self.assertEqual(catalogues.refresh()[0][0], CATALOG)
+        self.assertNotContains(self.plugins_without_fetching(), "Update to")
+
+    def test_nothing_that_the_catalogue_browser_wouldnt_offer(self):
+        for fields in (
+            {"api": "^9.0"},
+            {"status": "yanked", "reason": "broken"},
+            {"tier": "module"},
+        ):
+            with self.subTest(**fields):
+                self.relist(**fields)
+                self.assertNotContains(self.plugins_without_fetching(), "Update to")
+        self.relist(api="^1.0", status="stable", tier="content")
+        self.assertContains(self.plugins_without_fetching(), "Update to 1.1.0")
+
+    def test_nothing_from_the_official_index_past_its_expiry(self):
+        from django.core.cache import cache
+
+        from taflor_server.installs import catalogues
+        from taflor_server.models import CatalogueState
+
+        official = catalogues.OFFICIAL_INDEX
+        newest = {
+            "moss": {
+                "version": "1.1.0",
+                "sha256": "b" * 64,
+                "api": "",
+                "tier": "content",
+            }
+        }
+        cache.set(catalogues._newest_key(official), newest, 60)
+        state = CatalogueState.objects.create(
+            url=official, expires=timezone.now() + timedelta(days=1)
+        )
+        with override_settings(TABLE_PLUGINS=standalone(catalogs=[official])):
+            self.assertEqual(catalogues.newest_listed(), [(official, newest)])
+            self.assertContains(self.plugins_without_fetching(), "Update to 1.1.0")
+            state.expires = timezone.now() - timedelta(minutes=1)
+            state.save()
+            self.assertEqual(catalogues.newest_listed(), [])
+            self.assertNotContains(self.plugins_without_fetching(), "Update to")
+
+    def test_a_gm_updates_their_games_own_install_only(self):
+        self.client.get(CATALOGUE)
+        self.log_in(self.gm)
+        # The instance's plugin is the admin's to update.
+        self.assertNotContains(self.plugins_without_fetching(), "Update to")
+        self.post_zip(plugin({"a.json": {}}), game=self.game)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.commit(self.job())
+        response = self.plugins_without_fetching()
+        self.assertContains(response, "Only in Nordlicht")
+        self.assertContains(response, "Update to 1.1.0", count=1)
+        self.assertContains(
+            response, f'name="catalog-game" value="{self.game.pk}"', count=1
+        )
+
+
 class HeldTests(ScreenTestCase):
     def test_what_stops_a_one_click_install(self):
         base = {"tier": "content", "permissions": [], "needs": [], "csp": {}}
