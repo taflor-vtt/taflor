@@ -40,9 +40,16 @@ def _sheet_origins(manifest):
 
 def _dependencies(items):
     """``requires`` or ``conflicts`` as ``[{"id", "version"}]``: the version range may be
-    empty."""
+    empty. A server extension's entry keeps its ``type`` (§7.3), so the review can resolve it
+    (``jobs.requirement``)."""
     return [
-        {"id": item["id"], "version": str(item.get("version") or "")}
+        {
+            "id": item["id"],
+            "version": str(item.get("version") or ""),
+            **(
+                {"type": item["type"]} if item.get("type") == "server-extension" else {}
+            ),
+        }
         for item in items or ()
         if isinstance(item, dict) and isinstance(item.get("id"), str)
     ]

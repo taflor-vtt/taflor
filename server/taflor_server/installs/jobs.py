@@ -172,9 +172,9 @@ def held(review, tier, available=None):
     if review.get("permissions") or review.get("needs") or review.get("csp"):
         return "asks"
     available = available or {}
-    if any(not _has(available, item) for item in review.get("requires") or ()) or any(
-        _has(available, item) for item in review.get("conflicts") or ()
-    ):
+    if any(
+        requirement(item, available)[0] != MET for item in review.get("requires") or ()
+    ) or any(_has(available, item) for item in review.get("conflicts") or ()):
         return "requires"
     if review.get("update_of"):
         return "update"
@@ -183,21 +183,67 @@ def held(review, tier, available=None):
     return ""
 
 
-def _has(available, item):
-    """Whether ``available`` has a version of ``item`` (``{"id", "version"}``) in its range;
-    any version for an empty range, and a bundled plugin always."""
-    if item["id"] not in available:
+#: What ``requirement`` finds: the server has it in range, lacks it, or has other versions.
+MET, MISSING, RANGE = "met", "missing", "range"
+#: A ``requires`` entry's ``type`` for a server extension (§7.3, §9.2).
+SERVER_EXTENSION = "server-extension"
+
+
+def requirement(item, available):
+    """Whether this server meets the ``requires`` entry ``item`` (``{"id", "version",
+    "type"}``): ``(MET, versions)``, ``(MISSING, [])`` or ``(RANGE, versions)``, ``versions``
+    being what it has. A plugin resolves against ``available`` (``services.available_versions``):
+    any version for an empty range, and a bundled plugin always (its versions are None). A
+    server extension resolves against the active extensions of this process, as a game's lock
+    does (``locks._extension_problem``). Whether a game enables it comes later, when a game
+    switches the plugin on."""
+    wanted = item.get("version") or ""
+    if item.get("type", "plugin") == SERVER_EXTENSION:
+        from taflor_server import extensions
+
+        extension = extensions.get(item["id"])
+        if extension is None:
+            return MISSING, []
+        versions = [extension.version] if extension.version else []
+    elif item["id"] not in available:
+        return MISSING, []
+    else:
+        versions = available[item["id"]]
+        if versions is None:
+            return MET, []
+    if not wanted or any(_satisfies(version, wanted) for version in versions):
+        return MET, versions
+    return RANGE, versions
+
+
+def requirements(review, available):
+    """The review's ``requires``, each with ``state`` and ``versions`` from ``requirement``,
+    for the review screen."""
+    found = []
+    for item in review.get("requires") or ():
+        state, versions = requirement(item, available)
+        found.append(
+            {
+                **item,
+                "extension": item.get("type", "plugin") == SERVER_EXTENSION,
+                "state": state,
+                "versions": ", ".join(versions),
+            }
+        )
+    return found
+
+
+def _satisfies(version, wanted):
+    try:
+        return semver.satisfies(version, wanted)
+    except ValueError:
         return False
-    versions = available[item["id"]]
-    if versions is None or not item.get("version"):
-        return True
-    for version in versions:
-        try:
-            if semver.satisfies(version, item["version"]):
-                return True
-        except ValueError:
-            continue
-    return False
+
+
+def _has(available, item):
+    """Whether ``available`` has a version of the plugin ``item`` (``{"id", "version"}``,
+    a ``conflicts`` entry) in its range."""
+    return requirement({**item, "type": "plugin"}, available)[0] == MET
 
 
 def _commit_now(job, staged):

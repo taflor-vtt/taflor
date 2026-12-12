@@ -324,23 +324,35 @@ class SupervisorTests(DataDirMixin, SimpleTestCase):
             ("failed", "taflor migrate failed: boom"),
         )
 
-    def test_prepare_runs_sync_then_migrate(self):
+    def test_prepare_runs_sync_migrate_then_the_records(self):
+        # EXT-2: the restart writes the extensions' rows as the new hypercorn loads them, as
+        # `taflor serve` does, so `taflor extension list` doesn't stay at pending-restart.
         with mock.patch.object(
             self.sup,
             "step",
-            side_effect=[(1, "sync failed"), (0, "No migrations to apply.")],
+            side_effect=[
+                (1, "sync failed"),
+                (0, "No migrations to apply."),
+                (1, "records failed"),
+            ],
         ) as step:
             self.assertEqual(self.sup.prepare(), "")
         self.assertEqual(
             [call.args[0] for call in step.call_args_list],
-            [("extension", "sync"), ("migrate",)],
+            [
+                ("extension", "sync"),
+                ("migrate",),
+                ("manage", "taflor_extension_records"),
+            ],
         )
         with mock.patch.object(
             self.sup, "step", side_effect=[(0, ""), (1, "ImproperlyConfigured: x")]
-        ):
+        ) as step:
             self.assertIn(
                 "taflor migrate failed: ImproperlyConfigured", self.sup.prepare()
             )
+        # A failed migration stops the restart before the rows change.
+        self.assertEqual(len(step.call_args_list), 2)
 
     def test_a_step_runs_a_taflor_command_and_a_signal_stops_it(self):
         with mock.patch.object(
@@ -375,7 +387,15 @@ class SupervisorTests(DataDirMixin, SimpleTestCase):
             self.sup, "step", side_effect=lambda args: order.append(args) or (0, "")
         ):
             self.assertEqual(self.sup.prepare(), "")
-        self.assertEqual(order, ["other done", ("extension", "sync"), ("migrate",)])
+        self.assertEqual(
+            order,
+            [
+                "other done",
+                ("extension", "sync"),
+                ("migrate",),
+                ("manage", "taflor_extension_records"),
+            ],
+        )
 
     def test_hypercorns_workers_go_with_it(self):
         # Review E5: hypercorn runs in its own process group, and what is left of the group

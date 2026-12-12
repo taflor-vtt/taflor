@@ -28,6 +28,7 @@ from taflor_server.tests.test_installs_services import (
     module,
     standalone,
 )
+from taflor_server.tests.utils import add_extension
 
 PLUGINS = reverse("manage:plugins")
 INSTALL = reverse("manage:plugin_install")
@@ -1147,6 +1148,58 @@ class HeldTests(ScreenTestCase):
                 self.assertEqual(
                     jobs.held({**base, field: [item]}, "content", available), reason
                 )
+
+    def test_a_server_extension_it_requires(self):
+        # EXT-2: one resolver for the one-click install and the review screen.
+        base = {"tier": "content", "permissions": [], "needs": [], "csp": {}}
+
+        def needs(version="^1.0"):
+            return {
+                **base,
+                "requires": [
+                    {"id": "glow", "version": version, "type": "server-extension"}
+                ],
+            }
+
+        # A plugin of the same id is no server extension, and the reverse.
+        self.assertEqual(jobs.held(needs(), "content", {"glow": ["1.0.0"]}), "requires")
+        add_extension(self, "glow")
+        self.assertEqual(jobs.held(needs(), "content", {}), "")
+        self.assertEqual(jobs.held(needs("^2.0"), "content", {}), "requires")
+        self.assertEqual(
+            jobs.held(
+                {**base, "requires": [{"id": "glow", "version": "^1.0"}]}, "content", {}
+            ),
+            "requires",
+        )
+
+    def test_what_the_review_says_of_each_requirement(self):
+        self.log_in(self.admin)
+        add_extension(self, "glow")
+        add_extension(self, "spark")
+        self.post_zip(
+            plugin(
+                requires=[
+                    {"id": "dice", "version": "^1.0"},
+                    {"id": "lantern", "version": "^1.0"},
+                    {"id": "glow", "version": "^1.0", "type": "server-extension"},
+                    {"id": "spark", "version": "^2.0", "type": "server-extension"},
+                    {"id": "pbta", "version": "^1.0", "type": "server-extension"},
+                ]
+            )
+        )
+        job = self.job()
+        self.assertEqual(job.status, PluginInstallJob.STAGED, job.message)
+        page = self.client.get(reverse("manage:plugin_job", args=[job.pk]))
+        text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", page.content.decode()))
+        for expected in (
+            "dice ^1.0 comes with Taflor",
+            "lantern ^1.0 missing: not installed",
+            "glow ^1.0 (server extension) this server has 1.0.0",
+            "spark ^2.0 (server extension) wrong version: this server has 1.0.0",
+            "pbta ^1.0 (server extension) missing: not active on this server",
+        ):
+            self.assertIn(expected, text)
 
 
 class GmInstallTests(ScreenTestCase):

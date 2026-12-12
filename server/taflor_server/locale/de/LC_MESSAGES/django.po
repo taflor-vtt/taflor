@@ -13399,3 +13399,29 @@ msgstr "Docker: Plugins und Servererweiterungen"
 #: standalone/templates/taflor_manage_extensions/list.html
 msgid "Writing a server extension"
 msgstr "Eine Servererweiterung schreiben"
+
+#: templates/taflor_manage/plugins/_review.html
+msgid "(server extension)"
+msgstr "(Servererweiterung)"
+
+#: templates/taflor_manage/plugins/_review.html
+#, python-format
+msgid "this server has %(versions)s"
+msgstr "dieser Server hat %(versions)s"
+
+#: templates/taflor_manage/plugins/_review.html
+msgid "comes with Taflor"
+msgstr "kommt mit Taflor"
+
+#: templates/taflor_manage/plugins/_review.html
+#, python-format
+msgid "wrong version: this server has %(versions)s"
+msgstr "falsche Version: dieser Server hat %(versions)s"
+
+#: templates/taflor_manage/plugins/_review.html
+msgid "missing: not active on this server"
+msgstr "fehlt: auf diesem Server nicht aktiv"
+
+#: templates/taflor_manage/plugins/_review.html
+msgid "missing: not installed"
+msgstr "fehlt: nicht installiert"
