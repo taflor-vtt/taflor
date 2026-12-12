@@ -157,6 +157,12 @@ class StandaloneHost(DefaultHost):
             capabilities.add("docs")
         return capabilities
 
+    def table_created(self, table, user):
+        """A new table starts with the welcome notes (``games.welcome``)."""
+        from taflor_server.standalone.games import welcome
+
+        welcome.lay_out(table, user)
+
     def page_config(self, request, table):
         """The way back: a member to the table's game page, a visitor who
         watches a public game to their own games (the game page is for

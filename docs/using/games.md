@@ -88,8 +88,13 @@ management page ([Managing a game](managing-a-game.md)). Below are these parts:
 3. Click *Create table*.
 
 The table opens. It starts with a token of each player character in a row in the middle, so the
-players find their tokens at once. NPCs are left for the game master to place. The game master
-renames a table later in its settings ([The table](the-table.md#table-settings)).
+players find their tokens at once. NPCs are left for the game master to place. Beside the tokens
+lie two welcome notes in the language you use Taflor in: one for everyone, on moving around and
+adding things, and one for the game master, on invites, hiding objects, GM info and fog of war.
+The game master's note is hidden from the players, so only the game master sees it. They are
+ordinary [notes](notes.md): change, show or delete them as you like. An imported game's tables
+and copied tables get none. The game master renames a table later in its settings ([The
+table](the-table.md#table-settings)).
 
 ## Deleting a table { #delete-table }
 
