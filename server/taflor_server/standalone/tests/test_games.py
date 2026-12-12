@@ -807,8 +807,14 @@ class HeaderTests(StandaloneWorld, TestCase):
         self.player.set_password("a-long-password-1")
         self.player.save()
         self.log_in(self.player)
+        # An instance account's account page links it, the header links the account page.
         response = self.client.get(reverse("games:home"))
-        self.assertContains(response, 'href="/accounts/password_change/"')
+        self.assertNotContains(response, 'href="/accounts/password_change/"')
+        self.assertContains(response, 'href="/accounts/logins/"')
+        self.assertContains(
+            self.client.get("/accounts/logins/"), 'href="/accounts/password_change/"'
+        )
+        # A game account has no account page: the header keeps its password page.
         self.log_in(self.account.user)
         response = self.client.get(reverse("games:game", args=["nordlicht"]))
         self.assertContains(response, 'href="/g/nordlicht/password/"')

@@ -114,6 +114,25 @@ class InstallTests(ScreenMixin, TestCase):
         self.assertIn('value="extension.install"', html)
         self.assertIn(reverse("standalone_restart:request"), html)
 
+    def test_the_page_says_how_to_install_one(self):
+        html = self.client.get(LIST).content.decode()
+        self.assertIn("How to install a server extension", html)
+        self.assertIn("taflor extension install registry:&lt;id&gt;", html)
+        self.assertIn(
+            "docker compose exec taflor taflor extension install registry:&lt;id&gt;",
+            html,
+        )
+        self.assertIn("<code>docker compose restart taflor</code>", html)
+        for url in (
+            "https://taflor.org/docs/hosting/extensions/",
+            "https://taflor.org/docs/hosting/docker/#plugins",
+            "https://taflor.org/docs/extending/server-extensions/",
+        ):
+            self.assertIn(f'href="{url}"', html)
+        html = self.client.get(LIST, HTTP_ACCEPT_LANGUAGE="de").content.decode()
+        self.assertIn("So installierst du eine Servererweiterung", html)
+        self.assertIn("in Docker mit <code>docker compose restart taflor</code>", html)
+
     def test_the_list_shows_it_waiting_for_the_restart(self):
         self.install()
         html = self.client.get(LIST).content.decode()

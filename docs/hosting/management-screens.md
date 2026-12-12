@@ -8,8 +8,9 @@ applies_to: pre-release
 
 # Management screens { #management-screens }
 
-The management screens under `/manage/` run the instance: plugins, games, systems, users, server
-extensions, 3D objects, security and the audit log. Instance admins see all of them ([Users and sign-in](users.md#admins)). A game
+The management screens under `/manage/` run the instance: games, plugins, systems, users, server
+extensions, 3D objects, security, the audit log and the status. `/manage/` opens the first tab,
+*Games*, and *Status* is the last. Instance admins see all of them ([Users and sign-in](users.md#admins)). A game
 master sees the screens marked GM below, limited to the games they lead. A few things still live in
 the Django admin at `/admin/` ([below](#admin)).
 
@@ -25,8 +26,9 @@ admin's overview. Beside the games it has the tabs *Systems*, with the installed
 many games use each, and *Plugins*, with the installed plugins and *Manage plugins*. The panel
 *This server* shows the version, the number of games and the server extensions, with a mark for
 those that don't run, and lists what needs a look: a check of `taflor doctor` that fails or warns,
-and a restart the server waits for. *Technical status* opens the *Dashboard* below. The bar at the top of every page has
-*Status* for the admin, with the number of things that need a look.
+and a restart the server waits for. *Technical status* opens the *Status* screen below. In the bar at
+the top of every page, *Management* shows the admin the number of things that need a look, and so
+does the *Status* tab.
 
 ![The home page of an admin, with the tabs Games, Systems and Plugins and the panel This server](img/cockpit-admin.webp)
 
@@ -34,7 +36,7 @@ and a restart the server waits for. *Technical status* opens the *Dashboard* bel
 
 | screen | for | what it does |
 |---|---|---|
-| *Dashboard* | admin | the versions of Taflor, the plugin API and the table protocol, the process model, the checks of `taflor doctor`, safe mode, the server extensions, and the plugin errors that players' browsers reported in the last seven days |
+| *Status* | admin | the versions of Taflor, the plugin API and the table protocol, the process model, the checks of `taflor doctor`, safe mode, the server extensions, and the plugin errors that players' browsers reported in the last seven days |
 | *Plugins* | admin, GM | the installed plugins with every version, its source and hash, and the games that use it. A plugin's page updates, rolls back, switches it off in every game or uninstalls it ([Plugins](plugins.md)). *Install a plugin* opens a dialog that installs from a catalogue when the instance names one (`plugins.catalogs`), a folder on the server, a zip archive, a GitHub repository or a manifest URL. A GM installs content, and skins where allowed, into a game they lead. Without JavaScript the button opens the same form as a page of its own |
 | *Games* | admin, GM | the games with their keys and tables, *New game* and *Import a game* ([Backup and restore](backup.md#import)). Each game links its own management page under the game, `/g/<key>/manage/`, with its plugins, skin, system, documents, export and archive ([Managing a game](../using/managing-a-game.md)) |
 | *Systems* | admin, GM | the installed [systems](../glossary.md#system), which games use them, how many documents they hold and the last migration of those documents. An admin installs a system from here |
