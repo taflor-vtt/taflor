@@ -18,11 +18,13 @@ const TABLE = "https://table.example";
 const ACTOR = "6f1c0e5a-1111-4222-8333-944455556666";
 const ref = { provider: "docs", kind: "actor", id: ACTOR };
 
-const character = (data = {}) => ({
+const character = (data = {}, doc = {}) => ({
   id: ACTOR,
   revision: 4,
+  access: 3,
   name: "Dremmer",
   data: { stats: { cool: 1, hard: -1, hot: 0, sharp: 2 }, harm: { left: 6, max: 6 }, look: "scarred hands", ...data },
+  ...doc,
 });
 
 test("the manifest is valid, and every file it names is there", () => {
@@ -54,15 +56,23 @@ test("the dice classes: 6 or less a miss, 7 to 9 a weak hit, 10 or more a strong
  * The sheet page in a sandboxed frame, with a scripted table on the other side: `requests` are
  * the page's requests as the table got them, `answer(type, fn)` answers one type of them.
  * `settled()` waits until every answer and message has reached the page and the page has
- * handled it, so a test reads what the sheet shows without guessing a delay.
+ * handled it, so a test reads what the sheet shows without guessing a delay. `doc` sets the
+ * character's own fields, such as its `revision` and the reader's `access`.
  */
-async function openSheet(t, { lang = "en", data = {} } = {}) {
+async function openSheet(t, { lang = "en", data = {}, doc = {} } = {}) {
   const byId = new Map();
-  for (const id of ["sheet", "name", "look", "stats-title", "stats", "harm-title", "harm", "result"]) {
-    const element = new Element(id === "sheet" ? "main" : id === "name" ? "input" : "div");
+  const tags = { sheet: "main", mode: "button", edit: "form", name: "input", "look-input": "input", "harm-max": "input", "notes-input": "textarea" };
+  for (const id of ["sheet", "title", "mode", "play", "look", "stats-title", "stats", "harm-title", "harm", "notes", "result", "edit", "name-label", "name", "look-label", "look-input", "stats-legend", "stat-inputs", "harm-max-label", "harm-max", "notes-label", "notes-input"]) {
+    const element = new Element(tags[id] ?? "div");
     element.id = id;
     byId.set(id, element);
   }
+  // The page also finds the fields it made itself, as the DOM does.
+  const find = (id) => {
+    if (byId.has(id)) return byId.get(id);
+    const walk = (node) => (node.id === id ? node : node.children.map(walk).find(Boolean) ?? null);
+    return [...byId.values()].map(walk).find(Boolean) ?? null;
+  };
   const listeners = new Set();
   const parent = {};
   const requests = [];
@@ -108,23 +118,47 @@ async function openSheet(t, { lang = "en", data = {} } = {}) {
   globalThis.document = {
     documentElement: new Element("html"),
     title: "",
-    getElementById: (id) => byId.get(id) ?? null,
+    getElementById: find,
     addEventListener() {},
     createElement: (tag) => new Element(tag),
   };
-  answers.set("doc.get", () => ({ type: "doc.get.result", doc: character(data) }));
+  answers.set("doc.get", () => ({ type: "doc.get.result", doc: character(data, doc) }));
   // A fresh copy of the page module for each sheet: query strings keep them apart.
   const loaded = import(`../frames/sheet.js?${Math.random()}`);
   deliver({ proto: "taflor-sheet", v: 1, type: "hello", versions: [1], origin: TABLE, ref, token: "t1", lang, theme: { skin: "", tokens: { "--table-accent": "#335" } } });
   await loaded;
-  return { byId, requests, answers, deliver, settled };
+  /** Type into a field and leave it, as the page's `change` listener sees it. */
+  const change = (id, value) => {
+    const element = find(id);
+    element.value = value;
+    element.listeners.change.forEach((fn) => fn({ target: element }));
+  };
+  return { byId, find, requests, answers, deliver, settled, change };
+}
+
+/** The table's answer to `doc.update`: the character with the patch's values and one revision more. */
+function applyingUpdates(answers, start = character()) {
+  let current = structuredClone(start);
+  answers.set("doc.update", (message) => {
+    if (message.base !== current.revision) return { type: "error", code: "doc.conflict", message: "stale" };
+    for (const { op, path, value } of message.patch) {
+      const keys = path.split("/").slice(1);
+      const last = keys.pop();
+      const target = keys.reduce((node, key) => node[key], current);
+      if (op === "remove") delete target[last];
+      else target[last] = structuredClone(value);
+    }
+    current = { ...current, revision: current.revision + 1 };
+    return { type: "doc.update.result", doc: structuredClone(current) };
+  });
+  return () => current;
 }
 
 test("the sheet shows its character, and a stat rolls 2d6 plus the stat", async (t) => {
   const { byId, requests, answers, settled } = await openSheet(t);
   assert.deepEqual(requests.slice(0, 2).map((message) => message.type), ["ready", "doc.get"]);
   assert.deepEqual(requests[0].caps, ["refresh", "theme"]);
-  assert.equal(byId.get("name").value, "Dremmer");
+  assert.equal(byId.get("title").textContent, "Dremmer");
   assert.equal(byId.get("look").hidden, false);
   const stats = byId.get("stats").children;
   assert.deepEqual(stats.map((button) => button.textContent), ["Cool+1", "Hard-1", "Hot0", "Sharp+2"]);
@@ -164,23 +198,114 @@ test("harm left outside 0 to max shows as no harm or a full clock", async (t) =>
   assert.equal(pressed(below.byId), 6);
 });
 
-test("the name field renames the character with doc.update", async (t) => {
-  const { byId, requests, answers, settled } = await openSheet(t);
-  const name = byId.get("name");
-  assert.equal(name.getAttribute("aria-label"), "Name");
-  answers.set("doc.update", (message) => ({ type: "doc.update.result", doc: { ...character(), name: "Wren", revision: message.base + 1 } }));
-  const change = (value) => name.listeners.change.forEach((fn) => fn({ target: { value } }));
-  change("  Wren  ");
+test("the play view shows the edit toggle, not pressed, to whoever may change the character", async (t) => {
+  const { byId } = await openSheet(t);
+  const mode = byId.get("mode");
+  assert.equal(mode.hidden, false);
+  assert.equal(mode.textContent, "Edit");
+  assert.equal(mode.getAttribute("aria-pressed"), "false");
+  assert.equal(byId.get("play").hidden, false);
+  assert.equal(byId.get("edit").hidden, true);
+  assert.equal(byId.get("title").textContent, "Dremmer");
+});
+
+test("edit mode shows the character in fields, and a change sends doc.update instead of rolling", async (t) => {
+  const { byId, find, requests, answers, settled, change } = await openSheet(t, { lang: "de", data: { notes: "owes Rook" } });
+  const mode = byId.get("mode");
+  assert.equal(mode.textContent, "Bearbeiten");
+  mode.click();
+  assert.equal(mode.textContent, "Fertig");
+  assert.equal(mode.getAttribute("aria-pressed"), "true");
+  assert.equal(byId.get("play").hidden, true);
+  assert.equal(byId.get("edit").hidden, false);
+  assert.equal(byId.get("name-label").textContent, "Name");
+  assert.equal(byId.get("stats-legend").textContent, "Werte");
+  assert.deepEqual(["name", "look-input", "stat-cool", "stat-hard", "stat-hot", "stat-sharp", "harm-max", "notes-input"].map((id) => find(id).value), ["Dremmer", "scarred hands", "1", "-1", "0", "2", "6", "owes Rook"]);
+  assert.equal(find("stat-hard").parentElement.textContent, "Hart", "each stat field has its label");
+
+  const current = applyingUpdates(answers);
+  change("stat-hard", "2");
+  await settled();
+  assert.deepEqual(requests.filter((message) => message.type === "doc.update").map((message) => message.patch), [[{ op: "replace", path: "/data/stats/hard", value: 2 }]]);
+  assert.equal(requests.some((message) => message.type === "roll.request"), false);
+  assert.equal(current().data.stats.hard, 2);
+
+  mode.click();
+  assert.equal(byId.get("play").hidden, false);
+  assert.deepEqual(byId.get("stats").children.map((button) => button.textContent), ["Kühl+1", "Hart+2", "Heiß0", "Scharf+2"]);
+});
+
+test("a stat outside -3 to 3 or not a whole number sends nothing and shows the stat again", async (t) => {
+  const { byId, find, requests, settled, change } = await openSheet(t);
+  byId.get("mode").click();
+  for (const value of ["4", "-4", "1.5", "", "x"]) change("stat-cool", value);
+  await settled();
+  assert.equal(requests.filter((message) => message.type === "doc.update").length, 0);
+  assert.equal(find("stat-cool").value, "1");
+});
+
+test("a new character opens in edit mode, and the name field renames it", async (t) => {
+  const { byId, find, requests, answers, settled, change } = await openSheet(t, { doc: { revision: 1, name: "Character (new)" } });
+  assert.equal(byId.get("edit").hidden, false);
+  assert.equal(byId.get("mode").getAttribute("aria-pressed"), "true");
+  assert.equal(find("name").value, "Character (new)");
+  const current = applyingUpdates(answers, character({}, { revision: 1, name: "Character (new)" }));
+  change("name", "  Wren  ");
   await settled();
   const updates = requests.filter((message) => message.type === "doc.update");
   assert.deepEqual(updates.map((message) => message.patch), [[{ op: "replace", path: "/name", value: "Wren" }]]);
-  assert.equal(name.value, "Wren");
+  assert.equal(current().name, "Wren");
+  assert.equal(byId.get("title").textContent, "Wren");
   // Empty or unchanged: nothing is sent, and the field shows the name again.
-  change("   ");
-  change("Wren");
+  change("name", "   ");
+  change("name", "Wren");
   await settled();
   assert.equal(requests.filter((message) => message.type === "doc.update").length, 1);
-  assert.equal(name.value, "Wren");
+  assert.equal(find("name").value, "Wren");
+});
+
+test("changes made one after another go out in order, each on the revision before", async (t) => {
+  const { byId, requests, answers, settled, change } = await openSheet(t);
+  byId.get("mode").click();
+  const current = applyingUpdates(answers);
+  change("stat-cool", "3");
+  change("look-input", "  a long coat  ");
+  change("notes-input", "owes Rook");
+  await settled();
+  const updates = requests.filter((message) => message.type === "doc.update");
+  assert.deepEqual(updates.map((message) => message.base), [4, 5, 6]);
+  assert.deepEqual(updates.map((message) => message.patch[0]), [
+    { op: "replace", path: "/data/stats/cool", value: 3 },
+    { op: "add", path: "/data/look", value: "a long coat" },
+    { op: "add", path: "/data/notes", value: "owes Rook" },
+  ]);
+  change("look-input", "");
+  await settled();
+  assert.deepEqual(requests.filter((message) => message.type === "doc.update").at(-1).patch, [{ op: "remove", path: "/data/look" }]);
+  assert.equal("look" in current().data, false);
+});
+
+test("a new size of the harm clock keeps the harm marked", async (t) => {
+  const { byId, requests, answers, settled, change } = await openSheet(t, { data: { harm: { left: 4, max: 6 } } });
+  byId.get("mode").click();
+  applyingUpdates(answers, character({ harm: { left: 4, max: 6 } }));
+  change("harm-max", "8");
+  change("harm-max", "1");
+  change("harm-max", "13");
+  await settled();
+  assert.deepEqual(requests.filter((message) => message.type === "doc.update").map((message) => message.patch), [
+    [{ op: "replace", path: "/data/harm", value: { left: 6, max: 8 } }],
+    [{ op: "replace", path: "/data/harm", value: { left: 0, max: 1 } }],
+  ]);
+});
+
+test("a reader who may not change the character gets the play view without the toggle", async (t) => {
+  const { byId } = await openSheet(t, { doc: { access: 2, revision: 1 } });
+  assert.equal(byId.get("mode").hidden, true);
+  assert.equal(byId.get("edit").hidden, true);
+  assert.equal(byId.get("play").hidden, false);
+  assert.equal(byId.get("harm").children.every((box) => box.disabled), true);
+  assert.equal(byId.get("stats").children.length, 4, "the stats still roll");
 });
 
 test("a conflict tells the player and reads the character again", async (t) => {
