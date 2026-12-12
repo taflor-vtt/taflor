@@ -172,6 +172,25 @@ section.manage-banner form {
 .manage-detail {
   display: block;
 }
+/* A row of facts over the card's whole width, its label above it (an extension's "Needs"). */
+.ui-facts .manage-facts-wide {
+  grid-column: 1 / -1;
+}
+.ui-facts dd.manage-facts-wide {
+  margin-top: calc(-1 * var(--ui-space-1));
+}
+/* Requirements such as taflor-server>=1.0.0.dev0: each breaks only where it doesn't fit a
+   line of its own, never at its hyphen next to others. */
+.manage-requirements {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1) var(--ui-space-2);
+}
+.manage-requirements code {
+  flex: 0 0 auto;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 .manage-button,
 .manage-filter button,
 section.manage-banner button {

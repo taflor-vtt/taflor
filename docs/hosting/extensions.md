@@ -177,7 +177,8 @@ running:
 
 1. It runs `taflor extension sync` and `taflor migrate` in new processes, which load what the
    next start loads. When the migrations fail, the server runs on as before, and the banner
-   shows the error.
+   shows the error. Then it notes the state of each extension as the next start loads it, as
+   a start does, so `taflor extension list` shows `active` afterwards.
 2. It closes the open connections of the tables with the close code 1012 ("service restart").
    The tables connect again on their own once the server is back, and changes made in the
    meantime are sent then.

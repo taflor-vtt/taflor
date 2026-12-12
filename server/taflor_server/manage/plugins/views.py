@@ -565,6 +565,10 @@ def _job_context(request, job):
         "stale": jobs.is_stale(job),
         "poll": POLL_SECONDS,
         "review": review,
+        # Whether this server meets each requirement, as the one-click install checks it.
+        "requirements": jobs.requirements(review, services.available_versions(job.game))
+        if review
+        else [],
     }
     if job.status == PluginInstallJob.STAGED:
         context["form"] = CommitForm(

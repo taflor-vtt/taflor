@@ -95,7 +95,7 @@
               {% if item.plugin %}<dt>{% translate "Plugin" %}</dt><dd><code>{{ item.plugin }}</code></dd>{% endif %}
               <dt>{% translate "Compatibility" %}</dt>
               <dd>{% if item.offer %}<span class="ui-badge ui-badge--ok">{% if item.offer.api %}{% blocktranslate with api=item.offer.api %}compatible (api {{ api }}){% endblocktranslate %}{% else %}{% translate "compatible" context "registry" %}{% endif %}</span>{% else %}<span class="ui-badge ui-badge--fail">{% translate "no version for this server" %}</span>{% endif %}</dd>
-              {% if item.offer.dependencies %}<dt>{% translate "Needs" %}</dt><dd>{% for dependency in item.offer.dependencies %}<code>{{ dependency }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+              {% if item.offer.dependencies %}<dt class="manage-facts-wide">{% translate "Needs" %}</dt><dd class="manage-facts-wide manage-requirements">{% for dependency in item.offer.dependencies %}<code>{{ dependency }}</code>{% if not forloop.last %} {% endif %}{% endfor %}</dd>{% endif %}
             </dl>
             {% if item.reason %}<p class="ui-hint">{{ item.reason }}</p>{% endif %}
             {% if item.versions %}

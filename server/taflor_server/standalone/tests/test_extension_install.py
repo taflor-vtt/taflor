@@ -755,6 +755,24 @@ class RecordsTests(TestCase):
         lockfile.write_safe_mode(self.data, True)
         self.assertIn("safe mode", records.state()["gone_ext"]["detail"])
 
+    def test_the_records_command_writes_what_the_process_loaded(self):
+        # EXT-2: what `taflor serve` and the supervisor's restart run (PREPARE_STEPS).
+        lock = lockfile.empty_lock()
+        lock["extensions"] = {
+            LOADED: {"origin": "ui", "status": "installed", "version": "0.1"}
+        }
+        lockfile.write_lock(self.data, lock)
+        records.installed(LOADED, lock["extensions"][LOADED])
+        self.assertEqual(
+            ExtensionRecord.objects.get(app_name=LOADED).status, "pending-restart"
+        )
+        out = io.StringIO()
+        call_command("taflor_extension_records", verbosity=2, stdout=out)
+        self.assertEqual(ExtensionRecord.objects.get(app_name=LOADED).status, "active")
+        self.assertIn(f"{LOADED}: active", out.getvalue())
+        # It is a command of `taflor manage`, so the restart's process loads the extensions.
+        self.assertFalse(cli.SKIP_EXTENSIONS & {"taflor_extension_records"})
+
     def test_safe_mode_marker_follows_the_setting(self):
         marker = lockfile.safe_mode_marker(self.data)
         setting = InstanceSetting.objects.create(key="security.safe_mode", value=True)
