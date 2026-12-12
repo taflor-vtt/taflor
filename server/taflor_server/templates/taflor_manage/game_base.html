@@ -5,6 +5,8 @@
 {# content and set game_tab.                                                                     #}
 {% block title %}{{ game.name }}{% endblock %}
 {% block main_nav %}{% endblock %}
+{# Not the management UI: Management in the bar isn't the current page here. #}
+{% block ui_iconbar %}{% with ui_in_game=True %}{{ block.super }}{% endwith %}{% endblock %}
 {% block ui_page_head %}
   <div class="ui-page-head manage-game-head">
     <p>

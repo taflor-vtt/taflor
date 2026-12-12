@@ -27,8 +27,8 @@ many games use each, and *Plugins*, with the installed plugins and *Manage plugi
 *This server* shows the version, the number of games and the server extensions, with a mark for
 those that don't run, and lists what needs a look: a check of `taflor doctor` that fails or warns,
 and a restart the server waits for. *Technical status* opens the *Status* screen below. In the bar at
-the top of every page, *Management* shows the admin the number of things that need a look, and so
-does the *Status* tab.
+the top of every page, *Management* shows the admin the number of things that need a look and then
+leads to the *Status* tab, which shows the number too.
 
 ![The home page of an admin, with the tabs Games, Systems and Plugins and the panel This server](img/cockpit-admin.webp)
 
