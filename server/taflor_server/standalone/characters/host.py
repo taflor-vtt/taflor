@@ -78,8 +78,9 @@ class CharactersHost(StandaloneHost):
     # --8<-- [start:page_config]
     def page_config(self, request, table):
         """The standalone's way back, and for the GM and players: their own
-        characters, the link to the game's character list and the sheet
-        the table opens in its panel (``host.sheets``)."""
+        characters, the link to the game's character list (unless the game's
+        system has actors: the table's "Characters" drawer lists those) and
+        the sheet the table opens in its panel (``host.sheets``)."""
         config = super().page_config(request, table)
         user = getattr(request, "user", None)
         if rules.role_in(table.game_id, user) not in (ROLE_GM, ROLE_PLAYER):
@@ -99,10 +100,13 @@ class CharactersHost(StandaloneHost):
         ]
         identity = config.setdefault("identity", {})
         identity["myActors"] = actors
-        identity["links"] = [
-            *identity.get("links", []),
-            {"url": characters, "label": _("Characters")},
-        ]
+        # A game whose system has actors gets the table's "Characters" drawer
+        # instead of the link (``StandaloneHost``): one "Characters" in the bar.
+        if not config.get("host", {}).get("docs", {}).get("characters"):
+            identity["links"] = [
+                *identity.get("links", []),
+                {"url": characters, "label": _("Characters")},
+            ]
         # The table puts the character's id in for {id}. Same origin, so no
         # origins: the core allows 'self' in the page's frame-src.
         # --8<-- [start:sheets]

@@ -444,7 +444,7 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
 { table_id, ws_url, csrf_token, debug, labels, host_id,
   identity: { me: {userId, role, name, locked?}, members, gmIds, myActors, loginUrl?, backUrl?, backLabel?, links? },
   host: { tokens?: {sourcesUrl, portraitUrl}, library?: {url, providers}, sheets?: {character?, foe?,
-          pet?, vehicle?, origins, v1?, kinds?: [{provider, kind, url, by}]}, docs?: {creatable, accessUrl?},
+          pet?, vehicle?, origins, v1?, kinds?: [{provider, kind, url, by}]}, docs?: {creatable, accessUrl?, characters?, system?},
           rolls?: {url}, dice?: {roller, manualRolls, game, notation, spec?}, props: {url},
           prefs: {url, initial, dice: {url, initial}},
           files: {uploadUrl, clothUrl, maxUploadMb}, theme: {skin}, i18n: {lang} },
@@ -481,6 +481,11 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
 - `docs.accessUrl` is the GM's route to a document's access (§6.9), with `{id}` for the
   document. The core sets it on tables with the capability `docs` for the GM only, and the table
   offers the access dialog with it (§5.5).
+- `docs.characters` and `docs.system` (since 1.4.0) give the table its "Characters" button and
+  drawer, where the host switches them on (`host.docs.characters` of `page_config`). The drawer
+  lists the actors of `system` the user may read (`doc.subscribe`), opens their sheets, has a "New …"
+  button for each actor subtype in `creatable` and lets the GM place a token of one. The page puts the
+  button beside the way back.
 - `hints` (since 1.1.0) are what the pickers say when they list nothing, from
   `TableHost.empty_hints()` (§5.8), for the GM and the players: `tokens` for the token picker,
   `tokenKinds` by kind, `libraries` by library id, `library` for any other library and `props` for
@@ -733,8 +738,9 @@ class TableHost(Protocol):
 
 - `page_config` returns a fragment of the page config (§3.5) with only these keys:
   `identity.backUrl`, `identity.backLabel`, `identity.links`, `identity.myActors`,
-  `identity.me.locked`, `host.sheets`, `host.theme` and `host.dice.roller` (a boolean, since
-  0.12.0: the dice log's roll field, off without it). The core refuses any other key (a
+  `identity.me.locked`, `host.sheets`, `host.theme`, `host.dice.roller` (a boolean, since
+  0.12.0: the dice log's roll field, off without it) and `host.docs.characters` (a boolean,
+  since 1.4.0: the "Characters" drawer of a table with the capability `docs`, off without it). The core refuses any other key (a
   configuration error) and fills the rest itself. `links` (`[{"url", "label"}]`) are more links
   beside the way back, a preview of the table for instance.
 - `denied_links` gives a visitor that `role_for` denies, anonymous ones included, the way back:

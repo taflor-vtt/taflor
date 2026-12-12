@@ -15,11 +15,26 @@ with a player is that player's character. A character without one is an
 
 The characters of the standalone server are deliberately simple: a name, a picture, health, an
 initiative bonus and a condition. A game whose [system](../glossary.md#system) brings its own
-character sheets uses those instead: at the table, *Add* offers *New Character* or a similar
-entry of the system, which creates a character you own and opens its sheet. The new character is
-called after the entry, for example "Character (new)", and you give it its name on its sheet. A
-token placed before keeps its own name. The game master gives others access to it afterwards. A site that has Taflor built in may bring its own characters
-too.
+character sheets uses those instead, see [A system's characters](#system-characters). A site
+that has Taflor built in may bring its own characters too.
+
+## A system's characters { #system-characters }
+
+In a game whose system has its own character sheets, *Characters* in the bar at the top of the
+table opens a drawer with the system's characters instead of the characters page:
+
+- The game master sees all of them. A player sees their own, marked *yours*, and the ones the game
+  master shared with them.
+- *New Character*, or a similar button of the system, creates a character you own and opens its
+  sheet. The new character is called after the button, for example "Character (new)", and you give
+  it its name on its sheet.
+- A click on a character opens its sheet.
+- The game master puts a character's token on the table with the button beside it. A player asks
+  the game master for that.
+
+*Add* offers the same *New …* entries. When a character gets a new name, its tokens take it too.
+A token numbered after the old name keeps its number. The game master gives others access to a
+character on its sheet.
 
 ## Who sees what { #visibility }
 

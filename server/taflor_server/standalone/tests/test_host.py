@@ -96,6 +96,31 @@ class StandaloneHostTests(StandaloneWorld, TestCase):
         self.assertNotIn("docs", capabilities("clocks", CLOCKS))
         self.assertNotIn("docs", capabilities("", PBTA))
 
+    def test_the_characters_drawer_in_a_game_whose_system_has_actors(self):
+        from taflor_server.documents.tests.helpers import CLOCKS, PBTA, member
+        from taflor_server.locks import Lock
+
+        request = RequestFactory().get("/")
+        request.user = self.player
+
+        def host_part(*manifests):
+            self.game.system = "pbta"
+            lock = Lock(
+                members=[member(manifest, None) for manifest in manifests],
+                game_pk=self.game.pk,
+            )
+            with mock.patch("taflor_server.locks.resolve", return_value=lock):
+                return self.host.page_config(request, self.table)["host"]
+
+        self.assertEqual(
+            host_part(PBTA, CLOCKS),
+            {"dice": {"roller": True}, "docs": {"characters": True}},
+        )
+        # Documents without actors, or none at all: no drawer.
+        items_only = {**PBTA, "types": {"item": PBTA["types"]["item"]}}
+        self.assertEqual(host_part(items_only), {"dice": {"roller": True}})
+        self.assertEqual(host_part(CLOCKS), {"dice": {"roller": True}})
+
     def test_roles_come_from_membership(self):
         for user, role in (
             (self.gm, "gm"),

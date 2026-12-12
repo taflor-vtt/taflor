@@ -1,0 +1,121 @@
+// The table's "Characters" drawer (CharactersDrawer.js): it lists the game system's actors that
+// the socket's doc.subscribe gives the user, so the document store decides who sees what. A row
+// opens the sheet, the GM places a token of it, "New …" creates one, and the list follows the
+// socket's doc.upserted and doc.deleted until the drawer closes.
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { Element } from "./dom.mjs";
+
+const { CharactersDrawer } = await import("../../static/table/js/CharactersDrawer.js");
+
+const SYSTEM = "pbta-system";
+const CHARACTER = { system: SYSTEM, type: "actor", subtype: "character", title: { en: "Character" } };
+const doc = (id, name, extra = {}) => ({ id, revision: 1, access: 2, system: SYSTEM, type: "actor", subtype: "character", name, data: {}, image_url: null, parent: null, ...extra });
+
+/** A socket that answers doc.subscribe with `docs` and records what it was sent. */
+function socket(docs) {
+  const handlers = new Set();
+  const sent = [];
+  const requests = [];
+  return {
+    sent,
+    requests,
+    request: async (message) => {
+      requests.push(message);
+      return { type: "doc.subscribed", request: "r1", docs, cursor: null };
+    },
+    send: (message) => sent.push(message),
+    on: (_event, handler) => {
+      handlers.add(handler);
+      return () => handlers.delete(handler);
+    },
+    push: (message) => handlers.forEach((handler) => handler(message)),
+    get listening() {
+      return handlers.size;
+    },
+  };
+}
+
+function drawerFor({ docs = [], gm = false, creatable = [CHARACTER] } = {}) {
+  const sync = socket(docs);
+  const seen = { opened: [], placed: [], created: [] };
+  const drawer = new CharactersDrawer({
+    sync,
+    system: SYSTEM,
+    creatable: () => creatable,
+    title: (item) => item.title.en ?? item.subtype,
+    isGm: () => gm,
+    mayCreate: () => true,
+    onCreate: (item) => seen.created.push(item.subtype),
+    onOpen: (ref, name) => seen.opened.push({ ...ref, name }),
+    onPlace: (ref) => seen.placed.push(ref),
+  });
+  const body = new Element("div");
+  const dispose = drawer.mount(body);
+  return { drawer, body, dispose, sync, seen };
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const names = (body) => body.querySelectorAll(".table-token-picker__name").map((node) => node.textContent);
+const texts = (body) => body.querySelectorAll(".table-panel__muted").map((node) => node.textContent);
+
+test("a player's list: what the socket gives, sorted, their own marked, and who places the token", async () => {
+  const { body, sync, seen } = drawerFor({
+    docs: [
+      doc("b", "Wren", { access: 3 }),
+      doc("a", "Dremmer", { access: 1 }),
+      // Embedded documents and other systems' actors stay out.
+      doc("c", "Move", { parent: "b" }),
+      doc("d", "Old", { system: "other" }),
+    ],
+  });
+  assert.deepEqual(sync.requests[0], { type: "doc.subscribe", query: { system: SYSTEM, type: "actor" } });
+  assert.deepEqual(texts(body), ["Loading…"]);
+  await settle();
+  assert.deepEqual(names(body), ["Dremmer", "Wren"]);
+  const about = body.querySelectorAll(".table-token-picker__about").map((node) => node.textContent);
+  assert.deepEqual(about, ["Character", "Character · yours"]);
+  // No place button for a player, and the drawer says who places it.
+  assert.equal(body.querySelectorAll(".table-characters__place").length, 0);
+  assert.deepEqual(texts(body), ["The game master puts your character on the table."]);
+  body.querySelectorAll(".table-token-picker__item")[1].click();
+  assert.deepEqual(seen.opened, [{ provider: "docs", kind: "actor", id: "b", name: "Wren" }]);
+  body.querySelectorAll(".table-characters__create")[0].click();
+  assert.deepEqual(seen.created, ["character"]);
+});
+
+test("the GM places a token of a character, and the list follows the socket until the drawer closes", async () => {
+  const { body, sync, seen, dispose } = drawerFor({ gm: true, docs: [doc("a", "Dremmer", { access: 3 })] });
+  await settle();
+  assert.deepEqual(texts(body), []);
+  assert.equal(body.querySelectorAll(".table-token-picker__about")[0].textContent, "Character");
+  body.querySelectorAll(".table-characters__place")[0].click();
+  assert.deepEqual(seen.placed, [{ provider: "docs", kind: "actor", id: "a" }]);
+  // A new one (a doc.create's answer), a rename, a stale revision and a delete.
+  sync.push({ type: "doc.upserted", doc: doc("z", "Abel", { revision: 1 }) });
+  sync.push({ type: "doc.upserted", doc: doc("a", "Dremmer the Bold", { revision: 3 }) });
+  sync.push({ type: "doc.upserted", doc: doc("a", "Dremmer", { revision: 2 }) });
+  assert.deepEqual(names(body), ["Abel", "Dremmer the Bold"]);
+  sync.push({ type: "doc.deleted", id: "z" });
+  assert.deepEqual(names(body), ["Dremmer the Bold"]);
+  dispose();
+  assert.equal(sync.listening, 0);
+  assert.deepEqual(sync.sent, [{ type: "doc.unsubscribe", request: "r1" }]);
+});
+
+test("empty lists say how to start, and a refused subscription says it failed", async () => {
+  const empty = drawerFor();
+  await settle();
+  assert.deepEqual(texts(empty.body), ["No characters yet. Create one with a button above."]);
+  const none = drawerFor({ creatable: [] });
+  await settle();
+  assert.deepEqual(texts(none.body), ["No characters yet."]);
+  assert.equal(none.body.querySelectorAll(".table-characters__create").length, 0);
+  const refused = drawerFor();
+  refused.sync.request = async () => ({ type: "error", code: "payload.invalid" });
+  const body = new Element("div");
+  refused.drawer.mount(body);
+  await settle();
+  assert.deepEqual(texts(body).at(-1), "Couldn't load the characters.");
+});

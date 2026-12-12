@@ -146,6 +146,21 @@ class HostTests(CharactersWorld, TestCase):
         self.assertEqual(self.page_config(self.gm)["identity"]["myActors"], [])
         self.assertNotIn("myActors", self.page_config(self.viewer).get("identity", {}))
 
+    def test_a_game_with_the_characters_drawer_has_no_characters_link(self):
+        drawer = {"host": {"dice": {"roller": True}, "docs": {"characters": True}}}
+        with mock.patch(
+            "taflor_server.standalone.host.StandaloneHost.page_config",
+            return_value=drawer,
+        ):
+            config = self.page_config(self.player)
+        self.assertNotIn("links", config["identity"])
+        self.assertEqual(config["host"]["docs"], {"characters": True})
+        # The player's own characters and sheets stay.
+        self.assertEqual(
+            [actor["name"] for actor in config["identity"]["myActors"]], ["Anna"]
+        )
+        self.assertIn("sheets", config["host"])
+
     def test_the_table_page_takes_the_config(self):
         characters = reverse("characters:list", args=[self.game.key])
         link = {"url": characters, "label": "Characters"}

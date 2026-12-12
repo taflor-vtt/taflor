@@ -3461,6 +3461,27 @@ body.is-transforming .table-step-arrows {
   overflow: auto;
 }
 
+/* The "Characters" drawer (CharactersDrawer.js): its "New …" buttons and the list. */
+.table-characters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-x: hidden;
+}
+
+.table-characters__new {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.table-characters .table-characters__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: visible;
+}
+
 .table-token-picker {
   top: 64px;
   bottom: 80px;

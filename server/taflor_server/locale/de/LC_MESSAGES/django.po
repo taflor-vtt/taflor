@@ -13494,3 +13494,48 @@ msgstr "*Hinzufügen* und *Spielleiter-Info* setzt eine Stecknadel mit Text, den
 #: standalone/games/welcome.py
 msgid "*Fog of war* covers the parts of a battlemap the players haven't explored yet, and their tokens reveal it as they move. To switch it on, select the map and tick *Fog of war* in its panel *Battlemap*."
 msgstr "Der *Kriegsnebel* verdeckt die Teile einer Kampfkarte, die die Spieler noch nicht erkundet haben, und ihre Tokens decken ihn beim Ziehen auf. Zum Einschalten wählst du die Karte aus und setzt im Bereich *Kampfkarte* den Haken bei *Kriegsnebel*."
+
+#: labels.py
+msgctxt "table"
+msgid "Characters"
+msgstr "Charaktere"
+
+#: labels.py
+msgctxt "table"
+msgid "Couldn't load the characters."
+msgstr "Die Charaktere ließen sich nicht laden."
+
+#: labels.py
+msgctxt "table"
+msgid "No characters yet."
+msgstr "Noch keine Charaktere."
+
+#: labels.py
+msgctxt "table"
+msgid "No characters yet. Create one with a button above."
+msgstr "Noch keine Charaktere. Leg mit einem der Knöpfe oben einen an."
+
+#: labels.py
+msgctxt "table"
+msgid "The game master puts your character on the table."
+msgstr "Die Spielleitung stellt deinen Charakter auf den Tisch."
+
+#: labels.py
+msgctxt "table"
+msgid "yours"
+msgstr "deiner"
+
+#: labels.py
+msgctxt "table"
+msgid "Open the sheet of {name}"
+msgstr "Bogen von {name} öffnen"
+
+#: labels.py
+msgctxt "table"
+msgid "Put {name} on the table"
+msgstr "{name} auf den Tisch stellen"
+
+#: labels.py
+msgctxt "table"
+msgid "No name"
+msgstr "Ohne Namen"

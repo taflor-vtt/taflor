@@ -30,6 +30,17 @@ checks for each minor release. In the changelog, the entries a host has to look 
 - The document store's `Change` has `old_name`, the name before a change that renamed the
   document.
 
+### The table's Characters drawer { #characters-drawer-1-4 }
+
+A table with the capability `docs` can have a *Characters* button beside the way back. It opens a
+drawer with the actors of the game's system that the user may read, a *New …* button for each
+actor subtype they may create, and for the GM a button that places a token of one
+([Host reference](../extending/reference/host.md), `host.docs`). It is off unless your
+`page_config` returns `{"host": {"docs": {"characters": True}}}`, so a host with a characters page
+of its own changes nothing. A host that switches it on should leave its own "Characters" link out
+of `identity.links` for such a game, or the bar shows both. The standalone server does this for a
+game whose system has actor types.
+
 ## From 1.2 to 1.3 { #from-1-2 }
 
 ### A game's management screens { #game-screens-1-3 }

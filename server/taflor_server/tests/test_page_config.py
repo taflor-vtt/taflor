@@ -131,6 +131,8 @@ class FakeHostPageConfigTests(TestCase):
             {"identity": {"me": {"role": "gm"}}},
             {"host": {"files": {}}},
             {"host": "fake"},
+            {"host": {"docs": {"characters": "yes"}}},
+            {"host": {"docs": {"creatable": []}}},
         ):
             with self.subTest(fragment=fragment):
                 self.host.pages[self.table.pk] = fragment
@@ -259,6 +261,27 @@ class SheetProtocolPageConfigTests(TestCase):
         )
         self.host.capabilities[self.table.pk] = {"players"}
         self.assertNotIn("docs", page_config(self.get(self.gm))["host"])
+
+    def test_the_characters_drawer_only_where_the_host_switches_it_on(self):
+        self.table.game.system = "pbta"
+        self.table.game.save(update_fields=["system"])
+        self.host.capabilities[self.table.pk] = {"players", "docs"}
+        response = self.get(self.gm)
+        self.assertNotIn("characters", page_config(response)["host"]["docs"])
+        self.assertNotContains(response, "data-table-characters")
+        self.host.pages[self.table.pk] = {"host": {"docs": {"characters": True}}}
+        for user in (self.gm, self.player):
+            with self.subTest(user=user):
+                response = self.get(user)
+                docs = page_config(response)["host"]["docs"]
+                self.assertEqual((docs["characters"], docs["system"]), (True, "pbta"))
+                # The button beside the way back, which the script shows.
+                self.assertContains(response, "data-table-characters", count=1)
+        # Without documents at the table, the switch does nothing.
+        self.host.capabilities[self.table.pk] = {"players"}
+        response = self.get(self.gm)
+        self.assertNotIn("docs", page_config(response)["host"])
+        self.assertNotContains(response, "data-table-characters")
 
     def test_only_the_games_system_gets_a_frames_url(self):
         """A client plugin, or another system, that declares an ``actor``
