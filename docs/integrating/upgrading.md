@@ -1,6 +1,6 @@
 ---
 id: upgrading
-summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7, from 0.7 to 0.8, from 0.8 to 0.9, from 0.10 to 0.11, from 0.12 to 1.0 and from 1.0 to 1.1.
+summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7, from 0.7 to 0.8, from 0.8 to 0.9, from 0.10 to 0.11, from 0.12 to 1.0, from 1.0 to 1.1 and from 1.2 to 1.3.
 kind: how-to
 since: 0.6.0
 applies_to: pre-release
@@ -13,6 +13,23 @@ Moving the pin always takes the same steps: read the changelog sections between 
 bump the pin, run `manage.py migrate` and `manage.py collectstatic`. This page adds what a host
 checks for each minor release. In the changelog, the entries a host has to look at start with
 "Hosts upgrading from X.Y:".
+
+## From 1.2 to 1.3 { #from-1-2 }
+
+### A game's management screens { #game-screens-1-3 }
+
+A game's screens (its plugins, skin, system, documents, export and archive) have a layout of their
+own: the game's name, the way back to the game (`TableHost.game_url`, else the *Games* list) and
+the tabs *Settings* and *Documents*, without the management tabs. A host that mounts only
+`manage.urls` changes nothing: the screens stay at `games/g/<key>/` below its management path and
+show the new layout there.
+
+`taflor_server.manage.games.urls` is new. It mounts the same screens under the game's own address,
+as the standalone server does at `/g/<key>/manage/`, and the core's links to them then lead there
+([The management pages](../extending/reference/host.md#manage)). A host that mounts it as well as
+`manage.urls` has two working addresses for each screen, since `manage.urls` doesn't redirect. To
+send the old addresses to the new ones, put permanent redirects of your own before
+`include("taflor_server.manage.urls")`, as the standalone server does.
 
 ## From 1.0 to 1.1 { #from-1-0 }
 

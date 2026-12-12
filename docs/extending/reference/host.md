@@ -382,8 +382,15 @@ path("g/<slug:key>/manage/", include("taflor_server.manage.games.urls")),
 ```
 
 Where the host mounts it, the core's links to a game's screens lead there, else to `games/g/<key>/`
-under the management path. Both show the game's own layout: its name, the way back (`game_url`)
-and its tabs.
+under the management path (`taflor_server.manage.games.links.screen_url` gives the address either
+way). Both addresses show the game's own layout since 1.3.0: its name, the way back (`game_url`,
+else the *Games* list) and the tabs *Settings* and *Documents*, without the management tabs. A host
+that mounts only `manage.urls` keeps its addresses and gets that layout there.
+
+A host that mounts both has two working addresses for each screen of a game, with the same views
+and the same checks. `manage.urls` doesn't redirect its `games/g/<key>/` addresses. The standalone
+host does that itself, with permanent redirects of its own in front of `manage.urls`. A host that
+wants the same puts such redirects before its `include("taflor_server.manage.urls")`.
 
 `taflor_server.manage.sections.register(Section(...))` adds a page of the host's own to their
 navigation, from its `AppConfig.ready`. The audit log keeps rows until the core command
