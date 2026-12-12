@@ -78,8 +78,8 @@ accounts list shows each account's logins at other sites, and *Remove* takes one
 
 Every password has to pass the instance's rules: at least 8 characters, not a common password,
 not only digits and not too close to the account's name. An instance account changes its password
-at `/accounts/password_change/`, a game account at `/g/<game key>/password/`. *Change password* in
-the bar at the top of the pages links the right one. An account an OIDC login made has no
+at `/accounts/password_change/`, a game account at `/g/<game key>/password/`. A game account finds
+*Change password* in the bar at the top of the pages, an instance account on its *Account* page. An account an OIDC login made has no
 password: *Your logins* (`/accounts/logins/`) shows how it logs in. When an instance
 account lost its password:
 

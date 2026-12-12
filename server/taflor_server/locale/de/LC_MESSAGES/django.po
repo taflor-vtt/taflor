@@ -7691,9 +7691,6 @@ msgstr "Channel Layer"
 msgid "Needs a look"
 msgstr "Bitte prüfen"
 
-msgid "Dashboard"
-msgstr "Übersicht"
-
 msgid "Audit log"
 msgstr "Protokoll"
 
@@ -13248,28 +13245,6 @@ msgstr ""
 msgid "Install another plugin"
 msgstr "Weiteres Plugin installieren"
 
-#: templates/taflor_manage/plugins/_tier_gets.html
-msgid "Data and pictures for the table. No code runs."
-msgstr "Daten und Bilder für den Spieltisch. Es läuft kein Code."
-
-#: templates/taflor_manage/plugins/_tier_gets.html
-msgid "Colours, fonts and a stylesheet for the table. No code runs."
-msgstr ""
-"Farben, Schriften und ein Stylesheet für den Spieltisch. Es läuft kein Code."
-
-#: templates/taflor_manage/plugins/_tier_gets.html
-msgid "Code that runs in a sandboxed frame, apart from the table page."
-msgstr ""
-"Code, der abgeschottet in einem eigenen Rahmen läuft, getrennt von der Seite "
-"des Spieltischs."
-
-#: templates/taflor_manage/plugins/_tier_gets.html
-msgid ""
-"Code that runs in the table page, with the rights of everyone who opens it."
-msgstr ""
-"Code, der in der Seite des Spieltischs läuft, mit den Rechten aller, die sie "
-"öffnen."
-
 #: templates/taflor_manage/plugins/job.html
 msgid "The one-click install stopped here, so you can check the plugin first."
 msgstr ""
@@ -13303,3 +13278,115 @@ msgstr ""
 #: templates/taflor_manage/plugins/job.html
 msgid "Its catalogue yanked this version."
 msgstr "Sein Katalog hat diese Version zurückgezogen."
+
+#: templates/taflor_manage/plugins/_tier_gets.html
+msgid "Pictures"
+msgstr "Bilder"
+
+#: templates/taflor_manage/plugins/_tier_gets.html
+msgid "No code"
+msgstr "Kein Code"
+
+#: templates/taflor_manage/plugins/_tier_gets.html
+msgid "Colours"
+msgstr "Farben"
+
+#: templates/taflor_manage/plugins/_tier_gets.html
+msgid "Fonts"
+msgstr "Schriften"
+
+#: templates/taflor_manage/plugins/_tier_gets.html
+msgid "Stylesheet"
+msgstr "Stylesheet"
+
+#: templates/taflor_manage/plugins/_tier_gets.html
+msgid "Code in a sandboxed frame"
+msgstr "Code in abgeschottetem Rahmen"
+
+#: templates/taflor_manage/plugins/_tier_gets.html
+msgid "Kept apart from the table"
+msgstr "Getrennt vom Spieltisch"
+
+#: templates/taflor_manage/plugins/_tier_gets.html
+msgid "Code in the table page"
+msgstr "Code im Spieltisch"
+
+#: templates/taflor_manage/plugins/_tier_gets.html
+msgid "Rights of everyone at the table"
+msgstr "Rechte aller am Tisch"
+
+#: templates/taflor_manage/plugins/_catalogue.html
+#, python-format
+msgid "Catalogue: %(catalog)s"
+msgstr "Katalog: %(catalog)s"
+
+#: standalone/templates/taflor_manage_extensions/list.html
+msgid "How to install a server extension"
+msgstr "So installierst du eine Servererweiterung"
+
+#: standalone/templates/taflor_manage_extensions/list.html
+msgid ""
+"When the registry lists it, its card under \"From the catalogue\" has the "
+"button \"Install\"."
+msgstr ""
+"Listet die Registry sie, hat ihre Karte unter \"Aus dem Katalog\" den Knopf "
+"\"Installieren\"."
+
+#: standalone/templates/taflor_manage_extensions/list.html
+msgid "From another source"
+msgstr "Aus einer anderen Quelle"
+
+#: standalone/templates/taflor_manage_extensions/list.html
+msgid ""
+"Enter the source under \"Install an extension\": a package from the package "
+"index or a tagged git repository."
+msgstr ""
+"Gib die Quelle unter \"Erweiterung installieren\" ein: ein Paket aus dem "
+"Paketindex oder ein Git-Repository mit Tag."
+
+#: standalone/templates/taflor_manage_extensions/list.html
+msgid "On the command line"
+msgstr "Auf der Kommandozeile"
+
+#: standalone/templates/taflor_manage_extensions/list.html
+msgid ""
+"As the user the instance runs as. The command also takes a folder on the "
+"server (path:)."
+msgstr ""
+"Als der Benutzer, unter dem die Instanz läuft. Der Befehl nimmt auch einen "
+"Ordner auf dem Server (path:)."
+
+#: standalone/templates/taflor_manage_extensions/list.html
+msgid "In Docker:"
+msgstr "In Docker:"
+
+#: standalone/templates/taflor_manage_extensions/list.html
+msgid "Then restart"
+msgstr "Danach neu starten"
+
+#: standalone/templates/taflor_manage_extensions/list.html
+#, python-format
+msgid ""
+"The extension loads at the next start, which also applies its migrations. "
+"Restart with \"Restart now\" in the banner \"Restart required.\", with "
+"%(compose)s in Docker, or start %(serve)s again."
+msgstr ""
+"Die Erweiterung lädt beim nächsten Start, der auch ihre Migrationen "
+"ausführt. Starte neu mit \"Jetzt neu starten\" im Hinweis \"Neustart nötig.\", "
+"in Docker mit %(compose)s, oder starte %(serve)s erneut."
+
+#: standalone/templates/taflor_manage_extensions/list.html
+msgid "Documentation (in English):"
+msgstr "Dokumentation (auf Englisch):"
+
+#: standalone/templates/taflor_manage_extensions/list.html
+msgid "Installing server extensions"
+msgstr "Servererweiterungen installieren"
+
+#: standalone/templates/taflor_manage_extensions/list.html
+msgid "Docker: plugins and server extensions"
+msgstr "Docker: Plugins und Servererweiterungen"
+
+#: standalone/templates/taflor_manage_extensions/list.html
+msgid "Writing a server extension"
+msgstr "Eine Servererweiterung schreiben"

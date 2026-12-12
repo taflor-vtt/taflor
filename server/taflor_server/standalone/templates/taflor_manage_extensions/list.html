@@ -47,6 +47,33 @@
     {% endif %}
   </section>
 
+  {# How to install one: from the registry, from another source, on the command line, and the restart (docs/hosting/extensions.md). #}
+  <section class="ui-card" aria-labelledby="howto-title">
+    <div class="ui-card-head"><h2 id="howto-title">{% translate "How to install a server extension" %}</h2></div>
+    <dl class="manage-howto">
+      <dt>{% translate "From the registry" %}</dt>
+      <dd>{% translate 'When the registry lists it, its card under "From the catalogue" has the button "Install".' %}</dd>
+      <dt>{% translate "From another source" %}</dt>
+      <dd>{% translate 'Enter the source under "Install an extension": a package from the package index or a tagged git repository.' %}</dd>
+      <dt>{% translate "On the command line" %}</dt>
+      <dd>
+        <p>{% translate "As the user the instance runs as. The command also takes a folder on the server (path:)." %}</p>
+        <pre class="manage-code"><code>taflor extension install registry:&lt;id&gt;</code></pre>
+        <p>{% translate "In Docker:" %}</p>
+        <pre class="manage-code"><code>docker compose exec taflor taflor extension install registry:&lt;id&gt;</code></pre>
+      </dd>
+      <dt>{% translate "Then restart" %}</dt>
+      <dd>{% blocktranslate trimmed with compose="<code>docker compose restart taflor</code>" serve="<code>taflor serve --migrate</code>" %}
+        The extension loads at the next start, which also applies its migrations. Restart with "Restart now" in the banner "Restart required.", with {{ compose }} in Docker, or start {{ serve }} again.
+      {% endblocktranslate %}</dd>
+    </dl>
+    <p class="ui-hint">{% translate "Documentation (in English):" %}
+      <a href="https://taflor.org/docs/hosting/extensions/" rel="noopener noreferrer" target="_blank">{% translate "Installing server extensions" %}</a> ·
+      <a href="https://taflor.org/docs/hosting/docker/#plugins" rel="noopener noreferrer" target="_blank">{% translate "Docker: plugins and server extensions" %}</a> ·
+      <a href="https://taflor.org/docs/extending/server-extensions/" rel="noopener noreferrer" target="_blank">{% translate "Writing a server extension" %}</a>
+    </p>
+  </section>
+
   <section aria-labelledby="catalogue-title">
     <h2 id="catalogue-title">{% translate "From the catalogue" %}</h2>
     <p class="ui-soft">{% translate "The server extensions the official Taflor registry lists. Each version was reviewed before it was listed, and the registry keeps a copy of its package. A review is no guarantee: an extension still runs with all the rights of the server." %}</p>

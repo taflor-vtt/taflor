@@ -37,6 +37,24 @@
 .manage .ui-nav a {
   padding: var(--ui-space-2) var(--ui-space-4);
 }
+/* The Status tab counts what needs a look, like the Management button of the icon bar. */
+.manage-nav-count {
+  display: inline-block;
+  min-width: 1.25rem;
+  margin-left: 0.25rem;
+  padding: 0 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  text-align: center;
+  color: var(--ui-on-amber);
+  background: var(--ui-amber);
+  border-radius: var(--ui-radius-pill);
+}
+.manage-nav-count--fail {
+  color: #fff;
+  background: var(--ui-rust-solid);
+}
 .manage-main h2 {
   margin: 0 0 var(--ui-space-3);
   font-size: var(--ui-step-1);
@@ -582,6 +600,66 @@ section.manage-banner button:hover {
 .manage-entry-facts dd {
   margin: 0;
 }
+.manage-entry-facts dt {
+  overflow-wrap: normal;
+}
+/* What a plugin gets, as chips under a small label (plugins/_tier_gets.html). */
+.manage-entry-gets {
+  margin: var(--ui-space-2) 0;
+}
+.manage-main .manage-entry .manage-entry-label {
+  margin: 0 0 0.3rem;
+  font-size: 0.8125rem;
+  color: var(--ui-soft);
+}
+.manage-gets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.manage-get {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0 0.55em;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  white-space: nowrap;
+  background: rgb(227 232 226 / 0.06);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-pill);
+}
+.manage-get svg {
+  flex: none;
+  width: 0.95em;
+  height: 0.95em;
+  color: var(--ui-moss);
+}
+.manage-get--info {
+  color: var(--ui-rune);
+  background: var(--ui-rune-bg);
+  border-color: rgb(110 170 196 / 0.4);
+}
+.manage-get--info svg {
+  color: currentColor;
+}
+.manage-get--warn {
+  color: var(--ui-warn);
+  background: var(--ui-warn-bg);
+  border-color: rgb(227 167 47 / 0.45);
+}
+.manage-get--warn svg {
+  color: currentColor;
+}
+/* The catalogue a card comes from: a small line at its foot. */
+.manage-main .manage-entry .manage-entry-source {
+  margin: var(--ui-space-2) 0 0;
+  font-size: 0.75rem;
+  color: var(--ui-soft);
+}
 
 /* 3D objects: a picture on top of each card. */
 .manage-props {
@@ -754,4 +832,50 @@ section.manage-banner button:hover {
 /* The import page's notes under the search (a missing API key, the source's credit). */
 #panel-search > .ui-hint {
   margin: var(--ui-space-3) 0 0;
+}
+
+/* Server extensions: how to install one, with the commands in blocks of their own. */
+.manage-howto {
+  display: grid;
+  grid-template-columns: minmax(9rem, auto) 1fr;
+  gap: var(--ui-space-3) var(--ui-space-4);
+  margin: 0;
+}
+.manage-howto dt {
+  font-weight: 600;
+}
+.manage-howto dd {
+  min-width: 0;
+  margin: 0;
+}
+.manage-main .manage-howto dd > p {
+  margin: 0 0 var(--ui-space-2);
+}
+.manage-code {
+  margin: 0 0 var(--ui-space-3);
+  padding: var(--ui-space-2) var(--ui-space-3);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--ui-step--1);
+  background: var(--ui-sunken);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-s);
+}
+.manage-code code {
+  padding: 0;
+  font-size: inherit;
+  background: none;
+  border: 0;
+}
+.manage-main .manage-howto + .ui-hint {
+  margin-top: var(--ui-space-4);
+}
+@media (max-width: 40rem) {
+  .manage-howto {
+    grid-template-columns: 1fr;
+    gap: var(--ui-space-1);
+  }
+  .manage-howto dd + dt {
+    margin-top: var(--ui-space-3);
+  }
 }

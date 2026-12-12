@@ -29,29 +29,25 @@
         <div class="ui-iconbar">
           {% block ui_iconbar %}
             {% if user.is_authenticated %}
-              {% ui_status as ui_status_now %}
-              {% if ui_status_now %}
-                <a class="ui-iconbtn ui-iconbtn--{{ ui_status_now.level }}" href="{{ ui_status_now.url }}">
-                  <svg aria-hidden="true" focusable="false"><use href="#ui-i-{% if ui_status_now.count %}warning{% else %}pulse{% endif %}"></use></svg>
-                  <span class="ui-iconbtn-label">{% translate "Status" %}</span>
+              {# Management carries the count of what needs an admin's look. Its Status tab lists it. #}
+              {% ui_manage_url as manage_url %}
+              {% if manage_url %}
+                {% ui_status as ui_status_now %}
+                <a class="ui-iconbtn{% if ui_status_now.count %} ui-iconbtn--{{ ui_status_now.level }}{% endif %}" href="{{ manage_url }}"{% if ui_in_manage %} aria-current="page"{% endif %}>
+                  <svg aria-hidden="true" focusable="false"><use href="#ui-i-manage"></use></svg>
+                  <span class="ui-iconbtn-label">{% translate "Management" %}</span>
                   {% if ui_status_now.count %}<span class="ui-iconbtn-count">{{ ui_status_now.count }}<span class="ui-visually-hidden"> {% translate "need a look" %}</span></span>{% endif %}
                 </a>
               {% endif %}
-              {% ui_manage_url as manage_url %}
-              {% if manage_url %}
-                <a class="ui-iconbtn" href="{{ manage_url }}"{% if ui_in_manage %} aria-current="page"{% endif %}>
-                  <svg aria-hidden="true" focusable="false"><use href="#ui-i-manage"></use></svg>
-                  <span class="ui-iconbtn-label">{% translate "Management" %}</span>
-                </a>
-              {% endif %}
-              {# The user's account and password pages, where the host names them (``account_url``, ``password_url``). #}
+              {# The user's account page, where the host names it (``account_url``). It links the password page, #}
+              {# so the bar has the password page (``password_url``) only for an account without one (a game account). #}
               {% if account_url %}
                 <a class="ui-iconbtn" href="{{ account_url }}"{% if request.path == account_url %} aria-current="page"{% endif %}>
                   <svg aria-hidden="true" focusable="false"><use href="#ui-i-account"></use></svg>
                   <span class="ui-iconbtn-label">{% translate "Account" %}</span>
                 </a>
               {% endif %}
-              {% if password_url %}
+              {% if password_url and not account_url %}
                 <a class="ui-iconbtn" href="{{ password_url }}">
                   <svg aria-hidden="true" focusable="false"><use href="#ui-i-key"></use></svg>
                   <span class="ui-iconbtn-label">{% translate "Change password" %}</span>

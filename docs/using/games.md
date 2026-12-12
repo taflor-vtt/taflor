@@ -34,8 +34,8 @@ admin's panel *What's new* lists the main changes of the Taflor version the inst
 *Read all changes* opens the whole list.
 
 The bar at the top holds *Management* for game masters
-and the instance's admin ([Managing a game](managing-a-game.md)), *Account* for the logins of an
-account of the site, *Change password* and *Log out*.
+and the instance's admin ([Managing a game](managing-a-game.md)), *Account* for the logins and the
+password of an account of the site, *Change password* for a game account, and *Log out*.
 
 ### A game's cover { #cover }
 

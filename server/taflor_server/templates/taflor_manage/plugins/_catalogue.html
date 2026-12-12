@@ -15,13 +15,16 @@
           {% if entry.deprecated is not None %}<p class="manage-status manage-status--warn">{% if entry.deprecated %}{% blocktranslate with reason=entry.deprecated %}Deprecated: {{ reason }}{% endblocktranslate %}{% else %}{% translate "Deprecated" %}{% endif %}</p>{% endif %}
           {% if entry.description %}<p>{{ entry.description }}</p>{% endif %}
           {% if entry.screenshots %}<div class="manage-entry-media">{% for shot in entry.screenshots %}<img src="{{ shot.url }}" alt="{{ shot.caption|default:entry.title }}" loading="lazy">{% endfor %}</div>{% endif %}
+          <div class="manage-entry-gets" role="group" aria-labelledby="gets-{{ forloop.counter }}">
+            <p class="manage-entry-label" id="gets-{{ forloop.counter }}">{% translate "What it gets" %}</p>
+            {% include "taflor_manage/plugins/_tier_gets.html" with tier=entry.tier %}
+          </div>
           <dl class="manage-entry-facts">
-            <dt>{% translate "What it gets" %}</dt><dd>{% include "taflor_manage/plugins/_tier_gets.html" with tier=entry.tier %}</dd>
             {% if entry.systems %}<dt>{% translate "Systems" %}</dt><dd>{{ entry.systems|join:", " }}</dd>{% endif %}
             {% if entry.license %}<dt>{% translate "Licence" %}</dt><dd><code>{{ entry.license }}</code></dd>{% endif %}
             {% if entry.videos %}<dt>{% translate "Videos" %}</dt><dd>{% for url in entry.videos %}<a href="{{ url }}" rel="noopener noreferrer" target="_blank">{% blocktranslate with number=forloop.counter %}Video {{ number }}{% endblocktranslate %}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
           </dl>
-          <p class="ui-hint">{% if entry.verified_with %}{% blocktranslate with version=entry.verified_with %}tested with Taflor {{ version }}{% endblocktranslate %} · {% endif %}{{ entry.catalog }}</p>
+          {% if entry.verified_with %}<p class="ui-hint">{% blocktranslate with version=entry.verified_with %}tested with Taflor {{ version }}{% endblocktranslate %}</p>{% endif %}
           {% if entry.refused and not entry.installed_version %}<p class="manage-status manage-status--warn">{{ entry.refused }}</p>{% endif %}
           {% if entry.compatible and not entry.refused and not entry.installed_version %}{% if not one_click or entry.tier == "module" %}<p class="ui-hint">{% translate "You see the review before it is installed." %}</p>{% endif %}{% endif %}
           {% if entry.update and entry.compatible and not entry.refused %}<p class="ui-hint">{% translate "You see what changed before it is installed." %}</p>{% endif %}
@@ -48,6 +51,7 @@
               </form>
             {% endif %}{% endif %}
           </div>
+          <p class="manage-entry-source">{% blocktranslate with catalog=entry.catalog %}Catalogue: {{ catalog }}{% endblocktranslate %}</p>
         </li>
       {% endfor %}
     </ul>

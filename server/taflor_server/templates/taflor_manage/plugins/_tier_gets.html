@@ -1,1 +1,18 @@
-{% load i18n %}{# What a plugin of a tier gets, in one sentence: the catalogue card says it before the click. #}{% if tier == "content" %}{% translate "Data and pictures for the table. No code runs." %}{% elif tier == "skin" %}{% translate "Colours, fonts and a stylesheet for the table. No code runs." %}{% elif tier == "iframe" %}{% translate "Code that runs in a sandboxed frame, apart from the table page." %}{% elif tier == "module" %}{% translate "Code that runs in the table page, with the rights of everyone who opens it." %}{% endif %}
+{% load i18n %}{# What a plugin of a tier gets, as chips: the catalogue card shows it before the click. A check marks what it brings, a shield what keeps it apart, a warning code in the table page. #}<ul class="manage-gets">
+  {% if tier == "content" %}
+    <li class="manage-get"><svg aria-hidden="true" focusable="false"><use href="#ui-i-check"></use></svg>{% translate "Data" %}</li>
+    <li class="manage-get"><svg aria-hidden="true" focusable="false"><use href="#ui-i-check"></use></svg>{% translate "Pictures" %}</li>
+    <li class="manage-get manage-get--safe"><svg aria-hidden="true" focusable="false"><use href="#ui-i-shield"></use></svg>{% translate "No code" %}</li>
+  {% elif tier == "skin" %}
+    <li class="manage-get"><svg aria-hidden="true" focusable="false"><use href="#ui-i-check"></use></svg>{% translate "Colours" %}</li>
+    <li class="manage-get"><svg aria-hidden="true" focusable="false"><use href="#ui-i-check"></use></svg>{% translate "Fonts" %}</li>
+    <li class="manage-get"><svg aria-hidden="true" focusable="false"><use href="#ui-i-check"></use></svg>{% translate "Stylesheet" %}</li>
+    <li class="manage-get manage-get--safe"><svg aria-hidden="true" focusable="false"><use href="#ui-i-shield"></use></svg>{% translate "No code" %}</li>
+  {% elif tier == "iframe" %}
+    <li class="manage-get manage-get--info"><svg aria-hidden="true" focusable="false"><use href="#ui-i-info"></use></svg>{% translate "Code in a sandboxed frame" %}</li>
+    <li class="manage-get manage-get--safe"><svg aria-hidden="true" focusable="false"><use href="#ui-i-shield"></use></svg>{% translate "Kept apart from the table" %}</li>
+  {% elif tier == "module" %}
+    <li class="manage-get manage-get--warn"><svg aria-hidden="true" focusable="false"><use href="#ui-i-warning"></use></svg>{% translate "Code in the table page" %}</li>
+    <li class="manage-get manage-get--warn"><svg aria-hidden="true" focusable="false"><use href="#ui-i-warning"></use></svg>{% translate "Rights of everyone at the table" %}</li>
+  {% endif %}
+</ul>

@@ -110,7 +110,7 @@ A block always has a `reasonType`:
 
 | `reasonType` | an installed copy |
 |---|---|
-| `malware` | switched off in every game at once, and never switched on again. A plugin stays installed, so its data stays. An extension is left out from the next start. The admin sees it on the dashboard and the plugin list, and the audit log records it. Only the signed official index does this. A `malware` block from another catalogue only warns |
+| `malware` | switched off in every game at once, and never switched on again. A plugin stays installed, so its data stays. An extension is left out from the next start. The admin sees it on the management screen *Status* and the plugin list, and the audit log records it. Only the signed official index does this. A `malware` block from another catalogue only warns |
 | `license`, `broken`, `other` | keeps running. The admin and the game masters of the games that use it see a warning with the reason |
 
 A listing that is `deprecated` stays installable and shows its reason. A `blocked` listing blocks

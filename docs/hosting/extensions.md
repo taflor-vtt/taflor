@@ -84,7 +84,7 @@ the signed index blocks an installed wheel as malware, Taflor notes the wheel's 
 management screen. From the next start the extension stays out of the server, whether the screen,
 `taflor extension install` or `taflor.toml` installed it, and `taflor extension sync` builds the
 environment without it. The "Restart required" banner offers that restart. Taflor checks the index
-when you install, when an admin opens the dashboard (once a day) and when
+when you install, when an admin opens the management screen *Status* (once a day) and when
 `taflor manage taflor_catalogues_check` runs. Then remove the extension: it isn't loaded any more,
 so only with its tables kept. After a false positive, once the registry has lifted the block,
 install it again.

@@ -5,6 +5,7 @@ rollback, "disable everywhere" and uninstall."""
 
 import json
 import os
+import re
 from datetime import timedelta
 from unittest import mock
 
@@ -925,7 +926,13 @@ class OneClickTests(ScreenTestCase):
         self.assertNotIn('hx-trigger="intersect once"', page)
         self.assertIn('name="catalog-one_click" value="1"', page)
         self.assertIn('name="catalog-tier" value="content"', page)
-        self.assertIn("Data and pictures for the table. No code runs.", page)
+        # What it gets, as chips, and the catalogue in a small line at the card's foot.
+        gets = page[page.index('<ul class="manage-gets">') :]
+        gets = gets[: gets.index("</ul>")]
+        self.assertEqual(
+            re.findall(r"</svg>([^<]+)</li>", gets), ["Data", "Pictures", "No code"]
+        )
+        self.assertIn('<p class="manage-entry-source">Catalogue: ', page)
         self.assertIn(
             "Install puts a plugin on the whole instance with one click. If it asks for "
             "permissions or needs plugins this instance lacks, you check that first.",
@@ -999,10 +1006,9 @@ class OneClickTests(ScreenTestCase):
     def test_a_code_plugin_goes_to_the_review(self):
         self.offer("1.0.0", tier="module", files=lambda version: module(version))
         card = self.client.get(CATALOGUE)
-        self.assertContains(
-            card,
-            "Code that runs in the table page, with the rights of everyone who opens it.",
-        )
+        self.assertContains(card, "Code in the table page")
+        self.assertContains(card, "Rights of everyone at the table")
+        self.assertContains(card, 'class="manage-get manage-get--warn"', count=2)
         self.assertContains(card, "You see the review before it is installed.")
         self.assertNotContains(card, 'name="catalog-one_click"')
         self.click(plugin_id="lantern", tier="module")
