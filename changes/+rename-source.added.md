@@ -1,0 +1,1 @@
+Hosts upgrading from 1.3: the server API is 1.2.0. `api.rename_source(ref, name, *, old=None)` gives the tokens of a renamed source the new name, and the document store's `Change` has `old_name`. A host whose own token sources can be renamed calls it where it called `api.object_changed` for a new name ("Upgrading a host" explains it).

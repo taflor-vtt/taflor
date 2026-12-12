@@ -164,7 +164,9 @@ resolves nothing.
   `{value, max}`, the one mirrored key. `initiative` is an expression of the system's dice whose
   modifiers may name whole numbers of the actor's data (`1d20+@{/abilities/dex}`, 0 where there
   is none).
-- A change of the actor reaches its tokens after the commit. A change of a token's `health` goes
+- A change of the actor reaches its tokens after the commit. A new name becomes the tokens' own
+  (`api.rename_source`): "Rook 2" of an actor renamed to "Raven" becomes "Raven 2", any other
+  name "Raven". A change of a token's `health` goes
   to the actor through the store, with the access level of whoever changed the token: a player
   below `owner` gets `doc.forbidden`, a value the schema refuses `doc.invalid`, and the token
   stays as it was. A player changes tokens' data only where the table lets them (`edit_all`), as

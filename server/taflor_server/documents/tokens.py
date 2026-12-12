@@ -8,6 +8,8 @@ names its subtype.
 
 The subtype's token mapping (``types.actor.<subtype>.token``, §8.2) decides the rest:
 
+- ``name``: a token takes the actor's name when the actor is renamed (``api.rename_source``):
+  a token numbered after the old name keeps its number, any other name becomes the new one.
 - ``health``: JSON Pointers to value and max in the actor's data. The token's
   ``data.health`` is ``{value, max}``, mirrored both ways (``mirrored_keys``). A change of
   the document reaches every token of it after the commit (``api.sync_source``), and a
@@ -413,10 +415,12 @@ def _linked(ids):
     )
 
 
-def sync_stored(document_id):
-    """Every token of the actor ``document_id`` gets its health as stored now: read under the
+def sync_stored(document_id, *, renamed=False, old_name=None):
+    """Every token of the actor ``document_id`` gets its health as stored now, and with
+    ``renamed`` its name (``api.rename_source``, ``old_name`` the name before): read under the
     locks of the tables ``api.sync_source`` writes, taken first and in its order, so of two
     changes that commit close together the sync that writes last has read the later values.
+    Returns the changed tokens.
     """
     from taflor_server import api
 
@@ -432,15 +436,19 @@ def sync_stored(document_id):
         )
         if document is None or document.type != ACTOR or document.parent_id:
             return []
+        changed = []
+        if renamed:
+            changed += api.rename_source(ref, document.name, old=old_name)
         declared = actor_types(document.game).get(document.subtype)
         if declared is None or document.system != document.game.system:
-            return []
+            return changed
         mapping = Mapping(document.system, document.subtype, declared)
         if mapping.health is None:
-            return []
-        return api.sync_source(
+            return changed
+        synced = api.sync_source(
             ref, {HEALTH: mapping.health_of(document.data)}, keys=(HEALTH,)
         )
+        return changed + [token for token in synced if token not in changed]
 
 
 def _shown_changed(document_id):
@@ -480,16 +488,18 @@ def _apply(pk, change):
     elif change.action == store.ACCESS:
         _shown_changed(pk)
     else:
-        sync_stored(pk)
-        if change.picture or change.renamed:
+        # A new name reaches the tokens as their own (``api.rename_source``), which sends
+        # them again.
+        sync_stored(pk, renamed=change.renamed, old_name=change.old_name)
+        if change.picture:
             _shown_changed(pk)
 
 
 @store.on_change
 def document_changed(change):
     """A committed change of an actor that tokens link reaches them (``store.on_change``):
-    health after a write, the tokens sent again for a new name, picture or owners, the link
-    gone after a delete. One query for a change no token links."""
+    health after a write, a new name as the tokens' own, the tokens sent again for a new
+    picture or owners, the link gone after a delete. One query for a change no token links."""
     _handle([change])
 
 

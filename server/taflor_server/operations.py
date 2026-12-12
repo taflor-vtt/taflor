@@ -1499,13 +1499,9 @@ def numbered_names(name, count, taken):
         if other == name:
             plain = True
             continue
-        match = NUMBERED_NAME.fullmatch(other)
-        # A name cut for its number is the start of ``name``, as long as a
-        # name can be.
-        if match and (
-            match[1] == name or (len(other) == max_length and name.startswith(match[1]))
-        ):
-            highest = max(highest, int(match[2]))
+        number = _number_after(other, name, max_length)
+        if number is not None:
+            highest = max(highest, number)
     if count == 1 and not plain and not highest:
         return [name[:max_length]]
     return [
@@ -1514,6 +1510,39 @@ def numbered_names(name, count, taken):
             f" {number}" for number in range(highest + 1, highest + count + 1)
         )
     ]
+
+
+def _number_after(other, name, max_length):
+    """The number of ``other`` when it is ``name`` numbered (``numbered_names``),
+    else None. A name cut for its number is the start of ``name``, as long as a
+    name can be."""
+    match = NUMBERED_NAME.fullmatch(other)
+    if match and (
+        match[1] == name or (len(other) == max_length and name.startswith(match[1]))
+    ):
+        return int(match[2])
+    return None
+
+
+def renamed_token_name(current, name, old=None):
+    """The name of a token named ``current`` once its source is renamed to
+    ``name`` (``api.rename_source``). A token numbered after the old name
+    ``old`` keeps its number: "Ghoul 3" becomes "Ghast 3". A token that has
+    ``name`` already, plain or numbered, keeps its name. Every other name,
+    one the GM gave the token by hand included, becomes ``name``: the
+    source's name wins, until the token is renamed again."""
+    max_length = TableObject._meta.get_field("name").max_length
+    if current == name[:max_length]:
+        return current
+    if _number_after(current, name, max_length) is not None:
+        return current
+    number = None
+    if old is not None and current != old[:max_length]:
+        number = _number_after(current, old, max_length)
+    if number is None:
+        return name[:max_length]
+    suffix = f" {number}"
+    return f"{name[: max_length - len(suffix)]}{suffix}"
 
 
 def _create_file_from_spec(table, user, spec, x, y, hidden):

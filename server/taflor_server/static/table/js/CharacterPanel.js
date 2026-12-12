@@ -431,6 +431,7 @@ export class CharacterPanel {
    * @param {FrameLabel} frameLabel
    */
   _setTitle(name, frameLabel) {
+    this._title = { name, frameLabel };
     this.title.textContent = name;
     this.frame.title = t(frameLabel, { name });
     this.element.setAttribute("aria-label", name);
@@ -527,6 +528,7 @@ export class CharacterPanel {
    * @param {Record<string, any> | null | undefined} data
    */
   followToken(tokenId, data) {
+    this._followName(tokenId, data);
     for (const known of this._frames.values()) {
       if (known.spec.token !== tokenId || !data) continue;
       const seen = tokenSignature(data);
@@ -540,6 +542,24 @@ export class CharacterPanel {
         const patch = changedFields(before, data);
         if (patch) known.channel.tokenChanged(patch);
       }
+    }
+  }
+
+  /**
+   * The title follows the name of the token the panel was opened for: a renamed document or
+   * character renames its tokens (§5.4). A panel opened by its source keeps its title.
+   * @param {string} tokenId
+   * @param {Record<string, any> | null | undefined} data
+   */
+  _followName(tokenId, data) {
+    const target = this.target;
+    const name = typeof data?.name === "string" ? data.name : "";
+    if (!name || !target || target.token !== tokenId) return;
+    if (this._pendingKey === target.key) {
+      this._pendingTitle = { ...this._pendingTitle, name };
+      if (!this._loadedKey) this._setTitle(name, this._pendingTitle.frameLabel);
+    } else if (this._loadedKey === target.key && this._title && this._title.name !== name) {
+      this._setTitle(name, this._title.frameLabel);
     }
   }
 

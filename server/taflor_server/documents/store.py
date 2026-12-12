@@ -67,7 +67,7 @@ class Change:
     ``ACCESS`` (``access`` is the ``access.AccessChange``). ``limited_keys``: what a limited
     reader sees of its data, where the write resolved its type (None: not resolved).
     ``picture``: the change set or removed the picture (``set_image``), ``renamed``: it
-    changed the name."""
+    changed the name, which was ``old_name`` before."""
 
     action: str
     document: Document
@@ -76,6 +76,7 @@ class Change:
     limited_keys: frozenset = None
     picture: bool = False
     renamed: bool = False
+    old_name: str | None = None
 
 
 _listeners = []
@@ -489,14 +490,21 @@ def update(game, user, role, document_id, *, base, operations):
             _check_quota(
                 game, document.system, found_limits, size=size, without=document.pk
             )
-        renamed = result["name"] != document.name
+        old_name = document.name
+        renamed = result["name"] != old_name
         document.name = result["name"]
         document.data = result["data"]
         document.size = size
         document.revision += 1
         document.save(update_fields=["name", "data", "size", "revision", "modified_at"])
         notify(
-            Change(UPSERTED, document, limited_keys=entry.limited_keys, renamed=renamed)
+            Change(
+                UPSERTED,
+                document,
+                limited_keys=entry.limited_keys,
+                renamed=renamed,
+                old_name=old_name if renamed else None,
+            )
         )
     return document
 

@@ -1,6 +1,6 @@
 ---
 id: upgrading
-summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7, from 0.7 to 0.8, from 0.8 to 0.9, from 0.10 to 0.11, from 0.12 to 1.0, from 1.0 to 1.1 and from 1.2 to 1.3.
+summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7, from 0.7 to 0.8, from 0.8 to 0.9, from 0.10 to 0.11, from 0.12 to 1.0, from 1.0 to 1.1, from 1.2 to 1.3 and from 1.3 to 1.4.
 kind: how-to
 since: 0.6.0
 applies_to: pre-release
@@ -13,6 +13,22 @@ Moving the pin always takes the same steps: read the changelog sections between 
 bump the pin, run `manage.py migrate` and `manage.py collectstatic`. This page adds what a host
 checks for each minor release. In the changelog, the entries a host has to look at start with
 "Hosts upgrading from X.Y:".
+
+## From 1.3 to 1.4 { #from-1-3 }
+
+### The server API is 1.2.0 { #api-1-2 }
+
+`api.API_VERSION` is `"1.2.0"`. An extension that needs what 1.2 adds names the range
+`>=1.2,<2`. What is new:
+
+- `api.rename_source(ref, name, *, old=None)` gives the tokens of a renamed source the new name
+  ([Keeping tables in step with the host](../extending/reference/server-api.md#sync)). A token
+  numbered after the old name keeps its number, every other token gets the new name, one the GM
+  gave it by hand included. A host whose provider's sources can be renamed calls it where it
+  called `api.object_changed` for a new name. Without it, its tokens keep the name they were
+  placed with, as before.
+- The document store's `Change` has `old_name`, the name before a change that renamed the
+  document.
 
 ## From 1.2 to 1.3 { #from-1-2 }
 
