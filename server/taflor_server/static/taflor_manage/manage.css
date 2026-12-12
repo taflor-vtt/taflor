@@ -53,6 +53,13 @@
 .manage-card {
   overflow-x: auto;
 }
+/* In a stack (ui-stack) the stack spaces the cards, also after a card of the design system. */
+.ui-stack > .manage-card {
+  margin-bottom: 0;
+}
+.ui-stack > * + .manage-card {
+  margin-top: var(--ui-space-5);
+}
 .manage-banner {
   padding: 0.75rem 1rem;
   color: var(--manage-warn);

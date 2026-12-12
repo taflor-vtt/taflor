@@ -19,7 +19,9 @@ The start page of the site, *Your games*, shows the games you are a member of as
 has the game's cover, when someone last played at one of its tables, its system and your role in
 it. The game played most recently comes first, and a click on the card opens the [game
 page](#game-page). *Filter your games* above the cards narrows them to the names that match what
-you type. A game account skips this page and opens its game directly. Archived games don't appear
+you type. The card of a game you may manage, as its game master or the instance's admin, has a
+button with the management icon that opens the game's management page ([Managing a
+game](managing-a-game.md)). A game account skips this page and opens its game directly. Archived games don't appear
 here ([Managing a game](managing-a-game.md) explains archiving).
 
 ![Your games, with three games and New game](img/games-your-games.webp)
@@ -67,7 +69,7 @@ You become the [game master](../glossary.md#game-master) of the new game, and it
 The game page shows the game's cover and name, your role, its system and how many tables and
 members it has. The game master changes the cover with *Change cover* on it, as on *Your games*.
 For the game master and the instance's admin, *Manage* at the top opens the game's
-management screen ([Managing a game](managing-a-game.md)). Below are these parts:
+management page ([Managing a game](managing-a-game.md)). Below are these parts:
 
 ![The game page of a game master, with its cover, tables, members, characters, invites and the settings cards](img/games-game-page.webp)
 
@@ -77,7 +79,7 @@ management screen ([Managing a game](managing-a-game.md)). Below are these parts
 | Characters | the first characters of the game with their health, *All characters* and *New character* (*New character or NPC* for the game master), see [Characters](characters.md) | game master and players |
 | Members | everyone in the game with their role. The game master changes roles there, removes members and sets new passwords for game accounts | everyone |
 | Invites | the game's invite links and a form for a new one | game master |
-| Manage | a card for each part of the game's management screen: plugins, system and documents, skin, export and archiving. Each opens that part, *All settings* the whole screen | game master and instance admin |
+| Manage | a card for each part of the game's management page: plugins, system and documents, skin, export and archiving. Each opens that part, *All settings* the whole page | game master and instance admin |
 
 ## Creating a table { #new-table }
 

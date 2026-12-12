@@ -723,7 +723,7 @@ class AccountPasswordTests(StandaloneWorld, TestCase):
 @override_settings(TABLE_HOST=HOST)
 class ManageLinkTests(StandaloneWorld, TestCase):
     def test_the_game_page_links_the_management_for_gms_and_admins(self):
-        manage = reverse("manage:game", args=["nordlicht"])
+        manage = reverse("manage_game:index", args=["nordlicht"])
         Membership.objects.create(game=self.game, user=self.admin, role="player")
         page = reverse("games:game", args=["nordlicht"])
         for user, shown in (
@@ -744,7 +744,7 @@ class ManageLinkTests(StandaloneWorld, TestCase):
         self.assertNotContains(self.client.get(page), f'href="{manage}"')
 
     def test_the_dashboard_links_each_section_of_the_settings(self):
-        manage = reverse("manage:game", args=["nordlicht"])
+        manage = reverse("manage_game:index", args=["nordlicht"])
         page = reverse("games:game", args=["nordlicht"])
         self.log_in(self.gm)
         response = self.client.get(page)
