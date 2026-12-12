@@ -1,7 +1,9 @@
 """The plugin screens (SPEC §10.5, §10.7, §11.1).
 
 - ``installed``: the instance's plugins with their versions, sources, hashes and the games
-  that use them, and the games' own installs. A GM reads it, limited to their games.
+  that use them, and the games' own installs. A GM reads it, limited to their games. A plugin
+  that a catalogue lists a newer version of has the catalogue browser's "Update to" button
+  (``services.listed_updates``).
 - ``detail``: one plugin, with update, rollback, "disable everywhere" and uninstall (admin),
   and what the catalogues say of its versions: yanked, blocked, switched off as malware, with
   the admin's undo of a switch-off (``switch_on``, §10.12).
@@ -90,11 +92,15 @@ def installed(request):
     for game in _games(access):
         plugins = services.installed(game=game, game_ids=game_ids)
         if plugins:
-            own.append({"game": game, "plugins": plugins})
+            own.append(
+                {"game": game, "plugins": _with_updates(plugins, request.user, game)}
+            )
     may_install = _may_install(request)
     context = {
         "section": "plugins",
-        "plugins": services.installed(game_ids=game_ids),
+        "plugins": _with_updates(
+            services.installed(game_ids=game_ids), request.user, None
+        ),
         "own": own,
         # By title, as the setup wizard and the cockpit name them, with the id as a tooltip.
         "bundled": sorted(
@@ -112,6 +118,15 @@ def installed(request):
     return _with_mirror(
         render_page(request, "taflor_manage/plugins/installed.html", context)
     )
+
+
+def _with_updates(plugins, actor, game):
+    """``plugins`` with ``update`` on each: the newer version a catalogue lists that ``actor``
+    may install into the namespace of ``game`` (``services.listed_updates``), or None."""
+    updates = services.listed_updates(plugins, actor=actor, game=game)
+    for plugin in plugins:
+        plugin["update"] = updates.get(plugin["id"])
+    return plugins
 
 
 def _may_install(request):

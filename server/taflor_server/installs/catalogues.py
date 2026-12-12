@@ -1,6 +1,8 @@
 """The catalogues an instance reads, and what their statuses do (SPEC §10.12).
 
 ``load(url)`` fetches a catalogue's index, or takes it from the cache for ``CACHE_SECONDS``.
+It also keeps the newest version of each plugin for ``NEWEST_SECONDS``, for the update hint of
+the plugin list (``newest_listed``), which never fetches.
 The official index (``OFFICIAL_INDEX``) must pass ``installs.signing.check``. Every index the
 instance accepts leaves its row in ``CatalogueState``: the versions it marks as yanked or
 blocked, and for the official index the newest ``generated`` (no rollback) and ``expires``. A
@@ -58,6 +60,9 @@ CACHE_SECONDS = 300
 MAX_INDEX_BYTES = 16 * 1024 * 1024
 #: How often the dashboard reads the catalogues again (``refresh_if_due``).
 REFRESH_AFTER = timedelta(days=1)
+#: How long the newest versions of an accepted index stay known (``newest_listed``): past the
+#: daily check, so the plugin list's update hint outlives the index's own cache.
+NEWEST_SECONDS = int(2 * REFRESH_AFTER.total_seconds())
 _REFRESHING_KEY = "taflor:catalogues:refreshing"
 
 PLUGIN = "plugin"
@@ -103,6 +108,30 @@ def is_official(url):
 
 def _cache_key(url):
     return "taflor:catalogue:" + hashlib.sha256(url.encode()).hexdigest()
+
+
+def _newest_key(url):
+    return _cache_key(url) + ":newest"
+
+
+def _newest_of(index):
+    """What ``newest_listed`` keeps of an accepted index: ``{id: {"version", "sha256", "api",
+    "tier"}}``, the newest offered version of each plugin (``sources.newest_offered``)."""
+    try:
+        found = sources.newest_offered(index)
+    except FetchError:
+        return {}
+    kept = {}
+    for plugin_id, (listing, entry) in found.items():
+        api = entry.get("api")
+        tier = entry.get("tier") or listing.get("tier")
+        kept[plugin_id] = {
+            "version": entry["version"],
+            "sha256": entry["sha256"],
+            "api": api if isinstance(api, str) else "",
+            "tier": tier if isinstance(tier, str) else "",
+        }
+    return kept
 
 
 def statuses_of_index(index, *, catalog, signed):
@@ -210,12 +239,14 @@ def load(url, *, fresh=False):
             (isinstance(error, signing.IndexRefused), str(error)),
             CACHE_SECONDS,
         )
+        cache.delete(_newest_key(url))
         raise
     cache.delete(failed_key)
     if not _store(url, statuses, accepted):
         return index
     apply(statuses)
     cache.set(key, index, CACHE_SECONDS)
+    cache.set(_newest_key(url), _newest_of(index), NEWEST_SECONDS)
     if accepted is not None:
         for receiver, result in signals.official_index_accepted.send_robust(
             sender=None, index=index, statuses=statuses
@@ -260,6 +291,27 @@ def official_listings(kind=EXTENSION, *, fresh=False):
         }
         for listing in sources.listings(index, key)
     }
+
+
+def newest_listed():
+    """``[(url, {id: {"version", "sha256", "api", "tier"}})]``: the newest version of each
+    plugin the catalogues of ``plugins.catalogs`` list, as each one's last accepted index left
+    it, for the plugin list's update hint. From the cache only, never fetched: a catalogue
+    not read for ``NEWEST_SECONDS``, one whose last read failed and the official index past
+    its ``expires`` give nothing."""
+    pol = policy()
+    if not pol.allows_source("catalog") or not pol.catalogs:
+        return []
+    found = []
+    for url in pol.catalogs:
+        newest = cache.get(_newest_key(url))
+        if newest:
+            found.append((url, newest))
+    if any(is_official(url) for url, _newest in found):
+        state = CatalogueState.objects.filter(url=OFFICIAL_INDEX).first()
+        if state is None or state.expires is None or state.expires <= timezone.now():
+            found = [(url, newest) for url, newest in found if not is_official(url)]
+    return found
 
 
 def refresh():
