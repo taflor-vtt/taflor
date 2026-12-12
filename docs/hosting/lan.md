@@ -31,10 +31,10 @@ As in [Try it on your own computer](docker.md#local), with four more lines in `.
 
 ```sh
 mkdir taflor && cd taflor
-curl -fsSLO https://lorebase.eu/taflor/taflor/raw/tag/1.2.0/compose.yaml
+curl -fsSLO https://lorebase.eu/taflor/taflor/raw/tag/1.3.0/compose.yaml
 cat > .env <<EOF
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
-TAFLOR_VERSION=1.2.0
+TAFLOR_VERSION=1.3.0
 TAFLOR_BIND=0.0.0.0
 ALLOWED_HOSTS=192.168.1.20,localhost
 TABLE_SECURE_COOKIES=false
