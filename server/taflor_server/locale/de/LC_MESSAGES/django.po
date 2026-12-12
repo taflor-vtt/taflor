@@ -13425,3 +13425,72 @@ msgstr "fehlt: auf diesem Server nicht aktiv"
 #: templates/taflor_manage/plugins/_review.html
 msgid "missing: not installed"
 msgstr "fehlt: nicht installiert"
+
+#: standalone/games/welcome.py
+msgid "Welcome to the table"
+msgstr "Willkommen am Tisch"
+
+#: standalone/games/welcome.py
+msgid "Everyone here sees the same things in the same places, and every change shows on all screens at once."
+msgstr "Alle hier sehen dieselben Dinge an denselben Stellen, und jede Änderung erscheint sofort auf allen Bildschirmen."
+
+#: standalone/games/welcome.py
+msgid "Moving around"
+msgstr "Bewegen"
+
+#: standalone/games/welcome.py
+msgid "Drag with the middle mouse button, or hold the space bar and drag, to move your view."
+msgstr "Zieh mit der mittleren Maustaste, oder halt die Leertaste gedrückt und zieh, um deine Ansicht zu verschieben."
+
+#: standalone/games/welcome.py
+msgid "The mouse wheel zooms. The Home key shows everything on the table."
+msgstr "Das Mausrad zoomt. Die Pos1-Taste zeigt alles, was auf dem Tisch liegt."
+
+#: standalone/games/welcome.py
+msgid "On a touch screen, drag with one finger and pinch with two fingers to zoom."
+msgstr "Auf einem Touchscreen ziehst du mit einem Finger, und mit zwei Fingern zoomst du."
+
+#: standalone/games/welcome.py
+msgid "Adding things"
+msgstr "Etwas hinzufügen"
+
+#: standalone/games/welcome.py
+msgid "*Add* in the bar at the bottom lists what you may put on the table: notes, images and maps, tokens, dice and whatever the game's plugins bring. You can also drop a picture from your computer onto the table."
+msgstr "*Hinzufügen* in der Leiste unten zeigt, was du auf den Tisch legen darfst: Notizen, Bilder und Karten, Tokens, Würfel und was die Plugins des Spiels mitbringen. Ein Bild kannst du auch von deinem Rechner auf den Tisch ziehen."
+
+#: standalone/games/welcome.py
+msgid "This note"
+msgstr "Diese Notiz"
+
+#: standalone/games/welcome.py
+msgid "The game master changes its text with a double-click, and removes it with a right click and *Delete*."
+msgstr "Die Spielleitung ändert ihren Text mit einem Doppelklick und entfernt sie mit einem Rechtsklick und *Löschen*."
+
+#: standalone/games/welcome.py
+msgid "For the game master"
+msgstr "Für die Spielleitung"
+
+#: standalone/games/welcome.py
+msgid "Inviting players"
+msgstr "Spieler einladen"
+
+#: standalone/games/welcome.py
+#, python-format
+msgid "Players join through an invite link. Create one on the [game page](%(url)s) under *New invite* and send it to them."
+msgstr "Spieler kommen über einen Einladungslink dazu. Du erstellst ihn auf der [Seite des Spiels](%(url)s) unter *Neue Einladung* und schickst ihn ihnen."
+
+#: standalone/games/welcome.py
+msgid "Keeping secrets"
+msgstr "Geheimnisse"
+
+#: standalone/games/welcome.py
+msgid "Right-click an object and choose *Hide from players*: you still see it, the players don't."
+msgstr "Rechtsklick auf ein Objekt und *Vor Spielern verbergen*: Du siehst es weiter, die Spieler nicht."
+
+#: standalone/games/welcome.py
+msgid "*Add* and *GM info* places a pin with text that only you see, for secrets and notes on the session."
+msgstr "*Hinzufügen* und *Spielleiter-Info* setzt eine Stecknadel mit Text, den nur du siehst, für Geheimnisse und Notizen zur Sitzung."
+
+#: standalone/games/welcome.py
+msgid "*Fog of war* covers the parts of a battlemap the players haven't explored yet, and their tokens reveal it as they move. To switch it on, select the map and tick *Fog of war* in its panel *Battlemap*."
+msgstr "Der *Kriegsnebel* verdeckt die Teile einer Kampfkarte, die die Spieler noch nicht erkundet haben, und ihre Tokens decken ihn beim Ziehen auf. Zum Einschalten wählst du die Karte aus und setzt im Bereich *Kampfkarte* den Haken bei *Kriegsnebel*."

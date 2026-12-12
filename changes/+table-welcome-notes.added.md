@@ -1,0 +1,1 @@
+On the standalone server a new table starts with two welcome notes in the creator's language: one for everyone on moving around and adding things, one for the game master on invites, hiding objects, GM info and fog of war. They are ordinary notes, so the game master changes or deletes them, and imported or copied tables get none.
