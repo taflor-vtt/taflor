@@ -1,0 +1,1 @@
+The example system pbta-system 1.1.0 has an edit mode on its sheet, where the character's owner and the GM change its name, look, stats, harm clock and notes. A click on a stat rolls only in play. A new character opens in edit mode, so its owner names it first.
