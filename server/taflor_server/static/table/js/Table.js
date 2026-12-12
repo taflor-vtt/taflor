@@ -6,6 +6,7 @@ import { AddMenu } from "./AddMenu.js";
 import { perBatch } from "./batch.js";
 import { Camera, insideScrollable } from "./Camera.js";
 import { CharacterPanel, sheetTarget, vitalsPage } from "./CharacterPanel.js";
+import { CharactersDrawer } from "./CharactersDrawer.js";
 import { takeCapabilities } from "./clientHost.js";
 import { Cloth } from "./Cloth.js";
 import { ClothPattern } from "./ClothPattern.js";
@@ -542,6 +543,8 @@ export class Table {
     });
     /** The side drawer the pickers open in, and the plugins' drawers (`ui.drawer`). */
     this.drawers = new Drawers({ root, mounts: this.mounts, focusTable: () => this.viewport.focus({ preventScroll: true }) });
+    /** The page's "Characters" button beside the way back, for the drawer (`_mountCharacters`). @type {HTMLElement | null} */
+    this._charactersButton = null;
     /** The host's libraries the user may use (the GM's; none offline). */
     this.libraries = host.library?.providers || [];
     this.libraryPicker = new LibraryPicker({
@@ -1036,13 +1039,16 @@ export class Table {
 
   /**
    * A sheet asked to open another (`open`, §7.14): a document embedded in its own, by its source.
+   * Also a document from the "Characters" drawer or a new one. The title is a token's name of it,
+   * else `name`.
    * @param {import("./types.js").SourceRef} ref
+   * @param {string} [name]  the document's name
    */
-  openSheetRef(ref) {
+  openSheetRef(ref, name = "") {
     const target = sheetTarget(ref, null, this.sheets);
     if (!target || target.alias || !this.characterPanel) return;
     const token = this.store.all().find((object) => object.kind === "token" && sameSource(sourceOf(object.data), ref));
-    this.characterPanel.openSheet(target, token?.data.name || "");
+    this.characterPanel.openSheet(target, token?.data.name || name);
     this._syncCharacterButton();
   }
 
@@ -2240,6 +2246,49 @@ export class Table {
       // Escape in the picker (its search field too) closes it.
       picker.element.addEventListener("keydown", (event) => this.drawers.escapeKey(event));
     }
+    this._mountCharacters();
+  }
+
+  /**
+   * The "Characters" drawer (`CharactersDrawer`), where the host switches it on
+   * (`host.docs.characters`): the actors of the game's system, opened by the button the page puts
+   * beside the way back. Online only, since the list comes through the socket.
+   */
+  _mountCharacters() {
+    const docs = this.host.docs;
+    const sync = /** @type {any} */ (this.sync);
+    if (!docs?.characters || !docs.system || typeof sync.request !== "function" || typeof sync.send !== "function") return;
+    const system = docs.system;
+    this.mounts.drawers.register("characters", {
+      label: t("characters.title"),
+      mount: (body) => {
+        const drawer = new CharactersDrawer({
+          sync: { request: (message, options) => sync.request(message, options), send: (message) => sync.send(message), on: (event, handler) => sync.on(event, handler) },
+          system,
+          creatable: () => this.host.docs?.creatable ?? [],
+          title: (item) => this._docTitle(item),
+          isGm: () => this.access.isGm,
+          mayCreate: () => this.mayCreateDocuments(),
+          onCreate: (item) => void this.createDocument(item),
+          onOpen: (ref, name) => this.openSheetRef(ref, name),
+          onPlace: this.tokenPicker ? (ref) => this.tokenPicker.place(ref, this.camera.center(), true) : null,
+        });
+        const dispose = drawer.mount(body);
+        this._charactersButton?.setAttribute("aria-expanded", "true");
+        return () => {
+          dispose();
+          this._charactersButton?.setAttribute("aria-expanded", "false");
+        };
+      },
+    }, CORE_OWNER);
+    const toggle = /** @type {HTMLElement | null} */ (globalThis.document?.querySelector?.("[data-table-characters]") ?? null);
+    if (!toggle) return;
+    this._charactersButton = toggle;
+    toggle.hidden = false;
+    toggle.addEventListener("click", () => {
+      if (this.drawers.openId === "characters") this.drawers.closeOpen();
+      else this.drawers.show("characters");
+    });
   }
 
   /**
@@ -2567,7 +2616,7 @@ export class Table {
       this.hud.notify(t("docs.createFailed", { reason }), "error");
       return;
     }
-    this.openSheetRef(sourceRef("docs", reply.doc.type, reply.doc.id));
+    this.openSheetRef(sourceRef("docs", reply.doc.type, reply.doc.id), typeof reply.doc.name === "string" ? reply.doc.name : "");
   }
 
   /**

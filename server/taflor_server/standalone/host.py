@@ -39,6 +39,14 @@ def instance_name(account):
     return f"{account.username} ({account.game.name})"
 
 
+def has_actors(game):
+    """Whether ``game``'s system declares actor types (``documents.tokens.actor_types``):
+    the table's "Characters" drawer lists them."""
+    from taflor_server.documents import tokens
+
+    return system_declares_documents(game) and bool(tokens.actor_types(game))
+
+
 def system_declares_documents(game):
     """Whether ``game``'s system is a plugin in its lock that declares document types. No
     query for a game without one or with a bundled system (bundled plugins declare no
@@ -167,21 +175,26 @@ class StandaloneHost(DefaultHost):
         """The way back: a member to the table's game page, a visitor who
         watches a public game to their own games (the game page is for
         members only), an anonymous one nowhere. Members get the dice log's
-        roll field (the core gives it to the GM and the players only)."""
+        roll field (the core gives it to the GM and the players only), and
+        in a game whose system has actors the "Characters" drawer, which
+        lists them (``host.docs.characters``)."""
         user = getattr(request, "user", None)
         if user is None or not user.is_authenticated:
             return {}
         game = table.game
         if not Membership.objects.filter(game=game, user=user).exists():
             return {"identity": self.denied_links(request, table)}
+        # The dice log's roll field (since 0.12.0): standalone games roll at
+        # the table, so it is on.
+        host = {"dice": {"roller": True}}
+        if has_actors(game):
+            host["docs"] = {"characters": True}
         return {
             "identity": {
                 "backUrl": reverse("games:game", args=[game.key]),
                 "backLabel": game.name,
             },
-            # The dice log's roll field (since 0.12.0): standalone games roll
-            # at the table, so it is on.
-            "host": {"dice": {"roller": True}},
+            "host": host,
         }
 
     def empty_hints(self, request, table, role):
