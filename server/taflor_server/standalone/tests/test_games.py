@@ -11,6 +11,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from taflor_server import api, locks
+from taflor_server.manage import status
 from taflor_server.models import AuditEntry, Game, Table
 from taflor_server.standalone.games import views
 from taflor_server.standalone.models import GameAccount, Membership
@@ -788,8 +789,17 @@ class ManageLinkTests(StandaloneWorld, TestCase):
 
     def test_your_games_links_the_management(self):
         index = reverse("manage:index")
+        # Nothing needs a look (pinned): with a count the admin's link would lead to Status.
+        nothing = status.Status(url=reverse("manage:dashboard"))
         for user, shown in ((self.admin, True), (self.gm, True), (self.player, False)):
-            with self.subTest(user=user):
+            with (
+                self.subTest(user=user),
+                mock.patch.object(
+                    status,
+                    "for_request",
+                    return_value=nothing if user == self.admin else None,
+                ),
+            ):
                 self.log_in(user)
                 response = self.client.get(reverse("games:home"))
                 (self.assertContains if shown else self.assertNotContains)(
