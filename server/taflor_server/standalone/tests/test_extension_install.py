@@ -408,6 +408,11 @@ class SettingsAppsTests(PipelineMixin, SimpleTestCase):
     def setUp(self):
         super().setUp()
         self.config = self.data / "taflor.toml"
+        # settings_apps records what it found as this process's start (lockfile.LOADED). Left
+        # behind, the next tests in the process would see a pending restart in its banner.
+        loaded = mock.patch.object(lockfile, "LOADED", lockfile.LOADED)
+        loaded.start()
+        self.addCleanup(loaded.stop)
         environ = mock.patch.dict(os.environ)
         environ.start()
         self.addCleanup(environ.stop)

@@ -5,11 +5,10 @@ layout of its own, the redirects from where they were before 1.3.0
 import uuid
 from unittest import mock
 
-from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import include, path, reverse
 
-from taflor_server.manage import health
+from taflor_server.manage import status
 from taflor_server.manage.games.links import screen_url
 from taflor_server.manage.games.views import SETTING_CHANGE
 from taflor_server.models import AuditEntry
@@ -40,16 +39,22 @@ class GameManageUrlTests(StandaloneWorld, TestCase):
 
     def test_the_bar_marks_management_only_in_the_management_ui(self):
         # A game's own screens belong to the game: Management in the bar isn't current there.
+        # It leads to the first tab, or with a count to Status (the status is pinned: a test
+        # elsewhere in the process must not decide which).
         self.log_in(self.admin)
-        current = f'href="{reverse("manage:index")}" aria-current="page"'
-        # Nothing needs a look, so Management leads to the management UI's first tab.
-        cache.clear()
-        with mock.patch.object(health, "run", return_value=[]):
-            self.assertContains(self.client.get(reverse("manage:audit")), current)
-            response = self.client.get(screen_url(self.game))
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, f'href="{reverse("manage:index")}"')
-        self.assertNotContains(response, current)
+        index, dashboard = reverse("manage:index"), reverse("manage:dashboard")
+        for items, target in (([], index), ([status.Item("warn", "Disk")], dashboard)):
+            pinned = status.Status(items=items, url=dashboard)
+            with (
+                self.subTest(target=target),
+                mock.patch.object(status, "for_request", return_value=pinned),
+            ):
+                current = f'href="{target}" aria-current="page"'
+                self.assertContains(self.client.get(reverse("manage:audit")), current)
+                response = self.client.get(screen_url(self.game))
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, f'href="{target}"')
+                self.assertNotContains(response, current)
 
     def test_the_old_addresses_redirect_permanently(self):
         document = uuid.uuid4()
