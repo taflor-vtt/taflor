@@ -34,11 +34,11 @@ INSTALLS = {
 
 
 def page(game):
-    return reverse("manage:game", args=[game.key])
+    return reverse("manage_game:index", args=[game.key])
 
 
 def plugin_url(game):
-    return reverse("manage:game_plugin", args=[game.key])
+    return reverse("manage_game:plugin", args=[game.key])
 
 
 def skin_plugin(version="1.0.0"):
@@ -126,11 +126,11 @@ class AccessTests(GamesTestCase):
         other = self.other_game
         self.assertEqual(self.client.get(page(other)).status_code, 404)
         self.assertEqual(self.change(other, "disable", "pings").status_code, 404)
-        for name in ("manage:game_skin", "manage:game_archive", "manage:game_remove"):
+        for name in ("manage_game:skin", "manage_game:archive", "manage_game:remove"):
             url = reverse(name, args=[other.key])
             self.assertEqual(self.client.post(url, {}).status_code, 404)
         # The same answer as for a game that doesn't exist.
-        missing = reverse("manage:game", args=["no-such-game"])
+        missing = reverse("manage_game:index", args=["no-such-game"])
         self.assertEqual(self.client.get(missing).status_code, 404)
         self.assertEqual(
             locks.stored(Game.objects.get(pk=other.pk)), locks.stored(other)
@@ -252,7 +252,7 @@ class SkinTests(GamesTestCase):
     def test_the_skin_of_a_switched_on_plugin(self):
         self.install(skin_plugin())
         self.log_in(self.gm)
-        url = reverse("manage:game_skin", args=[self.game.key])
+        url = reverse("manage_game:skin", args=[self.game.key])
         # Not on yet: no such choice.
         self.assertEqual(
             self.client.post(url, {"skin": "harbour-skin:harbour"}).status_code, 400
@@ -280,7 +280,7 @@ class SkinTests(GamesTestCase):
 class ArchiveTests(TableSocketTestMixin, GamesTestCase):
     def test_archive_and_restore(self):
         self.log_in(self.gm)
-        url = reverse("manage:game_archive", args=[self.game.key])
+        url = reverse("manage_game:archive", args=[self.game.key])
         self.assertRedirects(
             self.client.post(url, {"action": "archive"}),
             f"{page(self.game)}?saved=archive",
@@ -510,7 +510,7 @@ class OwnInstallTests(GamesTestCase):
 
     def remove(self, game, version, plugin_id="moss"):
         return self.client.post(
-            reverse("manage:game_remove", args=[game.key]),
+            reverse("manage_game:remove", args=[game.key]),
             {"plugin": plugin_id, "version": version},
         )
 

@@ -13303,3 +13303,12 @@ msgstr ""
 #: templates/taflor_manage/plugins/job.html
 msgid "Its catalogue yanked this version."
 msgstr "Sein Katalog hat diese Version zurückgezogen."
+
+#: templates/taflor_manage/game_base.html
+msgid "Managing the game"
+msgstr "Das Spiel verwalten"
+
+#: standalone/templates/taflor_standalone/home.html
+#, python-format
+msgid "Manage %(name)s"
+msgstr "%(name)s verwalten"

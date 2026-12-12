@@ -8,7 +8,8 @@ applies_to: pre-release
 
 # Managing a game { #managing-a-game }
 
-Besides its tables, a game has a page in Taflor's management screens. There the game master
+Besides its tables, a game has a management page of its own, at `/g/<key>/manage/` under the
+game's address. There the game master
 chooses the game's [plugins](../glossary.md#plugin), its [skin](../glossary.md#skin) and its
 [system](../glossary.md#system), sets who may read the game's documents, exports the game and
 archives it. The instance's admin sees the same page for every game, and more screens for the
@@ -17,10 +18,18 @@ whole instance ([Management screens](../hosting/management-screens.md)).
 ## Opening the game's page { #open }
 
 On the [game page](games.md#game-page), click *Manage* at the top, or one of the cards under
-*Manage* to open that part of the page. *Back to the game* leads from there to the game page. At a table of the game,
+*Manage* to open that part of the page. On [Your games](games.md#your-games), the card of a game
+you may manage has a button with the management icon that opens the page. At a table of the game,
 open *Settings* instead, and in the tab *Table*, under *Game*, click *Plugins and skin of this
-game*. The game's page opens in a new tab. *Management* in the bar at the top of every page
-opens the management screens at their start.
+game*. The game's page opens in a new tab.
+
+The page shows the game's name, *Back to the game*, which leads to the game page, and two tabs:
+*Settings* with the sections below, and *Documents* ([Documents](#documents)). Links and bookmarks
+to the addresses from before 1.3.0, under `/manage/games/g/<key>/`, lead to the same place.
+
+*Management* in the bar at the top of every page opens the management screens of the whole
+instance. Their tab *Games* lists the games you lead, and every game for the instance's admin,
+each with a link to its management page.
 
 The navigation of the management screens lists what you may open. A game master who isn't the
 instance's admin sees *Plugins*, *Install*, *Games*, *Systems* and *Audit log*, each limited to
@@ -70,7 +79,7 @@ their characters.
 
 ## Documents { #documents }
 
-The link *N documents: owners and access* lists the game's documents, such as characters, with
+The tab *Documents*, or the link *N documents: owners and access* under *System*, lists the game's documents, such as characters, with
 their type. For each document you set its owner and who may read it. Embedded documents follow the
 document they belong to. Players without a level of their own get the default.
 

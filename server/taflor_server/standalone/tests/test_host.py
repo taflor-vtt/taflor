@@ -223,7 +223,7 @@ class EmptyHintsTests(StandaloneWorld, TestCase):
         hints = self.hints(self.gm, "gm")
         self.assertEqual(
             self.links(hints["tokens"]),
-            [characters, reverse("manage:game", args=[self.game.key])],
+            [characters, reverse("manage_game:index", args=[self.game.key])],
         )
         self.assertEqual(hints["tokenKinds"], {"character": hints["tokens"]})
         self.assertEqual(self.links(hints["libraries"]["characters"]), [characters])

@@ -11,8 +11,12 @@
   its table pages, archive and restore, and the key conflicts its tables reported (§7.8).
   Installing into the game is the plugins screen's (``manage:plugin_install``), which the page
   links to. The conflicts are listed, not resolved. The game of someone who
-  may not see it answers 404, so its key says nothing. The host's own page of the game
-  (``TableHost.game_url``) is linked as the way back, where the host has one.
+  may not see it answers 404, so its key says nothing.
+
+A game's screens have a layout of their own (``taflor_manage/game_base.html``): the game's name,
+the way back to the host's own page of the game (``TableHost.game_url``, else the list) and the
+game's tabs, in place of the management UI's. A host mounts them under the game's address
+(``manage.games.urls``, ``links.screen_url``).
 
 - The game's system (§8.1, Q9): chosen from ``services.system_choices``, changed only while
   the game has no documents of the current one. A host's own value (``phasesix``) shows as it
@@ -66,6 +70,7 @@ from taflor_server.installs.policy import is_instance_admin, policy
 from taflor_server.manage import plugin_errors
 from taflor_server.manage.access import manage_view
 from taflor_server.manage.games import forms
+from taflor_server.manage.games.links import screen_url
 from taflor_server.manage.views import render_page
 from taflor_server.models import (
     Document,
@@ -221,7 +226,7 @@ def new_game(request):
         form.add_error(None, error.messages)
         return render_list(request, new_form=form, status=400)
     audit.record(GAME_CREATE, actor=request.user, target=game.key, game=game)
-    return redirect("manage:game", game.key)
+    return redirect(screen_url(game))
 
 
 def offers_import(request):
@@ -519,6 +524,20 @@ def install_url(request, game, pol):
     return f"{url}?{urlencode({'game': game.key})}"
 
 
+def game_frame(request, game, tab):
+    """What the game's own layout shows (``taflor_manage/game_base.html``): the game, its tab
+    ``tab`` and the host's own page of the game as the way back (``game_url``, None where the
+    host has none)."""
+    host = get_host()
+    return {
+        "game": game,
+        "game_tab": tab,
+        "game_url": host_link(
+            f"{type(host).__name__}.game_url", host.game_url(request, game)
+        ),
+    }
+
+
 def render_game(
     request,
     game,
@@ -537,8 +556,7 @@ def render_game(
         request,
         "taflor_manage/game.html",
         {
-            "section": SECTION,
-            "game": game,
+            **game_frame(request, game, "settings"),
             "rows": plugin_rows(game, lock, pol),
             "safe_mode": locks.safe_mode(pol),
             "skin_form": skin_form
@@ -560,9 +578,6 @@ def render_game(
             },
             "install_url": install_url(request, game, pol),
             "offers_export": host.offers_export(),
-            "game_url": host_link(
-                f"{type(host).__name__}.game_url", host.game_url(request, game)
-            ),
             "refused": refused,
             "retry": retry,
             "saved": request.GET.get("saved", ""),
@@ -614,7 +629,7 @@ def plugin(request, key):
         return render_game(
             request, game, refused=refusal(error), retry=retry, status=409
         )
-    return redirect(f"{reverse('manage:game', args=[game.key])}?saved={action}")
+    return redirect(f"{screen_url(game)}?saved={action}")
 
 
 @require_POST
@@ -640,7 +655,7 @@ def remove(request, key):
         )
     except services.Refused as error:
         return render_game(request, game, refused=refusal(error), status=409)
-    return redirect(f"{reverse('manage:game', args=[game.key])}?saved=remove")
+    return redirect(f"{screen_url(game)}?saved=remove")
 
 
 @require_POST
@@ -671,7 +686,7 @@ def skin(request, key):
                 game=row,
                 detail={"from": old, "to": new},
             )
-    return redirect(f"{reverse('manage:game', args=[game.key])}?saved=skin")
+    return redirect(f"{screen_url(game)}?saved=skin")
 
 
 @require_POST
@@ -688,7 +703,7 @@ def system(request, key):
         return render_game(
             request, game, system_form=form, refused=refusal(error), status=409
         )
-    return redirect(f"{reverse('manage:game', args=[game.key])}?saved=system")
+    return redirect(f"{screen_url(game)}?saved=system")
 
 
 def game_members(game):
@@ -754,8 +769,7 @@ def render_documents(request, game, *, refused=None, failed=None, status=200):
         request,
         "taflor_manage/documents.html",
         {
-            "section": SECTION,
-            "game": game,
+            **game_frame(request, game, "documents"),
             "page": page,
             "entries": entries,
             "members": members,
@@ -818,7 +832,7 @@ def document_access(request, key, document_id):
         )
     page = request.GET.get("page")
     query = f"?saved=access&page={page}" if page else "?saved=access"
-    return redirect(f"{reverse('manage:game_documents', args=[game.key])}{query}")
+    return redirect(f"{screen_url(game, 'documents')}{query}")
 
 
 @require_POST
@@ -866,8 +880,8 @@ def archive(request, key):
         if game.archived_at is not None:
             api.restore_game(game)
             audit.record(GAME_RESTORE, actor=request.user, target=game.key, game=game)
-        return redirect(f"{reverse('manage:game', args=[game.key])}?saved=restore")
+        return redirect(f"{screen_url(game)}?saved=restore")
     if game.archived_at is None:
         api.archive_game(game)
         audit.record(GAME_ARCHIVE, actor=request.user, target=game.key, game=game)
-    return redirect(f"{reverse('manage:game', args=[game.key])}?saved=archive")
+    return redirect(f"{screen_url(game)}?saved=archive")

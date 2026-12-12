@@ -24,7 +24,7 @@ from taflor_server.transfer import export
 
 
 def export_url(game):
-    return reverse("manage:game_export", args=[game.key])
+    return reverse("manage_game:export", args=[game.key])
 
 
 def no_transfer():
@@ -144,13 +144,13 @@ class ExportViewTest(StandaloneWorld, TestCase):
 
     def test_the_game_page_offers_it(self):
         self.log_in(self.gm)
-        page = self.client.get(reverse("manage:game", args=[self.game.key]))
+        page = self.client.get(reverse("manage_game:index", args=[self.game.key]))
         self.assertContains(page, export_url(self.game))
 
     def test_nothing_while_the_host_doesnt_offer_it(self):
         with no_transfer():
             self.assertEqual(self.download(self.admin).status_code, 404)
-            page = self.client.get(reverse("manage:game", args=[self.game.key]))
+            page = self.client.get(reverse("manage_game:index", args=[self.game.key]))
         self.assertNotContains(page, export_url(self.game))
 
 
@@ -249,7 +249,7 @@ class ImportViewTest(StandaloneWorld, TestCase):
         )
         self.assertEqual(list(game.tables.values_list("name", flat=True)), ["Harbour"])
         page = self.client.get(reverse("manage:game_import_job", args=[job.pk]))
-        self.assertContains(page, reverse("manage:game", args=[game.key]))
+        self.assertContains(page, reverse("manage_game:index", args=[game.key]))
         self.assertEqual(self.left_behind(), [])
         self.assertTrue(
             AuditEntry.objects.filter(action="game.import", game=game).exists()
@@ -335,7 +335,9 @@ class ImportViewTest(StandaloneWorld, TestCase):
         self.log_in(self.stranger)
         listing = self.client.get(reverse("manage:games"))
         self.assertContains(listing, IMPORT)
-        self.assertNotContains(listing, reverse("manage:game", args=["nordlicht"]))
+        self.assertNotContains(
+            listing, reverse("manage_game:index", args=["nordlicht"])
+        )
         self.client.post(IMPORT, {"archive": upload(archive_of(self.game))})
         job = GameImportJob.objects.get(actor=self.stranger)
         self.assertEqual(job.status, GameImportJob.DONE, job.message)

@@ -6,8 +6,9 @@
   members. Its GMs add and delete tables, invite people, change members'
   roles, remove members and set a new password for a game account that plays
   in the game. For its GMs and the instance admins its "Manage" cards link
-  the sections of the management UI's screen of the game (plugins, system and
-  documents, skin, export, archive), which stay the core's.
+  the sections of the game's management screens at ``g/<game>/manage/``
+  (plugins, system and documents, skin, export, archive), which stay the
+  core's (``manage.games``).
 - ``new_game``: the creator becomes the game's GM.
 - ``new_table``, ``delete_table``: for the game's GMs.
 
@@ -40,6 +41,7 @@ from taflor_server.installs import audit, services
 from taflor_server.installs.policy import is_instance_admin
 from taflor_server.installs.services import DEFAULT_SYSTEM
 from taflor_server.manage.access import access_of
+from taflor_server.manage.games.links import screen_url
 from taflor_server.models import Game, Table
 from taflor_server.standalone.accounts.sessions import end_sessions
 from taflor_server.standalone.games import cockpit
@@ -225,22 +227,22 @@ ROLE_CHANGED = {
 
 
 def game_settings(game):
-    """What the dashboard's "Manage" cards show of the management UI's screen of ``game``
-    (``manage:game``), whose sections they link. Only for whoever may open it
-    (``may_manage``)."""
+    """What the dashboard's "Manage" cards show of the management screens of ``game``
+    (``manage.games.links.screen_url``), whose sections they link. Only for whoever may open
+    them (``may_manage``)."""
     from taflor_server.host import get_host
     from taflor_server.models import Document
 
     return {
-        "url": reverse("manage:game", args=[game.key]),
+        "url": screen_url(game),
         "documents": Document.objects.filter(game=game).count(),
         "offers_export": get_host().offers_export(),
     }
 
 
 def may_manage(user, game):
-    """Whether the game page links the management UI's screen of ``game``: for its GMs and
-    the instance admins, never for a game account (they stay inside their game)."""
+    """Whether the game page links the management screens of ``game``: for its GMs and the
+    instance admins, never for a game account (they stay inside their game)."""
     if game_account_of(user) is not None:
         return False
     return access_of(user).sees_game(game.pk)

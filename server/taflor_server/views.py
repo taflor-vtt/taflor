@@ -59,6 +59,7 @@ from taflor_server.host import (
 )
 from taflor_server.installs.validate import frames_prefix
 from taflor_server.labels import table_labels
+from taflor_server.manage.games.links import screen_url
 from taflor_server.markup import websocket_url
 from taflor_server.models import Table, TableObject
 from taflor_server.uploads import (
@@ -392,11 +393,11 @@ def host_page_head(host, request, table):
 
 def manage_link(table, role):
     """``host.manage`` for the GM: the game's page of the management screens (§11.2), where
-    the host mounts them (``taflor_server.manage.urls`` under ``manage``)."""
+    the host mounts them (``manage.games.links.screen_url``)."""
     if role != ROLE_GM:
         return {}
     try:
-        url = reverse("manage:game", args=[table.game.key])
+        url = screen_url(table.game)
     except NoReverseMatch:
         return {}
     return {"manage": {"url": url}}

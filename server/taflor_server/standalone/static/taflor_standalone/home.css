@@ -52,18 +52,23 @@
   min-height: 3.5rem;
 }
 /* The cover button: on the picture, top right, above the card's stretched link. */
-.ui-iconbtn.cockpit-cover-button {
+/* The card's buttons on its cover, above the card's link, which covers the whole card. */
+.cockpit-card-tools {
   position: absolute;
   top: var(--ui-space-3);
   right: var(--ui-space-3);
   z-index: 2;
+  display: flex;
+  gap: var(--ui-space-2);
+}
+.ui-iconbtn.cockpit-card-tool {
   min-width: 2.25rem;
   height: 2.25rem;
   padding: 0 var(--ui-space-2);
   opacity: 0.85;
 }
-.ui-card:hover .cockpit-cover-button,
-.cockpit-cover-button:focus-visible {
+.ui-card:hover .cockpit-card-tool,
+.cockpit-card-tool:focus-visible {
   opacity: 1;
 }
 .cockpit-nomatch {

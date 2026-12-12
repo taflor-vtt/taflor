@@ -373,6 +373,18 @@ neither the table client nor a plugin. These `DefaultHost` methods, outside `Tab
 | `manage_create_game(request, name) -> Game` | "New game" on the Games screen: creates the game and returns it. `PermissionDenied` for a user who may not create games, `ValidationError` for a name that doesn't fit. The standalone host lets instance admins and the users of `games.creators` create games, and the creator leads the new game. Since 0.9.0 | missing: the screen offers no "New game" |
 | `health_checks() -> list` | the dashboard's checks, callables without arguments that return an object with `name`, `status` (`ok`, `warn` or `fail`), `detail` and `hint` | the core's: the database, the migrations, the cache and the channel layer |
 
+A game's screens (its plugins, skin, system, documents, export and archive) are also in
+`taflor_server.manage.games.urls`, which a host can mount under the game's own address, as the
+standalone host does since 1.3.0. The path names the game as `key`:
+
+```python
+path("g/<slug:key>/manage/", include("taflor_server.manage.games.urls")),
+```
+
+Where the host mounts it, the core's links to a game's screens lead there, else to `games/g/<key>/`
+under the management path. Both show the game's own layout: its name, the way back (`game_url`)
+and its tabs.
+
 `taflor_server.manage.sections.register(Section(...))` adds a page of the host's own to their
 navigation, from its `AppConfig.ready`. The audit log keeps rows until the core command
 `taflor_audit_prune` deletes them (`--days`, 365 by default). A host runs it from its own

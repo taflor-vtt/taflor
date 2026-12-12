@@ -16,6 +16,7 @@ from taflor_server import bundled, covers, extensions
 from taflor_server.host import ROLE_GM
 from taflor_server.installs import services
 from taflor_server.manage import health
+from taflor_server.manage.games.links import screen_url
 from taflor_server.models import Game, PluginRecord, localized
 from taflor_server.standalone import whatsnew
 from taflor_server.standalone.models import Membership
@@ -29,6 +30,8 @@ class Card:
     cover_url: str
     system: str
     tables: int
+    #: The game's management screens, for whoever may open them, else "".
+    manage_url: str = ""
 
     @property
     def is_gm(self):
@@ -63,9 +66,11 @@ def system_titles():
     return titles
 
 
-def cards(user, query=""):
+def cards(user, query="", access=None):
     """The cards of ``user``'s games that aren't archived, the last played first, then by
-    name. ``query`` keeps the games whose name has it."""
+    name. ``query`` keeps the games whose name has it. With the user's ``access``
+    (``manage.access.Access``), a card of a game they may manage links its management
+    screens."""
     memberships = (
         Membership.objects.filter(user=user, game__archived_at=None)
         .select_related("game")
@@ -82,6 +87,9 @@ def cards(user, query=""):
             cover_url=covers.url(membership.game),
             system=titles.get(membership.game.system, membership.game.system),
             tables=membership.table_count,
+            manage_url=screen_url(membership.game)
+            if access is not None and access.sees_game(membership.game_id)
+            else "",
         )
         for membership in memberships
     ]

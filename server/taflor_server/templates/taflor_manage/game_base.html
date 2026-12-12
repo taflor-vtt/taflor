@@ -1,0 +1,25 @@
+{% extends "taflor_manage/base.html" %}
+{% load i18n taflor_manage %}
+{# The layout of a game's own screens (manage.games): the game's name, the way back to the game #}
+{# and the game's tabs, in place of the management UI's tabs. The screens fill title and       #}
+{# content and set game_tab.                                                                     #}
+{% block title %}{{ game.name }}{% endblock %}
+{% block main_nav %}{% endblock %}
+{% block ui_page_head %}
+  <div class="ui-page-head manage-game-head">
+    <p>
+      {% if game_url %}
+        <a class="ui-button ui-button--secondary ui-button--small" href="{{ game_url }}"><svg aria-hidden="true" focusable="false"><use href="#ui-i-arrow-left"></use></svg>{% translate "Back to the game" %}</a>
+      {% else %}
+        <a class="ui-button ui-button--secondary ui-button--small" href="{% url 'manage:games' %}"><svg aria-hidden="true" focusable="false"><use href="#ui-i-arrow-left"></use></svg>{% translate "All games" %}</a>
+      {% endif %}
+    </p>
+    <h1>{{ game.name }}</h1>
+    <nav aria-label="{% translate 'Managing the game' %}">
+      <ul class="ui-tabs">
+        <li><a class="ui-tab" href="{% manage_game_url game %}"{% if game_tab == "settings" %} aria-current="page"{% endif %}>{% translate "Settings" %}</a></li>
+        <li><a class="ui-tab" href="{% manage_game_url game 'documents' %}"{% if game_tab == "documents" %} aria-current="page"{% endif %}>{% translate "Documents" %}</a></li>
+      </ul>
+    </nav>
+  </div>
+{% endblock %}

@@ -19,6 +19,7 @@ from taflor_server.host import (
     DefaultHost,
     Member,
 )
+from taflor_server.manage.games.links import screen_url
 from taflor_server.standalone.models import Membership
 
 ROLES = {ROLE_GM, ROLE_PLAYER, ROLE_VIEWER}
@@ -63,6 +64,15 @@ def _link(name, label, *args):
     """``{"url", "label"}`` of the URL named ``name``, None where it isn't mounted."""
     try:
         return {"url": reverse(name, args=args), "label": label}
+    except NoReverseMatch:
+        return None
+
+
+def _game_settings_link(game):
+    """The link to ``game``'s management screens (``manage.games.links``), None where they
+    aren't mounted."""
+    try:
+        return {"url": screen_url(game), "label": _("Game settings")}
     except NoReverseMatch:
         return None
 
@@ -195,7 +205,7 @@ class StandaloneHost(DefaultHost):
                             "them here too."
                         ),
                         characters,
-                        _link("manage:game", _("Game settings"), table.game.key),
+                        _game_settings_link(table.game),
                         _plugins_link(user),
                     )
                 else:
