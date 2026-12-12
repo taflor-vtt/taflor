@@ -2,7 +2,7 @@
 
 ``StandaloneHost.table_created`` lays them out: one note for everyone at the table (moving
 around, adding things, the note itself) and one for the game master (invites, hiding, GM info,
-fog of war). They are ordinary notes, created through the core (``api.create_objects``) with
+fog of war), hidden from the players. They are ordinary notes, created through the core (``api.create_objects``) with
 the table's creator as their creator, so the game master edits or deletes them like any other.
 
 Their language is the active one, which on a page is the browser's or else the instance's
@@ -83,7 +83,7 @@ def game_master(table):
             "- "
             + _(
                 "Right-click an object and choose *Hide from players*: you still see it, "
-                "the players don't."
+                "the players don't. This note is hidden that way."
             ),
             "- "
             + _(
@@ -103,7 +103,8 @@ def game_master(table):
 def lay_out(table, user):
     """Put the welcome notes on ``table``, side by side, in the free spot nearest the middle
     (``api.place_free``), so they keep clear of whatever the table already holds."""
-    notes = [everyone(), game_master(table)]
+    # (name, text, hidden): the game master's note is hidden from the players.
+    notes = [(*everyone(), False), (*game_master(table), True)]
     width = len(notes) * NOTE_WIDTH + (len(notes) - 1) * NOTE_GAP
     left, top = api.place_free(table, -width / 2, -NOTE_HEIGHT / 2, width, NOTE_HEIGHT)
     api.create_objects(
@@ -117,8 +118,9 @@ def lay_out(table, user):
                 "width": NOTE_WIDTH,
                 "height": NOTE_HEIGHT,
                 "data": {"text": text, **LOOK},
+                "hidden": hidden,
             }
-            for index, (name, text) in enumerate(notes)
+            for index, (name, text, hidden) in enumerate(notes)
         ],
         user=user,
     )

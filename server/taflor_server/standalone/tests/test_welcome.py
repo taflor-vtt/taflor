@@ -3,7 +3,9 @@
 import shutil
 import tempfile
 
-from django.test import TestCase, override_settings
+from asgiref.sync import async_to_sync
+from channels.testing import WebsocketCommunicator
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 
 from taflor_server import api
@@ -46,10 +48,11 @@ class NewTableTests(StandaloneWorld, TestCase):
         table = self.new_table(HTTP_ACCEPT_LANGUAGE="en")
         first, second = notes(table)
         self.assertEqual([first.name, second.name], ENGLISH)
+        # The game master's note is hidden from the players, the welcome note isn't.
+        self.assertEqual([first.hidden, second.hidden], [False, True])
         for note in (first, second):
-            # Ordinary notes of the GM's: everyone sees them, the GM edits or deletes them.
+            # Ordinary notes of the GM's: the GM edits, shows or deletes them.
             self.assertEqual(note.created_by, self.gm)
-            self.assertFalse(note.hidden)
             self.assertEqual(note.data["style"], "papers:index")
             self.assertEqual((note.width, note.height), (320, 640))
         self.assertFalse(overlap(first, second))
@@ -93,6 +96,46 @@ class NewTableTests(StandaloneWorld, TestCase):
         table = api.create_table(self.game, "Cellar", self.gm)
         copy = api.clone_table(table, self.other_game, created_by=self.other_gm)
         self.assertEqual(len(notes(copy)), 2)
+
+
+@override_settings(TABLE_HOST=HOST, ALLOWED_HOSTS=["testserver"])
+class SocketTests(StandaloneWorld, TransactionTestCase):
+    """What each role receives at the table. A ``TransactionTestCase``: the socket reads the
+    database in another thread."""
+
+    def setUp(self):
+        super().setUp()
+        type(self).setUpTestData()
+
+    def received_notes(self, user, table):
+        from taflor_server.standalone.asgi import application
+
+        self.log_in(user)
+        cookie = f"sessionid={self.client.cookies['sessionid'].value}".encode()
+
+        async def state():
+            socket = WebsocketCommunicator(
+                application,
+                f"/ws/table/{table.pk}/",
+                headers=[(b"cookie", cookie), (b"origin", b"http://testserver")],
+            )
+            connected, _ = await socket.connect()
+            self.assertTrue(connected)
+            try:
+                while True:
+                    message = await socket.receive_json_from(timeout=5)
+                    if message["type"] == "state":
+                        return message
+            finally:
+                await socket.disconnect()
+
+        objects = async_to_sync(state)()["objects"]
+        return [obj["name"] for obj in objects if obj["kind"] == "note"]
+
+    def test_a_player_doesnt_receive_the_game_masters_note(self):
+        table = api.create_table(self.game, "Cellar", self.gm)
+        self.assertEqual(sorted(self.received_notes(self.gm, table)), sorted(ENGLISH))
+        self.assertEqual(self.received_notes(self.player, table), [ENGLISH[0]])
 
 
 @override_settings(TABLE_HOST=HOST, TABLE_IMPORT_JOBS_INLINE=True)

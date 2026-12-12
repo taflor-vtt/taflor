@@ -13484,8 +13484,8 @@ msgid "Keeping secrets"
 msgstr "Geheimnisse"
 
 #: standalone/games/welcome.py
-msgid "Right-click an object and choose *Hide from players*: you still see it, the players don't."
-msgstr "Rechtsklick auf ein Objekt und *Vor Spielern verbergen*: Du siehst es weiter, die Spieler nicht."
+msgid "Right-click an object and choose *Hide from players*: you still see it, the players don't. This note is hidden that way."
+msgstr "Rechtsklick auf ein Objekt und *Vor Spielern verbergen*: Du siehst es weiter, die Spieler nicht. Diese Notiz ist so verborgen."
 
 #: standalone/games/welcome.py
 msgid "*Add* and *GM info* places a pin with text that only you see, for secrets and notes on the session."
