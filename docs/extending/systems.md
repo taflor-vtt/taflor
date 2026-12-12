@@ -147,16 +147,34 @@ Copy `taflor-sheet.js` from the testkit (`testkit/src/taflor-sheet.js`) into the
 has no imports, answers the table's handshake and pairs requests with their answers. The file is
 MPL-2.0, so a plugin that ships it names `MPL-2.0` in its `license`, next to its own licence, and
 carries the licence's text as `LICENSES/MPL-2.0.txt` ([Getting listed](publishing.md#listing)).
-The example's page connects and reads its character:
+The example's page connects and reads its character. A character nobody has written to yet is
+at revision 1, and its sheet opens in edit mode for its owner:
 
 ```js
---8<-- "plugins/pbta-system/frames/sheet.js:35:62"
+--8<-- "plugins/pbta-system/frames/sheet.js:46:87"
 ```
 
-It renames the character, marks harm and rolls:
+The sheet has two modes, play and edit. In play a click on a stat rolls and a click on the harm
+clock marks harm. In edit mode the name, the look, the stats, the size of the harm clock and the
+notes are fields. The mode belongs to the viewer and is never saved with the character. A
+document carries the reader's `access` level, and only a reader with level 3, the owner or the
+GM, sees the button that switches the mode:
 
 ```js
---8<-- "plugins/pbta-system/frames/sheet.js:121:187"
+--8<-- "plugins/pbta-system/frames/sheet.js:89:103"
+```
+
+Each change goes to the server as soon as the viewer leaves the field. The writes wait for each
+other, so the second of two quick changes is based on the revision the first one returned:
+
+```js
+--8<-- "plugins/pbta-system/frames/sheet.js:205:241"
+```
+
+It marks harm and rolls:
+
+```js
+--8<-- "plugins/pbta-system/frames/sheet.js:286:307"
 ```
 
 The name belongs to the document, not to `data`, so the patch's path is `/name`. Everything in
@@ -209,7 +227,7 @@ node --test tests/test_pbta_system.mjs
 
 The release archive is a zip of the plugin folder without `tests/`. Leave your tests out of it:
 JavaScript outside the frames folder makes a plugin T3, and admins would have to trust code they
-don't need. The example's release is `pbta-system-1.0.1.zip` in
+don't need. The example's release is `pbta-system-1.1.0.zip` in
 [taflor/plugins](https://lorebase.eu/taflor/plugins/releases) ([Publishing](publishing.md)). An admin
 installs such an archive under *Manage > Plugins* ([Installing plugins](../hosting/plugins.md)),
 where the review shows it as T2 with its document types, sheets, named rolls and result classes.
