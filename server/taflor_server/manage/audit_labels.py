@@ -10,7 +10,6 @@ from django.utils.translation import gettext_lazy as _
 ACTIONS = {
     "account.create": (_("Account created"), "ok", "users"),
     "document.access": (_("Document access changed"), "", "scroll"),
-    "extension.block": (_("Server extension blocked as malware"), "fail", "plugin"),
     "extension.install": (_("Server extension installed"), "ok", "plugin"),
     "extension.remove": (_("Server extension removed"), "warn", "plugin"),
     "extension.update": (_("Server extension updated"), "ok", "plugin"),
@@ -32,8 +31,6 @@ ACTIONS = {
     "plugin.install": (_("Plugin installed"), "ok", "plugin"),
     "plugin.remove": (_("Plugin removed"), "warn", "plugin"),
     "plugin.rollback": (_("Plugin rolled back"), "warn", "plugin"),
-    "plugin.switch_off": (_("Plugin switched off as malware"), "fail", "plugin"),
-    "plugin.switch_off_undo": (_("Malware switch-off undone"), "warn", "plugin"),
     "plugin.update": (_("Plugin updated"), "ok", "plugin"),
     "prop.change": (_("3D object changed"), "", "dice"),
     "prop.delete": (_("3D object deleted"), "warn", "dice"),

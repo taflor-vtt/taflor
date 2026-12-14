@@ -1,6 +1,6 @@
 ---
 id: plugin-registry
-summary: "The Taflor registry of plugins, systems and server extensions: the signed index at taflor.org/registry/index.json, the catalogue format, version statuses, and the TOML entry of a listing in the registry repository."
+summary: "The Taflor registry of plugins, systems and server extensions: the index at taflor.org/registry/index.json, the catalogue format, version statuses, and the TOML entry of a listing in the registry repository."
 kind: reference
 since: 1.2.0
 applies_to: pre-release
@@ -110,8 +110,7 @@ A block always has a `reasonType`:
 
 | `reasonType` | an installed copy |
 |---|---|
-| `malware` | switched off in every game at once, and never switched on again. A plugin stays installed, so its data stays. An extension is left out from the next start. The admin sees it on the dashboard and the plugin list, and the audit log records it. Only the signed official index does this. A `malware` block from another catalogue only warns |
-| `license`, `broken`, `other` | keeps running. The admin and the game masters of the games that use it see a warning with the reason |
+| `malware`, `license`, `broken`, `other` | keeps running. The admin and the game masters of the games that use it see a warning with the reason. Taflor switches nothing off by itself: the admin disables it everywhere or uninstalls it |
 
 A listing that is `deprecated` stays installable and shows its reason. A `blocked` listing blocks
 every version.
@@ -141,11 +140,11 @@ def canonical(index):
 `keyId` is the key's id as minisign prints it: the 8 id bytes of the key file read as a
 little-endian number, in 16 upper-case hex digits. Taflor treats it as a hint and tries every key
 it trusts. The index holds no integer beyond ±(2^53 − 1), so that Python and JCS write the same
-digits. Taflor ships the public keys, `10752545BCEBBCD6` (the CI's) and `74516BB28BC99427` (the
-spare, kept offline), and accepts the official index only when one signature verifies, `expires` (at most 14 days after
-`generated`) hasn't passed, and
-`generated` isn't older than the last index it accepted. Other catalogues are not signed, and an
-instance ignores their `signatures`.
+digits. The index isn't signed for now, and Taflor ships no registry key, so it reads the index
+unsigned and ignores `signatures`. An operator who sets keys in `TABLE_REGISTRY_KEYS` gets the
+signed mode: Taflor then accepts the official index only when one signature verifies, `expires`
+(at most 14 days after `generated`) hasn't passed, and `generated` isn't older than the last index
+it accepted. Other catalogues are not signed, and an instance ignores their `signatures`.
 
 ## A listing in the registry repository { #entry }
 

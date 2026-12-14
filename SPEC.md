@@ -894,18 +894,17 @@ The JSON Schemas in `@taflor/protocol` (§6.10) are the normative definition of 
 
 Core client → server (v2 keeps v1's set and adds `plugin.error`): `object.create|update|preview|delete|duplicate|convert`, `die.set|roll`, `tokens.gather`, `ping`, `presence.ping`, `view.pull`, `showcase.show|hide`, `table.update`, `saved_views.set`, `fog.reset`, `battlemap.remove`, `ruler`, `cursor`, `cursor.leave`, `combat.add|remove|roll|set_initiative|begin|next|prev|activate|end`, `plugin.error` (below), `roll`, `table.ext` (§6.4).
 
-Core server → client: `state`, `protocol`, `error`, `object.upserted|deleted|preview|created|duplicated|converted`, `tokens.gathered`, `presence`, `presence.pong`, `cursor`, `cursor.leave`, `ping`, `ruler`, `view.pull`, `showcase`, `table.updated`, `saved_views.updated`, `looks`, `combat`, `dice.rolled`, `plugins.changed` (since
-1.2, below).
+Core server → client: `state`, `protocol`, `error`, `object.upserted|deleted|preview|created|duplicated|converted`, `tokens.gathered`, `presence`, `presence.pong`, `cursor`, `cursor.leave`, `ping`, `ruler`, `view.pull`, `showcase`, `table.updated`, `saved_views.updated`, `looks`, `combat`, `dice.rolled`. The schema also
+defines `plugins.changed` (since 1.2, below), which no server sends.
 
 Changes from v1 in the core set (the schemas have every field):
 
 - `object.create` takes the token's `source` (`{provider, kind, id}`, §5.4; GM only) instead of v1's four link ids, and `showcase.show` takes `{source}` or, since 0.12.0, an image object's `{id}`. The server resolves name, picture and owner. It refuses an image players don't see: hidden, in or (on the map layer) under unexplored fog, or a battlemap whose own fog isn't explored everywhere, and closes the showcase for everyone once the image is hidden, fogged, deleted or gets another file.
 - `showcase` is `{key, kind, name, image_url}` or null: `key` is new for every showcase, `kind` a plain label the host chooses, `image_url` null for a name-only card.
-- `plugins.changed {plugin, change}` (new in 1.2) goes to everyone at the open tables of the games
-  whose plugin was switched off (`change` `switched_off`, a malware block, §10.12) or switched on
-  again by the admin's undo (`switched_on`). Plugin code can't be unloaded, so the client reloads
-  the page, once the user stops typing or dragging and the page answers. It reloads for a `change`
-  it doesn't know too. A client before 1.2 ignores the type and keeps the plugin until it reloads.
+- `plugins.changed {plugin, change}` (in the schema since 1.2) was meant for the open tables of a
+  game whose plugin the registry switched off as malware. Taflor switches no plugin off for the
+  registry (§10.12), so no server sends it, and a client ignores it. It stays in the schema, which
+  changes only by addition.
 - `roll {request?, expression, label?, description?, actor?, token?, context?}` (new, capability `dice`) rolls through the game's dice system: the server parses `expression` with `DiceSystem.parse` (§8.5). Without a dice system the core rolls standard expressions itself (`NdS`, `NdS±M`, §5.8). `label` becomes the header (at most 200 characters) and `description` the line under it (at most 2,000).
   - `actor` MUST be a source the sender owns (any source for a GM).
   - `token` is the token the dice land on: on this table, not hidden from the sender, and for a player a token they control or one whose source is `actor`. Any other token is refused with `object.unknown`.
@@ -2122,7 +2121,7 @@ class ExtensionRecord(Model):       # one row per server extension in extensions
 ### 10.3 Signatures
 
 Single plugins and entries carry no signatures. The trust anchors are the sha256 hashes plus the
-catalogue (OD-16). The official registry's index is signed as a whole (§10.12), in the
+catalogue (OD-16). The official registry's index MAY be signed as a whole (§10.12), in the
 `signatures` field OD-16 reserved, and other catalogues stay unsigned.
 
 ### 10.4 Trust tiers
@@ -2448,8 +2447,8 @@ working in safe mode, which it can because it never loads plugins (§11.3).
 
 ### 10.12 Registry
 
-The registry is Taflor's own catalogue (§10.1): a static, signed JSON index with mirrored files,
-from which instances install plugins, systems and server extensions. It is no marketplace (N3):
+The registry is Taflor's own catalogue (§10.1): a static JSON index with mirrored files, from
+which instances install plugins and systems. It is no marketplace (N3):
 it has no shop, no payments and no server-side code that instances talk to. Decided 2026-12-11
 (OD-39 to OD-43).
 
@@ -2470,7 +2469,7 @@ and taflor.org renders the same index as the pages under `/plugins/`.
   has no `manifest` in the index, so 1.1 leaves it out (it needs `manifest`), and the registry's
   pages say that it needs Taflor 1.2 or later. An instance before 1.2 doesn't check signatures and
   doesn't know statuses: it may offer a yanked version as the newest, which is acceptable.
-- A blocked version, of a plugin or a server extension, MUST NOT give `manifest` or `download`,
+- A blocked version MUST NOT give `manifest` or `download`,
   so an instance before 1.2 drops it, and none installs it.
   An instance from 1.2 on still matches it by id, version and sha256.
 - A version also gives `size`, `api`, `tier` (computed by the registry, §10.4, and computed again
@@ -2480,8 +2479,13 @@ and taflor.org renders the same index as the pages under `/plugins/`.
   from the TOML file where the manifest has none.
 - The index's sha256 of a version wins over every other value, as in any catalogue (§10.2).
 
-**Trust.** The official index is signed. Other catalogues stay unsigned (§10.3), and an instance
-ignores `signatures` in them.
+**Trust.** The official index MAY be signed, and for now it isn't (decided 2026-12-14). An
+instance that trusts no registry key reads it unsigned over https, like any other catalogue: the
+sha256 of each version is the trust anchor (§10.3), and `signatures`, `generated` and `expires`
+are ignored. Other catalogues stay unsigned, and an instance ignores `signatures` in them. A
+signature that is only checked when present would protect nothing, as stripping it is enough, so
+an instance either requires it or ignores it. The rules below apply to an instance that trusts a
+key.
 
 - The signature is ed25519 (RFC 8032, not minisign's prehashed form) over the canonical bytes of
   the index: the index object without its `signatures` member, serialised as RFC 8785 (JCS). The
@@ -2493,16 +2497,18 @@ ignores `signatures` in them.
   key's id as minisign prints it: the 8 id bytes of the key file read as a little-endian number,
   in 16 upper-case hex digits. The key files are minisign-compatible. An instance treats `keyId`
   as a hint only and tries every key it trusts on every signature.
-- `taflor-server` ships the registry's public keys: the CI's key and a backup key whose private
-  half stays offline and unused, for the day the CI key is lost. An instance MUST accept the official index
-  only when at least one signature verifies with a shipped key. It MUST also refuse an index whose
+- The keys an instance trusts are those `taflor-server` ships (none in this release) or those the
+  operator sets in `TABLE_REGISTRY_KEYS`. With at least one, an instance MUST accept the official
+  index only when a signature verifies with one of them. It MUST also refuse an index whose
   `expires` has passed, whose `generated` is more than 5 minutes in the future, or whose
   `generated` is older than the newest it has accepted (a mirror that serves an old index). A
   refused index leaves the last accepted one in use until its `expires` (its blocks longer, below), and the management
   interface says why.
-- The registry's CI builds and signs the index on a daily schedule, with `expires` at most 14
-  days after `generated`, so the index never gets near its expiry while the CI runs. The private key is a CI secret, and its owner keeps a copy offline.
-- A new key ships in a Taflor release before the index is signed with it. During a rotation the
+- A signed index is signed again daily, with `expires` at most 14 days after `generated`, so it
+  never gets near its expiry while the signer runs.
+- A new key ships in a Taflor release before the index is signed with it, and a release that ships
+  keys requires the signature from then on. Releases that ship none keep reading the index
+  unsigned. During a rotation the
   index carries both signatures. Removing a key from the trust list takes a release, so a leaked
   key is a security release.
 - New instances list the official index in `plugins.catalogs` by default. An operator can remove
@@ -2511,8 +2517,9 @@ ignores `signatures` in them.
 **When the index is out of reach.** An index that can't be fetched, has expired or is refused
 changes nothing on the instance. Installed plugins and extensions keep running as they are, and
 nothing is switched off or on: only browsing the registry and new status warnings stop. The
-blocks of the last accepted official index stay in force past its `expires`, until a newer
-accepted index replaces them, since a block only restricts. Its yanks lapse with it. An exact
+blocks of the last accepted official index stay in force until a newer accepted index replaces
+them, past the `expires` of a signed one, since a block only restricts. The yanks of a signed
+index lapse with its `expires`. An unsigned index has no expiry, so its yanks stay. An exact
 pin (a lock, a game import) still installs from its recorded source and sha256 without the index.
 An instance that is offline for good, with the official index in `plugins.catalogs`, shows the
 failure in the install dialog's catalogue tab, never as a standing warning on the dashboard.
@@ -2523,7 +2530,7 @@ failure in the install dialog's catalogue tab, never as a standing warning on th
 |---|---|---|---|
 | `stable` | offered | installs | run |
 | `yanked` + `reason` | not offered, and never the target of an update | installs, with a warning that shows the reason | run, with a note on the plugin's page |
-| `blocked` + `reason` + `reasonType` | refused | refused | switched off for `malware`, otherwise run with a warning (below) |
+| `blocked` + `reason` + `reasonType` | refused | refused | run with a warning (below) |
 
 A listing may be `deprecated` with a reason (shown, still installable) or `blocked` (every version
 counts as blocked). `yanked` is the author's or maintainer's retraction, `blocked` the takedown. A
@@ -2531,30 +2538,21 @@ block MUST carry a `reasonType`: `malware`, `license` (a licence or rights viola
 `other`. An instance applies the statuses of every catalogue it reads, signed or not, and matches
 them by id, version and sha256.
 
-**Blocked installs.** The server checks the installed plugins (`PluginRecord`) and server extensions
-(`ExtensionRecord`, §10.2) against each index it accepts, and reads its catalogues again once a
+**Blocked installs.** The server checks the installed plugins (`PluginRecord`) against each index
+it accepts, and reads its catalogues again once a
 day: when an admin opens the dashboard, or when the operator runs `taflor_catalogues_check`. For
 each installed version that an index blocks:
 
 - the management interface MUST show a warning with the reason on the dashboard, the plugin list,
-  the plugin's or extension's page and the status count of the icon bar, and the games that enable
+  the plugin's page and the status count of the icon bar, and the games that enable
   it say so to their game masters on the game page
 - the server MUST refuse to install it again from any source, and MUST refuse to enable it in a
   game that doesn't have it on yet
-- with `reasonType` `malware` from the signed official index, the server MUST switch it off in
-  every game at once, and MUST refuse to switch it on again. A game import doesn't pin it either.
-  A plugin stays installed, so its data stays and returns with a fixed version. An extension is disabled in every game and left out from
-  the next start, as safe mode leaves it out (§10.11), and the restart banner asks for the restart.
-  The audit log records the switch-off with the reason, and the warning says that it happened.
-  The open tables of those games get `plugins.changed` and reload (§6.6)
-- with any other `reasonType`, or a `malware` block from another catalogue, the server MUST NOT
-  switch it off by itself: a switch-off in the middle of a session can break a game, and an
-  unsigned catalogue gets no control over running instances. The warning offers "Disable
-  everywhere", "Uninstall" and, for an extension, "Remove"
-- after a false positive the admin MAY undo a malware switch-off, once no accepted index blocks
-  the version as malware any more. The games that pin it get it back, and the audit log records
-  the undo, and their open tables reload (`plugins.changed`). Nothing switches it on by itself,
-  also when a later index drops the block
+- a game import doesn't pin it
+- the server MUST NOT switch it off by itself, whatever the `reasonType`, `malware` included: a
+  switch-off in the middle of a session can break a game, and an unsigned index gets no control
+  over running instances. The warning offers "Disable everywhere" and "Uninstall", and the admin
+  decides
 
 **Updates and review.** The registry reviews by risk:
 
@@ -2562,23 +2560,16 @@ each installed version that an index blocks:
 - A new version of a listed plugin goes live with the next index after the automatic checks, when
   its tier is T0, T1 or T2. The checks run Taflor's own install validator with the current release
   (§10.2), compare the hash, the size and the licence, and validate the manifest.
-- A T3 version, a version whose tier rose to T3, and every version of a server extension wait for
-  a maintainer's manual Accept. A T3 version gets a read of its code.
+- A T3 version and a version whose tier rose to T3 wait for a maintainer's manual Accept. A T3 version gets a read of its code.
 - New versions come from the listing's `source` or manifest URL only. A version submitted by
   anyone but the listing's `owner` waits for an Accept.
 
 Nothing installs by itself on an instance: an update still takes the admin or a game master
 (§10.6, §10.7), with the review screen and its diff (§10.5).
 
-**Server extensions.** An extension's version names a wheel: `download` (a mirrored `.whl`),
-`sha256`, `size`, `api` (a PEP 440 range for the server API, §9.2), `protocol` and `dependencies`,
-the wheel's `Requires-Dist` as the review saw them. The listing names the extension's `package`
-and, if it has one, its `plugin`. The instance installs it through the extension installer of §9.5
-with `pip --require-hashes` and the index's hash, and the restart follows (§10.7). The
-dependencies are not reviewed: they resolve as wheels under the core's constraints and are hashed
-into `extensions.lock` at install, as for any source. The review checks the list. Installing from
-the registry is an instance admin's action, and `[extensions] ui_install = false` turns it off
-(§10.5, §10.10).
+**Server extensions.** The registry lists no server extensions (decided 2026-12-14), until an
+author asks for it. `extensions` stays optional in `catalogue/v1.json`, and an instance ignores
+it. A server extension installs from `pip:`, `git+https:` or `path:` (§9.5).
 
 **Mirroring.** The registry's CI downloads every accepted version from the author's URL, checks
 that its sha256 is the one the review saw, and copies it to
@@ -3040,12 +3031,12 @@ M4 and of the 1.0 gates. OD-39 to OD-44 come from the registry plan (2026-12-11)
 | OD-36 | Conformance for 1.0 (Q1, Q2) | every multi-client test as a scenario or a set per capability | **about 50 to 60 scenarios**, and a scenario passes in every runner whose target claims its capability | §13.2 | **Decided 2026-12-08 (user, Q1, team default, Q2)** |
 | OD-37 | CI and T24 for 1.0 (Q3, Q4) | every §13.4 row or a set | **the set of §13.4**, Firefox on every push, T24 in CI, the plugin check image and downstream in 1.x. T24 on the release candidate against 0.12.2 and 0.10.0 | §13.4, §14.5 | **Decided 2026-12-08 (user): as recommended** |
 | OD-38 | Docs as built (Q5-Q7) | §13.1 as written or §13.1 to what was built | **to what was built**: four parts by reader, hand-written API reference with drift checks, local docs in 1.x. 1.0 is shown by a manual acceptance run on the release candidate plus the Chromium smoke | §13.1, §14.5 | **Decided 2026-12-08 (team, conventional defaults, the user did not object)** |
-| OD-39 | A registry of plugins, systems and server extensions (§10.12) | none; a list of links; a signed index with mirrored files | **a signed index with mirrored files**: one TOML file per listing in `taflor/registry`, CI validates, mirrors, builds and signs `index.json`, ed25519 with a shipped key and an expiry | §10.1, §10.3, §10.12 | **Decided 2026-12-11 (user)** |
+| OD-39 | A registry of plugins, systems and server extensions (§10.12) | none; a list of links; a signed index with mirrored files | **a signed index with mirrored files**: one TOML file per listing in `taflor/registry`, CI validates, mirrors, builds and signs `index.json`, ed25519 with a shipped key and an expiry | §10.1, §10.3, §10.12 | **Decided 2026-12-11 (user). Revised 2026-12-14 (user): the index MAY be signed and isn't for now, an instance without a trusted key reads it unsigned, and the registry lists no server extensions** |
 | OD-40 | How plugins get listed | pull requests only; a form | **a form on taflor.org** with a review queue, whose Accept commits to the registry repository. Pull requests stay possible | §10.12 | **Decided 2026-12-11 (user)** |
 | OD-41 | Who reviews new versions | every version by hand; none; by risk | **by risk**: T0-T2 versions of a listed plugin go live after the automatic checks, T3 versions and every server extension version wait for a manual Accept | §10.12 | **Decided 2026-12-11 (user)** |
 | OD-42 | Where Taflor's own plugins live | one repository each; one monorepo | **one monorepo** `taflor/plugins`, tags `<id>@<version>`, one archive per tag | §10.12 | **Decided 2026-12-11 (user)** |
 | OD-43 | Server extensions in the registry | plugins only; extensions too | **extensions too**: a version is a mirrored wheel plus sha256, installed with `pip --require-hashes`. The dependency list is reviewed, the dependencies are not | §9.5, §10.12 | **Decided 2026-12-11 (user)** |
-| OD-44 | What an instance does with an installed version the index blocks | warn; switch it off | **warn**, refuse installs and new enables, never switch off by itself (§10.12) | §10.12 | **Decided 2026-12-11 (user): a block carries a `reasonType`. For `malware` the instance switches the version off in every game at once, keeps it installed with its data, refuses to switch it on again and tells the admin on the dashboard, the plugin list and in the audit log. For `license`, `broken` and `other` it warns and refuses new installs and enables** |
+| OD-44 | What an instance does with an installed version the index blocks | warn; switch it off | **warn**, refuse installs and new enables, never switch off by itself (§10.12) | §10.12 | **Decided 2026-12-11 (user): a block carries a `reasonType`. For `malware` the instance switches the version off in every game at once, keeps it installed with its data, refuses to switch it on again and tells the admin on the dashboard, the plugin list and in the audit log. For `license`, `broken` and `other` it warns and refuses new installs and enables. Revised 2026-12-14 (user): no switch-off, a `malware` block warns and refuses like the others** |
 
 Settled while merging (both halves agreed, no decision left):
 - Plugin object kind ids on the wire are `<plugin>:<name>` with an open `kind` string (client C8; §5.2 and §7.7 both require it).

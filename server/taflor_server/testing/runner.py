@@ -46,6 +46,27 @@ SECONDS_PER_TRANSACTION_TEST = 1.0
 
 _durations_log = None
 
+#: The host of the official registry (SPEC §10.12). An instance without a trusted registry key
+#: reads its index unsigned, and the standalone policy lists it, so a test that opens the
+#: dashboard or the catalogue browser would read taflor.org. ``offline_registry`` keeps it out.
+REGISTRY_HOST = "taflor.org"
+
+
+def offline_registry():
+    """Make ``installs.fetch`` find no address for ``REGISTRY_HOST`` in this process: the
+    official index then fails as an unknown host, as on an instance without a network. Tests
+    that read an index give it themselves (``mock.patch`` or ``tests.fakeweb``)."""
+    from taflor_server.installs import fetch
+
+    resolve = fetch.resolve
+
+    def offline(host, port):
+        if host == REGISTRY_HOST:
+            raise OSError(f"the tests don't read {REGISTRY_HOST}")
+        return resolve(host, port)
+
+    fetch.resolve = offline
+
 
 def quiet_logging():
     """``LOGGING`` without the 4xx warnings the tests provoke; server errors still show."""
@@ -160,6 +181,7 @@ class TaflorParallelTestSuite(ParallelTestSuite):
         global _durations_log
         # Runs before the worker's own django.setup(), which then is a no-op.
         django.setup()
+        offline_registry()
         isolation_settings(tempfile.mkdtemp(dir=media_root)).enable()
         _durations_log = str(Path(media_root, "durations.tsv"))
 
@@ -192,6 +214,7 @@ class TaflorTestRunner(DiscoverRunner):
         test_name = connections["default"].creation._get_test_db_name()
         self._exit.enter_context(one_run_per_database(test_name, self.log))
         super().setup_test_environment(**kwargs)
+        offline_registry()
         self._media_root = tempfile.mkdtemp(prefix="taflor-test-media-")
         self._override = isolation_settings(self._media_root)
         self._override.enable()

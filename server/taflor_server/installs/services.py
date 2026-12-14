@@ -108,8 +108,7 @@ class Refused(Exception):
       ``locked`` (``plugins.locked``: only the operator changes the plugin);
     - ``quota`` (a game's own installs would take more than ``game_quota_mb``) and
       ``conflict`` (the game uses the id from the other namespace, ``installs.game_scope``);
-    - ``blocked``: a catalogue in use blocks that version, or the official index switched it
-      off as malware (§10.12, ``installs.catalogues``);
+    - ``blocked``: a catalogue in use blocks that version (§10.12, ``installs.catalogues``);
     - the codes of ``taflor_server.locks.LockRefused`` for a lock change."""
 
     def __init__(self, code, message, *, errors=(), detail=None):
@@ -299,20 +298,7 @@ def _refuse_blocked(plugin_id, version, sha256):
 
 
 def _refuse_blocked_record(record):
-    """``Refused("blocked")`` for a pin of ``record`` it may not get: blocked, or switched off
-    as malware."""
-    if record.switched_off:
-        raise Refused(
-            "blocked",
-            _(
-                "%(plugin)s was switched off because the official index blocks it as "
-                "malware: %(reason)s"
-            )
-            % {
-                "plugin": _label(record.plugin_id, record.version),
-                "reason": record.switched_off.get("reason", ""),
-            },
-        )
+    """``Refused("blocked")`` for a pin of ``record`` it may not get: blocked."""
     _refuse_blocked(record.plugin_id, record.version, record.sha256)
 
 
@@ -1344,28 +1330,6 @@ def disable_everywhere(plugin_id, *, actor):
     return games, left
 
 
-def undo_switch_off(plugin_id, version, *, actor, game=None):
-    """The admin's undo of a malware switch-off (§10.12) of ``plugin_id@version`` in the
-    instance's namespace, or ``game``'s own: the games that pin it get it back. Refused
-    (``blocked``) while the official index still blocks it as malware."""
-    if not is_admin(actor):
-        raise Refused(
-            "permission",
-            _("Only the instance admin switches a blocked plugin back on."),
-        )
-    record = _records(plugin_id, game=game).filter(version=version).first()
-    if record is None or not record.switched_off:
-        raise Refused(
-            "missing",
-            _("%(plugin)s isn't switched off.")
-            % {"plugin": _label(plugin_id, version)},
-        )
-    try:
-        return catalogues.undo_switch_off(record, actor=actor)
-    except ValueError as error:
-        raise Refused("blocked", str(error)) from None
-
-
 # -- what the management screens read (§11.1) -------------------------------------------------
 
 
@@ -1410,9 +1374,8 @@ def installed(*, game=None, game_ids=None):
     own. One dict per plugin id, by id: ``id``, ``title``, ``kind`` and ``versions``, the newest
     first, each with ``version``, ``tier``, ``source`` (the stored dict), ``verified``,
     ``sha256``, ``installed_at``, ``installed_by`` (a name), ``dev``, ``games``, the games
-    whose lock pins it, ``status`` (``catalogues.Status``: yanked or blocked, or None) and
-    ``switched_off`` (the malware switch-off, §10.12, or an empty dict). ``game_ids`` limits
-    ``games`` to those a GM may see."""
+    whose lock pins it, and ``status`` (``catalogues.Status``: yanked or blocked, or None).
+    ``game_ids`` limits ``games`` to those a GM may see."""
     from taflor_server import locks
 
     records = list(_records(game=game).select_related("installed_by"))
@@ -1456,7 +1419,6 @@ def installed(*, game=None, game_ids=None):
                         "dev": _is_dev(record.source),
                         "games": games_by_version.get(record.version, []),
                         "status": marked.get(record.pk),
-                        "switched_off": record.switched_off or {},
                     }
                     for record in ordered
                 ],
@@ -1474,7 +1436,7 @@ def catalogue(*, query="", kind="", tier="", actor, game=None):
     """The catalogue browser (§11.1): the newest stable version of every plugin in the
     instance's catalogues that ``actor`` may install (``install_options``), filtered by
     ``query`` (id or title), ``kind`` and ``tier``. Each a dict with ``catalog``, ``official``
-    (the signed registry), ``id``, ``title``, ``description``, ``kind``, ``version``, ``tier``,
+    (the official registry), ``id``, ``title``, ``description``, ``kind``, ``version``, ``tier``,
     ``api``, ``compatible`` (no ``api`` range, or one that holds this Taflor's API), ``verified_with``
     (advisory), ``installed``, ``category``, ``systems``, ``license``, ``icon`` and
     ``screenshots`` (the registry's mirror only, see ``_mirrored``), ``videos`` (links),
