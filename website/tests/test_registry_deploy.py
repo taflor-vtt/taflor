@@ -135,7 +135,7 @@ class WorkflowTests(unittest.TestCase):
         on_push = self.workflow.split("\n  push:\n", 1)[1].split(
             "\n  workflow_dispatch:", 1
         )[0]
-        self.assertNotIn("branches", on_push)
+        self.assertIn('branches: ["**"]', on_push)
         paths = re.findall(r'^\s+- "([^"]+)"$', on_push, re.MULTILINE)
         for path in (
             "registry/**",
@@ -154,6 +154,17 @@ class WorkflowTests(unittest.TestCase):
         others = [step for step in steps if step is not push]
         self.assertFalse(any("secrets." in step for step in others))
         self.assertFalse(any("docker login" in step for step in others))
+
+    def test_a_branch_run_leaves_latest_alone(self):
+        steps = self.workflow.split("      - name: ")
+        (cleanup,) = [step for step in steps if "docker image rm" in step]
+        script = cleanup.split("run: |", 1)[1]
+        unconditional, main_only = script.split(
+            'if [ "$GIT_REF" = refs/heads/main ]; then'
+        )
+        self.assertNotIn(":latest", unconditional)
+        self.assertIn('docker image rm "$image:latest"', main_only)
+        self.assertIn("GIT_REF: ${{ forgejo.ref }}", cleanup)
 
 
 if __name__ == "__main__":

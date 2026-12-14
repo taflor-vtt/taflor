@@ -10,6 +10,8 @@ name: registry-image
 
 on:
   push:
+    # Branches only: a tag push starts no build.
+    branches: ["**"]
     # What the image holds: the service, and the taflor-server and taflor-protocol of the same
     # checkout, which it installs as path dependencies and validates submissions with. The
     # server's Python only: its tests, client and bundled plugins' assets don't go into the image.
@@ -70,16 +72,23 @@ jobs:
           echo "pushed $image:$short and $image:latest"
 
       - name: Remove the image's tags from the host
-        # The host's daemon is shared: this run's tags go by name, the layers with the cache cap
-        # below. It runs after a failed build too, and ignores tags the run didn't make.
+        # The host's daemon is shared with the deployed stack: this run's tags go by name, the
+        # layers with the cache cap below. :latest only on main, which tagged it: a branch run
+        # would untag the deployed image or race a main run between its tag and its push. It runs
+        # after a failed build too, and ignores a tag that isn't there.
         if: always()
+        env:
+          GIT_REF: ${{ forgejo.ref }}
         run: |
           registry_host="${REGISTRY#https://}"
           registry_host="${registry_host#http://}"
           registry_host="${registry_host%/}"
           image="${registry_host}/${IMAGE_NAME}"
           short="$(printf '%s' "$GIT_COMMIT_HASH" | cut -c1-7)"
-          docker image rm "$image:$short" "$image:latest" 2>/dev/null || true
+          docker image rm "$image:$short" 2>/dev/null || true
+          if [ "$GIT_REF" = refs/heads/main ]; then
+            docker image rm "$image:latest" 2>/dev/null || true
+          fi
 
       - name: Cap the host's build cache at 10 GB
         # As in website.yml: the job's Docker CLI talks to the host's daemon, so this caps the
