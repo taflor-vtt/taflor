@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Plugins for Taflor</title>
-  <meta name="description" content="The catalogue of Taflor plugins, game systems and server extensions: search them, see what each needs and which Taflor release it works with, and install it from your instance.">
+  <meta name="description" content="The catalogue of Taflor plugins and game systems: search them, see what each needs and which Taflor release it works with, and install it from your instance.">
   <link rel="canonical" href="https://taflor.org/plugins/">
   <link rel="alternate" hreflang="en" href="https://taflor.org/plugins/">
   <link rel="alternate" hreflang="de" href="https://taflor.org/de/plugins/">
@@ -27,7 +27,7 @@
     <section class="catalogue-hero" aria-labelledby="catalogue-title">
       <div class="wrap">
         <h1 id="catalogue-title">Plugins for Taflor</h1>
-        <p class="lead">Effects, skins, dice, tools, game systems and server extensions that others have written for Taflor. Each one shows what it may do on your instance and which Taflor release it works with.</p>
+        <p class="lead">Effects, skins, dice, tools and game systems that others have written for Taflor. Each one shows what it may do on your instance and which Taflor release it works with.</p>
         <form class="finder" id="finder" role="search" hidden>
           <label for="finder-q">Search by name, description, tag or id</label>
           <input id="finder-q" name="q" type="search" autocomplete="off" spellcheck="false">
@@ -39,7 +39,7 @@
     </section>
   </div>
 
-  <main id="main" class="catalogue" data-index="/registry/index.json" data-catalogue="https://taflor.org/registry/index.json" data-release="<!-- release: version -->" data-plugin-api="<!-- release: plugin-api -->" data-server-api="<!-- release: server-api -->" data-protocol="<!-- release: protocol -->">
+  <main id="main" class="catalogue" data-index="/registry/index.json" data-catalogue="https://taflor.org/registry/index.json" data-release="<!-- release: version -->" data-plugin-api="<!-- release: plugin-api -->" data-protocol="<!-- release: protocol -->">
     <div class="wrap catalogue-layout">
       <form class="filters" id="filters" aria-labelledby="filters-title" hidden>
         <h2 id="filters-title">Filters</h2>
@@ -51,7 +51,6 @@
             <label><input type="radio" name="type" value="" checked> <span>Everything</span></label>
             <label><input type="radio" name="type" value="plugin"> <span>Plugins</span></label>
             <label><input type="radio" name="type" value="system"> <span>Game systems</span></label>
-            <label><input type="radio" name="type" value="extension"> <span>Server extensions</span></label>
           </fieldset>
           <div class="field">
             <label for="filter-category">Category</label>
@@ -74,11 +73,10 @@
             <summary id="tiers-title">What the tiers mean</summary>
             <p>The tier says how far a plugin reaches into your instance. Taflor works it out from the plugin's files when you install it.</p>
             <dl>
-              <div data-level="1"><dt><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Content</dt><dd>Pictures, patterns, sounds and data. No code.</dd></div>
-              <div data-level="2"><dt><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Skin</dt><dd>Style sheets and pictures that change how the table looks. No code.</dd></div>
-              <div data-level="3"><dt><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Sandboxed</dt><dd>Code that runs in a sandboxed frame, such as a character sheet. It can't reach the table page.</dd></div>
-              <div data-level="4"><dt><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Code</dt><dd>JavaScript that runs in the table page itself. Only an instance admin can install it, and Taflor asks them to confirm that they trust it.</dd></div>
-              <div data-level="5"><dt><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Server</dt><dd>A server extension: Python code that runs on the server. An admin installs it, and it loads after a restart.</dd></div>
+              <div data-level="1"><dt><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Content</dt><dd>Pictures, patterns, sounds and data. No code.</dd></div>
+              <div data-level="2"><dt><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Skin</dt><dd>Style sheets and pictures that change how the table looks. No code.</dd></div>
+              <div data-level="3"><dt><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Sandboxed</dt><dd>Code that runs in a sandboxed frame, such as a character sheet. It can't reach the table page.</dd></div>
+              <div data-level="4"><dt><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Code</dt><dd>JavaScript that runs in the table page itself. Only an instance admin can install it, and Taflor asks them to confirm that they trust it.</dd></div>
             </dl>
           </details>
           </div>
@@ -100,8 +98,8 @@
       <div class="wrap split">
         <h2 id="suggest-title">Suggest a plugin</h2>
         <div class="prose">
-          <p>Anyone can put a plugin, a game system or a server extension in the catalogue. It needs a public source, a licence and a release that installs on the current Taflor. Code that runs in the table page or on the server is read by a person before it is listed.</p>
-          <p>The form takes the URL of a release manifest, a release zip or a server extension's wheel, and a mail address for the confirmation and the decision. The guide to publishing explains the release archive, the manifest URL and what a listing needs.</p>
+          <p>Anyone can put a plugin or a game system in the catalogue. It needs a public source, a licence and a release that installs on the current Taflor. A person checks every version, updates included, before it is listed.</p>
+          <p>The form takes the https URL of a release zip and a mail address for the confirmation and the decision. The registry fetches the zip and computes its checksum, so the release needs no manifest of its own. The guide to publishing explains the release archive and what a listing needs.</p>
           <p><a class="button-quiet" href="/registry/submit/">Suggest a plugin</a> <a class="button-quiet" href="/docs/extending/publishing/#registry">Publishing a plugin</a></p>
         </div>
       </div>
