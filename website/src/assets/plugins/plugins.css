@@ -1,13 +1,12 @@
 /* The plugins page (/plugins/, /de/plugins/), on top of site.css. Every listing is a tile with a
-   piece on a board square. The tier is a row of five squares, filled up to how far the plugin
-   reaches into an instance: content, skin, sandboxed, code, server. */
+   piece on a board square. The tier is a row of four squares, filled up to how far the plugin
+   reaches into an instance: content, skin, sandboxed, code. */
 
 :root {
   --tier-low: var(--mark);
   --tier-high: light-dark(#a8740f, var(--amber));
   --type-plugin: var(--mark);
   --type-system: light-dark(#a8740f, var(--amber));
-  --type-extension: light-dark(#2f6378, #7fb0c4);
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
 
@@ -15,7 +14,6 @@
   :root {
     --tier-high: #a8740f;
     --type-system: #a8740f;
-    --type-extension: #2f6378;
   }
 }
 
@@ -284,8 +282,8 @@
   color: var(--soft);
 }
 
-/* The tier: five squares, filled up to the tier's level. Code and server are amber: an
-   instance admin decides about them. */
+/* The tier: four squares, filled up to the tier's level. Code is amber: an instance admin
+   decides about it. */
 
 .pips {
   display: inline-flex;
@@ -305,8 +303,7 @@
   background: var(--tier-low);
 }
 
-[data-level="4"] .pips i:nth-child(-n + 4),
-[data-level="5"] .pips i:nth-child(-n + 5) {
+[data-level="4"] .pips i:nth-child(-n + 4) {
   border-color: var(--tier-high);
   background: var(--tier-high);
 }
@@ -377,10 +374,6 @@
   border-top-color: var(--type-system);
 }
 
-.tile-extension {
-  border-top-color: var(--type-extension);
-}
-
 .tile:has(a:hover) {
   border-color: var(--soft);
 }
@@ -391,10 +384,6 @@
 
 .tile-plugin:has(a:hover) {
   border-top-color: var(--type-plugin);
-}
-
-.tile-extension:has(a:hover) {
-  border-top-color: var(--type-extension);
 }
 
 .tile h3 {
@@ -446,8 +435,7 @@
   color: var(--soft);
 }
 
-/* What it is, by the shape of its marker: a square for a plugin, a disc for a system, a
-   diamond for a server extension. */
+/* What it is, by the shape of its marker: a square for a plugin, a disc for a system. */
 .type {
   display: inline-flex;
   align-items: center;
@@ -465,14 +453,6 @@
 .type-system::before {
   border-radius: 50%;
   background: var(--type-system);
-}
-
-.type-extension::before {
-  width: 0.5rem;
-  height: 0.5rem;
-  margin-inline: 0.05rem;
-  transform: rotate(45deg);
-  background: var(--type-extension);
 }
 
 .tile-meta {
@@ -514,37 +494,19 @@
   font-size: 1rem;
 }
 
-/* The piece: an icon or a letter on a square of the board. */
+/* The piece: the listing's first letter on a round piece, in the middle of a board square. */
 
 .piece {
   display: grid;
   place-items: center;
   width: 3.25rem;
   height: 3.25rem;
-  background-color: var(--board);
-  background-image:
-    linear-gradient(var(--board-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--board-line) 1px, transparent 1px);
-  background-size: 0.8125rem 0.8125rem;
-  background-position: -1px -1px;
-}
-
-.piece img {
-  width: 72%;
-  height: 72%;
-  object-fit: contain;
-}
-
-.piece-letter {
   color: var(--board);
   font-family: var(--serif);
   font-size: 1.35rem;
   font-weight: 650;
   line-height: 1;
-}
-
-/* The letter sits on a round piece in the middle of the square. */
-.piece-letter {
+  background-color: var(--board);
   background-image:
     radial-gradient(circle, var(--board-text) 0 52%, var(--amber) 52% 60%, transparent 60%),
     linear-gradient(var(--board-line) 1px, transparent 1px),
@@ -553,16 +515,13 @@
     100% 100%,
     0.8125rem 0.8125rem,
     0.8125rem 0.8125rem;
+  background-position: -1px -1px;
 }
 
 .piece-large {
   width: 5.5rem;
   height: 5.5rem;
   font-size: 2.3rem;
-  background-size: 1.375rem 1.375rem;
-}
-
-.piece-large.piece-letter {
   background-size:
     100% 100%,
     1.375rem 1.375rem,
@@ -670,45 +629,6 @@
   font-size: 1.2rem;
 }
 
-.shots {
-  display: flex;
-  gap: 1rem;
-  margin: 0;
-  padding: 0 0 0.5rem;
-  overflow-x: auto;
-  list-style: none;
-  scroll-snap-type: x mandatory;
-}
-
-.shots li {
-  flex: 0 0 min(30rem, 85%);
-  scroll-snap-align: start;
-}
-
-.shots figure {
-  margin: 0;
-}
-
-.shots img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid #4d7586;
-  background: #0f1c22;
-}
-
-.shots figcaption {
-  margin-top: 0.5rem;
-  color: var(--soft);
-  font-size: 0.95rem;
-}
-
-.shots .shot-link {
-  flex-basis: auto;
-  align-self: center;
-  font-family: var(--sans);
-}
-
 .detail-grid {
   display: grid;
   gap: 2rem 3rem;
@@ -725,25 +645,11 @@
   font-size: 1.05rem;
 }
 
-.install .address {
-  margin: -0.25rem 0 1rem;
-  padding: 0;
-  list-style: none;
-}
-
 .install code,
 .facts code,
 .versions code {
   font-family: var(--mono);
   font-size: 0.85em;
-}
-
-.install .address code {
-  display: block;
-  padding: 0.55rem 0.75rem;
-  border-left: 3px solid var(--rule);
-  background: var(--raised);
-  overflow-wrap: anywhere;
 }
 
 .tier-note {

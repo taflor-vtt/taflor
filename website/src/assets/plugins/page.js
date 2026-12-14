@@ -8,6 +8,7 @@ import {
   appendEach,
   CATEGORIES,
   TIERS,
+  TYPES,
   filterListings,
   languagesOf,
   makeContext,
@@ -31,13 +32,13 @@ const TEXT = {
     network: "no answer",
     rawIndex: "The raw index",
     emptyTitle: "The catalogue is empty so far",
-    empty: "No plugin, system or server extension is listed yet.",
+    empty: "No plugin and no game system is listed yet.",
     count: (shown, total) => (shown === total ? `${total} ${total === 1 ? "listing" : "listings"}` : `${shown} of ${total} listings`),
     none: "Nothing matches the search and the filters.",
     clear: "Clear the search and the filters",
     any: { category: "Any category", system: "Any system", tier: "Any tier", lang: "Any language" },
-    types: { plugin: "Plugin", system: "Game system", extension: "Server extension" },
-    tiers: { content: "Content", skin: "Skin", iframe: "Sandboxed", module: "Code", server: "Server" },
+    types: { plugin: "Plugin", system: "Game system" },
+    tiers: { content: "Content", skin: "Skin", iframe: "Sandboxed", module: "Code" },
     categories: {
       system: "Game systems",
       dice: "Dice",
@@ -59,9 +60,6 @@ const TEXT = {
     notFoundTitle: "Not in the catalogue",
     notFound: (id) => `The catalogue has no listing with the id ${id}. It may have been removed, or the link is mistyped.`,
     deprecatedNote: (reason) => `No longer maintained${reason ? `: ${reason}` : "."}`,
-    shots: "Screenshots",
-    shot: (n, title) => `Screenshot ${n} of ${title}`,
-    video: "Video",
     facts: "Details",
     category: "Category",
     tags: "Tags",
@@ -70,38 +68,25 @@ const TEXT = {
     source: "Source code",
     bugs: "Report a problem",
     homepage: "Website",
-    package: "Python package",
-    belongsTo: "Belongs to the plugin",
     install: "Install",
     installPlugin: (index) => [
-      "In Taflor, open Management > Plugins > Install a plugin > Catalogues. The catalogue is listed there when the instance's setting ",
+      "In Taflor, open Management > Plugins > Install a plugin > Catalogues. From Taflor 1.2 on, the setting ",
       code("plugins.catalogs"),
       " names ",
       index,
-      ".",
+      " from the start, so the catalogue is listed there unless an admin has removed it.",
     ],
-    installManifest: (version) => `Or enter the manifest URL of version ${version} under Install a plugin > Manifest URL:`,
-    installExtension: () => [
-      "An instance admin installs a server extension with ",
-      code("taflor extension install"),
-      " or under Management > Server extensions, and then restarts Taflor.",
-    ],
-    installExtensionLink: "Installing an extension",
-    wheel: (version) => `The wheel of version ${version}:`,
-    dependencies: "It depends on:",
     noInstallable: "Every version of it is yanked, so no catalogue offers it for a new install.",
     tierNotes: {
       content: "Content only: pictures, patterns and data, no code.",
       skin: "A skin: style sheets and pictures that change the look, no code.",
       iframe: "Its code runs in a sandboxed frame, cut off from the table page.",
       module: "Its code runs in the table page itself, so only an instance admin can install it, after confirming they trust it.",
-      server: "It runs on the server as Python code, with the server's rights.",
     },
     versions: "Versions",
     version: "Version",
     published: "Published",
     pluginApi: "Plugin API",
-    serverApi: "Server API",
     worksWith: (release) => `Taflor ${release}`,
     yes: "works",
     no: "doesn't",
@@ -123,13 +108,13 @@ const TEXT = {
     network: "keine Antwort",
     rawIndex: "Der Index als JSON",
     emptyTitle: "Der Katalog ist noch leer",
-    empty: "Bisher ist kein Plugin, kein System und keine Servererweiterung eingetragen.",
+    empty: "Bisher ist kein Plugin und kein Spielsystem eingetragen.",
     count: (shown, total) => (shown === total ? `${total} ${total === 1 ? "Eintrag" : "Einträge"}` : `${shown} von ${total} Einträgen`),
     none: "Zu der Suche und den Filtern passt nichts.",
     clear: "Suche und Filter zurücksetzen",
     any: { category: "Alle Kategorien", system: "Alle Systeme", tier: "Alle Stufen", lang: "Alle Sprachen" },
-    types: { plugin: "Plugin", system: "Spielsystem", extension: "Servererweiterung" },
-    tiers: { content: "Inhalt", skin: "Skin", iframe: "Sandbox", module: "Code", server: "Server" },
+    types: { plugin: "Plugin", system: "Spielsystem" },
+    tiers: { content: "Inhalt", skin: "Skin", iframe: "Sandbox", module: "Code" },
     categories: {
       system: "Spielsysteme",
       dice: "Würfel",
@@ -151,9 +136,6 @@ const TEXT = {
     notFoundTitle: "Nicht im Katalog",
     notFound: (id) => `Im Katalog steht kein Eintrag mit der ID ${id}. Vielleicht wurde er entfernt, oder der Link hat einen Tippfehler.`,
     deprecatedNote: (reason) => `Wird nicht mehr gepflegt${reason ? `: ${reason}` : "."}`,
-    shots: "Bildschirmfotos",
-    shot: (n, title) => `Bildschirmfoto ${n} von ${title}`,
-    video: "Video",
     facts: "Angaben",
     category: "Kategorie",
     tags: "Schlagwörter",
@@ -162,25 +144,14 @@ const TEXT = {
     source: "Quellcode",
     bugs: "Problem melden",
     homepage: "Website",
-    package: "Python-Paket",
-    belongsTo: "Gehört zum Plugin",
     install: "Installieren",
     installPlugin: (index) => [
-      "In Taflor unter Verwaltung > Plugins > Plugin installieren > Kataloge. Dort steht der Katalog, sobald die Einstellung ",
+      "In Taflor unter Verwaltung > Plugins > Plugin installieren > Kataloge. Ab Taflor 1.2 nennt die Einstellung ",
       code("plugins.catalogs"),
-      " der Instanz ",
+      " von Anfang an ",
       index,
-      " nennt.",
+      ", deshalb steht der Katalog dort, solange ihn kein Admin entfernt hat.",
     ],
-    installManifest: (version) => `Oder die Manifest-URL von Version ${version} unter Plugin installieren > Manifest-URL eingeben:`,
-    installExtension: () => [
-      "Eine Servererweiterung installiert ein Admin der Instanz mit ",
-      code("taflor extension install"),
-      " oder unter Verwaltung > Servererweiterungen und startet Taflor dann neu.",
-    ],
-    installExtensionLink: "Eine Erweiterung installieren",
-    wheel: (version) => `Das Wheel von Version ${version}:`,
-    dependencies: "Es braucht:",
     noInstallable: "Alle Versionen sind zurückgezogen, deshalb bietet kein Katalog es für eine neue Installation an.",
     tierNotes: {
       content: "Nur Inhalt: Bilder, Muster und Daten, kein Code.",
@@ -188,13 +159,11 @@ const TEXT = {
       iframe: "Sein Code läuft in einem abgeschotteten Frame, getrennt von der Tischseite.",
       module:
         "Sein Code läuft in der Tischseite selbst. Deshalb kann es nur ein Admin der Instanz installieren, und nur mit der Bestätigung, dass der Code vertrauenswürdig ist.",
-      server: "Es läuft als Python-Code auf dem Server, mit den Rechten des Servers.",
     },
     versions: "Versionen",
     version: "Version",
     published: "Veröffentlicht",
     pluginApi: "Plugin-API",
-    serverApi: "Server-API",
     worksWith: (release) => `Taflor ${release}`,
     yes: "passt",
     no: "passt nicht",
@@ -224,7 +193,6 @@ const catalogueUrl = main.dataset.catalogue;
 const context = makeContext({
   release: main.dataset.release,
   pluginApi: main.dataset.pluginApi,
-  serverApi: main.dataset.serverApi,
   protocol: main.dataset.protocol,
 });
 
@@ -253,16 +221,6 @@ function el(tag, attributes = {}, ...children) {
   return node;
 }
 
-/** An image only from this site: the CSP allows no other, and the registry mirrors icons and
- *  screenshots to taflor.org. */
-function local(url) {
-  try {
-    return new URL(url, location.href).origin === location.origin;
-  } catch {
-    return false;
-  }
-}
-
 function external(href, label) {
   return el("a", { href, rel: "noopener noreferrer" }, label);
 }
@@ -278,6 +236,8 @@ function readState() {
   const next = { p: params.get("p") || "" };
   for (const name of FILTERS) next[name] = params.get(name) || "";
   next.works = next.works === "1" ? "1" : "";
+  // An old link may still ask for server extensions, which the page no longer lists.
+  if (!TYPES.includes(next.type)) next.type = "";
   return next;
 }
 
@@ -291,13 +251,10 @@ function query(withDetail) {
 
 // -- pieces of a listing -------------------------------------------------------------------------
 
-function icon(listing, size) {
+/** The listing's first letter, like a piece with a rune on it. The index carries no icons. */
+function piece(listing, size) {
   const title = pick(listing.title, LANG) || listing.id;
-  if (listing.icon && local(listing.icon)) {
-    return el("span", { class: `piece piece-${size}` }, el("img", { src: listing.icon, alt: "", width: 64, height: 64, loading: "lazy" }));
-  }
-  // No icon: the first letter, like a piece with a rune on it.
-  return el("span", { class: `piece piece-${size} piece-letter`, "aria-hidden": "true" }, [...title][0].toUpperCase());
+  return el("span", { class: `piece piece-${size}`, "aria-hidden": "true" }, [...title][0].toUpperCase());
 }
 
 function tierBadge(tier) {
@@ -339,7 +296,7 @@ function tile(listing) {
     el(
       "article",
       { class: `tile tile-${listing.type}`, "aria-labelledby": `tile-${listing.id}` },
-      icon(listing, "small"),
+      piece(listing, "small"),
       el(
         "div",
         { class: "tile-body" },
@@ -447,47 +404,9 @@ function installSection(listing) {
     section.append(el("p", {}, TEXT.noInstallable));
     return section;
   }
-  if (listing.type === "extension") {
-    section.append(
-      el("p", {}, TEXT.installExtension(), " ", el("a", { href: "/docs/hosting/extensions/#install", hreflang: LANG === "de" ? "en" : null }, TEXT.installExtensionLink)),
-    );
-    if (offered.download) {
-      section.append(el("p", {}, TEXT.wheel(offered.version)), el("p", { class: "address" }, code(offered.download)));
-      if (offered.sha256) section.append(el("p", { class: "address" }, code(`sha256 ${offered.sha256}`)));
-    }
-    if (offered.dependencies.length) {
-      section.append(el("p", {}, TEXT.dependencies), el("ul", { class: "address" }, offered.dependencies.map((item) => el("li", {}, code(item)))));
-    }
-  } else {
-    section.append(el("p", {}, TEXT.installPlugin(code(catalogueUrl))));
-    if (offered.manifest) section.append(el("p", {}, TEXT.installManifest(offered.version)), el("p", { class: "address" }, code(offered.manifest)));
-  }
+  section.append(el("p", {}, TEXT.installPlugin(code(catalogueUrl))));
   if (TEXT.tierNotes[listing.tier]) section.append(el("p", { class: "tier-note" }, tierBadge(listing.tier), " ", TEXT.tierNotes[listing.tier]));
   return section;
-}
-
-function mediaSection(listing, title) {
-  const items = listing.media.filter((item) => item.type !== "video" && local(item.url));
-  const videos = listing.media.filter((item) => item.type === "video");
-  if (!items.length && !videos.length) return null;
-  const strip = el("ul", { class: "shots" });
-  items.forEach((item, index) => {
-    const caption = pick(item.caption, LANG);
-    strip.append(
-      el(
-        "li",
-        {},
-        el(
-          "figure",
-          {},
-          el("a", { href: item.url }, el("img", { src: item.url, alt: caption || TEXT.shot(index + 1, title), loading: "lazy" })),
-          caption ? el("figcaption", {}, caption) : null,
-        ),
-      ),
-    );
-  });
-  for (const item of videos) strip.append(el("li", { class: "shot-link" }, external(item.url, pick(item.caption, LANG) || TEXT.video)));
-  return el("section", { class: "media", "aria-labelledby": "detail-shots" }, el("h3", { id: "detail-shots", class: "visually-hidden" }, TEXT.shots), strip);
 }
 
 function factsSection(listing) {
@@ -498,8 +417,6 @@ function factsSection(listing) {
   if (systems) facts.append(fact(TEXT.systems, systems));
   if (listing.languages.length) facts.append(fact(TEXT.languages, listing.languages.join(", ")));
   if (listing.tags.length) facts.append(fact(TEXT.tags, listing.tags.join(", ")));
-  if (listing.package) facts.append(fact(TEXT.package, code(listing.package)));
-  if (listing.plugin) facts.append(fact(TEXT.belongsTo, el("a", { href: query(listing.plugin), "data-open": listing.plugin }, listing.plugin)));
   if (listing.owner) facts.append(fact(TEXT.owner, listing.owner));
   const links = [
     [listing.source, TEXT.source],
@@ -517,14 +434,13 @@ function date(text) {
 }
 
 function versionsSection(listing) {
-  const extension = listing.type === "extension";
   const head = el(
     "tr",
     {},
     el("th", { scope: "col" }, TEXT.version),
     el("th", { scope: "col" }, TEXT.published),
-    extension ? null : el("th", { scope: "col" }, TEXT.tierLabel),
-    el("th", { scope: "col" }, extension ? TEXT.serverApi : TEXT.pluginApi),
+    el("th", { scope: "col" }, TEXT.tierLabel),
+    el("th", { scope: "col" }, TEXT.pluginApi),
     el("th", { scope: "col" }, TEXT.worksWith(context.release)),
     el("th", { scope: "col" }, TEXT.notes),
   );
@@ -537,7 +453,7 @@ function versionsSection(listing) {
       { class: item.status === "yanked" ? "yanked" : null },
       el("th", { scope: "row" }, item.status === "yanked" ? el("s", {}, item.version) : item.version),
       el("td", {}, date(item.published)),
-      extension ? null : el("td", {}, TEXT.tiers[item.tier] || ""),
+      el("td", {}, TEXT.tiers[item.tier] || ""),
       el("td", {}, item.api ? code(item.api) : ""),
       el("td", { class: item.works ? "works" : "fails" }, item.works ? TEXT.yes : TEXT.no),
       el("td", {}, notes.join(". ")),
@@ -566,7 +482,7 @@ function renderDetail(id) {
     el(
       "header",
       { class: "detail-head" },
-      icon(listing, "large"),
+      piece(listing, "large"),
       el(
         "div",
         {},
@@ -576,7 +492,6 @@ function renderDetail(id) {
     ),
     listing.deprecated ? el("p", { class: "flag flag-wide" }, TEXT.deprecatedNote(listing.reason)) : null,
     pick(listing.description, LANG) ? el("p", { class: "detail-text" }, pick(listing.description, LANG)) : null,
-    mediaSection(listing, title),
     el("div", { class: "detail-grid" }, installSection(listing), factsSection(listing)),
     versionsSection(listing),
     ),

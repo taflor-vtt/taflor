@@ -3,16 +3,18 @@
 // and filters. No DOM, so node --test runs it (website/tests/plugins_catalogue.test.mjs).
 //
 // The index comes from the registry. Nothing in it is trusted: every field is checked for its
-// type, and a listing that doesn't fit is left out instead of breaking the page.
+// type, and a listing that doesn't fit is left out instead of breaking the page. The page shows
+// plugins and game systems only: the registry lists no server extensions, and the page reads
+// no icons or screenshots (each listing shows its first letter instead).
 
-/** The trust tiers in rising order, server extensions last (SPEC §10.4, §9). */
-export const TIERS = ["content", "skin", "iframe", "module", "server"];
+/** A plugin's trust tiers in rising order (SPEC §10.4). */
+export const TIERS = ["content", "skin", "iframe", "module"];
 
 /** The categories of manifest v2 (`$defs/category`), in the order the filter lists them. */
 export const CATEGORIES = ["system", "dice", "props", "maps", "tokens", "ui", "sound", "content", "tools"];
 
-/** What a listing is: a plugin (content, skin or client), a game system or a server extension. */
-export const TYPES = ["plugin", "system", "extension"];
+/** What a listing is: a plugin (content, skin or client) or a game system. */
+export const TYPES = ["plugin", "system"];
 
 // -- semver ranges, as installs/semver.py (npm's grammar) ----------------------------------------
 
@@ -173,47 +175,6 @@ export function satisfies(text, range) {
   }
 }
 
-// -- PEP 440 specifiers, as extensions.satisfies (a server extension's server API range) --------
-
-const CLAUSE = /^(~=|==|!=|<=|>=|<|>)\s*(\d+(?:\.\d+)*)(\.\*)?$/;
-
-function padded(a, b) {
-  const width = Math.max(a.length, b.length);
-  return [[...a, ...Array(width - a.length).fill(0)], [...b, ...Array(width - b.length).fill(0)]];
-}
-
-function compareReleases(a, b) {
-  const [x, y] = padded(a, b);
-  for (let i = 0; i < x.length; i += 1) if (x[i] !== y[i]) return x[i] - y[i];
-  return 0;
-}
-
-/** Whether the release `text` ("1.1.0") lies in the PEP 440 specifier `spec` (">=1.1,<2"). */
-export function satisfiesPep440(text, spec) {
-  if (typeof text !== "string" || typeof spec !== "string" || !/^\d+(\.\d+)*$/.test(text)) return false;
-  const release = text.split(".").map(Number);
-  const clauses = spec.split(",").map((clause) => clause.trim());
-  if (!clauses.every(Boolean)) return false;
-  return clauses.every((clause) => {
-    const match = CLAUSE.exec(clause);
-    if (!match) return false;
-    const [, operator, targetText, wildcard] = match;
-    const target = targetText.split(".").map(Number);
-    if (wildcard) {
-      if (operator !== "==" && operator !== "!=") return false;
-      const prefix = target.map((_, i) => release[i] ?? 0);
-      return prefix.every((part, i) => part === target[i]) === (operator === "==");
-    }
-    if (operator === "~=") {
-      if (target.length < 2) return false;
-      const head = target.slice(0, -1);
-      return compareReleases(release, target) >= 0 && head.every((part, i) => (release[i] ?? 0) === part);
-    }
-    const c = compareReleases(release, target);
-    return { "==": c === 0, "!=": c !== 0, "<=": c <= 0, ">=": c >= 0, "<": c < 0, ">": c > 0 }[operator];
-  });
-}
-
 // -- reading the index ---------------------------------------------------------------------------
 
 const ID_RE = /^[a-z0-9][a-z0-9-]{1,31}$/;
@@ -273,25 +234,26 @@ function list(value) {
 }
 
 /** What a page needs to judge compatibility: Taflor's release and the versions it speaks. */
-export function makeContext({ release = "", pluginApi = "", serverApi = "", protocol = "" } = {}) {
-  return { release, pluginApi, serverApi, protocol: Number(protocol) || 0 };
+export function makeContext({ release = "", pluginApi = "", protocol = "" } = {}) {
+  return { release, pluginApi, protocol: Number(protocol) || 0 };
 }
 
-function versionWorks(entry, type, context) {
+function versionWorks(entry, context) {
   const protocols = list(entry.protocol);
   if (protocols.length && !protocols.includes(context.protocol)) return false;
-  if (!entry.api) return false;
-  return type === "extension" ? satisfiesPep440(context.serverApi, entry.api) : satisfies(context.pluginApi, entry.api);
+  // No range means any plugin API, as the install dialog reads it (content plugins have none).
+  if (!entry.api) return true;
+  return satisfies(context.pluginApi, entry.api);
 }
 
-function readVersion(raw, type, listing, context) {
+function readVersion(raw, listing, context) {
   if (!raw || typeof raw !== "object") return null;
   const parsed = parseVersion(raw.version);
   if (!parsed) return null;
   const status = ["yanked", "blocked"].includes(raw.status) ? raw.status : "stable";
   // A blocked version is taken down: the page leaves it out (SPEC §10.12).
   if (status === "blocked") return null;
-  const tier = type === "extension" ? "server" : TIERS.includes(raw.tier) ? raw.tier : TIERS.includes(listing.tier) ? listing.tier : "";
+  const tier = TIERS.includes(raw.tier) ? raw.tier : TIERS.includes(listing.tier) ? listing.tier : "";
   const entry = {
     version: raw.version,
     parsed,
@@ -303,34 +265,26 @@ function readVersion(raw, type, listing, context) {
     protocol: list(raw.protocol).filter(Number.isInteger),
     verifiedWith: parseVersion(raw.verifiedWith) ? raw.verifiedWith : "",
     published: text(raw.published),
-    manifest: url(raw.manifest),
-    download: url(raw.download),
-    sha256: /^[0-9a-f]{64}$/.test(raw.sha256 || "") ? raw.sha256 : "",
-    size: Number.isInteger(raw.size) && raw.size > 0 ? raw.size : 0,
-    dependencies: list(raw.dependencies).filter((item) => text(item)),
   };
-  entry.works = versionWorks(entry, type, context);
+  entry.works = versionWorks(entry, context);
   return entry;
 }
 
-function readListing(raw, type, context) {
+function readListing(raw, context) {
   if (!raw || typeof raw !== "object" || !ID_RE.test(raw.id || "")) return null;
   // A blocked listing is taken down as a whole.
   if (raw.status === "blocked") return null;
   const versions = list(raw.versions)
-    .map((item) => readVersion(item, type, raw, context))
+    .map((item) => readVersion(item, raw, context))
     .filter(Boolean)
     .sort((a, b) => compareVersions(b.parsed, a.parsed));
   if (!versions.length) return null;
   const latest = versions.find((item) => item.status === "stable") || versions[0];
   const pluginKind = text(raw.kind) || latest.kind;
-  if (type === "plugin" && pluginKind === "system") type = "system";
+  const type = pluginKind === "system" ? "system" : "plugin";
   const title = localized(raw.title);
   const description = localized(raw.description);
   const languages = list(raw.languages).filter((lang) => typeof lang === "string" && LANG_RE.test(lang));
-  const media = list(raw.media)
-    .filter((item) => item && ["screenshot", "cover", "video"].includes(item.type) && url(item.url))
-    .map((item) => ({ type: item.type, url: url(item.url), caption: localized(item.caption) }));
   const systems = list(raw.systems)
     .filter((item) => item && ID_RE.test(item.id || ""))
     .map((item) => ({ id: item.id, version: text(item.version) }));
@@ -347,14 +301,10 @@ function readListing(raw, type, context) {
     // The languages its texts cover: as the listing says, else those of its title and description.
     languages: languages.length ? languages : [...new Set([...Object.keys(title), ...Object.keys(description)])],
     license: text(raw.license),
-    icon: url(raw.icon),
-    media,
     homepage: url(raw.homepage),
     source: url(raw.source),
     bugs: url(raw.bugs),
     owner: text(raw.owner),
-    package: type === "extension" ? text(raw.package) : "",
-    plugin: type === "extension" && ID_RE.test(raw.plugin || "") ? raw.plugin : "",
     deprecated: raw.status === "deprecated",
     reason: raw.status === "deprecated" ? text(raw.reason) : "",
     versions,
@@ -362,44 +312,30 @@ function readListing(raw, type, context) {
     tier: latest.tier,
     works: versions.some((item) => item.status === "stable" && item.works),
   };
-  listing.search = [
-    listing.id,
-    ...Object.values(title),
-    ...Object.values(description),
-    ...tags,
-    listing.package,
-  ]
-    .join("\n")
-    .toLowerCase();
+  listing.search = [listing.id, ...Object.values(title), ...Object.values(description), ...tags].join("\n").toLowerCase();
   return listing;
 }
 
-/** The listings of `index` (the parsed index.json) that the page shows, sorted by id. Throws a
- *  TypeError for something that is no catalogue at all. */
+/** The listings of `index` (the parsed index.json) that the page shows, sorted by id: its
+ *  plugins and game systems. An `extensions` list, which other catalogues may carry, is left
+ *  out. Throws a TypeError for something that is no catalogue at all. */
 export function readIndex(index, context) {
   let plugins;
-  let extensions = [];
   if (Array.isArray(index)) {
     plugins = index;
   } else if (index && typeof index === "object" && Array.isArray(index.plugins)) {
     plugins = index.plugins;
-    extensions = list(index.extensions);
   } else {
     throw new TypeError("not a catalogue");
   }
   const seen = new Set();
   const listings = [];
-  for (const [raws, type] of [
-    [plugins, "plugin"],
-    [extensions, "extension"],
-  ]) {
-    for (const raw of raws) {
-      const listing = readListing(raw, type, context);
-      // Plugins and extensions share one namespace of ids (SPEC §9.2): the first one wins.
-      if (listing && !seen.has(listing.id)) {
-        seen.add(listing.id);
-        listings.push(listing);
-      }
+  for (const raw of plugins) {
+    const listing = readListing(raw, context);
+    // An id listed twice: the first one wins.
+    if (listing && !seen.has(listing.id)) {
+      seen.add(listing.id);
+      listings.push(listing);
     }
   }
   return listings.sort((a, b) => (a.id < b.id ? -1 : 1));
