@@ -5,11 +5,10 @@
 #
 #   docker build -f registry/Dockerfile -t lorebase.eu/sven/taflor-registry-service:<tag> .
 #
-# The image runs as uid 10001 (user "registry", which ssh needs in /etc/passwd). /data, a mount
-# owned by that uid, holds the SQLite queue, the clone of the queue repository and its lock. The
-# deploy key for lorebase.eu comes from a mounted file (a swarm secret), named by
-# REGISTRY_GIT_SSH_KEY. Every other setting comes from the environment (registry/README.md,
-# "Settings").
+# The image runs as uid 10001. /data, a mount owned by that uid, holds the SQLite database: the
+# submissions, the listings and their versions. /public, a volume that nginx mounts read-only,
+# gets index.json (REGISTRY_PUBLIC_DIR). Every other setting comes from the environment
+# (registry/README.md, "Settings").
 
 # The base by digest: a rebuild gets the same Python until someone moves the pin.
 ARG PYTHON_IMAGE=python:3.14-slim-trixie@sha256:38252129834048ebaf378a26f982717f92dc6328708291e8638eb3d9c5940e58
@@ -38,12 +37,12 @@ RUN REGISTRY_SECRET_KEY=collectstatic-only REGISTRY_DB_PATH=/tmp/build.sqlite3 \
     REGISTRY_STATIC_ROOT=/app/static /opt/venv/bin/python manage.py collectstatic --noinput
 
 FROM ${PYTHON_IMAGE}
-RUN apt-get update --quiet \
-    && apt-get install --yes --quiet --no-install-recommends git openssh-client \
-    && rm -rf /var/lib/apt/lists/* \
-    && groupadd --gid 10001 registry \
+# /public owned by 10001: an empty volume mounted there takes the owner and mode of the image's
+# folder, so the service can write the index and nginx (uid 101) can read it.
+RUN groupadd --gid 10001 registry \
     && useradd --uid 10001 --gid 10001 --home-dir /data --no-create-home --shell /usr/sbin/nologin registry \
-    && install -d -o 10001 -g 10001 /data
+    && install -d -o 10001 -g 10001 /data \
+    && install -d -m 0755 -o 10001 -g 10001 /public
 COPY --from=build /opt/venv /opt/venv
 COPY --from=build /app/registry /app/registry
 COPY --from=build /app/static /app/static
@@ -53,7 +52,7 @@ ENV PATH=/opt/venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     REGISTRY_STATIC_ROOT=/app/static \
     REGISTRY_DB_PATH=/data/service.sqlite3 \
-    REGISTRY_REPO=/data/registry \
+    REGISTRY_PUBLIC_DIR=/public \
     HOME=/data
 WORKDIR /app/registry
 USER 10001:10001

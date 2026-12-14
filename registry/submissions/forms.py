@@ -2,12 +2,10 @@ from urllib.parse import urlsplit
 
 from django import forms
 from django.conf import settings
-from django.core.validators import RegexValidator
 from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 
-from registry_tools import entries
-from submissions.models import Submission
+from submissions.models import Submission, Version
 
 
 class SubmitForm(forms.Form):
@@ -16,10 +14,11 @@ class SubmitForm(forms.Form):
         max_length=500,
         assume_scheme="https",
         help_text=_(
-            "A plugin or system: the URL of its manifest (table-plugin.json with download and "
-            "sha256) or of its release zip. A server extension: the URL of its wheel (.whl)."
+            "The https URL of the release zip of a plugin or game system, one version each. The "
+            "registry lists this URL, so keep the file there."
         ),
     )
+    #: What the submitter says it is. The checks take the kind from the archive's manifest.
     kind = forms.ChoiceField(label=_("Kind"), choices=Submission.Kind.choices)
     email = forms.EmailField(
         label=_("Your email address"),
@@ -52,49 +51,23 @@ class SubmitForm(forms.Form):
             raise forms.ValidationError(_("The URL must start with https://."))
         if parts.username or parts.password:
             raise forms.ValidationError(_("The URL must not hold a user name or password."))
+        if not parts.path.lower().endswith(".zip"):
+            raise forms.ValidationError(_("The URL must name the release zip (.zip)."))
         return url
-
-    def clean(self):
-        cleaned = super().clean()
-        url, kind = cleaned.get("url"), cleaned.get("kind")
-        if url and kind:
-            is_wheel = urlsplit(url).path.lower().endswith(".whl")
-            if kind == Submission.Kind.EXTENSION and not is_wheel:
-                self.add_error("url", _("A server extension is submitted as the URL of its wheel (.whl)."))
-            if kind != Submission.Kind.EXTENSION and is_wheel:
-                self.add_error("kind", _("A wheel is a server extension."))
-        return cleaned
 
 
 class AcceptForm(forms.Form):
     """For a new listing: who owns it and where its source is. A new version of a listed
     plugin needs nothing."""
 
-    plugin_id = forms.CharField(
-        label=_("Listing id"),
-        max_length=32,
-        required=False,
-        validators=[
-            RegexValidator(
-                f"^{entries.ID.pattern}$",
-                _("Lower-case letters, digits and hyphens, 2 to 32 characters."),
-            )
-        ],
-    )
     owner = forms.CharField(label=_("Owner"), max_length=100, required=False)
     source = forms.URLField(label=_("Source repository"), max_length=500, required=False, assume_scheme="https")
-    title = forms.CharField(
-        label=_("Title (English)"),
-        max_length=100,
-        required=False,
-        help_text=_("For a new server extension: its wheel has no title."),
-    )
-    api = forms.CharField(
-        label=_("Server API range"),
-        max_length=100,
-        required=False,
-        help_text=_("For a server extension: the range of its descriptor's api, such as >=1.1,<2."),
-    )
+
+    def clean_source(self):
+        source = self.cleaned_data["source"]
+        if source and urlsplit(source).scheme != "https":
+            raise forms.ValidationError(_("The URL must start with https://."))
+        return source
 
 
 class RejectForm(forms.Form):
@@ -103,4 +76,22 @@ class RejectForm(forms.Form):
         max_length=2000,
         widget=forms.Textarea(attrs={"rows": 3}),
         help_text=_("The submitter gets it by mail."),
+    )
+
+
+class StatusForm(forms.Form):
+    """Yank, block or lift a version."""
+
+    status = forms.ChoiceField(choices=Version.Status.choices, widget=forms.HiddenInput)
+    reason = forms.CharField(
+        label=_("Reason"),
+        required=False,
+        max_length=2000,
+        widget=forms.Textarea(attrs={"rows": 2}),
+        help_text=_("Instances show it to the admins and game masters."),
+    )
+    reason_type = forms.ChoiceField(
+        label=_("Reason type"),
+        required=False,
+        choices=[("", "-"), *Version.ReasonType.choices],
     )

@@ -14,6 +14,7 @@
     <nav>
       {% if user.is_staff %}
         <a href="{% url 'review-queue' %}">{% translate "Review queue" %}</a>
+        <a href="{% url 'review-listings' %}">{% translate "Listings" %}</a>
         <form method="post" action="{% url 'review-logout' %}" class="inline">{% csrf_token %}<button class="link">{% translate "Log out" %}</button></form>
       {% endif %}
       <form method="post" action="{% url 'set-language' %}" class="inline">

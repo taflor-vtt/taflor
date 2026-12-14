@@ -1,4 +1,4 @@
-{% load i18n %}{% autoescape off %}{% if submission.state != "rejected" %}{% blocktranslate with name=submission.plugin_id version=submission.version %}{{ name }} {{ version }} was accepted. It is listed with the next index, usually within a day.{% endblocktranslate %}{% else %}{% blocktranslate with url=submission.url %}Your submission {{ url }} was rejected:{% endblocktranslate %}
+{% load i18n %}{% autoescape off %}{% if submission.state != "rejected" %}{% blocktranslate with name=submission.plugin_id version=submission.version %}{{ name }} {{ version }} was accepted. It is listed in the registry's index now.{% endblocktranslate %}{% else %}{% blocktranslate with url=submission.url %}Your submission {{ url }} was rejected:{% endblocktranslate %}
 
 {{ submission.reason }}{% endif %}
 

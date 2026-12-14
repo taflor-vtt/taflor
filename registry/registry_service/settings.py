@@ -155,9 +155,6 @@ SUBMISSIONS_PER_HOUR = int(env("SUBMISSIONS_PER_HOUR", "20"))
 MAILS_PER_ADDRESS = int(env("MAILS_PER_ADDRESS", "3"))
 CONFIRM_HOURS = int(env("CONFIRM_HOURS", "48"))
 MAX_ARCHIVE_BYTES = 20_000_000
-# A wheel's files for the file list and the diff: beyond these it is too large to list.
-MAX_UNPACKED_BYTES = 100_000_000
-MAX_ENTRIES = 2_000
 # How often the checks may start on one submission before it goes to the queue with an error.
 MAX_CHECK_ATTEMPTS = 3
 # Days after the decision until the submitter's address, note and mailbox hash are blanked.
@@ -170,24 +167,9 @@ LOGIN_WINDOW_MINUTES = 15
 # How long a browser stays known after a maintainer's login there.
 DEVICE_DAYS = 180
 
-# The clone that Accept commits to and pushes from: the queue repository's branch pending, with
-# taflor/registry's main merged in (README.md, "The queue"). The service resets it to the remote
-# branch before every change, so nobody edits it by hand.
-REPO = env("REPO", str(SERVICE / "data" / "registry"))
-GIT_REMOTE = env("GIT_REMOTE", "origin")
-GIT_BRANCH = env("GIT_BRANCH", "pending")
-# Where main comes from: taflor/registry's URL when the queue is a repository of its own, empty
-# when pending is a branch of the same repository (GIT_REMOTE).
-GIT_UPSTREAM = env("GIT_UPSTREAM", "")
-GIT_UPSTREAM_BRANCH = env("GIT_UPSTREAM_BRANCH", "main")
-# The deploy key (write access to the queue repository only) and the host key it may talk to.
-GIT_SSH_KEY = env("GIT_SSH_KEY", "")
-GIT_KNOWN_HOSTS = env("GIT_KNOWN_HOSTS", "")
-# Who commits the automatic acceptances of the update polling.
-GIT_BOT_NAME = env("GIT_BOT_NAME", "Taflor registry")
-GIT_BOT_EMAIL = env("GIT_BOT_EMAIL", "registry@taflor.org")
-# Where the mirror keeps the previous versions, for the review's diff.
-MIRROR_URL = env("MIRROR_URL", "https://taflor.org/registry/files").rstrip("/")
+# Where the service writes index.json, which nginx serves as /registry/index.json (README.md,
+# "Deployment"). The image's /public is a volume that nginx mounts read-only.
+PUBLIC_DIR = env("PUBLIC_DIR", str(SERVICE / "data" / "public"))
 
 LOGGING = {
     "version": 1,

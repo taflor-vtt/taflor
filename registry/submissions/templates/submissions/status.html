@@ -6,7 +6,6 @@
 <p class="state state-{{ submission.state }}">{{ submission.get_state_display }}</p>
 <dl class="facts">
   <dt>{% translate "URL" %}</dt><dd class="mono">{{ submission.url }}</dd>
-  <dt>{% translate "Kind" %}</dt><dd>{{ submission.get_kind_display }}</dd>
   {% if submission.plugin_id %}<dt>{% translate "Plugin" %}</dt><dd class="mono">{{ submission.plugin_id }} {{ submission.version }}</dd>{% endif %}
   <dt>{% translate "Submitted" %}</dt><dd>{{ submission.created|date:"SHORT_DATETIME_FORMAT" }} UTC</dd>
 </dl>
@@ -19,9 +18,7 @@
 {% elif submission.state == "rejected" %}
   <h2>{% translate "Reason" %}</h2>
   <p class="reason">{{ submission.reason|linebreaksbr }}</p>
-{% elif submission.state == "pending" %}
-  <p>{% translate "It goes into the registry's main branch next, and is listed with the index after that." %}</p>
 {% elif submission.state == "accepted" %}
-  <p>{% translate "It is listed with the next index, usually within a day." %}</p>
+  <p>{% translate "It is listed in the registry's index." %}</p>
 {% endif %}
 {% endblock %}

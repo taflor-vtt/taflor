@@ -1,7 +1,7 @@
-"""Create or update a maintainer: the only users who can log in to the review. Their name and
-address sign the registry commits of their acceptances.
+"""Create or update a maintainer: the only users who can log in to the review. The audit names
+them by their user name. Name and address are for the record and optional.
 
-    manage.py add_maintainer USERNAME --name "Full Name" --email ADDRESS
+    manage.py add_maintainer USERNAME [--name "Full Name"] [--email ADDRESS]
 
 It asks for the password, or reads it from REGISTRY_MAINTAINER_PASSWORD.
 """
@@ -20,8 +20,8 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("username")
-        parser.add_argument("--name", required=True, help="the name in the commits' sign-off")
-        parser.add_argument("--email", required=True, help="the address in the commits' sign-off")
+        parser.add_argument("--name", default="", help="the maintainer's full name")
+        parser.add_argument("--email", default="", help="the maintainer's address")
 
     def handle(self, *args, username, name, email, **options):
         password = os.environ.get("REGISTRY_MAINTAINER_PASSWORD") or getpass.getpass("Password: ")
