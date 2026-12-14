@@ -25,9 +25,8 @@ from django.views.decorators.http import (
 
 from taflor_server import bundled
 from taflor_server.host import get_host
-from taflor_server.installs import catalogues, jobs, services
+from taflor_server.installs import jobs, services
 from taflor_server.manage.access import manage_view
-from taflor_server.manage.csp import allow_images
 from taflor_server.manage.plugins.forms import (
     SOURCE_FORMS,
     CatalogueFilterForm,
@@ -52,12 +51,6 @@ def _games(access):
 
 def _game_ids(access):
     return None if access.is_admin else list(access.led_game_ids)
-
-
-def _with_mirror(response):
-    """The catalogue browser shows icons and screenshots from the registry's mirror only
-    (§10.12): its pages allow pictures from there and nowhere else."""
-    return allow_images(response, [catalogues.MIRROR_ORIGIN])
 
 
 def _refused(request, refused, *, back, status=400, extra=None):
@@ -105,9 +98,7 @@ def installed(request):
     if may_install:
         # The install dialog holds what the install screen holds.
         context.update(_install_context(request, *_install_forms(request)))
-    return _with_mirror(
-        render_page(request, "taflor_manage/plugins/installed.html", context)
-    )
+    return render_page(request, "taflor_manage/plugins/installed.html", context)
 
 
 def _may_install(request):
@@ -422,17 +413,15 @@ def install(request):
         forms_, allowed = _install_forms(request)
         bound = {}
     forms_.update(bound)
-    return _with_mirror(
-        render_page(
-            request,
-            "taflor_manage/plugins/install.html",
-            {
-                "section": "plugins",
-                **_install_context(request, forms_, allowed),
-                "bound_source": next(iter(bound), ""),
-            },
-            status=400 if bound else 200,
-        )
+    return render_page(
+        request,
+        "taflor_manage/plugins/install.html",
+        {
+            "section": "plugins",
+            **_install_context(request, forms_, allowed),
+            "bound_source": next(iter(bound), ""),
+        },
+        status=400 if bound else 200,
     )
 
 
@@ -480,19 +469,17 @@ def catalogue(request):
         if request.headers.get("HX-Request")
         else "taflor_manage/plugins/catalogue.html"
     )
-    return _with_mirror(
-        render_page(
-            request,
-            template,
-            {
-                "section": "plugins",
-                "entries": found["entries"],
-                "problems": found["problems"],
-                "game": game,
-                "games": games if not access.is_admin else [],
-                "filters": filters,
-            },
-        )
+    return render_page(
+        request,
+        template,
+        {
+            "section": "plugins",
+            "entries": found["entries"],
+            "problems": found["problems"],
+            "game": game,
+            "games": games if not access.is_admin else [],
+            "filters": filters,
+        },
     )
 
 

@@ -43,10 +43,6 @@ logger = logging.getLogger(__name__)
 
 #: The registry's index, listed in ``plugins.catalogs`` by default (§10.10).
 OFFICIAL_INDEX = OFFICIAL_CATALOG
-#: Where the registry mirrors files: icons and media from here are the only ones the install
-#: dialog shows.
-MIRROR = "https://taflor.org/registry/files/"
-MIRROR_ORIGIN = "https://taflor.org"
 #: How long a fetched index is used before it is fetched again.
 CACHE_SECONDS = 300
 #: The largest index the instance reads.

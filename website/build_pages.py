@@ -12,10 +12,8 @@ that are not there yet.
 heading `## X.Y.Z (YYYY-MM-DD)`): the version, and the date as a `<time>`
 element written in the page's language (its `<html lang>`, English or German).
 `--protocol-js protocol/version.js` fills `<!-- release: plugin-api -->` and
-`<!-- release: protocol -->` with its API_VERSION and PROTOCOL_VERSION, and
-`--extensions-py server/taflor_server/extensions.py` fills
-`<!-- release: server-api -->` with its API_VERSION: the versions the plugins
-page judges compatibility by. A page with a marker fails the build without the
+`<!-- release: protocol -->` with its API_VERSION and PROTOCOL_VERSION: the
+versions the plugins page judges compatibility by. A page with a marker fails the build without the
 option that fills it.
 """
 
@@ -26,10 +24,8 @@ import sys
 from pathlib import Path
 
 INCLUDE = re.compile(r"<!--\s*include:\s*([\w./-]+)\s*-->")
-RELEASE = re.compile(
-    r"<!--\s*release:\s*(version|date|plugin-api|server-api|protocol)\s*-->"
-)
-API_VERSION = re.compile(r"^(?:export const )?API_VERSION = \"([^\"]+)\"", re.MULTILINE)
+RELEASE = re.compile(r"<!--\s*release:\s*(version|date|plugin-api|protocol)\s*-->")
+API_VERSION = re.compile(r"^export const API_VERSION = \"([^\"]+)\"", re.MULTILINE)
 PROTOCOL_VERSION = re.compile(r"^export const PROTOCOL_VERSION = (\d+);", re.MULTILINE)
 RELEASE_HEADING = re.compile(
     r"^## (\d+\.\d+\.\d+) \((\d{4})-(\d{2})-(\d{2})\)$", re.MULTILINE
@@ -110,7 +106,6 @@ def main() -> None:
     parser.add_argument("--placeholder", action="append", default=[])
     parser.add_argument("--changelog", type=Path)
     parser.add_argument("--protocol-js", type=Path)
-    parser.add_argument("--extensions-py", type=Path)
     args = parser.parse_args()
     src, dist = args.src, args.dist
     release = latest_release(args.changelog) if args.changelog else None
@@ -118,8 +113,6 @@ def main() -> None:
     if args.protocol_js:
         versions["plugin-api"] = found(API_VERSION, args.protocol_js)
         versions["protocol"] = found(PROTOCOL_VERSION, args.protocol_js)
-    if args.extensions_py:
-        versions["server-api"] = found(API_VERSION, args.extensions_py)
 
     for path in sorted(src.rglob("*")):
         rel = path.relative_to(src)

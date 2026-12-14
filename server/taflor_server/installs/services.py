@@ -1438,10 +1438,9 @@ def catalogue(*, query="", kind="", tier="", actor, game=None):
     ``query`` (id or title), ``kind`` and ``tier``. Each a dict with ``catalog``, ``official``
     (the official registry), ``id``, ``title``, ``description``, ``kind``, ``version``, ``tier``,
     ``api``, ``compatible`` (no ``api`` range, or one that holds this Taflor's API), ``verified_with``
-    (advisory), ``installed``, ``category``, ``systems``, ``license``, ``icon`` and
-    ``screenshots`` (the registry's mirror only, see ``_mirrored``), ``videos`` (links),
-    ``needs_new`` (no manifest for Taflor 1.1, §10.12) and ``deprecated`` (the listing's
-    reason, or None). ``problems`` lists the catalogues that failed, one text each. Indexes
+    (advisory), ``installed``, ``category``, ``systems``, ``license``, ``videos`` (links) and
+    ``deprecated`` (the listing's reason, or None). The browser shows no pictures: a
+    catalogue's icons and screenshots are not read. ``problems`` lists the catalogues that failed, one text each. Indexes
     are cached for ``catalogues.CACHE_SECONDS``."""
     import taflor_protocol
 
@@ -1501,16 +1500,6 @@ def catalogue(*, query="", kind="", tier="", actor, game=None):
                     "category": _text_of(listing.get("category")),
                     "systems": _systems_of(listing.get("systems")),
                     "license": _text_of(listing.get("license")),
-                    "icon": _mirrored(listing.get("icon"), official),
-                    "screenshots": [
-                        {
-                            "url": _mirrored(item.get("url"), official),
-                            "caption": localized(item.get("caption")),
-                        }
-                        for item in media
-                        if item.get("type") in ("screenshot", "cover")
-                        and _mirrored(item.get("url"), official)
-                    ][:4],
                     "videos": [
                         item["url"]
                         for item in media
@@ -1518,10 +1507,6 @@ def catalogue(*, query="", kind="", tier="", actor, game=None):
                         and isinstance(item.get("url"), str)
                         and item["url"].startswith("https://")
                     ],
-                    "needs_new": not (
-                        isinstance(entry.get("manifest"), str)
-                        and entry["manifest"].startswith("https://")
-                    ),
                     "deprecated": _text_of(listing.get("reason"))
                     if listing.get("status") == "deprecated"
                     else None,
@@ -1551,14 +1536,6 @@ def _systems_of(value):
             else item["id"]
         )
     return found
-
-
-def _mirrored(url, official):
-    """``url`` when the official index names it on the registry's mirror, else "": the
-    management interface loads no picture from anywhere else (§10.12)."""
-    if official and isinstance(url, str) and url.startswith(catalogues.MIRROR):
-        return url
-    return ""
 
 
 def _catalogue_index(url):
