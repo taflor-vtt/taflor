@@ -1,0 +1,10 @@
+{% extends "submissions/base.html" %}
+{% load i18n %}
+{% block content %}
+<h1>{% translate "Confirm your submission" %}</h1>
+<dl class="facts">
+  <dt>{% translate "URL" %}</dt><dd class="mono">{{ submission.url }}</dd>
+  <dt>{% translate "Kind" %}</dt><dd>{{ submission.get_kind_display }}</dd>
+</dl>
+<form method="post">{% csrf_token %}<button class="primary">{% translate "Confirm and send for review" %}</button></form>
+{% endblock %}

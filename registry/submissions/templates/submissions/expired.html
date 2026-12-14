@@ -1,0 +1,6 @@
+{% extends "submissions/base.html" %}
+{% load i18n %}
+{% block content %}
+<h1>{% translate "This link has expired" %}</h1>
+<p>{% translate "Please submit the plugin again." %} <a href="{% url 'submit' %}">{% translate "Submit a plugin" %}</a></p>
+{% endblock %}

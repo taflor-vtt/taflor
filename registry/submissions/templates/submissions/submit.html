@@ -1,0 +1,21 @@
+{% extends "submissions/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Submit a plugin" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Submit a plugin" %}</h1>
+<p>{% blocktranslate %}Suggest a plugin, game system or server extension for the Taflor registry. We check it with Taflor's own install validator, and a maintainer reviews every new listing. The rules are in the publishing guide.{% endblocktranslate %}
+<a href="https://taflor.org/docs/extending/publishing/#listing">{% translate "Listing requirements" %}</a></p>
+<form method="post" class="card form">
+  {% csrf_token %}
+  {% for field in form %}
+    <div class="field{% if field.name == 'website' %} trap{% endif %}{% if field.errors %} invalid{% endif %}">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+      {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    </div>
+  {% endfor %}
+  {% for error in form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
+  <button class="primary">{% translate "Send" %}</button>
+</form>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "submissions/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Log in" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Review: log in" %}</h1>
+<form method="post" class="card form narrow">
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
+  {% for field in form %}
+    <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>
+  {% endfor %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <button class="primary">{% translate "Log in" %}</button>
+</form>
+{% endblock %}

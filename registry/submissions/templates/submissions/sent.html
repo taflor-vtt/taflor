@@ -1,0 +1,6 @@
+{% extends "submissions/base.html" %}
+{% load i18n %}
+{% block content %}
+<h1>{% translate "Check your mail" %}</h1>
+<p>{% blocktranslate %}We sent you a link. Your submission enters the queue once you open it and confirm, within {{ hours }} hours.{% endblocktranslate %}</p>
+{% endblock %}

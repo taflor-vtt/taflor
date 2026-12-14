@@ -1,0 +1,27 @@
+{% extends "submissions/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Your submission" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Your submission" %}</h1>
+<p class="state state-{{ submission.state }}">{{ submission.get_state_display }}</p>
+<dl class="facts">
+  <dt>{% translate "URL" %}</dt><dd class="mono">{{ submission.url }}</dd>
+  <dt>{% translate "Kind" %}</dt><dd>{{ submission.get_kind_display }}</dd>
+  {% if submission.plugin_id %}<dt>{% translate "Plugin" %}</dt><dd class="mono">{{ submission.plugin_id }} {{ submission.version }}</dd>{% endif %}
+  <dt>{% translate "Submitted" %}</dt><dd>{{ submission.created|date:"SHORT_DATETIME_FORMAT" }} UTC</dd>
+</dl>
+{% if submission.state == "review" and submission.errors %}
+  <h2>{% translate "The checks found problems" %}</h2>
+  <ul class="problems">{% for error in submission.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+  <p>{% translate "A maintainer will look at it. You may fix the problems and submit a new version." %}</p>
+{% elif submission.state == "review" %}
+  <p>{% translate "The checks passed. A maintainer reviews it next." %}</p>
+{% elif submission.state == "rejected" %}
+  <h2>{% translate "Reason" %}</h2>
+  <p class="reason">{{ submission.reason|linebreaksbr }}</p>
+{% elif submission.state == "pending" %}
+  <p>{% translate "It goes into the registry's main branch next, and is listed with the index after that." %}</p>
+{% elif submission.state == "accepted" %}
+  <p>{% translate "It is listed with the next index, usually within a day." %}</p>
+{% endif %}
+{% endblock %}
