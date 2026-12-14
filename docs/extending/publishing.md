@@ -252,6 +252,6 @@ instance that tries to install it fails at the download.
 Blocking is the maintainers' takedown, with a reason type: `malware`, `license`, `broken` or
 `other`. Instances refuse a blocked version from every source. An installed copy keeps running,
 and the admin and the game masters of the games that use it see a warning with the reason. Only
-the admin can switch it off, in every game at once. A maintainer can lift a yank or a block again. A security hole in a plugin of
-yours goes to security@taflor.org, not to a public issue, and the maintainers decide with you
-whether a yank is enough.
+the admin can switch it off, in every game at once. A maintainer can lift a yank or a block
+again. A security hole in a plugin of yours goes to security@taflor.org, not to a public issue,
+and the maintainers decide with you whether a yank is enough.

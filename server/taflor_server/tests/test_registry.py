@@ -18,6 +18,7 @@ from django.utils import timezone
 from taflor_server.installs import catalogues, services, signing, sources
 from taflor_server.installs.services import Refused
 from taflor_server.installs.tests.archives import plugin, zipped
+from taflor_server.manage.csp import manage_policy
 from taflor_server.models import CatalogueState, PluginRecord
 from taflor_server.testing.fixtures import make_game, make_user
 from taflor_server.tests.test_installs_services import (
@@ -376,6 +377,21 @@ class StatusTests(RegistryTestCase):
         self.assertEqual(refused.exception.code, "blocked")
         self.assertIn("Stolen art.", refused.exception.message)
 
+    def test_statuses_stored_with_a_kind_count_for_plugins_only(self):
+        # The development code before RS-1 stored a "kind" with each status.
+        entry = self.release("1.0.0")
+        self.publish([self.block(entry, "broken", "It crashes.")])
+        catalogues.load(OFFICIAL, fresh=True)
+        state = CatalogueState.objects.get(url=OFFICIAL)
+        (item,) = state.statuses
+        state.statuses = [
+            {**item, "kind": "plugin"},
+            {**item, "id": "pbta_table", "kind": "extension"},
+        ]
+        state.save()
+        found = catalogues.statuses()
+        self.assertEqual([(s.id, s.reason) for s in found], [("moss", "It crashes.")])
+
     def check_a_block_keeps_it_running_but_out_of_new_games(self, reason_type):
         entry = self.release("1.0.0")
         self.publish([entry])
@@ -540,6 +556,30 @@ class BrowserTests(RegistryTestCase):
         self.assertContains(page, "Moss")
         self.assertNotContains(page, "<img")
         self.assertNotContains(page, "registry/files")
+
+    def test_the_plugin_screens_show_pictures_from_no_other_origin(self):
+        self.publish(
+            [self.release("1.0.0")],
+            listing={"icon": "https://taflor.org/registry/files/moss/icon.svg"},
+        )
+        self.install_moss()
+        self.client.force_login(self.admin)
+        own = manage_policy()["img-src"]
+        for name, args in (
+            ("manage:plugins", []),
+            ("manage:plugin_install", []),
+            ("manage:plugin_catalogue", []),
+            ("manage:plugin", ["moss"]),
+        ):
+            with self.subTest(name):
+                page = self.client.get(reverse(name, args=args))
+                self.assertEqual(page.status_code, 200)
+                directives = dict(
+                    (part.split()[0], part.split()[1:])
+                    for part in page["Content-Security-Policy"].split(";")
+                    if part.strip()
+                )
+                self.assertEqual(directives["img-src"], own)
 
 
 class CheckCommandTests(RegistryTestCase):

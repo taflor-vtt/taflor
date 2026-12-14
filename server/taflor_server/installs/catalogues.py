@@ -279,7 +279,9 @@ def statuses():
     ``expires`` holds a signed index (``_store``): past its ``expires`` its blocks stay in use
     until a newer accepted index replaces them, as a block only ever restricts, and only its
     yanks lapse (§10.12: an index out of reach changes nothing on the instance). An unsigned
-    index has no expiry, so its yanks stay too."""
+    index has no expiry, so its yanks stay too. A row stored before 1.2 dropped server
+    extensions from the statuses may carry a ``kind``: its plugin statuses count, its
+    extension statuses don't."""
     pol = policy()
     if not pol.catalogs:
         return []
@@ -290,6 +292,9 @@ def statuses():
         expired = signed and state.expires <= now
         for item in state.statuses or ():
             if not isinstance(item, dict):
+                continue
+            item = dict(item)
+            if item.pop("kind", "plugin") != "plugin":
                 continue
             if expired and item.get("status") != sources.BLOCKED:
                 continue
