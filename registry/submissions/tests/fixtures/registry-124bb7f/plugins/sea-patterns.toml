@@ -1,0 +1,14 @@
+owner = "taflor"
+source = "https://lorebase.eu/taflor/plugins"
+path = "plugins/sea-patterns"
+manifest = "https://lorebase.eu/taflor/plugins/raw/branch/manifests/sea-patterns.json"
+category = "maps"
+tags = ["sea", "cloth"]
+
+[[versions]]
+version = "1.0.0"
+download = "https://lorebase.eu/taflor/plugins/releases/download/sea-patterns%401.0.0/sea-patterns-1.0.0.zip"
+sha256 = "358a2f54cda85d7016bf59599c83678dbe534d8dfded596f5eb91a9e3dc6212f"
+size = 1635
+tier = "content"
+reviewed = { by = "ci", at = 2026-12-11T17:57:19Z }

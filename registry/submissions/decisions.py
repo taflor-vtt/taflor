@@ -49,7 +49,8 @@ def _is_newest(listing, version):
 
 def accept(submission, *, by, owner="", source=""):
     """List the version of ``submission``. ``owner`` and ``source`` are for a new listing.
-    The newest version's manifest sets the listing's texts, kind, tags and licence.
+    The newest version's manifest sets the listing's texts, kind, tags and licence, where it
+    has them.
 
     A submission checked by the registry before the database has no listing fields. It can
     still become a version of a listing that is there (one ``import_listings`` brought), whose
@@ -84,8 +85,11 @@ def accept(submission, *, by, owner="", source=""):
             submission=submission,
         )
         if fields is not None and _is_newest(listing, version):
+            # A field the manifest leaves out keeps its value: the category and tags of an
+            # imported listing came from taflor/registry, not from a manifest.
             for field in MANIFEST_FIELDS:
-                setattr(listing, field, fields.get(field) or Listing._meta.get_field(field).get_default())
+                if fields.get(field):
+                    setattr(listing, field, fields[field])
             listing.save()
         submission.state = Submission.State.ACCEPTED
         submission.decided_by = by
@@ -136,7 +140,13 @@ def recheck(submission, *, by):
         submission.state = Submission.State.QUEUED
         submission.attempts = 0
         submission.save(update_fields=["state", "attempts"])
-    log.info("submission %s back to the checks by %s", submission.pk, by)
+        AuditEntry.objects.create(
+            by=by,
+            action=AuditEntry.Action.RECHECK,
+            plugin_id=submission.plugin_id,
+            version=submission.version,
+            submission=submission,
+        )
     return submission
 
 

@@ -42,14 +42,23 @@ server code of the same commit. Its package `registry_tools` holds the archive c
 5. **Yank, block, lift.** The listing pages under `/registry/review/listings/` show each
    listing's versions and its audit. A maintainer yanks a version (instances offer it no more
    but keep it where it runs), blocks it (instances refuse to install or enable it and warn
-   about installed copies, SPEC §10.12) or makes it stable again. A yank and a block need a reason, a block also its reason type.
-   The index keeps a blocked version with its reason but without its download.
+   about installed copies, SPEC §10.12) or makes it stable again. A yank and a block need a
+   reason, a block also its reason type. The index keeps a blocked version with its reason but
+   without its download.
 6. **The index** (`submissions/index.py`). Every decision writes `index.json` from the database
    into `REGISTRY_PUBLIC_DIR`, and so does `manage.py write_index`, which the container runs at
    each start. It is an unsigned catalogue/v1 with the listings that have a version, validated
    against the schema before the write, and replaced in one rename. While the database has no
-   listing, nothing is written and an existing file stays. Every decision also gets an audit
-   entry: who, when, what and why.
+   listing, nothing is written and an existing file stays. If the write fails at the start,
+   the service starts anyway and nginx keeps serving the last index. Every decision, a "Check
+   again" included, also gets an audit entry: who, when, what and why.
+7. **The comparison** (`manage.py write_index --check OLD`). It writes nothing. It compares the
+   index the database gives with an old one, a file or an https URL, and prints the
+   differences. The fields the registry leaves out on purpose (signatures, expires, extensions,
+   manifest, protocol, a listing's tier, icon, media) are one summary line. It fails when a
+   listing or version is in only one of the two, or when a version's sha256, size, tier or
+   download differs. A download that moved from the old mirror `https://taflor.org/registry/files/`
+   to the author's URL doesn't count.
 
 ## Running it
 
@@ -73,6 +82,40 @@ network:
 ```sh
 uv run --frozen python manage.py test submissions registry_tools
 ```
+
+## Cutover
+
+Until December 2026 the listings were TOML files in taflor/registry, from which a CI job built a
+signed index with a mirror. `manage.py import_listings DIR [--commit SHA] [--no-fetch]` takes
+them over once (`submissions/importing.py`). DIR holds `plugins/*.toml`, such as `git archive
+--prefix=registry/ <commit> plugins` unpacked into `/tmp`. Server extensions are refused: the
+registry lists plugins and systems only.
+
+- Each file becomes a listing with its owner, source, category and tags, each `[[versions]]`
+  entry a version with its download, sha256, size, API range, tier and status, and `reviewed`
+  as who accepted it and when it was published. `path`, `manifest` and `homepage` are ignored.
+  A file without versions becomes a listing without versions, and an Accept adds the first.
+- The texts (title, description, kind, licence, systems) were never in the files. The import
+  reads them as an Accept does, from the manifest in the newest version's archive, fetched
+  through Taflor's fetch and used only with the file's sha256. A failed fetch is a note, and
+  the next Accept sets them. `--no-fetch` skips the fetch.
+- Each listing and version gets the audit row "imported from taflor/registry <commit>" by
+  `import`. An accepted submission of the same plugin and version becomes the version's record,
+  so nothing is listed twice. A submission that still waits for review of a version the import
+  listed is printed: Accept refuses it ("listed already"), so reject it.
+- All or nothing: a problem in one file stops the import before it writes. A second run changes
+  nothing. A version that is in the database with another download, sha256 or size stops it.
+- It doesn't write the index. The order on taflor.org, as the runbook has it: back up, deploy the
+  new image and nginx together, then
+
+  ```sh
+  registry-manage.sh import_listings /tmp/registry --commit <commit>
+  registry-manage.sh write_index
+  registry-manage.sh write_index --check /tmp/old-index.json
+  ```
+
+  with the old index from the backup in `/tmp/old-index.json`. `--check` must end with "no
+  difference in id, version, download, sha256, size or tier".
 
 ## Settings
 
@@ -155,7 +198,8 @@ docker build -f registry/Dockerfile -t taflor-registry-service:dev .
 
 - The image runs as uid 10001. On start it migrates the database, writes the index, then serves
   on port 8200 without an access log. A health check asks for the form as the first of
-  `REGISTRY_ALLOWED_HOSTS`. With arguments it runs them instead.
+  `REGISTRY_ALLOWED_HOSTS`. With arguments it runs them instead. A failed index write is
+  logged and doesn't stop the start.
 - `/data`, a mount owned by uid 10001, holds the SQLite database (`REGISTRY_DB_PATH`).
 - `/public` (`REGISTRY_PUBLIC_DIR`) gets `index.json` with mode 0644. The image's folder is owned
   by uid 10001 with mode 0755, which an empty volume mounted there takes over.

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: taflor-registry-service\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 23:16+0000\n"
+"POT-Creation-Date: 2026-12-14 23:36+0000\n"
 "PO-Revision-Date: 2026-12-11 14:00+0000\n"
 "Last-Translator: The Taflor authors\n"
 "Language-Team: German\n"
@@ -20,7 +20,7 @@ msgstr ""
 msgid "The checks stopped %(count)s times without a result."
 msgstr "Die Prüfungen sind %(count)s-mal ohne Ergebnis abgebrochen."
 
-#: submissions/checks.py:73 submissions/decisions.py:65
+#: submissions/checks.py:73 submissions/decisions.py:73
 #, python-format
 msgid "Version %(version)s is listed already."
 msgstr "Version %(version)s ist schon gelistet."
@@ -29,52 +29,52 @@ msgstr "Version %(version)s ist schon gelistet."
 msgid "The URL must name the release zip (.zip)."
 msgstr "Die URL muss auf das Release-Zip (.zip) zeigen."
 
-#: submissions/decisions.py:40
+#: submissions/decisions.py:42
 #, python-format
 msgid "The index would be invalid: %(error)s"
 msgstr "Der Index wäre ungültig: %(error)s"
 
-#: submissions/decisions.py:54
+#: submissions/decisions.py:62
 msgid "Only a checked submission without errors can be accepted."
 msgstr "Annehmen lässt sich nur eine geprüfte Einreichung ohne Fehler."
 
-#: submissions/decisions.py:58
+#: submissions/decisions.py:67
 msgid "This submission was checked by an older registry. Check it again first."
 msgstr ""
 "Diese Einreichung hat noch die alte Registry geprüft. Lass sie zuerst noch "
 "einmal prüfen."
 
-#: submissions/decisions.py:62
+#: submissions/decisions.py:70
 msgid "A new listing needs its owner and its source repository."
 msgstr "Ein neuer Eintrag braucht seinen Eigentümer und sein Quell-Repository."
 
 #
-#: submissions/decisions.py:104
+#: submissions/decisions.py:115
 msgid "Only an open submission can be rejected."
 msgstr "Ablehnen lässt sich nur eine offene Einreichung."
 
 #
-#: submissions/decisions.py:128
+#: submissions/decisions.py:139
 msgid "Only a submission that waits for review can be checked again."
 msgstr ""
 "Noch einmal prüfen lässt sich nur eine Einreichung, die auf die Durchsicht "
 "wartet."
 
-#: submissions/decisions.py:148
+#: submissions/decisions.py:165
 #, python-format
 msgid "Unknown status %(status)s."
 msgstr "Unbekannter Status %(status)s."
 
-#: submissions/decisions.py:151
+#: submissions/decisions.py:168
 msgid "A yank or a block needs a reason."
 msgstr "Zurückziehen und Sperren brauchen einen Grund."
 
-#: submissions/decisions.py:153
+#: submissions/decisions.py:170
 msgid "A block needs its reason type."
 msgstr "Zum Sperren gehört die Art des Grunds."
 
 #
-#: submissions/decisions.py:157
+#: submissions/decisions.py:174
 msgid "The version is stable already."
 msgstr "Die Version ist schon stabil."
 
@@ -253,6 +253,10 @@ msgid "Made stable again"
 msgstr "Wieder stabil"
 
 #: submissions/models.py:177
+msgid "Sent back to the checks"
+msgstr "Zurück in die Prüfung geschickt"
+
+#: submissions/models.py:178
 msgid "Imported"
 msgstr "Importiert"
 

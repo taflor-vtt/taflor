@@ -1,0 +1,15 @@
+owner = "taflor"
+source = "https://lorebase.eu/taflor/plugins"
+path = "plugins/clocks"
+manifest = "https://lorebase.eu/taflor/plugins/raw/branch/manifests/clocks.json"
+category = "tools"
+tags = ["clocks", "progress"]
+
+[[versions]]
+version = "1.0.0"
+download = "https://lorebase.eu/taflor/plugins/releases/download/clocks%401.0.0/clocks-1.0.0.zip"
+sha256 = "cdf0ecc4c5b89eb4af5fb15905cd5489fe7f9335bd43aaeab804d7dffaa08add"
+size = 3014
+api = "^1.0"
+tier = "module"
+reviewed = { by = "sven", at = 2026-12-12T10:41:00Z }
