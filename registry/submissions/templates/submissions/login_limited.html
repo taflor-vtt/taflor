@@ -1,0 +1,6 @@
+{% extends "submissions/base.html" %}
+{% load i18n %}
+{% block content %}
+<h1>{% translate "Too many failed logins" %}</h1>
+<p>{% blocktranslate count minutes=minutes %}Please try again in {{ minutes }} minute.{% plural %}Please try again in {{ minutes }} minutes.{% endblocktranslate %}</p>
+{% endblock %}

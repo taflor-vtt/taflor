@@ -1,0 +1,32 @@
+{% load i18n static %}<!DOCTYPE html>
+{% get_current_language as LANG %}
+<html lang="{{ LANG }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}{% translate "Taflor registry" %}{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'submissions/service.css' %}">
+</head>
+<body>
+  <header class="bar">
+    <a class="brand" href="{% url 'submit' %}">{% translate "Taflor registry" %}</a>
+    <nav>
+      {% if user.is_staff %}
+        <a href="{% url 'review-queue' %}">{% translate "Review queue" %}</a>
+        <form method="post" action="{% url 'review-logout' %}" class="inline">{% csrf_token %}<button class="link">{% translate "Log out" %}</button></form>
+      {% endif %}
+      <form method="post" action="{% url 'set-language' %}" class="inline">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        {% get_available_languages as LANGUAGES %}
+        {% for code, name in LANGUAGES %}{% if code != LANG %}{% get_language_info for code as info %}<button class="link" name="language" value="{{ code }}" lang="{{ code }}">{{ info.name_local }}</button>{% endif %}{% endfor %}
+      </form>
+    </nav>
+  </header>
+  <main class="page">
+    {% if messages %}<ul class="messages">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

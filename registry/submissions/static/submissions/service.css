@@ -1,0 +1,95 @@
+/* The submission service: a few plain pages in the colours of taflor.org (the fjord-blue
+   board, the amber king), with the system's fonts. No inline styles or scripts. */
+
+:root {
+  --page: #0e2029;
+  --raised: #142d39;
+  --sunken: #0a1a22;
+  --line: rgb(120 160 174 / 0.26);
+  --text: #e3e8e2;
+  --soft: #a9b7ba;
+  --amber: #e3a72f;
+  --on-amber: #232c30;
+  --moss: #b4ca8c;
+  --rust: #f1998b;
+  --rust-solid: #a8372c;
+  --rune: #8fc6dc;
+  --sans: system-ui, "Helvetica Neue", Arial, sans-serif;
+  --serif: Georgia, "Times New Roman", serif;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font: 1rem/1.55 var(--sans); color: var(--text); background: var(--page); }
+a { color: #f0c46a; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.2; }
+h1 { font-size: 2rem; margin: 0.5rem 0 1rem; }
+h1 small { display: block; font: 1rem var(--sans); color: var(--soft); margin-top: 0.25rem; }
+h2 { font-size: 1.25rem; margin: 0 0 0.75rem; }
+h3 { font-size: 1rem; margin: 1rem 0 0.5rem; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+.bar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between;
+  padding: 0.75rem clamp(1rem, 4vw, 2rem); border-bottom: 1px solid var(--line); background: var(--sunken); }
+.bar nav { display: flex; gap: 1rem; align-items: center; }
+.brand { font-family: var(--serif); font-weight: 600; font-size: 1.15rem; color: var(--text); text-decoration: none; }
+.page { max-width: 72rem; margin: 0 auto; padding: 1.5rem clamp(1rem, 4vw, 2rem) 3rem; }
+.inline { display: inline; margin: 0; }
+
+.card { background: var(--raised); border: 1px solid var(--line); border-radius: 10px; padding: 1.25rem; margin: 0 0 1.25rem; }
+.cols { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); }
+.cols > .card { margin: 0 0 1.25rem; }
+.form { max-width: 40rem; }
+.form.narrow { max-width: 24rem; }
+.field { margin: 0 0 1rem; }
+.field label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+.field input, .field select, .field textarea { width: 100%; padding: 0.5rem 0.6rem; font: inherit; color: var(--text);
+  background: var(--sunken); border: 1px solid var(--line); border-radius: 6px; }
+.field.invalid input, .field.invalid select { border-color: var(--rust); }
+.help { margin: 0.25rem 0 0; color: var(--soft); font-size: 0.875rem; }
+.error, .bad { color: var(--rust); }
+.good { color: var(--moss); }
+.trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+button { font: inherit; cursor: pointer; }
+.primary, .danger { padding: 0.5rem 1.1rem; border-radius: 6px; border: 0; font-weight: 600; }
+.primary { background: var(--amber); color: var(--on-amber); }
+.danger { background: var(--rust-solid); color: #fff; }
+.link { background: none; border: 0; padding: 0; color: #f0c46a; text-decoration: underline; }
+
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 1rem; margin: 0 0 1.25rem; }
+.facts dt { color: var(--soft); }
+.facts dd { margin: 0; }
+.mono { font-family: var(--mono); font-size: 0.9em; }
+.break { overflow-wrap: anywhere; }
+.note, .reason { white-space: normal; background: var(--sunken); padding: 0.75rem; border-radius: 6px; }
+
+.messages { list-style: none; padding: 0; margin: 0 0 1rem; }
+.messages li { padding: 0.6rem 0.9rem; border-radius: 6px; background: var(--sunken); border-left: 4px solid var(--rune); }
+.messages .error { border-left-color: var(--rust); color: var(--text); }
+.messages .success { border-left-color: var(--moss); }
+.problems li { color: var(--rust); }
+.warnings li { color: #f0c46a; }
+.state { display: inline-block; padding: 0.2rem 0.7rem; border-radius: 999px; background: var(--sunken); border: 1px solid var(--line); }
+.state-accepted { color: var(--moss); }
+.state-rejected { color: var(--rust); }
+.tag { display: inline-block; margin-left: 0.4rem; padding: 0 0.5rem; border-radius: 999px; font-size: 0.8rem;
+  border: 1px solid var(--line); color: var(--soft); }
+.tag.new { color: var(--rune); border-color: var(--rune); }
+.tier { font-family: var(--mono); font-weight: 600; padding: 0 0.4rem; border-radius: 4px; background: var(--sunken); }
+.tier-3 { color: var(--rust); }
+.empty { color: var(--soft); }
+
+.list { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
+.list th, .list td { text-align: left; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.list th { color: var(--soft); font-weight: 600; font-size: 0.875rem; }
+.files .num { text-align: right; white-space: nowrap; }
+.files .hash { color: var(--soft); }
+details { margin: 0.5rem 0; }
+summary { cursor: pointer; }
+.diff { margin: 0.4rem 0 0; padding: 0.75rem; background: var(--sunken); border-radius: 6px; overflow-x: auto;
+  font: 0.82rem/1.45 var(--mono); }
+.diff .add { color: var(--moss); }
+.diff .del { color: var(--rust); }
+.diff .hunk { color: var(--rune); }

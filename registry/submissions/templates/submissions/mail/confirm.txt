@@ -1,0 +1,10 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with url=submission.url %}Someone, probably you, submitted this to the Taflor registry:
+
+{{ url }}
+
+Open this link and confirm to put it into the review queue:{% endblocktranslate %}
+
+{{ submission.confirm_url }}
+
+{% blocktranslate %}If you didn't submit it, ignore this mail. Nothing happens without the confirmation.{% endblocktranslate %}
+{% endautoescape %}

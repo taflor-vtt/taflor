@@ -1,0 +1,6 @@
+{% autoescape off %}Waiting for review:
+{% for s in submissions %}
+- {{ s.plugin_id|default:s.url }} {{ s.version }} ({{ s.get_kind_display }}, {{ s.get_origin_display }}){% if s.errors %}, {{ s.errors|length }} problem(s){% endif %}{% endfor %}
+
+{{ queue_url }}
+{% endautoescape %}

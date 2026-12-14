@@ -17,7 +17,8 @@
 # `tsc --checkJs` of the table client and the bundled plugins, with scripts/types' TypeScript),
 # surface (the API surface diff against the last release, scripts/api_surface.py), browser (the
 # browser smoke in headless Chromium, scripts/browser-smoke.sh: GM, player and viewer at a table
-# of the checkout's standalone).
+# of the checkout's standalone), registry (the registry's submission service in registry/: its
+# tests, migrations and ruff, with the server of this checkout).
 # Quick checks: ruff check, ruff format --check, makemigrations --check, lint-imports, reuse lint,
 # the version copies (scripts/version.py), the changelog fragments (changes/) and the docs' code
 # references (scripts/doc_refs.py).
@@ -98,14 +99,15 @@ units() {
             scripts/build-packages.sh | scripts/check-package-bundles.py | scripts/package-smoke.sh | \
                 .forgejo/workflows/release.yml | server/MANIFEST.in)
                 set -- package server ;;
-            server/pyproject.toml | server/uv.lock) set -- package server browser ;;
+            # registry/ installs server/ and protocol/ of this checkout (a uv path dependency).
+            server/pyproject.toml | server/uv.lock) set -- package server browser registry ;;
             # The browser smoke: its driver, its seed and the start it shares with the packaging
             # smoke, and the testkit's browser helpers with its pinned playwright-core.
             scripts/smoke-lib.sh) set -- package browser ;;
             scripts/browser-smoke.sh | scripts/browser-smoke.mjs | scripts/browser_smoke_seed.py)
                 set -- browser ;;
             testkit/src/browser.js | testkit/package.json | testkit/package-lock.json) set -- client browser ;;
-            protocol/pyproject.toml) set -- protocol server client package surface ;;
+            protocol/pyproject.toml) set -- protocol server client package surface registry ;;
             # Before *.md: the scenario format and the README are part of the package. The server
             # depends on taflor-protocol and reads its schemas and catalogues, so it runs too.
             # The client's conformance test (tests/js/test_conformance_offline.mjs) plays the
@@ -126,6 +128,9 @@ units() {
             server/taflor_server/plugins/*) set -- server client package types browser ;;
             server/taflor_server/bundled.py) set -- server package ;;
             *.md | LICENSES/* | REUSE.toml | .forgejo/* | .gitignore) continue ;;
+            # The submission service, and the validator and fetch it takes from the server.
+            registry/*) set -- registry ;;
+            server/taflor_server/installs/*) set -- server surface browser registry ;;
             # The type check covers the table client (static/table/tsconfig.json).
             server/taflor_server/static/*) set -- server client types surface browser ;;
             server/taflor_server/tests/js/* | server/taflor_server/tests/*.mjs) set -- client server ;;
@@ -334,6 +339,25 @@ test_browser() {
     bash "$root/scripts/browser-smoke.sh" chromium
 }
 
+test_registry() {
+    local work
+    # registry/ has a uv project of its own: taflor-server from ../server, ruff at its own pin.
+    # This runs in a subshell (run_units): its exit removes the test database's folder.
+    work="$(mktemp -d)"
+    # shellcheck disable=SC2064
+    trap "rm -rf $(printf '%q' "$work")" EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    cd "$root/registry" || return 1
+    export REGISTRY_DEBUG=1 REGISTRY_DB_PATH="$work/service.sqlite3" REGISTRY_STATIC_ROOT="$work/static"
+    uv sync --frozen --quiet &&
+        uv run --frozen --quiet ruff check . &&
+        uv run --frozen --quiet ruff format --check . &&
+        uv run --frozen --quiet python manage.py makemigrations --check --dry-run &&
+        uv run --frozen --quiet python -W ignore::UserWarning manage.py test --noinput --parallel "$jobs" \
+            submissions registry_tools
+}
+
 run_in_subshell() {
     ("$@")
 }
@@ -350,7 +374,8 @@ run_units() {
             types) step "types" test_types ;;
             surface) step "API surface" test_surface ;;
             browser) step "browser smoke" test_browser ;;
-            ALL) run_units server client website protocol package types surface browser ;;
+            registry) step "registry tests" run_in_subshell test_registry ;;
+            ALL) run_units server client website protocol package types surface browser registry ;;
             *) echo "unknown unit: $unit" >&2; failed+=("unknown unit $unit") ;;
         esac
     done
@@ -383,7 +408,7 @@ case "${1:-}" in
         ;;
     full)
         quick
-        run_units server client website protocol package types surface browser
+        run_units server client website protocol package types surface browser registry
         summary
         ;;
     tests)
@@ -395,7 +420,7 @@ case "${1:-}" in
         tracked_copy "${2:?usage: scripts/check.sh tracked-copy DIR}"
         ;;
     *)
-        sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+        sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
         exit 2
         ;;
 esac

@@ -4,7 +4,7 @@
 # Every push: checks (the locked dependencies: Python 3.14, Django 6.1, with the packaging smoke
 # of the package unit), types (tsc --checkJs), api-surface (the public API against the last
 # release), process-model (the Redis channel layer and cache), browser (the browser smoke in
-# Chromium), dco on pull requests. Nightly also: latest (the newest Python and every dependency at
+# Chromium), registry (the registry's submission service in registry/), dco on pull requests. Nightly also: latest (the newest Python and every dependency at
 # its newest release, Django included) and browser-firefox (the browser smoke in Firefox).
 name: ci
 
@@ -92,6 +92,22 @@ jobs:
         run: cd server && uv sync --frozen
       - name: API surface diff
         run: scripts/check.sh tests surface
+
+  # The registry's submission service (registry/README.md): its tests on SQLite, its migrations
+  # and ruff, with taflor-server and taflor-protocol of this checkout. The tests make throwaway
+  # git repositories, and the image has git.
+  registry:
+    runs-on: docker
+    container:
+      image: python:3.14-trixie
+    steps:
+      - name: Node for the actions
+        run: apt-get update --quiet && apt-get install --yes --quiet --no-install-recommends nodejs
+      - uses: https://code.forgejo.org/actions/checkout@v4
+      - name: uv
+        run: pip install --quiet "uv==$UV_VERSION"
+      - name: Registry tests
+        run: scripts/check.sh tests registry
 
   # The multi-process model (SPEC §2.2): the server tests on the Redis channel layer and cache
   # that REDIS_URL switches on, each test process under keys of its own (testing/runner.py).

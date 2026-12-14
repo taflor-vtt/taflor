@@ -1,0 +1,131 @@
+{% extends "submissions/base.html" %}
+{% load i18n %}
+{% block title %}{{ submission }}{% endblock %}
+{% block content %}
+{% with r=submission.result d=submission.diff %}
+<p><a href="{% url 'review-queue' %}">{% translate "Review queue" %}</a></p>
+<h1>{% if submission.plugin_id %}<span class="mono">{{ submission.plugin_id }} {{ submission.version }}</span>{% else %}{% translate "Submission" %}{% endif %}
+  {% if r.title %}<small>{{ r.title }}</small>{% endif %}</h1>
+<p class="state state-{{ submission.state }}">{{ submission.get_state_display }}{% if submission.decided_by %} · {{ submission.decided_by }}, {{ submission.decided_at|date:"SHORT_DATETIME_FORMAT" }}{% endif %}{% if submission.commit %} · <span class="mono">{{ submission.commit|slice:":10" }}</span>{% endif %}</p>
+{% if submission.state == "pending" %}
+  {% if submission.held %}
+  <p>{% translate "In the branch pending, waiting for the maintainer's merge into main on lorebase:" %}</p>
+  <ul class="problems">{% for reason in submission.held %}<li class="mono">{{ reason }}</li>{% endfor %}</ul>
+  {% else %}
+  <p>{% translate "In the branch pending. CI moves it into main within minutes." %}</p>
+  {% endif %}
+{% endif %}
+
+<div class="cols">
+<section class="card">
+  <h2>{% translate "Submission" %}</h2>
+  <dl class="facts">
+    <dt>{% translate "URL" %}</dt><dd class="mono break">{{ submission.url }}</dd>
+    <dt>{% translate "Kind" %}</dt><dd>{{ submission.get_kind_display }}</dd>
+    <dt>{% translate "From" %}</dt><dd>{{ submission.get_origin_display }}{% if submission.email %}, {{ submission.email }}{% endif %}</dd>
+    <dt>{% translate "Submitted" %}</dt><dd>{{ submission.created|date:"SHORT_DATETIME_FORMAT" }} UTC</dd>
+  </dl>
+  {% if submission.note %}<h3>{% translate "Note" %}</h3><p class="note">{{ submission.note|linebreaksbr }}</p>{% endif %}
+  {% if listing %}
+    <h3>{% translate "Listed" %}</h3>
+    <dl class="facts">
+      <dt>{% translate "Owner" %}</dt><dd>{{ listing.owner }}</dd>
+      <dt>{% translate "Source" %}</dt><dd class="mono break">{{ listing.source }}</dd>
+      <dt>{% translate "Versions" %}</dt><dd class="mono">{% for v in listing.versions %}{{ v.version }}{% if v.status and v.status != "stable" %} ({{ v.status }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+    </dl>
+  {% else %}
+    <p class="tag new">{% translate "new listing" %}</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>{% translate "Checks" %}</h2>
+  {% if submission.errors %}
+    <ul class="problems">{% for error in submission.errors %}<li>{{ error }}</li>{% endfor %}</ul>
+  {% elif submission.state == "queued" %}
+    <p>{% translate "Not checked yet." %}</p>
+  {% else %}
+    <p class="good">{% if submission.kind == "extension" %}{% translate "The wheel checks passed." %}{% else %}{% translate "Taflor's install validator passed." %}{% endif %}</p>
+  {% endif %}
+  {% if r.warnings %}<ul class="warnings">{% for w in r.warnings %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}
+  <dl class="facts">
+    {% if r.tier %}<dt>{% translate "Tier" %}</dt><dd><span class="tier tier-{{ r.tier_rank }}">T{{ r.tier_rank }}</span> {{ r.tier }}{% if d.previous_tier and d.previous_tier != r.tier %} <span class="bad">({% blocktranslate with old=d.previous_tier %}was {{ old }}{% endblocktranslate %})</span>{% endif %}</dd>{% endif %}
+    {% if r.kind %}<dt>{% translate "Manifest kind" %}</dt><dd>{{ r.kind }}</dd>{% endif %}
+    {% if r.package %}<dt>{% translate "Package" %}</dt><dd class="mono">{{ r.package }}</dd>{% endif %}
+    <dt>{% translate "Licence" %}</dt><dd class="mono">{{ r.license|default:"-" }}</dd>
+    <dt>{% translate "API" %}</dt><dd class="mono">{{ r.api|default:"-" }}{% if d.previous_api and d.previous_api != r.api %} ({% blocktranslate with old=d.previous_api %}was {{ old }}{% endblocktranslate %}){% endif %}</dd>
+    {% if r.size %}<dt>{% translate "Size" %}</dt><dd>{{ r.size|filesizeformat }}</dd>{% endif %}
+    {% if r.sha256 %}<dt>sha256</dt><dd class="mono break">{{ r.sha256 }}</dd>{% endif %}
+    {% if r.download %}<dt>{% translate "Download" %}</dt><dd class="mono break">{{ r.download }}</dd>{% endif %}
+    {% if r.uses_1_2 %}<dt>{% translate "Needs Taflor 1.2" %}</dt><dd class="mono">{{ r.uses_1_2|join:", " }}</dd>{% endif %}
+    {% if r.requires_dist is not None and r.package %}<dt>{% translate "Dependencies" %}</dt><dd class="mono">{% for dep in r.requires_dist %}{{ dep }}<br>{% empty %}-{% endfor %}</dd>{% endif %}
+  </dl>
+</section>
+</div>
+
+{% if submission.state == "review" %}
+<div class="cols">
+<section class="card">
+  <h2>{% translate "Accept" %}</h2>
+  {% if submission.acceptable %}
+  <form method="post" action="{% url 'review-accept' submission.pk %}" class="form">
+    {% csrf_token %}
+    {% if not listing %}
+      {% if r.id_guessed %}<div class="field"><label for="id_plugin_id">{{ accept_form.plugin_id.label }}</label>{{ accept_form.plugin_id }}</div>{% endif %}
+      <div class="field"><label for="id_owner">{{ accept_form.owner.label }}</label>{{ accept_form.owner }}</div>
+      <div class="field"><label for="id_source">{{ accept_form.source.label }}</label>{{ accept_form.source }}</div>
+      {% if submission.kind == "extension" %}<div class="field"><label for="id_title">{{ accept_form.title.label }}</label>{{ accept_form.title }}<p class="help">{{ accept_form.title.help_text }}</p></div>{% endif %}
+    {% endif %}
+    {% if submission.kind == "extension" %}
+      <div class="field"><label for="id_api">{{ accept_form.api.label }}</label>{{ accept_form.api }}<p class="help">{{ accept_form.api.help_text }}</p></div>
+    {% endif %}
+    <button class="primary">{% if listing %}{% translate "Accept this version" %}{% else %}{% translate "Accept the listing" %}{% endif %}</button>
+  </form>
+  {% else %}
+  <p>{% translate "A submission with problems can only be rejected." %}</p>
+  {% endif %}
+</section>
+<section class="card">
+  <h2>{% translate "Reject" %}</h2>
+  <form method="post" action="{% url 'review-reject' submission.pk %}" class="form">
+    {% csrf_token %}
+    <div class="field"><label for="id_reason">{{ reject_form.reason.label }}</label>{{ reject_form.reason }}<p class="help">{{ reject_form.reason.help_text }}</p></div>
+    <button class="danger">{% translate "Reject" %}</button>
+  </form>
+</section>
+</div>
+{% elif submission.reason %}
+<section class="card"><h2>{% translate "Reason" %}</h2><p>{{ submission.reason|linebreaksbr }}</p></section>
+{% endif %}
+
+{% if d.previous %}
+<section class="card">
+  <h2>{% blocktranslate with old=d.previous %}Changes since {{ old }}{% endblocktranslate %}</h2>
+  {% if d.missing %}
+    <p class="bad">{% translate "The listed version's archive could not be fetched with its sha256, so there is no diff." %}</p>
+  {% elif d.too_large %}
+    <p class="bad">{% translate "One of the two archives has too many files or bytes for a diff." %}</p>
+  {% else %}
+    <p>{% blocktranslate with a=d.added|length r=d.removed|length c=d.changed|length %}{{ a }} added, {{ r }} removed, {{ c }} changed{% endblocktranslate %}</p>
+    {% if d.added %}<p class="mono">+ {{ d.added|join:", " }}</p>{% endif %}
+    {% if d.removed %}<p class="mono">- {{ d.removed|join:", " }}</p>{% endif %}
+    {% for t in d.texts %}
+      <details{% if forloop.counter <= 3 %} open{% endif %}><summary class="mono">{{ t.path }}</summary>
+      <pre class="diff">{% for line in t.lines %}<span class="{% if line|slice:':1' == '+' %}add{% elif line|slice:':1' == '-' %}del{% elif line|slice:':2' == '@@' %}hunk{% endif %}">{{ line }}</span>
+{% endfor %}{% if t.cut %}…{% endif %}</pre></details>
+    {% endfor %}
+    {% if d.cut %}<p>{% translate "The diff is cut here." %}</p>{% endif %}
+  {% endif %}
+</section>
+{% endif %}
+
+{% if r.files %}
+<section class="card">
+  <h2>{% blocktranslate count n=r.files|length %}{{ n }} file{% plural %}{{ n }} files{% endblocktranslate %}</h2>
+  <table class="list files"><tbody>
+    {% for f in r.files %}<tr><td class="mono">{{ f.path }}</td><td class="num">{{ f.size|filesizeformat }}</td><td class="mono hash">{{ f.sha256|slice:":12" }}</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+{% endif %}
+{% endwith %}
+{% endblock %}

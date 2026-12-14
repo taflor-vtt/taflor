@@ -1,0 +1,18 @@
+# The build context is the repository root: only the registry, the server and protocol packages
+# it installs, and the licence texts and changelog the server package links go in.
+*
+!registry/
+!server/
+!protocol/
+!LICENSES/
+!CHANGELOG.md
+registry/data/
+registry/Dockerfile*
+**/.venv/
+**/node_modules/
+**/__pycache__/
+**/.ruff_cache/
+**/*.py[cod]
+**/*.egg-info/
+server/build/
+**/tests/
