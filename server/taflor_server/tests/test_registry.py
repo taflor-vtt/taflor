@@ -27,7 +27,8 @@ from taflor_server.tests.test_installs_services import (
 )
 
 OFFICIAL = catalogues.OFFICIAL_INDEX
-MIRROR = catalogues.MIRROR
+#: Where the authors' release zips lie: the index names their downloads (SPEC §10.12).
+RELEASES = "https://plugins.example.org/moss/releases/"
 
 
 def minisign_key(private, key_id=b"\x01\x02\x03\x04\x05\x06\x07\x08"):
@@ -250,9 +251,9 @@ class RegistryTestCase(ServiceTestCase):
         self.addCleanup(cache.clear)
 
     def release(self, version, **fields):
-        """An archive of ``moss`` at ``version`` on the mirror: its index entry."""
+        """An archive of ``moss`` at ``version`` on its author's host: its index entry."""
         data = zipped(plugin({"a.json": {}}, version=version))
-        url = f"{MIRROR}moss/{version}.zip"
+        url = f"{RELEASES}{version}.zip"
         self.network.answers[url] = data
         return {
             "version": version,
@@ -502,52 +503,43 @@ class BrowserTests(RegistryTestCase):
                 "category": "maps",
                 "systems": [{"id": "dnd5e", "version": "^2.0"}, {"id": "fate"}],
                 "license": "MIT",
-                "icon": f"{MIRROR}moss/1.0.0/icon.svg",
-                "media": [
-                    {"type": "screenshot", "url": f"{MIRROR}moss/1.0.0/a.png"},
-                    {"type": "screenshot", "url": "https://tracker.example/b.png"},
-                    {"type": "video", "url": "https://video.example/v"},
-                ],
+                "media": [{"type": "video", "url": "https://video.example/v"}],
                 "status": "deprecated",
                 "reason": "Use Fern.",
             },
         )
         entry = services.catalogue(actor=self.admin)["entries"][0]
-        self.assertEqual(entry["icon"], f"{MIRROR}moss/1.0.0/icon.svg")
-        self.assertEqual(
-            [s["url"] for s in entry["screenshots"]], [f"{MIRROR}moss/1.0.0/a.png"]
-        )
         self.assertEqual(entry["videos"], ["https://video.example/v"])
         self.assertEqual(
             (entry["category"], entry["systems"], entry["license"]),
             ("maps", ["dnd5e ^2.0", "fate"], "MIT"),
         )
-        self.assertTrue(entry["needs_new"])
         self.assertEqual(entry["deprecated"], "Use Fern.")
 
-    def test_another_catalogue_shows_no_pictures(self):
-        data = zipped(plugin({"a.json": {}}, version="1.0.0"))
-        self.network.answers[CATALOG] = unsigned(
-            [
-                {
-                    "id": "moss",
-                    "icon": f"{MIRROR}moss/icon.svg",
-                    "versions": [
-                        {
-                            "version": "1.0.0",
-                            "sha256": hashlib.sha256(data).hexdigest(),
-                            "manifest": "https://plugins.example.org/m.json",
-                            "tier": "content",
-                        }
-                    ],
-                }
-            ]
+    def test_the_browser_shows_no_pictures(self):
+        # Neither the official index nor another catalogue brings pictures into the
+        # management interface: their icons and screenshots aren't read.
+        self.publish(
+            [self.release("1.0.0")],
+            listing={
+                "title": {"en": "Moss"},
+                "icon": "https://taflor.org/registry/files/moss/icon.svg",
+                "media": [
+                    {
+                        "type": "screenshot",
+                        "url": "https://taflor.org/registry/files/moss/a.png",
+                    }
+                ],
+            },
         )
-        entries = services.catalogue(actor=self.admin)["entries"]
-        self.assertEqual(
-            [(e["catalog"], e["icon"], e["needs_new"]) for e in entries],
-            [(CATALOG, "", False)],
-        )
+        entry = services.catalogue(actor=self.admin)["entries"][0]
+        self.assertNotIn("icon", entry)
+        self.assertNotIn("screenshots", entry)
+        self.client.force_login(self.admin)
+        page = self.client.get(reverse("manage:plugin_catalogue"))
+        self.assertContains(page, "Moss")
+        self.assertNotContains(page, "<img")
+        self.assertNotContains(page, "registry/files")
 
 
 class CheckCommandTests(RegistryTestCase):
@@ -618,13 +610,6 @@ class ScreenTests(RegistryTestCase):
         self.assertContains(page, "It mines coins.")
         self.assertContains(page, "It keeps running where it is on")
         self.assertNotContains(page, "switch-on")
-
-    def test_the_install_screen_allows_pictures_from_the_mirror(self):
-        self.client.force_login(self.admin)
-        response = self.client.get(reverse("manage:plugin_install"))
-        policy = response.headers["Content-Security-Policy"]
-        img = next(part for part in policy.split(";") if "img-src" in part)
-        self.assertIn(catalogues.MIRROR_ORIGIN, img)
 
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "registry"

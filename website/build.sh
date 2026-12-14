@@ -19,10 +19,9 @@ placeholders=()
 rm -rf "$dist"
 mkdir -p "$dist"
 # The product pages show the newest release of the changelog.
-# The plugins page judges compatibility by the plugin API, the protocol and the server API.
+# The plugins page judges compatibility by the plugin API and the protocol.
 python3 "$here/build_pages.py" "$here/src" "$dist" --changelog "$here/../CHANGELOG.md" \
-    --protocol-js "$here/../protocol/version.js" \
-    --extensions-py "$here/../server/taflor_server/extensions.py" "${placeholders[@]}"
+    --protocol-js "$here/../protocol/version.js" "${placeholders[@]}"
 
 # The JSON Schemas, where their $id (https://taflor.org/schemas/<path>) points.
 python3 "$here/build_schemas.py" "$here/../protocol/schemas" "$dist/schemas"

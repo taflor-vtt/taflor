@@ -12777,14 +12777,6 @@ msgstr "Videos"
 msgid "Video %(number)s"
 msgstr "Video %(number)s"
 
-#: templates/taflor_manage/plugins/_catalogue.html:24
-msgid "Taflor 1.1 doesn't install this version."
-msgstr "Taflor 1.1 installiert diese Version nicht."
-
-#: templates/taflor_manage/plugins/_catalogue.html:24
-msgid "needs Taflor 1.2"
-msgstr "braucht Taflor 1.2"
-
 #: templates/taflor_manage/plugins/_review.html:35
 #, python-format
 msgid "%(catalog)s yanked this version: %(reason)s"

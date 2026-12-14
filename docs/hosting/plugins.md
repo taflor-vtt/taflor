@@ -64,11 +64,9 @@ plugins.
 ## The registry { #registry }
 
 `plugins.catalogs` lists the official registry, `https://taflor.org/registry/index.json`, from
-the start. The install dialog shows its plugins with their icon, screenshots, category, systems
-and licence. Pictures come only from the registry's mirror on taflor.org, and a video is a link.
-A version marked "needs Taflor 1.2" can't be installed on Taflor 1.1. To switch the registry off,
-remove its address from the list under *Manage > Security* or from `plugins.catalogs` in
-`taflor.toml`.
+the start. The install dialog lists its plugins with their category, systems and licence. It shows
+no pictures from any catalogue, and a video appears as a link. To switch the registry off, remove
+its address from the list under *Manage > Security* or from `plugins.catalogs` in `taflor.toml`.
 
 Taflor reads the registry's index over https, like any other catalogue, and checks each plugin
 against the sha256 the index gives. The index isn't signed for now, and Taflor ships no registry

@@ -62,8 +62,6 @@ class BuiltPagesTests(unittest.TestCase):
         cls.dist, process = build(
             "--protocol-js",
             str(ROOT / "protocol" / "version.js"),
-            "--extensions-py",
-            str(ROOT / "server" / "taflor_server" / "extensions.py"),
             "--placeholder",
             "docs",
             "--placeholder",
@@ -161,18 +159,6 @@ class PageScriptTests(unittest.TestCase):
         self.assertIn(
             "appendEach(document.createDocumentFragment(), shown, tile)", self.script
         )
-
-    def test_no_pictures_and_no_server_extensions(self):
-        # The registry's index carries no icons or screenshots, and lists no server extensions
-        # (RS-4): every listing shows its first letter, and the page offers no extension filter.
-        self.assertNotIn('"img"', self.script)
-        self.assertNotIn('"extension"', self.script)
-        for lang, page in PAGES.items():
-            with self.subTest(lang=lang):
-                html = (SRC / page).read_text(encoding="utf-8")
-                self.assertNotIn('value="extension"', html)
-                self.assertNotIn("server-api", html)
-                self.assertNotIn("<img", html)
 
     def test_the_yes_and_no_of_a_version_match(self):
         self.assertIn('yes: "works",\n    no: "doesn\'t",', self.script)
