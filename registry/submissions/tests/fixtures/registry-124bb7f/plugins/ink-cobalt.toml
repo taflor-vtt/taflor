@@ -1,0 +1,14 @@
+owner = "taflor"
+source = "https://lorebase.eu/taflor/plugins"
+path = "plugins/ink-cobalt"
+manifest = "https://lorebase.eu/taflor/plugins/raw/branch/manifests/ink-cobalt.json"
+category = "ui"
+tags = ["ink", "labels"]
+
+[[versions]]
+version = "0.1.0"
+download = "https://lorebase.eu/taflor/plugins/releases/download/ink-cobalt%400.1.0/ink-cobalt-0.1.0.zip"
+sha256 = "87b9ebf7ac53badadd791395a44472803dc33478553daf06d091681c25234d29"
+size = 1216
+tier = "skin"
+reviewed = { by = "ci", at = 2026-12-11T17:57:16Z }

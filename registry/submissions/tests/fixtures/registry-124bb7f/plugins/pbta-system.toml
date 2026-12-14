@@ -1,0 +1,24 @@
+owner = "taflor"
+source = "https://lorebase.eu/taflor/plugins"
+path = "plugins/pbta-system"
+manifest = "https://lorebase.eu/taflor/plugins/raw/branch/manifests/pbta-system.json"
+category = "system"
+tags = ["pbta", "2d6"]
+
+[[versions]]
+version = "1.1.0"
+download = "https://lorebase.eu/taflor/plugins/releases/download/pbta-system%401.1.0/pbta-system-1.1.0.zip"
+sha256 = "c8d648f1d888cf69745001d5fe980571fdcfb3eba4dea3a86ba4693d119c0658"
+size = 15741
+api = "^1.0"
+tier = "iframe"
+reviewed = { by = "ci", at = 2026-12-12T15:17:04Z }
+
+[[versions]]
+version = "1.0.1"
+download = "https://lorebase.eu/taflor/plugins/releases/download/pbta-system%401.0.1/pbta-system-1.0.1.zip"
+sha256 = "0358cc13ad981ff1a968d76670b40ec69e2e6a56f15c9e7524dea00e59577b8a"
+size = 13762
+api = "^1.0"
+tier = "iframe"
+reviewed = { by = "ci", at = 2026-12-11T17:57:18Z }

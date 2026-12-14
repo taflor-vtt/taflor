@@ -1,0 +1,14 @@
+owner = "taflor"
+source = "https://lorebase.eu/taflor/plugins"
+path = "plugins/harbour-skin"
+manifest = "https://lorebase.eu/taflor/plugins/raw/branch/manifests/harbour-skin.json"
+category = "ui"
+tags = ["skin", "harbour"]
+
+[[versions]]
+version = "0.1.0"
+download = "https://lorebase.eu/taflor/plugins/releases/download/harbour-skin%400.1.0/harbour-skin-0.1.0.zip"
+sha256 = "3e31653de4a6be20ab69e8596b4904e57492ba4b0d27435ca914c6339058d881"
+size = 1506
+tier = "skin"
+reviewed = { by = "ci", at = 2026-12-11T17:57:14Z }

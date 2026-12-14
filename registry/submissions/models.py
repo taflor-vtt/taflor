@@ -174,6 +174,7 @@ class AuditEntry(models.Model):
         YANK = "yank", _("Yanked")
         BLOCK = "block", _("Blocked")
         LIFT = "lift", _("Made stable again")
+        RECHECK = "recheck", _("Sent back to the checks")
         IMPORT = "import", _("Imported")
 
     at = models.DateTimeField(auto_now_add=True, db_index=True)

@@ -1,0 +1,15 @@
+owner = "taflor"
+source = "https://lorebase.eu/taflor/plugins"
+path = "plugins/lantern"
+manifest = "https://lorebase.eu/taflor/plugins/raw/branch/manifests/lantern.json"
+category = "tools"
+tags = ["light", "effect"]
+
+[[versions]]
+version = "0.1.0"
+download = "https://lorebase.eu/taflor/plugins/releases/download/lantern%400.1.0/lantern-0.1.0.zip"
+sha256 = "b785a5bfdb2c05bd30d6b24104e127c9604f7896e160e90bc50797de1585c5d6"
+size = 2240
+api = "^1.0"
+tier = "module"
+reviewed = { by = "sven", at = 2026-12-12T16:07:00Z }
