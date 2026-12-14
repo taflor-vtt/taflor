@@ -445,15 +445,15 @@ def _check_documents(archive, plan):
 
 def _installed_versions(plugin_id):
     """``[(version, manifest)]`` of ``plugin_id`` installed for the whole instance, newest
-    first. A version a catalogue blocks, or that was switched off as malware, counts as not
-    installed: an import never pins it in the new game (SPEC §10.12)."""
+    first. A version a catalogue blocks counts as not installed: an import never pins it in the
+    new game (SPEC §10.12)."""
     found = []
     statuses = catalogues.statuses()
-    for version, manifest, sha256, switched_off in PluginRecord.objects.filter(
+    for version, manifest, sha256 in PluginRecord.objects.filter(
         game=None, bundled=False, plugin_id=plugin_id
-    ).values_list("version", "manifest", "sha256", "switched_off"):
+    ).values_list("version", "manifest", "sha256"):
         status = catalogues.status_of(plugin_id, version, sha256, found=statuses)
-        if switched_off or (status is not None and status.blocked):
+        if status is not None and status.blocked:
             continue
         try:
             found.append((semver.Version.parse(version), version, manifest))

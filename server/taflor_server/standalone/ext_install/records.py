@@ -38,7 +38,13 @@ def _row(app, entry):
 
 def lock_hash(entry):
     """The sha256 of the entry's wheel: the built one's, or the first of its pinned line."""
-    return lockfile.wheel_sha256(entry)
+    if entry.get("sha256"):
+        return entry["sha256"]
+    marker = "--hash=sha256:"
+    requirement = entry.get("requirement", "")
+    if marker in requirement:
+        return requirement.split(marker, 1)[1].split(" ", 1)[0][:64]
+    return ""
 
 
 def state():
@@ -59,9 +65,7 @@ def state():
     for app, row in rows.items():
         entry = lock["extensions"].get(app, {})
         extension = loaded.get(app)
-        if lockfile.BLOCKED in entry:
-            row.update(status=FAILED, detail=blocked_detail(entry[lockfile.BLOCKED]))
-        elif entry.get("status") == lockfile.INCOMPATIBLE:
+        if entry.get("status") == lockfile.INCOMPATIBLE:
             row.update(status=INCOMPATIBLE, detail=entry.get("detail", ""))
         elif extension is not None:
             row.update(
@@ -115,23 +119,6 @@ def installed(app, entry):
             "detail": "",
             "updated_at": timezone.now(),
         },
-    )
-
-
-def blocked_detail(blocked):
-    """The record's detail for a wheel the registry blocks as malware."""
-    return (
-        f"the registry blocks it as malware ({blocked.get('reason', '')}): it stays out "
-        "from the next start. Remove it."
-    )
-
-
-def blocked(app, reason):
-    """The registry blocked ``app``'s wheel as malware (``registry.block``)."""
-    ExtensionRecord.objects.filter(app_name=app).update(
-        status=FAILED,
-        detail=blocked_detail({"reason": reason}),
-        updated_at=timezone.now(),
     )
 
 

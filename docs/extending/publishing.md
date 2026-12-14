@@ -257,7 +257,7 @@ A listing you no longer maintain can be marked `deprecated` with a reason. It st
 and shows the reason.
 
 Blocking is the maintainers' takedown, with a reason type: `malware`, `license`, `broken` or
-`other`. Instances refuse a blocked version. For malware they also switch it off in every game
-where it is installed, and for the other reasons they warn the admins who have it. A security hole
+`other`. Instances refuse a blocked version and warn the admins who have it installed, who then
+switch it off or uninstall it. A security hole
 in a plugin of yours goes to security@taflor.org, not to a public issue, and the maintainers
 decide with you whether a yank is enough.

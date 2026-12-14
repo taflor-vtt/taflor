@@ -14,7 +14,7 @@ from django.db import connection
 from django.db.migrations.recorder import MigrationRecorder
 
 from taflor_server.installs import audit
-from taflor_server.standalone.ext_install import lockfile, records, registry
+from taflor_server.standalone.ext_install import lockfile, records
 from taflor_server.standalone.ext_install.pipeline import Pipeline, PipelineError
 
 INSTALL = "extension.install"
@@ -36,8 +36,7 @@ class NotLoaded(PipelineError):
 
 
 def pipeline(runner=None):
-    """The pipeline of this instance, refusing blocked wheels (``registry.vet``)."""
-    return Pipeline(settings.TABLE_DATA_DIR, runner=runner, vet=registry.vet)
+    return Pipeline(settings.TABLE_DATA_DIR, runner=runner)
 
 
 def install(
@@ -123,7 +122,6 @@ def remove(app, *, actor=None, keep_data=False, backup=True, out=None, runner=No
                 "migrate", app_config(app).label, "zero", interactive=False, stdout=out
             )
         worker._remove(app)
-        registry.forget(entry)
     records.removed(app)
     audit.record(
         REMOVE,

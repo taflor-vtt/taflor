@@ -70,11 +70,12 @@ A version marked "needs Taflor 1.2" can't be installed on Taflor 1.1. To switch 
 remove its address from the list under *Manage > Security* or from `plugins.catalogs` in
 `taflor.toml`.
 
-The registry signs its index. Taflor checks the signature with the keys it ships, the CI's key
-`10752545BCEBBCD6` and the spare `74516BB28BC99427` (the `.pub` files in the registry's `keys/`
-folder), and refuses an index that has expired, claims a time in the future or is older than the
-last one it accepted.
-The catalogue tab of the install dialog says why it refused one. Other catalogues aren't signed.
+Taflor reads the registry's index over https, like any other catalogue, and checks each plugin
+against the sha256 the index gives. The index isn't signed for now, and Taflor ships no registry
+key. An operator who wants a signed index sets the registry's public keys (minisign `.pub` lines)
+in `TABLE_REGISTRY_KEYS`. Taflor then refuses an index without a valid signature, one that has
+expired, claims a time in the future or is older than the last one it accepted, and the
+catalogue tab of the install dialog says why.
 
 Every catalogue can mark a version:
 
@@ -82,12 +83,9 @@ Every catalogue can mark a version:
 |---|---|
 | yanked | doesn't offer it as the newest version or as an update. A game or an install that names that exact version still gets it, with the reason on the review screen and the plugin's page |
 | blocked | refuses it from every source and in every game that doesn't have it on yet. Where it is on, it keeps running, and a banner on every management page shows the reason |
-| blocked as malware, by the official registry | switches it off in every game at once, writes a row per game to the audit log, and shows it in the banner and on the plugin's page. Open tables of those games reload at once, with a notice. The plugin stays installed, so its data stays. Nothing switches it on again by itself |
 
-After a false positive, once the registry has lifted the block, the plugin's page offers "Switch
-back on": the games that had it on get it back, their open tables reload, and the audit log
-records who did it. A malware block from a catalogue other than the official one only blocks and
-warns, it switches nothing off.
+A block as malware works the same way: Taflor switches nothing off by itself. Open the plugin's
+page and switch it off everywhere, or uninstall it.
 
 Taflor reads its catalogues again when you install or check for an update, and once a day when an
 admin opens the dashboard. To check on a schedule of your own, run

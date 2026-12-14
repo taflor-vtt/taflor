@@ -3,8 +3,7 @@
 - ``installed``: the instance's plugins with their versions, sources, hashes and the games
   that use them, and the games' own installs. A GM reads it, limited to their games.
 - ``detail``: one plugin, with update, rollback, "disable everywhere" and uninstall (admin),
-  and what the catalogues say of its versions: yanked, blocked, switched off as malware, with
-  the admin's undo of a switch-off (``switch_on``, §10.12).
+  and what the catalogues say of its versions: yanked or blocked (§10.12).
 - ``install``: the catalogue browser and the forms of the sources ``install_options`` allows.
   A source the policy leaves out isn't shown. A GM installs into a game they lead.
 - ``job``: an install runs as a ``PluginInstallJob``. Its page polls the status part (htmx)
@@ -251,21 +250,6 @@ def disable_everywhere(request, plugin_id):
     except services.Refused as refused:
         return _refused(request, refused, back=back)
     return _changed(request, moved=games, left=left, back=back)
-
-
-@require_POST
-@manage_view()
-def switch_on(request, plugin_id):
-    """The admin's undo of a malware switch-off after a false positive (§10.12): the games
-    that pin the version get it back."""
-    back = reverse("manage:plugin", args=[plugin_id])
-    try:
-        services.undo_switch_off(
-            plugin_id, request.POST.get("version", ""), actor=request.user
-        )
-    except services.Refused as refused:
-        return _refused(request, refused, back=back)
-    return redirect(back)
 
 
 @require_POST

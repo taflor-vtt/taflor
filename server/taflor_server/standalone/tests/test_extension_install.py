@@ -636,6 +636,15 @@ class CommandTests(PipelineMixin, TestCase):
             self.run_command("list"), "No server extensions are installed.\n"
         )
 
+    def test_an_install_over_another_version_is_audited_as_an_update(self):
+        self.run_command("install", self.folder("demo-ext"))
+        self.run_command("install", self.folder("demo-ext"))
+        audit = AuditEntry.objects.get(action="extension.update")
+        self.assertEqual((audit.target, audit.detail["from"]), ("demo_ext", "1.2.0"))
+        self.assertEqual(
+            AuditEntry.objects.filter(action="extension.install").count(), 1
+        )
+
     def test_refusals(self):
         with self.assertRaisesMessage(CommandError, "needs Django<5"):
             self.run_command("install", self.folder("old-ext"))
