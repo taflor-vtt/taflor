@@ -9,9 +9,9 @@ from django.utils import translation
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
-from submissions import checks, limits, listings, mails
-from submissions.forms import AcceptForm, RejectForm, SubmitForm
-from submissions.models import LoginFailure, Submission
+from submissions import checks, decisions, limits, mails
+from submissions.forms import AcceptForm, RejectForm, StatusForm, SubmitForm
+from submissions.models import AuditEntry, Listing, LoginFailure, Submission, Version
 
 # -- the public form -----------------------------------------------------------
 
@@ -82,68 +82,36 @@ def status(request, token):
 def queue(request):
     waiting = Submission.objects.filter(state=Submission.State.REVIEW).order_by("created")
     pending = Submission.objects.filter(state=Submission.State.QUEUED).order_by("created")
-    # The newest one's reasons are the branch's current ones.
-    merging = list(Submission.objects.filter(state=Submission.State.PENDING).order_by("decided_at"))
     decided = Submission.objects.filter(state__in=[Submission.State.ACCEPTED, Submission.State.REJECTED]).order_by(
         "-decided_at"
     )[:30]
-    return render(
-        request,
-        "submissions/queue.html",
-        {"waiting": waiting, "pending": pending, "merging": merging, "decided": decided},
-    )
+    return render(request, "submissions/queue.html", {"waiting": waiting, "pending": pending, "decided": decided})
 
 
 @staff_member_required(login_url="review-login")
 def detail(request, pk):
     submission = get_object_or_404(Submission, pk=pk)
-    current = None
-    if submission.plugin_id:
-        current = checks.listing(submission.section, submission.plugin_id)
-    accept_form = AcceptForm(
-        initial={
-            "plugin_id": submission.plugin_id,
-            "owner": "",
-            "source": source_guess(submission),
-            "api": previous_api(current),
-            "title": submission.result.get("title", ""),
-        }
-    )
+    current = checks.listing_of(submission.plugin_id)
     return render(
         request,
         "submissions/detail.html",
         {
             "submission": submission,
             "listing": current,
-            "accept_form": accept_form,
+            "versions": sorted_versions(current) if current else [],
+            "accept_form": AcceptForm(initial={"source": source_guess(submission)}),
             "reject_form": RejectForm(initial={"reason": "\n".join(submission.errors)}),
         },
     )
 
 
-def previous_api(current):
-    """The API range of the newest listed version, the likely one of a new extension version."""
-    version = checks.newest(current)
-    return version.get("api", "") if version else ""
+def sorted_versions(listing):
+    return sorted(listing.versions.all(), key=lambda v: checks.version_key(v.version), reverse=True)
 
 
 def source_guess(submission):
-    url = submission.result.get("manifest_url") or submission.url
     marker = "/releases/download/"
-    if marker in url:
-        return url.split(marker)[0]
-    if "/raw/" in url:
-        return url.split("/raw/")[0]
-    return ""
-
-
-def maintainer(request):
-    user = request.user
-    return {
-        "by": user.get_username(),
-        "name": user.get_full_name() or user.get_username(),
-        "email": user.email or settings.GIT_BOT_EMAIL,
-    }
+    return submission.url.split(marker)[0] if marker in submission.url else ""
 
 
 @require_POST
@@ -155,31 +123,16 @@ def accept(request, pk):
         messages.error(request, _("Check the fields of the acceptance."))
         return redirect("review-detail", pk=pk)
     try:
-        commit = listings.accept(
+        version = decisions.accept(
             submission,
+            by=request.user.get_username(),
             owner=form.cleaned_data["owner"],
             source=form.cleaned_data["source"],
-            plugin_id=form.cleaned_data["plugin_id"] if submission.result.get("id_guessed") else "",
-            api=form.cleaned_data["api"],
-            title=form.cleaned_data["title"],
-            **maintainer(request),
         )
-    except listings.AcceptError as error:
+    except decisions.DecisionError as error:
         messages.error(request, _("Not accepted: %(error)s") % {"error": error})
         return redirect("review-detail", pk=pk)
-    submission.refresh_from_db()
-    if submission.held:
-        messages.success(
-            request,
-            _("Accepted and pushed to pending as %(commit)s. It waits for your merge into main on lorebase.")
-            % {"commit": commit[:10]},
-        )
-    else:
-        messages.success(
-            request,
-            _("Accepted and pushed to pending as %(commit)s. CI moves it into main within minutes.")
-            % {"commit": commit[:10]},
-        )
+    messages.success(request, _("%(version)s is listed in the index now.") % {"version": version})
     return redirect("review-queue")
 
 
@@ -188,12 +141,72 @@ def accept(request, pk):
 def reject(request, pk):
     submission = get_object_or_404(Submission, pk=pk)
     form = RejectForm(request.POST)
-    if submission.state not in (Submission.State.REVIEW, Submission.State.QUEUED) or not form.is_valid():
-        messages.error(request, _("A rejection needs a reason, and the submission must be open."))
+    if not form.is_valid():
+        messages.error(request, _("A rejection needs a reason."))
         return redirect("review-detail", pk=pk)
-    listings.reject(submission, by=request.user.get_username(), reason=form.cleaned_data["reason"])
+    try:
+        decisions.reject(submission, by=request.user.get_username(), reason=form.cleaned_data["reason"])
+    except decisions.DecisionError as error:
+        messages.error(request, str(error))
+        return redirect("review-detail", pk=pk)
     messages.success(request, _("Rejected."))
     return redirect("review-queue")
+
+
+@require_POST
+@staff_member_required(login_url="review-login")
+def recheck(request, pk):
+    submission = get_object_or_404(Submission, pk=pk)
+    try:
+        decisions.recheck(submission, by=request.user.get_username())
+    except decisions.DecisionError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, _("Back to the checks. The next run of check_submissions checks it again."))
+    return redirect("review-detail", pk=pk)
+
+
+@staff_member_required(login_url="review-login")
+def listings(request):
+    return render(request, "submissions/listings.html", {"listings": Listing.objects.prefetch_related("versions")})
+
+
+@staff_member_required(login_url="review-login")
+def listing(request, plugin_id):
+    current = get_object_or_404(Listing, plugin_id=plugin_id)
+    return render(
+        request,
+        "submissions/listing.html",
+        {
+            "listing": current,
+            "versions": sorted_versions(current),
+            "audit": AuditEntry.objects.filter(plugin_id=current.plugin_id)[:100],
+            "reason_types": Version.ReasonType.choices,
+        },
+    )
+
+
+@require_POST
+@staff_member_required(login_url="review-login")
+def version_status(request, plugin_id, version):
+    current = get_object_or_404(Version, listing__plugin_id=plugin_id, version=version)
+    form = StatusForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _("Check the fields."))
+        return redirect("review-listing", plugin_id=plugin_id)
+    try:
+        decisions.set_status(
+            current,
+            form.cleaned_data["status"],
+            by=request.user.get_username(),
+            reason=form.cleaned_data["reason"],
+            reason_type=form.cleaned_data["reason_type"],
+        )
+    except decisions.DecisionError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, _("%(version)s changed. The index shows it now.") % {"version": current})
+    return redirect("review-listing", plugin_id=plugin_id)
 
 
 class Login(LoginView):

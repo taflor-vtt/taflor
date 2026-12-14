@@ -15,13 +15,7 @@ def archive(name, content):
     return buffer.getvalue()
 
 
-class MetadataCapTests(unittest.TestCase):
-    def test_a_huge_metadata_is_not_read(self):
-        data = archive("x-1.0.dist-info/METADATA", "Name: x\n" + " " * (validate.MAX_METADATA_BYTES + 1))
-        self.assertLess(len(data), 100_000)
-        result = validate.check_wheel(data)
-        self.assertIn("METADATA is larger than", "\n".join(result.errors))
-
+class ManifestCapTests(unittest.TestCase):
     def test_a_huge_manifest_is_not_read(self):
         manifest = json.dumps({"id": "x", "padding": " " * (validate.MAX_METADATA_BYTES + 1)})
         self.assertIsNone(validate._raw_manifest(archive("x-1.0.0/table-plugin.json", manifest)))

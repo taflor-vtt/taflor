@@ -1,0 +1,52 @@
+{% extends "submissions/base.html" %}
+{% load i18n %}
+{% block title %}{{ listing.plugin_id }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'review-listings' %}">{% translate "Listings" %}</a></p>
+<h1><span class="mono">{{ listing.plugin_id }}</span> <small>{{ listing.english_title }}</small></h1>
+<section class="card">
+  <dl class="facts">
+    <dt>{% translate "Kind" %}</dt><dd class="mono">{{ listing.kind|default:"-" }}</dd>
+    <dt>{% translate "Owner" %}</dt><dd>{{ listing.owner }}</dd>
+    <dt>{% translate "Source" %}</dt><dd class="mono break">{{ listing.source }}</dd>
+    <dt>{% translate "Licence" %}</dt><dd class="mono">{{ listing.license|default:"-" }}</dd>
+  </dl>
+</section>
+
+<h2>{% translate "Versions" %}</h2>
+{% for v in versions %}
+<section class="card">
+  <h3><span class="mono">{{ v.version }}</span> <span class="state">{{ v.get_status_display }}</span></h3>
+  <dl class="facts">
+    <dt>{% translate "Download" %}</dt><dd class="mono break">{{ v.download }}</dd>
+    <dt>sha256</dt><dd class="mono break">{{ v.sha256 }}</dd>
+    <dt>{% translate "Tier" %}</dt><dd class="mono">{{ v.tier }}</dd>
+    <dt>{% translate "Accepted" %}</dt><dd>{{ v.accepted_by }}, {{ v.published|date:"SHORT_DATETIME_FORMAT" }} UTC{% if v.submission %} · <a href="{% url 'review-detail' v.submission.pk %}">{% translate "Submission" %}</a>{% endif %}</dd>
+    {% if v.reason %}<dt>{% translate "Reason" %}</dt><dd>{% if v.reason_type %}{{ v.get_reason_type_display }}: {% endif %}{{ v.reason }}</dd>{% endif %}
+  </dl>
+  <form method="post" action="{% url 'review-version-status' listing.plugin_id v.version %}" class="form">
+    {% csrf_token %}
+    <div class="field"><label for="reason-{{ v.pk }}">{% translate "Reason" %}</label><textarea id="reason-{{ v.pk }}" name="reason" rows="2" maxlength="2000"></textarea>
+      <p class="help">{% translate "Instances show it to the admins and game masters. A yank or a block needs one." %}</p></div>
+    <div class="field"><label for="type-{{ v.pk }}">{% translate "Reason type (for a block)" %}</label>
+      <select id="type-{{ v.pk }}" name="reason_type"><option value="">-</option>{% for value, label in reason_types %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+    {% if v.status != "yanked" %}<button name="status" value="yanked">{% translate "Yank" %}</button>{% endif %}
+    {% if v.status != "blocked" %}<button name="status" value="blocked" class="danger">{% translate "Block" %}</button>{% endif %}
+    {% if v.status != "stable" %}<button name="status" value="stable">{% translate "Make stable again" %}</button>{% endif %}
+  </form>
+</section>
+{% endfor %}
+
+<h2>{% translate "Audit" %}</h2>
+{% if audit %}
+<table class="list">
+  <tbody>
+  {% for entry in audit %}
+    <tr><td>{{ entry.at|date:"SHORT_DATETIME_FORMAT" }}</td><td>{{ entry.by }}</td><td>{{ entry.get_action_display }}</td><td class="mono">{{ entry.version }}</td><td>{{ entry.reason }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">{% translate "No decision yet." %}</p>
+{% endif %}
+{% endblock %}

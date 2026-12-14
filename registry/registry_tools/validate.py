@@ -1,22 +1,20 @@
-"""One version through Taflor's own install validator (``taflor_server.installs.validate``, the
-release uv.lock pins), and a wheel through the registry's checks.
+"""One version through Taflor's own install validator (``taflor_server.installs.validate``, from
+the server of this checkout).
 
-``check_archive`` and ``check_wheel`` never raise for a bad file: they fill ``errors``.
+``check_archive`` never raises for a bad file: it fills ``errors``.
 """
 
-import email.parser
 import hashlib
 import io
 import json
-import re
 import zipfile
 from dataclasses import dataclass, field
 from types import MappingProxyType
 
-from . import FIELDS_1_2, MAX_SIZE, _django
+from . import MAX_SIZE, _django
 
 MANIFEST_FILE = "table-plugin.json"
-#: The largest manifest or METADATA read before the validator's own limits apply: a small
+#: The largest manifest read before the validator's own limits apply: a small
 #: archive may unpack to gigabytes.
 MAX_METADATA_BYTES = 1024 * 1024
 
@@ -37,31 +35,9 @@ class PluginResult:
     license: str | None = None
     #: The archive's manifest, as the author wrote it.
     manifest: dict | None = None
-    #: The manifest fields added in Taflor 1.2 that it uses, sorted.
-    uses_1_2: tuple = ()
     #: The archive's files (path: bytes), read-only, for the icon and the media.
     files: MappingProxyType = field(default_factory=lambda: MappingProxyType({}))
     warnings: tuple = ()
-    errors: tuple = ()
-
-    @property
-    def ok(self):
-        return not self.errors
-
-
-@dataclass(frozen=True)
-class WheelResult:
-    sha256: str
-    size: int
-    package: str | None = None
-    version: str | None = None
-    requires_dist: tuple = ()
-    #: The server API range: a wheel's metadata doesn't carry it (the descriptor does, in
-    #: code), so the listing gives it. Always None here.
-    api: str | None = None
-    #: The metadata's licence (License-Expression, else License), or None.
-    license: str | None = None
-    summary: str | None = None
     errors: tuple = ()
 
     @property
@@ -107,17 +83,11 @@ def check_archive(data, *, expected_sha256=None, expected_size=None):
     sha256 = hashlib.sha256(data).hexdigest()
     errors = _common_problems(data, sha256, expected_sha256, expected_size)
     raw = _raw_manifest(data)
-    uses_1_2 = tuple(sorted(FIELDS_1_2 & set(raw or {})))
     try:
         files = validate.read_zip(data)
         checked = validate.check(files, archive_sha256=sha256)
     except validate.InvalidPlugin as refused:
         errors.extend(refused.errors)
-        if uses_1_2 and _knows_1_2() is False:
-            errors.append(
-                f"the manifest uses fields of Taflor 1.2 ({', '.join(uses_1_2)}), which the "
-                "pinned taflor-server doesn't know yet: raise its pin to 1.2 or later"
-            )
         manifest = raw or {}
         return PluginResult(
             sha256=sha256,
@@ -128,7 +98,6 @@ def check_archive(data, *, expected_sha256=None, expected_size=None):
             api=_text(manifest.get("api")),
             license=_text(manifest.get("license")),
             manifest=raw,
-            uses_1_2=uses_1_2,
             errors=tuple(errors),
         )
     manifest = checked.manifest
@@ -143,7 +112,6 @@ def check_archive(data, *, expected_sha256=None, expected_size=None):
         protocol=manifest.get("protocol"),
         license=manifest.get("license"),
         manifest=manifest,
-        uses_1_2=tuple(sorted(FIELDS_1_2 & set(manifest))),
         files=checked.files,
         warnings=tuple(checked.warnings),
         errors=tuple(errors),
@@ -152,57 +120,3 @@ def check_archive(data, *, expected_sha256=None, expected_size=None):
 
 def _text(value):
     return value if isinstance(value, str) else None
-
-
-def _knows_1_2():
-    """Whether the pinned taflor-server's manifest schema has the 1.2 fields."""
-    import taflor_protocol
-
-    return "icon" in taflor_protocol.schema("manifest/v2.json").get("properties", {})
-
-
-def normalise(name):
-    """A distribution name as PEP 503 compares it."""
-    return re.sub(r"[-_.]+", "-", name).lower()
-
-
-def check_wheel(data, *, package=None, version=None, expected_sha256=None, expected_size=None):
-    """Check the wheel ``data``: a zip with one ``.dist-info/METADATA``, whose Name and Version
-    are ``package`` and ``version`` where given. Returns its Requires-Dist for the listing's
-    ``dependencies``."""
-    sha256 = hashlib.sha256(data).hexdigest()
-    errors = _common_problems(data, sha256, expected_sha256, expected_size)
-    try:
-        with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            names = [
-                name for name in archive.namelist() if name.count("/") == 1 and name.endswith(".dist-info/METADATA")
-            ]
-            if len(names) != 1:
-                errors.append("a wheel has exactly one <name>.dist-info/METADATA")
-                return WheelResult(sha256=sha256, size=len(data), errors=tuple(errors))
-            if archive.getinfo(names[0]).file_size > MAX_METADATA_BYTES:
-                errors.append(f"its METADATA is larger than {MAX_METADATA_BYTES} bytes")
-                return WheelResult(sha256=sha256, size=len(data), errors=tuple(errors))
-            metadata = archive.read(names[0]).decode("utf-8")
-    except (zipfile.BadZipFile, UnicodeDecodeError, OSError) as error:
-        errors.append(f"no wheel: {error}")
-        return WheelResult(sha256=sha256, size=len(data), errors=tuple(errors))
-    message = email.parser.Parser().parsestr(metadata)
-    name = message.get("Name")
-    found_version = message.get("Version")
-    if not name or not found_version:
-        errors.append("METADATA has no Name or no Version")
-    if package is not None and name and normalise(name) != normalise(package):
-        errors.append(f"the wheel is {name!r}, not the listing's package {package!r}")
-    if version is not None and found_version and found_version != version:
-        errors.append(f"the wheel's version is {found_version}, not {version}")
-    return WheelResult(
-        sha256=sha256,
-        size=len(data),
-        package=normalise(name) if name else None,
-        version=found_version,
-        requires_dist=tuple(message.get_all("Requires-Dist") or ()),
-        license=message.get("License-Expression") or message.get("License"),
-        summary=message.get("Summary"),
-        errors=tuple(errors),
-    )

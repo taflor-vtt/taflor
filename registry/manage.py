@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The submission service's Django commands: serve, migrate, check_submissions, poll_listings,
+"""The registry service's Django commands: serve, migrate, check_submissions, write_index,
 add_maintainer (README.md)."""
 
 import os

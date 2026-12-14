@@ -1,0 +1,23 @@
+{% extends "submissions/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Listings" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Listings" %}</h1>
+{% if listings %}
+<table class="list">
+  <thead><tr><th>{% translate "Plugin" %}</th><th>{% translate "Kind" %}</th><th>{% translate "Owner" %}</th><th>{% translate "Versions" %}</th></tr></thead>
+  <tbody>
+  {% for listing in listings %}
+    <tr>
+      <td><a href="{% url 'review-listing' listing.plugin_id %}" class="mono">{{ listing.plugin_id }}</a> {{ listing.english_title }}</td>
+      <td class="mono">{{ listing.kind|default:"-" }}</td>
+      <td>{{ listing.owner }}</td>
+      <td>{{ listing.versions.all|length }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">{% translate "Nothing is listed yet." %}</p>
+{% endif %}
+{% endblock %}

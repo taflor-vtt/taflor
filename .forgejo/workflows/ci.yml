@@ -4,8 +4,9 @@
 # Every push: checks (the locked dependencies: Python 3.14, Django 6.1, with the packaging smoke
 # of the package unit), types (tsc --checkJs), api-surface (the public API against the last
 # release), process-model (the Redis channel layer and cache), browser (the browser smoke in
-# Chromium), registry (the registry's submission service in registry/), dco on pull requests. Nightly also: latest (the newest Python and every dependency at
-# its newest release, Django included) and browser-firefox (the browser smoke in Firefox).
+# Chromium), registry (the registry's submission service in registry/), dco on pull requests.
+# Nightly also: latest (the newest Python and every dependency at its newest release, Django
+# included) and browser-firefox (the browser smoke in Firefox).
 name: ci
 
 on:

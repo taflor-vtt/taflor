@@ -44,7 +44,7 @@ def decided(submission):
     with translation.override(submission.language):
         subject = (
             _("Your submission to the Taflor registry was accepted")
-            if submission.state in (submission.State.PENDING, submission.State.ACCEPTED)
+            if submission.state == submission.State.ACCEPTED
             else _("Your submission to the Taflor registry was rejected")
         )
         _send(submission, subject, "decided", [submission.email])
