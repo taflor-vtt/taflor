@@ -1,6 +1,6 @@
 ---
 id: plugin-registry
-summary: "The Taflor registry of plugins, systems and server extensions: the index at taflor.org/registry/index.json, the catalogue format, version statuses, and the TOML entry of a listing in the registry repository."
+summary: "The Taflor registry of plugins and systems: the index at taflor.org/registry/index.json that the registry service writes, the catalogue format, version statuses and the optional signature."
 kind: reference
 since: 1.2.0
 applies_to: pre-release
@@ -8,17 +8,13 @@ applies_to: pre-release
 
 # Plugin registry { #plugin-registry }
 
-The registry lists plugins, systems and server extensions that anyone can install from Taflor's
-install dialog. It has two halves:
-
-- the registry repository `taflor/registry` on lorebase, with one TOML file per listing, where
-  the maintainers accept listings and versions
-- the index that its CI builds, signs and publishes at
-  `https://taflor.org/registry/index.json`, with every listed file mirrored below
-  `https://taflor.org/registry/files/`
+The registry lists plugins and systems that anyone can install from Taflor's install dialog. A
+service on taflor.org runs it: it takes the submissions, keeps the listings and their versions in
+its database, and writes the index `https://taflor.org/registry/index.json` after every decision
+of a maintainer. Its code is the folder `registry/` of the Taflor repository.
 
 How to get a plugin listed is in [Publishing](../publishing.md#registry). This page describes the
-two formats. The rules an instance follows are in SPEC §10.12.
+index. The rules an instance follows are in SPEC §10.12.
 
 ## The index { #index }
 
@@ -31,13 +27,14 @@ know.
 | field | required | meaning |
 |---|---|---|
 | `catalogueVersion` | no | `1` |
-| `generated` | in the official index | when the index was built, an RFC 3339 time |
-| `expires` | in the official index | after this time an instance refuses the index |
+| `generated` | no | when the index was built, an RFC 3339 time |
+| `expires` | no | for a signed index: after this time an instance refuses it |
 | `plugins` | yes | the plugins and systems, below |
-| `extensions` | no | the server extensions, below |
-| `signatures` | in the official index | the signature envelope, below |
+| `extensions` | no | server extensions ([below](#extensions)). Taflor doesn't read them |
+| `signatures` | no | the signature envelope ([below](#signatures)) |
 
-A catalogue may also be a bare list of plugins, as before version 1.
+A catalogue may also be a bare list of plugins, as before version 1. The official index has no
+`extensions` and no `signatures`.
 
 ### Plugins { #plugins }
 
@@ -49,11 +46,11 @@ A catalogue may also be a bare list of plugins, as before version 1.
 | `kind` | no | `content`, `skin`, `client` or `system` |
 | `category`, `tags`, `systems` | no | as in the manifest ([Manifest](manifest.md)) |
 | `license` | no | an SPDX expression. The registry requires one |
-| `icon` | no | the mirrored icon, an https URL |
-| `media` | no | `{type, url, caption?}`, `type` being `screenshot`, `cover` or `video`, `url` mirrored |
+| `icon` | no | an https URL of the listing's icon. The official index has none |
+| `media` | no | `{type, url, caption?}`, `type` being `screenshot`, `cover` or `video`. The official index has none |
 | `homepage`, `source` | no | https URLs, `source` the public repository |
-| `owner` | no | who may submit new versions |
-| `status`, `reason`, `reasonType` | no | `listed` (the default), `deprecated` or `blocked`, the last two with a `reason`, and `blocked` with a `reasonType` ([Version statuses](#status)) |
+| `owner` | no | the listing's owner, as the maintainer recorded it on accepting the listing |
+| `status`, `reason`, `reasonType` | no | `listed` (the default), `deprecated` or `blocked`, the last two with a `reason`, and `blocked` with a `reasonType` ([Version statuses](#status)). The official index sets statuses on versions only |
 | `tier` | no | as before version 1: the tier of the newest version |
 
 Each version:
@@ -72,31 +69,62 @@ Each version:
 | `verifiedWith` | no | the Taflor version the author tested with |
 | `published` | no | when the registry accepted the version |
 
-The official index gives `download` for every version, on the mirror. It gives `manifest` too
-when the version's manifest uses no field added in Taflor 1.2, so Taflor 1.1, which reads only
-`manifest`, installs that version as well. A version that needs 1.2 has no `manifest`, and 1.1 leaves
-it out. A blocked version has neither `manifest` nor `download`.
+Each version in the official index has `download`, the author's URL of the archive, `sha256` and
+`size` as the registry computed them when it checked the version, `api`, `tier`, `status` and
+`published`, and `reason` and `reasonType` where its status has them. It has no `manifest`, so
+Taflor 1.1, which reads only `manifest`, installs nothing from it. An instance downloads the
+archive from the author's host and refuses it when its hash isn't `sha256`.
+
+An index with one plugin, whose older version its author had yanked:
+
+```json
+{
+  "catalogueVersion": 1,
+  "generated": "2026-12-14T09:00:00Z",
+  "plugins": [
+    {
+      "id": "sea-patterns",
+      "kind": "content",
+      "title": {"en": "Sea patterns", "de": "Seemuster"},
+      "description": {"en": "Cloth patterns of the sea for tables and maps."},
+      "category": "maps",
+      "tags": ["sea", "cloth"],
+      "license": "CC0-1.0",
+      "source": "https://lorebase.eu/taflor/plugins",
+      "owner": "taflor",
+      "versions": [
+        {
+          "version": "1.1.0",
+          "download": "https://lorebase.eu/taflor/plugins/releases/download/sea-patterns%401.1.0/sea-patterns-1.1.0.zip",
+          "sha256": "<the archive's SHA-256 as hex>",
+          "size": 48213,
+          "api": "^1.0",
+          "tier": "content",
+          "status": "stable",
+          "published": "2026-12-11T07:30:00Z"
+        },
+        {
+          "version": "1.0.0",
+          "download": "https://lorebase.eu/taflor/plugins/releases/download/sea-patterns%401.0.0/sea-patterns-1.0.0.zip",
+          "sha256": "<the archive's SHA-256 as hex>",
+          "size": 47002,
+          "api": "^1.0",
+          "tier": "content",
+          "status": "yanked",
+          "reason": "A broken tile. Use 1.1.0.",
+          "published": "2026-12-01T10:00:00Z"
+        }
+      ]
+    }
+  ]
+}
+```
 
 ### Server extensions { #extensions }
 
-An extension has the same listing fields as a plugin, minus `kind`, `tier` and `systems`, plus:
-
-| field | required | meaning |
-|---|---|---|
-| `package` | yes | the Python distribution name, such as `taflor-clocks` |
-| `plugin` | no | the client plugin it belongs to, as its descriptor names it |
-
-Each version has `version`, `sha256`, `size`, `protocol`, `status`, `reason`, `verifiedWith` and
-`published` as a plugin's, and:
-
-| field | required | meaning |
-|---|---|---|
-| `download` | yes | the https URL of the wheel, ending in `.whl` |
-| `api` | yes | the server API range of the descriptor, a PEP 440 specifier such as `>=1.1,<2` |
-| `dependencies` | no | the wheel's `Requires-Dist`, as the review saw them |
-
-The instance installs the wheel with `pip --require-hashes` and restarts
-([Server extensions](../../hosting/extensions.md)).
+`catalogue/v1.json` also describes server extensions under `extensions`: a Python package per
+listing and a wheel per version. Taflor doesn't read them, and the registry lists none. A server
+extension installs from a `pip:` or `git+` source ([Server extensions](../../hosting/extensions.md)).
 
 ### Version statuses { #status }
 
@@ -104,20 +132,23 @@ The instance installs the wheel with `pip --require-hashes` and restarts
 |---|---|
 | `stable` | offers it |
 | `yanked` | doesn't offer it for new installs or updates. A lock or an import that names this exact version still installs it, with a warning that shows the reason |
-| `blocked` | refuses it from every source, and refuses to switch it on in more games. What happens to an installed copy depends on `reasonType` (below) |
+| `blocked` | refuses it from every source, and refuses to switch it on in more games |
 
-A block always has a `reasonType`:
+A block always has a `reasonType`: `malware`, `license`, `broken` or `other`. Whatever the
+reason, an installed copy keeps running. The admin and the game masters of the games that use it
+see a warning with the reason. Taflor switches nothing off by itself: the admin switches the
+plugin off in every game or uninstalls it.
 
-| `reasonType` | an installed copy |
-|---|---|
-| `malware`, `license`, `broken`, `other` | keeps running. The admin and the game masters of the games that use it see a warning with the reason. Taflor switches nothing off by itself: the admin disables it everywhere or uninstalls it |
-
-A listing that is `deprecated` stays installable and shows its reason. A `blocked` listing blocks
-every version.
+In a catalogue that sets them, a listing that is `deprecated` stays installable and shows its
+reason, and a `blocked` listing blocks every version. A maintainer of the registry can lift a
+yank or a block, and the next index shows the version as `stable` again.
 
 ### Signatures { #signatures }
 
-`signatures` holds one envelope per key:
+The official index isn't signed for now, and Taflor ships no key of the registry, so it reads the
+index unsigned over https like any other catalogue. An instance that lists the registry's public
+keys in the setting `TABLE_REGISTRY_KEYS` requires a signature. `signatures` holds one envelope
+per key:
 
 ```json
 "signatures": [
@@ -140,112 +171,13 @@ def canonical(index):
 `keyId` is the key's id as minisign prints it: the 8 id bytes of the key file read as a
 little-endian number, in 16 upper-case hex digits. Taflor treats it as a hint and tries every key
 it trusts. The index holds no integer beyond ±(2^53 − 1), so that Python and JCS write the same
-digits. The index isn't signed for now, and Taflor ships no registry key, so it reads the index
-unsigned and ignores `signatures`. An operator who sets keys in `TABLE_REGISTRY_KEYS` gets the
-signed mode: Taflor then accepts the official index only when one signature verifies, `expires`
-(at most 14 days after `generated`) hasn't passed, and `generated` isn't older than the last index
-it accepted. Other catalogues are not signed, and an instance ignores their `signatures`.
+digits. An instance that trusts a key accepts the official index only when one signature
+verifies, `expires` (at most 14 days after `generated`) hasn't passed, and `generated` isn't
+older than the last index it accepted. It ignores the `signatures` of other catalogues.
 
-## A listing in the registry repository { #entry }
-
-Each listing is one TOML file: `plugins/<id>.toml` for a plugin or system, `extensions/<id>.toml`
-for a server extension. The file name is the id. The CI reads the manifest or wheel of each
-version, validates it with Taflor's install validator, and writes the index. Fields the manifest
-already has, such as `title` or `license`, come from it. The TOML file gives them only where the
-manifest has none.
-
-```toml
-# plugins/sea-patterns.toml
-owner = "taflor"
-source = "https://lorebase.eu/taflor/plugins"
-manifest = "https://lorebase.eu/taflor/plugins/raw/branch/manifests/sea-patterns.json"
-category = "maps"
-tags = ["sea", "cloth"]
-status = "listed"
-
-[[versions]]
-version = "1.1.0"
-download = "https://lorebase.eu/taflor/plugins/releases/download/sea-patterns%401.1.0/sea-patterns-1.1.0.zip"
-sha256 = "<the archive's SHA-256 as hex>"
-size = 48213
-api = "^1.0"
-tier = "content"
-reviewed = {by = "ci", at = 2026-12-11T07:30:00Z}
-
-[[versions]]
-version = "1.0.0"
-download = "https://lorebase.eu/taflor/plugins/releases/download/sea-patterns%401.0.0/sea-patterns-1.0.0.zip"
-sha256 = "<the archive's SHA-256 as hex>"
-size = 47002
-api = "^1.0"
-tier = "content"
-status = "yanked"
-reason = "A broken tile. Use 1.1.0."
-reviewed = {by = "sven", at = 2026-12-01T10:00:00Z}
-```
-
-| field | required | meaning |
-|---|---|---|
-| `owner` | yes | who may submit new versions: a lorebase account or the name the submission form recorded |
-| `source` | yes | the public source repository, an https URL |
-| `path` | no | the folder of the plugin or extension in `source`, for a repository with several, such as `extensions/clocks` |
-| `manifest` | no | the URL the registry polls for new versions: the plugin's [newest manifest](../publishing.md#latest-manifest) |
-| `category`, `tags` | no | as in the manifest, where the manifest has none |
-| `title`, `description`, `license`, `icon`, `media`, `systems` | no | the same, for a manifest that lacks them |
-| `status`, `reason`, `reasonType` | no | `listed` (the default), `deprecated` or `blocked`, the last two with a reason, `blocked` with a `reasonType` |
-
-Each `[[versions]]` table:
-
-| field | required | meaning |
-|---|---|---|
-| `version` | yes | the version, as in its manifest |
-| `download` | yes | the author's URL of the archive or wheel. The index points to the mirror instead |
-| `manifest` | no | for a plugin, the release's own manifest `<id>-<version>.json`, which the registry reads instead of the one in the archive ([Publishing](../publishing.md#release-manifest)) |
-| `sha256` | yes | the hash the review saw. The mirror refuses other bytes |
-| `size` | yes | in bytes, at most 20 MB |
-| `api` | yes | as in the manifest or descriptor |
-| `tier` | plugins | the tier the validator computed |
-| `status`, `reason`, `reasonType` | no | `stable` (the default), `yanked` or `blocked`, the last two with a reason, `blocked` with a `reasonType`: `malware`, `license`, `broken` or `other` |
-| `reviewed` | yes | `{by, at}`: the maintainer who accepted it, or `ci` for an automatic acceptance, and when. `at` becomes `published` in the index |
-
-An extension's file adds `package` and, if it has one, `plugin` at the top, and `dependencies`, the
-wheel's `Requires-Dist`, to each version. Extensions may live in a repository with plugins, as
-Taflor's own do: `taflor/plugins` keeps them under `extensions/<id>/` and releases each as a wheel
-under the tag `<id>@<version>`.
-
-```toml
-# extensions/clocks.toml
-owner = "taflor"
-source = "https://lorebase.eu/taflor/plugins"
-path = "extensions/clocks"
-package = "taflor-clocks"
-plugin = "clocks"
-category = "tools"
-
-[[versions]]
-version = "1.0.0"
-download = "https://lorebase.eu/taflor/plugins/releases/download/clocks%401.0.0/taflor_clocks-1.0.0-py3-none-any.whl"
-sha256 = "<the wheel's SHA-256 as hex>"
-size = 30211
-api = ">=1.1,<2"
-dependencies = []
-reviewed = {by = "sven", at = 2026-12-11T07:45:00Z}
-```
-
-## Mirrored files { #files }
-
-| path | what |
-|---|---|
-| `files/<id>/<version>.zip` | a plugin's archive |
-| `files/<id>/<version>.json` | its manifest, with `download` and `sha256` pointing to the zip above |
-| `files/<id>/<version>/` | the icon and media of that version |
-| `files/<id>/<wheel file name>` | an extension's wheel |
-
-Mirrored files never change while their version is listed. The mirror deletes the files of a
-version blocked as `malware`, and may delete those of a version blocked for another reason. The
-entry of a blocked version stays in the index, so that instances learn of the block.
+## When the index is out of reach { #unreachable }
 
 An index that can't be fetched, has expired or is refused changes nothing that is installed:
-plugins and extensions keep running, and a lock or a game import still installs from the recorded
+plugins keep running, and a lock or a game import still installs from the recorded
 source and hash. Only browsing the registry stops, and the catalogue tab of the install dialog says
 why.

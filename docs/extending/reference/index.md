@@ -15,7 +15,7 @@ applies_to: pre-release
 | [Plugin API (ctx)](plugin-api.md) | the `ctx` of plugin API 1.0 and the `@taflor/api` module | the JSDoc of `static/table/js/api/index.js` |
 | [Bundled plugins](bundled-plugins.md) | the plugins that ship with Taflor | generated from their manifests, tested against `bundled.plugin_ids()` |
 | [Host interface](host.md) | what a host implements, calls and configures, and what is stable | the docstrings of `taflor_server/host.py`, `page-config/v1.json` |
-| [Plugin registry](plugin-registry.md) | the registry's index, the catalogue format, version statuses and the TOML entry of a listing | `catalogue/v1.json`, tested against sample indexes and the documented examples |
+| [Plugin registry](plugin-registry.md) | the registry's index, the catalogue format, version statuses and the optional signature | `catalogue/v1.json`, tested against sample indexes and the documented examples |
 | [Server API](server-api.md) | `taflor_server.api`: the operations a host calls, the links to games, tables and objects, the model fields a host may read | `taflor_server/api.py`, tested in `test_api_operations.py` |
 
 The machine-readable sources are in `@taflor/protocol` (`protocol/` in the repository). The

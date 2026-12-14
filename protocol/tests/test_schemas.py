@@ -562,26 +562,28 @@ class Catalogue(unittest.TestCase):
         envelope = json.loads("{" + block + "}")["signatures"][0]
         self.assertEqual(set(envelope), set(signature["required"]))
 
-    def test_the_documented_registry_entries_are_complete(self):
-        import tomllib
-
-        blocks = doc_blocks("extending/reference/plugin-registry.md", "toml")
-        self.assertEqual(len(blocks), 2)
-        version_fields = set(
-            tp.schema("catalogue/v1.json")["$defs"]["releaseFields"]["required"]
-        )
-        for block in blocks:
-            entry = tomllib.loads(block)
-            with self.subTest(entry=block.splitlines()[0]):
-                self.assertTrue({"owner", "source", "versions"} <= set(entry))
-                for version in entry["versions"]:
-                    self.assertTrue(
-                        version_fields | {"download", "size", "api", "reviewed"}
-                        <= set(version)
-                    )
-                    self.assertTrue({"by", "at"} <= set(version["reviewed"]))
-                    if version.get("status") in ("yanked", "blocked"):
-                        self.assertIn("reason", version)
+    def test_the_documented_official_index_validates(self):
+        # The official index of docs/extending/reference/plugin-registry.md: the author's download
+        # per version, unsigned, no manifest, pictures or extensions (SPEC §10.12).
+        blocks = [
+            b
+            for b in doc_blocks("extending/reference/plugin-registry.md", "json")
+            if '"plugins"' in b
+        ]
+        self.assertEqual(len(blocks), 1)
+        index = json.loads(placeholders_filled(blocks[0]))
+        validator = tp.validator("catalogue/v1.json")
+        errors = [f"{e.json_path}: {e.message}" for e in validator.iter_errors(index)]
+        self.assertEqual(errors, [])
+        written = {"version", "download", "sha256", "size", "api", "tier", "published"}
+        self.assertFalse({"extensions", "signatures", "expires"} & set(index))
+        for plugin in index["plugins"]:
+            self.assertFalse({"icon", "media", "status"} & set(plugin))
+            for version in plugin["versions"]:
+                self.assertNotIn("manifest", version)
+                self.assertTrue(written <= set(version))
+                if version.get("status") in ("yanked", "blocked"):
+                    self.assertIn("reason", version)
 
     def test_catalogue_enums_follow_the_manifest(self):
         catalogue = tp.schema("catalogue/v1.json")["$defs"]
