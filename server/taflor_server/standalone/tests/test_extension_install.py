@@ -638,9 +638,11 @@ class CommandTests(PipelineMixin, TestCase):
 
     def test_an_install_over_another_version_is_audited_as_an_update(self):
         self.run_command("install", self.folder("demo-ext"))
+        self.runner.packages["demo-ext"]["version"] = "1.3.0"
         self.run_command("install", self.folder("demo-ext"))
         audit = AuditEntry.objects.get(action="extension.update")
         self.assertEqual((audit.target, audit.detail["from"]), ("demo_ext", "1.2.0"))
+        self.assertEqual(self.lock()["extensions"]["demo_ext"]["version"], "1.3.0")
         self.assertEqual(
             AuditEntry.objects.filter(action="extension.install").count(), 1
         )

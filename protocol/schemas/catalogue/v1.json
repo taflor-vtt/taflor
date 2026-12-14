@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://taflor.org/schemas/catalogue/v1.json",
   "title": "Plugin and extension catalogue (index.json), version 1",
-  "description": "SPEC §10.1, §10.12. A catalogue is a static JSON index of plugins and server extensions with their versions. Instances list catalogues in plugins.catalogs, and the official registry publishes one at https://taflor.org/registry/index.json. The index is an object with 'plugins' (and 'extensions'), or, as before version 1, a bare list of plugins. Unknown fields are allowed at every level and ignored, so a catalogue of an older Taflor stays valid. The official index MUST also carry 'generated', 'expires' and 'signatures'. The server checks the signatures over the canonical bytes of the index (SPEC §10.12), which this schema can't.",
+  "description": "SPEC §10.1, §10.12. A catalogue is a static JSON index of plugins and server extensions with their versions. Instances list catalogues in plugins.catalogs, and the official registry publishes one at https://taflor.org/registry/index.json. The index is an object with 'plugins' (and 'extensions'), or, as before version 1, a bare list of plugins. Unknown fields are allowed at every level and ignored, so a catalogue of an older Taflor stays valid. The official index carries 'generated' and lists plugins only. A signed index also carries 'expires' and 'signatures', and the server checks the signatures over the canonical bytes of the index (SPEC §10.12), which this schema can't.",
   "anyOf": [
     { "$ref": "#/$defs/index" },
     {
@@ -84,7 +84,7 @@
           "minLength": 1
         },
         "icon": {
-          "description": "The icon, mirrored by the registry: a square SVG or PNG.",
+          "description": "The https URL of the listing's icon: a square SVG or PNG. The official index lists none.",
           "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/httpsUrl"
         },
         "media": {
@@ -106,7 +106,7 @@
           "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/httpsUrl"
         },
         "owner": {
-          "description": "Who may submit new versions: a registry account or a contact name.",
+          "description": "Who owns the listing: a registry account or a contact name, as the maintainers recorded it.",
           "type": "string",
           "minLength": 1,
           "maxLength": 128
@@ -156,11 +156,11 @@
       "enum": ["content", "skin", "iframe", "module"]
     },
     "reasonType": {
-      "description": "What kind of block it is, REQUIRED with status 'blocked' (SPEC §10.12). 'malware': an instance switches the version off in every game at once and refuses to switch it on again. 'license', 'broken', 'other': it warns and refuses new installs and enables.",
+      "description": "What kind of block it is, REQUIRED with status 'blocked' (SPEC §10.12). 'malware', 'license', 'broken' or 'other'. Whatever the type, an instance warns about installed copies and refuses new installs and enables, and it switches nothing off by itself.",
       "enum": ["malware", "license", "broken", "other"]
     },
     "versionStatus": {
-      "description": "'stable' (absent means the same), 'yanked' (not offered for new installs, an exact pin still installs with a warning) or 'blocked' with a reasonType (taken down: never installed, and an instance switches installed copies off or warns, by reasonType). SPEC §10.12.",
+      "description": "'stable' (absent means the same), 'yanked' (not offered for new installs, an exact pin still installs with a warning) or 'blocked' with a reasonType (taken down: never installed, and an instance warns about installed copies). SPEC §10.12.",
       "enum": ["stable", "yanked", "blocked"]
     },
     "releaseFields": {
@@ -213,11 +213,11 @@
       "else": { "anyOf": [{ "required": ["manifest"] }, { "required": ["download"] }] },
       "properties": {
         "manifest": {
-          "description": "The https URL of this version's manifest, whose 'download' names the archive. Instances before Taflor 1.2 need it. The official index leaves it out for a version that Taflor 1.1 can't install, and a blocked version has neither it nor 'download' (SPEC §10.12).",
+          "description": "The https URL of this version's manifest, whose 'download' names the archive. Instances before Taflor 1.2 need it. The official index gives 'download' instead (SPEC §10.12).",
           "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/httpsUrl"
         },
         "download": {
-          "description": "The https URL of the release archive (zip). The official index points to the registry's mirror (SPEC §10.12).",
+          "description": "The https URL of the release archive (zip). The official index gives the author's URL, with the sha256 the registry computed (SPEC §10.12).",
           "$ref": "https://taflor.org/schemas/common/v1.json#/$defs/httpsUrl"
         },
         "api": {
@@ -261,7 +261,7 @@
       "else": { "required": ["download"] },
       "properties": {
         "download": {
-          "description": "The https URL of the wheel, mirrored by the registry. Installed with pip --require-hashes (SPEC §9.5, §10.12).",
+          "description": "The https URL of the wheel. Installed with pip --require-hashes (SPEC §9.5). The official index lists no extensions (SPEC §10.12).",
           "type": "string",
           "format": "uri",
           "pattern": "^https://[^?#]*\\.whl$(?![\\s\\S])"
