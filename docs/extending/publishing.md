@@ -1,6 +1,6 @@
 ---
 id: publishing
-summary: "Publishing a plugin: the release archive, versions that never change, one repository per plugin or a monorepo with <id>@<version> tags, the release manifest and a fixed URL for the newest one, a catalogue of several plugins, how hashes make an install verified, and getting listed in the Taflor registry: the form, the requirements, the review of new versions, yanking and blocking."
+summary: "Publishing a plugin: the release archive, versions that never change, one repository per plugin or a monorepo with <id>@<version> tags, the release manifest and a fixed URL for the newest one, a catalogue of several plugins, how hashes make an install verified, and getting listed in the Taflor registry: submitting a release zip, the requirements, the review of every version, yanking and blocking."
 kind: how-to
 since: 0.11.0
 applies_to: pre-release
@@ -71,17 +71,16 @@ Either way, a release carries the archive and two files next to it:
 
 The manifest inside the archive can't name the archive's hash. The release manifest is the
 manifest of that version plus `download`, the URL of the zip asset, and `sha256`, the zip's
-hash. Its URL installs exactly that version and never changes, and a registry entry may name it
-as a version's `manifest` ([Plugin registry](reference/plugin-registry.md#entry)).
+hash. Its URL installs exactly that version and never changes.
 
 ### The newest manifest { #latest-manifest }
 
-Update checks and the registry need a URL that stays the same and always gives the newest
-release manifest. Publish it as `<id>.json`, with the content of the newest `<id>-<version>.json`,
+An instance that installed a plugin from its [manifest URL](#manifest-url) checks for updates at
+a URL that stays the same and always gives the newest release manifest. Publish it as `<id>.json`, with the content of the newest `<id>-<version>.json`,
 wherever a fixed URL can serve it: a branch of the repository, a Pages site or any web server.
 Write it in the release job after the release exists, so the URL never names an archive that
-isn't there yet. Leave a pre-release such as `1.1.0-beta.1` out of it: the registry polls this
-URL and would take the pre-release as the new version. The `table-plugin.json` on the main branch
+isn't there yet. Leave a pre-release such as `1.1.0-beta.1` out of it: the update check reads
+this URL and would offer the pre-release as the new version. The `table-plugin.json` on the main branch
 can't take this role: it has no `download` and no `sha256`, and its version changes before the
 release.
 
@@ -100,9 +99,11 @@ scripts can be copied:
   It checks the tag against the plugin's manifest, builds and validates the zip, and makes the
   release with the three files.
 - Then it writes `<id>.json` to the branch `manifests`, so the newest manifest of `lantern` is
-  always at `https://lorebase.eu/taflor/plugins/raw/branch/manifests/lantern.json`. The plugins'
-  registry listings name these URLs. A pre-release tag gets its release, but `<id>.json` keeps
-  the release before it.
+  always at `https://lorebase.eu/taflor/plugins/raw/branch/manifests/lantern.json`, for installs
+  by manifest URL. A pre-release tag gets its release, but `<id>.json` keeps the release before
+  it.
+- A maintainer submits the release's zip to the registry like any author
+  ([Getting listed](#listing)).
 
 ## Sources { #sources }
 
@@ -165,7 +166,7 @@ are shown to the admin before the install, which computes the tier again from th
 
 The format is the JSON Schema `catalogue/v1.json`, served at
 `https://taflor.org/schemas/catalogue/v1.json`. It also has a plugin's `title`, `description`,
-`kind`, `category`, `tags` and `license`, a version's `size` and `status`, and server extensions.
+`kind`, `category`, `tags` and `license`, and a version's `size` and `status`.
 [Plugin registry](reference/plugin-registry.md#index) lists every field.
 
 ## Hashes { #hashes }
@@ -184,28 +185,33 @@ Each release in [taflor/plugins](https://lorebase.eu/taflor/plugins/releases) ca
 
 ## The Taflor registry { #registry }
 
-The registry is Taflor's own catalogue at `https://taflor.org/registry/index.json`, signed by the
-project, and new instances list it in the install dialog. It lists plugins, systems and server
-extensions from any forge. The registry mirrors every version it accepts, so the archive users
-install stays the same when a release upstream is deleted or a tag moves.
+The registry is Taflor's own catalogue at `https://taflor.org/registry/index.json`, and new
+instances list it in the install dialog. It lists plugins and systems from any forge, for Taflor
+1.2 and later. The registry keeps no copy of the archives. Each version in its index names the
+author's download URL, with the SHA-256 and the size the registry computed when it checked the
+version. An instance refuses an archive whose hash differs, so a release that is replaced or
+deleted upstream can no longer be installed from the registry.
 
 ### Getting listed { #listing }
 
-Suggest a plugin, a system or a server extension with the form at
-[taflor.org/registry/submit/](https://taflor.org/registry/submit/). It takes the URL of a release
-manifest, of a release zip or of a server extension's wheel, the kind, a mail address and a note
-for the reviewer. The form mails a link to confirm the submission. After that the registry
-fetches the release and checks it, and a maintainer reviews every new listing. The decision comes
-by mail, a rejection with its reason, and the confirmation link shows the status meanwhile. 30
-days after the decision the registry deletes the address and the note.
+Suggest a plugin or a system with the form at
+[taflor.org/registry/submit/](https://taflor.org/registry/submit/). It takes the https URL of the
+release zip, the kind (plugin or system), a mail address and a note for the reviewer. You don't
+need a release manifest for it: the registry downloads the zip and computes its hash and size
+itself. The form mails a link to confirm the submission. After that the registry checks the
+archive, and a maintainer reviews it and records the listing's owner and source repository when
+accepting it. The decision comes by mail, a rejection with its reason, and the confirmation link
+shows the status meanwhile. 30 days after the decision the registry deletes the address and the
+note.
 
-Someone with a lorebase account may open a pull request on `taflor/registry` instead, with the
-listing's TOML file ([Plugin registry](reference/plugin-registry.md#entry)). For a plugin that
-will get updates, the listing's `manifest` is the URL of [the newest manifest](#latest-manifest).
+The registry lists no server extensions. They install from a `pip:` or `git+` source
+([Server extensions](../hosting/extensions.md)).
 
 A listing needs:
 
 - a public source repository, on any forge
+- the release zip at an https URL that keeps serving the same bytes, since instances download
+  it from there
 - a licence as an SPDX expression in the manifest's `license`, naming the licences of all its
   files: a system that ships the MPL-2.0 `taflor-sheet.js` next to its own CC0 files says
   `CC0-1.0 AND MPL-2.0`
@@ -221,43 +227,31 @@ A listing needs:
   manifest's `csp` names them and the description says why
 - at most 20 MB per version
 
-The manifest fields `icon`, `media`, `category`, `tags`, `systems`, `languages`, `bugs`,
-`changelog`, `readme`, `source` and `compatibility` fill the listing ([Manifest](reference/manifest.md)).
-Taflor accepts them from 1.2 on, and Taflor 1.1 refuses a manifest that has them. A plugin that
-should still install on 1.1 leaves them out and gives `category`, `tags` and the like in its
-registry entry instead.
+The listing takes `title`, `description`, `category`, `tags`, `systems` and `license` from the
+manifest ([Manifest](reference/manifest.md)). The registry shows no pictures for now, so it
+doesn't use `icon` and `media`.
 
 ### New versions { #registry-versions }
 
-Once a plugin is listed, the registry reads its listing's `manifest` URL every hour. A version the
-listing doesn't have goes through the checks. A manifest that names no archive yet, or an archive
-that isn't there yet, is read again the next hour, so a version bumped before its release does no
-harm. What happens after the checks depends on what the version can do:
-
-| version | goes live |
-|---|---|
-| content, skin or iframe (T0 to T2) of a listed plugin | with the next index, after the automatic checks: the install validator, the hash, the size and the licence |
-| a module plugin (T3), or one whose tier rose to T3 | after a maintainer has read the code and accepted it |
-| a server extension | after a maintainer's review, which also checks the list of dependencies |
-
-Only a version from the listing's own manifest URL goes live by itself. A new version sent through
-the form always waits for a maintainer, since the form can't tell whether it comes from the
-listing's owner. Server extensions have no manifest URL, so their new versions come through the
-form or a pull request. Nothing reaches an instance by itself either: the admin or the game master
-still installs or updates, and sees what changed.
+Every version comes through the form, the first one and each one after it: submit the URL of the
+new release zip. A maintainer reviews every version, whatever its tier, with the checks in front
+of them: the install validator, the tier, the hash, the size, the licence and a diff against the
+newest version the registry accepted. The registry doesn't poll the plugin for new releases, and
+it doesn't need a [newest manifest](#latest-manifest). Nothing reaches an instance by itself
+either: the admin or the game master still installs or updates, and sees what changed.
 
 ### Yanking and blocking { #yanking }
 
-To take back a version of yours, have it yanked: open a pull request on `taflor/registry` that
-sets the version's `status = "yanked"` with a `reason`, or ask the maintainers in an issue there.
-A yanked version is no longer offered for new installs and updates, and games that pin it keep
-working ([Version statuses](reference/plugin-registry.md#status)). Deleting the release on your
-forge doesn't do this: the registry mirrors every version it accepts and keeps serving the copy.
-A listing you no longer maintain can be marked `deprecated` with a reason. It stays installable
-and shows the reason.
+To take back a version of yours, have it yanked: open an issue on
+[taflor/taflor](https://lorebase.eu/taflor/taflor/issues) with the version and the reason, and a
+maintainer yanks it with that reason. A yanked version is no longer offered for new installs and
+updates, and games that pin it keep working ([Version statuses](reference/plugin-registry.md#status)).
+Deleting the release on your forge doesn't yank it: the index still lists the version, and an
+instance that tries to install it fails at the download.
 
 Blocking is the maintainers' takedown, with a reason type: `malware`, `license`, `broken` or
-`other`. Instances refuse a blocked version. For malware they also switch it off in every game
-where it is installed, and for the other reasons they warn the admins who have it. A security hole
-in a plugin of yours goes to security@taflor.org, not to a public issue, and the maintainers
-decide with you whether a yank is enough.
+`other`. Instances refuse a blocked version from every source. An installed copy keeps running,
+the admins who have it see a warning with the reason, and the admin can switch it off in every
+game at once. A maintainer can lift a yank or a block again. A security hole in a plugin of
+yours goes to security@taflor.org, not to a public issue, and the maintainers decide with you
+whether a yank is enough.
