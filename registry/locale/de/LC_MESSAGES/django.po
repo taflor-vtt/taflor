@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: taflor-registry-service\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 16:53+0000\n"
+"POT-Creation-Date: 2026-12-14 23:16+0000\n"
 "PO-Revision-Date: 2026-12-11 14:00+0000\n"
 "Last-Translator: The Taflor authors\n"
 "Language-Team: German\n"
@@ -15,73 +15,97 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: submissions/checks.py:117
+#: submissions/checks.py:58
 #, python-format
 msgid "The checks stopped %(count)s times without a result."
 msgstr "Die Prüfungen sind %(count)s-mal ohne Ergebnis abgebrochen."
 
-#: submissions/checks.py:135
-#, python-format
-msgid "This listing is blocked: %(reason)s"
-msgstr "Dieser Eintrag ist gesperrt: %(reason)s"
-
-#: submissions/checks.py:137
+#: submissions/checks.py:73 submissions/decisions.py:65
 #, python-format
 msgid "Version %(version)s is listed already."
 msgstr "Version %(version)s ist schon gelistet."
 
-#: submissions/checks.py:163
+#: submissions/checks.py:89 submissions/forms.py:55
+msgid "The URL must name the release zip (.zip)."
+msgstr "Die URL muss auf das Release-Zip (.zip) zeigen."
+
+#: submissions/decisions.py:40
 #, python-format
-msgid "%(url)s is no plugin manifest with a download."
-msgstr "%(url)s ist kein Plugin-Manifest mit einem Download."
+msgid "The index would be invalid: %(error)s"
+msgstr "Der Index wäre ungültig: %(error)s"
 
-#: submissions/checks.py:200
+#: submissions/decisions.py:54
+msgid "Only a checked submission without errors can be accepted."
+msgstr "Annehmen lässt sich nur eine geprüfte Einreichung ohne Fehler."
+
+#: submissions/decisions.py:58
+msgid "This submission was checked by an older registry. Check it again first."
+msgstr ""
+"Diese Einreichung hat noch die alte Registry geprüft. Lass sie zuerst noch "
+"einmal prüfen."
+
+#: submissions/decisions.py:62
+msgid "A new listing needs its owner and its source repository."
+msgstr "Ein neuer Eintrag braucht seinen Eigentümer und sein Quell-Repository."
+
+#
+#: submissions/decisions.py:104
+msgid "Only an open submission can be rejected."
+msgstr "Ablehnen lässt sich nur eine offene Einreichung."
+
+#
+#: submissions/decisions.py:128
+msgid "Only a submission that waits for review can be checked again."
+msgstr ""
+"Noch einmal prüfen lässt sich nur eine Einreichung, die auf die Durchsicht "
+"wartet."
+
+#: submissions/decisions.py:148
 #, python-format
-msgid ""
-"The manifest at the URL has %(field)s %(url_value)s, the archive %(value)s."
-msgstr ""
-"Das Manifest unter der URL hat %(field)s %(url_value)s, das Archiv %(value)s."
+msgid "Unknown status %(status)s."
+msgstr "Unbekannter Status %(status)s."
 
-#: submissions/checks.py:212 submissions/forms.py:63
-msgid "A server extension is submitted as the URL of its wheel (.whl)."
-msgstr "Eine Servererweiterung reichst du mit der URL ihres Wheels (.whl) ein."
+#: submissions/decisions.py:151
+msgid "A yank or a block needs a reason."
+msgstr "Zurückziehen und Sperren brauchen einen Grund."
 
-#: submissions/checks.py:241
-msgid ""
-"The archive has too many files or bytes to list them: no file list and no "
-"diff."
-msgstr ""
-"Das Archiv hat zu viele Dateien oder Bytes, um sie aufzulisten. Es gibt "
-"keine Dateiliste und keinen Vergleich."
+#: submissions/decisions.py:153
+msgid "A block needs its reason type."
+msgstr "Zum Sperren gehört die Art des Grunds."
 
-#: submissions/forms.py:15 submissions/templates/submissions/confirm.html:6
-#: submissions/templates/submissions/detail.html:23
+#
+#: submissions/decisions.py:157
+msgid "The version is stable already."
+msgstr "Die Version ist schon stabil."
+
+#: submissions/forms.py:13 submissions/templates/submissions/confirm.html:6
+#: submissions/templates/submissions/detail.html:15
 #: submissions/templates/submissions/status.html:8
 msgid "URL"
 msgstr "URL"
 
-#: submissions/forms.py:19
+#: submissions/forms.py:17
 msgid ""
-"A plugin or system: the URL of its manifest (table-plugin.json with download "
-"and sha256) or of its release zip. A server extension: the URL of its wheel "
-"(.whl)."
+"The https URL of the release zip of a plugin or game system, one version "
+"each. The registry lists this URL, so keep the file there."
 msgstr ""
-"Ein Plugin oder System: die URL seines Manifests (table-plugin.json mit "
-"download und sha256) oder seines Release-Zips. Eine Servererweiterung: die "
-"URL ihres Wheels (.whl)."
+"Die https-URL des Release-Zips eines Plugins oder Spielsystems, eine Version "
+"je Einreichung. Die Registry listet genau diese URL, die Datei muss also "
+"dort bleiben."
 
-#: submissions/forms.py:23 submissions/templates/submissions/confirm.html:7
-#: submissions/templates/submissions/detail.html:24
+#: submissions/forms.py:22 submissions/templates/submissions/confirm.html:7
+#: submissions/templates/submissions/detail.html:16
+#: submissions/templates/submissions/listing.html:9
+#: submissions/templates/submissions/listings.html:8
 #: submissions/templates/submissions/queue.html:8
-#: submissions/templates/submissions/status.html:9
 msgid "Kind"
 msgstr "Art"
 
-#: submissions/forms.py:25
+#: submissions/forms.py:24
 msgid "Your email address"
 msgstr "Deine E-Mail-Adresse"
 
-#: submissions/forms.py:28
+#: submissions/forms.py:27
 #, python-brace-format
 msgid ""
 "We send you a link to confirm the submission, and later the decision. {days} "
@@ -90,11 +114,11 @@ msgstr ""
 "Wir schicken dir einen Link zum Bestätigen und später die Entscheidung. "
 "{days} Tage nach der Entscheidung löschen wir deine Adresse und deine Notiz."
 
-#: submissions/forms.py:35 submissions/templates/submissions/detail.html:28
+#: submissions/forms.py:34 submissions/templates/submissions/detail.html:20
 msgid "Note"
 msgstr "Notiz"
 
-#: submissions/forms.py:39
+#: submissions/forms.py:38
 msgid ""
 "What should the reviewer know? Who you are, where the source is, which "
 "licence the assets have."
@@ -102,85 +126,48 @@ msgstr ""
 "Was soll die Prüfung wissen? Wer du bist, wo der Quellcode liegt, unter "
 "welcher Lizenz die Assets stehen."
 
-#: submissions/forms.py:44
+#: submissions/forms.py:43
 msgid "Leave this empty"
 msgstr "Dieses Feld leer lassen"
 
-#: submissions/forms.py:52
+#: submissions/forms.py:51 submissions/forms.py:69
 msgid "The URL must start with https://."
 msgstr "Die URL muss mit https:// beginnen."
 
-#: submissions/forms.py:54
+#: submissions/forms.py:53
 msgid "The URL must not hold a user name or password."
 msgstr "Die URL darf keinen Benutzernamen und kein Passwort enthalten."
 
-#: submissions/forms.py:65
-msgid "A wheel is a server extension."
-msgstr "Ein Wheel ist eine Servererweiterung."
-
-#: submissions/forms.py:74
-msgid "Listing id"
-msgstr "ID des Eintrags"
-
-#: submissions/forms.py:80
-msgid "Lower-case letters, digits and hyphens, 2 to 32 characters."
-msgstr "Kleinbuchstaben, Ziffern und Bindestriche, 2 bis 32 Zeichen."
-
-#: submissions/forms.py:84 submissions/templates/submissions/detail.html:32
+#: submissions/forms.py:63 submissions/templates/submissions/detail.html:24
+#: submissions/templates/submissions/listing.html:10
+#: submissions/templates/submissions/listings.html:8
 msgid "Owner"
 msgstr "Eigentümer"
 
-#: submissions/forms.py:85
+#: submissions/forms.py:64
 msgid "Source repository"
 msgstr "Quell-Repository"
 
-#: submissions/forms.py:87
-msgid "Title (English)"
-msgstr "Titel (Englisch)"
-
-#: submissions/forms.py:90
-msgid "For a new server extension: its wheel has no title."
-msgstr "Für eine neue Servererweiterung: Ihr Wheel hat keinen Titel."
-
-#: submissions/forms.py:93
-msgid "Server API range"
-msgstr "Bereich der Server-API"
-
-#: submissions/forms.py:96
-msgid ""
-"For a server extension: the range of its descriptor's api, such as >=1.1,<2."
-msgstr ""
-"Für eine Servererweiterung: der Bereich von api in ihrem Deskriptor, etwa "
-">=1.1,<2."
-
-#: submissions/forms.py:102 submissions/templates/submissions/detail.html:98
-#: submissions/templates/submissions/status.html:20
+#: submissions/forms.py:75 submissions/forms.py:87
+#: submissions/templates/submissions/detail.html:87
+#: submissions/templates/submissions/listing.html:25
+#: submissions/templates/submissions/listing.html:29
+#: submissions/templates/submissions/status.html:19
 msgid "Reason"
 msgstr "Grund"
 
-#: submissions/forms.py:105
+#: submissions/forms.py:78
 msgid "The submitter gets it by mail."
 msgstr "Die einreichende Person bekommt ihn per Mail."
 
-#: submissions/listings.py:139
-msgid ""
-"The branch pending conflicts with main. Merge pending into main by hand, "
-"then accept again."
-msgstr ""
-"Der Branch pending hat einen Konflikt mit main. Merge pending von Hand in "
-"main und nimm die Einreichung danach noch einmal an."
+#: submissions/forms.py:91
+msgid "Instances show it to the admins and game masters."
+msgstr "Die Instanzen zeigen ihn den Admins und Spielleitungen."
 
-#: submissions/listings.py:191
-msgid "Taken out of the branch pending before the merge into main."
-msgstr "Vor dem Merge in main aus dem Branch pending genommen."
-
-#: submissions/listings.py:242
-msgid "Only a checked submission without errors can be accepted."
-msgstr "Annehmen lässt sich nur eine geprüfte Einreichung ohne Fehler."
-
-#: submissions/listings.py:266
-msgid "A new listing needs its owner and its source repository."
-msgstr "Ein neuer Eintrag braucht seinen Eigentümer und sein Quell-Repository."
+#
+#: submissions/forms.py:94
+msgid "Reason type"
+msgstr "Art des Grunds"
 
 #: submissions/mails.py:34
 msgid "Confirm your submission to the Taflor registry"
@@ -194,18 +181,15 @@ msgstr "Deine Einreichung für die Taflor-Registry ist angenommen"
 msgid "Your submission to the Taflor registry was rejected"
 msgstr "Deine Einreichung für die Taflor-Registry ist abgelehnt"
 
-#: submissions/models.py:17 submissions/templates/submissions/queue.html:8
-#: submissions/templates/submissions/status.html:10
+#: submissions/models.py:18 submissions/templates/submissions/listings.html:8
+#: submissions/templates/submissions/queue.html:8
+#: submissions/templates/submissions/status.html:9
 msgid "Plugin"
 msgstr "Plugin"
 
-#: submissions/models.py:18
+#: submissions/models.py:19
 msgid "Game system"
 msgstr "Spielsystem"
-
-#: submissions/models.py:19
-msgid "Server extension"
-msgstr "Servererweiterung"
 
 #: submissions/models.py:23
 msgid "Waiting for the confirmation"
@@ -219,35 +203,58 @@ msgstr "Wartet auf die Prüfungen"
 msgid "Waiting for review"
 msgstr "Wartet auf die Durchsicht"
 
-#: submissions/models.py:29
-msgid "Accepted, waiting for the merge into main"
-msgstr "Angenommen, wartet auf den Merge in main"
-
-#: submissions/models.py:30
+#: submissions/models.py:28 submissions/models.py:172
+#: submissions/templates/submissions/listing.html:24
 msgid "Accepted"
 msgstr "Angenommen"
 
-#: submissions/models.py:31
+#: submissions/models.py:29 submissions/models.py:173
 msgid "Rejected"
 msgstr "Abgelehnt"
 
-#: submissions/models.py:34
+#: submissions/models.py:32
 msgid "Form"
 msgstr "Formular"
 
-#: submissions/models.py:35
+#: submissions/models.py:34
 msgid "Update polling"
 msgstr "Update-Abfrage"
 
-#: submissions/polling.py:51
-#, python-format
-msgid "Not accepted automatically: %(problem)s."
-msgstr "Nicht automatisch angenommen: %(problem)s."
+#: submissions/models.py:128
+msgid "Stable"
+msgstr "Stabil"
 
-#: submissions/polling.py:126
-#, python-format
-msgid "The manifest of the listing %(listing)s is the plugin %(id)s."
-msgstr "Das Manifest des Eintrags %(listing)s gehört zum Plugin %(id)s."
+#: submissions/models.py:129 submissions/models.py:174
+msgid "Yanked"
+msgstr "Zurückgezogen"
+
+#: submissions/models.py:130 submissions/models.py:175
+msgid "Blocked"
+msgstr "Gesperrt"
+
+#: submissions/models.py:133
+msgid "Malware"
+msgstr "Schadsoftware"
+
+#: submissions/models.py:134
+msgid "Licence or rights"
+msgstr "Lizenz oder Rechte"
+
+#: submissions/models.py:135
+msgid "Broken"
+msgstr "Defekt"
+
+#: submissions/models.py:136
+msgid "Other"
+msgstr "Anderes"
+
+#: submissions/models.py:176
+msgid "Made stable again"
+msgstr "Wieder stabil"
+
+#: submissions/models.py:177
+msgid "Imported"
+msgstr "Importiert"
 
 #: submissions/templates/submissions/base.html:8
 #: submissions/templates/submissions/base.html:13
@@ -261,7 +268,15 @@ msgstr "Taflor-Registry"
 msgid "Review queue"
 msgstr "Warteschlange"
 
+#
 #: submissions/templates/submissions/base.html:17
+#: submissions/templates/submissions/listing.html:5
+#: submissions/templates/submissions/listings.html:3
+#: submissions/templates/submissions/listings.html:5
+msgid "Listings"
+msgstr "Einträge"
+
+#: submissions/templates/submissions/base.html:18
 msgid "Log out"
 msgstr "Abmelden"
 
@@ -274,137 +289,130 @@ msgid "Confirm and send for review"
 msgstr "Bestätigen und zur Durchsicht schicken"
 
 #: submissions/templates/submissions/detail.html:7
-#: submissions/templates/submissions/detail.html:21
+#: submissions/templates/submissions/detail.html:13
+#: submissions/templates/submissions/listing.html:24
 msgid "Submission"
 msgstr "Einreichung"
 
-#: submissions/templates/submissions/detail.html:12
-msgid ""
-"In the branch pending, waiting for the maintainer's merge into main on "
-"lorebase:"
-msgstr ""
-"Im Branch pending, wartet auf den Merge in main durch das Team auf lorebase:"
-
-#: submissions/templates/submissions/detail.html:15
-msgid "In the branch pending. CI moves it into main within minutes."
-msgstr "Im Branch pending. Die CI übernimmt es in wenigen Minuten nach main."
-
-#: submissions/templates/submissions/detail.html:25
+#: submissions/templates/submissions/detail.html:17
 #: submissions/templates/submissions/queue.html:8
 msgid "From"
 msgstr "Von"
 
-#: submissions/templates/submissions/detail.html:26
+#: submissions/templates/submissions/detail.html:18
 #: submissions/templates/submissions/queue.html:8
-#: submissions/templates/submissions/status.html:11
+#: submissions/templates/submissions/status.html:10
 msgid "Submitted"
 msgstr "Eingereicht"
 
-#: submissions/templates/submissions/detail.html:30
+#: submissions/templates/submissions/detail.html:22
 msgid "Listed"
 msgstr "Gelistet"
 
-#: submissions/templates/submissions/detail.html:33
+#: submissions/templates/submissions/detail.html:25
+#: submissions/templates/submissions/listing.html:11
 msgid "Source"
 msgstr "Quelle"
 
-#: submissions/templates/submissions/detail.html:34
+#: submissions/templates/submissions/detail.html:26
+#: submissions/templates/submissions/listing.html:16
+#: submissions/templates/submissions/listings.html:8
 msgid "Versions"
 msgstr "Versionen"
 
-#: submissions/templates/submissions/detail.html:37
+#: submissions/templates/submissions/detail.html:29
 #: submissions/templates/submissions/queue.html:13
 msgid "new listing"
 msgstr "neuer Eintrag"
 
-#: submissions/templates/submissions/detail.html:42
+#: submissions/templates/submissions/detail.html:34
 #: submissions/templates/submissions/queue.html:8
 msgid "Checks"
 msgstr "Prüfungen"
 
-#: submissions/templates/submissions/detail.html:46
+#: submissions/templates/submissions/detail.html:38
 msgid "Not checked yet."
 msgstr "Noch nicht geprüft."
 
-#: submissions/templates/submissions/detail.html:48
-msgid "The wheel checks passed."
-msgstr "Die Prüfungen des Wheels sind bestanden."
-
-#: submissions/templates/submissions/detail.html:48
+#: submissions/templates/submissions/detail.html:40
 msgid "Taflor's install validator passed."
 msgstr "Taflors Installationsprüfung ist bestanden."
 
-#: submissions/templates/submissions/detail.html:52
+#: submissions/templates/submissions/detail.html:44
+#: submissions/templates/submissions/listing.html:23
 #: submissions/templates/submissions/queue.html:8
 msgid "Tier"
 msgstr "Stufe"
 
-#: submissions/templates/submissions/detail.html:52
-#: submissions/templates/submissions/detail.html:56
+#: submissions/templates/submissions/detail.html:44
+#: submissions/templates/submissions/detail.html:47
 #, python-format
 msgid "was %(old)s"
 msgstr "vorher %(old)s"
 
-#: submissions/templates/submissions/detail.html:53
+#: submissions/templates/submissions/detail.html:45
 msgid "Manifest kind"
 msgstr "Art im Manifest"
 
-#: submissions/templates/submissions/detail.html:54
-msgid "Package"
-msgstr "Paket"
-
-#: submissions/templates/submissions/detail.html:55
+#: submissions/templates/submissions/detail.html:46
+#: submissions/templates/submissions/listing.html:12
 #: submissions/templates/submissions/queue.html:8
 msgid "Licence"
 msgstr "Lizenz"
 
-#: submissions/templates/submissions/detail.html:56
+#: submissions/templates/submissions/detail.html:47
 msgid "API"
 msgstr "API"
 
-#: submissions/templates/submissions/detail.html:57
+#: submissions/templates/submissions/detail.html:48
 msgid "Size"
 msgstr "Größe"
 
-#: submissions/templates/submissions/detail.html:59
+#: submissions/templates/submissions/detail.html:50
+#: submissions/templates/submissions/listing.html:21
 msgid "Download"
 msgstr "Download"
 
-#: submissions/templates/submissions/detail.html:60
-msgid "Needs Taflor 1.2"
-msgstr "Braucht Taflor 1.2"
-
-#: submissions/templates/submissions/detail.html:61
-msgid "Dependencies"
-msgstr "Abhängigkeiten"
-
-#: submissions/templates/submissions/detail.html:69
+#: submissions/templates/submissions/detail.html:58
 msgid "Accept"
 msgstr "Annehmen"
 
-#: submissions/templates/submissions/detail.html:82
+#: submissions/templates/submissions/detail.html:66
 msgid "Accept this version"
 msgstr "Diese Version annehmen"
 
-#: submissions/templates/submissions/detail.html:82
+#: submissions/templates/submissions/detail.html:66
 msgid "Accept the listing"
 msgstr "Den Eintrag annehmen"
 
-#: submissions/templates/submissions/detail.html:85
+#: submissions/templates/submissions/detail.html:69
 msgid "A submission with problems can only be rejected."
 msgstr "Eine Einreichung mit Problemen lässt sich nur ablehnen."
 
-#: submissions/templates/submissions/detail.html:89
-#: submissions/templates/submissions/detail.html:93
+#: submissions/templates/submissions/detail.html:71
+msgid ""
+"This submission was checked by an older registry. Check it again before you "
+"accept it."
+msgstr ""
+"Diese Einreichung hat noch die alte Registry geprüft. Lass sie noch einmal "
+"prüfen, bevor du sie annimmst."
+
+#
+#: submissions/templates/submissions/detail.html:74
+msgid "Check again"
+msgstr "Noch einmal prüfen"
+
+#: submissions/templates/submissions/detail.html:78
+#: submissions/templates/submissions/detail.html:82
 msgid "Reject"
 msgstr "Ablehnen"
 
-#: submissions/templates/submissions/detail.html:103
+#: submissions/templates/submissions/detail.html:92
 #, python-format
 msgid "Changes since %(old)s"
 msgstr "Änderungen seit %(old)s"
 
-#: submissions/templates/submissions/detail.html:105
+#: submissions/templates/submissions/detail.html:94
 msgid ""
 "The listed version's archive could not be fetched with its sha256, so there "
 "is no diff."
@@ -412,21 +420,16 @@ msgstr ""
 "Das Archiv der gelisteten Version ließ sich nicht mit seinem sha256 laden, "
 "daher gibt es keinen Vergleich."
 
-#: submissions/templates/submissions/detail.html:107
-msgid "One of the two archives has too many files or bytes for a diff."
-msgstr ""
-"Eines der beiden Archive hat zu viele Dateien oder Bytes für einen Vergleich."
-
-#: submissions/templates/submissions/detail.html:109
+#: submissions/templates/submissions/detail.html:96
 #, python-format
 msgid "%(a)s added, %(r)s removed, %(c)s changed"
 msgstr "%(a)s neu, %(r)s entfernt, %(c)s geändert"
 
-#: submissions/templates/submissions/detail.html:117
+#: submissions/templates/submissions/detail.html:104
 msgid "The diff is cut here."
 msgstr "Der Vergleich ist hier gekürzt."
 
-#: submissions/templates/submissions/detail.html:124
+#: submissions/templates/submissions/detail.html:111
 #, python-format
 msgid "%(n)s file"
 msgid_plural "%(n)s files"
@@ -454,6 +457,43 @@ msgstr "Zu viele Einreichungen"
 #: submissions/templates/submissions/limited.html:5
 msgid "Please try again in an hour."
 msgstr "Bitte versuche es in einer Stunde wieder."
+
+#: submissions/templates/submissions/listing.html:30
+msgid ""
+"Instances show it to the admins and game masters. A yank or a block needs "
+"one."
+msgstr ""
+"Die Instanzen zeigen ihn den Admins und Spielleitungen. Zurückziehen und "
+"Sperren brauchen einen."
+
+#: submissions/templates/submissions/listing.html:31
+msgid "Reason type (for a block)"
+msgstr "Art des Grunds (beim Sperren)"
+
+#: submissions/templates/submissions/listing.html:33
+msgid "Yank"
+msgstr "Zurückziehen"
+
+#: submissions/templates/submissions/listing.html:34
+msgid "Block"
+msgstr "Sperren"
+
+#: submissions/templates/submissions/listing.html:35
+msgid "Make stable again"
+msgstr "Wieder stabil machen"
+
+#: submissions/templates/submissions/listing.html:40
+msgid "Audit"
+msgstr "Protokoll"
+
+#
+#: submissions/templates/submissions/listing.html:50
+msgid "No decision yet."
+msgstr "Noch keine Entscheidung."
+
+#: submissions/templates/submissions/listings.html:21
+msgid "Nothing is listed yet."
+msgstr "Noch ist nichts gelistet."
 
 #: submissions/templates/submissions/login.html:3
 #: submissions/templates/submissions/login.html:13
@@ -501,11 +541,9 @@ msgstr ""
 #: submissions/templates/submissions/mail/decided.txt:1
 #, python-format
 msgid ""
-"%(name)s %(version)s was accepted. It is listed with the next index, usually "
-"within a day."
+"%(name)s %(version)s was accepted. It is listed in the registry's index now."
 msgstr ""
-"%(name)s %(version)s ist angenommen. Es steht im nächsten Index, meist "
-"innerhalb eines Tages."
+"%(name)s %(version)s ist angenommen und steht jetzt im Index der Registry."
 
 #: submissions/templates/submissions/mail/decided.txt:1
 #, python-format
@@ -536,30 +574,6 @@ msgid "Nothing waits for review."
 msgstr "Nichts wartet auf eine Durchsicht."
 
 #: submissions/templates/submissions/queue.html:32
-msgid "In the branch pending"
-msgstr "Im Branch pending"
-
-#: submissions/templates/submissions/queue.html:35
-msgid ""
-"Waiting for the maintainer's merge into main on lorebase. Until then, the "
-"branch pending holds every acceptance below:"
-msgstr ""
-"Wartet auf den Merge in main durch das Team auf lorebase. Bis dahin hält der "
-"Branch pending alle Annahmen unten zurück:"
-
-#: submissions/templates/submissions/queue.html:38
-msgid "CI moves these into main within minutes."
-msgstr "Die CI übernimmt sie in wenigen Minuten nach main."
-
-#: submissions/templates/submissions/queue.html:44
-msgid "waiting for the maintainer's merge"
-msgstr "wartet auf den Merge durch das Team"
-
-#: submissions/templates/submissions/queue.html:44
-msgid "CI moves it"
-msgstr "übernimmt die CI"
-
-#: submissions/templates/submissions/queue.html:50
 msgid "Decided recently"
 msgstr "Zuletzt entschieden"
 
@@ -582,11 +596,11 @@ msgstr ""
 msgid "Your submission"
 msgstr "Deine Einreichung"
 
-#: submissions/templates/submissions/status.html:14
+#: submissions/templates/submissions/status.html:13
 msgid "The checks found problems"
 msgstr "Die Prüfungen haben Probleme gefunden"
 
-#: submissions/templates/submissions/status.html:16
+#: submissions/templates/submissions/status.html:15
 msgid ""
 "A maintainer will look at it. You may fix the problems and submit a new "
 "version."
@@ -594,34 +608,28 @@ msgstr ""
 "Jemand aus dem Team sieht sie sich an. Du kannst die Probleme beheben und "
 "eine neue Version einreichen."
 
-#: submissions/templates/submissions/status.html:18
+#: submissions/templates/submissions/status.html:17
 msgid "The checks passed. A maintainer reviews it next."
 msgstr ""
 "Die Prüfungen sind bestanden. Als Nächstes sieht sie sich jemand aus dem "
 "Team an."
 
-#: submissions/templates/submissions/status.html:23
-msgid ""
-"It goes into the registry's main branch next, and is listed with the index "
-"after that."
-msgstr ""
-"Als Nächstes kommt sie in den Branch main der Registry und wird mit dem "
-"Index danach gelistet."
+#
+#: submissions/templates/submissions/status.html:22
+msgid "It is listed in the registry's index."
+msgstr "Sie steht im Index der Registry."
 
-#: submissions/templates/submissions/status.html:25
-msgid "It is listed with the next index, usually within a day."
-msgstr "Sie steht im nächsten Index, meist innerhalb eines Tages."
-
+#
 #: submissions/templates/submissions/submit.html:6
 msgid ""
-"Suggest a plugin, game system or server extension for the Taflor registry. "
-"We check it with Taflor's own install validator, and a maintainer reviews "
-"every new listing. The rules are in the publishing guide."
+"Submit a version of a plugin or game system to the Taflor registry. We check "
+"it with Taflor's own install validator, and a maintainer reviews every "
+"version. The rules are in the publishing guide."
 msgstr ""
-"Schlage ein Plugin, ein Spielsystem oder eine Servererweiterung für die "
-"Taflor-Registry vor. Wir prüfen es mit Taflors eigener Installationsprüfung, "
-"und jeden neuen Eintrag sieht sich jemand aus dem Team an. Die Regeln stehen "
-"in der Anleitung zum Veröffentlichen."
+"Reiche eine Version eines Plugins oder Spielsystems bei der Taflor-Registry "
+"ein. Wir prüfen sie mit Taflors eigener Installationsprüfung, und jede "
+"Version sieht sich jemand aus dem Team an. Die Regeln stehen in der "
+"Anleitung zum Veröffentlichen."
 
 #: submissions/templates/submissions/submit.html:7
 msgid "Listing requirements"
@@ -631,38 +639,41 @@ msgstr "Was ein Eintrag braucht"
 msgid "Send"
 msgstr "Absenden"
 
-#: submissions/views.py:181
+#: submissions/views.py:123
 msgid "Check the fields of the acceptance."
 msgstr "Prüfe die Felder zum Annehmen."
 
-#: submissions/views.py:194
+#: submissions/views.py:133
 #, python-format
 msgid "Not accepted: %(error)s"
 msgstr "Nicht angenommen: %(error)s"
 
-#: submissions/views.py:200
+#: submissions/views.py:135
 #, python-format
-msgid ""
-"Accepted and pushed to pending as %(commit)s. It waits for your merge into "
-"main on lorebase."
-msgstr ""
-"Angenommen und als %(commit)s nach pending gepusht. Es wartet auf deinen "
-"Merge in main auf lorebase."
+msgid "%(version)s is listed in the index now."
+msgstr "%(version)s steht jetzt im Index."
 
-#: submissions/views.py:206
-#, python-format
-msgid ""
-"Accepted and pushed to pending as %(commit)s. CI moves it into main within "
-"minutes."
-msgstr ""
-"Angenommen und als %(commit)s nach pending gepusht. Die CI übernimmt es in "
-"wenigen Minuten nach main."
+#
+#: submissions/views.py:145
+msgid "A rejection needs a reason."
+msgstr "Eine Ablehnung braucht einen Grund."
 
-#: submissions/views.py:218
-msgid "A rejection needs a reason, and the submission must be open."
-msgstr ""
-"Eine Ablehnung braucht einen Grund, und die Einreichung muss offen sein."
-
-#: submissions/views.py:221
+#: submissions/views.py:152
 msgid "Rejected."
 msgstr "Abgelehnt."
+
+#: submissions/views.py:165
+msgid "Back to the checks. The next run of check_submissions checks it again."
+msgstr ""
+"Zurück in die Prüfung. Der nächste Lauf von check_submissions prüft sie noch "
+"einmal."
+
+#
+#: submissions/views.py:195
+msgid "Check the fields."
+msgstr "Prüfe die Felder."
+
+#: submissions/views.py:208
+#, python-format
+msgid "%(version)s changed. The index shows it now."
+msgstr "%(version)s ist geändert, der Index zeigt es schon."

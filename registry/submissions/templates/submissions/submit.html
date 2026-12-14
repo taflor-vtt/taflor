@@ -3,7 +3,7 @@
 {% block title %}{% translate "Submit a plugin" %}{% endblock %}
 {% block content %}
 <h1>{% translate "Submit a plugin" %}</h1>
-<p>{% blocktranslate %}Suggest a plugin, game system or server extension for the Taflor registry. We check it with Taflor's own install validator, and a maintainer reviews every new listing. The rules are in the publishing guide.{% endblocktranslate %}
+<p>{% blocktranslate %}Submit a version of a plugin or game system to the Taflor registry. We check it with Taflor's own install validator, and a maintainer reviews every version. The rules are in the publishing guide.{% endblocktranslate %}
 <a href="https://taflor.org/docs/extending/publishing/#listing">{% translate "Listing requirements" %}</a></p>
 <form method="post" class="card form">
   {% csrf_token %}

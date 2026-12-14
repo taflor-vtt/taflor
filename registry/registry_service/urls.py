@@ -14,6 +14,14 @@ urlpatterns = [
     path("registry/review/<int:pk>/", views.detail, name="review-detail"),
     path("registry/review/<int:pk>/accept/", views.accept, name="review-accept"),
     path("registry/review/<int:pk>/reject/", views.reject, name="review-reject"),
+    path("registry/review/<int:pk>/recheck/", views.recheck, name="review-recheck"),
+    path("registry/review/listings/", views.listings, name="review-listings"),
+    path("registry/review/listings/<str:plugin_id>/", views.listing, name="review-listing"),
+    path(
+        "registry/review/listings/<str:plugin_id>/<str:version>/status/",
+        views.version_status,
+        name="review-version-status",
+    ),
     path(
         "registry/review/login/",
         views.Login.as_view(template_name="submissions/login.html"),

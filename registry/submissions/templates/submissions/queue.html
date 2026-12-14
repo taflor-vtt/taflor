@@ -28,30 +28,12 @@
 <h2>{% translate "Waiting for the checks" %}</h2>
 <ul>{% for s in pending %}<li class="mono">{{ s.url }}</li>{% endfor %}</ul>
 {% endif %}
-{% if merging %}
-<h2>{% translate "In the branch pending" %}</h2>
-{% with newest=merging|last %}
-{% if newest.held %}
-<p>{% translate "Waiting for the maintainer's merge into main on lorebase. Until then, the branch pending holds every acceptance below:" %}</p>
-<ul class="problems">{% for reason in newest.held %}<li class="mono">{{ reason }}</li>{% endfor %}</ul>
-{% else %}
-<p>{% translate "CI moves these into main within minutes." %}</p>
-{% endif %}
-{% endwith %}
-<table class="list">
-  <tbody>
-  {% for s in merging %}
-    <tr><td><a href="{% url 'review-detail' s.pk %}" class="mono">{{ s.plugin_id|default:s.url }} {{ s.version }}</a></td><td>{% if s.held %}{% translate "waiting for the maintainer's merge" %}{% else %}{% translate "CI moves it" %}{% endif %}</td><td>{{ s.decided_by }}</td><td>{{ s.decided_at|date:"SHORT_DATETIME_FORMAT" }}</td><td class="mono">{{ s.commit|slice:":10" }}</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% endif %}
 {% if decided %}
 <h2>{% translate "Decided recently" %}</h2>
 <table class="list">
   <tbody>
   {% for s in decided %}
-    <tr><td><a href="{% url 'review-detail' s.pk %}" class="mono">{{ s.plugin_id|default:s.url }} {{ s.version }}</a></td><td>{{ s.get_state_display }}</td><td>{{ s.decided_by }}</td><td>{{ s.decided_at|date:"SHORT_DATETIME_FORMAT" }}</td><td class="mono">{{ s.commit|slice:":10" }}</td></tr>
+    <tr><td><a href="{% url 'review-detail' s.pk %}" class="mono">{{ s.plugin_id|default:s.url }} {{ s.version }}</a></td><td>{{ s.get_state_display }}</td><td>{{ s.decided_by }}</td><td>{{ s.decided_at|date:"SHORT_DATETIME_FORMAT" }}</td></tr>
   {% endfor %}
   </tbody>
 </table>
