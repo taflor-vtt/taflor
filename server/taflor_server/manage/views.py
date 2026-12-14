@@ -72,7 +72,7 @@ def dashboard(request):
     """The technical status: versions, processes, the health checks, the server extensions
     and the plugins' recent errors."""
     loaded = [extension.as_dict() for extension in extensions.all_extensions()]
-    # The daily catalogue check (§10.12), in the background: statuses and malware blocks.
+    # The daily catalogue check (§10.12), in the background: yanked and blocked versions.
     catalogues.refresh_if_due()
     return render_page(
         request,

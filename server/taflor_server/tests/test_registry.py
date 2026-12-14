@@ -1,5 +1,5 @@
-"""The registry on the server (SPEC §10.12, RG-1): the signed official index, the statuses of
-every catalogue, the malware switch-off and its undo, the banner and the catalogue browser's
+"""The registry on the server (SPEC §10.12): the official index, read unsigned without a trusted
+key and signed with one, the statuses of every catalogue, the banner and the catalogue browser's
 fields. No network: the canned answers of the install services' tests, and a test key pair."""
 
 import base64
@@ -15,20 +15,16 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from taflor_server import locks as real_locks
-from taflor_server.host import ROLE_GM
 from taflor_server.installs import catalogues, services, signing, sources
 from taflor_server.installs.services import Refused
 from taflor_server.installs.tests.archives import plugin, zipped
-from taflor_server.models import AuditEntry, CatalogueState, PluginRecord
-from taflor_server.testing.fixtures import make_game, make_table, make_user
-from taflor_server.testing.sockets import TableSocketTestMixin
+from taflor_server.models import CatalogueState, PluginRecord
+from taflor_server.testing.fixtures import make_game, make_user
 from taflor_server.tests.test_installs_services import (
     CATALOG,
     ServiceTestCase,
     standalone,
 )
-from taflor_server.tests.utils import create_table_world
 
 OFFICIAL = catalogues.OFFICIAL_INDEX
 MIRROR = catalogues.MIRROR
@@ -129,27 +125,10 @@ class SigningTests(TestCase):
     def test_without_a_trusted_key_nothing_verifies(self):
         with self.assertRaisesMessage(signing.IndexRefused, "no registry key"):
             signing.check(signed({"plugins": []}), keys=[])
-        # The test settings trust no key, so no test reads taflor.org.
+        # This release ships no key: the official index is read unsigned.
         self.assertEqual(signing.trusted_keys(), [])
         with override_settings(TABLE_REGISTRY_KEYS=KEYS):
             self.assertEqual(len(signing.trusted_keys()), 2)
-
-    def test_the_shipped_keys_are_the_registrys(self):
-        """The keys of taflor-registry ``keys/``: the CI's and the spare, each with the id its
-        file is named after."""
-        self.assertEqual(
-            [signing.key_from_minisign(text).key_id for text in signing.REGISTRY_KEYS],
-            ["10752545BCEBBCD6", "74516BB28BC99427"],
-        )
-        with override_settings(TABLE_REGISTRY_KEYS=None):
-            self.assertEqual(
-                [key.key_id for key in signing.trusted_keys()],
-                ["10752545BCEBBCD6", "74516BB28BC99427"],
-            )
-        # A fixture key verifies nothing the shipped keys don't sign.
-        with override_settings(TABLE_REGISTRY_KEYS=None):
-            with self.assertRaisesMessage(signing.IndexRefused, "No signature"):
-                signing.check(signed({}), keys=signing.trusted_keys())
 
     def test_numbers_that_jcs_writes_differently_are_refused(self):
         for text in (
@@ -322,7 +301,19 @@ class OfficialIndexTests(RegistryTestCase):
         self.assertEqual(record.source["download"], entry["download"])
         state = CatalogueState.objects.get(url=OFFICIAL)
         self.assertIsNotNone(state.generated)
+        self.assertIsNotNone(state.expires)
         self.assertEqual(state.problem, "")
+
+    def test_a_trusted_key_refuses_an_unsigned_index(self):
+        entry = self.release("1.0.0")
+        self.network.answers[OFFICIAL] = unsigned(
+            {"catalogueVersion": 1, "plugins": [{"id": "moss", "versions": [entry]}]}
+        )
+        with self.assertRaises(Refused) as refused:
+            self.install_moss()
+        self.assertIn("not signed", refused.exception.message)
+        self.assertFalse(PluginRecord.objects.exists())
+        self.assertIn("not signed", CatalogueState.objects.get(url=OFFICIAL).problem)
 
     def test_a_refused_index_says_why_and_an_old_one_is_refused_after_a_restart(self):
         entry = self.release("1.0.0")
@@ -347,7 +338,7 @@ class OfficialIndexTests(RegistryTestCase):
         del self.network.answers[OFFICIAL]
         self.assertEqual(catalogues.refresh()[0][0], OFFICIAL)
         self.assertTrue(catalogues.refresh()[0][1])
-        self.assertEqual(PluginRecord.objects.get().switched_off, {})
+        self.assertTrue(PluginRecord.objects.filter(plugin_id="moss").exists())
 
 
 class StatusTests(RegistryTestCase):
@@ -384,24 +375,33 @@ class StatusTests(RegistryTestCase):
         self.assertEqual(refused.exception.code, "blocked")
         self.assertIn("Stolen art.", refused.exception.message)
 
-    def test_a_block_keeps_it_running_but_out_of_new_games(self):
+    def check_a_block_keeps_it_running_but_out_of_new_games(self, reason_type):
         entry = self.release("1.0.0")
         self.publish([entry])
         self.install_moss()
         playing, other = make_game(), make_game()
         services.enable(playing, "moss", actor=self.admin)
-        self.publish([self.block(entry, "broken", "It breaks maps.")])
+        self.publish([self.block(entry, reason_type, "It breaks maps.")])
         catalogues.load(OFFICIAL, fresh=True)
-        record = PluginRecord.objects.get()
-        self.assertEqual(record.switched_off, {})
         self.assertEqual(self.locks.pins[playing.pk], {"moss": "1.0.0"})
-        with self.assertRaises(Refused) as refused:
-            services.enable(other, "moss", actor=self.admin)
-        self.assertEqual(refused.exception.code, "blocked")
+        for call in (
+            lambda: services.enable(other, "moss", actor=self.admin),
+            lambda: services.update(other, "moss", "1.0.0", actor=self.admin),
+        ):
+            with self.assertRaises(Refused) as refused:
+                call()
+            self.assertEqual(refused.exception.code, "blocked")
         listed = services.installed()[0]["versions"][0]
         self.assertEqual(listed["status"].reason, "It breaks maps.")
 
-    def test_an_unsigned_catalogues_malware_block_only_warns(self):
+    def test_a_block_keeps_it_running_but_out_of_new_games(self):
+        self.check_a_block_keeps_it_running_but_out_of_new_games("broken")
+
+    def test_a_malware_block_of_the_signed_index_does_the_same(self):
+        # Nothing switches it off: the admin decides (SPEC §10.12).
+        self.check_a_block_keeps_it_running_but_out_of_new_games("malware")
+
+    def test_another_catalogues_malware_block_refuses_and_warns(self):
         data = zipped(plugin({"a.json": {}}, version="1.0.0"))
         sha = hashlib.sha256(data).hexdigest()
         self.network.answers["https://plugins.example.org/moss.zip"] = data
@@ -441,88 +441,33 @@ class StatusTests(RegistryTestCase):
             ]
         )
         catalogues.load(CATALOG, fresh=True)
-        self.assertEqual(PluginRecord.objects.get().switched_off, {})
+        self.assertTrue(PluginRecord.objects.filter(plugin_id="moss").exists())
         self.assertTrue(catalogues.refusal("moss", "1.0.0", sha))
 
 
-class MalwareTests(RegistryTestCase):
+class ExpiryTests(RegistryTestCase):
+    """A signed index ends the use of its yanks at ``expires``, never of its blocks."""
+
     def setUp(self):
         super().setUp()
         self.entry = self.release("1.0.0")
         self.publish([self.entry])
         self.install_moss()
-        self.game, self.other = make_game(), make_game()
+        self.game = make_game()
         services.enable(self.game, "moss", actor=self.admin)
-
-    def switch_off(self):
-        self.publish([self.block(self.entry)])
-        catalogues.load(OFFICIAL, fresh=True)
-        return PluginRecord.objects.get()
-
-    def test_a_malware_block_switches_it_off_everywhere_with_audit_rows(self):
-        record = self.switch_off()
-        self.assertEqual(record.switched_off["reason"], "It mines coins.")
-        self.assertEqual(record.switched_off["games"], [self.game.pk])
-        rows = AuditEntry.objects.filter(action="plugin.switch_off").order_by("pk")
-        self.assertEqual([row.game_id for row in rows], [None, self.game.pk])
-        self.assertEqual(rows[0].detail["reasonType"], "malware")
-        # The data stays: the record and the pin are kept.
-        self.assertEqual(self.locks.pins[self.game.pk], {"moss": "1.0.0"})
-        # A second check doesn't switch it off twice.
-        catalogues.load(OFFICIAL, fresh=True)
-        self.assertEqual(
-            AuditEntry.objects.filter(action="plugin.switch_off").count(), 2
-        )
-
-    def test_nothing_switches_it_on_again(self):
-        self.switch_off()
-        for call in (
-            lambda: services.enable(self.other, "moss", actor=self.admin),
-            lambda: services.update(self.other, "moss", "1.0.0", actor=self.admin),
-            lambda: services.update_all_games("moss", "1.0.0", actor=self.admin),
-        ):
-            with self.subTest(call=call), self.assertRaises(Refused) as refused:
-                call()
-            self.assertEqual(refused.exception.code, "blocked")
-        # Even when the index no longer blocks it: only the admin's undo brings it back.
-        self.publish([self.entry])
-        catalogues.load(OFFICIAL, fresh=True)
-        with self.assertRaises(Refused):
-            services.enable(self.other, "moss", actor=self.admin)
-
-    def test_the_admin_undoes_a_false_positive_once_the_block_is_lifted(self):
-        self.switch_off()
-        with self.assertRaises(Refused) as refused:
-            services.undo_switch_off("moss", "1.0.0", actor=self.admin)
-        self.assertEqual(refused.exception.code, "blocked")
-        with self.assertRaises(Refused) as refused:
-            services.undo_switch_off("moss", "1.0.0", actor=self.someone)
-        self.assertEqual(refused.exception.code, "permission")
-        self.publish([self.entry])
-        catalogues.load(OFFICIAL, fresh=True)
-        services.undo_switch_off("moss", "1.0.0", actor=self.admin)
-        self.assertEqual(PluginRecord.objects.get().switched_off, {})
-        rows = AuditEntry.objects.filter(action="plugin.switch_off_undo")
-        self.assertEqual(sorted(row.game_id or 0 for row in rows), [0, self.game.pk])
-        self.assertEqual(rows.get(game=None).actor, self.admin)
-        services.enable(self.other, "moss", actor=self.admin)
 
     def expire(self):
         CatalogueState.objects.filter(url=OFFICIAL).update(
             expires=timezone.now() - timedelta(minutes=1)
         )
 
-    def test_an_expired_index_keeps_its_blocks_so_the_undo_waits(self):
-        self.switch_off()
+    def test_an_expired_index_keeps_its_blocks(self):
+        self.publish([self.block(self.entry)])
+        catalogues.load(OFFICIAL, fresh=True)
         self.expire()
         # Offline for weeks: the block stays until a newer index lifts it.
-        self.assertTrue(
-            catalogues.status_of("moss", "1.0.0", self.entry["sha256"]).malware
-        )
-        with self.assertRaises(Refused) as refused:
-            services.undo_switch_off("moss", "1.0.0", actor=self.admin)
-        self.assertEqual(refused.exception.code, "blocked")
-        self.assertTrue(PluginRecord.objects.get().switched_off)
+        status = catalogues.status_of("moss", "1.0.0", self.entry["sha256"])
+        self.assertTrue(status.blocked and status.signed)
 
     def test_an_expired_index_keeps_refusing_a_blocked_install(self):
         data = self.network.answers[self.entry["download"]]
@@ -546,30 +491,6 @@ class MalwareTests(RegistryTestCase):
         )
         self.expire()
         self.assertIsNone(catalogues.status_of("moss", "1.0.0", self.entry["sha256"]))
-
-
-class LockDropTests(TestCase):
-    def test_a_switched_off_version_drops_out_of_the_lock_with_its_pin_kept(self):
-        game = make_game()
-        PluginRecord.objects.create(
-            plugin_id="moss",
-            version="1.0.0",
-            kind="content",
-            tier="content",
-            sha256="a" * 64,
-            manifest={"id": "moss", "version": "1.0.0"},
-            switched_off={"reason": "It mines coins."},
-        )
-        game.settings = {"plugins": {"pins": {"moss": "1.0.0"}}}
-        game.save()
-        with override_settings(TABLE_PLUGINS=standalone()):
-            lock = real_locks.resolve(game)
-        self.assertEqual(
-            [(d.plugin_id, d.code) for d in lock.drops], [("moss", "blocked")]
-        )
-        self.assertIn("It mines coins.", lock.drops[0].message)
-        game.refresh_from_db()
-        self.assertEqual(game.settings["plugins"]["pins"], {"moss": "1.0.0"})
 
 
 class BrowserTests(RegistryTestCase):
@@ -650,7 +571,7 @@ class CheckCommandTests(RegistryTestCase):
 
 
 class BannerTests(RegistryTestCase):
-    def test_the_admin_and_the_game_master_see_the_switch_off(self):
+    def test_the_admin_sees_a_blocked_plugin(self):
         from taflor_server.manage.access import access_of
         from taflor_server.manage.plugins import notices
 
@@ -678,14 +599,15 @@ class BannerTests(RegistryTestCase):
         )
         catalogues.load(OFFICIAL, fresh=True)
         banner = notices.banner(request)
-        self.assertEqual(banner.title, "A plugin was switched off as malware")
+        self.assertEqual(banner.title, "A catalogue blocks an installed plugin")
+        self.assertTrue(banner.count_items)
         self.assertIn("moss 1.0.0", banner.items[0])
         request.manage = access_of(make_user("stranger"))
         self.assertIsNone(notices.banner(request))
 
 
 class ScreenTests(RegistryTestCase):
-    def test_the_plugin_page_offers_the_undo(self):
+    def test_the_plugin_page_says_a_malware_block_keeps_it_running(self):
         entry = self.release("1.0.0")
         self.publish([entry])
         self.install_moss()
@@ -693,19 +615,9 @@ class ScreenTests(RegistryTestCase):
         catalogues.load(OFFICIAL, fresh=True)
         self.client.force_login(self.admin)
         page = self.client.get(reverse("manage:plugin", args=["moss"]))
-        self.assertContains(page, "switched off: malware")
-        self.assertContains(page, reverse("manage:plugin_switch_on", args=["moss"]))
-        refused = self.client.post(
-            reverse("manage:plugin_switch_on", args=["moss"]), {"version": "1.0.0"}
-        )
-        self.assertEqual(refused.status_code, 400)
-        self.publish([entry])
-        catalogues.load(OFFICIAL, fresh=True)
-        done = self.client.post(
-            reverse("manage:plugin_switch_on", args=["moss"]), {"version": "1.0.0"}
-        )
-        self.assertEqual(done.status_code, 302)
-        self.assertEqual(PluginRecord.objects.get().switched_off, {})
+        self.assertContains(page, "It mines coins.")
+        self.assertContains(page, "It keeps running where it is on")
+        self.assertNotContains(page, "switch-on")
 
     def test_the_install_screen_allows_pictures_from_the_mirror(self):
         self.client.force_login(self.admin)
@@ -737,50 +649,7 @@ class SampleIndexTests(TestCase):
             signing.check(changed, keys=[key], now=datetime(2026, 12, 12, tzinfo=UTC))
 
 
-class OfficialIndexHookTests(RegistryTestCase):
-    def test_official_index_and_its_signal(self):
-        from taflor_server.installs.signals import official_index_accepted
-
-        seen = []
-
-        def receiver(sender, index, statuses, **kwargs):
-            seen.append((index["catalogueVersion"], [s.kind for s in statuses]))
-
-        official_index_accepted.connect(receiver)
-        self.addCleanup(official_index_accepted.disconnect, receiver)
-        entry = self.release("1.0.0")
-        self.network.answers[OFFICIAL] = signed(
-            {
-                "plugins": [{"id": "moss", "versions": [entry]}],
-                "extensions": [
-                    {
-                        "id": "clocks",
-                        "package": "taflor-clocks",
-                        "versions": [
-                            {
-                                "version": "1.0.0",
-                                "api": ">=1.1,<2",
-                                "sha256": "e" * 64,
-                                "status": "blocked",
-                                "reason": "Coins.",
-                                "reasonType": "malware",
-                            }
-                        ],
-                    }
-                ],
-            }
-        )
-        self.assertEqual(catalogues.official_index()["catalogueVersion"], 1)
-        self.assertEqual(seen, [(1, ["extension"])])
-        status = catalogues.status_of("clocks", "1.0.0", "e" * 64, kind="extension")
-        self.assertTrue(status.malware)
-        listed = catalogues.official_listings()["clocks"]["versions"][0]
-        self.assertEqual(listed["reasonType"], "malware")
-        del self.network.answers[OFFICIAL]
-        self.assertIsNone(catalogues.official_index(fresh=True))
-        with override_settings(TABLE_PLUGINS=standalone(catalogs=[CATALOG])):
-            self.assertIsNone(catalogues.official_index())
-
+class CompatibilityTests(RegistryTestCase):
     def test_a_version_without_an_api_range_is_compatible(self):
         entry = self.release("1.0.0")
         del entry["api"]
@@ -790,28 +659,85 @@ class OfficialIndexHookTests(RegistryTestCase):
         )
 
 
-class KeyTests(RegistryTestCase):
-    def test_without_keys_nothing_is_fetched(self):
-        fetched = []
-        self.network.answers[OFFICIAL] = signed({})
-        original = self.network.fetch
+@override_settings(TABLE_REGISTRY_KEYS=None)
+class UnsignedIndexTests(RegistryTestCase):
+    """This release trusts no registry key: the official index is read unsigned, like any other
+    catalogue, and its statuses work as before. Only a signed index expires."""
 
-        def counting(url, **options):
-            fetched.append(url)
-            return original(url, **options)
-
-        self.network.fetch = counting
-        with override_settings(TABLE_REGISTRY_KEYS=[]):
-            with self.assertRaises(signing.NoTrustedKeys):
-                catalogues.load(OFFICIAL)
-            # Cached: the next page neither fetches nor writes.
-            with self.assertRaises(signing.IndexRefused):
-                catalogues.load(OFFICIAL)
-        self.assertEqual(fetched, [])
-        self.assertIn(
-            "no registry key", CatalogueState.objects.get(url=OFFICIAL).problem
+    def publish(self, versions, listing=None, **options):
+        self.network.answers[OFFICIAL] = unsigned(
+            {
+                "catalogueVersion": 1,
+                "plugins": [{"id": "moss", "versions": versions, **(listing or {})}],
+            }
         )
 
+    def test_an_install_from_the_unsigned_index(self):
+        entry = self.release("1.0.0")
+        self.publish([entry])
+        record = self.install_moss()
+        self.assertTrue(record.verified)
+        state = CatalogueState.objects.get(url=OFFICIAL)
+        self.assertIsNone(state.expires)
+        self.assertEqual(state.problem, "")
+
+    def test_a_signature_is_ignored(self):
+        self.network.answers[OFFICIAL] = signed(
+            {"plugins": [{"id": "moss", "versions": [self.release("1.0.0")]}]},
+            key=OTHER_KEY,
+        )
+        self.assertEqual(self.install_moss().version, "1.0.0")
+
+    def test_yanks_keep_working_and_never_expire(self):
+        old, new = self.release("1.0.0"), self.release("1.1.0")
+        self.publish([old, {**new, "status": "yanked", "reason": "A broken tile."}])
+        self.assertEqual(
+            services.catalogue(actor=self.admin)["entries"][0]["version"], "1.0.0"
+        )
+        status = catalogues.status_of("moss", "1.1.0", new["sha256"])
+        self.assertEqual((status.status, status.signed), ("yanked", False))
+        # Weeks later, with the index out of reach: the yank stays.
+        CatalogueState.objects.filter(url=OFFICIAL).update(
+            accepted_at=timezone.now() - timedelta(days=30)
+        )
+        self.assertEqual(
+            catalogues.status_of("moss", "1.1.0", new["sha256"]).status, "yanked"
+        )
+
+    def test_blocks_refuse_and_warn(self):
+        entry = self.release("1.0.0")
+        self.publish([entry])
+        self.install_moss()
+        game, other = make_game(), make_game()
+        services.enable(game, "moss", actor=self.admin)
+        self.publish([self.block(entry)])
+        catalogues.load(OFFICIAL, fresh=True)
+        self.assertEqual(self.locks.pins[game.pk], {"moss": "1.0.0"})
+        with self.assertRaises(Refused) as refused:
+            services.enable(other, "moss", actor=self.admin)
+        self.assertEqual(refused.exception.code, "blocked")
+        self.assertIn("It mines coins.", refused.exception.message)
+        self.assertEqual(
+            [record.plugin_id for record, _status in catalogues.blocked_installs()],
+            ["moss"],
+        )
+
+    def test_a_signed_index_stored_before_leaves_no_expiry_behind(self):
+        CatalogueState.objects.create(
+            url=OFFICIAL,
+            generated=timezone.now() - timedelta(days=20),
+            expires=timezone.now() - timedelta(days=6),
+        )
+        new = self.release("1.1.0")
+        self.publish([{**new, "status": "yanked", "reason": "Old."}])
+        catalogues.load(OFFICIAL, fresh=True)
+        self.assertIsNone(CatalogueState.objects.get(url=OFFICIAL).expires)
+        self.assertEqual(
+            catalogues.status_of("moss", "1.1.0", new["sha256"]).status, "yanked"
+        )
+
+
+class KeyTests(RegistryTestCase):
     def test_a_bad_key_setting_says_so(self):
         with override_settings(TABLE_REGISTRY_KEYS=["not a key"]):
             with self.assertRaisesMessage(signing.IndexRefused, "TABLE_REGISTRY_KEYS"):
@@ -838,66 +764,7 @@ class KeyTests(RegistryTestCase):
 
 
 class ReleaseKeyTests(TestCase):
-    def test_every_version_ships_the_registry_keys(self):
-        """No version, a development one included, ships an empty key or one that doesn't
-        parse: the CI's key and a spare, the registry's public keys (taflor-registry keys/)."""
-        self.assertEqual(len(signing.REGISTRY_KEYS), 2)
-        self.assertTrue(all(signing.REGISTRY_KEYS), "REGISTRY_KEYS holds an empty key")
-        ids = {signing.key_from_minisign(text).key_id for text in signing.REGISTRY_KEYS}
-        self.assertEqual(len(ids), 2, "the CI's key and the spare are the same")
-
-
-class OpenTableTests(TableSocketTestMixin, RegistryTestCase):
-    """A switch-off and its undo reach the open tables of the games at once (§6.6
-    ``plugins.changed``): they reload, as plugin code can't be unloaded."""
-
-    def setUp(self):
-        super().setUp()
-        create_table_world(self)
-        self.entry = self.release("1.0.0")
-        self.publish([self.entry])
-        self.install_moss()
-        services.enable(self.game, "moss", actor=self.admin)
-        self.elsewhere = make_game()
-
-    def switch(self, entry):
-        self.publish([entry])
-        with self.captureOnCommitCallbacks(execute=True):
-            catalogues.load(OFFICIAL, fresh=True)
-
-    def test_the_gm_and_the_players_hear_of_the_switch_off_and_the_undo(self):
-        gm, player = self.join(self.gm), self.join(self.player)
-        self.switch(self.block(self.entry))
-        told = {"type": "plugins.changed", "plugin": "moss", "change": "switched_off"}
-        self.assertEqual(gm.receive_json_from(), told)
-        self.assertEqual(player.receive_json_from(), told)
-        # A second check switches nothing off, so it tells nobody.
-        self.switch(self.block(self.entry))
-        self.assertTrue(gm.receive_nothing())
-        self.switch(self.entry)
-        self.assertTrue(gm.receive_nothing())
-        with self.captureOnCommitCallbacks(execute=True):
-            services.undo_switch_off("moss", "1.0.0", actor=self.admin)
-        told = {**told, "change": "switched_on"}
-        self.assertEqual(gm.receive_json_from(), told)
-        self.assertEqual(player.receive_json_from(), told)
-
-    def test_a_game_without_the_plugin_hears_nothing(self):
-        table = make_table(
-            seats={"elsewhere-gm": ROLE_GM}, game=self.elsewhere, name="Elsewhere"
-        )
-        other = self.join(table["elsewhere-gm"], table=table.table)
-        gm = self.join(self.gm)
-        self.switch(self.block(self.entry))
-        self.assertEqual(gm.receive_json_from()["type"], "plugins.changed")
-        self.assertTrue(other.receive_nothing())
-
-    def test_a_refused_undo_tells_nobody(self):
-        self.switch(self.block(self.entry))
-        gm = self.join(self.gm)
-        with (
-            self.captureOnCommitCallbacks(execute=True),
-            self.assertRaises(Refused),
-        ):
-            services.undo_switch_off("moss", "1.0.0", actor=self.admin)
-        self.assertTrue(gm.receive_nothing())
+    def test_this_release_ships_no_registry_key(self):
+        """The registry doesn't sign its index for now (SPEC §10.12): a release that ships a
+        key here requires the signature, and every key must parse."""
+        self.assertEqual(signing.REGISTRY_KEYS, ())

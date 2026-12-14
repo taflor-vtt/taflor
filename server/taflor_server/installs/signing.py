@@ -1,6 +1,11 @@
 """The signature of the official registry index (SPEC §10.12).
 
-The registry's CI signs the index with ed25519 (RFC 8032) over its canonical bytes: the index
+The official index may be signed. This Taflor requires a signature only when it trusts a
+registry key: ``trusted_keys()`` are the keys of the setting ``TABLE_REGISTRY_KEYS``, else the
+shipped ``REGISTRY_KEYS``, which are empty in this release. Without a key the official index is
+read unsigned like any other catalogue (``installs.catalogues``), and nothing here runs.
+
+The registry signs the index with ed25519 (RFC 8032) over its canonical bytes: the index
 object without ``signatures``, serialised as RFC 8785 (JCS). The instance parses what it
 fetched, drops ``signatures`` and canonicalises the rest again, so the signature covers exactly
 the data it then uses. For the data the official index may hold, JCS equals JSON with sorted
@@ -14,13 +19,12 @@ minisign prints it, the 8 bytes read as a little-endian number in 16 upper-case 
 instance only reports it: it tries every trusted key on every signature, so the byte order
 can't refuse a good index.
 
-``REGISTRY_KEYS`` are the keys this release ships: the CI's key and a backup key whose private
-half stays offline, for the day the CI key is lost. The setting ``TABLE_REGISTRY_KEYS``, a list
-of such strings, replaces them (tests, a registry of one's own).
+The setting ``TABLE_REGISTRY_KEYS``, a list of such strings, replaces ``REGISTRY_KEYS``: an
+operator who wants the signed mode sets the registry's public keys there (tests, a registry of
+one's own).
 
 ``check`` runs every rule on fetched bytes and returns the ``Accepted`` index, or raises
-``IndexRefused``, a ``FetchError``, with the reason the management UI shows. The rules don't
-depend on what is signed, so RG-2's server extensions use the same check.
+``IndexRefused``, a ``FetchError``, with the reason the management UI shows.
 """
 
 import base64
@@ -37,15 +41,9 @@ from django.utils.translation import gettext as _
 
 from taflor_server.installs.fetch import FetchError
 
-#: The registry CI's public key, id 10752545BCEBBCD6 (taflor-registry ``keys/10752545BCEBBCD6.pub``).
-CI_KEY = "RWTWvOu8RSV1EObkNId+38B1ckOcfIfLEqc1UReJ5h77OZ0mtv6yzrA8"
-#: The spare, id 74516BB28BC99427 (``keys/74516BB28BC99427.pub``): its private half stays offline
-#: and unused, for the day the CI key is lost.
-BACKUP_KEY = "RWQnlMmLsmtRdMxNnuTYOB5983JgxUEtBOlAXpEsCcr+DXS2iXi9xlmr"
-
-#: The registry's public keys this release trusts: the CI's key, then the offline backup key.
-#: A new key ships here in a release before the index is signed with it (SPEC §10.12).
-REGISTRY_KEYS = (CI_KEY, BACKUP_KEY)
+#: The registry's public keys this release trusts: none, so the official index is read
+#: unsigned. A release that ships keys here requires the signature again (SPEC §10.12).
+REGISTRY_KEYS = ()
 
 #: How far ``generated`` may lie in the future, for clocks that differ a little.
 CLOCK_SKEW = timedelta(minutes=5)
@@ -57,11 +55,6 @@ _MINISIGN_ALGORITHM = b"Ed"
 
 class IndexRefused(FetchError):
     """The official index failed a rule of §10.12. The message says which."""
-
-
-class NoTrustedKeys(IndexRefused):
-    """This Taflor has no key to check the official index with: ``TABLE_REGISTRY_KEYS`` is set
-    to an empty list (the test settings do that). Nothing is fetched then."""
 
 
 @dataclass(frozen=True)
@@ -96,8 +89,8 @@ def key_from_minisign(text):
 
 def trusted_keys():
     """The keys the official index must be signed with: ``TABLE_REGISTRY_KEYS`` or the
-    shipped ``REGISTRY_KEYS``, empty entries left out. ``IndexRefused`` for a
-    setting that holds something else than minisign public keys."""
+    shipped ``REGISTRY_KEYS``, empty entries left out. None means the index is read unsigned.
+    ``IndexRefused`` for a setting that holds something else than minisign public keys."""
     configured = getattr(settings, "TABLE_REGISTRY_KEYS", None)
     texts = REGISTRY_KEYS if configured is None else configured
     if isinstance(texts, str) or not isinstance(texts, (list, tuple)):
@@ -116,16 +109,6 @@ def trusted_keys():
                 )
                 % {"value": repr(str(text))[:60]}
             ) from None
-    return keys
-
-
-def usable_keys():
-    """``trusted_keys()``, or ``NoTrustedKeys`` when there are none."""
-    keys = trusted_keys()
-    if not keys:
-        raise NoTrustedKeys(
-            _("This Taflor trusts no registry key yet, so it can't check the index.")
-        )
     return keys
 
 
@@ -198,8 +181,8 @@ def verify(index, keys):
     """The id of the first key in ``keys`` that verifies one of ``index``'s signatures.
     ``IndexRefused`` when none does."""
     if not keys:
-        raise NoTrustedKeys(
-            _("This Taflor trusts no registry key yet, so it can't check the index.")
+        raise IndexRefused(
+            _("This Taflor trusts no registry key to check the index with.")
         )
     envelopes = index.get("signatures")
     if not isinstance(envelopes, list) or not envelopes:

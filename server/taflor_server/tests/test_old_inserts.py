@@ -21,15 +21,17 @@ ADDED_COLUMNS = [
     ("table_game", "cover", "1.1.0"),
     ("table_game", "cover_art", "1.1.0"),
     ("table_game", "played_at", "1.1.0"),
-    ("table_pluginrecord", "switched_off", "1.2.0"),
 ]
 
 
 def added_columns():
     """``{(table, column): migration}`` of every column an ``AddField`` adds to
     a table an earlier migration made, in the migrations a host runs: the
-    server's own apps, without the test-only ones in ``taflor_server.testing``."""
+    server's own apps, without the test-only ones in ``taflor_server.testing``.
+    A column a later migration removes again before any release had it (0018)
+    is left out."""
     loader = MigrationLoader(None, ignore_no_migrations=True)
+    final = loader.project_state()
     found = {}
     for key, migration in loader.disk_migrations.items():
         module = type(migration).__module__
@@ -47,6 +49,9 @@ def added_columns():
             field = operation.field.clone()
             if state is None or field.many_to_many:
                 continue  # an M2M field is a table of its own, not a column
+            kept = final.models.get((app, operation.model_name_lower))
+            if kept is None or operation.name not in kept.fields:
+                continue
             field.set_attributes_from_name(operation.name)
             table = state.options.get("db_table") or f"{app}_{state.name_lower}"
             found[table, field.column] = f"{app}.{key[1]}"

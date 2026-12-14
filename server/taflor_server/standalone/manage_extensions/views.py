@@ -1,9 +1,8 @@
 """The Server extensions screen (SPEC §9.5, §10.7, §11.1), for instance admins.
 
 - ``extensions``: every extension of the instance with its version, source and state: active,
-  incompatible with the reason, waiting for the restart, blocked by the registry, or failed.
-  The extensions the official registry lists ("From the catalogue", ``registry.catalogue``),
-  the install form and the recent jobs.
+  incompatible with the reason, waiting for the restart, or failed. The install form and the
+  recent jobs.
 - ``install``: the source is checked (``forms.InstallForm``), then a page says what an install
   means (§9.1) and asks for the confirmation. Only then does a job start (``jobs``).
 - ``job``: the job's page, which polls its status part until it ends. Then it offers the
@@ -31,10 +30,9 @@ from django.views.decorators.http import (
 
 from taflor_server import extensions as core_extensions
 from taflor_server.manage.access import manage_view
-from taflor_server.manage.banners import Banner
 from taflor_server.manage.views import render_page
 from taflor_server.standalone import operator, restart
-from taflor_server.standalone.ext_install import actions, lockfile, records, registry
+from taflor_server.standalone.ext_install import actions, lockfile, records
 from taflor_server.standalone.manage_extensions import jobs
 from taflor_server.standalone.manage_extensions.forms import (
     ConfirmForm,
@@ -55,8 +53,6 @@ INCOMPATIBLE = "incompatible"
 FAILED = "failed"
 #: Left out while safe mode is on.
 SAFE = "safe"
-#: Its wheel blocked by the registry as malware: out from the next start.
-BLOCKED = "blocked"
 
 
 def read_only():
@@ -81,9 +77,8 @@ def _pins(entry):
 
 def rows():
     """The extensions of the instance for the list: one dict per Django app with ``app``,
-    ``id``, ``version``, ``origin``, ``source``, ``status`` (``ACTIVE`` … ``BLOCKED``),
-    ``detail``, ``commit``, ``removable`` and ``registry``: the listing id of a ``registry:``
-    source, with ``catalogue``, a yank or block of its version that doesn't switch it off."""
+    ``id``, ``version``, ``origin``, ``source``, ``status`` (``ACTIVE`` … ``FAILED``),
+    ``detail``, ``commit`` and ``removable``."""
     data_dir = settings.TABLE_DATA_DIR
     lock = lockfile.read_lock(data_dir)
     loaded = lockfile.LOADED
@@ -94,7 +89,6 @@ def rows():
     safe = lockfile.safe_mode(data_dir, config_safe, os.environ)
     venv = lockfile.current_venv(data_dir)
     also = [lockfile.site_packages(venv)] if venv and lockfile.fits(venv, lock) else []
-    statuses = registry.statuses()
     found = {}
     for app, state in records.state().items():
         entry = lock["extensions"].get(app, {})
@@ -109,22 +103,9 @@ def rows():
             "commit": entry.get("resolved", {}).get("commit", ""),
             "removable": app in lock["extensions"]
             and entry.get("origin") != lockfile.ORIGIN_OPERATOR,
-            "registry": entry.get("resolved", {}).get("id", "")
-            if entry.get("resolved", {}).get("type") == "registry"
-            else "",
-            "catalogue": None,
         }
         in_process = app in settings.INSTALLED_APPS
-        if lockfile.BLOCKED in entry:
-            row.update(
-                status=BLOCKED,
-                detail=_(
-                    "The registry blocks it as malware: %(reason)s. It stays out from the "
-                    "next start. Remove it."
-                )
-                % {"reason": entry[lockfile.BLOCKED].get("reason", "")},
-            )
-        elif state["status"] == records.INCOMPATIBLE:
+        if state["status"] == records.INCOMPATIBLE:
             row["status"] = INCOMPATIBLE
         elif not in_process and safe and row["origin"] == lockfile.ORIGIN_UI:
             row.update(status=SAFE, detail="")
@@ -143,13 +124,6 @@ def rows():
             )
         elif state["status"] not in (ACTIVE, INCOMPATIBLE):
             row["status"] = FAILED
-        if row["status"] != BLOCKED:
-            status = registry.status_of(entry, statuses)
-            if status is not None:
-                row["catalogue"] = {
-                    "status": status.status,
-                    "reason": status.reason or status.reason_type,
-                }
         found[app] = row
     # Removed since this process started: it runs until the restart.
     for app in sorted(loaded_apps - set(found)):
@@ -163,8 +137,6 @@ def rows():
             "detail": "",
             "commit": "",
             "removable": False,
-            "registry": "",
-            "catalogue": None,
         }
     # Those the settings install, such as a preconfigured instance's.
     for extension in core_extensions.all_extensions():
@@ -179,8 +151,6 @@ def rows():
                 "detail": "; ".join(extension.reasons),
                 "commit": "",
                 "removable": False,
-                "registry": "",
-                "catalogue": None,
             }
     return list(found.values())
 
@@ -191,36 +161,13 @@ def _page(request, template, context, status=200):
     )
 
 
-def catalogue_rows(installed):
-    """``(rows, problem)`` of ``registry.catalogue`` from the cached index, each row with
-    ``installed``: the version of it this instance has, or "", and ``older``: whether the
-    offered version is older than that one (a yanked version named at the install, or one from
-    another source), so the button installs it rather than updates to it."""
-    from taflor_server.installs import sources
-
-    listed, problem = registry.catalogue()
-    versions = {
-        row["registry"]: row["version"] for row in installed if row.get("registry")
-    }
-    for row in listed:
-        row["installed"] = versions.get(row["id"], "")
-        have = sources.version_key(row["installed"])
-        want = sources.version_key((row.get("offer") or {}).get("version"))
-        row["older"] = have is not None and want is not None and want < have
-    return listed, problem
-
-
 def _list(request, *, form=None, refused="", status=200):
     blocked = read_only()
-    installed = rows()
-    listed, problem = catalogue_rows(installed)
     return _page(
         request,
         "taflor_manage_extensions/list.html",
         {
-            "rows": installed,
-            "catalogue": listed,
-            "catalogue_problem": problem,
+            "rows": rows(),
             "read_only": blocked,
             "form": None if blocked else form or InstallForm(),
             "git_hosts": git_hosts(),
@@ -229,71 +176,6 @@ def _list(request, *, form=None, refused="", status=200):
             "refused": refused,
         },
         status=status,
-    )
-
-
-def blocked_banner(request):
-    """The notice above every management screen while an extension's wheel is blocked by the
-    registry as malware, for an instance admin, or None."""
-    access = getattr(request, "manage", None)
-    if access is None or not access.is_admin:
-        return None
-    lock = lockfile.read_lock(settings.TABLE_DATA_DIR)
-    blocked = sorted(
-        app for app, entry in lock["extensions"].items() if lockfile.BLOCKED in entry
-    )
-    if not blocked:
-        return None
-    return Banner(
-        _("The registry blocks a server extension as malware."),
-        _(
-            "A running server can't unload it: it stays out from the next start. Then "
-            "remove it on the Server extensions screen."
-        ),
-        items=[
-            _("%(app)s: %(reason)s")
-            % {
-                "app": app,
-                "reason": lock["extensions"][app][lockfile.BLOCKED].get("reason", ""),
-            }
-            for app in blocked
-        ],
-        level="failed",
-        count_items=True,
-    )
-
-
-def warned_banner(request):
-    """The warning above every management screen while a catalogue blocks an installed
-    extension's wheel for a reason that doesn't switch it off (SPEC §10.12), for an instance
-    admin, or None."""
-    access = getattr(request, "manage", None)
-    if access is None or not access.is_admin:
-        return None
-    lock = lockfile.read_lock(settings.TABLE_DATA_DIR)
-    statuses = registry.statuses()
-    if not statuses:
-        return None
-    items = []
-    for app, entry in sorted(lock["extensions"].items()):
-        if lockfile.BLOCKED in entry:
-            continue
-        status = registry.status_of(entry, statuses)
-        if status is not None and status.blocked:
-            items.append(
-                _("%(app)s: %(reason)s")
-                % {"app": app, "reason": status.reason or status.reason_type}
-            )
-    if not items:
-        return None
-    return Banner(
-        _("A catalogue blocks an installed server extension."),
-        _(
-            "It keeps running. Remove it on the Server extensions screen, or install a "
-            "version the catalogue doesn't block."
-        ),
-        items=items,
-        count_items=True,
     )
 
 
@@ -325,10 +207,7 @@ def install(request):
         return _list(request, form=InstallForm(request.POST), status=400)
     if not confirming:
         return _confirm_page(
-            request,
-            ConfirmForm(initial=form.cleaned_data),
-            parsed=form.parsed,
-            release=form.release,
+            request, ConfirmForm(initial=form.cleaned_data), parsed=form.parsed
         )
     job_id = jobs.start(
         jobs.INSTALL,
@@ -343,16 +222,15 @@ def install(request):
     return redirect("standalone_extensions:job", job_id)
 
 
-def _confirm_page(request, form, *, parsed=None, release=None, status=200):
+def _confirm_page(request, form, *, parsed=None, status=200):
     if parsed is None:
-        parsed, release = form.parsed, form.release
+        parsed = form.parsed
     return _page(
         request,
         "taflor_manage_extensions/confirm.html",
         {
             "form": form,
             "parsed": parsed,
-            "release": release,
             "supervised": restart.supervisor_id() is not None,
         },
         status=status,

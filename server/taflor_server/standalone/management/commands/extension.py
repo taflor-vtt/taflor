@@ -5,8 +5,7 @@
     taflor extension list
     taflor extension sync
 
-``<source>`` is ``registry:<id>[@<version>]`` (the official registry), ``pip:``, ``git+https:``
-or ``path:``. ``install`` and ``remove`` change ``extensions.lock`` and the extensions' venv
+``install`` and ``remove`` change ``extensions.lock`` and the extensions' venv
 (``taflor_server.standalone.ext_install``), never ``taflor.toml``. Either takes effect at the
 next start. ``sync`` builds the venv for the lock and ``[extensions.sources]`` of taflor.toml;
 the image's entrypoint runs it before each start.
@@ -20,7 +19,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from taflor_server.standalone import operator
 from taflor_server.standalone.ext_install import actions, lockfile, records
-from taflor_server.standalone.ext_install.pipeline import PipelineError
+from taflor_server.standalone.ext_install.pipeline import Pipeline, PipelineError
 
 RESTART = (
     "Restart Taflor to load the change. The start applies the migrations "
@@ -48,9 +47,8 @@ class Command(BaseCommand):
         commands = parser.add_subparsers(dest="action", required=True)
         install = commands.add_parser(
             "install",
-            help="install an extension from registry:<id>[@<version>] (the official "
-            "registry), pip:<package>==<version>, git+https://<host>/<path>@<tag> or "
-            "path:/<folder>",
+            help="install an extension from pip:<package>==<version>, "
+            "git+https://<host>/<path>@<tag> or path:/<folder>",
         )
         install.add_argument("source")
         install.add_argument(
@@ -92,7 +90,7 @@ class Command(BaseCommand):
             raise CommandError(str(error), returncode=1) from None
 
     def pipeline(self):
-        return actions.pipeline(self.runner)
+        return Pipeline(settings.TABLE_DATA_DIR, runner=self.runner)
 
     # -- subcommands --------------------------------------------------------------------------
 
@@ -104,8 +102,6 @@ class Command(BaseCommand):
             taken=operator_apps(),
             runner=self.runner,
         )
-        for warning in entry.get("resolved", {}).get("warnings", ()):
-            self.stderr.write(f"Warning: {warning}")
         self.stdout.write(
             f"Installed {entry['distribution']} {entry['version']} as {module}."
         )
@@ -167,10 +163,7 @@ class Command(BaseCommand):
             entry = lock["extensions"].get(app, {})
             # The server's own view, as its last start (or the install since) left it. This
             # command loads no extension (cli), so without a row only the lock says more.
-            if lockfile.BLOCKED in entry:
-                status = "blocked"
-                detail = records.blocked_detail(entry[lockfile.BLOCKED])
-            elif record:
+            if record:
                 status, detail = record.status, record.detail
             else:
                 status = entry.get("status") or "not started yet"

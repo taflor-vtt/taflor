@@ -5,14 +5,7 @@
 {% block content %}
   <p><a href="{% url 'manage:plugins' %}">{% translate "All plugins" %}</a></p>
   {% for item in plugin.versions %}
-    {% if item.switched_off %}
-      <div class="ui-notice ui-notice--fail" role="status"><svg aria-hidden="true" focusable="false"><use href="#ui-i-error"></use></svg><div>
-        <p>{% blocktranslate with version=item.version reason=item.switched_off.reason %}The official registry blocks {{ version }} as malware: {{ reason }} Taflor switched it off in every game. Its data stays, and nothing switches it on again.{% endblocktranslate %}</p>
-        {% if may_change %}<p>{% translate "Uninstall it, or move the games to a fixed version. If the block was a mistake and the registry lifted it, you can switch it back on." %}</p>
-          <form method="post" action="{% url 'manage:plugin_switch_on' plugin.id %}">{% csrf_token %}<input type="hidden" name="version" value="{{ item.version }}"><button type="submit" class="manage-button manage-button--quiet">{% blocktranslate with version=item.version %}Switch {{ version }} back on{% endblocktranslate %}</button></form>
-        {% endif %}
-      </div></div>
-    {% elif item.status.status == "blocked" %}
+    {% if item.status.status == "blocked" %}
       <div class="ui-notice ui-notice--warn" role="status"><svg aria-hidden="true" focusable="false"><use href="#ui-i-warning"></use></svg><div><p>{% blocktranslate with version=item.version catalog=item.status.catalog reason=item.status.reason %}{{ catalog }} blocks {{ version }}: {{ reason }} It keeps running where it is on, and no other game can switch it on.{% endblocktranslate %}</p></div></div>
     {% elif item.status.status == "yanked" %}
       <div class="ui-notice" role="status"><svg aria-hidden="true" focusable="false"><use href="#ui-i-info"></use></svg><div><p>{% blocktranslate with version=item.version reason=item.status.reason %}{{ version }} was yanked: {{ reason }}{% endblocktranslate %}</p></div></div>

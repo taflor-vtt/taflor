@@ -81,12 +81,8 @@ class BuiltPagesTests(unittest.TestCase):
 
     def test_the_versions_come_from_their_sources(self):
         version_js = (ROOT / "protocol" / "version.js").read_text(encoding="utf-8")
-        extensions = (ROOT / "server" / "taflor_server" / "extensions.py").read_text(
-            encoding="utf-8"
-        )
         plugin_api = re.search(r'API_VERSION = "([^"]+)"', version_js).group(1)
         protocol = re.search(r"PROTOCOL_VERSION = (\d+);", version_js).group(1)
-        server_api = re.search(r'^API_VERSION = "([^"]+)"', extensions, re.M).group(1)
         release = re.search(
             r"^## (\d+\.\d+\.\d+) ",
             (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"),
@@ -97,7 +93,6 @@ class BuiltPagesTests(unittest.TestCase):
                 main = dict(elements(self.page(lang)))["main"]
                 self.assertEqual(main["data-plugin-api"], plugin_api)
                 self.assertEqual(main["data-protocol"], protocol)
-                self.assertEqual(main["data-server-api"], server_api)
                 self.assertEqual(main["data-release"], release)
                 self.assertEqual(main["data-index"], "/registry/index.json")
                 self.assertNotIn("release:", self.page(lang))
@@ -166,6 +161,18 @@ class PageScriptTests(unittest.TestCase):
         self.assertIn(
             "appendEach(document.createDocumentFragment(), shown, tile)", self.script
         )
+
+    def test_no_pictures_and_no_server_extensions(self):
+        # The registry's index carries no icons or screenshots, and lists no server extensions
+        # (RS-4): every listing shows its first letter, and the page offers no extension filter.
+        self.assertNotIn('"img"', self.script)
+        self.assertNotIn('"extension"', self.script)
+        for lang, page in PAGES.items():
+            with self.subTest(lang=lang):
+                html = (SRC / page).read_text(encoding="utf-8")
+                self.assertNotIn('value="extension"', html)
+                self.assertNotIn("server-api", html)
+                self.assertNotIn("<img", html)
 
     def test_the_yes_and_no_of_a_version_match(self):
         self.assertIn('yes: "works",\n    no: "doesn\'t",', self.script)

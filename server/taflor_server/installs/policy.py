@@ -37,7 +37,7 @@ GM_TIERS = (TIER_CONTENT, TIER_SKIN)
 #: The dev link isn't one: it is for DEBUG only and never part of a policy.
 SOURCES = ("bundled", "folder", "zip", "github", "manifest_url", "catalog")
 
-#: The registry's signed index (§10.12), the one catalogue of the defaults.
+#: The registry's index (§10.12), the one catalogue of the defaults.
 OFFICIAL_CATALOG = "https://taflor.org/registry/index.json"
 
 #: §10.10's defaults for standalone. ``catalogs`` lists the official registry, which the
