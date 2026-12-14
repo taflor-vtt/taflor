@@ -1,0 +1,97 @@
+# The container image of the plugin registry's service (registry/Dockerfile), built on lorebase's
+# runner from the repository root. On main it is pushed to
+# lorebase.eu/sven/taflor-registry-service as :latest and :<short sha>, and the taflor stack on
+# taflor.org (website/deploy/deploy.sh, registry.yml) pulls a tag from there. A push to another
+# branch builds the image and pushes nothing, so a broken Dockerfile shows before the merge.
+#
+# Needs the repository secret REGISTRY_TOKEN on main, the same token as website.yml's: a
+# lorebase.eu access token of the user sven with write access to packages.
+name: registry-image
+
+on:
+  push:
+    # Branches only: a tag push starts no build.
+    branches: ["**"]
+    # What the image holds: the service, and the taflor-server and taflor-protocol of the same
+    # checkout, which it installs as path dependencies and validates submissions with. The
+    # server's Python only: its tests, client and bundled plugins' assets don't go into the image.
+    paths:
+      - "registry/**"
+      - "server/pyproject.toml"
+      - "server/taflor_server/**/*.py"
+      - "!server/taflor_server/tests/**"
+      - "protocol/**"
+      - ".forgejo/workflows/registry-image.yml"
+  workflow_dispatch:
+
+jobs:
+  image:
+    # lorebase's runners: Docker CLI in the job image, the host's Docker daemon through the socket.
+    runs-on: docker
+    env:
+      REGISTRY: ${{ forgejo.server_url }}
+      IMAGE_NAME: sven/taflor-registry-service
+      GIT_COMMIT_HASH: ${{ forgejo.sha }}
+    steps:
+      - name: Check out the repository
+        # Pinned by commit SHA (the release in the comment), as in website.yml: this job gets
+        # REGISTRY_TOKEN, and a moved tag must not change what runs before it.
+        uses: https://code.forgejo.org/actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Build the image
+        run: |
+          registry_host="${REGISTRY#https://}"
+          registry_host="${registry_host#http://}"
+          registry_host="${registry_host%/}"
+          image="${registry_host}/${IMAGE_NAME}"
+          short="$(printf '%s' "$GIT_COMMIT_HASH" | cut -c1-7)"
+          docker build -f registry/Dockerfile --tag "$image:$short" .
+          echo "built $image:$short"
+
+      - name: Push the image
+        # Only main: a run on another branch must not overwrite :latest.
+        if: forgejo.ref == 'refs/heads/main'
+        env:
+          REGISTRY_USERNAME: sven
+          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_TOKEN }}
+        run: |
+          if [ -z "$REGISTRY_PASSWORD" ]; then
+            echo "The repository secret REGISTRY_TOKEN is not set." >&2
+            exit 1
+          fi
+          registry_host="${REGISTRY#https://}"
+          registry_host="${registry_host#http://}"
+          registry_host="${registry_host%/}"
+          image="${registry_host}/${IMAGE_NAME}"
+          short="$(printf '%s' "$GIT_COMMIT_HASH" | cut -c1-7)"
+
+          echo "$REGISTRY_PASSWORD" | docker login "$registry_host" --username "$REGISTRY_USERNAME" --password-stdin
+          docker tag "$image:$short" "$image:latest"
+          docker push "$image:$short"
+          docker push "$image:latest"
+          echo "pushed $image:$short and $image:latest"
+
+      - name: Remove the image's tags from the host
+        # The host's daemon is shared with the deployed stack: this run's tags go by name, the
+        # layers with the cache cap below. :latest only on main, which tagged it: a branch run
+        # would untag the deployed image or race a main run between its tag and its push. It runs
+        # after a failed build too, and ignores a tag that isn't there.
+        if: always()
+        env:
+          GIT_REF: ${{ forgejo.ref }}
+        run: |
+          registry_host="${REGISTRY#https://}"
+          registry_host="${registry_host#http://}"
+          registry_host="${registry_host%/}"
+          image="${registry_host}/${IMAGE_NAME}"
+          short="$(printf '%s' "$GIT_COMMIT_HASH" | cut -c1-7)"
+          docker image rm "$image:$short" 2>/dev/null || true
+          if [ "$GIT_REF" = refs/heads/main ]; then
+            docker image rm "$image:latest" 2>/dev/null || true
+          fi
+
+      - name: Cap the host's build cache at 10 GB
+        # As in website.yml: the job's Docker CLI talks to the host's daemon, so this caps the
+        # build cache of the whole host. It runs after a failed build too.
+        if: always()
+        run: docker builder prune -f --max-used-space 10GB

@@ -46,8 +46,7 @@ Static site for taflor.org: the product page in English (`/`) and German (`/de/`
   environment. Without a value the container stops.
 - `deploy/`: swarm stack and deploy script for `~/deployments/taflor` (traefik, `myresolver`;
   www.taflor.org, taflor.de and www.taflor.de redirect permanently to https://taflor.org), and
-  the plugin registry's parts: `registry-receive.sh`, `registry.yml`, `registry-manage.sh` (see
-  Deploy).
+  the plugin registry's parts: `registry.yml` and `registry-manage.sh` (see Deploy).
 
 ## Build
 
@@ -86,43 +85,33 @@ where `nginx/legal.sh` writes them into the four legal pages. Changing a value n
 
 ### The plugin registry
 
-nginx serves the registry's signed index and mirror, `/registry/index.json` and
-`/registry/files/`, from `~/deployments/taflor/registry/current` on the host, mounted read-only
-at `/srv/registry` (`deploy.sh` creates the folder). The registry's publish workflow
-(taflor/registry) fills it over ssh with a deploy key whose `authorized_keys` line allows only
-`registry-receive.sh`:
+The registry's service (`registry/` in this repository) runs in the same stack once `.env` sets
+`TAFLOR_REGISTRY_SERVICE=1` and the service's settings (`registry.yml` lists them). It serves the
+submission form and the maintainers' review pages, which nginx proxies (`/registry/submit/`,
+`/registry/review/`, `/registry/language/`, `/registry/static/`). Its image is
+`lorebase.eu/sven/taflor-registry-service`, built from `registry/Dockerfile` by
+`.forgejo/workflows/registry-image.yml` and pushed from main as `:latest` and `:<short sha>`.
+`deploy.sh` pulls `:latest`, or the tag in `TAFLOR_REGISTRY_SERVICE_IMAGE`.
 
-```text
-restrict,command="/home/<user>/deployments/taflor/registry-receive.sh" ssh-ed25519 AAAA... taflor-registry-publish
-```
-
-The script lets rsync write into `registry/incoming/` (rrsync, write-only) and, on `activate`,
-checks the upload against the run's `SHA256SUMS`, hard-links exactly those files into
-`registry/releases/<time>-<hash>/` and points `current` at it in one rename. The five newest
-releases stay. A rollback points `current` back at an older one:
+The service keeps listings, versions, submissions and the audit of every decision in its SQLite
+database in `~/deployments/taflor/registry-service`, a folder owned by uid 10001, the image's
+user. After every decision it writes `index.json` into the volume `registry-public` (in the stack:
+`taflor_registry-public`), to a temporary file first and then renamed. nginx mounts the volume
+read-only at `/srv/registry` and serves the file as `/registry/index.json`, also while the service
+is down. The index is built from the database alone, so the database is what a backup needs.
+After a restore, or into a new volume, the index comes back with:
 
 ```sh
-cd ~/deployments/taflor/registry
-ln -s releases/<older> current.new && mv -T current.new current
+~/deployments/taflor/registry-manage.sh write_index
 ```
 
-Instances refuse an index older than the newest they have accepted, so a rollback helps against
-broken files, not against a bad index: for that the registry publishes a new one.
-
-The submission service (`/registry/submit/`, `/registry/review/`) runs in the same stack once
-`.env` sets `TAFLOR_REGISTRY_SERVICE=1` and the service's settings (`registry.yml` lists them).
-Its image is `lorebase.eu/sven/taflor-registry-service` (taflor/registry, `service/Dockerfile`).
-Its data (the SQLite queue, its clone of the queue repository taflor/registry-queue,
-`ssh/known_hosts` for lorebase.eu) lives in `~/deployments/taflor/registry-service`, and its
-deploy key for lorebase.eu is the swarm secret `taflor_registry_git_key`. That key writes only to
-the queue's branch `pending`. Main moves on through taflor/registry's promote workflow or a
-maintainer's merge (taflor/registry's README, "The queue"). Without the service those paths answer 502 and the rest of the
-site works. Cron runs its commands through `registry-manage.sh`, each run skipped while the last
-one still runs:
+Versions in the index point at their authors' downloads. The registry has no mirror any more, and
+`/registry/files/` answers 410. Without the service the form and review paths answer 502, the
+index answers 404 until the service has written one, and the rest of the site works. Cron runs the
+service's checks through `registry-manage.sh`, each run skipped while the last one still runs:
 
 ```cron
 * * * * *  flock -n /tmp/taflor-registry-check.lock ~/deployments/taflor/registry-manage.sh check_submissions
-17 * * * * flock -n /tmp/taflor-registry-poll.lock ~/deployments/taflor/registry-manage.sh poll_listings
 ```
 
 ## Writing

@@ -1,20 +1,15 @@
-# The registry's submission service (taflor/registry, service/) in the taflor stack, next to the
+# The plugin registry's service (registry/ in this repository) in the taflor stack, next to the
 # website's nginx, which proxies /registry/submit/, /registry/review/, /registry/language/ and
 # /registry/static/ to it (website/nginx/default.conf). deploy.sh adds this file when .env sets
 # TAFLOR_REGISTRY_SERVICE=1. Its settings come from the same .env (website/README.md). No port is
 # published and traefik doesn't route to it: nginx on the registry network is its only peer.
 #
-# TAFLOR_REGISTRY_DATA (deploy.sh: ./registry-service) holds the SQLite queue, the service's
-# clone of the queue repository taflor/registry-queue with its lock, and ssh/known_hosts with
-# lorebase.eu's host key. The image (taflor/registry, service/Dockerfile) runs as uid 10001, which
-# owns the folder, and brings its own health check. The deploy key the service pushes with is the
-# swarm secret taflor_registry_git_key (website/README.md). It writes only to the queue's branch
-# pending: taflor/registry's promote workflow or a maintainer moves main (taflor/registry
-# README.md, "The queue").
-secrets:
-  taflor_registry_git_key:
-    external: true
-
+# TAFLOR_REGISTRY_DATA (deploy.sh: ./registry-service) holds the SQLite database: listings,
+# versions, submissions and the audit. The image (registry/Dockerfile, built by
+# .forgejo/workflows/registry-image.yml) runs as uid 10001, which owns the folder, and brings its
+# own health check. After every decision the service writes index.json into the volume
+# registry-public (deployment.yml), which nginx serves read-only. An empty volume takes its owner
+# from the image's /public, so the service can write to it from the first start.
 services:
   registry:
     image: ${TAFLOR_REGISTRY_SERVICE_IMAGE:?deploy.sh sets it}
@@ -23,11 +18,7 @@ services:
       REGISTRY_ALLOWED_HOSTS: taflor.org
       REGISTRY_BASE_URL: https://taflor.org
       REGISTRY_DB_PATH: /data/service.sqlite3
-      REGISTRY_REPO: /data/registry
-      # Where main comes from. Empty in .env: pending is a branch of taflor/registry itself.
-      REGISTRY_GIT_UPSTREAM: ${REGISTRY_GIT_UPSTREAM-https://lorebase.eu/taflor/registry.git}
-      REGISTRY_GIT_SSH_KEY: /run/secrets/registry_git_key
-      REGISTRY_GIT_KNOWN_HOSTS: /data/ssh/known_hosts
+      REGISTRY_PUBLIC_DIR: /public
       REGISTRY_EMAIL_HOST: ${REGISTRY_EMAIL_HOST:?set in .env}
       REGISTRY_EMAIL_PORT: ${REGISTRY_EMAIL_PORT:-587}
       REGISTRY_EMAIL_USER: ${REGISTRY_EMAIL_USER:?set in .env}
@@ -38,13 +29,9 @@ services:
       - type: bind
         source: ${TAFLOR_REGISTRY_DATA:?deploy.sh sets it}
         target: /data
-    # ssh refuses a key that others may read: the container's user alone.
-    secrets:
-      - source: taflor_registry_git_key
-        target: registry_git_key
-        uid: "10001"
-        gid: "10001"
-        mode: 0400
+      - type: volume
+        source: registry-public
+        target: /public
     logging:
       driver: json-file
       options:
@@ -52,7 +39,7 @@ services:
         max-file: "3"
     deploy:
       replicas: 1
-      # One SQLite file and one clone: never two tasks at once.
+      # One SQLite file: never two tasks at once.
       update_config:
         order: stop-first
     networks:

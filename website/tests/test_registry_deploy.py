@@ -1,24 +1,20 @@
-"""The plugin registry on taflor.org: how nginx serves it and how its tree arrives (RG-5).
+"""The plugin registry on taflor.org: how nginx serves it and how the stack runs its service.
 
-nginx serves /registry/index.json and /registry/files/ from /srv/registry/current, and proxies the
-submission service's paths (website/nginx/default.conf). The registry's CI uploads each signed
-tree through website/deploy/registry-receive.sh, the forced command of its deploy key. The tests
-run that script with a real rsync and rrsync through a stand-in for ssh, and skip without them.
+The registry's service (registry/, deploy/registry.yml) writes index.json into the volume
+registry-public. nginx mounts that volume read-only, serves /registry/index.json from it, answers
+410 for the former mirror /registry/files/ and proxies the service's own paths
+(website/nginx/default.conf). The image is built by .forgejo/workflows/registry-image.yml.
 """
 
-import hashlib
-import os
 import re
-import shutil
-import subprocess
-import tempfile
 import unittest
 from pathlib import Path
 
 WEBSITE = Path(__file__).resolve().parent.parent
+ROOT = WEBSITE.parent
 CONF = (WEBSITE / "nginx" / "default.conf").read_text(encoding="utf-8")
 DEPLOY = WEBSITE / "deploy"
-RECEIVE = DEPLOY / "registry-receive.sh"
+WORKFLOW = ROOT / ".forgejo" / "workflows" / "registry-image.yml"
 
 
 def location(prefix):
@@ -33,56 +29,29 @@ def location(prefix):
     return CONF[start.end() : index - 1]
 
 
+def text(path):
+    return path.read_text(encoding="utf-8")
+
+
 class NginxTests(unittest.TestCase):
-    def test_the_index_is_json_with_a_short_cache(self):
+    def test_the_index_comes_from_the_volume_with_a_short_cache(self):
         block = location("= /registry/index.json")
-        self.assertIn("alias /srv/registry/current/index.json;", block)
+        self.assertIn("alias /srv/registry/index.json;", block)
         self.assertIn("default_type application/json;", block)
         self.assertIn('add_header Cache-Control "public, max-age=300";', block)
         self.assertIn('add_header Access-Control-Allow-Origin "*" always;', block)
         self.assertIn("sandbox", block)
         self.assertIn("include /etc/nginx/snippets/headers.conf;", block)
+        # "always" would keep a 404 (no index written yet) as well.
+        (line,) = [x for x in block.splitlines() if "Cache-Control" in x]
+        self.assertNotIn("always", line)
 
-    def test_the_mirror_is_immutable_with_fixed_types(self):
+    def test_the_former_mirror_is_gone(self):
         block = location("^~ /registry/files/")
-        self.assertIn("alias /srv/registry/current/files/;", block)
-        self.assertIn('"public, max-age=31536000, immutable";', block)
-        types = dict(
-            (suffix, kind)
-            for kind, *suffixes in (
-                line.strip().rstrip(";").split()
-                for line in re.search(r"types \{(.*?)\}", block, re.S)
-                .group(1)
-                .splitlines()
-                if line.strip()
-            )
-            for suffix in suffixes
-        )
-        self.assertEqual(types["zip"], "application/zip")
-        self.assertEqual(types["whl"], "application/octet-stream")
-        self.assertEqual(types["json"], "application/json")
-        self.assertEqual(types["svg"], "image/svg+xml")
-        self.assertEqual(
-            {types[s] for s in ("png", "jpg", "jpeg", "webp")} - {""},
-            {
-                "image/png",
-                "image/jpeg",
-                "image/webp",
-            },
-        )
-        self.assertIn("default_type application/octet-stream;", block)
-        # An SVG opened on its own runs nothing.
-        self.assertIn("default-src 'none'", block)
-        self.assertIn("sandbox", block)
-
-    def test_caching_headers_only_on_success(self):
-        # "always" would keep a 404 (a file not uploaded yet) for a year.
-        for prefix in ("= /registry/index.json", "^~ /registry/files/"):
-            with self.subTest(prefix=prefix):
-                (line,) = [
-                    x for x in location(prefix).splitlines() if "Cache-Control" in x
-                ]
-                self.assertNotIn("always", line)
+        self.assertIn("return 410;", block)
+        self.assertNotIn("alias", block)
+        self.assertNotIn("Cache-Control", block)
+        self.assertNotIn("/srv/registry/current", CONF)
 
     def test_the_service_paths_are_proxied_and_limited(self):
         block = location("~ ^/registry/(?:submit|review|language|static)/")
@@ -101,205 +70,101 @@ class NginxTests(unittest.TestCase):
         self.assertIn('"POST:/registry/submit/" "submit";', CONF)
         self.assertIn("real_ip_header X-Forwarded-For;", CONF)
 
-    def test_the_stack_mounts_the_tree_read_only(self):
-        stack = (DEPLOY / "deployment.yml").read_text(encoding="utf-8")
+
+class StackTests(unittest.TestCase):
+    def test_nginx_mounts_the_index_volume_read_only(self):
+        stack = text(DEPLOY / "deployment.yml")
+        self.assertRegex(stack, r"\nvolumes:\n  registry-public:\n")
         self.assertRegex(
             stack,
-            r"source: \$\{TAFLOR_REGISTRY_DIR:\?[^}]*\}\n\s+target: /srv/registry\n"
-            r"\s+read_only: true",
+            r"- type: volume\n\s+source: registry-public\n\s+target: /srv/registry\n"
+            r"\s+read_only: true\n\s+volume:\n\s+nocopy: true\n",
         )
-        script = (DEPLOY / "deploy.sh").read_text(encoding="utf-8")
-        self.assertIn(
-            'export TAFLOR_REGISTRY_DIR="${TAFLOR_REGISTRY_DIR:-$DEPLOYMENT_DIR/registry}"',
-            script,
+        self.assertNotIn("TAFLOR_REGISTRY_DIR", stack)
+        self.assertNotIn("TAFLOR_REGISTRY_DIR", text(DEPLOY / "deploy.sh"))
+
+    def test_the_service_writes_the_index_into_the_volume(self):
+        service = text(DEPLOY / "registry.yml")
+        self.assertIn("REGISTRY_PUBLIC_DIR: /public", service)
+        self.assertRegex(
+            service, r"- type: volume\n\s+source: registry-public\n\s+target: /public\n"
         )
-        self.assertIn("--compose-file registry.yml", script)
-        service = (DEPLOY / "registry.yml").read_text(encoding="utf-8")
+        self.assertIn("target: /data", service)
         self.assertNotIn("ports:", service)
         self.assertNotIn("traefik_public", service)
         self.assertNotIn("traefik.", service)
-        # The deploy key is a secret only the container's user can read (ssh insists).
-        self.assertIn("REGISTRY_GIT_SSH_KEY: /run/secrets/registry_git_key", service)
-        self.assertRegex(service, r'uid: "10001"\n\s+gid: "10001"\n\s+mode: 0400')
-        # The service pushes to the queue repository and follows taflor/registry's main.
+        self.assertIn("--compose-file registry.yml", text(DEPLOY / "deploy.sh"))
         self.assertIn(
-            "REGISTRY_GIT_UPSTREAM: ${REGISTRY_GIT_UPSTREAM-https://lorebase.eu/taflor/registry.git}",
-            service,
+            "$REGISTRY/sven/taflor-registry-service:latest", text(DEPLOY / "deploy.sh")
         )
 
+    def test_nothing_of_the_old_registry_is_left(self):
+        self.assertFalse((DEPLOY / "registry-receive.sh").exists())
+        self.assertTrue((DEPLOY / "registry-manage.sh").is_file())
+        files = [*DEPLOY.iterdir(), WEBSITE / "nginx" / "default.conf"]
+        for path in files:
+            content = text(path)
+            with self.subTest(path=path.name):
+                for gone in (
+                    "taflor/registry",
+                    "registry-queue",
+                    "registry-receive",
+                    "REGISTRY_GIT",
+                    "REGISTRY_REPO",
+                    "known_hosts",
+                    "secrets:",
+                    "pending",
+                    "poll_listings",
+                    "mirror_url",
+                ):
+                    self.assertNotIn(gone, content)
 
-TOOLS = all(
-    shutil.which(tool) for tool in ("rsync", "rrsync", "flock", "sha256sum", "sh")
-)
 
-
-@unittest.skipUnless(TOOLS, "needs rsync, rrsync, flock and sha256sum")
-class ReceiveTests(unittest.TestCase):
+class WorkflowTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.tmp)
-        self.served = self.tmp / "registry"
-        self.ssh = self.tmp / "ssh"
-        # What sshd does for a forced command: the client's command goes to SSH_ORIGINAL_COMMAND.
-        self.ssh.write_text(
-            f'#!/bin/sh\nshift\nSSH_ORIGINAL_COMMAND="$*" exec sh {RECEIVE}\n',
-            encoding="utf-8",
+        self.workflow = text(WORKFLOW)
+
+    def test_it_builds_the_registry_image_from_the_repository_root(self):
+        self.assertIn("docker build -f registry/Dockerfile", self.workflow)
+        self.assertRegex(
+            self.workflow, r"docker build -f registry/Dockerfile [^\n]* \.\n"
         )
-        self.ssh.chmod(0o755)
-        self.env = {
-            **os.environ,
-            "TAFLOR_REGISTRY_DIR": str(self.served),
-            "TAFLOR_REGISTRY_KEEP": "2",
-        }
+        self.assertIn("IMAGE_NAME: sven/taflor-registry-service", self.workflow)
 
-    def tree(self, files, name="publish"):
-        """A publish/ tree as the CI writes it, with SHA256SUMS. Returns (path, its sha256)."""
-        root = self.tmp / name
-        shutil.rmtree(root, ignore_errors=True)
-        for path, content in files.items():
-            (root / path).parent.mkdir(parents=True, exist_ok=True)
-            (root / path).write_bytes(content)
-        lines = [
-            f"{hashlib.sha256(files[p]).hexdigest()}  {p}\n" for p in sorted(files)
-        ]
-        (root / "SHA256SUMS").write_text("".join(lines), encoding="utf-8")
-        return root, hashlib.sha256("".join(lines).encode()).hexdigest()
+    def test_it_runs_on_every_branch_for_what_the_image_holds(self):
+        on_push = self.workflow.split("\n  push:\n", 1)[1].split(
+            "\n  workflow_dispatch:", 1
+        )[0]
+        self.assertIn('branches: ["**"]', on_push)
+        paths = re.findall(r'^\s+- "([^"]+)"$', on_push, re.MULTILINE)
+        for path in (
+            "registry/**",
+            "server/taflor_server/**/*.py",
+            "protocol/**",
+            ".forgejo/workflows/registry-image.yml",
+        ):
+            self.assertIn(path, paths)
 
-    def upload(self, root):
-        return subprocess.run(
-            [
-                "rsync",
-                "-r",
-                "--checksum",
-                "--delete",
-                "--chmod=D755,F644",
-                "-e",
-                str(self.ssh),
-                f"{root}/",
-                "jaar:",
-            ],
-            env=self.env,
-            capture_output=True,
-            text=True,
+    def test_only_main_pushes(self):
+        steps = self.workflow.split("      - name: ")
+        (push,) = [step for step in steps if "docker push" in step]
+        self.assertIn("if: forgejo.ref == 'refs/heads/main'", push)
+        self.assertIn("secrets.REGISTRY_TOKEN", push)
+        # The token reaches no other step, the build of a branch's code included.
+        others = [step for step in steps if step is not push]
+        self.assertFalse(any("secrets." in step for step in others))
+        self.assertFalse(any("docker login" in step for step in others))
+
+    def test_a_branch_run_leaves_latest_alone(self):
+        steps = self.workflow.split("      - name: ")
+        (cleanup,) = [step for step in steps if "docker image rm" in step]
+        script = cleanup.split("run: |", 1)[1]
+        unconditional, main_only = script.split(
+            'if [ "$GIT_REF" = refs/heads/main ]; then'
         )
-
-    def remote(self, command):
-        return subprocess.run(
-            [str(self.ssh), "jaar", *command.split()],
-            env=self.env,
-            capture_output=True,
-            text=True,
-        )
-
-    def deploy(self, files, name="publish"):
-        root, sums = self.tree(files, name)
-        self.assertEqual(self.upload(root).returncode, 0)
-        result = self.remote(f"activate {sums}")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        return sums
-
-    def served_files(self):
-        current = self.served / "current"
-        return sorted(
-            str(p.relative_to(current)) for p in current.rglob("*") if p.is_file()
-        )
-
-    def test_an_upload_becomes_the_served_release(self):
-        self.deploy(
-            {
-                "index.json": b"{}",
-                "files/a/1.0.0.zip": b"zip",
-                "files/a/1.0.0/icon.svg": b"<svg/>",
-            }
-        )
-        current = self.served / "current"
-        self.assertTrue(current.is_symlink())
-        self.assertTrue(os.readlink(current).startswith("releases/"))
-        self.assertEqual(
-            self.served_files(),
-            ["files/a/1.0.0.zip", "files/a/1.0.0/icon.svg", "index.json"],
-        )
-
-    def test_a_file_the_new_index_drops_leaves_the_served_tree(self):
-        self.deploy({"index.json": b"1", "files/a/1.0.0.zip": b"bad"})
-        old = os.readlink(self.served / "current")
-        self.deploy({"index.json": b"2"}, name="next")
-        self.assertEqual(self.served_files(), ["index.json"])
-        # The previous release stays for a rollback.
-        self.assertTrue((self.served / old / "files" / "a" / "1.0.0.zip").is_file())
-
-    def test_old_releases_are_pruned(self):
-        for number in range(4):
-            self.deploy({"index.json": str(number).encode()}, name=f"p{number}")
-        releases = sorted(p.name for p in (self.served / "releases").iterdir())
-        self.assertEqual(len(releases), 2)
-        self.assertIn(
-            os.readlink(self.served / "current").removeprefix("releases/"), releases
-        )
-
-    def test_another_runs_sums_are_refused(self):
-        self.deploy({"index.json": b"1"})
-        before = os.readlink(self.served / "current")
-        root, _ = self.tree({"index.json": b"2"}, "other")
-        self.assertEqual(self.upload(root).returncode, 0)
-        result = self.remote("activate " + "0" * 64)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("isn't this run's", result.stderr)
-        self.assertEqual(os.readlink(self.served / "current"), before)
-
-    def test_a_changed_file_is_refused(self):
-        root, sums = self.tree({"index.json": b"{}", "files/a/1.0.0.zip": b"zip"})
-        self.assertEqual(self.upload(root).returncode, 0)
-        (self.served / "incoming" / "files" / "a" / "1.0.0.zip").write_bytes(b"other")
-        result = self.remote(f"activate {sums}")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertFalse((self.served / "current").exists())
-
-    def test_a_symlink_is_refused(self):
-        root, sums = self.tree({"index.json": b"{}", "files/a/1.0.0.zip": b"zip"})
-        self.assertEqual(self.upload(root).returncode, 0)
-        # What a stolen key could upload with rsync --links: a link whose target has the hash.
-        target = self.tmp / "elsewhere.zip"
-        target.write_bytes(b"zip")
-        link = self.served / "incoming" / "files" / "a" / "1.0.0.zip"
-        link.unlink()
-        link.symlink_to(target)
-        result = self.remote(f"activate {sums}")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("symlink", result.stderr)
-        self.assertFalse((self.served / "current").exists())
-
-    def test_a_leftover_current_new_does_not_block(self):
-        self.served.mkdir()
-        (self.served / "current.new").symlink_to("releases/gone")
-        self.deploy({"index.json": b"{}"})
-        self.assertEqual(self.served_files(), ["index.json"])
-        self.assertFalse((self.served / "current.new").is_symlink())
-
-    def test_paths_outside_the_tree_are_refused(self):
-        for bad in ("files/../../x", "other.txt", "files/a//b", "/etc/passwd"):
-            with self.subTest(path=bad):
-                incoming = self.served / "incoming"
-                incoming.mkdir(parents=True, exist_ok=True)
-                sums = f"{hashlib.sha256(b'').hexdigest()}  index.json\n{hashlib.sha256(b'').hexdigest()}  {bad}\n"
-                (incoming / "SHA256SUMS").write_text(sums, encoding="utf-8")
-                (incoming / "index.json").write_bytes(b"")
-                result = self.remote(
-                    f"activate {hashlib.sha256(sums.encode()).hexdigest()}"
-                )
-                self.assertNotEqual(result.returncode, 0)
-                self.assertFalse((self.served / "current").exists())
-
-    def test_only_upload_and_activate(self):
-        for command in ("sh -c id", "", "activate x", "rsync --server --sender -r . ."):
-            with self.subTest(command=command):
-                result = subprocess.run(
-                    ["sh", str(RECEIVE)],
-                    env={**self.env, "SSH_ORIGINAL_COMMAND": command},
-                    capture_output=True,
-                    text=True,
-                )
-                self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn(":latest", unconditional)
+        self.assertIn('docker image rm "$image:latest"', main_only)
+        self.assertIn("GIT_REF: ${{ forgejo.ref }}", cleanup)
 
 
 if __name__ == "__main__":

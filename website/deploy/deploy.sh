@@ -1,6 +1,6 @@
 #!/bin/sh
 # Deploy the Taflor website stack. Usage: ./deploy.sh [image tag, default latest]
-# With TAFLOR_REGISTRY_SERVICE=1 in .env, the stack also runs the registry's submission service
+# With TAFLOR_REGISTRY_SERVICE=1 in .env, the stack also runs the plugin registry's service
 # (registry.yml, its settings in .env as well, website/README.md).
 set -eu
 
@@ -35,10 +35,6 @@ for name in TAFLOR_LEGAL_STREET TAFLOR_LEGAL_PLACE TAFLOR_LEGAL_PHONE; do
     fi
     export "$name"
 done
-
-# The registry's tree (registry-receive.sh fills it), mounted into nginx at /srv/registry.
-export TAFLOR_REGISTRY_DIR="${TAFLOR_REGISTRY_DIR:-$DEPLOYMENT_DIR/registry}"
-mkdir -p "$TAFLOR_REGISTRY_DIR/releases"
 
 printf '%s' "$REGISTRY_TOKEN" | docker login -u "$REGISTRY_USER" --password-stdin "$REGISTRY"
 docker pull "$IMAGE"
