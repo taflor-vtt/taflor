@@ -1454,7 +1454,6 @@ def catalogue(*, query="", kind="", tier="", actor, game=None):
         except Refused as error:
             failed.append(f"{url}: {error.message}")
             continue
-        official = catalogues.is_official(url)
         for plugin in index:
             entry = plugin["entry"]
             listing = plugin["listing"]
@@ -1484,7 +1483,6 @@ def catalogue(*, query="", kind="", tier="", actor, game=None):
             entries.append(
                 {
                     "catalog": url,
-                    "official": official,
                     "id": plugin["id"],
                     "title": title,
                     "description": localized(plugin.get("description")),

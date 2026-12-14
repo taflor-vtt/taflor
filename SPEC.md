@@ -2468,6 +2468,8 @@ renders it as the pages under `/plugins/`.
   §10.4, and again by the instance at install), `status`, `published`, and `reason` and
   `reasonType` where its status has them. It gives no `manifest`, so Taflor before 1.2, which
   needs one, installs nothing from the official index.
+- A blocked version MUST NOT give `download`, so no instance installs it from the index. An
+  instance still matches it by id, version and sha256. A yanked version keeps its `download`.
 - Each listing gives `id`, `kind`, `title`, `description`, `category`, `tags`, `systems`, `license`,
   `source` and `owner`. The texts come from the manifest (§7.3), `owner` and `source` from the
   maintainer's Accept of the first version. The index lists no `icon` and no `media`.

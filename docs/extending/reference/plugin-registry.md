@@ -72,8 +72,9 @@ Each version:
 Each version in the official index has `download`, the author's URL of the archive, `sha256` and
 `size` as the registry computed them when it checked the version, `api`, `tier`, `status` and
 `published`, and `reason` and `reasonType` where its status has them. It has no `manifest`, so
-Taflor 1.1, which reads only `manifest`, installs nothing from it. An instance downloads the
-archive from the author's host and refuses it when its hash isn't `sha256`.
+Taflor 1.1, which reads only `manifest`, installs nothing from it. A blocked version has no
+`download`, while a yanked one keeps it. An instance downloads the archive from the author's host
+and refuses it when its hash isn't `sha256`.
 
 An index with one plugin, whose older version its author had yanked:
 
