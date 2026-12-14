@@ -132,11 +132,12 @@ extension installs from a `pip:` or `git+` source ([Server extensions](../../hos
 |---|---|
 | `stable` | offers it |
 | `yanked` | doesn't offer it for new installs or updates. A lock or an import that names this exact version still installs it, with a warning that shows the reason |
-| `blocked` | refuses it from every source, and refuses to switch it on in more games. What happens to an installed copy depends on `reasonType` (below) |
+| `blocked` | refuses it from every source, and refuses to switch it on in more games |
 
 A block always has a `reasonType`: `malware`, `license`, `broken` or `other`. Whatever the
-reason, an installed copy keeps running, and the admin sees a warning with the reason until they
-switch the plugin off in every game or uninstall it.
+reason, an installed copy keeps running. The admin and the game masters of the games that use it
+see a warning with the reason. Taflor switches nothing off by itself: the admin switches the
+plugin off in every game or uninstalls it.
 
 In a catalogue that sets them, a listing that is `deprecated` stays installable and shows its
 reason, and a `blocked` listing blocks every version. A maintainer of the registry can lift a
