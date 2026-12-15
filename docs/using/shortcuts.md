@@ -16,14 +16,14 @@ Keys don't act while you type in a text field.
 
 | key | does | who |
 |---|---|---|
-| arrow keys, ++w++ ++a++ ++s++ ++d++, ++h++ ++j++ ++k++ ++l++ | pan the view | everyone |
-| ++space++ held | pan by dragging with the left button | everyone |
-| ++plus++ and ++minus++ | zoom in and out | everyone |
-| ++home++ | show everything on the table | everyone |
-| ++m++ | ruler on and off ([Measuring and drawing](measuring-and-drawing.md#ruler)) | game master and players |
+| arrow keys, ++w++ ++a++ ++s++ ++d++, ++h++ ++j++ ++k++ ++l++ | pans the view | everyone |
+| ++space++ held | pans by dragging with the left button | everyone |
+| ++plus++ and ++minus++ | zooms in and out | everyone |
+| ++home++ | shows everything on the table | everyone |
+| ++m++ | switches the ruler on and off ([Measuring and drawing](measuring-and-drawing.md#ruler)) | game master and players |
 | ++esc++ | closes one thing: a menu, the ruler, a running drag, the character panel, the selection or the token or prop picker, the topmost first. In a picker's search field it closes the picker, and in the dice log it closes the dice log | everyone |
 | ++t++ | opens the dice log with the cursor in its roll field ([Dice](dice.md#roll-field)), where the game has one | game master and players |
-| ++ctrl+c++, ++ctrl+v++ | copy the selected objects and paste them at the pointer. ++ctrl+v++ also adds a picture from the clipboard (game master) | game master, and players for what they may create |
+| ++ctrl+c++, ++ctrl+v++ | copies the selected objects and pastes them at the pointer. ++ctrl+v++ also adds a picture from the clipboard (game master) | game master, and players for what they may create |
 | ++delete++ or ++backspace++ | deletes the selected objects | game master, and players for what they may delete |
 | ++r++ with the pointer over a die | rolls the die | who may roll it ([Dice](dice.md#table-dice)) |
 | a digit with the pointer over a die | sets the die to that value | who may set it |
@@ -57,7 +57,7 @@ saved views, ++f2++ renames the selected view and ++delete++ removes it.
 |---|---|
 | one finger on an object you may move | selects it, and moves it when you drag |
 | one finger on the empty table | pans, and a tap clears the selection |
-| two fingers | zoom by pinching and pan |
+| two fingers | zooms by pinching and pans |
 | double tap | does what a double click does, and pings where a double click does nothing |
 | long press | opens the context menu |
 

@@ -38,9 +38,10 @@ both, with a volume each. All settings come from an `.env` file next to `compose
 
     `ALLOWED_HOSTS` lists the names the instance is reached by, and `CSRF_TRUSTED_ORIGINS` the same
     names with their scheme. To have the first start create the administrator, so nobody has to
-    run the setup wizard, add the variables of the [unattended setup](unattended.md). `TAFLOR_VERSION` pins the release. Without it Compose pulls `latest`,
-    which moves with every release. Keep the file readable for root only (`chmod 600 .env`),
-    because it holds the instance's secrets.
+    run the setup wizard, add the variables of the [unattended setup](unattended.md).
+    `TAFLOR_VERSION` pins the release. Without it Compose pulls `latest`, which moves with every
+    release. Keep the file readable for root only (`chmod 600 .env`), because it holds the
+    instance's secrets.
 
 3. Start it:
 
@@ -122,12 +123,12 @@ container or move to a new image, and an install needs no restart.
 
 For the registry the container connects to `taflor.org` on port 443 for the index and to the
 host the plugin's author releases it on, such as lorebase.eu, for the archive. For the other
-sources it connects to the host they name, such as GitHub. It connects directly: Taflor ignores `HTTPS_PROXY` and the
-other proxy variables when it fetches plugins, and it checks certificates against the
-certificate authorities the image brings, not those of the host. In a network that lets
-connections out only through a proxy, or that inspects TLS with a certificate authority of its
-own, the registry can't be reached. Copy the plugin's zip file into the container and install it
-from there instead:
+sources it connects to the host they name, such as GitHub. It connects directly: Taflor ignores
+`HTTPS_PROXY` and the other proxy variables when it fetches plugins, and it checks certificates
+against the certificate authorities the image brings, not those of the host. In a network that
+lets connections out only through a proxy, or that inspects TLS with a certificate authority of
+its own, the registry can't be reached. Copy the plugin's zip file into the container and
+install it from there instead:
 
 ```sh
 docker compose cp sea-patterns-1.0.0.zip taflor:/data/sea-patterns-1.0.0.zip
@@ -137,9 +138,10 @@ docker compose exec taflor taflor plugin install /data/sea-patterns-1.0.0.zip
 A [server extension](extensions.md) is a Python package. `taflor extension install` builds an
 environment for it in `/data/extensions/` with the `uv` and `git` the image contains, and the
 extension runs after `docker compose restart taflor`. The registry lists no server extensions.
-The `pip:` and `git+` sources and an extension's dependencies come through uv and git, which use the proxy variables in the container's environment and
-take their packages from PyPI or the index in `UV_INDEX_URL`. Every start of the image runs
-`taflor extension sync`, which builds the environment again after you move to a new image.
+The `pip:` and `git+` sources and an extension's dependencies come through uv and git, which use
+the proxy variables in the container's environment and take their packages from PyPI or the index
+in `UV_INDEX_URL`. Every start of the image runs `taflor extension sync`, which builds the
+environment again after you move to a new image.
 
 ## Building the image yourself { #build }
 

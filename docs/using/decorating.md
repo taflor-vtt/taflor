@@ -15,8 +15,8 @@ own device ([Your settings](settings.md#performance)).
 
 ## The table cloth { #cloth }
 
-The cloth is the surface under all objects. It is set in *Settings*, tab *Table*, under *Table
-cloth*:
+The cloth is the surface under all objects. The game master sets it in *Settings*, tab *Table*,
+under *Table cloth*:
 
 - *Colour* fills the whole table.
 - *Image…* uploads a picture that fills the screen behind everything, like a backdrop. *Remove
@@ -60,12 +60,12 @@ portraits. Battlemaps take both as well.
 *Add* and *Objects* opens a drawer of 3D objects, such as a candle or a lamp. Drag one onto the
 table. On a battlemap it takes its real size in the map's cells. Objects that give light, such as
 candles, light up the table around them. *Turn light off* and *Turn light on* in the context menu
-switch it. Objects can be thrown like dice.
+switch it. You can throw objects like dice.
 
-Which 3D objects there are is up to the instance's admin. A new standalone instance has none, so
+The instance admin decides which 3D objects there are. A new standalone instance has none, so
 the drawer says that an administrator adds them to the server. For the admin it links the
 management screen *3D objects*, where they import and switch them on
-([Management screens](../hosting/management-screens.md#props)). *Credits* in the context menu, and the tab *Credits* in the settings, name the
-authors and licences of the objects in use.
+([Management screens](../hosting/management-screens.md#props)). *Credits* in the context menu,
+and the tab *Credits* in the settings, name the authors and licences of the objects in use.
 
 Only the game master places 3D objects.

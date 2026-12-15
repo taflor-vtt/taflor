@@ -150,7 +150,7 @@ five minutes. `kubectl apply` accepts the YAML anchors (`&healthz`, `*healthz`).
 out three times for a tool that doesn't.
 
 `fsGroup` gives the volume to the image's user 10001. The image's own `HEALTHCHECK` doesn't count
-on Kubernetes, the probes replace it.
+on Kubernetes. The probes replace it.
 
 ## Service and Ingress { #service }
 

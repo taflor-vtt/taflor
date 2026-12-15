@@ -52,7 +52,7 @@ all entries, a player those the game master allows ([What players may do](player
 | Draw & mark | *Marker…*, *Measurement* and *Path* ([Measuring and drawing](measuring-and-drawing.md)) |
 | Sources | *From the library* ([Images and media](images-and-media.md#library)) |
 
-Files can also be dropped onto the table from your computer, or pasted with ++ctrl+v++.
+You can also drop files onto the table from your computer, or paste them with ++ctrl+v++.
 
 ## Selecting objects { #selecting }
 
@@ -62,7 +62,8 @@ as the box selection control in the bar says. ++alt++ while dragging switches be
 
 A selected object shows handles to move, resize and rotate it, as far as you may change it.
 ++delete++ removes the selection, ++ctrl+c++ and ++ctrl+v++ copy and paste it. ++esc++ closes
-menus, the ruler and the character panel, and clears the selection, one thing at a time. [Keyboard, mouse and touch](shortcuts.md) lists every key.
+menus, the ruler and the character panel, and clears the selection, one thing at a time.
+[Keyboard, mouse and touch](shortcuts.md) lists every key.
 
 ## The context menu { #context-menu }
 
@@ -85,11 +86,10 @@ Players get the entries for the objects they control.
 ## The inspector { #inspector }
 
 The panel on the right, headed with the object's name, shows the settings of the selected
-objects: the *Name*,
-*Hidden from players*, *Locked*, the *Layer* and who the object is *Controlled by*, followed by the
-settings of its kind, such as a token's look or a note's paper. With several objects selected it
-shows what they have in common. Players see the inspector for their own notes and dice. On a
-phone the inspector opens as a sheet from the bottom.
+objects: the *Name*, *Hidden from players*, *Locked*, the *Layer* and who the object is
+*Controlled by*, followed by the settings of its kind, such as a token's look or a note's paper.
+With several objects selected it shows what they have in common. Players see the inspector for
+their own notes and dice. On a phone the inspector opens as a sheet from the bottom.
 
 ![The inspector of a selected token](img/table-inspector.png)
 
@@ -114,7 +114,7 @@ The *Table* tab is the game master's. *Table name* renames the table for everyon
 settings change how the table looks: the cloth colour or image and its pattern, an animated effect
 over the whole table, the grid that new battlemaps start with, and whether everyone sees each
 other's mouse pointers. [Decorating the table](decorating.md) and [Battlemaps](battlemaps.md)
-describe them. A link at the end of the tab opens the game's management screen
+describe them. A link at the end of the tab opens the game's management page
 ([Managing a game](managing-a-game.md)).
 
 ## Connection { #connection }
@@ -126,7 +126,7 @@ The status in the bar says whether your browser is connected to the server:
 - *Not connected – your changes will be sent on reconnect*: you can keep working, and the changes
   go out when the connection is back.
 
-When the server was updated to a new release, the table reloads once by itself.
+When the server has been updated to a new release, the table reloads once by itself.
 
 ## Presence { #presence }
 

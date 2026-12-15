@@ -8,7 +8,7 @@ applies_to: pre-release
 
 # Backup and restore { #backup }
 
-An instance's data lies in two places: the database, and the uploads in the data directory
+An instance's data lies in two places: the database and the uploads in the data directory
 (`/data/media` in the image). A backup holds both. To move a single game instead, export it
 ([below](#export)).
 
@@ -93,9 +93,9 @@ docker compose cp taflor:/data/backups/nordlicht.taflor.zip .
 
 The archive holds no people: no accounts, memberships, invites, saved views or rolls, and no owner
 of a token or a document. An export is also the way back to an older version of a game's system:
-import the export taken before the update. Plugins are named with their version, not included, so the other
-instance needs them installed. `--output` takes a folder or a file name, and an existing file is
-only replaced with `--force`.
+import the export taken before the update. The archive names the plugins with their version but
+doesn't include them, so the other instance needs them installed. `--output` takes a folder or a
+file name, and only `--force` replaces an existing file.
 
 The page writes the archive into the data directory before the download starts, and one export of
 a game runs at a time. A game whose archive would be larger than 512 MiB is exported on the command
@@ -105,8 +105,7 @@ line only, and the page says so.
 
 An exported archive becomes a new game on this instance. The admins, and everyone who may create
 games ([Users and sign-in](users.md#creators)), find *Import a game* under *Games*, also when they
-lead no game yet. The
-command line does the same and names the account that leads the new game:
+lead no game yet. The command line does the same and names the account that leads the new game:
 
 ```sh
 docker compose cp nordlicht.taflor.zip taflor:/data/backups/
@@ -145,6 +144,6 @@ the archive: they stay placeholders with their data, as they were in the game th
 same holds for objects of a plugin the game has on, when the game they came from kept them as
 placeholders. The import's report lists them per plugin, such as "clocks@2.0.0: 3 objects", on the
 page and in `taflor game import`. Switching the plugin on, or on at another version, checks them
-again ([Managing a game](../using/managing-a-game.md#plugins)). A refused archive leaves nothing behind. The page takes
-archives up to 2,000 MB, and the `[import]` section of `taflor.toml` changes the limits
-([Settings](settings-reference.md#instance-settings)).
+again ([Managing a game](../using/managing-a-game.md#plugins)). A refused archive leaves nothing
+behind. The page takes archives up to 2,000 MB, and the `[import]` section of `taflor.toml`
+changes the limits ([Settings](settings-reference.md#instance-settings)).

@@ -8,10 +8,10 @@ applies_to: pre-release
 
 # Dice { #dice }
 
-Taflor has two kinds of dice. Rolls from a character's sheet or typed into the dice log are rolled
-by the server, shown to everyone and kept in the game's [dice log](../glossary.md#dice-log). Dice
-on the table are objects like a token: you place them, roll them and turn them to a value by hand,
-and nothing keeps a record of them.
+Taflor has two kinds of dice. The server rolls what comes from a character's sheet or is typed
+into the dice log. Everyone sees these rolls, and the game's [dice log](../glossary.md#dice-log)
+keeps them. Dice on the table are objects like a token: you place them, roll them and turn them
+to a value by hand, and nothing keeps a record of them.
 
 ## Rolls from a sheet { #rolls }
 
