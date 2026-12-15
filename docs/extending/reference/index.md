@@ -35,5 +35,6 @@ https://taflor.org/schemas/manifest/v2.json:
 The server's host interface (`TableHost`, `DiceSystem`, `RollLog`, the providers) is listed on
 [Host interface](host.md), with the details in the docstrings of `taflor_server/host.py`, and its
 public functions on [Server API](server-api.md).
-Generated pages for the protocol messages, the client API (from JSDoc) and the server API (from
-docstrings) follow with milestone M4.
+The plugin API and server API pages are written by hand, not generated, and the protocol
+messages have their schemas. `scripts/doc_refs.py` fails the docs check when a page names a file
+or symbol that the code doesn't have.

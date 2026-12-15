@@ -31,7 +31,7 @@ not leave it.
 | `title` | yes | texts by language | the name, `{"en": "…", "de": "…"}`. English is required |
 | `description` | no | texts by language | a description, English required if present |
 | `authors` | no | list | names, or `{name, email?, url?}` |
-| `license` | no | text | an SPDX id such as `MIT` or `CC0-1.0`. The registry requires one |
+| `license` | no | text | an SPDX expression such as `MIT` or `CC0-1.0`. The registry requires one |
 | `homepage` | no | URL | the plugin's page |
 | `icon` | no | path | a square SVG or PNG (256 px) for the install dialog and the registry. Since 1.2 |
 | `media` | no | list | at most 12 of `{type, url, caption?}`: `type` `screenshot`, `cover` or `video`, `url` a path or an https URL, `caption` texts by language. Since 1.2 |

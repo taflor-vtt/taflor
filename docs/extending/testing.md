@@ -126,4 +126,4 @@ Two runners exist:
   (`server/taflor_server/tests/js/test_conformance_offline.mjs`), which lists the scenarios only a
   server can pass, with the reason.
 
-A network runner against any running server comes with 1.x.
+A network runner against any running server is planned for a later 1.x release.
