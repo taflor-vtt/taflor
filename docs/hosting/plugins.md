@@ -1,6 +1,6 @@
 ---
 id: installing-plugins
-summary: "For instance admins: installing a plugin from the management pages, what the review screen shows, the four trust tiers, and what plugins.locked and required mean."
+summary: "For instance admins: installing a plugin from the management pages, what the review screen shows, the four trust tiers and what plugins.locked and required mean."
 kind: how-to
 since: 0.9.0
 applies_to: pre-release
@@ -31,7 +31,7 @@ A checked plugin waits on the review screen until you confirm it. The screen sho
 - its tier (below), computed from its files, not taken from the manifest
 - the plugin API and table protocol it needs, and the plugins it requires or conflicts with
 - what it adds to the table (its registries and object kinds), its permissions with their
-  reasons, and the table capabilities it needs
+  reasons and the table capabilities it needs
 - for a [system](../glossary.md#system): its document types with their schema version, whether
   players create them and whether they can be tokens, its sheets, and its named rolls and result
   classes. `taflor plugin install` prints the same
@@ -72,8 +72,8 @@ Taflor reads the registry's index over https, like any other catalogue, and chec
 against the sha256 the index gives. The index isn't signed for now, and Taflor ships no registry
 key. An operator who wants a signed index sets the registry's public keys (minisign `.pub` lines)
 in `TABLE_REGISTRY_KEYS`. Taflor then refuses an index without a valid signature, one that has
-expired, claims a time in the future or is older than the last one it accepted, and the
-catalogue tab of the install dialog says why.
+expired, claims a time in the future or is older than the last one it accepted. The catalogue tab
+of the install dialog says why.
 
 Every catalogue can mark a version:
 
@@ -90,11 +90,11 @@ admin opens the management screen *Status*. When the index it read last lists a 
 installed plugin, its card under *Manage > Plugins* has *Update to* with the version. The button
 leads to the review of what changed, as in the catalogue. The list never reads a catalogue itself:
 the button shows only once Taflor has read the index, and goes away when the catalogue can't be
-read or Taflor hasn't read it for two days. A GM sees it on the plugins of their own game. To check on a schedule of your own, run
-`taflor manage taflor_catalogues_check` from cron. An instance without a network loses only the
-browsing: what is installed keeps running, a game import or a lock installs from the recorded
-source and hash, and the blocks Taflor already knows stay in force until a newer index lifts
-them.
+read or Taflor hasn't read it for two days. A GM sees it on the plugins of their own game. To
+check on a schedule of your own, run `taflor manage taflor_catalogues_check` from cron. An
+instance without a network loses only the browsing: what is installed keeps running, a game import
+or a lock installs from the recorded source and hash, and the blocks Taflor already knows stay in
+force until a newer index lifts them.
 
 ## Required and locked plugins { #locked }
 

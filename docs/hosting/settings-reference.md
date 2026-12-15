@@ -1,6 +1,6 @@
 ---
 id: standalone
-summary: The standalone image and compose.yaml. Every environment variable, the entrypoint's commands, the volume, the health check, mail, the operator file taflor.toml with its presets, the instance settings with their TAFLOR_ variables, and the management pages.
+summary: The standalone image and compose.yaml. Every environment variable, the entrypoint's commands, the volume, the health check, mail, the operator file taflor.toml with its presets, the instance settings with their TAFLOR_ variables and the management pages.
 kind: reference
 since: 0.8.0
 applies_to: pre-release
@@ -9,8 +9,8 @@ applies_to: pre-release
 # Standalone image { #standalone }
 
 The standalone Taflor is the image `lorebase.eu/sven/taflor` (amd64 only), started with the
-`compose.yaml` of the repository's root. [Installing with Docker](docker.md) shows how to
-run it. This page lists what you can set. Every variable goes into the `.env` next to `compose.yaml`.
+`compose.yaml` in the repository's root. [Installing with Docker](docker.md) shows how to run it.
+This page lists what you can set. Every variable goes into the `.env` next to `compose.yaml`.
 
 ## compose.yaml { #compose }
 
@@ -27,7 +27,7 @@ Compose sets `DATABASE_HOST`, `DATABASE_NAME`, `DATABASE_USER` and `DATABASE_PAS
 ## Taflor's settings { #settings }
 
 Taflor reads its settings from the environment (`taflor_server/standalone/settings.py`). A flag
-takes `true` or `false` (also `1`, `yes`, `on` and their opposites), a list is comma-separated.
+takes `true` or `false` (also `1`, `yes`, `on` and their opposites). A list is comma-separated.
 
 ### Hosts and the secret key { #required }
 
@@ -42,8 +42,8 @@ takes `true` or `false` (also `1`, `yes`, `on` and their opposites), a list is c
 `SKETCHFAB_API_TOKEN`, `TAFLOR_ADMIN_PASSWORD`, the variable of every [instance
 setting](#instance-settings) and the client secrets of OIDC providers can each come from a file:
 the same name with `_FILE` at the end names it (`SECRET_KEY_FILE=/run/secrets/taflor_secret_key`).
-A line break at the end of the file is dropped. Both the variable and its `_FILE`, or a file that
-can't be read, stop the start ([Secrets from files](unattended.md#secret-files)).
+A line break at the end of the file is dropped. The start stops when both the variable and its
+`_FILE` are set, or when the file can't be read ([Secrets from files](unattended.md#secret-files)).
 
 ### Unattended setup { #unattended }
 
@@ -117,9 +117,9 @@ start, and the message never repeats the URL, since it may hold the password.
 The reset needs `instance.public_url` as well ([Instance settings](#instance-settings)): the link
 in the mail points there, never to the host a request named. Without `EMAIL_URL` or without the
 public address the login page offers no reset, and the reset pages answer 404. The reset page
-answers the same for every address, sends the mail after the answer, and takes at most 3 requests
-an hour for an address from one client, 10 for an address from all clients, and 10 from one
-client.
+answers the same for every address and sends the mail after the answer. It takes at most 3
+requests an hour for an address from one client, 10 for an address from all clients and 10 from
+one client.
 
 ### Development { #development }
 
@@ -139,7 +139,7 @@ client.
   generated secret key in `secret-key` when `SECRET_KEY` is not set, and the setup token in
   `setup-token` until the wizard has finished. Only `media/` is served.
 - `uv` and `git`, which `taflor extension` uses to install server extensions.
-- Port 8000, served by hypercorn. The uploads and the static files are served by the same process.
+- Port 8000, served by hypercorn. The same process serves the uploads and the static files.
 - The image's `HEALTHCHECK` asks `/healthz` every 30 seconds.
 
 ### Entrypoint { #entrypoint }
@@ -169,11 +169,11 @@ The answer names no paths or errors. Those go to the log. Like every request, it
 
 ## Instance settings { #instance-settings }
 
-What the setup wizard and the admin pages store about the instance (its name, its address, the
-sign-in methods) is kept in the database, as instance settings with dotted keys (`instance.name`).
-The operator can set each of them in two places the pages never write (SPEC §2.1): an environment
-variable and the operator file [taflor.toml](#taflor-toml). Taflor reads a key from the first of
-these that sets it:
+The setup wizard and the admin pages store what they know about the instance (its name, its
+address, the sign-in methods) in the database, as instance settings with dotted keys
+(`instance.name`). The operator can set each of them in two places the pages never write
+(SPEC §2.1): an environment variable and the operator file [taflor.toml](#taflor-toml). Taflor
+reads a key from the first of these that sets it:
 
 1. the environment variable
 2. `taflor.toml`, then the preset it names
@@ -190,8 +190,8 @@ list is JSON (`["password"]`) or separated by commas (`password,game-account`), 
 digits, a flag `true` or `false`. A value that doesn't fit its type is ignored with a warning in
 the log. Each variable can also name a file with the value, with `_FILE` at the end
 ([Secrets from files](#secret-files)). Other `TAFLOR_` variables, such as `TAFLOR_WORKERS`,
-`TAFLOR_PLUGIN_BUNDLES`, `TAFLOR_CONFIG` or `TAFLOR_ADMIN_USERNAME`, are settings of the process
-and no instance settings.
+`TAFLOR_PLUGIN_BUNDLES`, `TAFLOR_CONFIG` or `TAFLOR_ADMIN_USERNAME`, are settings of the process,
+not instance settings.
 
 | key | type | set by | what it is |
 |---|---|---|---|
@@ -213,7 +213,7 @@ them, and the environment and `taflor.toml` lock them as usual:
 | `plugins.gm_may_install` | list | what a GM may install into their own game: `content`, `skin` | `content` |
 | `plugins.max_archive_mb` | number | the largest plugin archive in MB | `50` |
 | `plugins.game_quota_mb` | number | how many MB a game's own installs (the content packs and skins its GM installed) may take together on disk. Since 0.9.0 | `100` |
-| `plugins.preinstalled`, `plugins.required`, `plugins.locked` | list | the plugins to install at the start (`id@range`), to enable in every game, and to hold at their version ([Plugins](plugins.md#locked)) | none |
+| `plugins.preinstalled`, `plugins.required`, `plugins.locked` | list | the plugins to install at the start (`id@range`), to enable in every game and to hold at their version ([Plugins](plugins.md#locked)) | none |
 | `plugins.plugin_csp` | text | whether plugins may add origins to the table page's policy: `allow` or `deny` | `allow` |
 | `plugins.frames_origin` | text | where plugin frames come from | the table's own host |
 | `plugins.github_token` | text | a token for GitHub's API, against its rate limit | none |

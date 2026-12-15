@@ -11,8 +11,8 @@ applies_to: pre-release
 An instance can start ready to use, without anyone clicking through the [setup
 wizard](first-start.md). You put the first administrator and the instance settings into the
 environment, and the first start creates the administrator and completes setup. There is no setup
-token then, and `/setup/` answers 404. This suits a deployment from a script, Docker Swarm
-([Docker Swarm](swarm.md)) and Kubernetes ([Kubernetes](kubernetes.md)).
+token then, and `/setup/` answers 404. This suits a deployment from a script,
+[Docker Swarm](swarm.md) and [Kubernetes](kubernetes.md).
 
 ## The variables { #variables }
 
@@ -40,9 +40,8 @@ The same instance settings can go into [taflor.toml](configuration.md#taflor-tom
 under `[instance]` and `[auth]`. A setting the environment or the file sets is locked: the
 management screens show it as set by the operator and offer no change. A setting you leave out
 keeps its default until you set it, with a variable, in the file or in the wizard after
-`taflor setup reset`. Set
-`TAFLOR_INSTANCE_PUBLIC_URL` in any case: without it the password reset by mail stays off
-([Mail](configuration.md#mail)).
+`taflor setup reset`. Set `TAFLOR_INSTANCE_PUBLIC_URL` in any case: without it the password reset
+by mail stays off ([Mail](configuration.md#mail)).
 
 ## What happens at the start { #start }
 

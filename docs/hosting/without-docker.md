@@ -23,8 +23,8 @@ it with `uv python install 3.14`.
     sudo -u postgres createdb --owner taflor taflor
     ```
 
-2. Create a system user and a virtual environment, and install the package. The `redis` extra is
-   only needed for more than one process ([More processes](scaling.md)):
+2. Create a system user and a virtual environment, and install the package. You only need the
+   `redis` extra for more than one process ([More processes](scaling.md)):
 
     ```sh
     sudo useradd --system --home-dir /var/lib/taflor --create-home taflor
@@ -32,7 +32,7 @@ it with `uv python install 3.14`.
     sudo -u taflor /var/lib/taflor/venv/bin/pip install "taflor-server==1.5.0"
     ```
 
-3. Create `/etc/taflor/taflor.env`, readable for root and the taflor user only, and write the
+3. Create `/etc/taflor/taflor.env`, readable only by root and the taflor user, and write the
    settings into it:
 
     ```sh
@@ -58,7 +58,7 @@ it with `uv python install 3.14`.
     virtual environment, which a new one loses. `taflor serve` and `taflor doctor` create the
     directory if its parent lets the taflor user do so, as `/var/lib/taflor` does here. With
     `DEBUG=true`, for a quick try on your own computer, it defaults to `~/.local/share/taflor`.
-    `SECRET_KEY` may be left out: Taflor then generates one into `secret-key` in the data
+    You may leave out `SECRET_KEY`: Taflor then generates one into `secret-key` in the data
     directory ([The secret key](unattended.md#secret-key)).
     An installation from 0.11 or earlier without the variable has its data inside the virtual
     environment: [move it](upgrading.md#from-0-11) before you upgrade.

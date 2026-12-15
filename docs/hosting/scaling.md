@@ -9,8 +9,8 @@ applies_to: pre-release
 # More processes { #scaling }
 
 One process serves a group of tables comfortably, and it is the default. More processes need
-Redis, because without it the table's messages and the presence of the players stay inside one
-process, and players on different processes wouldn't see each other. Taflor refuses to start with
+Redis. Without it the table's messages and the players' presence stay inside one process, and
+players on different processes wouldn't see each other. Taflor refuses to start with
 more than one process and no Redis.
 
 ## With Docker { #docker }
@@ -40,7 +40,7 @@ and restart with `docker compose up -d`. The health check then checks Redis as w
 ## Without Docker { #without-docker }
 
 Install the package with its `redis` extra (`pip install "taflor-server[redis]==1.5.0"`), run a
-Redis server, and set `REDIS_URL` and `TAFLOR_WORKERS` in the environment file.
+Redis server and set `REDIS_URL` and `TAFLOR_WORKERS` in the environment file.
 
 ## Settings { #settings }
 

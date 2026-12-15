@@ -25,8 +25,8 @@ docker compose restart taflor
 ```
 
 Without Docker, run `taflor extension install …` as the user the instance runs as, then restart
-`taflor serve`. Instead of a restart of the container or the service you can use the button of
-the "Restart required" banner ([Restarting](#restart)).
+`taflor serve`. Instead of restarting the container or the service, you can use the button on the
+"Restart required" banner ([Restarting](#restart)).
 
 The source is one of three kinds:
 
@@ -51,8 +51,8 @@ secrets. The index has to give the hash of each wheel. A folder of wheels in `UV
 doesn't, and Taflor refuses a `pip:` source from there with "resolves to no single wheel".
 
 The extension's dependencies come only as wheels, so the image needs no compiler. Taflor resolves
-them with the versions of its own packages as constraints. A dependency that needs another version
-of a package the server has, such as another Django, refuses the install, and nothing changes.
+them with the versions of its own packages as constraints. When a dependency needs another version
+of a package the server has, such as another Django, Taflor refuses the install and nothing changes.
 Taflor builds the new environment next to the old one and swaps it in only when everything is in
 it.
 
@@ -68,12 +68,12 @@ it with `--migrate`.
 | `pending-restart` | installed, loads at the next start |
 | `active` | loaded and running |
 | `incompatible` | doesn't fit this version of Taflor or its packages. The list says why |
-| `failed` | not loaded: its descriptor is broken, it can't be imported, or safe mode is on. The list says which |
+| `failed` | not loaded: its descriptor is broken, it can't be imported or safe mode is on. The list says which |
 
 ## The management screen { #screen }
 
-*Server extensions* in the management interface lists every extension with its version, its
-source and its state, an `incompatible` one with the reason. Only instance admins see it.
+The management screen *Server extensions* lists every extension with its version, its source and
+its state, an `incompatible` one with the reason. Only instance admins see it.
 
 To install one, enter its source and, for a package that doesn't name its Django app, the app.
 The screen accepts fewer sources than `taflor extension install`:
@@ -93,13 +93,13 @@ page updates by itself. When it is done, the extension loads at the next restart
 and the "Restart required" banner offer ([Restarting](#restart)).
 
 *Remove* takes out an extension that the screen or `taflor extension install` installed. You
-choose whether its tables go: then Taflor writes a backup with `taflor backup` first and undoes
-the extension's migrations. Tables can only be dropped while the extension is loaded.
+choose whether its tables go. If they do, Taflor first writes a backup with `taflor backup` and
+undoes the extension's migrations. Tables can only be dropped while the extension is loaded.
 
 Every install and removal goes into the audit log as `extension.install`, `extension.update`
 (another version of an installed extension) or `extension.remove`.
 The screen is read-only on a preconfigured instance and when `ui_install = false` (the `hosted`
-preset), and the `taflor` command on the server does the installs and removals there.
+preset). There the `taflor` command on the server does the installs and removals.
 
 ## Extensions in taflor.toml { #taflor-toml }
 
@@ -149,8 +149,7 @@ running:
 
 The request reaches every `taflor serve` that shares the data directory. They run the sync and
 the migrations one after the other, so the later ones find the migrations applied. Processes that
-don't
-share it, such as replicas on other hosts, and a server that runs without `taflor serve` (for
+don't share it, such as replicas on other hosts, and a server that runs without `taflor serve` (for
 example under another ASGI server) need a restart of their own. Their banner has no button and
 says so. The audit log records each request as `server.restart`.
 
@@ -160,7 +159,7 @@ Everything lives in `extensions/` in the data directory (`/data/extensions/` in 
 
 | path | what |
 |---|---|
-| `extensions.lock` | what is installed: per extension its source, the exact version or commit, the wheel's SHA-256 hash, and the dependencies with their hashes. `taflor extension` writes it, never `taflor.toml` |
+| `extensions.lock` | what is installed: per extension its source, the exact version or commit, the wheel's SHA-256 hash and the dependencies with their hashes. `taflor extension` writes it, never `taflor.toml` |
 | `wheels/` | the wheels built from git and folder sources |
 | `venv` | a link to the Python environment the extensions are installed in. Taflor's own packages come first, so an extension can't replace them |
 | `venvs/` | the environments themselves. An install builds a new one, and a running server keeps the one it started with until it restarts. One that no process uses any more is deleted at the next restart with the banner's button, the next `taflor extension sync` (the image runs it at every start) or the next install |
@@ -172,8 +171,8 @@ Taflor then loads none of these extensions until the next `taflor extension sync
 
 ## At the start and after an upgrade { #upgrade }
 
-Before every start the image runs `taflor extension sync`. It installs the extensions again when
-`venv` is missing, for example in a new volume restored from a backup, with the exact versions and
+Before every start the image runs `taflor extension sync`. When `venv` is missing, for example in
+a new volume restored from a backup, it installs the extensions again with the exact versions and
 hashes of the lock. After an upgrade to a new Taflor or Python version it resolves the dependencies
 again under the new versions. An extension that no longer fits is marked `incompatible` with the
 reason and left out, and the server starts without it. Once a later version fits again, the next
@@ -192,8 +191,8 @@ extensions don't load, and `taflor serve` says so at the start.
 
 ## Safe mode { #safe-mode }
 
-[Safe mode](../glossary.md#safe-mode) (`taflor safe-mode on`, `TABLE_SAFE_MODE=1` or
-`security.safe_mode = true` in `taflor.toml`) leaves out, from the next start, the extensions
+From the next start on, [safe mode](../glossary.md#safe-mode) (`taflor safe-mode on`,
+`TABLE_SAFE_MODE=1` or `security.safe_mode = true` in `taflor.toml`) leaves out the extensions
 installed with `taflor extension install`. Those named in `taflor.toml` still load.
 
 An extension that fails while the server loads it stops every start, and the container restarts
@@ -223,8 +222,8 @@ docker compose restart taflor
 ```
 
 When the extension has tables, `remove` asks first, writes a backup with `taflor backup` and
-drops the tables by undoing the extension's migrations. Then it uninstalls the extension. `--yes` skips the question, `--no-backup` the backup,
-and `--keep-data` leaves its tables in the database.
+drops the tables by undoing the extension's migrations. Then it uninstalls the extension. `--yes`
+skips the question, `--no-backup` the backup and `--keep-data` leaves its tables in the database.
 
 The tables can only be dropped while the extension loads. In safe mode it doesn't, and
 `TABLE_SAFE_MODE=0 taflor extension remove <app>` loads it for that one command. An extension that

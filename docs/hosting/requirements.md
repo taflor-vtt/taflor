@@ -37,7 +37,7 @@ database. This page lists what it needs, for the two ways to install it.
   internet ([Reverse proxy and TLS](reverse-proxy.md)). On your own computer or in a LAN, plain
   HTTP works.
 - Disk space for the uploads and the backups. The health check warns when less than 2 GiB are free
-  on the data volume and fails below 256 MiB. A single upload may have up to 50 MB.
+  on the data volume and fails below 256 MiB. A single upload may be up to 50 MB.
 - Redis, only for more than one server process ([More processes](scaling.md)).
 - A mail server, only for the password reset of instance accounts ([Configuration](configuration.md#mail)).
 
