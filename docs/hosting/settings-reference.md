@@ -49,8 +49,8 @@ A line break at the end of the file is dropped. The start stops when both the va
 
 | variable | what | default |
 |---|---|---|
-| `TAFLOR_ADMIN_USERNAME` | on a new instance, the first start creates this administrator and completes setup, without the wizard ([Unattended setup](unattended.md)) | none: the wizard |
-| `TAFLOR_ADMIN_PASSWORD` | its password, which has to pass the password rules. Needed unless an administrator of that name exists | none |
+| `TAFLOR_ADMIN_USERNAME` | on a new instance, the first start creates this instance admin and completes setup, without the wizard ([Unattended setup](unattended.md)) | none: the wizard |
+| `TAFLOR_ADMIN_PASSWORD` | its password, which has to pass the password rules. Needed unless an instance admin of that name exists | none |
 | `TAFLOR_ADMIN_EMAIL` | its e-mail address | none |
 
 ### HTTPS and the proxy { #https }

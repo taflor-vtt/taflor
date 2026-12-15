@@ -75,7 +75,8 @@ How they relate to the product version:
   `taflor_server.api` with the host interface. An addition without a new MINOR, a break without
   a new MAJOR, or either without its changelog entry fails the check. An announced break in a
   MINOR release ([The product version](#product-version)) therefore changes behaviour, settings
-  or screens, as 1.5 did with the official registry, never a name or signature of that surface.
+  or screens, as 1.5 did with the official registry, never a name or signature of that surface
+  outside the parts marked experimental.
 
 ## Pinning a release { #pinning }
 

@@ -28,7 +28,7 @@ Create three secrets on a manager node:
 ```sh
 openssl rand -hex 24 | docker secret create taflor_db_password -
 openssl rand -base64 48 | docker secret create taflor_secret_key -
-printf '%s' '<the administrator password>' | docker secret create taflor_admin_password -
+printf '%s' '<the instance admin password>' | docker secret create taflor_admin_password -
 ```
 
 Label the node that keeps the volumes:

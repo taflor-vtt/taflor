@@ -858,12 +858,12 @@ msgstr "Untere Kanten ausrichten"
 
 #: labels.py:152
 msgctxt "table"
-msgid "Align horizontal centers"
+msgid "Align horizontal centres"
 msgstr "Waagerechte Mittelpunkte ausrichten"
 
 #: labels.py:153
 msgctxt "table"
-msgid "Align vertical centers"
+msgid "Align vertical centres"
 msgstr "Senkrechte Mittelpunkte ausrichten"
 
 #: labels.py:154
@@ -3547,8 +3547,8 @@ msgstr "Kampfkarten"
 
 #: labels.py:816
 msgctxt "table"
-msgid "3D props"
-msgstr "3D-Requisiten"
+msgid "3D objects"
+msgstr "3D-Objekte"
 
 msgctxt "table"
 msgid "The plugin {plugin} failed to start and is switched off on this page."
@@ -4652,7 +4652,7 @@ msgstr "von"
 
 #: labels.py:1131
 msgctxt "table"
-msgid "License"
+msgid "Licence"
 msgstr "Lizenz"
 
 #: labels.py:1132
@@ -5768,7 +5768,7 @@ msgstr "Suche fehlgeschlagen: %(error)s"
 
 #: prop_import/sources.py:72
 #, python-format
-msgid "License %(license)s is not allowed (only CC0, CC-BY and CC-BY-SA)."
+msgid "Licence %(license)s is not allowed (only CC0, CC-BY and CC-BY-SA)."
 msgstr ""
 "Die Lizenz %(license)s ist nicht erlaubt (nur CC0, CC-BY und CC-BY-SA)."
 
@@ -6274,7 +6274,7 @@ msgstr "Das Plugin %(plugin)s ist für dieses Spiel nicht aktiviert."
 #: templates/admin/table/tableprop/import.html:21
 msgid ""
 "Imported props stay inactive until you have looked at them and activated "
-"them. Only CC0, CC-BY and CC-BY-SA models are accepted; author and license "
+"them. Only CC0, CC-BY and CC-BY-SA models are accepted; author and licence "
 "are shown to everyone at the table."
 msgstr ""
 "Importierte Objekte bleiben inaktiv, bis du sie angesehen und aktiviert "

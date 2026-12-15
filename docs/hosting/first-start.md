@@ -10,7 +10,7 @@ applies_to: pre-release
 
 Until its setup is done, every page of a new instance leads to the setup wizard at `/setup/`.
 Only `/healthz`, the static files and the uploads answer as usual, and the API answers 503. The
-wizard creates the administrator account and stores the instance's name, address and sign-in
+wizard creates the instance admin account and stores the instance's name, address and sign-in
 methods. To start an instance that is set up already, without the wizard, use the [unattended
 setup](unattended.md).
 
@@ -36,8 +36,8 @@ settings before you finish.
 1. Paste the setup token.
 2. The wizard runs the checks of `taflor doctor`: database, migrations, data directory, disk and
    Redis, with a hint for each problem. A failing check holds the wizard until it is fixed.
-3. Create the administrator account. Its password has to pass the same rules as every password of
-   the instance. If an administrator exists already, from `taflor createadmin` or because the
+3. Create the instance admin account. Its password has to pass the same rules as every password of
+   the instance. If an instance admin exists already, from `taflor createadmin` or because the
    wizard was reopened, you sign in with that account instead.
 4. Name the instance and enter its public address, its default language and its time zone. The
    address has to be one of `ALLOWED_HOSTS`. Invite links use it, and so does the link in a
@@ -73,13 +73,13 @@ docker compose exec taflor taflor setup reset
 
 It prints a new token. A running instance shows the wizard again within 30 seconds. Wizard sessions
 started with the old token end. The reopened wizard asks you to sign in with an existing
-administrator account. If nobody knows its password any more, create another one with
+instance admin account. If nobody knows its password any more, create another one with
 `docker compose exec taflor taflor createadmin <name>`.
 
 ## Next steps { #next }
 
 After the wizard, the start page *Your games* shows the first game, if you created one. As the
-administrator you also see the server's state and the installed systems and plugins there, and
+instance admin you also see the server's state and the installed systems and plugins there, and
 *Management* leads to the management screens ([Management screens](management-screens.md#home)).
 
 - Create the accounts of your players, or let them join with game accounts ([Users and

@@ -37,7 +37,7 @@ both, with a volume each. All settings come from an `.env` file next to `compose
     ```
 
     `ALLOWED_HOSTS` lists the names the instance is reached by, and `CSRF_TRUSTED_ORIGINS` the same
-    names with their scheme. To have the first start create the administrator, so nobody has to
+    names with their scheme. To have the first start create the instance admin, so nobody has to
     run the setup wizard, add the variables of the [unattended setup](unattended.md).
     `TAFLOR_VERSION` pins the release. Without it Compose pulls `latest`, which moves with every
     release. Keep the file readable for root only (`chmod 600 .env`), because it holds the

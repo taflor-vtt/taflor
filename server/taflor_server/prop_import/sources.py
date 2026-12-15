@@ -69,7 +69,7 @@ class Remote:
 
     def refusal(self):
         return _(
-            "License %(license)s is not allowed (only CC0, CC-BY and CC-BY-SA)."
+            "Licence %(license)s is not allowed (only CC0, CC-BY and CC-BY-SA)."
         ) % {"license": self.license_label or _("unknown")}
 
 
