@@ -165,8 +165,8 @@ def image_keys():
 
 #: How a note's box grows with its text (``note_growth``).
 NOTE_GROWTH = (
-    f"a paper note up to {convert.NOTE_HEIGHTS[1]} px high, where a longer text "
-    "scrolls, a label in both directions"
+    f"a paper note up to {convert.NOTE_HEIGHTS[1]} px high (the table makes it "
+    "taller where a longer text needs it), a label in both directions"
 )
 
 

@@ -105,7 +105,8 @@ import { CORE_OWNER, KIND_CORE_HOOKS, registries, RegistryError } from "../plugi
  * @property {(data: Record<string, any>) => boolean} [widthOnly]  only the width is resized,
  *   the height follows the content (a text label)
  * @property {(object: TableObject) => ObjectPatch | null | undefined} [afterResize]  a patch
- *   after a resize changed its width (a label fitted to its rewrapped text)
+ *   after a resize changed its width or height (a label fitted to its rewrapped text, a paper
+ *   note grown to its text)
  * @property {boolean | ((object: TableObject) => boolean)} [frame]  the Transformer draws a
  *   selection frame; default true. Measures and paths being edited draw their own handles, GM
  *   info's pin shows its selection itself

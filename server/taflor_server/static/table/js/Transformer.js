@@ -881,8 +881,9 @@ export class Transformer {
       }
       const grid = object.data.data.grid;
       if (JSON.stringify(grid) !== gesture.startGrids.get(id)) patch.data = { grid };
-      // A text label that got wider or narrower takes the height of its rewrapped text.
-      const fit = "width" in patch ? object.kindDef.afterResize(object) : null;
+      // A text label that got wider or narrower takes the height of its rewrapped text, a paper
+      // note made lower than its text grows back to it.
+      const fit = "width" in patch || "height" in patch ? object.kindDef.afterResize(object) : null;
       if (fit) {
         this.store.patchLocal(id, fit);
         Object.assign(patch, fit);

@@ -17,10 +17,12 @@ export const LABEL_MIN_HEIGHT = 12;
  * Double click starts editing the plain text; the change is reported with a bubbling
  * `table-object-edit` event whose detail is the patch, so the table can send it.
  *
+ * A paper grows until its whole text shows, and never shrinks (`textFit`).
+ *
  * A text label (style `label`) has no paper: only its outlined text takes clicks, so a wide box
- * never covers the map around it, and its height follows the text (`labelFit`, which the table
- * sends after the user's own changes). An empty one shows a placeholder to whoever may write in
- * it; editing that ends with no text reports `table-label-empty`, and the table removes it.
+ * never covers the map around it, and its height follows the text (`textFit`). An empty one
+ * shows a placeholder to whoever may write in it; editing that ends with no text reports
+ * `table-label-empty`, and the table removes it.
  */
 export class NoteObject extends TableObject {
   /** @param {import("../types.js").ObjectData} data */
@@ -114,19 +116,35 @@ export class NoteObject extends TableObject {
   }
 
   /**
-   * For a text label whose box is not as high as its text, the patch that makes it so, keeping
-   * the box's centre (the text stays where it is, rotated or not). Null for a paper or when it
-   * fits (to 2 px, so browsers that measure a pixel apart leave it be); undefined while editing
-   * or when the text is not laid out (off screen).
-   * @returns {{y: number, height: number} | null | undefined}
+   * The patch that fits the box to its text, which the table writes or shows (`Table._fitNote`).
+   * A text label takes the height of its text and keeps the box's centre (the text stays where
+   * it is, rotated or not). A paper lower than its text grows until the whole text shows and
+   * keeps its top edge, where the text starts, also when it is turned. It never shrinks: a paper
+   * higher than its text keeps its height.
+   * Null when it fits (to 2 px, so browsers that measure a pixel apart leave it be); undefined
+   * while editing or when the text is not laid out (off screen).
+   * @returns {{x?: number, y: number, height: number} | null | undefined}
    */
-  labelFit() {
-    if (!isLabel(this.data.data)) return null;
+  textFit() {
     /** @type {HTMLElement | null} */
     const text = this.content.querySelector(".table-note__text");
     if (this.editing || !text?.isConnected || !text.offsetHeight) return undefined;
+    const { x, y, height } = this.data;
+    if (!isLabel(this.data.data)) {
+      // The text fills the paper and hides what does not fit: scrollHeight is all of it.
+      const lacking = Math.ceil(text.scrollHeight - text.clientHeight);
+      if (lacking < 2) return null;
+      // The box turns around its centre: move the centre down the turned paper by half of what
+      // it grows, and the top edge stays where it is.
+      const angle = ((this.data.rotation || 0) * Math.PI) / 180;
+      const half = lacking / 2;
+      return {
+        x: round2(x - half * Math.sin(angle)),
+        y: round2(y - half * (1 - Math.cos(angle))),
+        height: round2(height + lacking),
+      };
+    }
     const needed = Math.max(LABEL_MIN_HEIGHT, Math.ceil(text.offsetHeight));
-    const { y, height } = this.data;
     if (Math.abs(needed - height) < 2) return null;
     return { y: round2(y + (height - needed) / 2), height: needed };
   }
