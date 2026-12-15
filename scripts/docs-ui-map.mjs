@@ -36,11 +36,11 @@ const GROUND = "#11161d";
 /** The room around the pictures of the tutorials, CSS px. */
 const TUTORIAL_MARGIN = 28;
 /**
- * The picture of the sea patterns: this much cloth between the battlemap and the settings, and
- * this much of the battlemap on its left, CSS px.
+ * The picture of the sea patterns: this much cloth between the battlemap and the settings, CSS px,
+ * and on its left the battlemap's open sea right of the boat, from this of its 20 columns on.
  */
 const CLOTH_SHOWN = 220;
-const MAP_SHOWN = 160;
+const SEA_FROM = 18.4;
 /** The window for the pickers, whose drawers run from the top bar to the bottom bar. */
 const PICKERS_VIEWPORT = { width: 1280, height: 600 };
 /** A badge's radius and the room around what a picture shows, CSS px. */
@@ -145,15 +145,13 @@ async function drawBadges(page, badges) {
 const clearBadges = (page) => page.evaluate(() => document.getElementById("ui-map-badges")?.remove());
 
 /**
- * Covers the page with the dark ground but for the boxes `shown`, under the badges. With `shown`
- * null, covers only the boxes `cover`.
+ * Covers the page with the dark ground but for the boxes `shown`, under the badges.
  * @param {Page} page
- * @param {Box[] | null} shown
- * @param {Box[]} [cover]
+ * @param {Box[]} shown
  */
-async function drawGround(page, shown, cover = []) {
+async function drawGround(page, shown) {
   await page.evaluate(
-    ({ shown, cover, ground }) => {
+    ({ shown, ground }) => {
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.id = "ui-map-ground";
       svg.setAttribute("width", String(innerWidth));
@@ -165,28 +163,27 @@ async function drawGround(page, shown, cover = []) {
         return `M${x + r} ${y}H${x + width - r}A${r} ${r} 0 0 1 ${x + width} ${y + r}V${y + height - r}A${r} ${r} 0 0 1 ${x + width - r} ${y + height}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + height - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
       };
       const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      path.setAttribute("d", shown ? `M0 0H${innerWidth}V${innerHeight}H0Z${shown.map(hole).join("")}` : cover.map(hole).join(""));
+      path.setAttribute("d", `M0 0H${innerWidth}V${innerHeight}H0Z${shown.map(hole).join("")}`);
       path.setAttribute("fill", ground);
       path.setAttribute("fill-rule", "evenodd");
       svg.append(path);
       document.body.append(svg);
     },
-    { shown, cover, ground: GROUND },
+    { shown, ground: GROUND },
   );
 }
 
 /**
  * A screenshot of the boxes in `around` and of the badges, as PNG bytes. With `around` empty, the
- * whole viewport. Around the boxes lies the dark ground, unless `table` keeps the table there; then
- * the ground covers only the boxes `cover`.
+ * whole viewport. Around the boxes lies the dark ground, unless `table` keeps the table there. The
+ * picture ends at `bottom` at the latest.
  * @param {Page} page
  * @param {Badge[]} badges
  * @param {Box[]} around
- * @param {{table?: boolean, cover?: Box[]}} [options]
+ * @param {{table?: boolean, bottom?: number}} [options]
  */
-async function shot(page, badges, around, { table = false, cover = [] } = {}) {
+async function shot(page, badges, around, { table = false, bottom: end = Infinity } = {}) {
   if (around.length && !table) await drawGround(page, around);
-  else if (cover.length) await drawGround(page, null, cover);
   const placed = await drawBadges(page, badges);
   let clip;
   if (around.length) {
@@ -196,7 +193,7 @@ async function shot(page, badges, around, { table = false, cover = [] } = {}) {
     const top = Math.max(0, Math.floor(Math.min(...ys) - MARGIN));
     const size = page.viewportSize() ?? VIEWPORT;
     const right = Math.min(size.width, Math.ceil(Math.max(...xs) + MARGIN));
-    const bottom = Math.min(size.height, Math.ceil(Math.max(...ys) + MARGIN));
+    const bottom = Math.min(size.height, end, Math.ceil(Math.max(...ys) + MARGIN));
     clip = { x: left, y: top, width: right - left, height: bottom - top };
   }
   const png = await page.screenshot({ clip, animations: "disabled", caret: "hide" });
@@ -270,6 +267,24 @@ async function named(page, role, name) {
   const found = await page.getByRole(/** @type {any} */ (role), { name, exact: typeof name === "string" }).first().boundingBox({ timeout: TIMEOUT_MS });
   if (!found) throw new Error(`no ${role} ${name}`);
   return found;
+}
+
+/**
+ * Moves the table `x` px right and `y` px down, as Shift and the mouse wheel do, with the pointer
+ * at the window's left edge, over the table.
+ * @param {Page} page
+ * @param {number} x
+ * @param {number} y
+ */
+async function pan(page, x, y) {
+  const height = page.viewportSize()?.height ?? VIEWPORT.height;
+  await page.mouse.move(4, height / 2);
+  await page.keyboard.down("Shift");
+  // The table takes at most 200 px per wheel event.
+  const steps = Math.ceil(Math.max(Math.abs(x), Math.abs(y)) / 150);
+  for (let step = 0; step < steps; step += 1) await page.mouse.wheel(-x / steps, -y / steps);
+  await page.keyboard.up("Shift");
+  await page.waitForTimeout(600);
 }
 
 /**
@@ -568,6 +583,15 @@ try {
     // The field without the ring of its focus.
     await field.blur();
     await page.waitForTimeout(1400);
+    // The table moves down until the battlemap reaches under the bar: the picture, which ends at
+    // the bar, then shows the battlemap to its bottom edge without the battlemap's own edge.
+    const bar = await box(page, ".table-hud__bar");
+    const mapBottom = async () => {
+      const map = await object(page, seed.battlemap);
+      return map.y + map.height;
+    };
+    await pan(page, 0, bar.y + 8 - (await mapBottom()));
+    if ((await mapBottom()) < bar.y) throw new Error("the battlemap doesn't reach the bar");
     const logBox = await box(page, ".table-dice-log");
     const first = await box(page, ".table-dice-log__list > *");
     const die = await object(page, seed.die);
@@ -582,9 +606,9 @@ try {
           { n: 5, box: await box(page, ".table-dice-roller__help-button"), side: "top", gap: 6 },
         ],
         [logBox, die],
-        // The die lies on the sea by the boat, and the picture shows the table around them, but for
-        // the top of the bar below the log.
-        { table: true, cover: [await box(page, ".table-hud__bar")] },
+        // The die lies on the sea by the boat, and the picture shows the table around them, down to
+        // the bar below the log.
+        { table: true, bottom: bar.y },
       ),
     ]);
     await calm(page);
@@ -701,21 +725,16 @@ try {
     const settingsLeft = (await box(wreckers, "#table-settings")).x;
     await calm(wreckers);
     const map = await object(wreckers, seed.wreckers_map);
-    const by = map.x + map.width - (settingsLeft - CLOTH_SHOWN);
+    await pan(wreckers, settingsLeft - CLOTH_SHOWN - (map.x + map.width), 0);
     const height = wreckers.viewportSize()?.height ?? VIEWPORT.height;
-    await wreckers.mouse.move(settingsLeft / 2, height / 2);
-    await wreckers.keyboard.down("Shift");
-    for (let left = by; left > 0; left -= 150) await wreckers.mouse.wheel(Math.min(150, left), 0);
-    await wreckers.keyboard.up("Shift");
-    await wreckers.mouse.move(4, height / 2);
-    await wreckers.waitForTimeout(600);
+    const sea = (map.width * (20 - SEA_FROM)) / 20;
     await wreckers.click(".table-hud__settings");
     await dialog.waitFor({ timeout: TIMEOUT_MS });
     await wreckers.getByRole("tab", { name: "Table" }).click();
     await wreckers.mouse.move(4, height / 2);
     await wreckers.waitForTimeout(1500);
     const settings = await box(wreckers, "#table-settings");
-    const shown = { x: settings.x - CLOTH_SHOWN - MAP_SHOWN, y: settings.y, width: settings.width + CLOTH_SHOWN + MAP_SHOWN, height: settings.height };
+    const shown = { x: settings.x - CLOTH_SHOWN - sea, y: settings.y, width: settings.width + CLOTH_SHOWN + sea, height: settings.height };
     // On the dark ground like the panels: the bar under the settings stays out of the picture.
     await save(context, "sea-patterns-waves.png", [await shot(wreckers, [], [shown])]);
     await calm(wreckers);
