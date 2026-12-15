@@ -60,8 +60,9 @@ plain boxes with their name, and the plugin's row says how many there are. They 
 another version of the plugin that takes them makes them normal objects again. A game with very
 many such objects is checked on the server's command line, and the page names the command.
 
-The instance admin decided the plugins marked *required by the operator* or *Set by the
-operator*, and the game can't change them.
+The plugins marked *required by the operator* or *Set by the operator* are set by whoever runs
+the instance, in its [operator file](../glossary.md#operator-file) or its environment
+([Plugins](../hosting/plugins.md#locked)). The game can't change them.
 
 *Key conflicts* lists two plugins of the game that want the same key. Neither gets it until you
 switch one of them off.
@@ -95,8 +96,8 @@ instance needs them installed. The admin exports very large games on the command
 ## Archiving { #archive }
 
 *Archive this game* puts a finished campaign away. An archived game keeps its tables, plugins and
-data, but its tables don't open until the game is restored. *Restore*, on the game's page or in
-the list under *Games*, brings it back.
+data, but its tables don't open until the game is restored. *Restore*, on the game's management
+page or in the list under *Games*, brings it back.
 
 ## Safe mode { #safe-mode }
 

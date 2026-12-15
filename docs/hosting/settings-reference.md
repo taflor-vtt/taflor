@@ -118,7 +118,7 @@ The reset needs `instance.public_url` as well ([Instance settings](#instance-set
 in the mail points there, never to the host a request named. Without `EMAIL_URL` or without the
 public address the login page offers no reset, and the reset pages answer 404. The reset page
 answers the same for every address and sends the mail after the answer. It takes at most 3
-requests an hour for an address from one client, 10 for an address from all clients and 10 from
+requests an hour for an address from one client, 10 for an address from all clients, and 10 from
 one client.
 
 ### Development { #development }
@@ -236,7 +236,8 @@ again. After `taflor plugin remove`, the other processes keep what they read unt
 That only matters if the same `id@version` came back with other bytes, and Taflor refuses such a
 reinstall. A table of a game that loads installed plugins costs two database queries more when it
 opens (the install policy and the game's plugin records) than one that loads only the bundled
-plugins. A game with only bundled plugins switched off costs one.
+plugins. A game that loads only bundled plugins but has switched some of them off costs one, for
+the install policy.
 
 The setup wizard keeps its own state in two more keys, which no environment variable sets:
 `setup.completed_at` (when the wizard finished, empty while setup is open) and

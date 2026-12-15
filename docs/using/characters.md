@@ -107,4 +107,5 @@ An initiative roll from the sheet enters the result into a running combat, for e
 character's tokens that has no initiative yet ([Combat](combat.md)).
 
 The rolls hide when the game rolls with real dice instead, which the instance admin sets per
-game. With real dice for initiative only, the sheet offers the 1d20 roll and the roll field.
+game ([Typing a roll](dice.md#roll-field)). With real dice for initiative only, the sheet offers
+the 1d20 roll and the roll field.

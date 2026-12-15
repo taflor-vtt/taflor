@@ -38,9 +38,10 @@ down to that size.
 
 Where the game has a library that keeps pictures, the dialog offers *Keep in* and the library's
 name, to keep the image there as well as putting it on the table. The dialog remembers your
-choice on this device. On the standalone server that library is *Characters*, and the dialog
-starts with *Don't keep*, since most pictures are maps and handouts. Choose *Character* to turn a
-picture into an NPC as well.
+choice on this device. On the standalone server that library is *Characters*: the dialog shows
+*Keep in Characters* with the choices *Character* and *Don't keep*, and starts with *Don't keep*,
+since most pictures are maps and handouts. Choose *Character* to turn a picture into an NPC as
+well.
 
 ## Images { #images }
 

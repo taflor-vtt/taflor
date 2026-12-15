@@ -31,7 +31,8 @@ the connection was down were not saved", make those changes again after the relo
 
 ## "No access" { #no-access }
 
-The table says *No access* when your account isn't a member of the game, or you are logged out.
+The table shows *No access to this table*, and its status says *No access*, when your account
+isn't a member of the game or you are logged out.
 Log in with the account the game master invited, or ask them for an invite
 ([Joining a game](joining.md)).
 

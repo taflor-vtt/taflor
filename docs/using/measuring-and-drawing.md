@@ -68,7 +68,7 @@ The bar of a selected path sets its look:
 - *Colour*, *Width* and *Spacing*.
 - *Start* and *End*: a marker at either end, such as an arrow.
 - *Label*: a text along the path.
-- *Smooth curve*: rounds the path through its points. Off, the path has straight corners.
+- *Smooth curve*: rounds the path through its points. When it is off, the path has straight corners.
 - *Motion* and *Motion speed*: an animation along the path, such as *Step by step*, *Draw
   itself* or *Marching*.
 

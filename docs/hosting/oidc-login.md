@@ -73,7 +73,8 @@ create_accounts = false
 
 `methods` decides which logins are offered. Without it the *Users* screen switches them, as
 *Offer this login* on the provider's page. A provider the file doesn't name can still come from
-the screen. A wrong table stops the start with the file, the line and what is wrong.
+the screen. A mistake in `[auth]` or in an `[auth.oidc.<name>]` section stops the start with the
+file, the line and what is wrong.
 
 ## Who gets an account { #accounts }
 

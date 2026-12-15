@@ -44,9 +44,9 @@ A module plugin needs the box "I trust this code" ticked. An update shows what c
 installed version, and asks again if the new version wants more permissions, more CSP origins or a
 higher tier.
 
-Installing changes no game. Each game switches the plugin on under *Manage > Games* and pins its
-version there. An update moves a game only when its GM updates it, or when you use "Update all
-games".
+Installing changes no game. A game's GM, or an instance admin, switches the plugin on for that
+game under *Manage > Games* and pins its version there. An update moves a game only when its GM
+updates it, or when you use "Update all games".
 
 ## The tiers { #tiers }
 
@@ -82,8 +82,9 @@ Every catalogue can mark a version:
 | yanked | doesn't offer it as the newest version or as an update. A game or an install that names that exact version still gets it, with the reason on the review screen and the plugin's page |
 | blocked | refuses it from every source and in every game that doesn't have it on yet. Where it is on, it keeps running, and a banner on every management page shows the reason |
 
-A block as malware works the same way: Taflor switches nothing off by itself. Open the plugin's
-page and switch it off everywhere, or uninstall it.
+A block names its kind: `malware`, `license`, `broken` or `other`. Every kind works the same way,
+`malware` included: Taflor switches nothing off by itself. Open the plugin's page and switch it
+off everywhere, or uninstall it.
 
 Taflor reads its catalogues again when you install or check for an update, and once a day when an
 admin opens the management screen *Status*. When the index it read last lists a newer version of an
