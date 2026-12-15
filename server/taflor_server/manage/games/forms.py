@@ -49,6 +49,26 @@ class SkinForm(forms.Form):
         self.fields["skin"].choices = [("", _("Taflor's own look")), *skins]
 
 
+#: The game's real dice (``host.MANUAL_ROLLS``, SPEC §8.5): which rolls its players make with
+#: their own dice and enter by hand.
+REAL_DICE = [
+    ("none", _("Off")),
+    ("initiative", _("For initiative")),
+    ("all", _("For every roll")),
+]
+#: How the hint names what a game's system asks for (``dice.manual_rolls``).
+REAL_DICE_FORCED = {
+    "initiative": _("for initiative"),
+    "all": _("for every roll"),
+}
+
+
+class RealDiceForm(forms.Form):
+    """Which rolls the game's players make with real dice (§8.5)."""
+
+    manual_rolls = forms.ChoiceField(label=_("Real dice"), choices=REAL_DICE)
+
+
 class SystemForm(forms.Form):
     """The game's system (§8.1): one of ``services.system_choices``."""
 

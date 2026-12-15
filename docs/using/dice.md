@@ -77,10 +77,9 @@ for any character, NPC or foe.
 
 When the game rolls real dice for everything, the field gives way to a line that says so. Roll
 your own dice and tell the table the result. A game rolls real dice for everything, for
-initiative only or not at all. On the standalone server the instance admin sets this per game,
-as `"manual_rolls": "all"` or `"initiative"` in the game's *Settings* in the
-[Django admin](../hosting/management-screens.md#admin). A game system can also ask for real
-dice.
+initiative only or not at all. The game master sets this under *Real dice* on the game's
+management page ([Managing a game](managing-a-game.md#real-dice)). A game system can also ask for
+real dice.
 
 ## Dice on the table { #table-dice }
 

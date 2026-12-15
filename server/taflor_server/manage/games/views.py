@@ -21,6 +21,9 @@ game's tabs, in place of the management UI's. A host mounts them under the game'
 - The game's system (§8.1, Q9): chosen from ``services.system_choices``, changed only while
   the game has no documents of the current one. A host's own value (``phasesix``) shows as it
   is and stays until someone picks another.
+- Its real dice (§8.5): ``Game.settings["manual_rolls"]``, "none", "initiative" or "all", where
+  the host reads them from there (``sets_real_dice``). A dice system that asks for more still
+  wins (``dice.manual_rolls``), and the page says so.
 - Export (§11.4): the game as ``<key>.taflor.zip`` for its GMs and the admins, when the host
   offers it (``TableHost.game_transfer``).
 - Import (§11.4): on the list, for whoever the host lets import (``may_import_game``), when it
@@ -61,10 +64,10 @@ from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt, csrf_protect
 from django.views.decorators.http import require_POST, require_safe
 
-from taflor_server import api, bundled, locks
+from taflor_server import api, bundled, dice, locks
 from taflor_server import documents as documents_api
 from taflor_server.documents import migrations
-from taflor_server.host import ROLE_GM, get_host
+from taflor_server.host import MANUAL_ROLLS, ROLE_GM, DefaultHost, get_host
 from taflor_server.installs import audit, game_scope, semver, services
 from taflor_server.installs.policy import is_instance_admin, policy
 from taflor_server.manage import plugin_errors
@@ -105,6 +108,8 @@ SCOPE_INSTANCE = "instance"
 SCOPE_GAME = "game"
 #: The longest search on the list that counts.
 QUERY_MAX_LENGTH = 100
+#: The key of ``Game.settings`` that holds the game's real dice (``DefaultHost.manual_rolls``).
+MANUAL_ROLLS_KEY = "manual_rolls"
 
 
 def creates_games(host):
@@ -538,6 +543,43 @@ def game_frame(request, game, tab):
     }
 
 
+def sets_real_dice(host):
+    """Whether the game's page sets its real dice: where the host reads them from the game's
+    settings, as ``DefaultHost.manual_rolls`` does. A host that keeps them itself (PhaseSix: a
+    campaign's "roll on site") overrides that method, and the page leaves them alone."""
+    return getattr(type(host), "manual_rolls", None) is DefaultHost.manual_rolls
+
+
+def stored_real_dice(game):
+    """The game's own real dice, one of ``MANUAL_ROLLS``: "none" without a valid value."""
+    settings = game.settings if isinstance(game.settings, dict) else {}
+    value = settings.get(MANUAL_ROLLS_KEY)
+    return value if value in MANUAL_ROLLS else "none"
+
+
+def forced_real_dice(game, stored):
+    """The label of what the game's dice system asks for beyond ``stored`` (a dice system's
+    ``manual_rolls``, ``dice.manual_rolls``), read with one of the game's tables. None where it
+    asks for nothing more, or the game has no table yet."""
+    table = game.tables.order_by("name", "pk").first()
+    if table is None:
+        return None
+    value = dice.manual_rolls(table)
+    if value == stored:
+        return None
+    return forms.REAL_DICE_FORCED.get(value)
+
+
+def real_dice_context(game, host, dice_form):
+    if not sets_real_dice(host):
+        return {"dice_form": None, "dice_forced": None}
+    stored = stored_real_dice(game)
+    return {
+        "dice_form": dice_form or forms.RealDiceForm(initial={"manual_rolls": stored}),
+        "dice_forced": forced_real_dice(game, stored),
+    }
+
+
 def render_game(
     request,
     game,
@@ -546,6 +588,7 @@ def render_game(
     retry=None,
     skin_form=None,
     system_form=None,
+    dice_form=None,
     status=200,
 ):
     pol = policy()
@@ -568,6 +611,7 @@ def render_game(
                 systems=services.system_choices(game),
             ),
             "system_plugin": migrations.system_plugin(lock, game.system),
+            **real_dice_context(game, host, dice_form),
             "document_count": Document.objects.filter(game=game).count(),
             "skin_known": game.skin in {choice for choice, _label in skins},
             "conflicts": key_conflicts(game),
@@ -704,6 +748,41 @@ def system(request, key):
             request, game, system_form=form, refused=refusal(error), status=409
         )
     return redirect(f"{screen_url(game)}?saved=system")
+
+
+@require_POST
+@manage_view(gm=True)
+def real_dice(request, key):
+    """Which rolls the game's players make with real dice (§8.5), where the host reads them
+    from the game's settings (``sets_real_dice``). The tables read the value afresh for every
+    roll, so a change counts at once."""
+    game = game_or_404(request, key)
+    if not sets_real_dice(get_host()):
+        raise Http404
+    form = forms.RealDiceForm(request.POST)
+    if not form.is_valid():
+        return render_game(request, game, dice_form=form, status=400)
+    new = form.cleaned_data["manual_rolls"]
+    with transaction.atomic():
+        # Under the row lock, as ``locks`` writes: a concurrent lock change survives.
+        row = Game.objects.select_for_update().get(pk=game.pk)
+        settings = dict(row.settings) if isinstance(row.settings, dict) else {}
+        old = stored_real_dice(row)
+        if old != new:
+            if new == "none":
+                settings.pop(MANUAL_ROLLS_KEY, None)
+            else:
+                settings[MANUAL_ROLLS_KEY] = new
+            row.settings = settings
+            row.save(update_fields=["settings", "modified_at"])
+            audit.record(
+                SETTING_CHANGE,
+                actor=request.user,
+                target=MANUAL_ROLLS_KEY,
+                game=row,
+                detail={"from": old, "to": new},
+            )
+    return redirect(f"{screen_url(game)}?saved=dice")
 
 
 def game_members(game):

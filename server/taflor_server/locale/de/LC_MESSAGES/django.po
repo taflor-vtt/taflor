@@ -3445,7 +3445,7 @@ msgstr "Darf ändern"
 
 #: labels.py:782
 msgctxt "table"
-msgid "Measures"
+msgid "Measurements"
 msgstr "Messungen"
 
 #: labels.py:783
@@ -3517,7 +3517,7 @@ msgstr "Alle dürfen bearbeiten"
 msgctxt "table"
 msgid ""
 "Players move, change, copy and delete everything they can see and add notes, "
-"measures and paths freely. Hiding, locking, layers and who controls what "
+"measurements and paths freely. Hiding, locking, layers and who controls what "
 "stay with you; locked objects stay locked."
 msgstr ""
 "Spieler dürfen alles, was sie sehen, verschieben, ändern, kopieren und "
@@ -8118,6 +8118,47 @@ msgstr "Optik"
 
 msgid "Taflor's own look"
 msgstr "Taflors eigene Optik"
+
+#: manage/games/forms.py
+msgid "Off"
+msgstr "Aus"
+
+#: manage/games/forms.py
+msgid "For initiative"
+msgstr "Für die Initiative"
+
+#: manage/games/forms.py
+msgid "For every roll"
+msgstr "Für jeden Wurf"
+
+#: manage/games/forms.py
+msgid "for initiative"
+msgstr "für die Initiative"
+
+#: manage/games/forms.py
+msgid "for every roll"
+msgstr "für jeden Wurf"
+
+#: manage/games/forms.py templates/taflor_manage/game.html
+msgid "Real dice"
+msgstr "Echte Würfel"
+
+#: templates/taflor_manage/game.html
+msgid ""
+"Whether the players roll their own dice and enter the results at the table, "
+"instead of Taflor rolling for them."
+msgstr ""
+"Ob die Spieler mit ihren eigenen Würfeln würfeln und die Ergebnisse am Tisch "
+"eintragen, statt dass Taflor für sie würfelt."
+
+#: templates/taflor_manage/game.html
+#, python-format
+msgid ""
+"The system %(system)s asks for real dice %(forced)s. That is more than the "
+"choice here, and the tables follow the system."
+msgstr ""
+"Das System %(system)s verlangt echte Würfel %(forced)s. Das ist mehr als hier "
+"eingestellt, und die Tische folgen dem System."
 
 msgid "Plugin version"
 msgstr "Plugin-Version"

@@ -20,7 +20,7 @@ the objects a player controls: what they create themselves and what the game mas
 
 | kind | *May create* | *May change* | default |
 |---|---|---|---|
-| Measures | place measurements | shape, colour and more of their own | on |
+| Measurements | place measurements | shape, colour and more of their own | on |
 | Notes | write notes | text, paper, font, size, alignment, ink | off |
 | Paths | draw paths | shape, style, colour, width, markers, label, motion | create off, changing their own on |
 | Dice | place dice | *Value (set and roll)* and *Skin* of their dice | on |
