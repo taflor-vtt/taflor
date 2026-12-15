@@ -1,6 +1,6 @@
 ---
 id: unattended
-summary: "Starting a configured instance without the setup wizard: the administrator and the instance settings from the environment or taflor.toml, secrets from files, and the generated secret key."
+summary: "Starting a configured instance without the setup wizard: the instance admin and the instance settings from the environment or taflor.toml, secrets from files, and the generated secret key."
 kind: how-to
 since: 1.1.0
 applies_to: pre-release
@@ -9,8 +9,8 @@ applies_to: pre-release
 # Unattended setup { #unattended }
 
 An instance can start ready to use, without anyone clicking through the [setup
-wizard](first-start.md). You put the first administrator and the instance settings into the
-environment, and the first start creates the administrator and completes setup. There is no setup
+wizard](first-start.md). You put the first instance admin and the instance settings into the
+environment, and the first start creates the instance admin and completes setup. There is no setup
 token then, and `/setup/` answers 404. This suits a deployment from a script,
 [Docker Swarm](swarm.md) and [Kubernetes](kubernetes.md).
 
@@ -18,7 +18,7 @@ token then, and `/setup/` answers 404. This suits a deployment from a script,
 
 | variable | what |
 |---|---|
-| `TAFLOR_ADMIN_USERNAME` | the first administrator's name. Setting it asks for the unattended setup |
+| `TAFLOR_ADMIN_USERNAME` | the first instance admin's name. Setting it asks for the unattended setup |
 | `TAFLOR_ADMIN_PASSWORD` | its password. It has to pass the instance's password rules ([Passwords](users.md#passwords)) |
 | `TAFLOR_ADMIN_PASSWORD_FILE` | instead of `TAFLOR_ADMIN_PASSWORD`: the path of a file that holds the password |
 | `TAFLOR_ADMIN_EMAIL` | its e-mail address, optional |
@@ -47,24 +47,24 @@ by mail stays off ([Mail](configuration.md#mail)).
 
 `taflor serve`, which the image runs, follows the variables after the migrations:
 
-1. On a new instance, whose setup was never completed, it creates the administrator and
-   completes setup. When an administrator of that name exists already, for example from
+1. On a new instance, whose setup was never completed, it creates the instance admin and
+   completes setup. When an instance admin of that name exists already, for example from
    `taflor createadmin`, it takes that one and needs no password. A wizard that was started but
    never finished counts as new: the variables finish it, also when the wizard had made another
-   administrator.
+   instance admin.
 2. On every later start setup is completed already, and the variables change nothing. You can
    leave them in place. A password changed on the instance stays as it is, and another name in
-   `TAFLOR_ADMIN_USERNAME` makes no second administrator: use `taflor createadmin` for that.
+   `TAFLOR_ADMIN_USERNAME` makes no second instance admin: use `taflor createadmin` for that.
 3. A variable that can't be followed stops the start with a message that names it, and nothing
    is created: a password that fails the rules, a name that belongs to an account that isn't an
-   administrator, an e-mail address that isn't one, or `TAFLOR_ADMIN_USERNAME` without a
+   instance admin, an e-mail address that isn't one, or `TAFLOR_ADMIN_USERNAME` without a
    password.
 
 `taflor setup reset` opens the wizard again on purpose, also on an instance that was set up this
 way. The variables don't close it again, the wizard does. Without `taflor serve`, for example
 under another ASGI server, `taflor setup apply` does the same as the start, once.
 
-Two containers that start at the same time, such as two replicas, agree on one administrator:
+Two containers that start at the same time, such as two replicas, agree on one instance admin:
 one of them creates it, and the other finds setup completed.
 
 ## Secrets from files { #secret-files }
@@ -103,7 +103,7 @@ password reset links already sent stop working. Nothing else depends on it.
 ## With Docker Compose { #compose }
 
 The `compose.yaml` of the release reads `.env` ([Installing with Docker](docker.md)). For an
-unattended start, add the administrator and the instance settings to it:
+unattended start, add the instance admin and the instance settings to it:
 
 ```sh
 POSTGRES_PASSWORD=<the output of: openssl rand -hex 24>

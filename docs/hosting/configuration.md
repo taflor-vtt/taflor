@@ -80,7 +80,7 @@ The file's own keys override the preset. Everything the preset sets is locked li
 ## Mail for the password reset { #mail }
 
 Taflor sends mail for one purpose: the password reset of instance accounts. Without mail, an
-account that lost its password needs an administrator (`taflor manage changepassword <user>`).
+account that lost its password needs an instance admin (`taflor manage changepassword <user>`).
 Game accounts have no reset at all ([Users and sign-in](users.md#game-accounts)).
 
 1. Add the mail server to the environment, with the sender address:

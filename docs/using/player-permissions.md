@@ -28,7 +28,7 @@ the objects a player controls: what they create themselves and what the game mas
 Below the kinds, *Pings* switches pinging on or off for players.
 
 The list *Game master only* names what players never add, whatever the switches say: *Images,
-audio and video*, *Battlemaps*, *Tokens* and *3D props*.
+audio and video*, *Battlemaps*, *Tokens* and *3D objects*.
 
 Players always move, resize and rotate the objects they control. They delete their own notes,
 paths and dice while they may create them, and their measurements at any time.

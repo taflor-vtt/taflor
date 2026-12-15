@@ -15,14 +15,14 @@ game](../using/joining.md) describes both from the player's side.
 
 ## Instance accounts { #instance-accounts }
 
-The first instance account is the administrator from the setup wizard ([The first
+The first instance account is the instance admin from the setup wizard ([The first
 start](first-start.md)). More come from three places:
 
 - *Add account* on the [Users screen](#users-screen), with a name, an optional e-mail address
   and a password that meets the [password rules](#passwords). The account is not an admin. The
   audit log records who made it.
 - the Django admin at `/admin/`: *Users* and *Add user*, with a name and a password.
-- the command line, for another administrator:
+- the command line, for another instance admin:
 
     ```sh
     docker compose exec taflor taflor createadmin <name>
@@ -85,7 +85,7 @@ logs in. When an instance account has lost its password:
 
 - with mail set up, the login page offers *Forgot your password?* ([Mail for the password
   reset](configuration.md#mail)).
-- without mail, an administrator sets a new one:
+- without mail, an instance admin sets a new one:
 
     ```sh
     docker compose exec taflor taflor manage changepassword <name>

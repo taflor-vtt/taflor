@@ -14,7 +14,7 @@ runs in the cluster. Taflor needs a database and a user that owns it, PostgreSQL
 The manifests below are a starting point for the namespace `taflor`. Change the names, the
 address and the storage class to your cluster's.
 
-The [unattended setup](unattended.md) creates the first administrator, so nobody has to read a
+The [unattended setup](unattended.md) creates the first instance admin, so nobody has to read a
 setup token from the pod's log.
 
 ## One replica { #replicas }
@@ -31,7 +31,7 @@ kubectl create namespace taflor
 kubectl -n taflor create secret generic taflor \
   --from-literal=secret-key="$(openssl rand -base64 48)" \
   --from-literal=database-password='<the database user'"'"'s password>' \
-  --from-literal=admin-password='<the administrator password>'
+  --from-literal=admin-password='<the instance admin password>'
 ```
 
 The Deployment mounts the Secret as files in `/run/secrets/taflor/`, and the `_FILE` variables

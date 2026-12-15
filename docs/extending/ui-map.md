@@ -80,7 +80,7 @@ default) and `find`, before the zoom.
 | # | element | what adds to it or changes it | read more |
 |---|---|---|---|
 | 1 | *Tokens* | the core. It shows while the host offers token sources | [Token sources](reference/host.md#token-sources) |
-| 2 | *Objects* | the core. It lists the host's 3D props (`table_props`). A procedural prop is drawn by an entry of the `props` registry | [`TableHost`](reference/host.md#tablehost), [Registries](reference/registries.md#registries) |
+| 2 | *Objects* | the core. It lists the host's 3D objects (`table_props`). A procedural prop is drawn by an entry of the `props` registry | [`TableHost`](reference/host.md#tablehost), [Registries](reference/registries.md#registries) |
 | 3 | *Dice* | the bundled plugin dice, through the Add menu's mount point | [Menus, the HUD and other mount points](plugins.md#mounts) |
 | 4 | *Image, audio or video…* | the core. Audio and video are object kinds of the bundled plugin media | [Object kinds](object-kinds.md) |
 | 5 | *Note* and *Text* | the core | |
