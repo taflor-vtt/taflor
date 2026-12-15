@@ -79,6 +79,7 @@ nav:
           - Settings: hosting/settings-reference.md
   - Extending Taflor:
       - Overview: extending/index.md
+      - What changes where: extending/ui-map.md
       - Guides:
           - Your first plugin: extending/first-plugin.md
           - Content plugins: extending/content-plugins.md
@@ -232,6 +233,7 @@ plugins:
           - hosting/settings-reference.md: "The standalone image and compose.yaml. Every environment variable, the entrypoint's commands, the volume, the health check, mail, the operator file taflor.toml with its presets, the instance settings with their TAFLOR_ variables, and the management pages."
         Extending Taflor:
           - extending/index.md: "Writing plugins and systems for Taflor: the plugin kinds and tiers, guides, testing, publishing and the reference of every interface."
+          - extending/ui-map.md: "What changes where: pictures of the table with numbered elements (the table itself, the bar, the Add menu, the context menus, the inspector, the settings, the pickers, the dice and a system's characters and sheet), and for each element the registry, mount point, manifest field or host method that adds to it or changes it."
           - extending/first-plugin.md: "A first plugin from an empty folder to a table: two cloth patterns as a content plugin, packed as a zip, installed into a game and changed again."
           - extending/plugins.md: "Writing a client plugin, a plugin with JavaScript for the table page: the manifest, the entry module and ctx, labels, registries, menus and other mount points, tools and keys, hooks, drawing every frame, the @taflor/api helpers and bundling for release."
           - extending/skins.md: "Writing a skin plugin: stylesheets and fonts, new inks, papers, fonts and trails, a look for the whole table with skin tokens and defaults, and the colours of the dice effects."

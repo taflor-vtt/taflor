@@ -32,6 +32,9 @@ Taflor lists the tiers.
 
 ## Pages in this part { #pages }
 
+[What changes where](ui-map.md) starts from the screen: pictures of the table with numbered
+elements, and for each element what adds to it or changes it.
+
 The guides go from plugins without code to plugins with code, each kind building on the one
 before:
 
