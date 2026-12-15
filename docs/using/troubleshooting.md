@@ -9,7 +9,7 @@ applies_to: pre-release
 # Troubleshooting { #troubleshooting }
 
 This page lists messages the table shows and what to do about them. Problems with the server
-itself, such as a table that doesn't load for anyone, are for the instance's admin ([Hosting
+itself, such as a table that doesn't load for anyone, are for the instance admin ([Hosting
 Taflor](../hosting/index.md)).
 
 ## The connection drops { #connection }
@@ -31,7 +31,8 @@ the connection was down were not saved", make those changes again after the relo
 
 ## "No access" { #no-access }
 
-The table says *No access* when your account isn't a member of the game, or you are logged out.
+The table shows *No access to this table*, and its status says *No access*, when your account
+isn't a member of the game or you are logged out.
 Log in with the account the game master invited, or ask them for an invite
 ([Joining a game](joining.md)).
 
@@ -46,7 +47,7 @@ When a plugin breaks, the table switches it off on your page and says so, for ex
 … caused too many errors and stays switched off until the page reloads". The rest of the table
 keeps working. Reload the page to start the plugin again. If it keeps failing, tell your game
 master, who can switch it off for the game ([Managing a game](managing-a-game.md#plugins)) and
-tell the instance's admin.
+tell the instance admin.
 
 ## The table is slow { #slow }
 

@@ -32,9 +32,9 @@ in English and German, which the overlays read through `ctx.plugin.t`. The code:
 --8<-- "table_plugins/standalone-characters/main.js"
 ```
 
-The [registry entry](../extending/reference/registries.md#token-overlays) lists every field of an overlay.
-Players write `condition` on their own tokens, so the overlays set `textContent` and never build
-HTML from it.
+The [registry entry](../extending/reference/registries.md#token-overlays) lists every field of an
+overlay. Players write `condition` on their own tokens, so the overlays set `textContent` and never
+build HTML from it.
 
 ## A key the game master can hide { #hidden-by }
 
@@ -43,7 +43,7 @@ the provider's [policies](table-data.md#policies) say the same on the server:
 
 - `condition` is `hidden_by` `hide_condition`, so while the switch is on, players' copies of the
   token have no condition
-- `hide_condition` is written by the game master and visible to the game master only.
+- only the game master writes `hide_condition` and sees it
 
 The game master gets a checkbox "Players see condition", with the overlay's `label` in it, in
 the inspector and the context menu of a token with a condition. While the condition is hidden, the
@@ -74,4 +74,5 @@ When an NPC is created or deleted, or a character's owner changes, the app forge
 (`sync.forget_npcs`). After an owner change it also sends the character's tokens again
 (`shown_changed` on [Token data](table-data.md#object-changed)), so the mark appears or goes.
 
-[Testing a plugin](../extending/testing.md#overlays) shows how to test overlays with `@taflor/testkit`.
+[Testing a plugin](../extending/testing.md#overlays) shows how to test overlays with
+`@taflor/testkit`.

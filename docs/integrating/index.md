@@ -11,8 +11,8 @@ applies_to: pre-release
 A host is the application a table lives in. It knows the people (who is a game master, who plays,
 who watches), the game's records (characters, foes, handouts) and the rules (dice, initiative).
 Taflor asks the host through one class, set by `TABLE_HOST`, and through the providers that class
-hands out. The [host interface](../extending/reference/host.md) lists every member and its contract. This
-section shows the same seams in working code, so you can build a host of your own.
+hands out. The [host interface](../extending/reference/host.md) lists every member and its contract.
+This section shows the same seams in working code, so you can build a host of your own.
 
 ## The example { #example }
 
@@ -32,7 +32,7 @@ and every seam it uses is in it once:
 - the dice of the `standard` system, with two rules of the app's own, roll every roll of the table,
   which a roll log keeps across reloads
 - a library offers the NPCs and keeps a picture from the table as a new NPC
-- a new table starts with a token of each player character.
+- a new table starts with a token of each player character
 
 The app is the standalone server's own feature, and the walkthrough reads its code because it
 uses every seam a host has. A character has a handful of values, and the sheet has three buttons.

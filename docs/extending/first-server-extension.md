@@ -224,7 +224,7 @@ A change to the plugin works as in [Your first plugin](first-plugin.md#changes):
 a development link.
 
 A change to the extension's Python code takes effect at the next start. Install the folder again
-with the same command and restart. While you work on it, you can save the install: install the
+with the same command and restart. While you work on it, you can skip the reinstall: install the
 package into Taflor's own Python environment in editable mode, `uv pip install -e /path/to/clocks`,
 and name the app in the [operator file](../glossary.md#operator-file) `taflor.toml`, under
 `[extensions] enabled = ["clocks_table"]`. Each restart of `taflor serve` then loads the folder as

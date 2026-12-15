@@ -60,16 +60,16 @@
         <h2 id="about-title">Was Taflor ist</h2>
         <div>
           <div class="prose">
-            <p>PhaseSix ist eine Website für Pen-and-Paper-Rollenspiele mit einem virtuellen Spieltisch: Karten mit Kriegsnebel, Spielfiguren, Notizen, Würfel, eine Initiativeleiste, Ton und Video. Taflor löst diesen Tisch aus PhaseSix heraus, damit er auch ohne PhaseSix laufen kann. PhaseSix soll sein erster Host werden.</p>
+            <p>PhaseSix ist eine Website für Pen-and-Paper-Rollenspiele mit einem virtuellen Spieltisch: Karten mit Kriegsnebel, Spielfiguren, Notizen, Würfel, eine Initiativeleiste, Ton und Video. Taflor löst diesen Tisch aus PhaseSix heraus, damit er auch ohne PhaseSix laufen kann. PhaseSix ist sein erster Host und betreibt seinen Tisch mit Taflor.</p>
           </div>
           <div class="modes">
             <div>
               <h3>Auf deinem eigenen Server</h3>
-              <p>Ein Container-Image und PostgreSQL. Ein Einrichtungsassistent legt den Administrator an, dazu das erste Spiel mit seinem Tisch und einen Einladungslink für die Spieler. Alternativ richten Umgebungsvariablen den Administrator und die Instanz ohne Assistenten ein. Die Startseite zeigt deine Spiele als Karten mit ihrem Titelbild, und jedes Spiel hat eine Seite für seine Tische, Charaktere, Mitglieder und Einladungen. Über die Verwaltungsoberfläche installierst du Plugins, Spielsysteme und Server-Erweiterungen, pflegst die Bibliothek der 3D-Objekte und verwaltest Spiele, Benutzer und das Audit-Log. Spieler melden sich mit einem Passwort an, mit einem Spielkonto oder über OpenID Connect mit ihrem Konto bei einer anderen Website.</p>
+              <p>Du brauchst ein Container-Image und PostgreSQL. Ein Einrichtungsassistent legt den Administrator an, dazu das erste Spiel mit seinem Tisch und einen Einladungslink für die Spieler. Alternativ richten Umgebungsvariablen den Administrator und die Instanz ohne Assistenten ein. Die Startseite zeigt deine Spiele als Karten mit ihrem Titelbild, und jedes Spiel hat eine Seite für seine Tische, Charaktere, Mitglieder und Einladungen. Über die Verwaltungsoberfläche installierst du Plugins, Spielsysteme und Server-Erweiterungen, pflegst die Bibliothek der 3D-Objekte und verwaltest Spiele, Benutzer und das Audit-Log. Spieler melden sich mit einem Passwort an, mit einem Spielkonto oder über OpenID Connect mit ihrem Konto bei einer anderen Website.</p>
             </div>
             <div>
               <h3>Innerhalb eines Hosts</h3>
-              <p>Als Django-Apps in einem Host-Projekt. So soll PhaseSix seinen Tisch auf Taflor umstellen, als erster Host. Der Host bestimmt, wer an welchem Tisch sitzt und woher Spielfiguren und Handouts kommen.</p>
+              <p>Taflor läuft als Django-Apps in einem Host-Projekt. So betreibt PhaseSix seinen Tisch, als erster Host von Taflor. Der Host bestimmt, wer an welchem Tisch sitzt und woher Spielfiguren und Handouts kommen.</p>
             </div>
           </div>
         </div>
@@ -102,7 +102,7 @@
           </div>
           <div>
             <dt>Versionierte Schnittstellen</dt>
-            <dd>Plugin-API, Netzwerkprotokoll, Plugin-Manifest und Charakterbogen-Protokoll tragen Versionsnummern. JSON Schemas beschreiben Protokoll, Manifest und Bogen-Nachrichten, und eine Konformitäts-Testsuite prüft, ob der Server sich daran hält. Sie liegen im Protokollpaket.</dd>
+            <dd>Plugin-API, Netzwerkprotokoll, Plugin-Manifest und Charakterbogen-Protokoll tragen Versionsnummern. JSON-Schemas beschreiben Protokoll, Manifest und Bogen-Nachrichten, und eine Konformitäts-Testsuite prüft, ob der Server sich daran hält. Sie liegen im Protokollpaket.</dd>
           </div>
         </dl>
       </div>
@@ -115,7 +115,7 @@
           <ol class="track">
             <li class="done">
               <h3>Erledigt: die Spezifikation, der Schnitt aus PhaseSix, der allgemeine Kern und die Pakete</h3>
-              <p>Schrittweise erschienen ab 0.1.0. Mit 0.3.0 ist der größte Teil der Tischfunktionen in 23 mitgelieferte Plugins gewandert, dazu kamen der Plugin-Lader, Hooks und das Test-Kit. Mit 0.4.0 ist der erste Aufruf eines Tischs wieder fast so schnell wie vor der Aufteilung in Plugins. Seit 0.4.1 liegen die Pakete auf PyPI, bis 0.7 lag das Protokollpaket auch auf npm. Mit 0.5.0 wurde der Quellcode öffentlich, und jede ID, die einem Plugin gehört, trägt seitdem dessen Namen als Präfix (Protokoll 3). Das <a href="/docs/changelog/" hreflang="en">Changelog (englisch)</a> führt jede Änderung auf.</p>
+              <p>Taflor ist ab 0.1.0 schrittweise erschienen. Mit 0.3.0 ist der größte Teil der Tischfunktionen in 23 mitgelieferte Plugins gewandert, dazu kamen der Plugin-Lader, Hooks und das Test-Kit. Mit 0.4.0 ist der erste Aufruf eines Tischs wieder fast so schnell wie vor der Aufteilung in Plugins. Seit 0.4.1 liegen die Pakete auf PyPI, bis 0.7 lag das Protokollpaket auch auf npm. Mit 0.5.0 wurde der Quellcode öffentlich, und jede ID, die einem Plugin gehört, trägt seitdem dessen Namen als Präfix (Protokoll 3). Das <a href="/docs/changelog/" hreflang="en">Changelog (englisch)</a> führt jede Änderung auf.</p>
             </li>
             <li class="done">
               <h3>Erledigt mit 0.8.0, M1: eigenständiger Host</h3>
@@ -141,9 +141,21 @@
               <h3>Erledigt mit 1.1: der eigenständige Server als Produkt</h3>
               <p>Mit 1.1 kommen eine Startseite mit den Spielen als Karten und dem Zustand des Servers, eine Seite für jedes Spiel, ein Würfelprotokoll, das die ganze Notation des Systems <span class="plugin-name">standard</span> versteht, Verwaltungsseiten im selben Design mit einer Bibliothek für 3D-Objekte und eine Einrichtung über Umgebungsvariablen und Secret-Dateien, mit Anleitungen für Docker Swarm, Kubernetes und ein lokales Netz.</p>
             </li>
+            <li class="done">
+              <h3>Erledigt mit 1.2: die Plugin-Registry</h3>
+              <p>Wer ein Plugin installiert, sieht zuerst den Katalog der offiziellen Registry, und ein Admin der Instanz installiert ein gelistetes Plugin mit einem Klick, solange es nicht mehr verlangt, als seine Karte zeigt. Plugin-Manifeste können einen Katalogeintrag beschreiben (Kategorie, Schlagwörter, Systeme, Sprachen und mehr), und taflor.org hat eine <a href="/de/plugins/">Plugin-Seite</a>, die den Katalog durchsucht. Die Anleitung zum Veröffentlichen erklärt, wie ein Plugin in den Katalog kommt.</p>
+            </li>
+            <li class="done">
+              <h3>Erledigt mit 1.3 und 1.4: Spiele und ihre Charaktere</h3>
+              <p>Die Verwaltungsseite eines Spiels ist ins Spiel gewandert. In einem Spiel, dessen System eigene Charakterbögen hat, öffnet <i>Charaktere</i> am Tisch eine Schublade mit den Charakteren des Systems. Ein neuer Tisch beginnt mit Begrüßungsnotizen, ein umbenannter Charakter heißt auf jedem Tisch sofort neu, und die Plugin-Liste zeigt, wenn ein Katalog eine neuere Version hat.</p>
+            </li>
+            <li class="done">
+              <h3>Erledigt mit 1.5: eine einfachere Registry</h3>
+              <p>Die Registry ist jetzt ein Dienst im Taflor-Repository. Autoren reichen die URL eines Release-Zips ein, jede Version prüft ein Maintainer, und der Index nennt die Downloads der Autoren mit ihren Prüfsummen. Taflor liest den Index ohne Signatur, und eine Sperre schaltet ein Plugin nicht mehr von selbst ab: Admin und Spielleitungen sehen eine Warnung. Die Registry führt nur Plugins und Systeme, Server-Erweiterungen installierst du aus pip, einem Git-Tag oder einem Ordner.</p>
+            </li>
             <li class="now">
               <h3>Als Nächstes, 1.x</h3>
-              <p>Was 1.0 noch auslässt: <code>query</code>-Nachrichten, Einstellungen pro Instanz und pro Tisch, Plugins pro Tisch an- und abschalten, Backups in der Verwaltungsoberfläche, signierte Plugins, Hook-Filter, persönliche Zugriffstokens und der MCP-Endpunkt des eigenständigen Servers, die Abmeldung beim OIDC-Anbieter und die Selbstregistrierung.</p>
+              <p>Was 1.0 noch auslässt: <code>query</code>-Nachrichten, Einstellungen pro Instanz und pro Tisch, Plugins pro Tisch an- und abschalten, Backups in der Verwaltungsoberfläche, Hook-Filter, persönliche Zugriffstokens und der MCP-Endpunkt des eigenständigen Servers, die Abmeldung beim OIDC-Anbieter und die Selbstregistrierung.</p>
             </li>
           </ol>
           <p class="track-note">Termine gibt es keine. Taflor wird neben PhaseSix gepflegt, ohne Support-Zusage.</p>

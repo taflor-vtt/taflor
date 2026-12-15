@@ -15,12 +15,12 @@ where. [Settings](settings-reference.md) lists every one of them.
 |---|---|---|
 | the environment (`.env` with Docker) | the process: secrets, database, proxy, number of processes | the operator, then a restart |
 | the operator file `taflor.toml` | instance settings the operator fixes, and a preset | the operator, then a restart |
-| the database | instance settings from the setup wizard and the management screens | the instance's admin, at once |
+| the database | instance settings from the setup wizard and the management screens | the instance admin, at once |
 
 ## The environment { #environment }
 
 With Docker, every variable goes into the `.env` next to `compose.yaml`
-([Installing with Docker](docker.md)). Without Docker, into the file systemd reads
+([Installing with Docker](docker.md)). Without Docker, it goes into the file systemd reads
 ([Installing without Docker](without-docker.md)). A change needs a restart:
 
 ```sh
@@ -90,7 +90,7 @@ Game accounts have no reset at all ([Users and sign-in](users.md#game-accounts))
     ```
 
     `smtp://` uses STARTTLS on port 587, `smtps://` TLS on port 465. [Mail](settings-reference.md#mail)
-    lists the forms. Write `@`, `:` and `/` in the user and password percent-encoded.
+    lists the forms. Percent-encode `@`, `:` and `/` in the user and password.
 2. Make sure the instance knows its public address. The setup wizard stores it, or
    `TAFLOR_INSTANCE_PUBLIC_URL` sets it. The link in the mail points there.
 3. Restart, then send a test mail:
@@ -108,6 +108,6 @@ The login page then offers *Forgot your password?* with a reset link by mail.
 Plugin installs from GitHub, manifest URLs and catalogues, and the import of 3D objects, connect
 straight to the host they fetch from. Taflor resolves the name once, checks that every address is
 public and connects to exactly that address, so a DNS answer can't redirect it into the server's
-own network. `HTTPS_PROXY` and the other proxy variables are ignored, because a proxy would resolve
-the name again. Where outgoing traffic has to pass a proxy, install plugins from a zip upload or a
-folder instead.
+own network. Taflor ignores `HTTPS_PROXY` and the other proxy variables, because a proxy would
+resolve the name again. Where outgoing traffic has to pass a proxy, install plugins from a zip
+upload or a folder instead.

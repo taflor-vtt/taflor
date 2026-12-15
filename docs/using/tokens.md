@@ -29,7 +29,7 @@ point. A new table already has a token of each player character ([Games](games.m
 
 A game without characters has an empty token picker. On the standalone server it then says where
 tokens come from, with links that open in a new tab: *Characters*, the game's characters page,
-*Game settings*, where the game's system is chosen, and for the instance's admin *Plugins*. A
+*Game settings*, where the game's system is chosen, and for the instance admin *Plugins*. A
 search or a filter that finds nothing only says that nothing matches.
 
 The game's NPCs are also in the library, *Add* and *From the library*, where several copies of an
@@ -46,7 +46,7 @@ movement trail, which each person chooses for the tokens they move ([Your settin
 The game master can hold ++alt++ to move a token without snapping. Players always snap.
 
 On a touch screen, a selected token shows four arrows around it. Each tap moves the token one
-square.
+cell.
 
 Moving a battlemap moves the tokens on it, so the scene stays together.
 
@@ -57,7 +57,8 @@ The game master controls every token. A player controls:
 - the tokens of their own characters
 - the tokens the game master gives them with *Controlled by* in the [inspector](the-table.md#inspector)
 
-A player moves the tokens they control and opens their sheets. The tokens of others they can only look at.
+A player moves the tokens they control and opens their sheets. They can only look at the tokens
+of others.
 
 ## Size and rotation { #size }
 

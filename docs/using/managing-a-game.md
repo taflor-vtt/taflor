@@ -9,30 +9,30 @@ applies_to: pre-release
 # Managing a game { #managing-a-game }
 
 Besides its tables, a game has a management page of its own, at `/g/<key>/manage/` under the
-game's address. There the game master
-chooses the game's [plugins](../glossary.md#plugin), its [skin](../glossary.md#skin) and its
-[system](../glossary.md#system), sets who may read the game's documents, exports the game and
-archives it. The instance's admin sees the same page for every game, and more screens for the
-whole instance ([Management screens](../hosting/management-screens.md)).
+game's address. There the game master chooses the game's [plugins](../glossary.md#plugin), its
+[skin](../glossary.md#skin) and its [system](../glossary.md#system), sets who may read the game's
+documents, exports the game and archives it. The instance admin sees the same page for every
+game, and more screens for the whole instance
+([Management screens](../hosting/management-screens.md)).
 
-## Opening the game's page { #open }
+## Opening the management page { #open }
 
 On the [game page](games.md#game-page), click *Manage* at the top, or one of the cards under
 *Manage* to open that part of the page. On [Your games](games.md#your-games), the card of a game
 you may manage has a button with the management icon that opens the page. At a table of the game,
 open *Settings* instead, and in the tab *Table*, under *Game*, click *Plugins and skin of this
-game*. The game's page opens in a new tab.
+game*. The management page opens in a new tab.
 
 The page shows the game's name, *Back to the game*, which leads to the game page, and two tabs:
 *Settings* with the sections below, and *Documents* ([Documents](#documents)). Links and bookmarks
 to the addresses from before 1.3.0, under `/manage/games/g/<key>/`, lead to the same place.
 
 *Management* in the bar at the top of every page opens the management screens of the whole
-instance. Their tab *Games* lists the games you lead, and every game for the instance's admin,
+instance. Their tab *Games* lists the games you lead, and every game for the instance admin,
 each with a link to its management page.
 
 The navigation of the management screens lists what you may open. A game master who isn't the
-instance's admin sees *Plugins*, *Install*, *Games*, *Systems* and *Audit log*, each limited to
+instance admin sees *Plugins*, *Install*, *Games*, *Systems* and *Audit log*, each limited to
 the games they lead. The *Audit log* lists the changes to those games: plugins, logins of their
 game accounts, deleted tables, role changes, removed members and new passwords for game accounts.
 
@@ -60,8 +60,9 @@ plain boxes with their name, and the plugin's row says how many there are. They 
 another version of the plugin that takes them makes them normal objects again. A game with very
 many such objects is checked on the server's command line, and the page names the command.
 
-Plugins marked *required by the operator* or *Set by the operator* were decided by the instance's
-admin, and the game can't change them.
+The plugins marked *required by the operator* or *Set by the operator* are set by whoever runs
+the instance, in its [operator file](../glossary.md#operator-file) or its environment
+([Plugins](../hosting/plugins.md#locked)). The game can't change them.
 
 *Key conflicts* lists two plugins of the game that want the same key. Neither gets it until you
 switch one of them off.
@@ -79,23 +80,24 @@ their characters.
 
 ## Documents { #documents }
 
-The tab *Documents*, or the link *N documents: owners and access* under *System*, lists the game's documents, such as characters, with
-their type. For each document you set its owner and who may read it. Embedded documents follow the
-document they belong to. Players without a level of their own get the default.
+The tab *Documents*, or the link *N documents: owners and access* under *System*, lists the
+game's documents, such as characters, with their type. For each document you set its owner and
+who may read it. Embedded documents follow the document they belong to. Players without a level
+of their own get the default.
 
 ## Export { #export }
 
 *Export this game* downloads the game as one archive: its tables, documents and the files they
 use. Use it to move the game to another instance or to keep a copy. Players, members and the roll
 log stay on this instance. Plugins are named in the archive but not included, so the other
-instance needs them installed. Very large games are exported by the admin on the command line
+instance needs them installed. The admin exports very large games on the command line
 ([Backup and export](../hosting/backup.md)).
 
 ## Archiving { #archive }
 
 *Archive this game* puts a finished campaign away. An archived game keeps its tables, plugins and
-data, but its tables don't open until the game is restored. *Restore*, on the game's page or in
-the list under *Games*, brings it back.
+data, but its tables don't open until the game is restored. *Restore*, on the game's management
+page or in the list under *Games*, brings it back.
 
 ## Safe mode { #safe-mode }
 

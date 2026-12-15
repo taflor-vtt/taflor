@@ -10,9 +10,9 @@ applies_to: pre-release
 
 The management screens under `/manage/` run the instance: games, plugins, systems, users, server
 extensions, 3D objects, security, the audit log and the status. `/manage/` opens the first tab,
-*Games*, and *Status* is the last. Instance admins see all of them ([Users and sign-in](users.md#admins)). A game
-master sees the screens marked GM below, limited to the games they lead. A few things still live in
-the Django admin at `/admin/` ([below](#admin)).
+*Games*, and *Status* is the last. Instance admins see all of them
+([Users and sign-in](users.md#admins)). A game master sees the screens marked GM below, limited to
+the games they lead. A few things still live in the Django admin at `/admin/` ([below](#admin)).
 
 The screens load neither the table client nor any plugin, so they work while a plugin is broken and
 in safe mode. Like Taflor's other pages (the game pages, the setup wizard and the login and password
@@ -59,6 +59,8 @@ have yet:
 - *Users*: creating instance accounts, superusers and the permission `table.manage_instance`.
 - *Memberships*: to look into and correct. Game masters change roles on the game page.
 - *Invites*, *Game accounts* and *Characters*, to look into and correct.
+- *Games*: a game's *Settings*, where `"manual_rolls"` makes it roll real dice
+  ([Dice](../using/dice.md#roll-field)).
 
 ## 3D objects { #props }
 
@@ -74,5 +76,5 @@ Poly Haven needs no key. Poly Pizza and Sketchfab need `POLY_PIZZA_API_KEY` and
 `SKETCHFAB_API_TOKEN` in the environment ([Settings](settings-reference.md#files)). Only CC0,
 CC BY and CC BY-SA licences are taken. Imported objects stay inactive until an admin has looked at
 them in the preview and switched them on with *Offer at the tables*. An object's *Settings* change
-its names, size, light and credits. Tables name their authors under *Credits*. The audit log records every import, change, switch
-and deletion of a 3D object.
+its names, size, light and credits. Tables name their authors under *Credits*. The audit log
+records every import, change, switch and deletion of a 3D object.

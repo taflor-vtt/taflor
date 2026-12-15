@@ -15,16 +15,16 @@ handle accounts its own way.
 
 ## Two kinds of account { #accounts }
 
-A Taflor instance knows two kinds of account:
+A Taflor instance has two kinds of account:
 
 | account | logs in | can |
 |---|---|---|
 | account of the site | on the site's login page, `/accounts/login/` | join any number of games, and create games of its own if the instance allows it |
 | [game account](../glossary.md#game-account) | on its game's login page, `/g/<game>/login/` | play in the one game it was created for |
 
-The instance's admin creates accounts of the site. A game account needs no admin: you create it
+The instance admin creates accounts of the site. A game account needs no admin: you create it
 yourself on the invite page, with a name and a password. It suits a player who wants to join one
-game without signing up to the site. Whether game accounts are offered is the admin's choice.
+game without signing up to the site. The admin decides whether the instance offers game accounts.
 
 ## Following an invite link { #invite }
 
@@ -56,7 +56,7 @@ an invite.
 
 An account of the site logs in at `/accounts/login/`, on the page *Log in*. If the instance can
 send mail, the page has a link *Forgot your password?*, which sends a link to set a new password.
-Without mail, ask the instance's admin.
+Without mail, ask the instance admin.
 
 A game account logs in on its game's login page, *Log in to* and the game's name, at
 `/g/<game>/login/`. Bookmark it after your first visit. When you open the game's page without
@@ -74,8 +74,8 @@ password* in the bar itself.
 
 *Change password* opens the page *Change password*: for a game account from the bar at the top, at
 `/g/<game>/password/`, for an account of the site from its *Account* page, at
-`/accounts/password_change/`. Enter the
-current password and the new one twice. Your other sessions have to log in again.
+`/accounts/password_change/`. Enter the current password and the new one twice. Your other
+sessions then have to log in again.
 
 A game account has no password reset by mail. If you forget its password, ask the game master:
 they set a new one on the game page and tell it to you ([Games](games.md#account-password)).

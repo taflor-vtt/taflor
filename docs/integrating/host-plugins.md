@@ -22,8 +22,8 @@ TABLE_HOST_PLUGIN_DIRS = [BASE_DIR / "platform_table" / "table_plugins"]
 ```
 
 Each folder in such a directory is one plugin, with its `table-plugin.json`, as in
-[Writing a plugin](../extending/plugins.md#folder). The folder name is the plugin's `id`. Folders whose name
-starts with `_` or `.` are skipped.
+[Writing a plugin](../extending/plugins.md#folder). The folder name is the plugin's `id`. Folders
+whose name starts with `_` or `.` are skipped.
 
 The server reads Taflor's bundled plugins and the host's together when it starts, and from then on
 they are one set:
