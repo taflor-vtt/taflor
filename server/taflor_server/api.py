@@ -41,7 +41,7 @@ versions it works with as a PEP 440 range (§9.2).
   its form with ``max_upload_bytes``, ``MAX_IMAGE_SIDE`` and ``DEFAULT_SIZES``.
 - Pages without a socket: ``offline_config`` for a sandbox and
   ``preview_config`` for a preview, and ``note_html`` for the ``html`` of
-  the notes and GM info a host puts in an offline config (since 1.7.0).
+  the notes and GM info a host puts in an offline config (since API 1.3.0).
 - Dice: ``SpecSystem`` rolls by a system plugin's declarative dice spec, and
   ``SpecPlan`` is its parsed roll. A host subclasses it to add rules of its
   own to a spec (since 1.1.0).
@@ -1271,7 +1271,7 @@ def note_html(text):
 
     A host fills ``html`` with it for the notes and GM info of an offline
     config (``offline_config``), whose objects reach the page without the
-    server's shaping (since 1.7.0)."""
+    server's shaping (since API 1.3.0)."""
     return note_markup.note_html(text)
 
 

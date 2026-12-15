@@ -92,6 +92,16 @@ test("the bars' colours are the skin's tokens first (sandbox.css, preview.css)",
     const bare = [...css.matchAll(/(.{0,40})var\((--bs-[a-z-]+)/g)].filter(([, before, variable]) => !/var\(--table-[a-z-]+, $/.test(before) && variable !== "--bs-body-font-family");
     assert.deepEqual(bare.map(([match]) => match.trim()), [], name);
     assert.ok(css.includes("var(--table-accent"), name);
+    // `--table-accent-text` is text in the accent's colour: on an accent background it would be
+    // accent on accent.
+    assert.ok(!css.includes("--table-accent-text"), name);
+  }
+  // Text on the accent (the current view, the call to action) is the panel's colour, as the table's.
+  const sandbox = readFileSync(new URL("../../static/table/css/sandbox.css", import.meta.url), "utf8");
+  for (const selector of ['.sandbox-bar__views a[aria-current="page"]', ".sandbox-bar .sandbox-bar__cta"]) {
+    const rule = sandbox.slice(sandbox.indexOf(`${selector} {`)).split("}")[0];
+    assert.match(rule, /background: var\(--table-accent,/, selector);
+    assert.match(rule, /\n  color: rgb\(var\(--table-panel-rgb, var\(--bs-body-bg-rgb, 22, 26, 34\)\)\);/, selector);
   }
 });
 

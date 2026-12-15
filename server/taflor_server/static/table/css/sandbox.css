@@ -114,7 +114,7 @@
 }
 
 .sandbox-bar__views a[aria-current="page"] {
-  color: var(--table-accent-text, var(--bs-body-bg, #161a22));
+  color: rgb(var(--table-panel-rgb, var(--bs-body-bg-rgb, 22, 26, 34)));
   font-weight: 600;
   background: var(--table-accent, var(--bs-primary, #4f8fdb));
 }
@@ -155,7 +155,7 @@
 .sandbox-bar .sandbox-bar__cta {
   flex: 0 0 auto;
   padding: 7px 14px;
-  color: var(--table-accent-text, var(--bs-body-bg, #161a22));
+  color: rgb(var(--table-panel-rgb, var(--bs-body-bg-rgb, 22, 26, 34)));
   font-weight: 600;
   white-space: nowrap;
   background: var(--table-accent, var(--bs-primary, #4f8fdb));
