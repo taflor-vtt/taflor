@@ -18,6 +18,10 @@
  * `data-skin` is on the dice cards and the dice panel too, for the dice skins, so a skin's CSS
  * selects `.table-root[data-skin="<plugin>--<name>"]`.
  *
+ * A page puts the skin on an element outside the root, such as the bar of a sandbox or a
+ * preview, with a second `TableSkin` and `stylesheet: false`: the tokens and `data-skin` only,
+ * since the table's own `TableSkin` links the stylesheet.
+ *
  * `defaults` (a token frame, a cloth pattern) go where nobody chose: the frame on the tokens of
  * the members in `looks.frames_unset`, the pattern on a cloth whose `settings.unset` names its key
  * (`Table._applySkinDefaults`, `TokenLooks.setSkinFrame`, `tablePattern`). A choice made on
@@ -35,11 +39,13 @@ export class TableSkin {
    * @param {HTMLElement} root  the table's root
    * @param {import("./plugins/registry.js").Registry<SkinDef>} skins  the `skins` registry
    * @param {string} id  the page's skin; empty: the core's look
-   * @param {{console?: Pick<Console, "warn">, changed?: () => void}} [options]  `changed`: after the
-   *   skin came or went once the table was made
+   * @param {{console?: Pick<Console, "warn">, changed?: () => void, stylesheet?: boolean}} [options]
+   *   `changed`: after the skin came or went once the table was made; `stylesheet` false: leave
+   *   the skin's stylesheet to another `TableSkin`
    */
-  constructor(root, skins, id, { console: out = console, changed = () => {} } = {}) {
+  constructor(root, skins, id, { console: out = console, changed = () => {}, stylesheet = true } = {}) {
     this.root = root;
+    this._stylesheet = stylesheet;
     this.skins = skins;
     this.id = id;
     this._out = out;
@@ -72,7 +78,7 @@ export class TableSkin {
       this.root.style.setProperty(name, value);
       this._tokens.push(name);
     }
-    if (def.stylesheet) {
+    if (def.stylesheet && this._stylesheet) {
       const document = this.root.ownerDocument;
       const link = document.createElement("link");
       link.rel = "stylesheet";

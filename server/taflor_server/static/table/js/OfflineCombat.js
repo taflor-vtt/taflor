@@ -1,7 +1,7 @@
 // @ts-check
 import { Access } from "./access.js";
 import { playersToken } from "./CombatTracker.js";
-import { initiativeSpec, rollExpression, rollFields } from "./diceSystems.js";
+import { DEFAULT_DICE_SYSTEM, initiativeSpec, rollExpression, rollFields } from "./diceSystems.js";
 import { ERROR, refusal } from "./errorCodes.js";
 import { kindDef } from "./objects/registry.js";
 import { FOE_KINDS, rollActor, sameSource, sourceIdOf, sourceOf, sourceRef } from "./objectSource.js";
@@ -51,10 +51,12 @@ import { GM_ONLY_KINDS } from "./types.js";
 export class OfflineCombat {
   /**
    * @param {{me: Me, objects: Map<string, ObjectData>, sources: TokenSource[], rollOnSite?: boolean,
-   *   seed?: CombatSeed | null}} options
+   *   seed?: CombatSeed | null, diceSystem?: string}} options  `diceSystem`: the page's dice
+   *   system (`diceSystems.rollExpression`)
    */
-  constructor({ me, objects, sources, rollOnSite = true, seed = null }) {
+  constructor({ me, objects, sources, rollOnSite = true, seed = null, diceSystem = DEFAULT_DICE_SYSTEM }) {
     this.me = me;
+    this.diceSystem = diceSystem;
     /** Who controls a token, as the live client has it (`Access.controls`). */
     this._access = new Access({ me });
     this.objects = objects;
@@ -326,16 +328,16 @@ export class OfflineCombat {
   }
 
   /**
-   * Roll a token's initiative as the browser's dice system says (`diceSystems.initiativeSpec`,
-   * the `standard` plugin's); null when it has no way to roll, or no total.
+   * Roll a token's initiative as the page's dice system says (`diceSystems.initiativeSpec`, by
+   * default the `standard` plugin's); null when it has no way to roll, or no total.
    * @param {string} id
    * @param {string | null} batch
    * @returns {DiceRoll | null}
    */
   _roll(id, batch) {
     const object = /** @type {ObjectData} */ (this.objects.get(id));
-    const spec = initiativeSpec(this._record(id));
-    const result = spec ? rollExpression(spec.expression) : null;
+    const spec = initiativeSpec(this._record(id), this.diceSystem);
+    const result = spec ? rollExpression(spec.expression, Math.random, {}, this.diceSystem) : null;
     if (!result || typeof result.total !== "number") return null;
     // As the server shapes it for players: the roll of a token hidden from them names no token,
     // actor or system data (`dice.broadcast_roll`).

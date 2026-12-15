@@ -1,6 +1,6 @@
 ---
 id: upgrading
-summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7, from 0.7 to 0.8, from 0.8 to 0.9, from 0.10 to 0.11, from 0.12 to 1.0, from 1.0 to 1.1, from 1.2 to 1.3, from 1.3 to 1.4 and from 1.4 to 1.5.
+summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7, from 0.7 to 0.8, from 0.8 to 0.9, from 0.10 to 0.11, from 0.12 to 1.0, from 1.0 to 1.1, from 1.2 to 1.3, from 1.3 to 1.4, from 1.4 to 1.5 and from 1.6 to 1.7.
 kind: how-to
 since: 0.6.0
 applies_to: pre-release
@@ -13,6 +13,30 @@ Moving the pin always takes the same steps: read the changelog sections between 
 bump the pin, run `manage.py migrate` and `manage.py collectstatic`. This page adds what a host
 checks for each minor release. In the changelog, the entries a host has to look at start with
 "Hosts upgrading from X.Y:".
+
+## From 1.6 to 1.7 { #from-1-6 }
+
+### Paper notes grow with their text { #notes-grow-1-7 }
+
+A paper note whose text needs more room than the note has grows until the whole text shows. It
+keeps its top edge and its width, and it never shrinks. Text labels fit their text as before.
+
+A host that sized its notes for one language and one font, such as the notes of a sandbox scene,
+can drop the heights it measured per language. Give a note the height it should have at least,
+and the table makes it taller where a translation or a wider font needs more room.
+
+The page of whoever may change the note saves the new height, after the note's text, look or size
+changed. Every other page, and every page right after it loaded, shows the note grown without
+saving it. A note that a host writes through the document interface grows there by an estimate,
+up to 600 px, and the table makes it taller where its text needs more.
+
+A paper note also resizes freely now: dragging an edge or a corner changes its width and its
+height on their own, with or without ++shift++. Before, it kept its aspect ratio unless ++shift++
+was held, so a note made lower got narrower too and then grew tall again with its text.
+
+For plugin kinds, `afterResize` now also runs when a resize changed only the height, not only the
+width. A kind's new optional field `freeResize: true` makes it resize freely like a note ([Object
+kinds](../extending/object-kinds.md#client)).
 
 ## From 1.4 to 1.5 { #from-1-4 }
 

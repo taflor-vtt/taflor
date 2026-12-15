@@ -96,6 +96,10 @@ kind that should look like a card styles it in its plugin's CSS, through a class
 [`ctx.ui.inspector.fieldset`](plugins.md#mounts) does, and `menu` adds a group of entries to the
 object's context menu.
 
+A resize keeps the object's aspect ratio unless the user holds ++shift++. With `freeResize: true`
+the width and the height resize on their own, and ++shift++ changes nothing, as for a note. The
+field is new in Taflor 1.7.
+
 A registration may repeat a manifest field only with the same value. A different value throws,
 and the plugin fails to start. The fields `attach`, `container`, `doubleClick`, `accessChanged`
 and `ownMenu` reach into the table itself and are for bundled plugins only: a plugin's kind with

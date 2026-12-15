@@ -241,7 +241,7 @@ test("the table binds the page's hooks in _bindStore and passes rolls on in _onD
     characterPanel: null,
     _place: noop,
     _applyPermissions: noop,
-    _watchLabel: noop,
+    _watchNote: noop,
   });
   table._bindStore();
   const changed = [];

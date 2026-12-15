@@ -52,7 +52,8 @@ NOTE_LINE_HEIGHT = 22
 
 
 def note_height(text):
-    """A height that shows short texts whole and lets long ones scroll."""
+    """A height that shows short texts whole. The table makes a paper note
+    taller where a longer text needs it."""
     lines = sum(
         max(1, -(-len(line) // NOTE_LINE_CHARACTERS)) for line in text.splitlines()
     )
