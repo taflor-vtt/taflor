@@ -30,6 +30,7 @@ const VIEWPORT = { width: 1280, height: 800 };
 /** A badge's radius and the room around what a picture shows, CSS px. */
 const RADIUS = 13;
 const MARGIN = 14;
+const LINE_SHORT = 4;
 
 /** @typedef {import("playwright-core").Page} Page */
 /** @typedef {{x: number, y: number, width: number, height: number}} Box */
@@ -60,15 +61,17 @@ async function box(page, selector) {
  */
 function place({ box: { x, y, width, height }, side, gap = 10, along = 0.5 }) {
   const d = gap + RADIUS;
+  // The line stops short of the box, so it doesn't touch the first letter of a heading.
+  const s = LINE_SHORT;
   switch (side) {
     case "left":
-      return { cx: x - d, cy: y + height * along, tx: x, ty: y + height * along };
+      return { cx: x - d, cy: y + height * along, tx: x - s, ty: y + height * along };
     case "right":
-      return { cx: x + width + d, cy: y + height * along, tx: x + width, ty: y + height * along };
+      return { cx: x + width + d, cy: y + height * along, tx: x + width + s, ty: y + height * along };
     case "top":
-      return { cx: x + width * along, cy: y - d, tx: x + width * along, ty: y };
+      return { cx: x + width * along, cy: y - d, tx: x + width * along, ty: y - s };
     case "bottom":
-      return { cx: x + width * along, cy: y + height + d, tx: x + width * along, ty: y + height };
+      return { cx: x + width * along, cy: y + height + d, tx: x + width * along, ty: y + height + s };
     default:
       return { cx: x + RADIUS * 0.4, cy: y + RADIUS * 0.4, tx: null, ty: null };
   }
@@ -421,7 +424,7 @@ try {
     const inPicker = async (/** @type {number} */ n, /** @type {string} */ selector, /** @type {Badge["side"]} */ side = "right") => /** @type {Badge} */ ({ n, box: await box(page, `.table-token-picker:not(.table-prop-picker) ${selector}`), side, gap: 6 });
     const tokens = await shot(
       page,
-      [await inPicker(1, ".table-token-picker__filter"), await inPicker(2, ".table-token-picker__group", "right"), await inPicker(3, ".table-token-picker__row")],
+      [await inPicker(1, ".table-token-picker__filter"), await inPicker(2, ".table-token-picker__group", "right"), { ...(await inPicker(3, ".table-token-picker__row:last-child .table-picker-badges", "bottom")), along: 0.3 }],
       [{ ...picker, height: Math.min(picker.height, 420) }],
     );
     await calm(page);
@@ -490,7 +493,7 @@ try {
           await entry(2, "props"),
           await entry(3, "dice:dice"),
           await entry(4, "media"),
-          await entry(5, "note"),
+          { n: 5, box: union(await box(system, '#table-add-menu [data-entry="note"]'), await box(system, '#table-add-menu [data-entry="label"]')), side: "left", gap: 6 },
           await entry(6, "gminfo:gminfo"),
           await entry(7, "markers:marker"),
           await entry(8, "measure:measure"),

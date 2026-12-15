@@ -92,7 +92,7 @@ default) and `find`, before the zoom.
 | 11 | *New Character* | the system's document types that a player may create, under the heading *Documents* | [Document types](systems.md#types) |
 
 `ctx.ui.addMenu.contribute` puts an entry into one of the groups `pieces`, `content`, `mark` and
-`sources`.
+`sources`. The fifth group, `documents`, is the core's, for a system's document types.
 
 ## The context menus { #context-menu }
 
@@ -133,7 +133,7 @@ on the right for a selected die.
 | 4 | *Controlled by* | the core, with the table's players | |
 | 5 | *Animated effect* | the `tableEffects` registry, the same effects as the table's | [Registries](reference/registries.md#registries) |
 | 6 | *Frame* | the `imageFrames` registry | [Registries](reference/registries.md#registries) |
-| 7 | *Die* | the bundled plugin dice adds this part for its kind, as `ctx.ui.inspector.fieldset` does | [Menus, the HUD and other mount points](plugins.md#mounts) |
+| 7 | *Die* | the object kind `dice:die`: its `inspector` adds this part, as `ctx.ui.inspector.fieldset` does | [The browser half](object-kinds.md#client) |
 
 A plugin's part comes after the core's, for one kind or for every kind (`"*"`), and shows while
 its `mount` says so.
@@ -160,7 +160,8 @@ From left to right the tabs *Dice*, *Appearance* and *Table*.
 | 12 | *Pattern* | the `clothPatterns` registry, from content plugins and skins | [Cloth patterns](content-plugins.md#cloth-patterns) |
 | 13 | *Animated effect* | the `tableEffects` registry. The example plugin lantern adds its glow here | [Registries](reference/registries.md#registries) |
 
-Below the core's sections of *Appearance*, a plugin adds its own with `ctx.ui.looks.section`.
+A plugin adds a section of its own to *Appearance* with `ctx.ui.looks.section`: it comes after
+*Cursor*, before *Ping* and *Movement trail*.
 
 ## The pickers { #pickers }
 
