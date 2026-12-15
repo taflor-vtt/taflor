@@ -42,7 +42,9 @@ The stylesheets are the table page's, plus `sandbox.css` for the bar and the pag
 `masterlock.css`, `brand.css`, `sandbox.css` and `preview.css`, all under `table/css/`. The body's
 class gives the table its size: `table-sandbox-page`, and on a preview `table-sandbox-page
 table-preview-page`. The host's skin needs no link: the page applies the config's `theme.skin`
-(its tokens, its stylesheet and `data-skin`) as the table page does.
+(its tokens, its stylesheet and `data-skin`) as the table page does. The bar (`.sandbox-bar`) gets
+the skin's tokens too (since 1.7.0), so its background, text and accent follow the table's colours.
+Without a skin, the bar takes the page's Bootstrap variables, if it has any, else its own colours.
 
 ## The preview { #offline-pages-preview }
 
@@ -142,13 +144,14 @@ is optional:
 |---|---|
 | `table` | the table as `state` has it: `id`, `name`, `settings` |
 | `me` | the visitor: the game master, or a player |
-| `objects` | the scene's objects, in the shape `state` sends them |
+| `objects` | the scene's objects, in the shape `state` sends them. A note's and a GM info's `html` is `api.note_html(text)` of its `data.text` ([Pages without a socket](../extending/reference/server-api.md#offline-pages)) |
 | `views` | where the camera starts: `landscape`, `portrait` and `small_landscape` boxes (`x`, `y` the centre, `width`, `height`), `portrait_objects` and `small_landscape_objects` (ids moved to `{x, y}` on those screens) and `small_without` (ids a phone leaves out) |
 | `saved_views` | optional, the views the scene comes with |
 | `sources` | the token sources the picker offers |
 | `players` | `{user_id, name}` of each player at the table |
 | `looks` | the players' looks, as `state` has them |
-| `roll` | the bar's roll: `{header, expression}`, an expression of the browser's dice system such as `"2d6"` |
+| `roll` | the bar's roll: `{header, expression}`, an expression of the page's dice system such as `"2d6"` |
+| `dice_system` | optional (since 1.7.0), the dice system every roll of the page rolls with: the bar's roll, the dice log's field and initiative. An entry of the `diceSystems` registry (`<plugin>:<name>`) that a client plugin of the page registers. Without it, or until its plugin registers it, the page rolls with `standard` ([Rolling without a server](../extending/dice.md#dice-systems-registry)) |
 | `credits` | optional, who made the scene's music or pictures: a list of `{name, credit: {author, source, license}}` |
 
 The props, the plugins, the labels, the visitor's preferences and the skin come from

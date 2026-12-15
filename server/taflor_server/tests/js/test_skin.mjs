@@ -1,6 +1,7 @@
 // The table's skin (skin.js, SPEC §7.6, parity C2): the page's `host.theme.skin` restyles the table
 // once its plugin registers it, and goes when the plugin stops. An unknown id keeps the core's look.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
@@ -67,6 +68,31 @@ test("a registered skin applies its tokens, stylesheet and data-skin; its remova
   skin.destroy();
   assert.equal(properties.size, 0);
   assert.equal(root.dataset.skin, undefined);
+});
+
+test("the bar of a sandbox or a preview takes the skin's tokens, and the stylesheet stays the table's", () => {
+  const skins = new Registries().registry("skins");
+  const table = page();
+  const bar = page();
+  skins.register("harbour-skin:harbour", { label: "skin.harbour", stylesheet: "/static/harbour.css", tokens: TOKENS }, "harbour-skin");
+  new TableSkin(/** @type {any} */ (table.root), skins, "harbour-skin:harbour");
+  const skin = new TableSkin(/** @type {any} */ (bar.root), skins, "harbour-skin:harbour", { stylesheet: false });
+  assert.deepEqual(Object.fromEntries(bar.properties), TOKENS);
+  assert.equal(bar.root.dataset.skin, "harbour-skin--harbour");
+  assert.deepEqual(bar.head.links, []);
+  assert.equal(table.head.links.length, 1);
+  skin.destroy();
+  assert.equal(bar.properties.size, 0);
+});
+
+test("the bars' colours are the skin's tokens first (sandbox.css, preview.css)", () => {
+  // Each Bootstrap variable of a colour sits inside a `--table-*` token's fallback.
+  for (const name of ["sandbox.css", "preview.css"]) {
+    const css = readFileSync(new URL(`../../static/table/css/${name}`, import.meta.url), "utf8");
+    const bare = [...css.matchAll(/(.{0,40})var\((--bs-[a-z-]+)/g)].filter(([, before, variable]) => !/var\(--table-[a-z-]+, $/.test(before) && variable !== "--bs-body-font-family");
+    assert.deepEqual(bare.map(([match]) => match.trim()), [], name);
+    assert.ok(css.includes("var(--table-accent"), name);
+  }
 });
 
 test("a skin that registers after the table was made applies then; other skins change nothing", () => {

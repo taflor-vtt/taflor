@@ -1,7 +1,9 @@
 /* The "Try the table" sandbox page (templates/table/sandbox.html): a bar above the table that
-   says nothing is saved and leads to signing up. Like table.css it uses the Bootstrap variables
-   with PhaseSix-like fallbacks, since the table page loads no theme. The table root starts below
-   the bar; Camera and the menus measure the root, so the offset needs nothing else. */
+   says nothing is saved and leads to signing up. The bar sits outside the table's root, so the
+   page's script puts the skin's tokens on it too (js/sandbox/main.js, js/preview/main.js), and
+   each colour is the skin's `--table-*` token, else the page's Bootstrap variable, else a
+   PhaseSix-like fallback. The table root starts below the bar; Camera and the menus measure the
+   root, so the offset needs nothing else. */
 
 .table-sandbox-page {
   --sandbox-bar-height: 48px;
@@ -23,13 +25,13 @@
   box-sizing: border-box;
   height: var(--sandbox-bar-height);
   padding: 0 16px;
-  color: var(--bs-body-color, #dee2e6);
+  color: var(--table-text, var(--bs-body-color, #dee2e6));
   font-family: var(--bs-body-font-family, system-ui, sans-serif);
   font-size: 13px;
   line-height: 1.25;
-  background: rgba(var(--bs-body-bg-rgb, 22, 26, 34), 0.96);
-  border-bottom: 1px solid rgba(var(--bs-primary-rgb, 79, 143, 219), 0.3);
-  box-shadow: 0 4px 16px rgba(var(--bs-black-rgb, 0, 0, 0), 0.35);
+  background: rgba(var(--table-panel-rgb, var(--bs-body-bg-rgb, 22, 26, 34)), 0.96);
+  border-bottom: 1px solid rgba(var(--table-accent-rgb, var(--bs-primary-rgb, 79, 143, 219)), 0.3);
+  box-shadow: 0 4px 16px rgba(var(--table-black-rgb, var(--bs-black-rgb, 0, 0, 0)), 0.35);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -43,7 +45,7 @@
 
 .sandbox-bar a:focus-visible,
 .sandbox-bar button:focus-visible {
-  outline: 2px solid var(--bs-primary, #4f8fdb);
+  outline: 2px solid var(--table-accent, var(--bs-primary, #4f8fdb));
   outline-offset: 2px;
 }
 
@@ -56,7 +58,7 @@
 }
 
 .sandbox-bar__back:hover {
-  color: var(--bs-primary, #4f8fdb);
+  color: var(--table-accent, var(--bs-primary, #4f8fdb));
 }
 
 .sandbox-bar__brand {
@@ -72,18 +74,18 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  background: rgba(var(--bs-primary-rgb, 79, 143, 219), 0.12);
-  border: 1px solid rgba(var(--bs-primary-rgb, 79, 143, 219), 0.35);
+  background: rgba(var(--table-accent-rgb, var(--bs-primary-rgb, 79, 143, 219)), 0.12);
+  border: 1px solid rgba(var(--table-accent-rgb, var(--bs-primary-rgb, 79, 143, 219)), 0.35);
   border-radius: 999px;
 }
 
 .sandbox-bar__badge strong {
-  color: var(--bs-primary, #4f8fdb);
+  color: var(--table-accent, var(--bs-primary, #4f8fdb));
   font-weight: 600;
 }
 
 .sandbox-bar__note {
-  color: var(--bs-secondary-color, rgba(222, 226, 230, 0.75));
+  color: var(--table-muted, var(--bs-secondary-color, rgba(222, 226, 230, 0.75)));
 }
 
 .sandbox-bar__tools {
@@ -96,8 +98,8 @@
 .sandbox-bar__views {
   display: inline-flex;
   padding: 2px;
-  background: rgba(var(--bs-black-rgb, 0, 0, 0), 0.25);
-  border: 1px solid rgba(var(--bs-white-rgb, 255, 255, 255), 0.1);
+  background: rgba(var(--table-black-rgb, var(--bs-black-rgb, 0, 0, 0)), 0.25);
+  border: 1px solid rgba(var(--table-white-rgb, var(--bs-white-rgb, 255, 255, 255)), 0.1);
   border-radius: 8px;
 }
 
@@ -108,13 +110,13 @@
 }
 
 .sandbox-bar__views a:hover {
-  background: rgba(var(--bs-primary-rgb, 79, 143, 219), 0.15);
+  background: rgba(var(--table-accent-rgb, var(--bs-primary-rgb, 79, 143, 219)), 0.15);
 }
 
 .sandbox-bar__views a[aria-current="page"] {
-  color: var(--bs-body-bg, #161a22);
+  color: var(--table-accent-text, var(--bs-body-bg, #161a22));
   font-weight: 600;
-  background: var(--bs-primary, #4f8fdb);
+  background: var(--table-accent, var(--bs-primary, #4f8fdb));
 }
 
 .sandbox-bar__button {
@@ -125,40 +127,40 @@
   padding: 0 10px;
   white-space: nowrap;
   background: transparent;
-  border: 1px solid rgba(var(--bs-white-rgb, 255, 255, 255), 0.12);
+  border: 1px solid rgba(var(--table-white-rgb, var(--bs-white-rgb, 255, 255, 255)), 0.12);
   border-radius: 8px;
   cursor: pointer;
 }
 
 .sandbox-bar__button:hover {
-  background: rgba(var(--bs-primary-rgb, 79, 143, 219), 0.15);
-  border-color: rgba(var(--bs-primary-rgb, 79, 143, 219), 0.45);
+  background: rgba(var(--table-accent-rgb, var(--bs-primary-rgb, 79, 143, 219)), 0.15);
+  border-color: rgba(var(--table-accent-rgb, var(--bs-primary-rgb, 79, 143, 219)), 0.45);
 }
 
 .sandbox-bar__button svg {
   width: 15px;
   height: 15px;
   fill: none;
-  stroke: var(--bs-primary, #4f8fdb);
+  stroke: var(--table-accent, var(--bs-primary, #4f8fdb));
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .sandbox-bar__button circle {
-  fill: var(--bs-primary, #4f8fdb);
+  fill: var(--table-accent, var(--bs-primary, #4f8fdb));
   stroke: none;
 }
 
 .sandbox-bar .sandbox-bar__cta {
   flex: 0 0 auto;
   padding: 7px 14px;
-  color: var(--bs-body-bg, #161a22);
+  color: var(--table-accent-text, var(--bs-body-bg, #161a22));
   font-weight: 600;
   white-space: nowrap;
-  background: var(--bs-primary, #4f8fdb);
+  background: var(--table-accent, var(--bs-primary, #4f8fdb));
   border-radius: 8px;
-  box-shadow: 0 0 0 1px rgba(var(--bs-primary-rgb, 79, 143, 219), 0.4), 0 4px 14px rgba(var(--bs-primary-rgb, 79, 143, 219), 0.3);
+  box-shadow: 0 0 0 1px rgba(var(--table-accent-rgb, var(--bs-primary-rgb, 79, 143, 219)), 0.4), 0 4px 14px rgba(var(--table-accent-rgb, var(--bs-primary-rgb, 79, 143, 219)), 0.3);
 }
 
 .sandbox-bar__cta:hover {

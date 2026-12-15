@@ -216,3 +216,84 @@ test("offline, Roll for all NPCs rolls a PC's or a pet's token that nobody owns 
   combat.handle({ type: "combat.add", token_ids: ["hero", "hound"] });
   assert.deepEqual(combat.handle({ type: "combat.roll", who: "npcs" }).rolls?.map((roll) => roll.token_id), ["hero", "hound"]);
 });
+
+/**
+ * A test system: `NdS` where a six rolls again and each 5 or 6 is a success; initiative `1d6`.
+ * @returns {() => void}  takes it out again
+ */
+function registerSixes() {
+  return registries.registry("diceSystems").register(
+    "sixes:sixes",
+    {
+      parse: (expression) => {
+        const match = /^(\d+)d(\d+)$/.exec(expression.trim());
+        if (!match) throw new RangeError("no");
+        return { count: Number(match[1]), sides: Number(match[2]), expression: expression.trim() };
+      },
+      evaluate: (plan, _context, random) => {
+        const dice = [];
+        for (let index = 0; index < plan.count; index += 1) {
+          let value;
+          do {
+            value = Math.floor(random() * plan.sides) + 1;
+            dice.push({ sides: plan.sides, value, exploded: value === 6 });
+          } while (value === 6);
+        }
+        const successes = dice.filter((face) => face.value >= 5).length;
+        return { expression: plan.expression, dice, total: successes, classes: successes ? ["success"] : ["fail"], detail: {} };
+      },
+      initiative: () => ({ expression: "1d6" }),
+    },
+    "sixes",
+  );
+}
+
+/** A random source that gives a six first, then a two: one die explodes once. */
+const sixThenTwo = () => {
+  const values = [5.5 / 6, 1.5 / 6];
+  return () => values.shift() ?? 0;
+};
+
+test("a page's dice system rolls the sandbox's bar, the dice log field and initiative", (t) => {
+  const off = registerSixes();
+  t.after(off);
+  // Plain rolls by name, so the six comes up for sure.
+  assert.deepEqual(rollExpression("1d6", sixThenTwo(), {}, "sixes:sixes")?.dice, [
+    { sides: 6, value: 6, exploded: true },
+    { sides: 6, value: 2, exploded: false },
+  ]);
+  const sync = new SandboxSync({ table: { id: 1 }, roll: { header: "Test roll", expression: "3d6" }, diceSystem: "sixes:sixes" });
+  /** @type {any[]} */
+  const sent = [];
+  sync._reply = (message) => sent.push(message);
+  sync.rollDice(null);
+  sync.roll({ expression: "2d6" });
+  assert.deepEqual(sent.map((message) => [message.roll_string, message.classes.length]), [["3d6", 1], ["2d6", 1]]);
+  assert.ok(sent.every((message) => message.total <= message.dice.length && message.dice.length >= Number(message.roll_string[0])));
+  // Initiative: the system's `1d6` for a token whose record names none.
+  const objects = new Map([["a", token("a", ref("character", "a"))]]);
+  const combat = new OfflineCombat({ me: GM, objects, sources: [record("character", "a")], diceSystem: "sixes:sixes" });
+  combat.handle({ type: "combat.add", token_ids: ["a"] });
+  const answer = combat.handle({ type: "combat.roll", token_ids: ["a"] });
+  assert.deepEqual([answer.manual, answer.rolls?.[0]?.roll_string, answer.rolls?.[0]?.classes.length], [undefined, "1d6", 1]);
+  // OfflineSync hands the system to its combat rules.
+  assert.equal(new OfflineSync({ table: { id: 1 }, diceSystem: "sixes:sixes" }).combatRules.diceSystem, "sixes:sixes");
+});
+
+test("without a dice system, or with one nobody registered, a page rolls as standard", (t) => {
+  const off = registerSixes();
+  t.after(off);
+  for (const diceSystem of [undefined, "", "nobody:here", 7]) {
+    const sync = new SandboxSync({ table: { id: 1 }, roll: { header: "Test roll", expression: "4d6" }, diceSystem: /** @type {any} */ (diceSystem) });
+    /** @type {any[]} */
+    const sent = [];
+    sync._reply = (message) => sent.push(message);
+    sync.rollDice(null);
+    // An unknown id stays: its plugin may still register it.
+    assert.equal(sync.diceSystem, diceSystem === "nobody:here" ? diceSystem : DEFAULT_DICE_SYSTEM);
+    assert.deepEqual([sent[0]?.dice.length, sent[0]?.classes], [4, []], String(diceSystem));
+  }
+  assert.deepEqual(rollExpression("1d6", sixThenTwo(), {}, "nobody:here")?.dice, [{ sides: 6, value: 6, exploded: false }]);
+  assert.equal(initiativeSpec(record("character", "a"), "nobody:here"), null);
+  assert.deepEqual(initiativeSpec(record("character", "a"), "sixes:sixes"), { expression: "1d6" });
+});

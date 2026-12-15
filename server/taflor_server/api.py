@@ -40,7 +40,8 @@ versions it works with as a PEP 440 range (§9.2).
   of systems (SPEC §5.5) is ``documents``, a layer of its own. An upload view sizes
   its form with ``max_upload_bytes``, ``MAX_IMAGE_SIDE`` and ``DEFAULT_SIZES``.
 - Pages without a socket: ``offline_config`` for a sandbox and
-  ``preview_config`` for a preview.
+  ``preview_config`` for a preview, and ``note_html`` for the ``html`` of
+  the notes and GM info a host puts in an offline config (since 1.7.0).
 - Dice: ``SpecSystem`` rolls by a system plugin's declarative dice spec, and
   ``SpecPlan`` is its parsed roll. A host subclasses it to add rules of its
   own to a spec (since 1.1.0).
@@ -84,6 +85,7 @@ from taflor_server import (
     hooks,
     kind_recheck,
     locks,
+    note_markup,
     operations,
     placement,
     preferences,
@@ -150,6 +152,7 @@ __all__ = [
     "keep_from_table",
     "max_upload_bytes",
     "members_changed",
+    "note_html",
     "object_changed",
     "objects_duplicated",
     "objects_with_source",
@@ -1258,6 +1261,18 @@ def offline_config(user=None, *, skin="", labels=None):
         "debug": settings.DEBUG,
         "theme": {"skin": skin or ""},
     }
+
+
+def note_html(text):
+    """A note's or GM info's text (``data.text``, the table's Markdown) as
+    the table shows it: the cleaned HTML that ``snapshot`` and the table's
+    messages send as the object's ``html``, "" for none. Links keep only
+    http, https, mailto or a path on the site and open in a new tab.
+
+    A host fills ``html`` with it for the notes and GM info of an offline
+    config (``offline_config``), whose objects reach the page without the
+    server's shaping (since 1.7.0)."""
+    return note_markup.note_html(text)
 
 
 def preview_config(request, table, *, portrait_url=None, skin=None, labels=None):

@@ -3,6 +3,8 @@ import { readPage, startTable } from "../bootstrap.js";
 import { offlineClientHost, portraitReader, readPlugins } from "../clientHost.js";
 import { registerKind } from "../objects/registry.js";
 import { startOfflinePlugins } from "../plugins/page.js";
+import { registries } from "../plugins/registry.js";
+import { TableSkin } from "../skin.js";
 import { Table } from "../Table.js";
 import { PreviewSync } from "./PreviewSync.js";
 import { SpoilerSwitch } from "./SpoilerSwitch.js";
@@ -53,6 +55,11 @@ const spoilers = new SpoilerSwitch({
   sync,
   showcase: table.showcase,
 });
+// The bar sits outside the table's root: it takes the skin's tokens as well (sandbox.css).
+{
+  const bar = document.querySelector(".sandbox-bar");
+  if (bar instanceof HTMLElement) new TableSkin(bar, registries.registry("skins"), config.theme?.skin ?? "", { stylesheet: false });
+}
 // The bundled plugins, from the host's config (`plugins`, `bundled.page_entries()`).
 startTable(root, table, config, startOfflinePlugins({ plugins: readPlugins(config), table }));
 // Where the bar has no room for the hint (preview.css takes it out of sight there), the table

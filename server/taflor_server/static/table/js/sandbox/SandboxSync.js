@@ -10,8 +10,8 @@ import { FOE_KINDS, rollActor, sourceIdOf } from "../objectSource.js";
 
 /**
  * The sandbox's own roll, from the page config: its header and `expression` (`4d6`), rolled by
- * the browser's dice system. An older config's `dice` count stands for `<dice>d6`; its `minimum`
- * is a rule of a system, which the core doesn't apply (D13).
+ * the page's dice system (the config's `dice_system`). An older config's `dice` count stands for
+ * `<dice>d6`; its `minimum` is a rule of a system, which the core doesn't apply (D13).
  * @typedef {{header: string, expression?: string, dice?: number, minimum?: number}} SandboxRoll
  */
 
@@ -43,12 +43,12 @@ export class SandboxSync extends OfflineSync {
   }
 
   /**
-   * Roll the sandbox's dice with the browser's dice system (`diceSystems.js`). The dice land on
-   * the token, if one is given, else in the middle of the table.
+   * Roll the sandbox's dice with the page's dice system (`diceSystem`, `diceSystems.js`). The
+   * dice land on the token, if one is given, else in the middle of the table.
    * @param {ObjectData | null} token
    */
   rollDice(token) {
-    const result = rollExpression(sandboxExpression(this.sandboxRoll));
+    const result = rollExpression(sandboxExpression(this.sandboxRoll), Math.random, {}, this.diceSystem);
     if (!result) return;
     this._reply({
       type: "dice.rolled",

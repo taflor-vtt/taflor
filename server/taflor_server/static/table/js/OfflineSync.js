@@ -4,7 +4,7 @@ import { IMAGE_PATTERN, patternDef, readPattern } from "./clothPatterns.js";
 import { readDie } from "./diceModels.js";
 import { Emitter } from "./Emitter.js";
 import { roll as specRoll } from "./diceSpec.js";
-import { rollExpression, rollFields } from "./diceSystems.js";
+import { DEFAULT_DICE_SYSTEM, rollExpression, rollFields } from "./diceSystems.js";
 import { ERROR, refusal } from "./errorCodes.js";
 import { t } from "./i18n.js";
 import { OfflineCombat } from "./OfflineCombat.js";
@@ -157,10 +157,12 @@ export class OfflineSync extends Emitter {
    *   combat?: import("./OfflineCombat.js").CombatSeed | null, rollOnSite?: boolean,
    *   props?: import("./types.js").PropDef[], looks?: import("./types.js").TableLooks,
    *   capabilities?: readonly string[], name?: string | null, diceSpec?: Record<string, any> | null,
-   *   messages?: Record<string, OfflineMessage>}} options
+   *   diceSystem?: string, messages?: Record<string, OfflineMessage>}} options
    *   `messages`: the namespaced messages the page's plugins declare, by type (`x.<id>.<name>`);
    *   `diceSpec`: the game's declarative dice spec, whose named rolls (`@name`) `roll` rolls as
-   *   the server's `SpecSystem` does; `capabilities`: what the
+   *   the server's `SpecSystem` does; `diceSystem`: the `diceSystems` entry every other roll
+   *   rolls with, initiative too (`<plugin>:<name>`; until it registers, `standard:standard`);
+   *   `capabilities`: what the
    *   table offers (`OFFLINE_CAPABILITIES`, without `players` for a master plot's table); `name`:
    *   the user's name in the presence list (null: shown as a visitor; always null without a
    *   `user_id`, as the server's anonymous entries); `props`: the
@@ -180,10 +182,13 @@ export class OfflineSync extends Emitter {
     capabilities = OFFLINE_CAPABILITIES,
     name = null,
     diceSpec = null,
+    diceSystem = DEFAULT_DICE_SYSTEM,
     messages = {},
   }) {
     super();
     this.diceSpec = diceSpec;
+    /** The `diceSystems` entry this page rolls with. */
+    this.diceSystem = typeof diceSystem === "string" && diceSystem ? diceSystem : DEFAULT_DICE_SYSTEM;
     /** The namespaced messages, by type. @type {Record<string, OfflineMessage>} */
     this.namespaced = { ...messages };
     /** When this user sent each message type (`sendMessage`'s rate). @type {Map<string, number[]>} */
@@ -247,7 +252,7 @@ export class OfflineSync extends Emitter {
     else this._exploreAtStart();
     /** @type {import("./types.js").ShowcaseData | null} */
     this.currentShowcase = null;
-    this.combatRules = new OfflineCombat({ me, objects: this.objects, sources, rollOnSite, seed: combat });
+    this.combatRules = new OfflineCombat({ me, objects: this.objects, sources, rollOnSite, seed: combat, diceSystem: this.diceSystem });
     /** This user's own saved views, kept in memory only. @type {import("./types.js").SavedView[]} */
     this.savedViews = [];
     /** Counters for the dev harness and checks. */
@@ -375,7 +380,7 @@ export class OfflineSync extends Emitter {
     // A named roll of the game's spec as the server's SpecSystem rolls it; the rest by the
     // browser's dice system.
     const named = typeof expression === "string" && expression.trim().startsWith("@") && this.diceSpec;
-    const result = typeof expression !== "string" ? null : named ? specRoll(this.diceSpec ?? {}, expression) : rollExpression(expression);
+    const result = typeof expression !== "string" ? null : named ? specRoll(this.diceSpec ?? {}, expression) : rollExpression(expression, Math.random, {}, this.diceSystem);
     if (!result) {
       this._reply({ type: "error", ...refusal("this cannot be rolled") });
       return;
