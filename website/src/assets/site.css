@@ -486,28 +486,28 @@ a:hover {
 
   /* Where each label points, in % of the picture (table-1122.jpg is 1122 × 788). */
   .plugin-labels .at-fog-styles {
-    --x: 26%;
-    --y: 9%;
+    --x: 13.4%;
+    --y: 7.6%;
   }
 
   .plugin-labels .at-measure {
-    --x: 48.1%;
-    --y: 57.6%;
+    --x: 49.6%;
+    --y: 37.2%;
   }
 
   .plugin-labels .at-gminfo {
-    --x: 64%;
-    --y: 10.9%;
+    --x: 39.8%;
+    --y: 83.8%;
   }
 
   .plugin-labels .at-token-frames {
-    --x: 40.6%;
-    --y: 83.2%;
+    --x: 75.4%;
+    --y: 45.7%;
   }
 
   .plugin-labels .at-dice {
-    --x: 35.2%;
-    --y: 95.2%;
+    --x: 63.8%;
+    --y: 66.9%;
   }
 
   /* A label left of its point, where the right side would leave the picture. */

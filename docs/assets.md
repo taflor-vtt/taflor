@@ -81,14 +81,19 @@ the CSS names them "Table Playfair", "Table MetaMorphous" and so on, not by the 
 ## Demo table
 
 The demo table at `/demo/` (`website/demo/`) uses the table client's fonts (the note fonts above) and cloth patterns listed
-below under "Still to inventory", the sandbox battlemap and one picture of its own. It has no
+below under "Still to inventory", and a battlemap and three pictures of its own. It has no
 music and no token pictures.
+
+Its battlemap and pictures are AI-generated: made on our own hardware in ComfyUI with FLUX.3
+[klein] by Black Forest Labs, from our own prompts (no reference images), with the workflow
+above, then saved as WebP. `website/demo/img/PROMPTS.md` holds the prompts and seeds. Sven
+Bröckling dedicates them to the public domain, and the table names the model next to them.
 
 | file | source | licence |
 |---|---|---|
-| `website/demo/travel-map.svg` | own work, drawn from code by `website/demo/travel_map.py` (no outside artwork) | GPL-3.0-or-later (REUSE.toml default) |
-| `server/taflor_server/static/table/sandbox/battlemap.svg`, `battlemap.jpg` | Sven Bröckling (the JPG is the SVG's 2× raster) | CC0 1.0 (`LICENSES/CC0-1.0.txt`) |
-| `website/src/assets/table-1122.webp`, `table-1122.jpg`, `table-2244.webp` | screenshots of the demo table (own work: the battlemap above, the table client's fonts and cloth patterns) | GPL-3.0-or-later (REUSE.toml default) |
+| `website/demo/img/sea-cave.webp`, `kesterby.webp`, `false-light.webp`, `cave-mouth.webp` | AI-generated with FLUX.3 [klein] (`img/PROMPTS.md`) | CC0 1.0 by Sven Bröckling (`LICENSES/CC0-1.0.txt`) |
+| `server/taflor_server/static/table/sandbox/battlemap.svg`, `battlemap.jpg` | Sven Bröckling (the JPG is the SVG's 2× raster), the server sandbox's battlemap | CC0 1.0 (`LICENSES/CC0-1.0.txt`) |
+| `website/src/assets/table-1122.webp`, `table-1122.jpg`, `table-2244.webp` | screenshots of the demo table (own work: its battlemap above, the table client's fonts and cloth patterns) | GPL-3.0-or-later (REUSE.toml default) |
 
 ## Removed at the cut
 

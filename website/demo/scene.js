@@ -1,14 +1,18 @@
 // @ts-check
 /**
- * The demo table's scene (taflor.org/demo/): one game master's desk. The first view shows a note
- * that says what to try and the battlemap of an abandoned outpost, kept calm: three heroes, one
- * foe in sight and one hidden, one measure, one GM info pin, a candle and a die. Right of it, and
- * reached through the saved views, lies the travel map that led there with a letter below it.
- * Everything else the table can do, the visitor adds from the menu.
+ * The demo table's scene (taflor.org/demo/): one game master's desk for a small made-up
+ * adventure. On stormy nights someone hangs a lantern on the cliffs above the fishing village of
+ * Kesterby, and ships run onto the rocks below. The first view shows a note that says what to try
+ * and the battlemap of the wreckers' sea cave, kept calm: three heroes on the jetty, one wrecker
+ * at the table and one foe hidden in the tunnel, one measure, one GM info pin and a die. Right of
+ * it, and reached through the saved views, three pictures show the way down to the cave, joined
+ * by an animated path, with two more GM info pins. Everything else the table can do, the visitor
+ * adds from the menu.
  *
- * It started as the server sandbox's scene (`taflor_server/sandbox.py`), as a static file without
- * a host: the heroes and foes are made up, tokens have no pictures, and there is no music. Every
- * object comes in the table's v2 shape (SPEC §6.5); nothing here is sent anywhere.
+ * The artwork is AI-generated (`img/PROMPTS.md`) and CC0, so another host can build the same
+ * table with its own characters: it copies `img/` and this file and changes the sources
+ * (`PROVIDER`, `heroes()`, `foes()`) and, for other artwork, the cells under "The adventure".
+ * Every object comes in the table's v2 shape (SPEC §6.5); nothing here is sent anywhere.
  */
 
 /** @typedef {import("./table/js/types.js").ObjectData} ObjectData */
@@ -25,41 +29,46 @@ const MAP_WIDTH = MAP_COLUMNS * CELL;
 const MAP_HEIGHT = MAP_ROWS * CELL;
 const MAP_LEFT = -MAP_WIDTH / 2;
 const MAP_TOP = -MAP_HEIGHT / 2;
-/** The space between the areas of the desk. */
+const MAP_RIGHT = MAP_LEFT + MAP_WIDTH;
+const MAP_BOTTOM = MAP_TOP + MAP_HEIGHT;
+/** The space between the note and the battlemap. */
 const GAP = 40;
 const VIEW_MARGIN = 24;
-/** A portrait screen starts on the heroes' corner: its centre and width in cells. */
-const PORTRAIT_CORNER = { at: [2.2, 7.6], width: 7.8 };
+/** A portrait screen starts on the heroes and the wrecker: the top left corner and width in cells. */
+const PORTRAIT_CORNER = { at: [7.6, 3.6], width: 7.8 };
 const PORTRAIT_NOTE_SHOWN = 430;
 /** A phone held sideways starts on these rows (first row, count) left of this column. */
-const SIDEWAYS_ROWS = [8.6, 5.6];
-const SIDEWAYS_RIGHT = 9.4;
+const SIDEWAYS_ROWS = [3.6, 4.6];
+const SIDEWAYS_RIGHT = 15.3;
 const GM_INFO_SIZE = 32;
-const MARKER_SIZE = 64;
 const LINE_HEIGHT = 8;
-const PROP_SIZE = 24;
 const DIE_SIZE = 64;
 /** The fog clears this many cells around a hero. */
 const FOG_RANGE = 6;
 
-const HERO_CELLS = [[5, 11], [6, 11], [7, 11]];
-const FOE_CELLS = [[10, 6], [11, 2]];
-/** The last foe hides in the corner until the GM shows it. */
-const HIDDEN_FOES = 1;
-const TABLE_LIGHT_POINT = [7, 8.6];
-const SHOT = { from: [6.5, 11.5], to: [10.5, 6.5] };
-const SECRET_CELL = [12.6, 1.5];
-const DIE_POINT = [6.5, 13.2];
+// ---- The adventure ----------------------------------------------------------------------------
+// Where things lie on the battlemap (img/sea-cave.webp, 96 px of the image to a cell), in cells.
 
-/** The travel map right of the battlemap (`travel-map.svg`); what lies on it in fractions of it. */
-const REGION_SIZE = [720, 483];
-const REGION_ROUTE = [
-  [0.19, 0.74], [0.27, 0.70], [0.34, 0.61], [0.41, 0.54], [0.53, 0.485],
-  [0.61, 0.44], [0.665, 0.33], [0.73, 0.245], [0.80, 0.205],
-];
-const REGION_VILLAGE = [0.13, 0.76];
-const REGION_OUTPOST = [0.83, 0.13];
-const REGION_LAKE = [0.79, 0.74];
+const HERO_CELLS = [[12, 6], [13, 6], [14, 6]];
+/** The wrecker at the table, then Maud in the tunnel. */
+const FOE_CELLS = [[8, 4], [6, 12]];
+/** The last foe hides in the tunnel until the GM shows it. */
+const HIDDEN_FOES = 1;
+const SHOT = { from: [12.5, 6.5], to: [8.5, 4.5] };
+const TUNNEL_PIN = [8, 11.8];
+const DIE_POINT = [12.3, 9.4];
+/**
+ * The path ends where the jetty meets the edge of the battlemap, in cells. It stays off the map:
+ * a path in unexplored fog would never reach the players.
+ */
+const ROUTE_END = [20.25, 6.5];
+
+/** The pictures right of the battlemap, top to bottom, with a gap and the path's lane beside them. */
+const PICTURE = { width: 420, height: 280, gap: 28, aside: 200 };
+/** The last picture lines up with the jetty: the path leaves it straight for the cave. */
+const LAST_PICTURE_ROW = 6.5;
+/** The line under the battlemap that says where the artwork comes from. */
+const CREDIT_HEIGHT = 28;
 
 /** Token border colours by kind, as the server's defaults. */
 const BORDERS = { character: "#3d8bfd", foe: "#dc3545" };
@@ -69,14 +78,15 @@ const point = (column, row) => [MAP_LEFT + column * CELL, MAP_TOP + row * CELL];
 /** @param {number} value */
 const round = (value) => Math.round(value * 100) / 100;
 
-function regionBox() {
-  return { left: MAP_LEFT + MAP_WIDTH + 60, top: MAP_TOP, width: REGION_SIZE[0], height: REGION_SIZE[1] };
-}
-
-/** @param {number[]} fraction @returns {[number, number]} */
-function regionPoint(fraction) {
-  const box = regionBox();
-  return [box.left + fraction[0] * box.width, box.top + fraction[1] * box.height];
+/** The box of the `index`th picture. @param {number} index */
+function pictureBox(index) {
+  const last = point(0, LAST_PICTURE_ROW)[1] - PICTURE.height / 2;
+  return {
+    left: MAP_RIGHT + PICTURE.aside,
+    top: last - (PICTURES.length - 1 - index) * (PICTURE.height + PICTURE.gap),
+    width: PICTURE.width,
+    height: PICTURE.height,
+  };
 }
 
 // ---- Text -----------------------------------------------------------------------------------
@@ -109,40 +119,55 @@ export function noteHtml(text) {
     .join("\n");
 }
 
+const STORY = "*On stormy nights someone hangs a lantern on the cliffs above Kesterby, and ships steer for it onto the rocks. The heroes have climbed down to the sea cave below to find out who.*";
+
 const TRY_TEXT = `**Try this**
+
+${STORY}
 
 - Drag a hero. The fog of war clears where the heroes go.
 - Measure: press **M** or the ruler button, then drag.
 - **Roll dice** in the bar above.
 - Right-click a token (on a phone: hold it) to start a combat round.
 - **Add** in the bar below puts notes, paths, dice and more on the table.
-- The round pin is GM info, and the dimmed rat is hidden. Switch to **Player** to see what your players see.
-- **Saved views** in the bar below jumps to the travel map.
+- The round pins are GM info, and the dimmed foe is hidden. Switch to **Player** to see what your players see.
+- **Saved views** in the bar below jumps to the way down to the cave.
 
 Everything stays in your browser.`;
 
 const PLAYER_TEXT = `**You are a player now**
+
+${STORY}
 
 - Drag a hero. The fog of war clears where the heroes go.
 - What the game master hid is gone: a foe, the GM info, whatever lies in the fog.
 - Measure: press **M** or the ruler button, then drag.
 - **Roll dice** in the bar above.
 - Hold the mouse button or your finger on a spot: everyone at the table sees the ping.
-- **Saved views** in the bar below jumps to the travel map.
+- **Saved views** in the bar below jumps to the way down to the cave.
 
 Everything stays in your browser.`;
 
-const LETTER_TEXT = `To whoever takes the job,
+const TUNNEL_TEXT = `Maud Garrow waits in the tunnel with a loaded crossbow. When a hero picks up the lantern on the table, she shoots and runs up the tunnel to the clifftop.
 
-follow the old road through the forest and over the stone bridge. The outpost stands on the hill beyond. We lost three men there, and none of them to the cold.
+**Only you see this pin.** Her token is hidden too: right-click it and choose **Show to players** when she steps out. Double-click a pin to edit it.`;
 
-Do not go in after dusk.
+const LANTERN_TEXT = `Maud hangs it there, the widow of Kesterby's old harbour master. Ships take it for the harbour light and steer onto the rocks below. Last week it was the *Grey Heron*, and her cargo now stands in the cave.`;
 
-*Halric, warden*`;
+const VILLAGE_TEXT = `Bram the cooper buys the wreckers' barrels and paints over the ships' marks. If the heroes bring Maud back, the village pays them 30 silver, and Bram leaves for Saltby before dawn.`;
 
-const SECRET_TEXT = `**Only you see this.** GM info holds what your players must not know: secrets, background, what happens next. Click a pin to read it, double-click it to edit it.
+const CREDIT_TEXT = "Artwork: AI-generated with FLUX.3 [klein], CC0 1.0 by Sven Bröckling";
 
-The rat in this corner is hidden too: right-click it and choose **Show to players** when it appears.`;
+/**
+ * The pictures of the way down, in the order the path visits them, and the GM info pinned to
+ * some of them.
+ * @type {{id: string, name: string, url: string, pin?: {name: string, text: string, icon: string}}[]}
+ */
+const PICTURES = [
+  { id: "kesterby", name: "Kesterby", url: "img/kesterby.webp", pin: { name: "What happens next", text: VILLAGE_TEXT, icon: "person" } },
+  { id: "false-light", name: "The lantern on the cliff", url: "img/false-light.webp", pin: { name: "Who hangs the lantern", text: LANTERN_TEXT, icon: "secret" } },
+  { id: "cave-mouth", name: "The stair to the cave", url: "img/cave-mouth.webp" },
+];
 
 // ---- Objects --------------------------------------------------------------------------------
 
@@ -176,10 +201,10 @@ function object(id, kind, name, x, y, width, height, z, fields = {}) {
   });
 }
 
-/** @param {string} id @param {string} name @param {string} text @param {number[]} box @param {number} z @param {Record<string, any>} [look] @param {number} [rotation] */
-function note(id, name, text, box, z, look = {}, rotation = 0) {
+/** @param {string} id @param {string} name @param {string} text @param {number[]} box @param {number} z @param {Record<string, any>} [look] */
+function note(id, name, text, box, z, look = {}) {
   const [x, y, width, height] = box;
-  return object(id, "note", name, x, y, width, height, z, { rotation, data: { text, ...look }, html: noteHtml(text) });
+  return object(id, "note", name, x, y, width, height, z, { data: { text, ...look }, html: noteHtml(text) });
 }
 
 /** @param {string} id @param {string} name @param {string} text @param {number[]} at @param {number} z @param {string} icon */
@@ -236,26 +261,12 @@ function path(id, name, points, z, data) {
   return object(id, "paths:path", name, left, top, width, height, z, { data: { nodes, closed: false, ...data } });
 }
 
-/** A place on the travel map that the saved views list. @param {string} id @param {string} name @param {number[]} at @param {number} z @param {string} style */
-function placeMarker(id, name, at, z, style) {
-  return object(id, "markers:marker", name, at[0] - MARKER_SIZE / 2, at[1] - MARKER_SIZE / 2, MARKER_SIZE, MARKER_SIZE, z, {
-    created_by_id: GM_ID,
-    data: { group: "position", style, navigation: true },
-  });
-}
-
 /** @param {string} id @param {number[]} at  in cells @param {number} z @param {number} sides @param {string} skin @param {number} value */
 function die(id, at, z, sides, skin, value) {
   const [x, y] = point(at[0], at[1]);
   return object(id, "dice:die", "", x - DIE_SIZE / 2, y - DIE_SIZE / 2, DIE_SIZE, DIE_SIZE, z, {
     data: { sides, value, skin },
   });
-}
-
-/** @param {string} id @param {string} name @param {string} prop @param {number[]} at  in cells @param {number} z */
-function prop(id, name, prop, at, z) {
-  const [x, y] = point(at[0], at[1]);
-  return object(id, "prop", name, x - PROP_SIZE / 2, y - PROP_SIZE / 2, PROP_SIZE, PROP_SIZE, z, { data: { prop } });
 }
 
 /**
@@ -300,7 +311,7 @@ function heroes() {
 
 /** @returns {(TokenSource & {health: {value: number, max: number}})[]} */
 function foes() {
-  return /** @type {[string, number][]} */ ([["Ghoul", 9], ["Giant rat", 4]]).map(([name, health], index) => ({
+  return /** @type {[string, number][]} */ ([["Wrecker", 6], ["Maud Garrow", 9]]).map(([name, health], index) => ({
     provider: PROVIDER,
     kind: "foe",
     group: "plot_foe",
@@ -313,66 +324,62 @@ function foes() {
   }));
 }
 
-/** The 3D props the scene uses (procedural, no model files). */
-export function props() {
-  return [
-    {
-      identifier: "candle",
-      name: "Candle",
-      model_url: null,
-      procedural: "props-basic:candle",
-      preview_url: null,
-      size: 0.12,
-      light: { color: "#ffb35c", radius: 3, intensity: 1, flicker: true },
-      credit: null,
-    },
-  ];
-}
-
 // ---- The scene ------------------------------------------------------------------------------
 
 function battlemapObjects() {
   return [
-    object("demo-map", "map", "Abandoned outpost", MAP_LEFT, MAP_TOP, MAP_WIDTH, MAP_HEIGHT, 0, {
+    object("demo-map", "map", "The wreckers' cave", MAP_LEFT, MAP_TOP, MAP_WIDTH, MAP_HEIGHT, 0, {
       layer: "map",
       locked: true,
-      url: "table/sandbox/battlemap.jpg",
+      url: "img/sea-cave.webp",
       data: {
         grid: { enabled: true, size: CELL, offsetX: 0, offsetY: 0, color: "#000000", opacity: 0.3, unit: "m", amount: 1, snap: true },
         fog: { enabled: true, range: FOG_RANGE, style: "fog-styles:fog" },
       },
     }),
-    gmInfo("demo-gminfo-secret", "What waits in the corner", SECRET_TEXT, point(SECRET_CELL[0], SECRET_CELL[1]), 2, "secret"),
+    gmInfo("demo-gminfo-tunnel", "Maud in the tunnel", TUNNEL_TEXT, point(TUNNEL_PIN[0], TUNNEL_PIN[1]), 2, "danger"),
     measureLine("demo-measure-shot", "Bow shot", "#5fb3d9", 4, point(SHOT.from[0], SHOT.from[1]), point(SHOT.to[0], SHOT.to[1])),
-    prop("demo-table-light", "Candle", "candle", TABLE_LIGHT_POINT, 6),
     die("demo-die", DIE_POINT, 8, 20, "dice-skins:bronze", 17),
+    note("demo-note-credit", "Artwork", CREDIT_TEXT, [MAP_LEFT, MAP_BOTTOM + 6, MAP_WIDTH, CREDIT_HEIGHT], 1, {
+      style: "label",
+      font: "papers:default",
+      size: "s",
+      align: "left",
+    }),
   ];
 }
 
-function roadObjects() {
-  const { left, top, width, height } = regionBox();
-  return [
-    object("demo-region", "image", "The road to the outpost", left, top, width, height, 1, {
+/** The pictures right of the battlemap, their GM info and the path from the village to the cave. */
+function wayObjects() {
+  const objects = [];
+  const boxes = PICTURES.map((_, index) => pictureBox(index));
+  PICTURES.forEach((picture, index) => {
+    const { left, top, width, height } = boxes[index];
+    objects.push(object(`demo-picture-${picture.id}`, "image", picture.name, left, top, width, height, 1, {
       locked: true,
-      url: "travel-map.svg",
+      url: picture.url,
       data: { imageFrame: "image-frames:wood" },
-    }),
-    path("demo-path-route", "Route", REGION_ROUTE.map(regionPoint), 5, {
-      style: "paths:route",
-      start: "paths:dot",
-      end: "paths:arrow",
-      label: "Two days on foot",
-      label_side: "above",
-    }),
-    placeMarker("demo-marker-village", "The village", regionPoint(REGION_VILLAGE), 7, "markers:waypoint"),
-    note("demo-label-lake", "Mirror Lake", "Mirror Lake", [...regionPoint(REGION_LAKE).map((v, i) => v - [140, 24][i]), 280, 48], 6, {
-      style: "label",
-      align: "center",
-      size: "xl",
-    }),
-    placeMarker("demo-marker-outpost", "The outpost", regionPoint(REGION_OUTPOST), 7, "markers:banner"),
-    note("demo-note-letter", "The warden's letter", LETTER_TEXT, [left + 4, top + height + GAP + 4, 320, 366], 2, { style: "papers:letter" }, -2),
-  ];
+    }));
+    if (picture.pin) {
+      objects.push(gmInfo(`demo-gminfo-${picture.id}`, picture.pin.name, picture.pin.text, [left + width - 28, top + 28], 3, picture.pin.icon));
+    }
+  });
+  // Down the lane beside the pictures, touching each, then straight left onto the jetty.
+  const beside = boxes[0].left - 30;
+  const bend = boxes[0].left - 130;
+  const points = [];
+  boxes.forEach((box, index) => {
+    points.push([beside, box.top + box.height / 2]);
+    if (index < boxes.length - 1) points.push([bend, box.top + box.height + PICTURE.gap / 2]);
+  });
+  points.push(point(ROUTE_END[0], ROUTE_END[1]));
+  objects.push(path("demo-path-way", "The way down", points, 5, {
+    style: "paths:boots",
+    color: "#d9b98c",
+    width: 9,
+    motion: "paths:march",
+  }));
+  return objects;
 }
 
 /**
@@ -385,25 +392,27 @@ export function scene(asPlayer) {
   const heroList = heroes();
   const foeList = foes();
   // The player's list is shorter than the game master's.
-  const noteSize = asPlayer ? [360, 410] : [360, 440];
+  const noteSize = asPlayer ? [360, 530] : [360, 580];
   const noteLeft = MAP_LEFT - GAP - noteSize[0];
   const objects = battlemapObjects();
   objects.splice(1, 0, note("demo-note-try", "Try this", asPlayer ? PLAYER_TEXT : TRY_TEXT, [noteLeft, MAP_TOP, ...noteSize], 1));
-  objects.push(...roadObjects());
+  objects.push(...wayObjects());
   let z = 10;
   heroList.forEach((hero, index) => objects.push(token(hero, HERO_CELLS[index], z++)));
   const visible = foeList.length - HIDDEN_FOES;
   foeList.forEach((foe, index) => objects.push(token(foe, FOE_CELLS[index], z++, index >= visible)));
 
   const top = MAP_TOP;
-  const bottom = MAP_TOP + MAP_HEIGHT;
-  const right = MAP_LEFT + MAP_WIDTH;
+  const bottom = MAP_BOTTOM + CREDIT_HEIGHT;
+  const right = MAP_RIGHT;
   const [cornerLeft, cornerTop] = point(PORTRAIT_CORNER.at[0], PORTRAIT_CORNER.at[1]);
   const cornerWidth = PORTRAIT_CORNER.width * CELL;
   const portraitNote = { x: cornerLeft + (cornerWidth - noteSize[0]) / 2, y: bottom + 16 };
   const sidewaysTop = point(0, SIDEWAYS_ROWS[0])[1];
   const sidewaysHeight = SIDEWAYS_ROWS[1] * CELL;
   const sidewaysRight = point(SIDEWAYS_RIGHT, 0)[0];
+  // Notes stay off the battlemap: one in unexplored fog would never reach the players.
+  const sidewaysNote = { x: noteLeft, y: sidewaysTop + 12 };
   const views = {
     landscape: {
       x: (noteLeft + right) / 2,
@@ -417,19 +426,20 @@ export function scene(asPlayer) {
       width: cornerWidth,
       height: portraitNote.y + PORTRAIT_NOTE_SHOWN - cornerTop,
     },
-    portrait_objects: { "demo-note-try": portraitNote },
+    portrait_objects: { "demo-note-try": portraitNote, "demo-note-credit": { x: cornerLeft, y: MAP_BOTTOM + 6 } },
     small_landscape: {
-      x: (noteLeft - VIEW_MARGIN + sidewaysRight) / 2,
+      x: (sidewaysNote.x - VIEW_MARGIN + sidewaysRight) / 2,
       y: sidewaysTop + sidewaysHeight / 2,
-      width: sidewaysRight - noteLeft + VIEW_MARGIN,
+      width: sidewaysRight - sidewaysNote.x + VIEW_MARGIN,
       height: sidewaysHeight,
     },
-    small_landscape_objects: { "demo-note-try": { x: noteLeft, y: sidewaysTop + 12 } },
+    small_landscape_objects: { "demo-note-try": sidewaysNote },
   };
-  const road = regionBox();
+  const first = pictureBox(0);
+  const last = pictureBox(PICTURES.length - 1);
   const savedViews = [
     { id: "demo-view-battlemap", name: "Battlemap", x: 0, y: 0, scale: 0.8 },
-    { id: "demo-view-road", name: "Travel map", x: road.left + road.width / 2, y: road.top + road.height / 2 + 228, scale: 0.8 },
+    { id: "demo-view-way", name: "The way down", x: first.left + first.width / 2 - 120, y: (first.top + last.top + last.height) / 2, scale: 0.8 },
   ];
   // Like the server: players never receive hidden objects nor GM info. What lies in unexplored
   // fog stays: the page is the server here and hands it out when a hero explores it.

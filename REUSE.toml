@@ -205,6 +205,14 @@ path = [
 SPDX-FileCopyrightText = "2026 Sven Bröckling"
 SPDX-License-Identifier = "CC0-1.0"
 
+# The demo table's battlemap and pictures, AI-generated with FLUX.3 [klein] and dedicated to the
+# public domain by Sven Bröckling (docs/assets.md, website/demo/img/PROMPTS.md).
+[[annotations]]
+path = "website/demo/img/**"
+SPDX-FileCopyrightText = "2026 Sven Bröckling"
+SPDX-License-Identifier = "CC0-1.0"
+SPDX-FileComment = "AI-generated with FLUX.3 [klein] (Black Forest Labs), weights flux3-image-klein-int8-convrot.safetensors."
+
 # Fonts of the website, and the same files in the design system of the server's pages.
 [[annotations]]
 path = [
