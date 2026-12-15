@@ -88,8 +88,11 @@ their characters.
 - *For every roll*: the combat tracker asks for each initiative as well, the dice log's field
   gives way to a line that says so, and the sheets roll nothing ([Dice](dice.md#roll-field)).
 
-The tables follow the change at once. A game system can ask for more real dice than you chose.
-Its tables then follow the system, and the page says so. Where Taflor runs inside another site,
+The change counts from the next roll. Open tables show the new roll field after a reload. Until
+then, the dice log's field answers a roll the game no longer allows with "This game rolls real
+dice: roll and enter the result", a sheet open since before the change refuses such a roll, and
+the combat tracker asks for initiative by hand. A game system can ask for more real dice than you
+chose. Its tables then follow the system, and the page says so. Where Taflor runs inside another site,
 that site may keep this setting itself, and the page doesn't show it.
 
 ## Documents { #documents }
