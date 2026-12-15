@@ -257,6 +257,20 @@ export class ObjectStore extends Emitter {
     this.emit("moved", object);
   }
 
+  /**
+   * Show a box on this page only, written nowhere: the height a paper note needs for its text,
+   * on a page that may not write it or should not (a fresh state). The server's next upsert of
+   * the object replaces it.
+   * @param {string} id
+   * @param {ObjectPatch} patch  box keys only
+   */
+  showLocal(id, patch) {
+    const object = this.objects.get(id);
+    if (!object) return;
+    object.applyPatch(patch);
+    this.emit("moved", object);
+  }
+
   /** @param {Iterable<string>} ids */
   beginInteraction(ids) {
     for (const id of ids) this.interacting.add(id);

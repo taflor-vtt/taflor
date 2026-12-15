@@ -413,14 +413,15 @@ export class Table {
     });
     /** The last look given to a note or path, for the next one (`addNote`, the plugin paths' pen). */
     this.looks = new RememberedLooks(() => this.store.table?.id);
-    /** The text and look each text label's box was last fitted to (`_watchLabel`). */
+    /** The text, look and box each note was last fitted to (`_watchNote`). */
     /** @type {Map<string, string>} */
-    this._labelFits = new Map();
-    /** @type {Set<string>} */
-    this._labelsToFit = new Set();
+    this._noteFits = new Map();
+    /** The notes to fit in the next frame, each with whether its fit may be written. */
+    /** @type {Map<string, boolean>} */
+    this._notesToFit = new Map();
     this.actions = new GmActions(this.store, sync, (object, change) => {
       this.looks.remember(lookKind(object), change.data);
-      // A label made a paper again gets room for its padding (labels fit in `_watchLabel`).
+      // A label made a paper again gets room for its padding (notes fit in `_watchNote`).
       if (change.data && "style" in change.data && object.kind === "note") this._fitPaper(object.id);
     }, {
       noteLook: (change) => this.access.allowedLook("note", change),
@@ -1549,11 +1550,11 @@ export class Table {
       this._applyPermissions(object);
       if (object.kind === "token") this.combat.refresh();
     });
-    // Text labels take the height of their text whenever it changes, whoever changed it.
-    store.on("added", (object) => this._watchLabel(object));
-    store.on("changed", (object) => this._watchLabel(object));
+    // Notes fit their text whenever it changes, whoever changed it.
+    store.on("added", (object) => this._watchNote(object));
+    store.on("changed", (object) => this._watchNote(object));
     store.on("removed", (object) => {
-      this._labelFits.delete(object.id);
+      this._noteFits.delete(object.id);
       this.tokenMotion.removed(object);
       this.selection.remove(object.id);
       this.combat.refresh();
@@ -2033,52 +2034,72 @@ export class Table {
   }
 
   /**
-   * A text label whose text, rendered text, look or width changed (here, on the server, in
-   * another tab) takes the height of its text on the next frame: `NoteObject.labelFit` keeps
-   * the centre. Whoever may move it writes the height; height and position are not part of what
-   * is watched, so the write ends there (two tabs that measure alike write the same height).
-   * Labels of a fresh state are noted, not refitted, so opening a table writes nothing.
+   * A note whose text, rendered text, look or box changed (here, on the server, in another tab)
+   * fits its text on the next frame (`NoteObject.textFit`): a text label takes the height of its
+   * text, a paper too low for its text grows. Whoever may change the note writes the fit; height
+   * and position are not part of what a label's fit watches, so the write ends there (two tabs
+   * that measure alike write the same height). A paper's height is watched, so one made lower
+   * than its text (by hand, by the server's estimate, by an older page) grows again, and since
+   * papers only grow, two tabs that measure apart end at the larger height.
+   * A fresh state writes nothing: its labels are noted, not refitted, and its papers grow on this
+   * page only (`ObjectStore.showLocal`), as they do for whoever may not change them. Such a
+   * paper's key is forgotten, so the next upsert, which brings the stored height back, fits it
+   * again (and writes the fit where the user may change the note).
    * @param {import("./objects/TableObject.js").TableObject} object
    */
-  _watchLabel(object) {
-    if (!(object instanceof NoteObject) || !isLabel(object.data.data)) {
-      this._labelFits.delete(object.id);
+  _watchNote(object) {
+    if (!(object instanceof NoteObject)) {
+      this._noteFits.delete(object.id);
       return;
     }
-    const { data, html, width } = object.data;
-    const key = JSON.stringify([data.text, html, data.style, data.size, data.font, width]);
-    if (this._labelFits.get(object.id) === key) return;
-    this._labelFits.set(object.id, key);
-    if (this.store.applyingState) return;
-    if (!this._labelsToFit.size) {
+    const label = isLabel(object.data.data);
+    const { data, html, width, height } = object.data;
+    const key = JSON.stringify([data.text, html, data.style, data.size, data.font, width, label ? null : height]);
+    if (this._noteFits.get(object.id) === key) return;
+    this._noteFits.set(object.id, key);
+    const fresh = this.store.applyingState;
+    if (fresh && label) return;
+    if (!this._notesToFit.size) {
       requestAnimationFrame(() => {
-        for (const id of this._labelsToFit) this._fitLabel(id);
-        this._labelsToFit.clear();
+        const notes = [...this._notesToFit];
+        this._notesToFit.clear();
+        for (const [id, write] of notes) this._fitNote(id, write);
       });
     }
-    this._labelsToFit.add(object.id);
+    this._notesToFit.set(object.id, !fresh || this._notesToFit.get(object.id) === true);
   }
 
   /**
    * @param {string} id
+   * @param {boolean} write  the fit is written where the user may change the note
    * @param {boolean} [waited]  its font was waited for already
    */
-  _fitLabel(id, waited = false) {
+  _fitNote(id, write, waited = false) {
     const object = this.store.get(id);
-    if (!(object instanceof NoteObject) || !this.access.mayEdit(object)) return;
-    // A web font that has not arrived yet would measure the fallback font's lines and write a
+    if (!(object instanceof NoteObject)) return;
+    const mayWrite = write && this.access.mayEdit(object);
+    // A label's fit is written or nothing; a paper's shows on every page.
+    if (!mayWrite && isLabel(object.data.data)) return;
+    // A web font that has not arrived yet would measure the fallback font's lines and fit a
     // wrong height: measure once it is there (or failed to come).
-    const font = waited ? "" : labelFont(object);
+    const font = waited ? "" : noteFont(object);
     if (font) {
-      document.fonts.load(font).catch(() => []).then(() => this._fitLabel(id, true));
+      document.fonts.load(font).catch(() => []).then(() => this._fitNote(id, write, true));
       return;
     }
-    const fit = object.labelFit();
+    const fit = object.textFit();
     // Not laid out (off screen, being edited): try again at its next change.
-    if (fit === undefined) this._labelFits.delete(id);
+    if (fit === undefined) this._noteFits.delete(id);
     if (!fit) return;
-    this.store.patchLocal(id, fit);
-    this.sync.update(id, fit);
+    if (mayWrite) {
+      this.store.patchLocal(id, fit);
+      this.sync.update(id, fit);
+    } else {
+      this.store.showLocal(id, fit);
+      // The server still has the old height, and its next upsert of the note brings it back:
+      // that one must fit again, so the key of the shown height is forgotten.
+      this._noteFits.delete(id);
+    }
   }
 
   /**
@@ -3071,10 +3092,10 @@ function lookKind(object) {
 }
 
 /**
- * The CSS font of a label's text when the browser has not loaded it yet, else "".
+ * The CSS font of a note's text when the browser has not loaded it yet, else "".
  * @param {NoteObject} object
  */
-function labelFont(object) {
+function noteFont(object) {
   /** @type {HTMLElement | null} */
   const text = object.content.querySelector(".table-note__text");
   if (!text?.isConnected || !document.fonts) return "";

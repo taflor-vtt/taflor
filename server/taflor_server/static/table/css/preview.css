@@ -1,8 +1,8 @@
 /* The preview of a master plot's table (templates/table/preview.html). Its top bar is the
    sandbox bar (sandbox.css); here is what only the preview has: the spoiler switch with its
    hint, the bar's one row on small screens, and the silhouettes of what the game master hid.
-   The bar uses Bootstrap variables with PhaseSix-like fallbacks like the sandbox bar, the
-   silhouettes the table's own (table.css), like the game master's hidden look. */
+   The bar takes the skin's tokens like the sandbox bar, the silhouettes the table's own
+   (table.css), like the game master's hidden look. */
 
 /* ---- The bar ----------------------------------------------------------------------------- */
 
@@ -14,13 +14,13 @@
 }
 
 .table-preview-page .sandbox-bar__button[aria-pressed="true"] {
-  background: rgba(var(--bs-primary-rgb, 79, 143, 219), 0.22);
-  border-color: rgba(var(--bs-primary-rgb, 79, 143, 219), 0.6);
+  background: rgba(var(--table-accent-rgb, var(--bs-primary-rgb, 79, 143, 219)), 0.22);
+  border-color: rgba(var(--table-accent-rgb, var(--bs-primary-rgb, 79, 143, 219)), 0.6);
 }
 
 .preview-bar__hint {
   margin-right: 4px;
-  color: var(--bs-secondary-color, rgba(222, 226, 230, 0.75));
+  color: var(--table-muted, var(--bs-secondary-color, rgba(222, 226, 230, 0.75)));
   white-space: nowrap;
 }
 

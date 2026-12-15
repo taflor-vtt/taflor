@@ -21,6 +21,8 @@ reminders and the outline of a session.
    `> quote`. To change it later, double-click the note.
 3. Click beside the note, or press ++esc++, to finish.
 
+A note grows taller when its text needs more room, and you can't make it lower than its text.
+
 ![A note with its look in the inspector](img/notes-note.png)
 
 In the [inspector](the-table.md#inspector) you choose the note's look:

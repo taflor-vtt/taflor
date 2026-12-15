@@ -464,7 +464,8 @@ export class Transformer {
 
   /**
    * Resize with a handle; the opposite handle stays put. The aspect ratio is kept (an edge handle
-   * scales the other side around the centre line) unless Shift is held; a die stays square.
+   * scales the other side around the centre line) unless Shift is held or the kind resizes
+   * freely (`freeResize`, a note); a die stays square.
    * @param {PointerEvent} event
    * @param {string} id
    * @param {number} hx  -1, 0 or 1
@@ -505,9 +506,9 @@ export class Transformer {
       const vy = -sin * (point.x - ax) + cos * (point.y - ay);
       let width = hx ? Math.max(minSize, hx * vx) : start.width;
       let height = hy && !label ? Math.max(minSize, hy * vy) : start.height;
-      // The aspect ratio stays unless Shift is held; an edge handle scales the other side around
-      // the box's centre line.
-      if ((!move.shiftKey && !label) || square) {
+      // The aspect ratio stays unless Shift is held or the kind resizes freely; an edge handle
+      // scales the other side around the box's centre line.
+      if ((!move.shiftKey && !label && !kind.freeResize) || square) {
         if (square && hx && hy) {
           width = height = Math.max(width, height);
         } else if (hx && hy) {
@@ -881,8 +882,9 @@ export class Transformer {
       }
       const grid = object.data.data.grid;
       if (JSON.stringify(grid) !== gesture.startGrids.get(id)) patch.data = { grid };
-      // A text label that got wider or narrower takes the height of its rewrapped text.
-      const fit = "width" in patch ? object.kindDef.afterResize(object) : null;
+      // A text label that got wider or narrower takes the height of its rewrapped text, a paper
+      // note made lower than its text grows back to it.
+      const fit = "width" in patch || "height" in patch ? object.kindDef.afterResize(object) : null;
       if (fit) {
         this.store.patchLocal(id, fit);
         Object.assign(patch, fit);

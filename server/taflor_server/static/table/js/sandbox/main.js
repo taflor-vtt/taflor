@@ -2,7 +2,9 @@
 import { readPage, startTable } from "../bootstrap.js";
 import { offlineClientHost, readPlugins } from "../clientHost.js";
 import { startOfflinePlugins } from "../plugins/page.js";
+import { registries } from "../plugins/registry.js";
 import { addCredits } from "../props/credits.js";
+import { TableSkin } from "../skin.js";
 import { Table } from "../Table.js";
 import { SandboxSync } from "./SandboxSync.js";
 
@@ -25,6 +27,8 @@ import { SandboxSync } from "./SandboxSync.js";
  * @property {import("../types.js").Player[]} players
  * @property {import("../types.js").TableLooks} looks
  * @property {import("./SandboxSync.js").SandboxRoll} roll
+ * @property {string} [dice_system]  the `diceSystems` entry every roll rolls with
+ *   (`<plugin>:<name>`); none, or one nobody registers: `standard:standard`
  * @property {Record<string, string>} labels
  * @property {import("../types.js").DicePreferences} dice_prefs
  * @property {import("../types.js").TablePreferences} prefs
@@ -66,6 +70,7 @@ const sync = new SandboxSync({
   props: config.props,
   looks,
   roll: config.roll,
+  diceSystem: config.dice_system,
   savedViews: config.saved_views,
 });
 const table = new Table(root, {
@@ -90,6 +95,11 @@ sync.rollLook = () => {
   // than life, on a wide screen the rest of the desk shows beside the map.
   const scale = Math.min(1, root.clientWidth / view.width, root.clientHeight / view.height);
   sync.table = { ...sync.table, settings: { ...sync.table.settings, start_view: { x: view.x, y: view.y, scale } } };
+}
+// The bar sits outside the table's root: it takes the skin's tokens as well (sandbox.css).
+{
+  const bar = document.querySelector(".sandbox-bar");
+  if (bar instanceof HTMLElement) new TableSkin(bar, registries.registry("skins"), config.theme?.skin ?? "", { stylesheet: false });
 }
 // The bundled plugins, from the host's config (`plugins`, `bundled.page_entries()`).
 startTable(root, table, config, startOfflinePlugins({ plugins: readPlugins(config), table }));
