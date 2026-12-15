@@ -11,7 +11,7 @@ applies_to: pre-release
 [Fog of war](../glossary.md#fog-of-war) covers the parts of a [battlemap](battlemaps.md) that the
 players haven't explored yet. As the players move their tokens, the fog lifts around them and
 stays lifted. There are no walls or lines of sight: a token reveals everything within its range,
-also behind a wall drawn on the map.
+even behind a wall drawn on the map.
 
 ## Switching it on { #setup }
 

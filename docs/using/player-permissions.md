@@ -36,8 +36,8 @@ paths and dice while they may create them, and their measurements at any time.
 ## Giving an object to a player { #controlled-by }
 
 *Controlled by* in the [inspector](the-table.md#inspector) gives an object to one or more players.
-They can then move it, and change it as far as the Players tab allows. A player's own character's
-tokens are theirs without this ([Tokens](tokens.md#control)).
+They can then move it, and change it as far as the Players tab allows. The tokens of a player's own
+character are theirs without this ([Tokens](tokens.md#control)).
 
 ## Everyone may edit { #edit-all }
 

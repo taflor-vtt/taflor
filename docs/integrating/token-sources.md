@@ -33,7 +33,7 @@ A line's `badges` show beside the name. The first names the player, or marks an 
 a meter of five bars for the initiative bonus, and a bonus the meter can't draw gets no badge. A
 badge's `title` is its tooltip, and screen readers read it instead of the bars, so a meter badge
 says its value in words. The core leaves out a badge it can't draw (a text over 60 characters, a
-meter over 10 bars) and logs why, which is why the app shortens long player names itself.
+meter over 10 bars) and logs why. The app therefore shortens long player names itself.
 
 ## The record { #resolve }
 

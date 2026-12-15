@@ -43,7 +43,7 @@ the provider's [policies](table-data.md#policies) say the same on the server:
 
 - `condition` is `hidden_by` `hide_condition`, so while the switch is on, players' copies of the
   token have no condition
-- `hide_condition` is written by the game master and visible to the game master only.
+- only the game master writes `hide_condition` and sees it
 
 The game master gets a checkbox "Players see condition", with the overlay's `label` in it, in
 the inspector and the context menu of a token with a condition. While the condition is hidden, the

@@ -21,14 +21,16 @@ allows, and security reports go to the contact in `SECURITY.md` (§13.5).
 - One version, [semantic versioning](https://semver.org/) `MAJOR.MINOR.PATCH`, for the whole
   repository: the Python packages `taflor-server` and `taflor-protocol` and the JavaScript
   packages `@taflor/protocol`, `@taflor/client` and `@taflor/testkit` always carry the same
-  number. The JavaScript packages aren't published from 0.8.0 on ([npm](https://lorebase.eu/taflor/taflor/src/branch/main/RELEASING.md#npm)), and they keep
-  the number anyway, so no copy drifts.
+  number. The JavaScript packages aren't published from 0.8.0 on
+  ([npm](https://lorebase.eu/taflor/taflor/src/branch/main/RELEASING.md#npm)), and they keep the
+  number anyway, so no copy drifts.
 - The file `VERSION` in the repository root is the single source. `scripts/version.py` copies it
   into `taflor_server.__version__` (which the wheel reads) and into every `package.json`, and the
   checks fail when a copy disagrees.
 - Between releases, main carries the next version as a development version: `0.2.0.dev0` in
-  Python (PEP 440), `0.2.0-dev.0` in the `package.json` files. Only a release commit carries a plain `X.Y.Z`.
-- Releases are tagged with an annotated tag of the plain number, `0.1.0`, without a `v`.
+  Python (PEP 440), `0.2.0-dev.0` in the `package.json` files. Only a release commit carries a
+  plain `X.Y.Z`.
+- Each release gets an annotated tag of the plain number, `0.1.0`, without a `v`.
 
 Until 1.0, the first standalone release (§14.5), versions are `0.x`:
 
@@ -60,8 +62,8 @@ How they relate to the product version:
 - A release carries exactly one value of each. `@taflor/protocol` exports `PROTOCOL_VERSION`
   and `API_VERSION` for that release.
 - The client and the server ship in the same `taflor-server` release, so within one deployment
-  they always agree on `PROTOCOL_VERSION` (§3.1). A browser tab still open on an older
-  client is closed with code 4426 and reloads once (§6.2).
+  they always agree on `PROTOCOL_VERSION` (§3.1). The server closes a browser tab still open on
+  an older client with code 4426, and the tab reloads once (§6.2).
 - When a release changes an interface version, its changelog says so and names the new value.
   A change to the protocol or an API is never hidden in a PATCH release.
 - After 1.0, a MAJOR of the server or plugin API needs a MAJOR of the product. Raising
@@ -83,8 +85,8 @@ with hashes or from the tag on lorebase (§14.4). With such a pin it can rely on
   `collectstatic` installs the client of the same release, and the protocol versions agree.
 - The public surface is `taflor_server.api` (and the `TableHost` interface it implements).
   Imports from anywhere else in `taflor_server` may break in any release.
-  [Host interface](../extending/reference/host.md) lists what is stable since 0.5: it changes only as an
-  announced break in a MINOR release.
+  [Host interface](../extending/reference/host.md) lists what is stable since 0.5: it changes only
+  as an announced break in a MINOR release.
 - PATCH releases are safe to take: no change to an interface, no breaking change, no
   migration that changes existing data in a way the release before didn't expect.
 - Every other change is in the changelog, with breaking changes marked, deprecations with

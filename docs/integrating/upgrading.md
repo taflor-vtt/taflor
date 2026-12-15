@@ -22,8 +22,7 @@ The official index at `https://taflor.org/registry/index.json` is no longer sign
 1.5 reads it unsigned, like any other catalogue in `plugins.catalogs`. Taflor 1.2 to 1.4 refuse
 it, so a host offers nothing from the registry until it moves to 1.5. A host that sets
 `TABLE_REGISTRY_KEYS` requires a signature, which the index doesn't have now, so leave the
-setting out. Server extensions no longer install from the registry
-(`registry:<id>`). A host installs its extensions as Python packages anyway, so this changes
+setting out. Server extensions no longer install from the registry (`registry:<id>`). A host installs its extensions as Python packages anyway, so this changes
 nothing for it.
 
 A block from a catalogue no longer switches a plugin off, `malware` included. The plugin keeps
@@ -143,15 +142,16 @@ as `&#47;` or control characters hide the slashes or the scheme. Links open with
 1.0 brings server extensions: Django apps that add to the server through `taflor_server.api`,
 in a host as on a standalone instance ([Server extensions](../extending/server-extensions.md)).
 A host without extensions runs as before. Run `manage.py migrate` and `collectstatic` as always,
-and check your overrides of `token_provider`, `resolve` and `policies` (the second section). That section is
-the only one a host may have to act on.
+and check your overrides of `token_provider`, `resolve` and `policies` (the second section).
+That section is the only one a host may have to act on.
 
 ### Migrations { #migrations-1-0 }
 
 `manage.py migrate` adds one empty table, `table.0014_extension_records` (ExtensionRecord). Only
 the standalone server writes it, with the extensions it installed, so in a host it stays empty.
-`taflor_standalone.0004` (ExternalIdentity, the logins at OIDC providers) belongs to the standalone server's own app,
-`taflor_server.standalone`, which only the standalone settings install. A host doesn't run it.
+`taflor_standalone.0004` (ExternalIdentity, the logins at OIDC providers) belongs to the
+standalone server's own app, `taflor_server.standalone`, which only the standalone settings
+install. A host doesn't run it.
 
 ### Token providers from extensions { #extension-providers }
 
@@ -261,7 +261,7 @@ player's browser. A dice system that reads a value such as a minimum from the co
 up itself for table rolls, for example from the actor in `context["taflor"]["actor"]`, or ignore
 it. Initiative rolls and `api.broadcast_roll` still pass `{}`.
 
-Refused rolls now count toward the roll limit.
+Refused rolls now count towards the roll limit.
 
 ### Migrations { #migrations-0-11 }
 
@@ -303,7 +303,7 @@ The table sends the sheet protocol's `hello` to a host frame only when `host.she
 `table-panel-refresh`, and may send v1 `key`, `notice`, `portrait` and `roll.request`. A frame
 opened for a token then gets `refresh` on every change of that token's data outside `data.ext`,
 throttled to 250 ms, not only on `health` and `protection_used`. Expect more reloads of a page
-that shows status effects or other token data. Turn it on after your pages have been checked on a
+that shows status effects or other token data. Turn it on once you have checked your pages on a
 staging instance.
 
 `host.sheets.kinds` is new and optional: sheets by provider and kind, for sources beyond the four
@@ -428,8 +428,8 @@ and its policies stay as they are: the server still keeps a key from players whi
 To show them again, register a token overlay for each key in a plugin of your own and ship it
 with your host ([Shipping a host's own plugins](host-plugins.md)). Give each overlay the `key` it
 draws and the `hiddenBy` switch of its policy: the GM then gets the "Players see <label>" switch
-back, and sees the overlay dimmed while it is on ([Token overlays](../extending/reference/registries.md#token-overlays)).
-Your plugin brings its own CSS, icons and texts, in every language you offer. The stand-in
+back, and sees the overlay dimmed while it is on
+([Token overlays](../extending/reference/registries.md#token-overlays)). Your plugin brings its own CSS, icons and texts, in every language you offer. The stand-in
 host's test plugin in the repository,
 `server/taflor_server/testing/standin/table_plugins/standin-marks/`, draws both the way the
 core used to, if you want a start.
@@ -469,8 +469,8 @@ SourceEntry(
 
 `role`, `role_display` and `tier` are deprecated since 0.8.0, and 0.9.0 removes them
 ([From 0.8 to 0.9](#picker-badges-only)). On 0.8 the picker still draws them as before for an
-entry without `badges`, so a provider that sends them keeps its badges. An entry with `badges` shows only those. Screen readers hear the tier
-badge by its title, "Tier 2 of 4". A label or title longer than 60 characters, an empty label, or a
+entry without `badges`, so a provider that sends them keeps its badges. An entry with `badges`
+shows only those. Screen readers hear the tier badge by its title, "Tier 2 of 4". A label or title longer than 60 characters, an empty label, or a
 meter outside 1 to 10 bars leaves the badge out of the picker, with a warning in the server's log.
 
 ### Leave initiative to the combat if it is costly { #lazy-initiative }
@@ -516,8 +516,8 @@ whose pattern was changed before 0.7.0 stored every key, so it keeps its pattern
   `ProtocolError` with its `index`. Use it to seed a campaign table instead of a loop of
   `create_object` calls ([Operations](../extending/reference/server-api.md#operations)).
 - The combat tracker: `api.add_combatant`, `api.set_initiative` and `api.remove_combatant` change
-  a table's combat as the game master's tracker does, for a sheet that sends a pet into combat,
-  say. Add every token first and set the initiatives after, because the combat begins as soon as
+  a table's combat as the game master's tracker does, for example for a sheet that sends a
+  pet into combat. Add every token first and set the initiatives after, because the combat begins as soon as
   every combatant has one ([Combat](../extending/reference/server-api.md#combat)).
 - Kept after a reload: the optional `LibraryProvider.kept(table, object_ids)` says what the
   library kept of the table's objects, `{object_id: kept}` with what `keep_as` returned for each.
@@ -586,8 +586,8 @@ exports what hosts used to import from elsewhere ([Server API](../extending/refe
 | `TableObject.objects.select_for_update()` on a row to serialise a change | `api.table_lock(table)` |
 
 Foreign keys to the table's models stay as they are, named by label (`"table.Game"`,
-`"table.TableObject"`). [What a host may read](../extending/reference/server-api.md#stable-fields) lists the model
-fields that are stable, now with `created_at`, `modified_at` and `TableObject.created_by`.
+`"table.TableObject"`). [What a host may read](../extending/reference/server-api.md#stable-fields)
+lists the model fields that are stable, now with `created_at`, `modified_at` and `TableObject.created_by`.
 
 A host that built the config of a preview or a sandbox page from private modules switches to
 `api.offline_config` and `api.preview_config` ([Pages without a socket](#offline-pages-hosts)).
@@ -604,13 +604,13 @@ which no client patch may write, the game master's included.
 From 0.6.0 on, the core removes a table's cloth image with the table and an object's file with
 the object on every delete: when the table or object goes with its game, in a cascade, or in the
 admin. In 0.5 only an object deleted on its own lost its file. A host that removed these files
-itself, in a `post_delete` receiver say, can drop that code.
+itself, in a `post_delete` receiver for example, can drop that code.
 
 ### Lock tables in order { #lock-order }
 
 The API functions take the table's lock (`table_lock`) before they lock an object, as the socket
 does, so a player's change that comes in during a host's transaction waits for its commit. A
-transaction that changes several tables, a host's own clone of a campaign say, takes their locks
+transaction that changes several tables, such as a host's own clone of a campaign, takes their locks
 first: `api.table_lock` for each of them, lowest pk first. Otherwise two such transactions can
 deadlock each other ([Keeping tables in step](../extending/reference/server-api.md#sync)).
 
@@ -622,8 +622,8 @@ pixels, 30 MiB, and no keys, which switches those prop sites off). In 0.5 an upl
 import without them failed. A host keeps only the ones it changes. The four limits are stable
 since 0.6.0. The two keys, like `TABLE_STATIC_ORIGIN`, `TABLE_MEDIA_ORIGIN`,
 `TABLE_FRAMES_ORIGIN` and `TABLE_PROP_IMPORT_EXTRA_HOSTS`, are not stable and may change in any
-release ([Settings](../extending/reference/host.md#settings)). `TABLE_PROP_IMPORT_EXTRA_HOSTS` has to be a
-list or tuple of host names: a single text raises `ImproperlyConfigured` at the import.
+release ([Settings](../extending/reference/host.md#settings)). `TABLE_PROP_IMPORT_EXTRA_HOSTS` has
+to be a list or tuple of host names: a single text raises `ImproperlyConfigured` at the import.
 
 ### Decide on fog and real dice { #new-settings }
 
@@ -656,7 +656,6 @@ class PlatformHost(DefaultHost):
   named them, although the server allowed the owners. A host that set `controlled_by` only for
   that can stop. "Roll for all NPCs" leaves every token a player controls or owns to its player,
   so a token with a controller but no owned source is no longer rolled as an NPC.
-
 - Your own client plugins: `TABLE_HOST_PLUGIN_DIRS` lists directories of plugins the host
   ships (its system plugin, skins, panels). The server runs them like its bundled plugins, on for
   every table. A plugin id that is taken already stops the server at start
@@ -671,8 +670,8 @@ class PlatformHost(DefaultHost):
   translation as `label`, or name the `icon`.
 - Duplicated objects: a client's `object.duplicate` copies the table object but not the
   host's own links to it. Connect a receiver to `api.objects_duplicated` to copy them
-  ([Signals](../extending/reference/server-api.md#signals)). It runs inside the transaction, and an exception rolls
-  the duplicate back.
+  ([Signals](../extending/reference/server-api.md#signals)). It runs inside the transaction, and an
+  exception rolls the duplicate back.
 - Keeping refused with a reason: `LibraryProvider.keep_as` may raise `api.KeepRefused(message)`
   to refuse with a text for the GM, and `api.AlreadyKept(kept)` for an object it kept before. The
   table then answers 409 `keep.already` and names what was kept, with a link when `kept` has a
@@ -693,8 +692,8 @@ class PlatformHost(DefaultHost):
   file creators subclass the exported `ImageCreator`, `MapCreator` and the others, and
   `grid_under`, `spot` and `table_props` help its creators place objects and offer props
   ([Table documents](../extending/reference/server-api.md#docs)).
-- Rolls from outside the tables: `api.broadcast_game_roll(game, result, ...)` shows one roll, a
-  character sheet's, say, at every table of a game with one `roll_id`, so it is logged once. Use
+- Rolls from outside the tables: `api.broadcast_game_roll(game, result, ...)` shows one roll, such
+  as a character sheet's, at every table of a game with one `roll_id`, so it is logged once. Use
   it instead of one `broadcast_roll` per table. `tokens={table id: object id}` names the token
   the dice land on at each table.
 - Moving tokens to another source: `api.repoint_sources(mapping, tables=None)` points the tokens
@@ -709,7 +708,7 @@ class PlatformHost(DefaultHost):
 ### The table page in the host's site { #table-page }
 
 - The page's head: `TableHost.page_head(request, table)` returns links for the page's `<head>`
-  (`stylesheet`, `icon` or `apple-touch-icon`), an icon font or a favicon say. The page's
+  (`stylesheet`, `icon` or `apple-touch-icon`), such as an icon font or a favicon. The page's
   Content Security Policy takes stylesheets and fonts from the site and `STATIC_URL` only.
 - Sending a table elsewhere: `TableHost.table_page_redirect(request, table, role)` returns a URL
   the core's address of the table (`table:detail`) sends that role to, or None to show the page
@@ -736,8 +735,8 @@ page's config: labels, plugins, props, preferences and the skin. `api.preview_co
 table, ...)` builds a whole preview: the table as its game master receives it, with every object,
 hidden ones and GM info included, and its `looks` leave out the table's other game masters. A
 preview therefore shows spoilers, and the host checks first that the visitor may see the table at
-that level ([Pages without a socket](../extending/reference/server-api.md#offline-pages)). The templates around
-both configs are in [Preview and sandbox pages](preview-pages.md).
+that level ([Pages without a socket](../extending/reference/server-api.md#offline-pages)). The
+templates around both configs are in [Preview and sandbox pages](preview-pages.md).
 
 ### What players and game masters notice { #visible-changes }
 

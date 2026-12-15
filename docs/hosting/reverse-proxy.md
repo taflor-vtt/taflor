@@ -30,8 +30,8 @@ gateway of the Compose network, not `127.0.0.1`:
 docker network inspect taflor_default --format '{{(index .IPAM.Config 0).Gateway}}'
 ```
 
-Name only the proxy, never a network that clients share. Left empty, Taflor can't tell the
-browsers apart, so its limits per address can't protect the logins.
+Name only the proxy, never a network that clients share. When the setting is empty, Taflor can't
+tell the browsers apart, so its limits per address can't protect the logins.
 
 ## Caddy { #caddy }
 

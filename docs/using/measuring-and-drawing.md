@@ -29,8 +29,8 @@ second ++esc++ turns the ruler off.
 To keep a line, click *Keep as measurement* before it fades, or hold ++alt++ when you let go. It
 then becomes a measurement ([below](#measurements)).
 
-The distance is measured in a straight line. Without a battlemap with a grid under the start,
-the ruler shows no number.
+The ruler measures the distance in a straight line. Without a battlemap with a grid under the
+start, it shows no number.
 
 While you drag a token over a battlemap, a dashed line and the distance follow it, for you only.
 
@@ -68,13 +68,13 @@ The bar of a selected path sets its look:
 - *Colour*, *Width* and *Spacing*.
 - *Start* and *End*: a marker at either end, such as an arrow.
 - *Label*: a text along the path.
-- *Smooth curve*: rounds the path through its points, or straight corners.
+- *Smooth curve*: rounds the path through its points. Off, the path has straight corners.
 - *Motion* and *Motion speed*: an animation along the path, such as *Step by step*, *Draw
   itself* or *Marching*.
 
 *Edit nodes*, in the bar or the context menu, lets you move, add and remove the path's points.
 
-By default only the game master draws paths. The game master can allow it for players.
+By default only the game master draws paths, but the game master can allow it for players.
 
 ## Markers { #markers }
 

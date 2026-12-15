@@ -16,8 +16,8 @@ setup](unattended.md), which spares you the setup token.
 ## One replica { #replicas }
 
 Without Redis, Taflor keeps the table's messages inside one process ([More
-processes](scaling.md)). Run one replica of the `taflor` service then. More replicas need two
-things: `REDIS_URL`, and a `/data` that every replica shares, since the uploads and the plugins
+processes](scaling.md)). In that case, run one replica of the `taflor` service. More replicas need
+two things: `REDIS_URL` and a `/data` that every replica shares, since the uploads and the plugins
 live there. A Swarm volume belongs to one node, so the stack below pins both services to one node
 with a label. With a shared file system you can drop that.
 

@@ -8,7 +8,7 @@ applies_to: pre-release
 
 # The taflor command { #commands }
 
-`taflor` is the command line tool of the standalone instance. In the container it runs as
+`taflor` is the command-line tool of the standalone instance. In the container it runs as
 `docker compose exec taflor taflor <command>`, and without Docker as `taflor <command>` with the
 instance's settings in the environment ([Installing without Docker](without-docker.md)).
 `taflor <command> --help` describes each command.

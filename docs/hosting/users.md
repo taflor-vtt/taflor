@@ -18,9 +18,9 @@ game](../using/joining.md) describes both from the player's side.
 The first instance account is the administrator from the setup wizard ([The first
 start](first-start.md)). More come from three places:
 
-- *Add account* on the [Users screen](#users-screen), with a name, an optional email address and
-  a password that meets the [password rules](#passwords). The account is no admin. The audit log
-  records who made it.
+- *Add account* on the [Users screen](#users-screen), with a name, an optional e-mail address
+  and a password that meets the [password rules](#passwords). The account is not an admin. The
+  audit log records who made it.
 - the Django admin at `/admin/`: *Users* and *Add user*, with a name and a password.
 - the command line, for another administrator:
 
@@ -61,10 +61,10 @@ reset by mail: a game master of its game sets a new password on the game page
 ## The Users screen { #users-screen }
 
 *Users* under `/manage/` lists the instance accounts with their roles, their last login and their
-sessions. *Add account* makes another instance account, for instance admins only. A name that
-starts with `ga+` is refused, because Taflor keeps that for game accounts. *End all sessions* logs an account out everywhere, and its open tables close within a few
-seconds. Where the instance keeps its sessions in signed cookies, they can't be ended there and
-end when they expire.
+sessions. *Add account* makes another instance account, for instance admins only. Taflor refuses
+a name that starts with `ga+`, because it keeps that for game accounts. *End all sessions* logs an
+account out everywhere, and its open tables close within a few seconds. Where the instance keeps
+its sessions in signed cookies, they can't be ended there and end when they expire.
 
 Below the accounts, the screen lists the game accounts and the open invites of every game, for
 game masters those of their own games. Invites are made on the game page, and players make their
@@ -79,9 +79,9 @@ accounts list shows each account's logins at other sites, and *Remove* takes one
 Every password has to pass the instance's rules: at least 8 characters, not a common password,
 not only digits and not too close to the account's name. An instance account changes its password
 at `/accounts/password_change/`, a game account at `/g/<game key>/password/`. A game account finds
-*Change password* in the bar at the top of the pages, an instance account on its *Account* page. An account an OIDC login made has no
-password: *Your logins* (`/accounts/logins/`) shows how it logs in. When an instance
-account lost its password:
+*Change password* in the bar at the top of the pages, an instance account on its *Account* page.
+An account made by an OIDC login has no password: *Your logins* (`/accounts/logins/`) shows how it
+logs in. When an instance account has lost its password:
 
 - with mail set up, the login page offers *Forgot your password?* ([Mail for the password
   reset](configuration.md#mail)).
