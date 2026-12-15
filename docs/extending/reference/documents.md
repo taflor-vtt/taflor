@@ -121,7 +121,7 @@ locks the game's row, then the document, and listeners run after the commit.
 
 ## Limits { #limits }
 
-The setting `TABLE_DOCUMENTS` changes them, a dict with these keys:
+The setting `TABLE_DOCUMENTS`, a dict with these keys, changes them:
 
 | key | default |
 |---|---|

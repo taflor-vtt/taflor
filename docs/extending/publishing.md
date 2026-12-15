@@ -86,8 +86,8 @@ release.
 
 ### Taflor's own plugins { #taflor-plugins }
 
-The monorepo [taflor/plugins](https://lorebase.eu/taflor/plugins) follows this pattern, and its
-scripts can be copied:
+The monorepo [taflor/plugins](https://lorebase.eu/taflor/plugins) follows this pattern, and you can
+copy its scripts:
 
 - Each plugin is a folder of its own under `plugins`. Its
   [build script](https://lorebase.eu/taflor/plugins/src/branch/main/scripts/build.py) builds the
@@ -161,8 +161,8 @@ A catalogue lists several plugins in one JSON file. An admin adds its URL to `pl
 ```
 
 Each version needs `version`, an `https` URL of its manifest, whose `download` points at the
-archive, and the archive's hash. The catalogue leaves out entries without them. `api` and `tier`
-are shown to the admin before the install, which computes the tier again from the files.
+archive, and the archive's hash. The catalogue leaves out entries without them. The admin sees
+`api` and `tier` before the install, and the install computes the tier again from the files.
 
 The format is the JSON Schema `catalogue/v1.json`, served at
 `https://taflor.org/schemas/catalogue/v1.json`. It also has a plugin's `title`, `description`,

@@ -101,8 +101,8 @@ zip -r sea-patterns.zip sea-patterns -x 'sea-patterns/tests/*'
 ```
 
 The `-x` keeps a `tests/` folder out of the zip, as the finished example has one ([Testing a
-plugin](testing.md)). Test modules are code, and a plugin with code isn't content any more: a game
-master couldn't install it.
+plugin](testing.md)). Test modules are code, and a plugin with code is no longer a content plugin, so
+a game master couldn't install it.
 
 At a table of your game, open *Settings*, tab *Table*, and click *Plugins and skin of this game*.
 On the game's page, click *Install a plugin into this game*, choose the zip and click *Fetch and
@@ -156,7 +156,7 @@ again and enable the new version the same way.
 
 - [Content plugins](content-plugins.md) lists every catalogue a content plugin can fill.
 - [Skins](skins.md) adds CSS: new inks for text and a look for the whole table.
-- [Writing a plugin](plugins.md) adds JavaScript: effects, menu entries and tools.
+- [Client plugins](plugins.md) adds JavaScript: effects, menu entries and tools.
 - [Testing a plugin](testing.md) checks a plugin without a browser.
   `sea-patterns/tests/test_sea_patterns.mjs` is such a test.
 - [Publishing a plugin](publishing.md) offers it to other instances.

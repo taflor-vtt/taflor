@@ -46,7 +46,7 @@ this way, in `server/taflor_server/plugins/`.
 
 - `layer`: `map`, `objects` (the default) or `tokens`. A plugin adds no layers of its own.
 - `snap`: `cell` (the default) or `none`. With `cell`, an object about a cell or larger aligns its
-  edges with the grid of a battlemap, a smaller one is centred in a cell. The table snaps when
+  edges with the grid of a battlemap, and a smaller one is centred in a cell. The table snaps when
   someone places or moves an object, unless the battlemap's "Snap to grid" is off. The server
   stores the position it receives and doesn't check it.
 - `carriedByMaps`: whether a battlemap takes the object along when it moves or is scaled. `true`
