@@ -2042,7 +2042,9 @@ export class Table {
    * than its text (by hand, by the server's estimate, by an older page) grows again, and since
    * papers only grow, two tabs that measure apart end at the larger height.
    * A fresh state writes nothing: its labels are noted, not refitted, and its papers grow on this
-   * page only (`ObjectStore.showLocal`), as they do for whoever may not change them.
+   * page only (`ObjectStore.showLocal`), as they do for whoever may not change them. Such a
+   * paper's key is forgotten, so the next upsert, which brings the stored height back, fits it
+   * again (and writes the fit where the user may change the note).
    * @param {import("./objects/TableObject.js").TableObject} object
    */
   _watchNote(object) {
@@ -2094,6 +2096,9 @@ export class Table {
       this.sync.update(id, fit);
     } else {
       this.store.showLocal(id, fit);
+      // The server still has the old height, and its next upsert of the note brings it back:
+      // that one must fit again, so the key of the shown height is forgotten.
+      this._noteFits.delete(id);
     }
   }
 

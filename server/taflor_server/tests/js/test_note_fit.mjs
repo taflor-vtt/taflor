@@ -2,8 +2,9 @@
 // keeps its top edge, one that fits keeps its height, and none ever shrinks; a resize below the
 // text's height ends at it. A text label still takes its text's height around its centre. The
 // table writes a fit where the user may change the note and shows it on this page only on a fresh
-// state and for everyone else. A note resizes freely (`freeResize`), Shift or not. The node DOM has no layout: each test gives the text element the
-// sizes a browser would measure.
+// state and for everyone else, and fits again when an upsert brings the stored height back. A
+// note resizes freely (`freeResize`), Shift or not. The node DOM has no layout: each test gives
+// the text element the sizes a browser would measure.
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -122,6 +123,35 @@ test("a fresh state and a page that may not change the note show the grown paper
   player.subject._watchNote(shown);
   player.frame();
   assert.deepEqual([player.sent, shown.data.height], [[], 328]);
+});
+
+test("an upsert that brings the stored height back fits the paper again: shown for a player, written by the GM", () => {
+  // The GM moves the note: the server's upsert has the stored height, 120, not the 328 shown.
+  const upsert = (paper) => {
+    paper.setData({ ...paper.data, x: 300, height: 120 });
+  };
+
+  const shown = note({ height: 120, needs: 300 });
+  const player = table([shown], { gm: false });
+  player.subject._watchNote(shown);
+  player.frame();
+  assert.equal(shown.data.height, 328);
+  upsert(shown);
+  player.subject._watchNote(shown);
+  player.frame();
+  assert.deepEqual([player.sent, shown.data.height], [[], 328]);
+
+  const fresh = note({ height: 120, needs: 300 });
+  const gm = table([fresh]);
+  gm.store.applyingState = true;
+  gm.subject._watchNote(fresh);
+  gm.store.applyingState = false;
+  gm.frame();
+  assert.deepEqual([gm.sent, fresh.data.height], [[], 328]);
+  upsert(fresh);
+  gm.subject._watchNote(fresh);
+  gm.frame();
+  assert.deepEqual([gm.sent, fresh.data.height], [[["n1", { x: 300, y: 50, height: 328 }]], 328]);
 });
 
 test("a text label is fitted only where the user may change it, and never on a fresh state", () => {
