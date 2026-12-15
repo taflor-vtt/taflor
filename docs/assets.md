@@ -94,6 +94,7 @@ names the model next to them.
 | `website/demo/img/sea-cave.webp`, `kesterby.webp`, `false-light.webp`, `cave-mouth.webp` | AI-generated with FLUX.3 [klein] (`img/PROMPTS.md`) | CC0 1.0 by Sven Bröckling (`LICENSES/CC0-1.0.txt`) |
 | `server/taflor_server/static/table/sandbox/battlemap.svg`, `battlemap.jpg` | Sven Bröckling (the JPG is the SVG's 2× raster), the server sandbox's battlemap | CC0 1.0 (`LICENSES/CC0-1.0.txt`) |
 | `website/src/assets/table-1122.webp`, `table-1122.jpg`, `table-2244.webp` | screenshots of the demo table (own work: its battlemap above, the table client's fonts and cloth patterns) | GPL-3.0-or-later (REUSE.toml default) |
+| `docs/extending/img/ui-map-*.png`, `clocks-table.png`, `sea-patterns-waves.png` | screenshots of the table on the demo's battlemap `sea-cave.webp`, taken by `scripts/docs-ui-map.sh` | CC-BY-4.0 (the docs' licence, the battlemap in them is CC0) |
 
 ## Removed at the cut
 
