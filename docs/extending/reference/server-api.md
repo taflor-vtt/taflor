@@ -15,10 +15,10 @@ change in any release. The host interface itself (`TableHost`, the providers, `D
 
 ## Its version { #version }
 
-`api.API_VERSION` is the server API's version, `"1.2.0"` since 1.4.0 (`"1.1.0"` from 1.1 to 1.3,
-`"1.0.0"` in 1.0). MINOR adds names, MAJOR breaks them, as for the plugin API, and CI refuses a
-break of a name or signature without a new MAJOR of both `API_VERSION` and the product. An
-announced break in a MINOR release of Taflor
+`api.API_VERSION` is the server API's version, `"1.3.0"` since 1.7.0 (`"1.2.0"` from 1.4 to 1.6,
+`"1.1.0"` from 1.1 to 1.3, `"1.0.0"` in 1.0). MINOR adds names, MAJOR breaks them, as for the
+plugin API, and CI refuses a break of a name or signature without a new MAJOR of both
+`API_VERSION` and the product. An announced break in a MINOR release of Taflor
 ([The product version](../../integrating/versioning.md#product-version)) therefore changes
 behaviour, settings or screens, never a name or signature of `taflor_server.api`.
 
@@ -605,6 +605,16 @@ A sandbox adds its scene (`table`, `me`, `objects`, `views`, `sources`, `players
 and the rest that `static/table/js/sandbox/main.js` reads) and passes its skin. The templates
 around these configs, with the elements the scripts look for, are in
 [Preview and sandbox pages](../../integrating/preview-pages.md).
+
+`note_html(text)` (since API 1.3.0) turns a note's or GM info's text, the table's Markdown, into
+the cleaned HTML the table shows, `""` for none. It is the `html` that `snapshot` and the table's
+messages send with these objects. The objects of a sandbox's scene reach the page without the
+server, so the host fills their `html` with it:
+
+```python
+html = api.note_html(text)
+note = {"id": "tide", "kind": api.KIND_NOTE, "data": {"text": text}, "html": html, ...}
+```
 
 `preview_config(request, table, *, portrait_url=None, skin=None, labels=None)` gives the whole
 config of `static/table/js/preview/main.js`: `offline_config` with the table as its game master

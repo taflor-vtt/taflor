@@ -629,6 +629,20 @@ class PageConfigTests(OperationTestCase):
         for key in ("props", "prefs", "max_upload_mb", "debug"):
             self.assertIn(key, config)
 
+    def test_note_html(self):
+        """The html of a note in an offline config, as the table's messages
+        send it: the same as the shaped object's."""
+        text = "**Tide** at dusk\nsee [the chart](https://example.org/chart) <script>x</script>"
+        note = make_object(self.table, kind=api.KIND_NOTE, data={"text": text})
+        html = api.note_html(text)
+        self.assertEqual(html, note.as_dict()["html"])
+        self.assertIn("<strong>Tide</strong>", html)
+        self.assertIn("<br", html)
+        self.assertIn('target="_blank" rel="noopener noreferrer"', html)
+        self.assertNotIn("<script", html)
+        for empty in ("", "  ", None, 3):
+            self.assertEqual(api.note_html(empty), "")
+
     def test_preview_config(self):
         from taflor_server.host import get_host
 

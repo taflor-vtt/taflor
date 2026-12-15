@@ -128,3 +128,9 @@ Both interpreters run the test vectors of `protocol/conformance/dice/v1.json`.
 `parse(expression)` returns a plan or throws, `evaluate(plan, context, random)` returns a
 `RollResult` of the server's shape, and `initiative(record)` an `InitiativeSpec` or `null`. Real
 tables always roll on the server.
+
+A page rolls with `standard:standard` unless its config names another entry. A host's sandbox does
+that with `dice_system`, such as `"my-dice:pool"` for a system its plugin `my-dice` registers (since
+1.7.0, [The sandbox](../integrating/preview-pages.md#offline-pages-sandbox)). Every roll of the page
+then goes through that system: the bar's roll, the dice log's field and initiative. An id that no
+plugin has registered yet rolls as `standard` until it does.
