@@ -44,7 +44,7 @@ built.
 | `pathStyles` | no | `paths:solid` | `{label, group, defaults: {color, width, spacing}, animatable, stamped?, spaced?, render(pathCtx)}`. Helpers in `paths.decor` |
 | `pathMotions` | no | - | `{label, scope, group?, stamp?(pathCtx, index, count, timing), path?(pathCtx, wrapper, timing)}` + CSS |
 | `pathMarkers` | no | `none` | `{label, render(pathCtx, at, dir)}` |
-| `markerStyles` | yes | - | `{label, group: "position" \| "effect" \| <group>, ...}`: a marker's glyph or effect area |
+| `markerStyles` | yes | - | `{label, group: "marker-position" \| "marker-effect", ...}`: a marker's glyph or effect area. Needs a [data file](#marker-groups) |
 | `notePapers` | yes | `papers:sticky` | `{label, font?, size?, align?}` + CSS on `[data-note-style]` |
 | `noteFonts` | yes | `papers:default` | `{label}` + CSS on `.table-note[data-note-font]`, with its `@font-face` |
 | `noteInks` | yes | `papers:light` | `{label}` + CSS on `[data-note-ink]` |
@@ -64,6 +64,27 @@ built.
 | `sheetKinds` | no | - | `{kind, url, origins, provider?, sandboxed?, plugin?}`: `url` a string with `{ref}` for the URL-encoded JSON of the sheet's source reference, or a function of the reference. `provider` defaults to `docs`. The loader registers a manifest's `sheets` here as `<plugin>:<kind>`, sandboxed, below the plugin's frames folder (since 0.11) |
 | `tokenOverlays` | no | - | `{label, render(token, element), slot?, key?, hiddenBy?, when?(token)}`, drawn since 0.8.0 ([Token overlays](#token-overlays)) |
 | `objectKinds` | no | fallback object | the browser half of an object kind (`Class`, `label`, ...). The server half is `contributes.objectKinds.<name>` in the manifest ([Object kinds](../object-kinds.md)) |
+
+## Marker styles need a data file { #marker-groups }
+
+The server accepts a marker only in a style whose group it knows, and it reads the group from the
+plugin's data file:
+
+```json
+"contributes": {"markerStyles": {"names": ["buoy"], "data": "markers.json"}}
+```
+
+Each entry of `markers.json` names its `group`, `marker-position` or `marker-effect`. The table
+registers the entries from that file, so the plugin's code must not register them again. A
+[client plugin](../plugins.md) can bring its marker styles this way too, with its stylesheet for
+the effects.
+
+A style that only JavaScript registers shows up in the picker, but the server refuses markers of
+that style. Other markers are not affected. For the plugins that come with the server, the host's
+own included, the system check `taflor_server.W002` names the plugin and these styles.
+[Marker styles](../content-plugins.md#marker-styles) describes the entries.
+
+A marker created without a style gets `markers:pin` or `markers:fire`, depending on its group.
 
 ## Token overlays { #token-overlays }
 

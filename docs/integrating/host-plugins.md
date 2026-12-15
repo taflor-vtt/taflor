@@ -48,6 +48,13 @@ The server refuses to start, with one line per problem, when:
   Pick ids that name the host, such as `platform` and `skin-platform`.
 - a manifest fails a check, or a plugin requires one that is in neither set.
 
+## Marker styles { #marker-styles }
+
+A host plugin's marker styles need a data file that names the group of each one
+([Marker styles need a data file](../extending/reference/registries.md#marker-groups)). The server
+starts without it, but it refuses markers of these styles, and `manage.py check` reports
+`taflor_server.W002` with the plugin and the names.
+
 ## Serving { #serving }
 
 The host already lists `taflor_server.bundled.BundledPluginsFinder` in `STATICFILES_FINDERS`. It

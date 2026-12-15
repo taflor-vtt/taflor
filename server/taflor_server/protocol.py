@@ -17,7 +17,6 @@ from urllib.parse import parse_qs
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.core.cache import cache
-from django.core.exceptions import ImproperlyConfigured
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -377,35 +376,46 @@ SEA_MARKER_STYLES = {
 }
 
 
+# The style a new marker of a group gets when its creator names none.
+DEFAULT_MARKER_STYLES = {"position": "markers:pin", "effect": "markers:fire"}
+
+
+def marker_style_group(name, definition):
+    """The marker group (``MARKER_GROUPS``) of the style ``name``: the one its
+    ``definition`` in a data file names, sea-pack's by ``SEA_MARKER_STYLES``.
+    None when neither says so, e.g. for a style only a plugin's code registers."""
+    for group, names in SEA_MARKER_STYLES.items():
+        if name in names:
+            return group
+    named = definition.get("group") if isinstance(definition, dict) else None
+    for group, registry in MARKER_GROUPS.items():
+        if named == registry:
+            return group
+    return None
+
+
 def marker_styles():
     """``{group: (style, ...)}``: the game's marker styles (``locks.ids``,
-    ``locks.data``) by the group their data names (sea-pack's by
-    ``SEA_MARKER_STYLES``). The first of a group is its default. A bundled
-    style without a known group stops the server; an installed one is left
-    out (its install checks don't know the groups)."""
-    from taflor_server import bundled, locks
+    ``locks.data``) by their group (``marker_style_group``). The first of a
+    group is its default: ``DEFAULT_MARKER_STYLES``, whichever plugin loads
+    first, else the first in load order.
 
-    by_group = {registry: group for group, registry in MARKER_GROUPS.items()}
-    sea = {name: group for group, names in SEA_MARKER_STYLES.items() for name in names}
+    A style without a known group is left out, so no marker can take it and
+    the others work on. The system check ``taflor_server.W002`` names those of
+    the bundled and the host's plugins (``bundled.check_marker_styles``)."""
+    from taflor_server import locks
+
     styles = {group: [] for group in MARKER_GROUPS}
     data = locks.data("markerStyles")
-    known = set(bundled.ids("markerStyles"))
     for name in locks.ids("markerStyles"):
-        if name in sea:
-            styles[sea[name]].append(name)
-            continue
-        definition = data.get(name, (None, None))[1]
-        group = by_group.get(
-            definition.get("group") if isinstance(definition, dict) else None
-        )
-        if group is None and name not in known:
-            continue
-        if group is None:
-            raise ImproperlyConfigured(
-                f"markerStyles {name!r}: its group is none of {sorted(by_group)}"
-            )
-        styles[group].append(name)
-    return {group: tuple(names) for group, names in styles.items()}
+        group = marker_style_group(name, data.get(name, (None, None))[1])
+        if group is not None:
+            styles[group].append(name)
+    return {
+        # The sort is stable: the default first, the rest as they load.
+        group: tuple(sorted(names, key=lambda n: n != DEFAULT_MARKER_STYLES[group]))
+        for group, names in styles.items()
+    }
 
 
 CREATE_DEFAULTS = {

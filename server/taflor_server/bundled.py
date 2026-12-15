@@ -1115,3 +1115,38 @@ def check_finder(app_configs=None, **kwargs):
             id="taflor_server.E001",
         )
     ]
+
+
+@checks.register()
+def check_marker_styles(app_configs=None, **kwargs):
+    """``taflor_server.W002``: a bundled or host plugin declares marker styles
+    whose group the server doesn't know, so it refuses markers of these styles
+    (``protocol.marker_styles``)."""
+    data = _bundle.data("markerStyles")
+    warnings = []
+    for plugin in _bundle.plugins:
+        unknown = [
+            name
+            for name in map(plugin.persisted_id, plugin.contributions("markerStyles"))
+            if protocol.marker_style_group(name, data.get(name, (None, None))[1])
+            is None
+        ]
+        if unknown:
+            warnings.append(
+                checks.Warning(
+                    f"The table plugin {plugin.id} declares marker styles without a "
+                    f"known group: {', '.join(unknown)}. The server refuses markers "
+                    "of these styles.",
+                    hint=(
+                        "Give the styles a data file in the plugin's manifest, "
+                        '"markerStyles": {"names": [...], "data": "markers.json"}, '
+                        'that names each one\'s "group": '
+                        f"{' or '.join(map(repr, protocol.MARKER_GROUPS.values()))}. "
+                        "The table registers them from that file, so take them out "
+                        "of the plugin's code. The server can't read a group that only "
+                        "the code names."
+                    ),
+                    id="taflor_server.W002",
+                )
+            )
+    return warnings
