@@ -1,6 +1,6 @@
 ---
 id: upgrading-standalone
-summary: Upgrading a standalone instance to a new release, what changes from 0.12 to 1.0 and from 1.0 to 1.1, and going back to the old one.
+summary: Upgrading a standalone instance to a new release, what changes from 0.12 to 1.0, from 1.0 to 1.1 and from 1.4 to 1.5, and going back to the old one.
 kind: how-to
 since: 0.8.0
 applies_to: pre-release
@@ -66,6 +66,28 @@ empty, `mv` stops instead of putting the old folder inside it.
 Then add `TABLE_DATA_DIR=/var/lib/taflor/data` to `/etc/taflor/taflor.env` and go on with step 2,
 which collects the static files into the new place. If you set `TAFLOR_CONFIG` or `MEDIA_ROOT` to
 a path inside the old folder, change them too.
+
+## From 1.4 to 1.5 { #from-1-4 }
+
+1.5 reads the official registry without a signature and no longer installs server extensions from
+it. Check `taflor.toml` before you switch, because one point there stops the start:
+
+- `[extensions.sources]` may no longer name a `registry:` source. Taflor 1.5 doesn't start while
+  it does. Name the extension's `pip:`, `git+https:` or `path:` source instead. The example
+  extension `clocks` installs from a checkout of the tag `taflor-clocks@1.0.0` of
+  [taflor/plugins](https://lorebase.eu/taflor/plugins) with
+  `path:/srv/taflor-plugins/extensions/clocks` ([Server extensions](extensions.md#install)).
+- An extension you installed from `registry:` on the screen *Server extensions* or with
+  `taflor extension install` keeps running from the wheel its lock holds. To update it, install
+  it again from one of the other sources.
+- The registry's index isn't signed any more, and Taflor reads it over https like any other
+  catalogue. Leave `TABLE_REGISTRY_KEYS` out. Set it only if you want the signed mode back, for a
+  registry that signs its index, and then Taflor refuses an unsigned one.
+- The migration `table.0018` runs at the first start. A plugin that 1.2 to 1.4 switched off as
+  malware stays off: the migration takes it out of the games it was switched off in, as
+  *Disable everywhere* does. Once no catalogue blocks it any more, a game master switches it on
+  again. From 1.5 on, a block switches nothing off by itself. It refuses new installs and new
+  games and shows a warning ([Installing plugins](plugins.md#registry)).
 
 ## From 1.0 to 1.1 { #from-1-0 }
 
