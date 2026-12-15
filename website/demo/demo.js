@@ -13,7 +13,7 @@ import { findBundledPlugins } from "./table/js/plugins/offline.js";
 import { startOfflinePlugins } from "./table/js/plugins/page.js";
 import { SandboxSync } from "./table/js/sandbox/SandboxSync.js";
 import { Table } from "./table/js/Table.js";
-import { GM_ID, PLAYER_ID, props, scene } from "./scene.js";
+import { GM_ID, PLAYER_ID, scene } from "./scene.js";
 
 /** @typedef {{x: number, y: number, width: number, height: number}} ViewBox  centre and size */
 
@@ -44,7 +44,6 @@ const sync = new SandboxSync({
   name: asPlayer ? "Player" : "Game master",
   objects: demo.objects.map((object) => (moved[object.id] ? { ...object, ...moved[object.id] } : object)),
   sources: demo.sources,
-  props: props(),
   looks: { gm: "classic", gm_id: GM_ID, frames: small ? {} : { [PLAYER_ID]: "token-frames:crystal" } },
   roll: { header: "Test roll", expression: "4d6" },
   savedViews: demo.savedViews,

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the demo table (taflor.org/demo/) into the directory given as $1: this directory's page,
-# entry module, scene and travel map, and the table client next to them in table/ (the parts of
+# entry module, scene and artwork (img/), and the table client next to them in table/ (the parts of
 # server/taflor_server/static/table the page loads). Called by website/build.sh; plain files,
 # no build tools. Nothing here talks to a server: the client runs on SandboxSync.
 set -euo pipefail
@@ -12,12 +12,13 @@ out="${1:?usage: build.sh OUTDIR}"
 
 [ -d "$client/js" ] || { echo "demo: table client not found at $client" >&2; exit 1; }
 
-mkdir -p "$out/table/css" "$out/table/sandbox"
-cp "$here/index.html" "$here/demo.js" "$here/scene.js" "$here/demo.css" "$here/travel-map.svg" "$out/"
+mkdir -p "$out/table/css" "$out/img"
+cp "$here/index.html" "$here/demo.js" "$here/scene.js" "$here/demo.css" "$out/"
+cp "$here"/img/*.webp "$here/img/PROMPTS.md" "$out/img/"
 
 # The client's modules without the dev harness, the bundled plugins the demo loads
 # (plugins/offline.js OFFLINE_PLUGIN_IDS, without their tests and bundles; sea-pack and papers bring their
-# fonts, each with its licence file), the stylesheets index.html links and the battlemap.
+# fonts, each with its licence file) and the stylesheets index.html links.
 cp -R "$client/js" "$out/table/js"
 rm -rf "$out/table/js/dev"
 mkdir -p "$out/table/plugins"
@@ -31,7 +32,6 @@ done
 for sheet in table markers marker-effects token-trails sandbox; do
     cp "$client/css/$sheet.css" "$out/table/css/"
 done
-cp "$client/sandbox/battlemap.jpg" "$out/table/sandbox/"
 cp "$repo/LICENSES/MPL-2.0.txt" "$out/table/LICENSE-MPL-2.0.txt"
 cat > "$out/table/README.txt" <<'TXT'
 The Taflor table client (https://taflor.org), as the demo table loads it.
@@ -41,5 +41,9 @@ there). plugins/sea-pack/fonts/ and plugins/papers/fonts/: SIL OFL 1.1 or Apache
 font. plugins/: the bundled plugins, MPL-2.0 (the table effects, the sea pack, the dice skins
 and effects, the fog styles, the token and image frames, the markers, the note papers, the cloth
 patterns, the pings, the cursors, the movement trails); the tiles of plugins/cloth-patterns/
-CC0 1.0 (its LICENSE.md). sandbox/battlemap.jpg: by Sven Bröckling, CC0 1.0.
+CC0 1.0 (its LICENSE.md).
+TXT
+cat > "$out/img/README.txt" <<'TXT'
+The demo table's battlemap and pictures: AI-generated with FLUX.3 [klein], CC0 1.0 by Sven
+Bröckling (https://creativecommons.org/publicdomain/zero/1.0/). PROMPTS.md says how they were made.
 TXT

@@ -29,12 +29,16 @@ Static site for taflor.org: the product page in English (`/`) and German (`/de/`
 - `demo/`: demo table (English only). The table client runs on `SandboxSync`, an in-memory
   stand-in for the server: no server, socket, account or storage on load; a reload resets the
   scene, `?as=player` shows it as a player. `index.html` (the bar), `demo.js` (entry), `scene.js`
-  (the scene in the v2 object shape: the battlemap with only a few things on it, and the travel
-  map that the saved views lead to; the rest the visitor adds from the menu. It started from the
-  server's `sandbox.py`, without its host and music), `travel-map.svg` (drawn by
-  `travel_map.py`). `demo/build.sh OUTDIR` copies these and
+  (the scene in the v2 object shape: a small made-up adventure, the battlemap of a sea cave with
+  only a few things on it, and three pictures of the way down that the saved views lead to,
+  joined by an animated path; the rest the visitor adds from the menu. It started from the
+  server's `sandbox.py`, without its host and music), `img/` (the battlemap and the pictures,
+  AI-generated with FLUX.3 [klein] and CC0 1.0, `img/PROMPTS.md` says how). Another host builds
+  the same table with its own characters from `img/` and `scene.js`: it changes the sources
+  (`PROVIDER`, `heroes()`, `foes()`), and for other artwork the cells under "The adventure".
+  `demo/build.sh OUTDIR` copies these and
   the client parts the page loads (`server/taflor_server/static/table`: `js/` without `js/dev/`,
-  seven stylesheets, `fonts/`, `patterns/`, the battlemap, licence notes) to `OUTDIR` and
+  seven stylesheets, `fonts/`, `patterns/`, licence notes) to `OUTDIR` and
   `OUTDIR/table/`; `build.sh` calls it.
 - `nginx/`: server config for the image. The product page gets a strict CSP (one script of its
   own, `assets/scheme.js`, and nothing from other origins), the plugins pages the same plus
@@ -140,6 +144,6 @@ pages name the key.
 `src/assets/table-1122.{webp,jpg}` and `table-2244.webp` show the demo table as the game master
 sees it, the battlemap without the note beside it. Taken in a headless Chromium at 1440 × 900
 CSS px and device scale 2.1031 from `/demo/` of a local build, after 10 s with motion on, then
-cropped to 2208 × 1551 from (745, 212) and scaled to 2244 × 1576, and to 1122 px for the 1×
+cropped to 2208 × 1551 from (760, 197) and scaled to 2244 × 1576, and to 1122 px for the 1×
 files. The plugin labels on it (`.plugin-labels` in `site.css`) point at
 positions in percent of the picture, so a new screenshot needs them checked.

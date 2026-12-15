@@ -41,20 +41,20 @@ the same licence texts next to them:
 
 The "to check" note on the Source Serif 4 licence above applies to this copy as well.
 
-Its images are AI-generated: made on our own hardware in ComfyUI with FLUX 3 Image Klein by
-Black Forest Labs, from our own prompts (no reference images), then cropped, scaled and saved as
-WebP. Workflow `flux3_klein_t2i.json`: diffusion model
+Its images are AI-generated: made on our own hardware in ComfyUI with FLUX.3 [klein] (FLUX 3
+Image Klein) by Black Forest Labs, from our own prompts (no reference images), then cropped,
+scaled and saved as WebP. Workflow `flux3_klein_t2i.json`: diffusion model
 `flux3-image-klein-int8-convrot.safetensors`, text encoder `qwen3vl_4b_int8_convrot.safetensors`,
-VAE `flux2-vae.safetensors`, 16 steps, cfg 1. They come under the model's licence, the FLUX
-Kommunity License v1.0 (`LICENSES/LicenseRef-FLUX-Kommunity-1.0.txt`, the `LICENSE.md` of
-`black-forest-labs/flux-3-image-klein` on Hugging Face).
+VAE `flux2-vae.safetensors`, 16 steps, cfg 1. Black Forest Labs claims no rights in what the
+model makes (section 2.d of its FLUX Kommunity License v1.0), and Sven Bröckling dedicates the
+images to the public domain under CC0 1.0. The same holds for the demo table's artwork below.
 
 | file | what | licence |
 |---|---|---|
-| `server/taflor_server/static/taflor_ui/img/hall.webp` | the lamplit hall behind the top of every page | FLUX Kommunity License v1.0 |
-| `server/taflor_server/static/taflor_ui/img/covers/*.webp` | eight default game covers (cyberpunk, fantasy, horror, sci-fi, sea, steampunk, western, wilderness) | FLUX Kommunity License v1.0 |
-| `server/taflor_server/static/taflor_ui/img/empty.webp` | a board under a candle, for empty states | FLUX Kommunity License v1.0 |
-| `docs/using/img/games-*.webp`, `joining-*.webp`, `docs/hosting/img/*.webp` | screenshots of the pages, which show the hall and the covers | CC-BY-4.0 for the screenshot, FLUX Kommunity License v1.0 for the images in it |
+| `server/taflor_server/static/taflor_ui/img/hall.webp` | the lamplit hall behind the top of every page | CC0 1.0 by Sven Bröckling (`LICENSES/CC0-1.0.txt`) |
+| `server/taflor_server/static/taflor_ui/img/covers/*.webp` | eight default game covers (cyberpunk, fantasy, horror, sci-fi, sea, steampunk, western, wilderness) | CC0 1.0 by Sven Bröckling (`LICENSES/CC0-1.0.txt`) |
+| `server/taflor_server/static/taflor_ui/img/empty.webp` | a board under a candle, for empty states | CC0 1.0 by Sven Bröckling (`LICENSES/CC0-1.0.txt`) |
+| `docs/using/img/games-*.webp`, `joining-*.webp`, `docs/hosting/img/*.webp` | screenshots of the pages, which show the hall and the covers | CC-BY-4.0 (the docs' licence, the images in them are CC0) |
 
 The icons (`server/taflor_server/templates/taflor_ui/icons.html`) are own drawings under the
 REUSE.toml default, GPL-3.0-or-later.
@@ -81,14 +81,18 @@ the CSS names them "Table Playfair", "Table MetaMorphous" and so on, not by the 
 ## Demo table
 
 The demo table at `/demo/` (`website/demo/`) uses the table client's fonts (the note fonts above) and cloth patterns listed
-below under "Still to inventory", the sandbox battlemap and one picture of its own. It has no
+below under "Still to inventory", and a battlemap and three pictures of its own. It has no
 music and no token pictures.
+
+Its battlemap and pictures are AI-generated in the same way as the design system's images above,
+with the same workflow. `website/demo/img/PROMPTS.md` holds the prompts and seeds, and the table
+names the model next to them.
 
 | file | source | licence |
 |---|---|---|
-| `website/demo/travel-map.svg` | own work, drawn from code by `website/demo/travel_map.py` (no outside artwork) | GPL-3.0-or-later (REUSE.toml default) |
-| `server/taflor_server/static/table/sandbox/battlemap.svg`, `battlemap.jpg` | Sven Bröckling (the JPG is the SVG's 2× raster) | CC0 1.0 (`LICENSES/CC0-1.0.txt`) |
-| `website/src/assets/table-1122.webp`, `table-1122.jpg`, `table-2244.webp` | screenshots of the demo table (own work: the battlemap above, the table client's fonts and cloth patterns) | GPL-3.0-or-later (REUSE.toml default) |
+| `website/demo/img/sea-cave.webp`, `kesterby.webp`, `false-light.webp`, `cave-mouth.webp` | AI-generated with FLUX.3 [klein] (`img/PROMPTS.md`) | CC0 1.0 by Sven Bröckling (`LICENSES/CC0-1.0.txt`) |
+| `server/taflor_server/static/table/sandbox/battlemap.svg`, `battlemap.jpg` | Sven Bröckling (the JPG is the SVG's 2× raster), the server sandbox's battlemap | CC0 1.0 (`LICENSES/CC0-1.0.txt`) |
+| `website/src/assets/table-1122.webp`, `table-1122.jpg`, `table-2244.webp` | screenshots of the demo table (own work: its battlemap above, the table client's fonts and cloth patterns) | GPL-3.0-or-later (REUSE.toml default) |
 
 ## Removed at the cut
 
