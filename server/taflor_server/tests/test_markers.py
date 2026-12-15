@@ -6,15 +6,17 @@ import re
 import tempfile
 from pathlib import Path
 
-from django.core.exceptions import ImproperlyConfigured
+from django.core import checks
 from django.test import SimpleTestCase, TestCase
 
-from taflor_server import bundled, operations, protocol
+from taflor_server import bundled, locks, operations, protocol
 from taflor_server.api import clone_table
 from taflor_server.labels import table_labels
 from taflor_server.models import TableObject
 from taflor_server.testing.fixtures import make_game
 from taflor_server.testing.sockets import TableSocketTestMixin, receive_until
+from taflor_server.tests.test_host_plugins import host_plugins, load
+from taflor_server.tests.test_locks import InstallMixin, code_plugin
 from taflor_server.tests.utils import create_table_world, has_message, set_prefs
 
 # The marker kind is the bundled plugin markers' (S4-E8c).
@@ -112,9 +114,17 @@ class MarkerStyleSourceTests(SimpleTestCase):
                 protocol.marker_styles(),
                 {"position": ("pack:flag",), "effect": ("pack:smoke",)},
             )
-        with bundled.using(self.bundle({"odd": {"group": "marker-other"}})):
-            with self.assertRaisesMessage(ImproperlyConfigured, "'pack:odd'"):
-                protocol.marker_styles()
+        # A style without a known group is left out, the others stay.
+        odd = {
+            "other": {"group": "marker-other"},
+            "list": {"group": ["marker-position"]},
+            "none": {},
+            "flag": position,
+        }
+        with bundled.using(self.bundle(odd)):
+            self.assertEqual(
+                protocol.marker_styles(), {"position": ("pack:flag",), "effect": ()}
+            )
         # Without the plugins no style is left: a marker can't be made.
         with bundled.using(bundled.Bundle()):
             with self.assertRaisesMessage(protocol.ProtocolError, "style"):
@@ -141,6 +151,84 @@ class MarkerStyleSourceTests(SimpleTestCase):
         # Only in its group: the anchor is no effect.
         with self.assertRaisesMessage(protocol.ProtocolError, "style"):
             protocol.marker_data({}, {"group": "effect", "style": "sea-pack:anchor"})
+
+
+def code_styles_bundle(test, contribution=("camera", "jammer"), data=None):
+    """Taflor's plugins and a host's ``a-host``, which loads before ``markers``
+    and contributes marker styles: from its code, or with ``data`` from a file."""
+    fields = {
+        "kind": "client",
+        "api": "^1.0",
+        "entry": "main.js",
+        "contributes": {
+            "markerStyles": list(contribution)
+            if data is None
+            else {"names": list(contribution), "data": "markers.json"}
+        },
+    }
+    root = host_plugins(test, ("a-host", fields))
+    (root / "a-host" / "main.js").write_text("export default { activate() {} };\n")
+    if data is not None:
+        (root / "a-host" / "markers.json").write_text(json.dumps(data))
+    return load(root)
+
+
+class UnknownGroupTests(SimpleTestCase):
+    """A host plugin whose code registers marker styles: the server can't know
+    their groups, and the other plugins' markers don't suffer from it."""
+
+    def test_the_other_markers_and_their_defaults_stay(self):
+        before = protocol.marker_styles()
+        with bundled.using(code_styles_bundle(self)):
+            names = bundled.ids("markerStyles")
+            self.assertLess(
+                names.index("a-host:camera"), names.index("markers:pin"), names
+            )
+            self.assertEqual(protocol.marker_styles(), before)
+            self.assertEqual(
+                protocol.marker_data({}, {"group": "effect"}),
+                {"group": "effect", "style": "markers:fire"},
+            )
+            with self.assertRaisesMessage(protocol.ProtocolError, "style"):
+                protocol.marker_data({}, {"style": "a-host:camera"})
+
+    def test_the_check_names_the_plugin_and_the_styles(self):
+        self.assertEqual(bundled.check_marker_styles(), [])
+        with bundled.using(code_styles_bundle(self)):
+            found = [c for c in checks.run_checks() if c.id == "taflor_server.W002"]
+            (warning,) = found
+        self.assertIsInstance(warning, checks.Warning)
+        self.assertIn("plugin a-host", warning.msg)
+        self.assertIn("a-host:camera, a-host:jammer", warning.msg)
+        self.assertIn("'marker-position' or 'marker-effect'", warning.hint)
+
+    def test_styles_that_load_first_are_no_defaults(self):
+        data = {
+            "camera": {"group": "marker-position"},
+            "jammer": {"group": "marker-effect"},
+        }
+        with bundled.using(code_styles_bundle(self, data=data)):
+            self.assertEqual(bundled.check_marker_styles(), [])
+            styles = protocol.marker_styles()
+            self.assertEqual(
+                styles["position"][:3],
+                ("markers:pin", "a-host:camera", "markers:bone"),
+            )
+            self.assertEqual(
+                styles["effect"][:3],
+                ("markers:fire", "a-host:jammer", "markers:light"),
+            )
+            for group, style in (
+                ("position", "markers:pin"),
+                ("effect", "markers:fire"),
+            ):
+                self.assertEqual(
+                    protocol.marker_data({}, {"group": group})["style"], style
+                )
+            self.assertEqual(
+                protocol.marker_data({}, {"style": "a-host:camera"})["style"],
+                "a-host:camera",
+            )
 
 
 class MarkerStyleTests(SimpleTestCase):
@@ -234,7 +322,7 @@ class MarkerStyleTests(SimpleTestCase):
         )
 
 
-class MarkerSocketTests(TableSocketTestMixin, TestCase):
+class MarkerSocketTests(InstallMixin, TableSocketTestMixin, TestCase):
     @classmethod
     def setUpTestData(cls):
         create_table_world(cls)
@@ -283,6 +371,37 @@ class MarkerSocketTests(TableSocketTestMixin, TestCase):
         _another, state = self.join(self.player)
         reloaded = next(obj for obj in state["objects"] if obj["id"] == marker["id"])
         self.assertEqual(reloaded["data"]["color"], "#4fb3ff")
+
+    def place_beside_code_styles(self, prefix):
+        gm, _state = self.join(self.gm)
+        for data, style in (
+            ({"style": "markers:pin"}, "markers:pin"),
+            ({"style": "sea-pack:anchor"}, "sea-pack:anchor"),
+            ({"group": "effect"}, "markers:fire"),
+        ):
+            message = self.create(gm, data=data)
+            self.assertEqual(message["type"], "object.upserted", message)
+            self.assertEqual(message["object"]["data"]["style"], style)
+        marker_id = message["object"]["id"]
+        changed = self.update(gm, marker_id, {"data": {"style": "markers:smoke"}})
+        self.assertEqual(changed["type"], "object.upserted", changed)
+        refused = self.create(gm, data={"style": f"{prefix}:camera"})
+        self.assertEqual(refused["type"], "error")
+
+    def test_a_host_plugins_code_styles_dont_stop_other_markers(self):
+        with bundled.using(code_styles_bundle(self)):
+            self.place_beside_code_styles("a-host")
+
+    def test_an_installed_plugins_code_styles_dont_stop_other_markers(self):
+        self.install(
+            code_plugin("a-pack", contributes={"markerStyles": ["camera", "jammer"]})
+        )
+        locks.enable(self.game, "a-pack")
+        self.table.refresh_from_db()
+        with locks.using(locks.resolve(self.table.game)):
+            self.assertIn("a-pack:camera", locks.ids("markerStyles"))
+        self.place_beside_code_styles("a-pack")
+        self.assertEqual(bundled.check_marker_styles(), [])
 
     def test_invalid_group_style_and_client_colour_are_refused(self):
         gm, _state = self.join(self.gm)
