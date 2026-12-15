@@ -16,11 +16,16 @@ change in any release. The host interface itself (`TableHost`, the providers, `D
 ## Its version { #version }
 
 `api.API_VERSION` is the server API's version, `"1.2.0"` since 1.4.0 (`"1.1.0"` from 1.1 to 1.3,
-`"1.0.0"` in 1.0). MINOR adds names,
-MAJOR breaks them, as for the plugin API. It is a version of its own: the plugin API's
-`API_VERSION` in `@taflor/protocol` is the client's. A server extension names the versions it
-works with as a PEP 440 range in its descriptor's `api`, such as `">=1.0,<2"`, and the server
-checks it at startup ([Server extensions](../server-extensions.md)).
+`"1.0.0"` in 1.0). MINOR adds names, MAJOR breaks them, as for the plugin API, and CI refuses a
+break of a name or signature without a new MAJOR of both `API_VERSION` and the product. An
+announced break in a MINOR release of Taflor
+([The product version](../../integrating/versioning.md#product-version)) therefore changes
+behaviour, settings or screens, never a name or signature of `taflor_server.api`.
+
+`API_VERSION` is a version of its own: the plugin API's `API_VERSION` in `@taflor/protocol` is the
+client's. A server extension names the versions it works with as a PEP 440 range in its
+descriptor's `api`, such as `">=1.0,<2"`, and the server checks it at startup
+([Server extensions](../server-extensions.md)).
 
 ## Operations { #operations }
 

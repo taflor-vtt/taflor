@@ -70,10 +70,12 @@ How they relate to the product version:
 - A MAJOR of the server or plugin API needs a MAJOR of the product. Raising
   `PROTOCOL_VERSION` or `manifestVersion` does not by itself: clients come with the server, and
   the previous manifest format stays accepted.
-- CI holds every change to these rules. It compares the public surface with the last
-  release: the plugin API's declarations, the client and server hook catalogues, the JSON Schemas
-  and `taflor_server.api`. An addition without a new MINOR, a break without a new MAJOR, or either
-  without its changelog entry fails the check.
+- CI holds the public surface to these rules. It compares it with the last release: the plugin
+  API's declarations, the client and server hook catalogues, the JSON Schemas and
+  `taflor_server.api` with the host interface. An addition without a new MINOR, a break without
+  a new MAJOR, or either without its changelog entry fails the check. An announced break in a
+  MINOR release ([The product version](#product-version)) therefore changes behaviour, settings
+  or screens, as 1.5 did with the official registry, never a name or signature of that surface.
 
 ## Pinning a release { #pinning }
 

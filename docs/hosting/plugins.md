@@ -1,6 +1,6 @@
 ---
 id: installing-plugins
-summary: "For instance admins: installing a plugin from the management pages, what the review screen shows, the four trust tiers and what plugins.locked and required mean."
+summary: "For instance admins: installing a plugin from the management screens, what the review screen shows, the four trust tiers and what plugins.locked and required mean."
 kind: how-to
 since: 0.9.0
 applies_to: pre-release
@@ -115,5 +115,5 @@ that game's objects wait for it. For a game with many thousands of objects, run 
 playing.
 
 If a plugin breaks the tables, `taflor safe-mode on` (or `TABLE_SAFE_MODE=1`) switches off every
-plugin that isn't bundled, on every table. The management pages keep working, because they load
+plugin that isn't bundled, on every table. The management screens keep working, because they load
 no plugins.
