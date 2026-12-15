@@ -31,5 +31,5 @@
 *[token source]: A provider of the host that offers the tokens for a table.
 *[token sources]: Providers of the host that offer the tokens for a table.
 *[host plugin]: A plugin an application ships with its host, outside the plugin installer.
-*[server extension]: A Django app that extends the server, not available yet.
+*[server extension]: A Django app that extends the server, installed by an instance admin.
 *[object kind]: The type of an object on a table, such as token, image or note.

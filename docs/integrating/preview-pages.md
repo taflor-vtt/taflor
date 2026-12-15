@@ -12,8 +12,8 @@ A preview shows a table to someone who only looks, such as a reader of a publish
 is a table that lives in the browser, a demo where nothing is saved. Neither has a socket, and
 Taflor serves neither page itself: the host renders the template, and the core's entry module
 does the rest. The configs come from `api.preview_config` and `api.offline_config` (see
-[Pages without a socket](../extending/reference/server-api.md#offline-pages)). This page describes the markup
-around them.
+[Pages without a socket](../extending/reference/server-api.md#offline-pages)). This page describes
+the markup around them.
 
 ## What every page needs { #offline-pages-basics }
 
@@ -120,7 +120,7 @@ The bar's two elements are optional, and a page without them shows the table sea
   opaque. On, the table looks as its game master sees it. Nothing is stored.
 - `[data-preview-hint]` explains the silhouettes while the switch is off. Its
   `[data-preview-count]` gets "Hidden elements: N." (the label `preview.hiddenCount`). Give it an
-  `id`: the switch names it in `aria-describedby` while the hint shows. Where `preview.css`
+  `id`: the switch points to it with `aria-describedby` while the hint shows. Where `preview.css`
   hides the hint on a narrow bar, the table says it once as a toast.
 
 The bar's other texts and links are the host's.

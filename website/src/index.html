@@ -60,7 +60,7 @@
         <h2 id="about-title">What Taflor is</h2>
         <div>
           <div class="prose">
-            <p>PhaseSix is a website for tabletop role-playing games with a virtual table: maps with fog of war, tokens, notes, dice, an initiative tracker, sound and video. Taflor takes that table out of PhaseSix so that it can run on its own. PhaseSix is to be its first host.</p>
+            <p>PhaseSix is a website for tabletop role-playing games with a virtual table: maps with fog of war, tokens, notes, dice, an initiative tracker, sound and video. Taflor takes that table out of PhaseSix so that it can run on its own. PhaseSix is its first host and runs its table on Taflor.</p>
           </div>
           <div class="modes">
             <div>
@@ -69,7 +69,7 @@
             </div>
             <div>
               <h3>Inside a host</h3>
-              <p>Taflor runs as Django apps in a host project. PhaseSix is to switch its table to Taflor this way, as its first host. The host decides who sits at which table and where tokens and handouts come from.</p>
+              <p>Taflor runs as Django apps in a host project. PhaseSix runs its table this way, as Taflor's first host. The host decides who sits at which table and where tokens and handouts come from.</p>
             </div>
           </div>
         </div>
@@ -141,9 +141,21 @@
               <h3>Done with 1.1: the standalone server as a product</h3>
               <p>1.1 brings a start page with the games as cards and the server's state, one page for each game, a dice log that takes the whole notation of the <span class="plugin-name">standard</span> system, management screens in the same design with a library of 3D objects, and a setup from environment variables and secret files, with guides for Docker Swarm, Kubernetes and a local network.</p>
             </li>
+            <li class="done">
+              <h3>Done with 1.2: the plugin registry</h3>
+              <p>Installing a plugin starts with the catalogue of the official registry, and an instance admin installs a listed plugin with one click unless it asks for more than its card shows. Plugin manifests can describe a listing (category, tags, systems, languages and more), and taflor.org has a <a href="/plugins/">plugins page</a> that searches the catalogue. The guide to publishing a plugin explains how a plugin gets listed.</p>
+            </li>
+            <li class="done">
+              <h3>Done with 1.3 and 1.4: games and their characters</h3>
+              <p>A game's management page moved into the game. In a game whose system has its own character sheets, <i>Characters</i> at the table opens a drawer with the system's characters. A new table starts with welcome notes, a renamed character takes its new name on every table, and the plugin list says when a catalogue has a newer version.</p>
+            </li>
+            <li class="done">
+              <h3>Done with 1.5: a simpler registry</h3>
+              <p>The registry is now a service in the Taflor repository. Authors submit the URL of a release zip, a maintainer reviews every version, and the index names the authors' downloads with their checksums. Taflor reads the index without a signature, and a block no longer switches a plugin off by itself: the admin and the game masters see a warning. The registry lists plugins and systems only, and server extensions install from pip, a Git tag or a folder.</p>
+            </li>
             <li class="now">
               <h3>Next, 1.x</h3>
-              <p>What 1.0 left out: <code>query</code> messages, settings per instance and per table, a plugin switch per table, backups in the management interface, signed plugins, hook filters, personal access tokens and the MCP endpoint of the standalone server, logout at the OIDC provider and self-registration.</p>
+              <p>What 1.0 left out: <code>query</code> messages, settings per instance and per table, a plugin switch per table, backups in the management interface, hook filters, personal access tokens and the MCP endpoint of the standalone server, logout at the OIDC provider and self-registration.</p>
             </li>
           </ol>
           <p class="track-note">There are no dates. Taflor is maintained alongside PhaseSix, without a support promise.</p>

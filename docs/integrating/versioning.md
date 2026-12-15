@@ -27,21 +27,19 @@ allows, and security reports go to the contact in `SECURITY.md` (§13.5).
 - The file `VERSION` in the repository root is the single source. `scripts/version.py` copies it
   into `taflor_server.__version__` (which the wheel reads) and into every `package.json`, and the
   checks fail when a copy disagrees.
-- Between releases, main carries the next version as a development version: `0.2.0.dev0` in
-  Python (PEP 440), `0.2.0-dev.0` in the `package.json` files. Only a release commit carries a
+- Between releases, main carries the next version as a development version: `1.6.0.dev0` in
+  Python (PEP 440), `1.6.0-dev.0` in the `package.json` files. Only a release commit carries a
   plain `X.Y.Z`.
-- Each release gets an annotated tag of the plain number, `0.1.0`, without a `v`.
+- Each release gets an annotated tag of the plain number, `1.5.0`, without a `v`.
 
-Until 1.0, the first standalone release (§14.5), versions are `0.x`:
+From 1.0.0 on, the first standalone release (§14.5), the usual semver rules hold: MINOR adds and
+deprecates, only MAJOR removes or breaks. The releases before it were `0.x`:
 
 | release | content |
 |---|---|
-| PATCH (`0.3.1`) | bug fixes only, never breaks anything |
-| MINOR (`0.4.0`) | a finished step or milestone. May contain breaking changes, which its changelog marks as such |
+| PATCH (`0.12.1`) | bug fixes only, never breaking anything |
+| MINOR (`0.9.0`) | a finished step or milestone. It could contain breaking changes, which its changelog marked as such |
 | `1.0.0` | the first standalone release (milestones M1-M4 done) |
-
-From 1.0 on, the usual semver rules hold: MINOR adds and deprecates, only MAJOR removes or
-breaks.
 
 ## Versions inside the product { #interface-versions }
 
@@ -62,21 +60,21 @@ How they relate to the product version:
 - A release carries exactly one value of each. `@taflor/protocol` exports `PROTOCOL_VERSION`
   and `API_VERSION` for that release.
 - The client and the server ship in the same `taflor-server` release, so within one deployment
-  they always agree on `PROTOCOL_VERSION` (§3.1). The server closes a browser tab still open on
-  an older client with code 4426, and the tab reloads once (§6.2).
+  they always agree on `PROTOCOL_VERSION` (§3.1). The server closes the socket of a browser tab
+  still open on an older client with code 4426, and the tab reloads once (§6.2).
 - When a release changes an interface version, its changelog says so and names the new value.
   A change to the protocol or an API is never hidden in a PATCH release.
-- After 1.0, a MAJOR of the server or plugin API needs a MAJOR of the product. Raising
+- A MAJOR of the server or plugin API needs a MAJOR of the product. Raising
   `PROTOCOL_VERSION` or `manifestVersion` does not by itself: clients come with the server, and
   the previous manifest format stays accepted.
-- From 1.0 on, CI holds every change to these rules. It compares the public surface with the last
+- CI holds every change to these rules. It compares the public surface with the last
   release: the plugin API's declarations, the client and server hook catalogues, the JSON Schemas
   and `taflor_server.api`. An addition without a new MINOR, a break without a new MAJOR, or either
   without its changelog entry fails the check.
 
 ## Pinning a release { #pinning }
 
-A host that embeds Taflor pins one exact release, as PhaseSix will in its `uv.lock`, from PyPI
+A host that embeds Taflor pins one exact release, as PhaseSix does in its `uv.lock`, from PyPI
 with hashes or from the tag on lorebase (§14.4). With such a pin it can rely on this:
 
 - The tag doesn't move: `X.Y.Z` always names the same commit. Its `VERSION` is `X.Y.Z`, and
@@ -98,5 +96,6 @@ with hashes or from the tag on lorebase (§14.4). With such a pin it can rely on
 - Development is table-first: a change that needs both sides lands in Taflor first,
   backwards-compatible, in a release. The host then bumps its pin and adapts (§14.4).
 
-What a pin doesn't give: before 1.0, a MINOR release may break the server API, with the changelog
-saying how. Hosts take MINOR releases deliberately, not automatically.
+What a pin doesn't give: a MINOR release may still change what a host sees, as 1.3 changed a
+game's management screens and 1.5 the official registry. The changelog's entries that start with
+"Hosts upgrading from X.Y:" say how. Hosts take MINOR releases deliberately, not automatically.
