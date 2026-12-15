@@ -394,8 +394,8 @@ function wayObjects() {
 export function scene(asPlayer) {
   const heroList = heroes();
   const foeList = foes();
-  // The player's list is shorter than the game master's.
-  const noteSize = asPlayer ? [360, 530] : [360, 580];
+  // The note grows until its whole text shows, in any language and font: this is its least height.
+  const noteSize = [360, 440];
   const noteLeft = MAP_LEFT - GAP - noteSize[0];
   const objects = battlemapObjects();
   objects.splice(1, 0, note("demo-note-try", "Try this", asPlayer ? PLAYER_TEXT : TRY_TEXT, [noteLeft, MAP_TOP, ...noteSize], 1));
