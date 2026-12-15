@@ -9,17 +9,37 @@
 </head>
 <body>
 <main id="sheet" aria-busy="true">
-  <h1><input id="name" class="name" type="text" maxlength="200" autocomplete="off"></h1>
-  <p id="look" hidden></p>
-  <section aria-labelledby="stats-title">
-    <h2 id="stats-title"></h2>
-    <div id="stats" class="stats"></div>
-  </section>
-  <section aria-labelledby="harm-title">
-    <h2 id="harm-title"></h2>
-    <div id="harm" class="harm" role="group"></div>
-  </section>
-  <p id="result" class="result" role="status" aria-live="polite"></p>
+  <header class="head">
+    <h1 id="title"></h1>
+    <button id="mode" class="mode" type="button" aria-pressed="false" hidden></button>
+  </header>
+  <div id="play">
+    <p id="look" hidden></p>
+    <section aria-labelledby="stats-title">
+      <h2 id="stats-title"></h2>
+      <div id="stats" class="stats"></div>
+    </section>
+    <section aria-labelledby="harm-title">
+      <h2 id="harm-title"></h2>
+      <div id="harm" class="harm" role="group"></div>
+    </section>
+    <p id="notes" class="notes" hidden></p>
+    <p id="result" class="result" role="status" aria-live="polite"></p>
+  </div>
+  <form id="edit" class="edit" hidden>
+    <label id="name-label" for="name"></label>
+    <input id="name" type="text" maxlength="200" autocomplete="off" required>
+    <label id="look-label" for="look-input"></label>
+    <input id="look-input" type="text" maxlength="300" autocomplete="off">
+    <fieldset>
+      <legend id="stats-legend"></legend>
+      <div id="stat-inputs" class="stat-inputs"></div>
+    </fieldset>
+    <label id="harm-max-label" for="harm-max"></label>
+    <input id="harm-max" type="number" min="1" max="12" step="1">
+    <label id="notes-label" for="notes-input"></label>
+    <textarea id="notes-input" maxlength="4000" rows="5"></textarea>
+  </form>
 </main>
 </body>
 </html>

@@ -52,6 +52,7 @@ from taflor_server.installs import (
     catalogues,
     game_scope,
     semver,
+    signing,
     sources,
     staging,
     validate,
@@ -60,7 +61,11 @@ from taflor_server.installs import review as reviews
 from taflor_server.installs.fetch import FetchError
 from taflor_server.installs.policy import (
     GM_TIERS,
+    TIER_CONTENT,
+    TIER_IFRAME,
     TIER_MODULE,
+    TIER_SKIN,
+    TIERS,
     is_instance_admin,
     policy,
 )
@@ -1427,6 +1432,22 @@ def installed(*, game=None, game_ids=None):
     return plugins
 
 
+def available_versions(game=None):
+    """What a game can resolve a plugin's ``requires`` and ``conflicts`` against:
+    ``{plugin id: [versions]}`` of the instance's installs and, with ``game``, the game's own,
+    and the bundled plugins with None for their version (they ship with Taflor and their
+    versions are not compared)."""
+    found = {}
+    records = _records(game=None)
+    if game is not None:
+        records = records | _records(game=game)
+    for plugin_id, version in records.values_list("plugin_id", "version"):
+        found.setdefault(plugin_id, []).append(version)
+    for plugin_id in bundled.plugin_ids():
+        found[plugin_id] = None
+    return found
+
+
 def bundled_ids():
     """The ids of the plugins that come with Taflor: they can only be switched off per game."""
     return sorted(bundled.plugin_ids())
@@ -1434,47 +1455,62 @@ def bundled_ids():
 
 def catalogue(*, query="", kind="", tier="", actor, game=None):
     """The catalogue browser (§11.1): the newest stable version of every plugin in the
-    instance's catalogues that ``actor`` may install (``install_options``), filtered by
-    ``query`` (id or title), ``kind`` and ``tier``. Each a dict with ``catalog``, ``official``
-    (the official registry), ``id``, ``title``, ``description``, ``kind``, ``version``, ``tier``,
-    ``api``, ``compatible`` (no ``api`` range, or one that holds this Taflor's API), ``verified_with``
-    (advisory), ``installed``, ``category``, ``systems``, ``license``, ``videos`` (links) and
-    ``deprecated`` (the listing's reason, or None). The browser shows no pictures: a
-    catalogue's icons and screenshots are not read. ``problems`` lists the catalogues that failed, one text each. Indexes
+    instance's catalogues, filtered by ``query`` (id or title), ``kind`` and ``tier``. Each a
+    dict with ``catalog``, ``id``, ``title``, ``description``, ``kind``, ``version``, ``tier``,
+    ``api``, ``compatible`` (no ``api`` range, or one that holds this Taflor's API),
+    ``verified_with`` (advisory), ``installed`` (this version is), ``installed_version`` (the
+    newest installed one in the namespace, or ""), ``update`` (this version is newer than that),
+    ``refused`` (why the policy or the actor's role rules the tier out, ``install_options``, or
+    ""), ``category``, ``systems``, ``license``, ``videos`` (links) and ``deprecated`` (the
+    listing's reason, or None). The browser shows no pictures: a catalogue's icons and
+    screenshots are not read. A version that a catalogue in use yanks or blocks is left out
+    (§10.12). ``problems`` lists the catalogues that failed, each a dict with ``catalog``,
+    ``message`` and ``refused`` (the index came but wasn't accepted, as a signed official
+    index can be: signature, expiry). Indexes
     are cached for ``catalogues.CACHE_SECONDS``."""
-    import taflor_protocol
-
     options = install_options(actor, game=game)
     entries, failed = [], []
     query = query.strip().lower()
     have = set(_records(game=game).values_list("plugin_id", "version"))
+    newest_installed = {}
+    for record in _by_version(_records(game=game)):
+        newest_installed[record.plugin_id] = record.version
+    indexes = []
     for url in options["catalogs"]:
         try:
-            index = _catalogue_index(url)
+            indexes.append((url, _catalogue_index(url)))
         except Refused as error:
-            failed.append(f"{url}: {error.message}")
-            continue
+            failed.append(
+                {
+                    "catalog": url,
+                    "message": error.message,
+                    "refused": bool((error.detail or {}).get("refused")),
+                }
+            )
+    # After the loads: they store what each index marks.
+    in_use = catalogues.statuses() if indexes else []
+    refusals = {}
+    for url, index in indexes:
         for plugin in index:
             entry = plugin["entry"]
             listing = plugin["listing"]
             entry_tier = entry.get("tier") or plugin.get("tier") or ""
             entry_kind = entry.get("kind") or plugin.get("kind") or ""
-            if entry_tier not in options["tiers"]:
-                continue
             if (tier and entry_tier != tier) or (kind and entry_kind != kind):
                 continue
             title = localized(plugin.get("title"), plugin["id"])
             if query and query not in plugin["id"] and query not in title.lower():
                 continue
-            api = entry.get("api") if isinstance(entry.get("api"), str) else ""
-            # No range means any plugin API, as the install validator reads a manifest
-            # without one (content plugins have none).
-            try:
-                compatible = not api or semver.satisfies(
-                    taflor_protocol.API_VERSION, api
+            if catalogues.status_of(
+                plugin["id"], entry["version"], entry.get("sha256", ""), found=in_use
+            ):
+                continue
+            if entry_tier not in refusals:
+                refusals[entry_tier] = _tier_refusal(
+                    entry_tier, options, actor=actor, game=game
                 )
-            except ValueError:
-                compatible = False
+            api = entry.get("api") if isinstance(entry.get("api"), str) else ""
+            compatible = _compatible(api)
             verified_with = entry.get("verifiedWith")
             media = (
                 listing.get("media") if isinstance(listing.get("media"), list) else []
@@ -1495,6 +1531,11 @@ def catalogue(*, query="", kind="", tier="", actor, game=None):
                     if isinstance(verified_with, str)
                     else "",
                     "installed": (plugin["id"], entry["version"]) in have,
+                    "installed_version": newest_installed.get(plugin["id"], ""),
+                    "update": _newer(
+                        entry["version"], newest_installed.get(plugin["id"])
+                    ),
+                    "refused": refusals[entry_tier],
                     "category": _text_of(listing.get("category")),
                     "systems": _systems_of(listing.get("systems")),
                     "license": _text_of(listing.get("license")),
@@ -1512,6 +1553,89 @@ def catalogue(*, query="", kind="", tier="", actor, game=None):
             )
     entries.sort(key=lambda item: (item["title"].lower(), item["id"], item["catalog"]))
     return {"entries": entries, "problems": failed}
+
+
+def listed_updates(plugins, *, actor, game=None):
+    """For the plugin list: ``{id: {"version", "catalog"}}`` of the plugins of ``plugins``
+    (``installed`` of the namespace of ``game``) that a catalogue lists a newer version of, which
+    ``actor`` may install there. The version is the one the catalogue browser offers as "Update
+    to": the newest stable one, compatible, of a tier ``install_options`` has, neither yanked
+    nor blocked by a catalogue in use (§10.12), and newer than the newest installed one. Where
+    two catalogues list one, the newer wins. Read from what each catalogue's last accepted
+    index left (``catalogues.newest_listed``), never fetched: nothing from a catalogue that
+    can't be read."""
+    options = install_options(actor, game=game)
+    if "catalog" not in options["sources"]:
+        return {}
+    listed = catalogues.newest_listed()
+    if not listed:
+        return {}
+    in_use = catalogues.statuses()
+    updates = {}
+    for plugin in plugins:
+        have = plugin["versions"][0]["version"] if plugin["versions"] else ""
+        for url, newest in listed:
+            entry = newest.get(plugin["id"])
+            if (
+                entry is None
+                or not _newer(entry["version"], have)
+                or entry["tier"] not in options["tiers"]
+                or not _compatible(entry["api"])
+                or catalogues.status_of(
+                    plugin["id"], entry["version"], entry["sha256"], found=in_use
+                )
+            ):
+                continue
+            best = updates.get(plugin["id"])
+            if best is None or _newer(entry["version"], best["version"]):
+                updates[plugin["id"]] = {"version": entry["version"], "catalog": url}
+    return updates
+
+
+def _compatible(api):
+    """Whether a catalogue entry's ``api`` range holds this Taflor's plugin API. No range
+    means any plugin API, as the install validator reads a manifest without one (content
+    plugins have none)."""
+    import taflor_protocol
+
+    try:
+        return not api or semver.satisfies(taflor_protocol.API_VERSION, api)
+    except ValueError:
+        return False
+
+
+def _tier_names():
+    return {
+        TIER_CONTENT: _("T0 content"),
+        TIER_SKIN: _("T1 skin"),
+        TIER_IFRAME: _("T2 frame"),
+        TIER_MODULE: _("T3 code"),
+    }
+
+
+def _tier_refusal(tier, options, *, actor, game=None):
+    """Why ``actor`` may not install a plugin of ``tier`` (into ``game``), for the catalogue
+    browser's card, or "" when ``install_options`` has the tier."""
+    if tier in options["tiers"]:
+        return ""
+    pol = policy()
+    if not pol.allows_tier(tier):
+        names = _tier_names()
+        allowed = [names[name] for name in TIERS if pol.allows_tier(name)]
+        return _("The operator allows plugins of these tiers only: %(tiers)s.") % {
+            "tiers": ", ".join(allowed)
+        }
+    if game is not None and tier not in GM_TIERS:
+        return _("A game takes content and skins only. Ask the instance admin.")
+    if game is None and not is_admin(actor):
+        return _("Only the instance admin installs plugins for everyone.")
+    return _("You may not install plugins of this tier into this game.")
+
+
+def _newer(version, than):
+    """Whether ``version`` is newer than ``than`` by semver; False when either isn't one."""
+    key, other = sources.version_key(version), sources.version_key(than or "")
+    return key is not None and other is not None and key > other
 
 
 def _text_of(value):
@@ -1540,21 +1664,18 @@ def _catalogue_index(url):
     """The plugins of the catalogue at ``url``, each ``{"id", "title", "description",
     "kind", "tier", "listing", "entry"}`` with its newest stable version as ``entry`` and the
     listing's own fields as ``listing``. A plugin without a stable version is left out.
-    ``Refused("fetch")`` when the catalogue fails or is refused."""
+    ``Refused("fetch")`` when the catalogue fails or is refused, the latter with
+    ``detail={"refused": True}``."""
     try:
-        raw = catalogues.load(url)
-        versions = sources.parse_catalogue(raw)
-        listed = sources.listings(raw)
+        found = sources.newest_offered(catalogues.load(url))
     except FetchError as error:
-        raise Refused("fetch", str(error)) from None
-    meta = {item["id"]: item for item in listed}
+        raise Refused(
+            "fetch",
+            str(error),
+            detail={"refused": isinstance(error, signing.IndexRefused)},
+        ) from None
     plugins = []
-    for plugin_id, entries in versions.items():
-        by_version = {entry["version"]: entry for entry in sources.offered(entries)}
-        newest_version = sources.newest(by_version)
-        info = meta.get(plugin_id, {})
-        if newest_version is None or info.get("status") == sources.BLOCKED:
-            continue
+    for plugin_id, (info, entry) in found.items():
         plugins.append(
             {
                 "id": plugin_id,
@@ -1567,7 +1688,7 @@ def _catalogue_index(url):
                 "kind": info.get("kind") if isinstance(info.get("kind"), str) else "",
                 "tier": info.get("tier") if isinstance(info.get("tier"), str) else "",
                 "listing": info,
-                "entry": by_version[newest_version],
+                "entry": entry,
             }
         )
     return plugins

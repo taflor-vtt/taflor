@@ -16,7 +16,8 @@
     <p>{% blocktranslate with plugin=job.source.plugin %}{{ plugin }} is up to date.{% endblocktranslate %}</p>
     <p><a href="{% url 'manage:plugin' job.source.plugin %}">{% translate "Back to the plugin" %}</a></p>
   {% elif job.status == "committed" %}
-    <p>{% translate "Installed." %} <a href="{% url 'manage:plugins' %}">{% translate "All plugins" %}</a></p>
+    <p>{% blocktranslate with plugin=job.staged.plugin_id version=job.staged.version %}{{ plugin }} {{ version }} is installed.{% endblocktranslate %} {% translate "No game uses this version yet: games switch to it in their settings or here on the plugin's page." %}</p>
+    <p>{% if job.game_id %}<a href="{% url 'manage:plugins' %}">{% translate "All plugins" %}</a>{% else %}<a href="{% url 'manage:plugin' job.staged.plugin_id %}">{% translate "To the plugin" %}</a>{% endif %} · <a href="{% url 'manage:plugin_install' %}">{% translate "Install another plugin" %}</a></p>
   {% elif job.status == "discarded" %}
     <p>{% translate "Discarded. Nothing was installed." %} <a href="{% url 'manage:plugin_install' %}">{% translate "Install a plugin" %}</a></p>
   {% else %}

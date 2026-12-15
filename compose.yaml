@@ -66,5 +66,7 @@ services:
       retries: 12
 
 volumes:
+  # /data: the uploads, the installed plugins and server extensions, taflor.toml and the secret
+  # key. A recreated container or a new image keeps them.
   data:
   db:

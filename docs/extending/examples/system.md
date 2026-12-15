@@ -55,8 +55,11 @@ character sees, and notes.
 --8<-- "plugins/pbta-system/frames/sheet.html"
 ```
 
-`sheet.js` connects to the table, shows the character, marks harm and rolls a stat. It brings its
-texts in English and German and picks them by the language in `hello`:
+`sheet.js` connects to the table and shows the character. In play a click on a stat rolls and a
+click on the harm clock marks harm. Its owner and the GM can switch to edit mode, where the name,
+the look, the stats, the size of the harm clock and the notes are fields. A new character opens in
+edit mode. The page brings its texts in English and German and picks them by the language in
+`hello`:
 
 ```js
 --8<-- "plugins/pbta-system/frames/sheet.js"
@@ -77,7 +80,9 @@ version you test against. It is MPL-2.0, while the rest of the example is CC0-1.
 
 The tests check the manifest and every file it names, validate characters against the schema with
 Ajv, check the starting data and the dice classes, and run `sheet.js` against a scripted table: it
-shows its character, rolls, marks harm, handles a conflict and reads again on `refresh`. In a
+shows its character, rolls, marks harm, switches to edit mode and saves each field there, opens a
+new character in edit mode, hides the switch from a reader who may not write, handles a conflict
+and reads again on `refresh`. In a
 repository of its own, the plugin needs `@taflor/testkit` and `ajv` as development dependencies.
 
 ```js
@@ -85,4 +90,4 @@ repository of its own, the plugin needs `@taflor/testkit` and `ajv` as developme
 ```
 
 The plugin's release, without its tests, is
-`https://lorebase.eu/taflor/plugins/releases/download/pbta-system@1.0.1/pbta-system-1.0.1.zip`.
+`https://lorebase.eu/taflor/plugins/releases/download/pbta-system@1.1.0/pbta-system-1.1.0.zip`.

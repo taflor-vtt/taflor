@@ -210,6 +210,14 @@ test("the sheet protocol's parts: host.sheets.v1 and kinds, the GM's docs access
   assert.equal(readClientHost(gmPage).docs, undefined);
 });
 
+test("host.docs.characters: the drawer only with the switch and the game's system", () => {
+  const docs = (extra) => readClientHost({ ...gmPage, host: { ...gmPage.host, docs: { creatable: [], ...extra } } }).docs;
+  assert.deepEqual(docs({ characters: true, system: "pbta-system" }), { creatable: [], characters: true, system: "pbta-system" });
+  assert.deepEqual(docs({ characters: true }), { creatable: [] });
+  assert.deepEqual(docs({ characters: true, system: "Not A Plugin" }), { creatable: [] });
+  assert.deepEqual(docs({ characters: "yes", system: "pbta-system" }), { creatable: [] });
+});
+
 test("host.docs.creatable: the subtypes the user may create, malformed ones left out", () => {
   const creatable = [
     { system: "pbta", type: "actor", subtype: "character", title: { en: "Character", de: "", fr: 3 } },

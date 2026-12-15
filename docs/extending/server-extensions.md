@@ -70,7 +70,7 @@ The server checks every descriptor at startup. A descriptor with a mistake, or a
 plugin or another extension has, makes the extension *failed*. An `api` range without the server's
 version, or a `protocol` list without its protocol, makes it *incompatible*. Such an extension
 stays off: its URLs aren't mounted and no table lists it. The server still starts, logs a warning
-and shows the reason on the management screens' dashboard. Django has loaded the app all the same,
+and shows the reason on the management screen *Status*. Django has loaded the app all the same,
 since it is in `INSTALLED_APPS`.
 
 ## The registries { #registries }
@@ -113,7 +113,7 @@ same for all of them:
   already is a conflict, and so is a name outside the extension's own: object kinds are
   `<id>:<name>`, capabilities `<id>.<name>`, where `<id>` is the extension's id or the plugin its
   descriptor names. A conflict fails the extension that registers it. Everything it registered
-  goes again, the dashboard shows the reason, and the server keeps running.
+  goes again, the management screen *Status* shows the reason, and the server keeps running.
 - An `extension` that names no installed extension raises `LookupError` at startup, so a typo
   shows at once.
 - An extension with a `plugin` counts only in the games that use the plugin: its object kinds,

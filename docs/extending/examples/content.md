@@ -72,7 +72,7 @@ The names of the two patterns, in English and German.
 
 The tests check the manifest and the files it names, start the plugin through the testkit, and
 check that both patterns are registered with a tile inside the plugin. Run them with
-`node --test tests/` ([Testing a plugin](../testing.md)). Leave the folder out of the zip you
+`node --test tests/*.mjs` ([Testing a plugin](../testing.md)). Leave the folder out of the zip you
 publish.
 
 ```js

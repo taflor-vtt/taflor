@@ -11,6 +11,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from taflor_server import api, locks
+from taflor_server.manage import status
 from taflor_server.models import AuditEntry, Game, Table
 from taflor_server.standalone.games import views
 from taflor_server.standalone.models import GameAccount, Membership
@@ -723,7 +724,7 @@ class AccountPasswordTests(StandaloneWorld, TestCase):
 @override_settings(TABLE_HOST=HOST)
 class ManageLinkTests(StandaloneWorld, TestCase):
     def test_the_game_page_links_the_management_for_gms_and_admins(self):
-        manage = reverse("manage:game", args=["nordlicht"])
+        manage = reverse("manage_game:index", args=["nordlicht"])
         Membership.objects.create(game=self.game, user=self.admin, role="player")
         page = reverse("games:game", args=["nordlicht"])
         for user, shown in (
@@ -744,7 +745,7 @@ class ManageLinkTests(StandaloneWorld, TestCase):
         self.assertNotContains(self.client.get(page), f'href="{manage}"')
 
     def test_the_dashboard_links_each_section_of_the_settings(self):
-        manage = reverse("manage:game", args=["nordlicht"])
+        manage = reverse("manage_game:index", args=["nordlicht"])
         page = reverse("games:game", args=["nordlicht"])
         self.log_in(self.gm)
         response = self.client.get(page)
@@ -788,8 +789,17 @@ class ManageLinkTests(StandaloneWorld, TestCase):
 
     def test_your_games_links_the_management(self):
         index = reverse("manage:index")
+        # Nothing needs a look (pinned): with a count the admin's link would lead to Status.
+        nothing = status.Status(url=reverse("manage:dashboard"))
         for user, shown in ((self.admin, True), (self.gm, True), (self.player, False)):
-            with self.subTest(user=user):
+            with (
+                self.subTest(user=user),
+                mock.patch.object(
+                    status,
+                    "for_request",
+                    return_value=nothing if user == self.admin else None,
+                ),
+            ):
                 self.log_in(user)
                 response = self.client.get(reverse("games:home"))
                 (self.assertContains if shown else self.assertNotContains)(
@@ -807,8 +817,14 @@ class HeaderTests(StandaloneWorld, TestCase):
         self.player.set_password("a-long-password-1")
         self.player.save()
         self.log_in(self.player)
+        # An instance account's account page links it, the header links the account page.
         response = self.client.get(reverse("games:home"))
-        self.assertContains(response, 'href="/accounts/password_change/"')
+        self.assertNotContains(response, 'href="/accounts/password_change/"')
+        self.assertContains(response, 'href="/accounts/logins/"')
+        self.assertContains(
+            self.client.get("/accounts/logins/"), 'href="/accounts/password_change/"'
+        )
+        # A game account has no account page: the header keeps its password page.
         self.log_in(self.account.user)
         response = self.client.get(reverse("games:game", args=["nordlicht"]))
         self.assertContains(response, 'href="/g/nordlicht/password/"')

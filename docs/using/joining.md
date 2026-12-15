@@ -66,13 +66,15 @@ login of the site, for an account of the site.
 
 ![The login page of a game, for its game accounts](img/joining-game-login.webp)
 
-*Change password* and *Log out* are in the bar at the top of every page except the table. An
-account of the site also has *Account* there, with the logins it can use.
+*Log out* is in the bar at the top of every page except the table. An account of the site also has
+*Account* there, with the logins it can use and *Change password*. A game account has *Change
+password* in the bar itself.
 
 ## Changing your password { #password }
 
-*Change password* in the bar at the top opens the page *Change password*: for a game account at
-`/g/<game>/password/`, for an account of the site at `/accounts/password_change/`. Enter the
+*Change password* opens the page *Change password*: for a game account from the bar at the top, at
+`/g/<game>/password/`, for an account of the site from its *Account* page, at
+`/accounts/password_change/`. Enter the
 current password and the new one twice. Your other sessions have to log in again.
 
 A game account has no password reset by mail. If you forget its password, ask the game master:

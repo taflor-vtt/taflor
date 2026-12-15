@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n taflor_manage %}
 <section id="import-status" class="manage-card"{% if not stale and job.status == "queued" or not stale and job.status == "running" %} hx-get="{% url 'manage:game_import_job_status' job.pk %}" hx-trigger="every {{ poll }}s" hx-swap="outerHTML"{% endif %} aria-live="polite">
   {% translate "The import stopped: the server restarted while it ran. Start it again." as stopped %}
   <p class="manage-hint">{{ job.file_name }}</p>
@@ -18,6 +18,6 @@
     {% if report.moved %}<ul>{% for plugin, wanted, used in report.moved %}<li>{% blocktranslate %}{{ plugin }}: {{ used }} instead of {{ wanted }}{% endblocktranslate %}</li>{% endfor %}</ul>{% endif %}
     {% if report.unfit %}<p>{% translate "Objects of plugins this game has off that the version installed here wouldn't take. They keep their data and show as placeholders, as in the game they came from:" %}</p><ul>{% for plugin, count in report.unfit %}<li>{% blocktranslate count counter=count %}{{ plugin }}: {{ counter }} object{% plural %}{{ plugin }}: {{ counter }} objects{% endblocktranslate %}</li>{% endfor %}</ul>{% endif %}
     {% if report.dropped_sources %}<p>{% blocktranslate count counter=report.dropped_sources %}{{ counter }} token lost its link to a character of the old instance and keeps its values.{% plural %}{{ counter }} tokens lost their link to characters of the old instance and keep their values.{% endblocktranslate %}</p>{% endif %}
-    {% if job.game %}<p><a class="manage-button" href="{% url 'manage:game' job.game.key %}">{% translate "Open the game" %}</a></p>{% endif %}
+    {% if job.game %}<p><a class="manage-button" href="{% manage_game_url job.game %}">{% translate "Open the game" %}</a></p>{% endif %}
   {% endif %}
 </section>

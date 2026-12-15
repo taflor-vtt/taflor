@@ -31,7 +31,7 @@ def home(request):
     access = access_of(request.user)
     query = request.GET.get("q", "").strip()[:100]
     # An archived game drops out here. Its page and the games screen still have it.
-    games = cockpit.cards(request.user, query)
+    games = cockpit.cards(request.user, query, access)
     context = {
         "cards": games,
         "query": query,

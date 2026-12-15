@@ -19,6 +19,7 @@ from taflor_server.host import (
     DefaultHost,
     Member,
 )
+from taflor_server.manage.games.links import screen_url
 from taflor_server.standalone.models import Membership
 
 ROLES = {ROLE_GM, ROLE_PLAYER, ROLE_VIEWER}
@@ -36,6 +37,14 @@ def instance_name(account):
     aren't unique: two games of the same name give the same text, and an audit row's
     ``game`` tells them apart (SPEC §11.1)."""
     return f"{account.username} ({account.game.name})"
+
+
+def has_actors(game):
+    """Whether ``game``'s system declares actor types (``documents.tokens.actor_types``):
+    the table's "Characters" drawer lists them."""
+    from taflor_server.documents import tokens
+
+    return system_declares_documents(game) and bool(tokens.actor_types(game))
 
 
 def system_declares_documents(game):
@@ -63,6 +72,15 @@ def _link(name, label, *args):
     """``{"url", "label"}`` of the URL named ``name``, None where it isn't mounted."""
     try:
         return {"url": reverse(name, args=args), "label": label}
+    except NoReverseMatch:
+        return None
+
+
+def _game_settings_link(game):
+    """The link to ``game``'s management screens (``manage.games.links``), None where they
+    aren't mounted."""
+    try:
+        return {"url": screen_url(game), "label": _("Game settings")}
     except NoReverseMatch:
         return None
 
@@ -147,25 +165,36 @@ class StandaloneHost(DefaultHost):
             capabilities.add("docs")
         return capabilities
 
+    def table_created(self, table, user):
+        """A new table starts with the welcome notes (``games.welcome``)."""
+        from taflor_server.standalone.games import welcome
+
+        welcome.lay_out(table, user)
+
     def page_config(self, request, table):
         """The way back: a member to the table's game page, a visitor who
         watches a public game to their own games (the game page is for
         members only), an anonymous one nowhere. Members get the dice log's
-        roll field (the core gives it to the GM and the players only)."""
+        roll field (the core gives it to the GM and the players only), and
+        in a game whose system has actors the "Characters" drawer, which
+        lists them (``host.docs.characters``)."""
         user = getattr(request, "user", None)
         if user is None or not user.is_authenticated:
             return {}
         game = table.game
         if not Membership.objects.filter(game=game, user=user).exists():
             return {"identity": self.denied_links(request, table)}
+        # The dice log's roll field (since 0.12.0): standalone games roll at
+        # the table, so it is on.
+        host = {"dice": {"roller": True}}
+        if has_actors(game):
+            host["docs"] = {"characters": True}
         return {
             "identity": {
                 "backUrl": reverse("games:game", args=[game.key]),
                 "backLabel": game.name,
             },
-            # The dice log's roll field (since 0.12.0): standalone games roll
-            # at the table, so it is on.
-            "host": {"dice": {"roller": True}},
+            "host": host,
         }
 
     def empty_hints(self, request, table, role):
@@ -195,7 +224,7 @@ class StandaloneHost(DefaultHost):
                             "them here too."
                         ),
                         characters,
-                        _link("manage:game", _("Game settings"), table.game.key),
+                        _game_settings_link(table.game),
                         _plugins_link(user),
                     )
                 else:

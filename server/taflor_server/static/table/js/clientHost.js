@@ -270,6 +270,8 @@ export function readClientHost(config, { readOnly = () => false } = {}) {
     const accessUrl = text(host.docs.accessUrl)?.includes("{id}") ? String(host.docs.accessUrl) : null;
     clientHost.docs = {
       creatable: creatableTypes(host.docs.creatable),
+      // The "Characters" drawer (since 1.4.0): the host switches it on, for the game's system.
+      ...(host.docs.characters === true && NAME.test(text(host.docs.system) ?? "") ? { characters: true, system: String(host.docs.system) } : {}),
       ...(accessUrl ? { access: (id) => http.get(accessUrl.replace("{id}", encodeURIComponent(id))) } : {}),
     };
   }

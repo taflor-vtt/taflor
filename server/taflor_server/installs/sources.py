@@ -509,6 +509,24 @@ def parse_catalogue(index):
     return result
 
 
+def newest_offered(index):
+    """``{id: (listing, entry)}``: for each plugin of a catalogue index, its listing's own
+    fields and the newest version offered as a new install or update (``parse_catalogue``,
+    ``offered``). A plugin without one, or with a blocked listing, is left out. FetchError
+    when the index has no list of plugins."""
+    versions = parse_catalogue(index)
+    meta = {item["id"]: item for item in listings(index)}
+    found = {}
+    for plugin_id, entries in versions.items():
+        by_version = {entry["version"]: entry for entry in offered(entries)}
+        newest_version = newest(by_version)
+        info = meta.get(plugin_id, {})
+        if newest_version is None or info.get("status") == BLOCKED:
+            continue
+        found[plugin_id] = (info, by_version[newest_version])
+    return found
+
+
 def offered(entries):
     """The entries of ``entries`` that are offered as a new install or update: the stable
     ones."""

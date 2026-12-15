@@ -1,4 +1,4 @@
-{% load i18n %}{# The installed plugins as cards: plugins, and link (whether a card leads to the plugin's page). #}
+{% load i18n %}{# The installed plugins as cards: plugins, link (whether a card leads to the plugin's page) and update_game (the game of a game's own installs, for the "Update to" button). #}
 <ul class="ui-grid ui-grid--wide manage-plugins">
   {% for plugin in plugins %}
     <li class="ui-card manage-plugin">
@@ -21,7 +21,23 @@
           </li>
         {% endfor %}
       </ul>
-      {% if link %}<div class="ui-card-foot"><a class="ui-button ui-button--secondary ui-button--small" href="{% url 'manage:plugin' plugin.id %}" aria-describedby="plugin-{{ prefix }}-{{ plugin.id }}">{% translate "Open" %}</a></div>{% endif %}
+      {% if plugin.update %}<p class="ui-hint">{% translate "You see what changed before it is installed." %}</p>{% endif %}
+      {% if link or plugin.update %}
+        <div class="ui-card-foot ui-actions">
+          {% if plugin.update %}
+            {# The catalogue browser's "Update to": the job stops at the review of what changed. #}
+            <form method="post" action="{% url 'manage:plugin_install' %}">{% csrf_token %}
+              <input type="hidden" name="source_type" value="catalog">
+              <input type="hidden" name="catalog-catalog" value="{{ plugin.update.catalog }}">
+              <input type="hidden" name="catalog-plugin" value="{{ plugin.id }}">
+              <input type="hidden" name="catalog-version" value="{{ plugin.update.version }}">
+              {% if update_game %}<input type="hidden" name="catalog-game" value="{{ update_game.pk }}">{% endif %}
+              <button type="submit" class="ui-button ui-button--small" aria-describedby="plugin-{{ prefix }}-{{ plugin.id }}">{% blocktranslate with version=plugin.update.version %}Update to {{ version }}{% endblocktranslate %}</button>
+            </form>
+          {% endif %}
+          {% if link %}<a class="ui-button ui-button--secondary ui-button--small" href="{% url 'manage:plugin' plugin.id %}" aria-describedby="plugin-{{ prefix }}-{{ plugin.id }}">{% translate "Open" %}</a>{% endif %}
+        </div>
+      {% endif %}
     </li>
   {% endfor %}
 </ul>

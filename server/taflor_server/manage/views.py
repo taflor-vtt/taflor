@@ -42,7 +42,7 @@ def render_page(request, template, context=None, status=200):
 @require_safe
 @manage_view(gm=True)
 def index(request):
-    """The first screen the user may see: the dashboard for an admin, else the audit log."""
+    """The first tab the user may see (Games for an admin), else the audit log."""
     visible = sections.visible(request.manage)
     return redirect(visible[0].url_name if visible else "manage:audit")
 

@@ -24,13 +24,16 @@ missing record, a removed folder, a path that leaves the folder, a hidden
 file (``.install.json``), a folder or an unknown file type answer 404. A
 dev link (``source.dev``, §10.1) is served from its folder on the server,
 with ``no-cache`` so a change shows on reload, and only with DEBUG on.
+
+Under ASGI (``taflor serve``) a file streams in chunks
+(``responses.StreamingFileResponse``).
 """
 
 import re
 from pathlib import Path
 
 from django.conf import settings
-from django.http import FileResponse, Http404, HttpResponseNotModified
+from django.http import Http404, HttpResponseNotModified
 from django.utils.http import http_date
 from django.views.decorators.clickjacking import xframe_options_exempt
 from django.views.decorators.http import require_safe
@@ -42,6 +45,7 @@ from taflor_server.installs.staging import target_of
 from taflor_server.installs.storage import plugins_root
 from taflor_server.installs.validate import frames_prefix
 from taflor_server.models import PluginRecord, Table
+from taflor_server.responses import StreamingFileResponse
 
 #: The URL patterns' parts: a plugin id (§7.3), a version (semver, with its
 #: pre-release and build parts), a game key, and the path inside the folder.
@@ -160,7 +164,9 @@ def _respond(request, target, kind, *, dev, private=False):
     ):
         response = HttpResponseNotModified()
     else:
-        response = FileResponse(target.open("rb"), content_type=CONTENT_TYPES[kind])
+        response = StreamingFileResponse(
+            target.open("rb"), content_type=CONTENT_TYPES[kind]
+        )
         response["Content-Length"] = str(stat.st_size)
     if dev:
         response["Cache-Control"] = "no-cache"

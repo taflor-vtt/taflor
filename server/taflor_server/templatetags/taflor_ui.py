@@ -2,6 +2,7 @@
 
 ``{% ui_status as status %}``: the instance's status for an instance admin
 (``manage.status.Status``: what needs a look, its count, the dashboard's address), else None.
+It is worked out once per request: a management page asks in its tabs and in the bar.
 
 ``{% ui_manage_url as manage_url %}``: the management UI's start page for a user who may open
 it (an instance admin or a game's GM, as the standalone home's link), else None. Also None
@@ -40,6 +41,8 @@ def ui_status(context):
     # A page that has it already (the cockpit) passes it.
     if "status" in context:
         return context["status"]
-    from taflor_server.manage import status
+    if not hasattr(request, "_taflor_ui_status"):
+        from taflor_server.manage import status
 
-    return status.for_request(request)
+        request._taflor_ui_status = status.for_request(request)
+    return request._taflor_ui_status

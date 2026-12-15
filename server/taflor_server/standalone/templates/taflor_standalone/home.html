@@ -40,11 +40,18 @@
               <div class="ui-cover-art">
                 <img src="{{ card.cover_url }}" alt="" width="960" height="540"{% if forloop.counter > 6 %} loading="lazy"{% endif %}>
                 <h2 class="ui-card-title"><a href="{% url 'games:game' card.game.key %}">{{ card.game.name }}</a></h2>
-                {% if card.is_gm %}
-                  <button class="ui-iconbtn cockpit-cover-button" type="button" data-ui-open="cover-{{ card.game.key }}">
-                    <svg aria-hidden="true" focusable="false"><use href="#ui-i-image"></use></svg>
-                    <span class="ui-visually-hidden">{% blocktranslate with name=card.game.name %}Change the cover of {{ name }}{% endblocktranslate %}</span>
-                  </button>
+                {% if card.manage_url or card.is_gm %}
+                  <div class="cockpit-card-tools">
+                    {% if card.manage_url %}
+                      <a class="ui-iconbtn cockpit-card-tool" href="{{ card.manage_url }}" title="{% translate 'Manage' %}"><svg aria-hidden="true" focusable="false"><use href="#ui-i-manage"></use></svg><span class="ui-visually-hidden">{% blocktranslate with name=card.game.name %}Manage {{ name }}{% endblocktranslate %}</span></a>
+                    {% endif %}
+                    {% if card.is_gm %}
+                      <button class="ui-iconbtn cockpit-card-tool cockpit-cover-button" type="button" data-ui-open="cover-{{ card.game.key }}">
+                        <svg aria-hidden="true" focusable="false"><use href="#ui-i-image"></use></svg>
+                        <span class="ui-visually-hidden">{% blocktranslate with name=card.game.name %}Change the cover of {{ name }}{% endblocktranslate %}</span>
+                      </button>
+                    {% endif %}
+                  </div>
                 {% endif %}
               </div>
               <div class="ui-cover-body">

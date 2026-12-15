@@ -31,7 +31,7 @@
   {% for entry in own %}
     <section aria-labelledby="game-{{ entry.game.key }}">
       <h2 id="game-{{ entry.game.key }}">{% blocktranslate with name=entry.game.name %}Only in {{ name }}{% endblocktranslate %}</h2>
-      {% include "taflor_manage/plugins/_plugin_cards.html" with plugins=entry.plugins link=False prefix=entry.game.key %}
+      {% include "taflor_manage/plugins/_plugin_cards.html" with plugins=entry.plugins link=False prefix=entry.game.key update_game=entry.game %}
     </section>
   {% endfor %}
 

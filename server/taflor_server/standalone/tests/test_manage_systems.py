@@ -15,19 +15,19 @@ SYSTEMS = reverse("manage:systems")
 
 
 def game_page(game):
-    return reverse("manage:game", args=[game.key])
+    return reverse("manage_game:index", args=[game.key])
 
 
 def system_url(game):
-    return reverse("manage:game_system", args=[game.key])
+    return reverse("manage_game:system", args=[game.key])
 
 
 def documents_url(game):
-    return reverse("manage:game_documents", args=[game.key])
+    return reverse("manage_game:documents", args=[game.key])
 
 
 def access_url(game, document):
-    return reverse("manage:game_document_access", args=[game.key, document.pk])
+    return reverse("manage_game:document_access", args=[game.key, document.pk])
 
 
 class SystemsTestCase(GamesTestCase):

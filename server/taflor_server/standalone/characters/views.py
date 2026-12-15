@@ -277,12 +277,19 @@ def save_character(request, character, game, is_gm):
         if (character.health, character.health_max) != values_before:
             sync.values_changed_on_commit(character.pk)
         if (character.name, character.image.name, character.owner_id) != before:
-            sync.after_commit(
-                lambda: sync.shown_changed(Character.objects.get(pk=character.pk))
-            )
+            sync.after_commit(lambda: shown_changed(character.pk, before[0]))
         if character.image.name != before[1] and before[1]:
             forget_file(character.image.storage, before[1])
     return form
+
+
+def shown_changed(pk, old_name):
+    """After the commit: the tables show the character ``pk`` as it is
+    stored now, its tokens with its new name if it was ``old_name`` before."""
+    character = Character.objects.get(pk=pk)
+    if character.name != old_name:
+        sync.renamed(character, old_name)
+    sync.shown_changed(character)
 
 
 def forget_file(storage, name):

@@ -177,6 +177,14 @@ to an example here needs a new version of that plugin, the same change in taflor
 release there, and the docs' links name the new version. A change that alters no file of the
 archive (only its tests) needs no new version.
 
+The example server extension `docs/examples/extensions/clocks` works the same way. Its copy in
+taflor/plugins is `extensions/clocks`, with the same files, and its releases are wheels with tags
+`<package>@<version>`, such as `taflor-clocks@1.0.0`. Its version is `version` in its
+pyproject.toml and in the descriptor in `apps.py`. After its release, the registry's listing
+`extensions/clocks.toml` gets the new version with the wheel's sha256 and size, and the docs'
+links name it (`docs/extending/first-server-extension.md` and the example in
+`docs/extending/reference/plugin-registry.md`).
+
 ## npm
 
 Taflor publishes nothing to npm from 0.8.0 on (decided on 7 December 2026). Milestone M4 decides

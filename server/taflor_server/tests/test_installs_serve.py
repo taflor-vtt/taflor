@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 from unittest import skipUnless
 
+from asgiref.sync import sync_to_async
 from django.http import HttpResponse
 from django.test import LiveServerTestCase, TestCase, override_settings
 from django.urls import include, reverse
@@ -21,6 +22,8 @@ from taflor_server.installs.policy import TIER_CONTENT, TIER_IFRAME, TIER_MODULE
 from taflor_server.installs.serve import DOCUMENT_CSP, FRAME_SANDBOX
 from taflor_server.installs.staging import target_of
 from taflor_server.models import PluginRecord
+from taflor_server.responses import StreamingFileResponse
+from taflor_server.tests.asgi import asgi_request
 from taflor_server.tests.utils import create_table_world
 
 HASH = "a" * 64
@@ -232,6 +235,28 @@ class ServeTests(TestCase):
         # never let html in there (§10.2), and the svg still gets the sandbox.
         response = self.client.get(self.url("frames/icon.svg"))
         self.assertEqual(response["Content-Security-Policy"], DOCUMENT_CSP)
+
+    async def test_asgi_streams_the_file_without_the_sync_iterator_warning(self):
+        # Larger than a chunk, so it streams in several reads.
+        content = os.urandom(3 * StreamingFileResponse.chunk_size + 123)
+        folder = target_of(self.root, "lantern", "1.2.0")
+        (folder / "models" / "big.glb").write_bytes(content)
+        for path, expected in (
+            ("models/big.glb", content),
+            ("main.js", b"export default {};"),
+            ("art/lamp.svg", FILES["art/lamp.svg"].encode()),
+        ):
+            with self.subTest(path=path):
+                answer = await asgi_request(self.url(path))
+                self.assertEqual(answer.status, 200)
+                self.assertEqual(answer.body, expected)
+                self.assertEqual(answer.iterator_warnings, [])
+                # The same headers as through WSGI's FileResponse.
+                wsgi = await sync_to_async(self.client.get)(self.url(path))
+                self.assertEqual(b"".join(wsgi.streaming_content), expected)
+                wsgi.close()
+                self.assertEqual(answer.headers, dict(wsgi.items()))
+                self.assertEqual(answer.headers["Content-Length"], str(len(expected)))
 
 
 class GameScopedTests(TestCase):

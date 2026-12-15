@@ -174,6 +174,14 @@ Once you publish the package, on PyPI or as a tagged git repository, an instance
 on that screen without a shell, with a source such as `pip:taflor-clocks==1.0.0` or
 `git+https://codeberg.org/you/taflor-clocks@v1.0.0`.
 
+The finished example is released in [taflor/plugins](https://lorebase.eu/taflor/plugins) as the
+wheel [`taflor_clocks-1.0.0-py3-none-any.whl`](https://lorebase.eu/taflor/plugins/releases/download/taflor-clocks%401.0.0/taflor_clocks-1.0.0-py3-none-any.whl),
+under the tag `taflor-clocks@1.0.0`. The registry lists no server extensions. To try the example
+without building it, check out that tag of the repository on the server and install its folder
+`extensions/clocks`, for example with
+`taflor extension install path:/srv/taflor-plugins/extensions/clocks`
+([Installing an extension](../hosting/extensions.md#install)).
+
 ![The screen Server extensions with clocks_table 1.0.0 active](img/clocks-extension-screen.png)
 
 ## Installing the plugin { #install-plugin }
@@ -195,6 +203,11 @@ switches it on in the section *Plugins* of the game's page ([Managing a
 game](../using/managing-a-game.md#plugins)). A game can switch it on only while the server runs
 the extension `clocks` 1.x. Otherwise Taflor refuses with "clocks needs the server extension
 clocks."
+
+The registry lists the finished plugin too, released as
+[`clocks-1.0.0.zip`](https://lorebase.eu/taflor/plugins/releases/download/clocks%401.0.0/clocks-1.0.0.zip). An instance admin installs it
+from the registry under *Manage > Plugins > Install a plugin* ([The
+registry](../hosting/plugins.md#registry)) instead of the zip you packed.
 
 ## At the table { #table }
 

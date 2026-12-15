@@ -146,6 +146,21 @@ class HostTests(CharactersWorld, TestCase):
         self.assertEqual(self.page_config(self.gm)["identity"]["myActors"], [])
         self.assertNotIn("myActors", self.page_config(self.viewer).get("identity", {}))
 
+    def test_a_game_with_the_characters_drawer_has_no_characters_link(self):
+        drawer = {"host": {"dice": {"roller": True}, "docs": {"characters": True}}}
+        with mock.patch(
+            "taflor_server.standalone.host.StandaloneHost.page_config",
+            return_value=drawer,
+        ):
+            config = self.page_config(self.player)
+        self.assertNotIn("links", config["identity"])
+        self.assertEqual(config["host"]["docs"], {"characters": True})
+        # The player's own characters and sheets stay.
+        self.assertEqual(
+            [actor["name"] for actor in config["identity"]["myActors"]], ["Anna"]
+        )
+        self.assertIn("sheets", config["host"])
+
     def test_the_table_page_takes_the_config(self):
         characters = reverse("characters:list", args=[self.game.key])
         link = {"url": characters, "label": "Characters"}
@@ -183,7 +198,7 @@ class HostTests(CharactersWorld, TestCase):
 
     def test_a_new_table_starts_with_the_players_characters(self):
         table = api.create_table(self.game, "Cellar", self.gm)
-        tokens = TableObject.objects.filter(table=table).order_by("x")
+        tokens = TableObject.objects.filter(table=table, kind="token").order_by("x")
         self.assertEqual(
             [(t.kind, t.source["id"], t.name) for t in tokens],
             [
@@ -194,9 +209,12 @@ class HostTests(CharactersWorld, TestCase):
         self.assertEqual(tokens[1].data["health"], {"value": 4, "max": 12})
         self.assertNotEqual(tokens[0].x, tokens[1].x)
 
-    def test_a_new_table_of_a_game_without_player_characters_is_empty(self):
+    def test_a_new_table_of_a_game_without_player_characters_has_no_tokens(self):
         table = api.create_table(self.other_game, "Deck", self.other_gm)
-        self.assertFalse(TableObject.objects.filter(table=table).exists())
+        self.assertEqual(
+            set(TableObject.objects.filter(table=table).values_list("kind", flat=True)),
+            {"note"},
+        )
 
 
 def overlap(a, b):
@@ -229,6 +247,14 @@ class TableCreatedTests(CharactersWorld, TestCase):
         centre = sum(token.x + token.width / 2 for token in tokens) / len(tokens)
         self.assertAlmostEqual(centre, 0, delta=1)
         self.assertEqual(self.tokens(api.create_table(self.other_game, "Deck")), [])
+
+    def test_the_welcome_notes_go_beside_the_tokens(self):
+        table = api.create_table(self.game, "Cellar", self.gm)
+        notes = TableObject.objects.filter(table=table, kind="note")
+        self.assertEqual(notes.count(), 2)
+        for note in notes:
+            for token in self.tokens(table):
+                self.assertFalse(overlap(note, token))
 
     def test_the_tokens_keep_clear_of_what_is_there(self):
         table = api.create_table(self.other_game, "Empty")

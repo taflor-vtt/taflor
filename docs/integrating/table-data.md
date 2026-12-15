@@ -88,8 +88,11 @@ arguments and the lock order in full.
 
 ## When the token itself changes { #object-changed }
 
-The name, the picture and the owner aren't `data`. The core takes them from the cached record, so
-the app tells it to send the tokens again:
+The name, the picture and the owner aren't `data`. The picture and the owner come from the cached
+record, so the app tells the core to send the tokens again. The name is the token's own, copied
+from the record when the token is placed, so a new name is written to the tokens first
+(`api.rename_source`). A token numbered after the old name keeps its number, "Goblin 3" becomes
+"Orc 3", and every other token gets the new name, one the GM gave it by hand included:
 
 ```python
 --8<-- "sync.py:shown_changed"

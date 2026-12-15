@@ -5,6 +5,7 @@ to decide (``installs.services.install``)."""
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from taflor_server.installs.policy import TIERS
 from taflor_server.installs.sources import GITHUB_SPEC
 
 #: The sources a GM may use for their game: never a folder on the server.
@@ -144,7 +145,9 @@ class ManifestUrlForm(SourceForm):
 
 class CatalogueForm(SourceForm):
     """An entry the catalogue browser lists: its fields are hidden, and the services check
-    the catalogue against the policy."""
+    the catalogue against the policy. ``one_click`` with ``tier`` is the card's install
+    button: the tier the card showed, which the job compares with the plugin's
+    (``installs.jobs.held``)."""
 
     source_type = "catalog"
     title = _("From a catalogue")
@@ -154,6 +157,17 @@ class CatalogueForm(SourceForm):
         regex=r"^[a-z0-9][a-z0-9-]{1,31}$", widget=forms.HiddenInput
     )
     version = forms.CharField(max_length=100, widget=forms.HiddenInput)
+    one_click = forms.BooleanField(required=False, widget=forms.HiddenInput)
+    tier = forms.ChoiceField(
+        choices=[(tier, tier) for tier in TIERS],
+        required=False,
+        widget=forms.HiddenInput,
+    )
+
+    def one_click_tier(self):
+        """The tier the card showed when its install button sent the form, else None."""
+        data = self.cleaned_data
+        return (data.get("tier") or None) if data.get("one_click") else None
 
     def source(self):
         data = self.cleaned_data

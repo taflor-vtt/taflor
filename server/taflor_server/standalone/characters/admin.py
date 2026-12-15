@@ -18,6 +18,8 @@ class CharacterAdmin(admin.ModelAdmin):
         super().save_model(request, obj, form, change)
         if change:
             sync.values_changed(obj)
+            if form is not None and "name" in form.changed_data:
+                sync.renamed(obj, form.initial.get("name"))
         sync.shown_changed(obj)
 
     def delete_model(self, request, obj):

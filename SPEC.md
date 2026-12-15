@@ -444,7 +444,7 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
 { table_id, ws_url, csrf_token, debug, labels, host_id,
   identity: { me: {userId, role, name, locked?}, members, gmIds, myActors, loginUrl?, backUrl?, backLabel?, links? },
   host: { tokens?: {sourcesUrl, portraitUrl}, library?: {url, providers}, sheets?: {character?, foe?,
-          pet?, vehicle?, origins, v1?, kinds?: [{provider, kind, url, by}]}, docs?: {creatable, accessUrl?},
+          pet?, vehicle?, origins, v1?, kinds?: [{provider, kind, url, by}]}, docs?: {creatable, accessUrl?, characters?, system?},
           rolls?: {url}, dice?: {roller, manualRolls, game, notation, spec?}, props: {url},
           prefs: {url, initial, dice: {url, initial}},
           files: {uploadUrl, clothUrl, maxUploadMb}, theme: {skin}, i18n: {lang} },
@@ -481,6 +481,11 @@ plugin lock (§10.6). Its schema is `page-config/v1.json` in `@taflor/protocol`:
 - `docs.accessUrl` is the GM's route to a document's access (§6.9), with `{id}` for the
   document. The core sets it on tables with the capability `docs` for the GM only, and the table
   offers the access dialog with it (§5.5).
+- `docs.characters` and `docs.system` (since 1.4.0) give the table its "Characters" button and
+  drawer, where the host switches them on (`host.docs.characters` of `page_config`). The drawer
+  lists the actors of `system` the user may read (`doc.subscribe`), opens their sheets, has a "New …"
+  button for each actor subtype in `creatable` and lets the GM place a token of one. The page puts the
+  button beside the way back.
 - `hints` (since 1.1.0) are what the pickers say when they list nothing, from
   `TableHost.empty_hints()` (§5.8), for the GM and the players: `tokens` for the token picker,
   `tokenKinds` by kind, `libraries` by library id, `library` for any other library and `props` for
@@ -635,7 +640,7 @@ Taflor MUST NOT contain host-specific auth code. "Log in with <host>" is an `oid
 
 - A token MAY link one source. `provider` names a registered `TokenSourceProvider` (§8.4), `kind` and `id` are the provider's (strings). The core treats the reference as opaque.
 - The provider resolves a reference to a `SourceRecord`: name, image, footprint, initial `data`, mirrored keys, owner users and initiative spec (§8.4). A provider MAY give the initial `data` through its optional `initial_data(table, ref)` instead (since 0.7.1), which the core calls only when it creates or copies a token, never for a table's state. Likewise it MAY leave the initiative spec None and give it through its optional `initiative(table, ref)` (since 0.8.0), which the core calls only when a token joins the combat or rolls initiative.
-- **Mirrored keys** (e.g. `health`) are kept equal to the source by the provider: the host calls `api.sync_source(ref, values)` when the source changes. A client patch to a mirrored key goes through `provider.apply_token_patch(token, patch)` inside the server's transaction, which writes the source and returns the patch to store (write-back, e.g. a pet's health). (SAS6 §1 #6)
+- **Mirrored keys** (e.g. `health`) are kept equal to the source by the provider: the host calls `api.sync_source(ref, values)` when the source changes. A token's name is its own, copied from the record when it is placed. When the source is renamed the host calls `api.rename_source(ref, name, old=old_name)` (since API 1.2.0): a token numbered after the old name keeps its number ("Ghoul 3" becomes "Ghast 3"), every other token takes the new name, one the GM gave it by hand included. A client patch to a mirrored key goes through `provider.apply_token_patch(token, patch)` inside the server's transaction, which writes the source and returns the patch to store (write-back, e.g. a pet's health). (SAS6 §1 #6)
 - **Ownership**: the users who own the source control the token. The object's wire shape carries `owner` (§6.5). A token without a source is controlled only through `controlled_by`.
 - If a source disappears, the provider tells the core (`api.source_removed(ref)`); the token keeps its last data and loses the link.
 
@@ -733,8 +738,9 @@ class TableHost(Protocol):
 
 - `page_config` returns a fragment of the page config (§3.5) with only these keys:
   `identity.backUrl`, `identity.backLabel`, `identity.links`, `identity.myActors`,
-  `identity.me.locked`, `host.sheets`, `host.theme` and `host.dice.roller` (a boolean, since
-  0.12.0: the dice log's roll field, off without it). The core refuses any other key (a
+  `identity.me.locked`, `host.sheets`, `host.theme`, `host.dice.roller` (a boolean, since
+  0.12.0: the dice log's roll field, off without it) and `host.docs.characters` (a boolean,
+  since 1.4.0: the "Characters" drawer of a table with the capability `docs`, off without it). The core refuses any other key (a
   configuration error) and fills the rest itself. `links` (`[{"url", "label"}]`) are more links
   beside the way back, a preview of the table for instance.
 - `denied_links` gives a visitor that `role_for` denies, anonymous ones included, the way back:
@@ -2005,8 +2011,8 @@ Every hook has a name, a payload schema, sync/async, whether it can cancel, and 
 
 ### 9.4 Public API
 
-- `taflor_server.api` is the only module server extensions and hosts may import. It is versioned with semver: `api.API_VERSION`, `"1.1.0"` since 1.1.0 (`"1.0.0"` in 1.0), separate from the client plugin API's `API_VERSION` of `@taflor/protocol`. The `api` range of an extension's descriptor is checked against it (§9.2). Anything not exported there is private, and the docs say so. (SAS3 L-A2; SAS6 §1 #27: PhaseSix's MCP uses 102 internal names today)
-- Minimum surface: operations (`create_table`, `update_table`, `delete_table` (since 0.12.0), `get_object`, `create_object`, `create_objects`, `create_file_object`, `update_object`, `change_die`, `delete_object`, `reset_fog`, `remove_battlemap`, `keep_from_table`, with `require_gm` and `max_upload_bytes`), the combat tracker (`add_combatant`, `set_initiative`, `remove_combatant`, since 0.7.0, and `initiative_of` since 0.7.1), `place_free`, `snapshot(table, as_role)`, `clone_table(table, to_game, remap, keep)`, `sync_source`, `source_removed`, `object_changed`, `broadcast_roll`, `roll_log_entry`, `show(game, showcase)`, `people(table)`, `tables_with_people(game)`, `table_lock(table)` (§5.7), the declarative dice of §8.5 as a class a host may subclass (`SpecSystem`, `SpecPlan`, since API 1.1.0), document store functions, registries and the testing helpers (§13.3).
+- `taflor_server.api` is the only module server extensions and hosts may import. It is versioned with semver: `api.API_VERSION`, `"1.2.0"` since 1.4.0 (`"1.1.0"` in 1.1 to 1.3, `"1.0.0"` in 1.0), separate from the client plugin API's `API_VERSION` of `@taflor/protocol`. The `api` range of an extension's descriptor is checked against it (§9.2). Anything not exported there is private, and the docs say so. (SAS3 L-A2; SAS6 §1 #27: PhaseSix's MCP uses 102 internal names today)
+- Minimum surface: operations (`create_table`, `update_table`, `delete_table` (since 0.12.0), `get_object`, `create_object`, `create_objects`, `create_file_object`, `update_object`, `change_die`, `delete_object`, `reset_fog`, `remove_battlemap`, `keep_from_table`, with `require_gm` and `max_upload_bytes`), the combat tracker (`add_combatant`, `set_initiative`, `remove_combatant`, since 0.7.0, and `initiative_of` since 0.7.1), `place_free`, `snapshot(table, as_role)`, `clone_table(table, to_game, remap, keep)`, `sync_source`, `rename_source` (since API 1.2.0), `source_removed`, `object_changed`, `broadcast_roll`, `roll_log_entry`, `show(game, showcase)`, `people(table)`, `tables_with_people(game)`, `table_lock(table)` (§5.7), the declarative dice of §8.5 as a class a host may subclass (`SpecSystem`, `SpecPlan`, since API 1.1.0), document store functions, registries and the testing helpers (§13.3).
 - The operations run the protocol's validation and broadcasts, act as the game master and check no role: a host checks it with `require_gm` first. Their signatures are smaller than the private `operations` functions behind them (no player path). Errors are `ProtocolError`, `UploadError` and Django's `ValidationError`, all importable from `api`.
 - Hosts link their records to the models by foreign keys to `"table.Game"`, `"table.Table"` and `"table.TableObject"` and never import `taflor_server.models`. `api` replaces the model queries a host needs: `create_game`, `tables(games)`, `source_of(obj)`, `objects_with_source(ref, table=None)`, `objects_with_sources(provider, kind=None, ids=None, *, games=None, tables=None)` and the `KIND_*` constants. Stable for reading are `Game` `pk`, `key`, `name`, `system`, `Table` `pk`, `game`, `name`, and `TableObject` `pk`, `table`, `kind`, `name`, `x`, `y`, `width`, `height`, `hidden`, `data`, `file`, `created_by`, and on all three `created_at` and `modified_at` (`modified_at` changes on `save()` only), plus the deletion signals of `Table` and `TableObject`. Everything else on the models is private (docs/extending/reference/server-api.md).
 - `sync_source(ref, values, *, keys=None, for_table=None, dry_run=False)` lets a host vary what each table's tokens get: `keys` limits the write but always fills a key a token lacks, `for_table(table, values)` gives one table's values, `dry_run` only finds the tokens that would change. The signal `objects_duplicated` (`table`, `copies` as `(original, copy)` pairs, `user`) is sent inside the duplicate's transaction, so a host copies its link rows with the copies.

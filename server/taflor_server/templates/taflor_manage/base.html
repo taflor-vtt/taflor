@@ -1,5 +1,5 @@
 {% extends "taflor_ui/base.html" %}
-{% load i18n static table_assets taflor_manage %}
+{% load i18n static table_assets taflor_manage taflor_ui %}
 {# The management UI's base, in the design system's shell (taflor_ui/base.html). Its screens #}
 {# fill title, heading and content.                                                           #}
 {% block ui_title %}{% block title %}{% endblock %} · {% translate "Management" %} · Taflor{% endblock %}
@@ -14,10 +14,11 @@
 {% block ui_body_class %} manage{% endblock %}
 {% block main_nav %}
   {% if sections %}
+    {% ui_status as ui_status_now %}
     <nav class="ui-nav manage-nav" aria-label="{% translate 'Management' %}">
       <ul>
         {% for item in sections %}
-          <li><a href="{% url item.url_name %}"{% if item.key == section %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
+          <li><a href="{% url item.url_name %}"{% if item.key == section %} aria-current="page"{% endif %}>{{ item.title }}{% if item.key == "dashboard" and ui_status_now.count %} <span class="manage-nav-count manage-nav-count--{{ ui_status_now.level }}">{{ ui_status_now.count }}<span class="ui-visually-hidden"> {% translate "need a look" %}</span></span>{% endif %}</a></li>
         {% endfor %}
       </ul>
     </nav>

@@ -1,5 +1,5 @@
 // The clocks example's own tests, as a plugin repository has them (docs/extending/testing.md).
-// Run with `node --test tests/`; server/taflor_server/tests/js/test_docs_examples.mjs runs them
+// Run with `node --test tests/*.mjs`; server/taflor_server/tests/js/test_docs_examples.mjs runs them
 // in Taflor's checks. The server extension's half is tested with the tutorial,
 // server/taflor_server/standalone/tests/test_first_server_extension.py.
 import assert from "node:assert/strict";

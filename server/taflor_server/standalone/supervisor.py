@@ -5,9 +5,10 @@ The supervisor writes ``restart/supervisor-<id>.json`` (``restart.state``) and g
 hypercorn's processes in ``TAFLOR_SUPERVISOR``. Once a second it looks at
 ``restart/request.json``. A request newer than the running hypercorn:
 
-1. runs ``taflor extension sync`` and ``taflor migrate`` in new processes, so they load what the
-   next start loads. When the migrations fail, hypercorn runs on unchanged, and the state is
-   ``failed`` with the reason.
+1. runs ``taflor extension sync``, ``taflor migrate`` and ``taflor manage
+   taflor_extension_records`` in new processes, so they load what the next start loads, as
+   ``taflor serve`` does before its first hypercorn. When the migrations fail, hypercorn runs on
+   unchanged, and the state is ``failed`` with the reason.
 2. writes ``restart/drain-<id>``: hypercorn's processes close the table's websockets with code
    1012 (``drain``), and the clients connect again after the restart.
 3. stops hypercorn (SIGTERM, its graceful shutdown) and starts it again.
@@ -41,6 +42,16 @@ STOP_SECONDS = 15.0
 PREPARE_SECONDS = 30 * 60
 #: How much of a failed command's output the state keeps.
 DETAIL_CHARS = 2000
+#: The command that writes the server extensions' rows, which ``taflor serve`` runs too.
+RECORDS_COMMAND = "taflor_extension_records"
+#: What a restart runs before it stops hypercorn, in order, each with whether the restart
+#: needs it: a failed sync leaves the extensions it couldn't build out, as at a start of the
+#: image, and failed rows only make ``taflor extension list`` stale.
+PREPARE_STEPS = (
+    (("extension", "sync"), False),
+    (("migrate",), True),
+    (("manage", RECORDS_COMMAND), False),
+)
 
 
 def taflor_command(*args):
@@ -182,9 +193,9 @@ class Supervisor:
         lockfile.prune_venvs(self.data_dir)
 
     def prepare(self):
-        """Run the sync and the migrations of the next start. The reason when one fails, else
-        an empty text. A failed sync leaves the extensions it couldn't build out and goes on,
-        as at a start of the image.
+        """Run the sync, the migrations and the extensions' rows of the next start
+        (``PREPARE_STEPS``). The reason when a step the restart needs fails, else an empty
+        text.
 
         Under the lock ``restart/.prepare.lock``: the supervisors that share the data directory
         get the same request, and one after the other they find the migrations applied."""
@@ -200,10 +211,7 @@ class Supervisor:
                     if self.stopping is not None:
                         return "stopped"
             try:
-                for args, needed in (
-                    (("extension", "sync"), False),
-                    (("migrate",), True),
-                ):
+                for args, needed in PREPARE_STEPS:
                     code, output = self.step(args)
                     if output:
                         self.write(output)
