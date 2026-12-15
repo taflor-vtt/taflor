@@ -4,7 +4,7 @@
  * adventure. On stormy nights someone hangs a lantern on the cliffs above the fishing village of
  * Kesterby, and ships run onto the rocks below. The first view shows a note that says what to try
  * and the battlemap of the wreckers' sea cave, kept calm: three heroes on the jetty, one wrecker
- * at the table and one foe hidden in the tunnel, one measure, one GM info pin and a die. Right of
+ * by the lantern and one foe hidden in the tunnel, one measure, one GM info pin and a die. Right of
  * it, and reached through the saved views, three pictures show the way down to the cave, joined
  * by an animated path, with two more GM info pins. Everything else the table can do, the visitor
  * adds from the menu.
@@ -34,11 +34,14 @@ const MAP_BOTTOM = MAP_TOP + MAP_HEIGHT;
 /** The space between the note and the battlemap. */
 const GAP = 40;
 const VIEW_MARGIN = 24;
-/** A portrait screen starts on the heroes and the wrecker: the top left corner and width in cells. */
-const PORTRAIT_CORNER = { at: [7.6, 3.6], width: 7.8 };
+/**
+ * A portrait screen starts on the heroes, the wrecker and the tunnel: the top left corner and
+ * width in cells.
+ */
+const PORTRAIT_CORNER = { at: [4.4, 4.6], width: 9.9 };
 const PORTRAIT_NOTE_SHOWN = 430;
 /** A phone held sideways starts on these rows (first row, count) left of this column. */
-const SIDEWAYS_ROWS = [3.6, 4.6];
+const SIDEWAYS_ROWS = [4.6, 3.8];
 const SIDEWAYS_RIGHT = 15.3;
 const GM_INFO_SIZE = 32;
 const LINE_HEIGHT = 8;
@@ -49,24 +52,24 @@ const FOG_RANGE = 6;
 // ---- The adventure ----------------------------------------------------------------------------
 // Where things lie on the battlemap (img/sea-cave.webp, 96 px of the image to a cell), in cells.
 
-const HERO_CELLS = [[12, 6], [13, 6], [14, 6]];
-/** The wrecker at the table, then Maud in the tunnel. */
-const FOE_CELLS = [[8, 4], [6, 12]];
+const HERO_CELLS = [[11, 7], [12, 7], [13, 7]];
+/** The wrecker by the lantern, then Maud in the tunnel. */
+const FOE_CELLS = [[7, 5], [5, 11]];
 /** The last foe hides in the tunnel until the GM shows it. */
 const HIDDEN_FOES = 1;
-const SHOT = { from: [12.5, 6.5], to: [8.5, 4.5] };
-const TUNNEL_PIN = [8, 11.8];
-const DIE_POINT = [12.3, 9.4];
+const SHOT = { from: [11.5, 7.5], to: [7.5, 5.5] };
+const TUNNEL_PIN = [7.2, 10];
+const DIE_POINT = [8.9, 8];
 /**
  * The path ends where the jetty meets the edge of the battlemap, in cells. It stays off the map:
  * a path in unexplored fog would never reach the players.
  */
-const ROUTE_END = [20.25, 6.5];
+const ROUTE_END = [20.25, 7.1];
 
 /** The pictures right of the battlemap, top to bottom, with a gap and the path's lane beside them. */
 const PICTURE = { width: 420, height: 280, gap: 28, aside: 200 };
 /** The last picture lines up with the jetty: the path leaves it straight for the cave. */
-const LAST_PICTURE_ROW = 6.5;
+const LAST_PICTURE_ROW = 7.1;
 /** The line under the battlemap that says where the artwork comes from. */
 const CREDIT_HEIGHT = 28;
 
@@ -148,11 +151,11 @@ ${STORY}
 
 Everything stays in your browser.`;
 
-const TUNNEL_TEXT = `Maud Garrow waits in the tunnel with a loaded crossbow. When a hero picks up the lantern on the table, she shoots and runs up the tunnel to the clifftop.
+const TUNNEL_TEXT = `Maud Garrow waits in the tunnel with a loaded crossbow. When a hero picks up the lantern on the hatch cover, she shoots and runs up the tunnel to the clifftop.
 
 **Only you see this pin.** Her token is hidden too: right-click it and choose **Show to players** when she steps out. Double-click a pin to edit it.`;
 
-const LANTERN_TEXT = `Maud hangs it there, the widow of Kesterby's old harbour master. Ships take it for the harbour light and steer onto the rocks below. Last week it was the *Grey Heron*, and her cargo now stands in the cave.`;
+const LANTERN_TEXT = `Maud, the widow of Kesterby's old harbour master, hangs it there. Ships take it for the harbour light and steer onto the rocks below. Last week it was the *Grey Heron*, and what is left of her lies in the cave.`;
 
 const VILLAGE_TEXT = `Bram the cooper buys the wreckers' barrels and paints over the ships' marks. If the heroes bring Maud back, the village pays them 30 silver, and Bram leaves for Saltby before dawn.`;
 
@@ -426,7 +429,7 @@ export function scene(asPlayer) {
       width: cornerWidth,
       height: portraitNote.y + PORTRAIT_NOTE_SHOWN - cornerTop,
     },
-    portrait_objects: { "demo-note-try": portraitNote, "demo-note-credit": { x: cornerLeft, y: MAP_BOTTOM + 6 } },
+    portrait_objects: { "demo-note-try": portraitNote, "demo-note-credit": { x: cornerLeft + 12, y: MAP_BOTTOM + 6 } },
     small_landscape: {
       x: (sidewaysNote.x - VIEW_MARGIN + sidewaysRight) / 2,
       y: sidewaysTop + sidewaysHeight / 2,

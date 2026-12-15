@@ -122,7 +122,7 @@ changes its comments.
   at the top of every page, the default covers and the picture of empty states. They are
   AI-generated with FLUX 3 Image Klein and come under the FLUX Kommunity License v1.0, which the
   package's licence expression names (`LICENSES/LicenseRef-FLUX-Kommunity-1.0.txt`, and the list
-  of assets in `docs/assets.md`).
+  of assets in `docs/assets.md`). Since 1.6 they come under CC0 1.0, and that file is gone.
 
 Nothing in 1.1 breaks an instance that runs 1.0.
 

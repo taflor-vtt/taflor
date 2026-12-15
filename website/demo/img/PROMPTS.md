@@ -19,18 +19,25 @@ quality 78, the pictures scaled to 840 × 560 (twice their size on the table) wi
 
 ## sea-cave.webp
 
-The battlemap: 1920 × 1344, seed 1007. It covers 20 × 14 cells of 64 px, so a cell is 96 px of
-the image.
+The battlemap: 1920 × 1344, seed 1301. It covers 20 × 14 cells of 64 px, so a cell is 96 px of
+the image. Barrels, crates and a table came out with their sides showing in most runs, so the
+prompt leaves them out: everything on the floor lies flat.
 
-> Top-down tabletop role-playing game battle map of a sea cave used by wreckers, seen from
-> directly above, orthographic, no perspective. Rough grey rock walls enclose a sandy cave floor
-> with two small tide pools. On the right the cave opens to dark green sea water, and a short
-> wooden jetty joined to the sand juts into it with a small rowing boat tied to it. Wooden crates,
-> barrels and coils of rope from wrecked ships stand along the walls. In the middle of the floor
-> stands a plank table with a lantern on it that gives warm light. A narrow tunnel opening at the
-> bottom left edge leads in. Hand-painted digital illustration with fine dark ink outlines, muted
-> natural colours of slate grey, sea green and sand, even soft lighting, crisp detail. No grid, no
-> text, no people, no creatures, no border.
+> Top-down tabletop role-playing game battle map of a sea cave used by wreckers, a straight
+> vertical bird's-eye view from high above, orthographic, flat like a plan drawn on paper.
+> Everything lies flat on the ground and shows only its top. Rough grey rock walls seen from above
+> enclose a sandy cave floor with two small tide pools, one at the upper left and one at the
+> bottom middle. The right third of the map is dark green sea water that comes into the cave. A
+> long straight wooden jetty of planks runs horizontally from the middle of the sand to the right,
+> at half the height of the map, and a small rowing boat is moored at the end of the jetty in the
+> water, seen straight from above as a symmetric pointed shape with its thwarts across it. Along
+> the rock walls lie coils of rope, fishing nets and torn sailcloth spread flat on the sand, and
+> broken planks and spars from wrecked ships lying flat. In the middle of the sand lies a square
+> wooden hatch cover from a ship, flat on the ground, with a lantern on it that gives warm light.
+> At the bottom left a narrow dark passage between the rocks leads out of the map, its sandy floor
+> seen from above. Hand-painted digital illustration with fine dark ink outlines, muted natural
+> colours of slate grey, sea green and sand, even soft lighting, crisp detail. No grid, no text, no
+> people, no creatures, no border, no barrels, no crates, no furniture.
 
 ## kesterby.webp
 
