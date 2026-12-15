@@ -655,8 +655,16 @@ const SHOTS = [
       await page.locator(".table-inspector").first().waitFor({ timeout: TIMEOUT_MS });
       await park(page);
       await page.waitForTimeout(600);
-      // The note with its handles, alone on the table, and the inspector beside it.
-      await shootOnGround(page, "notes-note.png", [grow(note, 30), await panel(page, ".table-inspector")], { keep: [seed.note] });
+      // The note with its selection frame and handles (the rotation handle stands well above the
+      // note), alone on the table, and the inspector beside it.
+      const handles = await page.evaluate(() =>
+        [...document.querySelectorAll(".table-selection, .table-handle")]
+          .map((element) => element.getBoundingClientRect())
+          .filter((rect) => rect.width && rect.height)
+          .map(({ x, y, width, height }) => ({ x, y, width, height })),
+      );
+      const around = grow(union(note, ...handles), 24);
+      await shootOnGround(page, "notes-note.png", [around, await panel(page, ".table-inspector")], { keep: [seed.note] });
       await close(page);
     },
   ],
