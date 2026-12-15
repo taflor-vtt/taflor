@@ -30,8 +30,13 @@ changed. Every other page, and every page right after it loaded, shows the note 
 saving it. A note that a host writes through the document interface grows there by an estimate,
 up to 600 px, and the table makes it taller where its text needs more.
 
-A plugin kind's `afterResize` now also runs when a resize changed only the height, not only the
-width.
+A paper note also resizes freely now: dragging an edge or a corner changes its width and its
+height on their own, with or without ++shift++. Before, it kept its aspect ratio unless ++shift++
+was held, so a note made lower got narrower too and then grew tall again with its text.
+
+For plugin kinds, `afterResize` now also runs when a resize changed only the height, not only the
+width. A kind's new optional field `freeResize: true` makes it resize freely like a note ([Object
+kinds](../extending/object-kinds.md#client)).
 
 ## From 1.4 to 1.5 { #from-1-4 }
 

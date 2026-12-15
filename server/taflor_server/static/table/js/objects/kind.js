@@ -102,6 +102,9 @@ import { CORE_OWNER, KIND_CORE_HOOKS, registries, RegistryError } from "../plugi
  *   info pin opens its card to read) instead of panning
  * @property {KindBoxData} [boxData]  see `KindBoxData`
  * @property {boolean} [square]  resized as a square (a die is drawn in its smaller side)
+ * @property {boolean} [freeResize]  width and height resize on their own, and Shift changes
+ *   nothing (a note); without it a resize keeps the aspect ratio unless Shift is held. Since
+ *   Taflor 1.7
  * @property {(data: Record<string, any>) => boolean} [widthOnly]  only the width is resized,
  *   the height follows the content (a text label)
  * @property {(object: TableObject) => ObjectPatch | null | undefined} [afterResize]  a patch
@@ -250,6 +253,7 @@ export class Kind {
     this.carried = carry === true ? {} : carry || null;
     this.boxData = def.boxData ?? null;
     this.square = def.square === true;
+    this.freeResize = def.freeResize === true;
     this.guides = def.guides !== false;
     this.layerFixed = def.layerFixed === true;
     this.toggleHandles = def.handles === "toggle";

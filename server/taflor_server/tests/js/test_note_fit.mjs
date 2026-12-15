@@ -2,7 +2,7 @@
 // keeps its top edge, one that fits keeps its height, and none ever shrinks; a resize below the
 // text's height ends at it. A text label still takes its text's height around its centre. The
 // table writes a fit where the user may change the note and shows it on this page only on a fresh
-// state and for everyone else. The node DOM has no layout: each test gives the text element the
+// state and for everyone else. A note resizes freely (`freeResize`), Shift or not. The node DOM has no layout: each test gives the text element the
 // sizes a browser would measure.
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -143,4 +143,38 @@ test("a text label is fitted only where the user may change it, and never on a f
   gm.subject._watchNote(other);
   gm.frame();
   assert.deepEqual(gm.sent, [["n3", { y: 80, height: 40 }]]);
+});
+
+/**
+ * The box a resize with the handle (`hx`, `hy`) gives `object` when the pointer is at `to`
+ * (world px, the camera at 1:1), with or without Shift.
+ */
+async function resized(object, [hx, hy], to, shiftKey = false) {
+  const { Transformer } = await import("../../static/table/js/Transformer.js");
+  /** @type {any} */
+  let compute = null;
+  const host = {
+    store: { get: () => object },
+    canEdit: () => true,
+    canEditContent: () => false,
+    camera: { screenToWorld: (/** @type {number} */ x, /** @type {number} */ y) => ({ x, y }) },
+    _begin: (/** @type {any} */ _event, /** @type {any} */ _objects, /** @type {any} */ fn) => { compute = fn; },
+  };
+  Transformer.prototype._startResize.call(host, /** @type {any} */ ({}), object.id, hx, hy);
+  const { width, height } = compute({ clientX: to[0], clientY: to[1], shiftKey })();
+  return { width: Math.round(width), height: Math.round(height) };
+}
+
+test("a note resizes freely, with Shift or without; other kinds keep their ratio unless Shift is held", async () => {
+  // The paper is 240 x 200 at (100, 50): its bottom edge dragged up to y 150, its corner to (240, 150).
+  for (const shift of [false, true]) {
+    assert.deepEqual(await resized(note(), [0, 1], [220, 150], shift), { width: 240, height: 100 }, `bottom edge, Shift ${shift}`);
+    assert.deepEqual(await resized(note(), [1, 1], [240, 150], shift), { width: 140, height: 100 }, `corner, Shift ${shift}`);
+  }
+  // A label still resizes its width only.
+  assert.deepEqual(await resized(note({ style: "label" }), [1, 1], [240, 150]), { width: 140, height: 200 });
+  const image = createObject({ id: "i1", kind: "image", x: 100, y: 50, width: 240, height: 200, rotation: 0, data: {} });
+  image.kindDef = kindDef("image");
+  assert.deepEqual(await resized(image, [0, 1], [220, 150]), { width: 120, height: 100 });
+  assert.deepEqual(await resized(image, [0, 1], [220, 150], true), { width: 240, height: 100 });
 });

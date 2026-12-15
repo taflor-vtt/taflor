@@ -31,6 +31,7 @@ const CORE_KINDS = [
     Class: NoteObject,
     minSize: (object) => (isLabel(object.data.data) ? LABEL_MIN_HEIGHT : 48),
     widthOnly: isLabel,
+    freeResize: true,
     afterResize: (object) => /** @type {NoteObject} */ (object).textFit(),
   }],
   ["token", {
