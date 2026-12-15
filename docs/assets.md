@@ -54,7 +54,7 @@ images to the public domain under CC0 1.0. The same holds for the demo table's a
 | `server/taflor_server/static/taflor_ui/img/hall.webp` | the lamplit hall behind the top of every page | CC0 1.0 by Sven Bröckling (`LICENSES/CC0-1.0.txt`) |
 | `server/taflor_server/static/taflor_ui/img/covers/*.webp` | eight default game covers (cyberpunk, fantasy, horror, sci-fi, sea, steampunk, western, wilderness) | CC0 1.0 by Sven Bröckling (`LICENSES/CC0-1.0.txt`) |
 | `server/taflor_server/static/taflor_ui/img/empty.webp` | a board under a candle, for empty states | CC0 1.0 by Sven Bröckling (`LICENSES/CC0-1.0.txt`) |
-| `docs/using/img/games-*.webp`, `joining-*.webp`, `docs/hosting/img/*.webp` | screenshots of the pages, which show the hall and the covers | CC-BY-4.0 (the docs' licence, the images in them are CC0) |
+| `docs/using/img/games-*.webp`, `joining-*.webp`, `docs/hosting/img/*.webp` | screenshots of the pages, which show the hall and the covers (the ones in `docs/using/img/` made by `scripts/docs-shots.sh`) | CC-BY-4.0 (the docs' licence, the images in them are CC0) |
 
 The icons (`server/taflor_server/templates/taflor_ui/icons.html`) are our own drawings under the
 REUSE.toml default, GPL-3.0-or-later.
@@ -95,6 +95,7 @@ names the model next to them.
 | `server/taflor_server/static/table/sandbox/battlemap.svg`, `battlemap.jpg` | Sven Bröckling (the JPG is the SVG's 2× raster), the server sandbox's battlemap | CC0 1.0 (`LICENSES/CC0-1.0.txt`) |
 | `website/src/assets/table-1122.webp`, `table-1122.jpg`, `table-2244.webp` | screenshots of the demo table (own work: its battlemap above, the table client's fonts and cloth patterns) | GPL-3.0-or-later (REUSE.toml default) |
 | `docs/extending/img/ui-map-*.png`, `clocks-table.png`, `sea-patterns-waves.png` | screenshots of the table on the demo's battlemap `sea-cave.webp`, taken by `scripts/docs-ui-map.sh` | CC-BY-4.0 (the docs' licence, the battlemap in them is CC0) |
+| `docs/using/img/*.png` | screenshots of the table on the demo's battlemap and pictures, made by `scripts/docs-shots.sh`, whose seed draws the characters' pictures (an initial in Source Serif 4 on a coloured ground) | CC-BY-4.0 (the docs' licence, the images in them are CC0) |
 
 ## Removed at the cut
 
