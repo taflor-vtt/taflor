@@ -7,17 +7,21 @@ import os
 import tempfile
 import threading
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 from asgiref.sync import sync_to_async
 from channels.db import database_sync_to_async
 from channels.routing import URLRouter
+from django.core.exceptions import ValidationError
 from django.test import TestCase, TransactionTestCase, override_settings
+from django.urls import reverse
 
 from taflor_server import (
     api,
     bundled,
     dice,
+    docs,
     locks,
     path_styles,
     preferences,
@@ -28,6 +32,7 @@ from taflor_server.host import ROLE_GM
 from taflor_server.installs import staging
 from taflor_server.installs.storage import plugins_root
 from taflor_server.installs.tests.archives import plugin
+from taflor_server.models import Table
 from taflor_server.preferences import PreferencesError
 from taflor_server.protocol import ProtocolError
 from taflor_server.routing import websocket_urlpatterns
@@ -295,8 +300,6 @@ class RequestNamesTests(InstallMixin, TestCase):
             self.assertIs(locks.current(), None)
 
     def test_the_upload_and_library_views_set_the_lock(self):
-        from django.urls import reverse
-
         self.client.force_login(self.gm)
         seen = []
         real = locks.using_game
@@ -310,6 +313,134 @@ class RequestNamesTests(InstallMixin, TestCase):
                 reverse("table:upload", kwargs={"pk": self.table.pk}), {"x": 0, "y": 0}
             )
         self.assertEqual(seen, [self.game.pk])
+
+
+class StoredNamesTests(InstallMixin, TableSocketTestMixin, TestCase):
+    """What a table stores of an installed plugin reaches the page wherever the
+    table is read, not only in the answer to the message that set it."""
+
+    HERE = ("named:haze", "named:tweed")
+    DEFAULT = (
+        table_settings.EFFECT_DEFAULTS["kind"],
+        table_settings.PATTERN_DEFAULTS["key"],
+    )
+
+    def setUp(self):
+        super().setUp()
+        create_table_world(self)
+        self.install(named())
+        locks.enable(self.game, "named")
+        self.store(self.table)
+        # The same names at a table whose game doesn't have the plugin on.
+        self.elsewhere = make_table(seats={"gm-elsewhere": ROLE_GM}, host=self.host)
+        self.store(self.elsewhere.table)
+
+    def store(self, table, names=HERE):
+        table.settings = {
+            "effect": {"kind": names[0], "layer": "above", "intensity": 0.5},
+            "pattern": {"enabled": True, "key": names[1]},
+        }
+        table.save()
+
+    def fresh(self, table):
+        """The table as a request reads it, without its game."""
+        return Table.objects.get(pk=table.pk)
+
+    def names(self, table_dict):
+        settings = table_dict["settings"]
+        return settings["effect"]["kind"], settings["pattern"]["key"]
+
+    def state(self, user, table):
+        socket = self.sockets.open(table, user)
+        self.assertTrue(socket.connect()[0])
+        while (message := socket.receive_json_from())["type"] != "state":
+            pass
+        return message["table"]
+
+    def test_the_state_after_a_reconnect(self):
+        for user in (self.gm, self.player):
+            self.assertEqual(self.names(self.state(user, self.table)), self.HERE)
+        there = self.state(self.elsewhere["gm-elsewhere"], self.elsewhere.table)
+        self.assertEqual(self.names(there), self.DEFAULT)
+        self.assertIsNone(locks.current())
+
+    def test_the_state_resolves_the_lock_once(self):
+        with mock.patch.object(locks, "resolve", wraps=locks.resolve) as resolve:
+            self.state(self.gm, self.table)
+        resolve.assert_called_once()
+
+    def test_the_host_api_and_the_table_dict(self):
+        for table, expected in (
+            (self.table, self.HERE),
+            (self.elsewhere.table, self.DEFAULT),
+        ):
+            with self.subTest(expected=expected):
+                shown = api.snapshot(self.fresh(table))["table"]
+                self.assertEqual(self.names(shown), expected)
+                # Another game's lock around it doesn't count.
+                with locks.using(locks.resolve(make_game())):
+                    self.assertEqual(self.names(self.fresh(table).as_dict()), expected)
+
+    def test_the_cloth_view(self):
+        for user, table, expected in (
+            (self.gm, self.table, self.HERE),
+            (self.elsewhere["gm-elsewhere"], self.elsewhere.table, self.DEFAULT),
+        ):
+            with self.subTest(expected=expected):
+                self.client.force_login(user)
+                url = reverse("table:cloth", kwargs={"pk": table.pk})
+                answer = self.client.post(url, {"clear": "1"})
+                self.assertEqual(answer.status_code, 200)
+                self.assertEqual(self.names(answer.json()), expected)
+
+    def test_a_broadcast_after_a_hosts_own_transaction(self):
+        # The commit comes after ``api.update_table``'s lock is gone.
+        sent = []
+        with (
+            mock.patch.object(
+                table_settings,
+                "group_send",
+                lambda group, message: sent.append(message),
+            ),
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            api.update_table(self.table, {"name": "Renamed"})
+            self.assertEqual(sent, [])
+        self.assertEqual(
+            [self.names(message["table"]) for message in sent], [self.HERE] * 2
+        )
+
+    def test_the_table_document(self):
+        document = docs.TableDoc(SimpleNamespace(user=self.gm), table=self.table.pk)
+        text = document.read()
+        self.assertIn("Animated effect: named:haze", text)
+        self.assertIn("Cloth pattern: named:tweed", text)
+        self.store(self.table, self.DEFAULT)
+        document.write({"effect": {"kind": "named:haze"}})
+        self.table.refresh_from_db()
+        self.assertEqual(self.table.settings["effect"]["kind"], "named:haze")
+        there = docs.TableDoc(
+            SimpleNamespace(user=self.elsewhere["gm-elsewhere"]),
+            table=self.elsewhere.table.pk,
+        )
+        self.assertIn("Animated effect: none", there.read())
+        with self.assertRaises(ValidationError):
+            there.write({"effect": {"kind": "named:haze"}})
+
+    def test_bundled_names_cost_no_query(self):
+        names = (bundled.ids("tableEffects")[0], bundled.ids("clothPatterns")[-1])
+        self.store(self.elsewhere.table, names)
+        table = self.fresh(self.elsewhere.table)
+        with self.assertNumQueries(0):
+            self.assertEqual(self.names(table.as_dict()), names)
+
+    def test_broken_names_fall_back(self):
+        for broken in (["named:haze"], {"a": 1}, 3, None, "gone:name"):
+            with self.subTest(broken=broken):
+                self.store(self.table, (broken, broken))
+                self.assertEqual(
+                    self.names(self.fresh(self.table).as_dict()), self.DEFAULT
+                )
 
 
 class SocketNamesTests(InstallMixin, TableSocketTestMixin, TestCase):

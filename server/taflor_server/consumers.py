@@ -330,6 +330,9 @@ class TableConsumer(WebsocketConsumer):
         objects = self.table.tableobject_set.for_state()
         if not self.is_gm:
             objects = objects.visible_to_players()
+        # The names the table stores are those of the lock sent with it.
+        with locks.using(self.plugin_lock):
+            table = self.table.as_dict()
         self.send_json(
             {
                 "type": "state",
@@ -340,7 +343,7 @@ class TableConsumer(WebsocketConsumer):
                     "role": self.role,
                     "presence_key": self.presence["key"],
                 },
-                "table": self.table.as_dict(),
+                "table": table,
                 "capabilities": sorted(self.capabilities),
                 # The game's plugin lock and the server extensions (§6.4, §7.2).
                 "plugins": self.plugin_lock.entries(),

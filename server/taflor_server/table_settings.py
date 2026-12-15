@@ -12,6 +12,7 @@ is where the camera starts: the world point in the middle of the screen and
 the zoom, so it suits any screen size.
 """
 
+import functools
 import json
 import math
 import re
@@ -77,6 +78,42 @@ def __getattr__(name):
     if name == "PATTERNS":
         return pattern_keys()
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def _with_games_names(function):
+    """Run ``function(table)`` with the lock of the table's game, so that what
+    the table stores is checked against that game's names wherever it is read
+    (a view, the host API, a broadcast after the commit), not only in a
+    socket's message.
+
+    Only a stored name that no bundled plugin has needs the lock: a bundled
+    one is valid in every game (``locks.Lock.registry_ids``). So a game without
+    installed plugins costs no query, even if ``table`` came without its game."""
+
+    @functools.wraps(function)
+    def wrapper(table):
+        from taflor_server import locks
+
+        if _stores_unbundled_names(table):
+            return locks.for_table(function)(table)
+        return function(table)
+
+    return wrapper
+
+
+def _stores_unbundled_names(table):
+    from taflor_server import bundled
+
+    settings = table.settings or {}
+    for setting, key, registry, own in (
+        ("effect", "kind", "tableEffects", "none"),
+        ("pattern", "key", "clothPatterns", PATTERN_IMAGE),
+    ):
+        stored = settings.get(setting)
+        name = stored.get(key) if isinstance(stored, dict) else None
+        if isinstance(name, str) and name != own and name not in bundled.ids(registry):
+            return True
+    return False
 
 
 # ``color`` None: derived from the background colour on the client.
@@ -161,6 +198,7 @@ def pattern(table):
     return {**PATTERN_DEFAULTS, **stored_pattern(table)}
 
 
+@_with_games_names
 def stored_pattern(table):
     """The keys of the cloth's pattern the table set itself, valid ones only;
     ``pattern`` fills in the others."""
@@ -262,6 +300,7 @@ def clean_effect_value(key, value):
     raise ProtocolError(_("unknown field %(field)s") % {"field": key})
 
 
+@_with_games_names
 def table_effect(table):
     """The table's animated effect, complete and valid."""
     stored = (table.settings or {}).get("effect")
@@ -300,6 +339,7 @@ def cursors_enabled(table):
 # ----------------------------------------------------------------------------------
 
 
+@_with_games_names
 def table_settings(table):
     """The table's settings as the client gets them (``tableSettings``)."""
     from taflor_server.permissions import player_permissions
@@ -334,7 +374,14 @@ def table_ext(table):
 
 def clean_table_patch(table, patch):
     """Validate a ``table.update`` patch ``{name?, settings?}``; returns the
-    cleaned values, the settings among them flat."""
+    cleaned values, the settings among them flat. The names are checked
+    against the lock of the table's game (``locks.for_table``)."""
+    from taflor_server import locks
+
+    return locks.for_table(_clean_table_patch)(table, patch)
+
+
+def _clean_table_patch(table, patch):
     if not isinstance(patch, dict) or not patch:
         raise ProtocolError(_("patch must be a non-empty object"))
     cleaned = {}
