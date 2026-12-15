@@ -126,8 +126,8 @@ def lay_out_harbour(table, user, harbour_png):
 Since 0.7.0 a host can put a token into the table's combat tracker, as the game master does at the
 table: a sheet that sends a pet into combat, say. These functions act as the game master and
 check no role, like the operations above. They change the same combat the table's `combat.add`,
-`combat.set_initiative` and `combat.remove` messages change, and every change reaches the table
-as one `combat` message per group, players never learning of hidden tokens.
+`combat.set_initiative` and `combat.remove` messages change. Every change reaches the table as one
+`combat` message per group, and players never learn of hidden tokens.
 
 | function | what it does | returns |
 |---|---|---|
@@ -437,8 +437,9 @@ the copy.
 
 `api.docs` serves a table, its object list and each object as Markdown documents, for a host's MCP
 server or another agent tool. The document store of system plugins is another layer,
-`api.documents`, in [The document API](documents.md). Only the table's game master reads and writes them: a player or a
-viewer gets `PermissionDenied`, anyone else `Http404`. Writes go through the operations above.
+`api.documents`, in [The document API](documents.md). Only the table's game master reads and
+writes the table documents: a player or a viewer gets `PermissionDenied`, anyone else `Http404`.
+Writes go through the operations above.
 
 ### Mounting { #docs-mounting }
 
@@ -546,8 +547,8 @@ core's checks:
 | `data(table, own)` | the object's `data` besides what the kind always gets, such as a map's grid and fog |
 
 `intro`, `size` and `create` answer the object list with the host's `upload_hint` and stay as
-they are. What the host keeps besides the object it does with the object `upload` returns, from
-the fields it signed.
+they are. Anything the host keeps besides the object, it builds itself from the object `upload`
+returns and the fields it signed.
 
 ```python
 class HandoutImageCreator(api.docs.ImageCreator):

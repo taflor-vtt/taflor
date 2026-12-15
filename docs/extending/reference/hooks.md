@@ -18,7 +18,7 @@ A plugin uses a hook through `ctx.hooks` in the role the catalogue gives it:
 
 A name outside the catalogue, or a hook used in another role, is refused. Each call returns what
 removes the handler, and all of them go when the plugin stops. Payloads are frozen copies. No hook
-fires per frame, during drags, or while a full state is applied. The catalogue is data:
+fires per frame, during drags or while a full state is applied. The catalogue is data:
 `protocol/data/hooks.json` in `@taflor/protocol`, with each hook's payload schema. The table
 below is generated from it.
 

@@ -10,7 +10,7 @@ applies_to: pre-release
 
 | page | what | source |
 |---|---|---|
-| [Registries](registries.md) | every registry a plugin can fill, its def shape, its fallback, and which take data files | checked against `manifest/v2.json` and `manifests.DATA_REGISTRIES` at build time |
+| [Registries](registries.md) | every registry a plugin can fill, its def shape, its fallback and which take data files | checked against `manifest/v2.json` and `manifests.DATA_REGISTRIES` at build time |
 | [Hooks](hooks.md) | the client hook catalogue | generated from `protocol/data/hooks.json` |
 | [Plugin API (ctx)](plugin-api.md) | the `ctx` of plugin API 1.0 and the `@taflor/api` module | the JSDoc of `static/table/js/api/index.js` |
 | [Bundled plugins](bundled-plugins.md) | the plugins that ship with Taflor | generated from their manifests, tested against `bundled.plugin_ids()` |

@@ -1,6 +1,6 @@
 ---
 id: host-interface
-summary: "The server's host interface: TableHost, the providers, the dice system and roll log, the page config v1, the API functions a host calls and the settings it sets - with the contract of each part and what is stable since 0.5."
+summary: "The server's host interface: TableHost, the providers, the dice system and roll log, the page config v1, the API functions a host calls and the settings it sets, with the contract of each part and what is stable since 0.5."
 kind: reference
 since: 0.6.0
 applies_to: pre-release
@@ -78,8 +78,8 @@ changed.
 | `may_import_game(user) -> bool` | whether `user` may import a game, asked only when `game_transfer` offers import. A user it lets import opens *Games* in the management screens for it, even without a game of their own. The standalone hosts let whoever may create games | `False` |
 | `game_imported(game, user) -> None` | called inside the import's transaction for the new game: the place to link the host's own records and to make `user` its GM | nothing |
 | `game_transfer() -> str` | which of game export and import (§11.4) the management screens and the CLI offer: `"none"`, `"export"`, `"import"` or `"both"` (the constants `TRANSFER_*` in `taflor_server.host`). The standalone hosts answer `"both"`. A host whose games link to its own records answers `"none"`, because an imported game would have none of those links | `"none"` |
-| `new_game_url(request) -> str \| None` | where *New game* on the management UI's *Games* screen leads (since 1.1.0): a page of the host's own, a path or an http(s) URL. None: the screen offers its own form, which creates the game through `manage_create_game`, and refuses that form's POST while the host names a page. The standalone host names its *New game* page for whoever may create games, so a game starts the same way from the home page and from the management | `None` |
-| `game_url(request, game) -> str \| None` | the host's own page of `game` for the user of `request` (since 1.1.0), which the management UI's screen of the game links as the way back. A path or an http(s) URL, or None for no link. The standalone host gives the game's page to its members | `None` |
+| `new_game_url(request) -> str \| None` | where *New game* on the *Games* management screen leads (since 1.1.0): a page of the host's own, a path or an http(s) URL. None: the screen offers its own form, which creates the game through `manage_create_game`, and refuses that form's POST while the host names a page. The standalone host names its *New game* page for whoever may create games, so a game starts the same way from the home page and from the management screens | `None` |
+| `game_url(request, game) -> str \| None` | the host's own page of `game` for the user of `request` (since 1.1.0), which the game's management screen links as the way back. A path or an http(s) URL, or None for no link. The standalone host gives the game's page to its members | `None` |
 
 ### Note texts { #note-text }
 
@@ -357,9 +357,9 @@ GM to this one without a loop. A host that checks more of its URL (that the tabl
 plot in it) subclasses the view and overrides `get_table()`, which returns the table or raises
 `Http404`.
 
-## The management pages { #manage }
+## The management screens { #manage }
 
-The management pages (SPEC §11) are the package `taflor_server.manage`, views without models. A
+The management screens (SPEC §11) are the package `taflor_server.manage`, views without models. A
 host mounts them under a path of its choice, as the standalone host does at `manage/`:
 
 ```python
@@ -367,12 +367,12 @@ path("manage/", include("taflor_server.manage.urls")),
 ```
 
 They need an instance admin (a superuser or the permission `table.manage_instance`), or a GM for
-the pages §11.1 opens to GMs. They send a strict Content Security Policy of their own and load
+the screens §11.1 opens to GMs. They send a strict Content Security Policy of their own and load
 neither the table client nor a plugin. These `DefaultHost` methods, outside `TableHost`, feed them:
 
 | method | contract | default |
 |---|---|---|
-| `led_game_ids(user) -> list[int]` | the games `user` leads as GM, for the pages a GM sees (the Games screen, the audit log). The install services ask it too: a GM changes the plugins of these games only | `[]`: only instance admins open the pages |
+| `led_game_ids(user) -> list[int]` | the games `user` leads as GM, for the screens a GM sees (the Games screen, the audit log). The install services ask it too: a GM changes the plugins of these games only | `[]`: only instance admins open the screens |
 | `manage_create_game(request, name) -> Game` | "New game" on the Games screen: creates the game and returns it. `PermissionDenied` for a user who may not create games, `ValidationError` for a name that doesn't fit. The standalone host lets instance admins and the users of `games.creators` create games, and the creator leads the new game. Since 0.9.0 | missing: the screen offers no "New game" |
 | `health_checks() -> list` | the dashboard's checks, callables without arguments that return an object with `name`, `status` (`ok`, `warn` or `fail`), `detail` and `hint` | the core's: the database, the migrations, the cache and the channel layer |
 
@@ -429,7 +429,7 @@ The fields a host may read, and helpers such as `create_game`, `tables` and
 `objects_with_source`, are on [Server API](server-api.md#links). Everything else on the models is
 private.
 
-A token's link to its source is not a foreign key but the reference in `TableObject.source`:
+A token links to its source without a foreign key, through the reference in `TableObject.source`:
 `{"provider": <the provider's id>, "kind": <the provider's kind>, "id": <the record's id>}`, all
 three non-empty strings (`SourceRef`). A host whose records have integer keys stores
 `str(pk)` as `id`, and keeps `kind` to the kinds its provider resolves, for example

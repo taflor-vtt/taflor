@@ -92,7 +92,7 @@ Most registries take defs from code. Seven take data files as well, which is how
 plugins](content-plugins.md#data-files) and skins fill them. The [registry
 reference](reference/registries.md) lists all of them with their def shapes.
 
-Rules worth knowing:
+Two more rules:
 
 - An animated def names a `perfKey`, one of the plugin's own `performance` keys (given short,
   stored as `lantern:glow`) or a core switch.
@@ -248,6 +248,6 @@ npx esbuild main.js --bundle --format=esm --outfile=dist/main.js \
   bundle (see [Testing a plugin](testing.md)).
 
 Taflor's own bundled plugins are bundled the same way when a release is built: the server runs them
-from their bundles in production and from their sources while you develop. The format of those
-release bundles is described in the [design
-specification](https://lorebase.eu/taflor/taflor/src/branch/main/SPEC.md) (§10.8).
+from their bundles in production and from their sources while you develop. The [design
+specification](https://lorebase.eu/taflor/taflor/src/branch/main/SPEC.md) (§10.8) describes the
+format of those release bundles.

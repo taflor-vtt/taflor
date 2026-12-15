@@ -13,8 +13,8 @@ plugin](content-plugins.md). It has no JavaScript. That makes it tier T1: its CS
 whole table, which includes hiding parts of it or imitating them, so an instance lets game
 masters install skins only where its admin allows it.
 
-A skin does two kinds of things. It adds entries whose look is CSS, such as an ink for text
-labels. And it can set the look of the whole table, as a table skin that a game chooses.
+A skin adds entries whose look is CSS, such as an ink for text labels, and it can set the look of
+the whole table, as a table skin that a game chooses.
 
 ## Stylesheets { #styles }
 
