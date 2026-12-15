@@ -27,7 +27,8 @@ Each of these methods returns a module-level instance, a provider or the dice sy
 following pages show. A table asks them often, so they build nothing per call. The roll log is
 `StandaloneHost`'s, the core's own. So is the second token provider: for a game whose system
 declares document types, `StandaloneHost` adds the core's `docs` provider, and the characters stay
-in the picker next to the system's actors ([The `docs` provider](../extending/reference/host.md#docs-provider)).
+in the picker next to the system's actors
+([The `docs` provider](../extending/reference/host.md#docs-provider)).
 
 A platform such as PhaseSix has its own users, campaigns and memberships, and subclasses
 `DefaultHost` instead. It then writes the people part itself:
@@ -47,8 +48,9 @@ The [host interface](../extending/reference/host.md#tablehost) gives the contrac
 ## The table page's config { #page-config }
 
 The table page carries a JSON config, and `page_config(request, table)` fills the host's part of
-it. The core checks the fragment against [page config v1](../extending/reference/host.md#page-config):
-another key raises `ImproperlyConfigured`, and so does a link that is no path or http(s) URL.
+it. The core checks the fragment against
+[page config v1](../extending/reference/host.md#page-config): another key raises
+`ImproperlyConfigured`, and so does a link that is no path or http(s) URL.
 
 ```python
 --8<-- "host.py:page_config"
@@ -98,5 +100,5 @@ creates it. It is the place for a starting layout:
 tokens. `api.create_objects` creates them all or none. `super().table_created` then lets
 `StandaloneHost` add its welcome notes beside the row (the game master's one hidden from the
 players), again through `api.place_free` and `api.create_objects`. A host that wants an empty
-table leaves out the call. The tokens link their characters with `source` only. Their name, picture and health come from the [token source](token-sources.md) when
-the core creates them.
+table leaves out the call. The tokens link their characters with `source` only. Their name, picture
+and health come from the [token source](token-sources.md) when the core creates them.

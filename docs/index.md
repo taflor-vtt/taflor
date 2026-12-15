@@ -12,10 +12,9 @@ Taflor is a virtual tabletop for role-playing games that you host yourself. A gr
 shared table in the browser, with maps, tokens, dice, notes and a game master who decides what the
 players see. Dice, effects, skins, tools and game systems come as plugins.
 
-Taflor is in development and has not reached 1.0. The latest release is
-<!-- generated: latest-release -->, and the [changelog](changelog.md) lists what each release
-changed. These pages follow the development version, so they can describe a change that comes
-with the next release. Pages about parts that aren't built yet say so.
+The latest release is <!-- generated: latest-release -->, and the [changelog](changelog.md) lists
+what each release changed. These pages follow the development version, so they can describe a change
+that comes with the next release. Pages about parts that aren't built yet say so.
 
 ## The four parts { #parts }
 

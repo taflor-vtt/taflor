@@ -22,8 +22,8 @@ The official index at `https://taflor.org/registry/index.json` is no longer sign
 1.5 reads it unsigned, like any other catalogue in `plugins.catalogs`. Taflor 1.2 to 1.4 refuse
 it, so a host offers nothing from the registry until it moves to 1.5. A host that sets
 `TABLE_REGISTRY_KEYS` requires a signature, which the index doesn't have now, so leave the
-setting out. Server extensions no longer install from the registry (`registry:<id>`). A host installs its extensions as Python packages anyway, so this changes
-nothing for it.
+setting out. Server extensions no longer install from the registry (`registry:<id>`). A host
+installs its extensions as Python packages anyway, so this changes nothing for it.
 
 A block from a catalogue no longer switches a plugin off, `malware` included. The plugin keeps
 running where it is on, new installs and new games refuse it, and the admin and the game masters
@@ -113,8 +113,9 @@ or an admin switches them off or deletes them.
   keeps the pickers' own texts.
 - `TableHost.note_text(table, obj, text, for_gm)` returns the Markdown the table shows for a note
   or GM info, in place of `data.text`. The stored text stays as typed, and the core renders the
-  result with the same sanitiser as any note ([Note texts](../extending/reference/host.md#note-text)).
-  When something the method reads changes, `api.object_changed(obj)` sends the object again.
+  result with the same sanitiser as any note
+  ([Note texts](../extending/reference/host.md#note-text)). When something the method reads changes,
+  `api.object_changed(obj)` sends the object again.
 - `TableHost.new_game_url(request)` names the host's own *New game* page. The management screen
   *Games* then links it, and refuses its own form. `TableHost.game_url(request, game)` names the
   host's page of a game, which the game's management screen links as the way back. Both return
@@ -125,8 +126,8 @@ or an admin switches them off or deletes them.
   username, as 1.0 showed it ([TableHost](../extending/reference/host.md#tablehost)).
 - `api.SpecSystem` and `api.SpecPlan` roll by a declarative dice spec, as the core does for a
   system plugin's `dice`. A host subclasses `SpecSystem` to add a rule of its own and keeps the
-  roll field's check in the browser ([Declarative dice](../extending/reference/server-api.md#spec-dice),
-  [Dice](dice.md)).
+  roll field's check in the browser
+  ([Declarative dice](../extending/reference/server-api.md#spec-dice), [Dice](dice.md)).
 
 ### Links in notes { #note-links-1-1 }
 
@@ -373,8 +374,8 @@ for their game on the management pages.
 Installs are off unless you allow them. Without `TABLE_PLUGINS`, a preconfigured host allows only
 bundled plugins: nobody can install anything, game masters included, and never a module plugin
 with its own JavaScript. To allow installs, set `TABLE_PLUGINS` to a dict in the shape of
-`taflor.toml`'s `[plugins]` and `[security]` tables, or to the dotted path of a callable that returns
-one ([Settings](../extending/reference/host.md#settings-not-stable), SPEC §10.10):
+`taflor.toml`'s `[plugins]` and `[security]` tables, or to the dotted path of a callable that
+returns one ([Settings](../extending/reference/host.md#settings-not-stable), SPEC §10.10):
 
 ```python
 TABLE_PLUGINS = {
@@ -429,10 +430,10 @@ To show them again, register a token overlay for each key in a plugin of your ow
 with your host ([Shipping a host's own plugins](host-plugins.md)). Give each overlay the `key` it
 draws and the `hiddenBy` switch of its policy: the GM then gets the "Players see <label>" switch
 back, and sees the overlay dimmed while it is on
-([Token overlays](../extending/reference/registries.md#token-overlays)). Your plugin brings its own CSS, icons and texts, in every language you offer. The stand-in
-host's test plugin in the repository,
-`server/taflor_server/testing/standin/table_plugins/standin-marks/`, draws both the way the
-core used to, if you want a start.
+([Token overlays](../extending/reference/registries.md#token-overlays)). Your plugin brings its own
+CSS, icons and texts, in every language you offer. The stand-in host's test plugin in the
+repository, `server/taflor_server/testing/standin/table_plugins/standin-marks/`, draws both the way
+the core used to, if you want a start.
 
 ### Send badges, the only picker badges left { #picker-badges-only }
 
@@ -470,8 +471,9 @@ SourceEntry(
 `role`, `role_display` and `tier` are deprecated since 0.8.0, and 0.9.0 removes them
 ([From 0.8 to 0.9](#picker-badges-only)). On 0.8 the picker still draws them as before for an
 entry without `badges`, so a provider that sends them keeps its badges. An entry with `badges`
-shows only those. Screen readers hear the tier badge by its title, "Tier 2 of 4". A label or title longer than 60 characters, an empty label, or a
-meter outside 1 to 10 bars leaves the badge out of the picker, with a warning in the server's log.
+shows only those. Screen readers hear the tier badge by its title, "Tier 2 of 4". A label or title
+longer than 60 characters, an empty label, or a meter outside 1 to 10 bars leaves the badge out of
+the picker, with a warning in the server's log.
 
 ### Leave initiative to the combat if it is costly { #lazy-initiative }
 
@@ -517,8 +519,8 @@ whose pattern was changed before 0.7.0 stored every key, so it keeps its pattern
   `create_object` calls ([Operations](../extending/reference/server-api.md#operations)).
 - The combat tracker: `api.add_combatant`, `api.set_initiative` and `api.remove_combatant` change
   a table's combat as the game master's tracker does, for example for a sheet that sends a
-  pet into combat. Add every token first and set the initiatives after, because the combat begins as soon as
-  every combatant has one ([Combat](../extending/reference/server-api.md#combat)).
+  pet into combat. Add every token first and set the initiatives after, because the combat begins as
+  soon as every combatant has one ([Combat](../extending/reference/server-api.md#combat)).
 - Kept after a reload: the optional `LibraryProvider.kept(table, object_ids)` says what the
   library kept of the table's objects, `{object_id: kept}` with what `keep_as` returned for each.
   The GM's table then shows "Kept as" after a reload too. The core asks it once per load of the
@@ -569,7 +571,8 @@ and each kind's `filters` become selects (or a text field for a filter without c
 ### Move private imports to `taflor_server.api` { #private-imports }
 
 Everything outside `taflor_server.api` and `taflor_server.host` is private. In 0.6.0 the API
-exports what hosts used to import from elsewhere ([Server API](../extending/reference/server-api.md)):
+exports what hosts used to import from elsewhere
+([Server API](../extending/reference/server-api.md)):
 
 | instead of | use |
 |---|---|
@@ -587,7 +590,8 @@ exports what hosts used to import from elsewhere ([Server API](../extending/refe
 
 Foreign keys to the table's models stay as they are, named by label (`"table.Game"`,
 `"table.TableObject"`). [What a host may read](../extending/reference/server-api.md#stable-fields)
-lists the model fields that are stable, now with `created_at`, `modified_at` and `TableObject.created_by`.
+lists the model fields that are stable, now with `created_at`, `modified_at` and
+`TableObject.created_by`.
 
 A host that built the config of a preview or a sandbox page from private modules switches to
 `api.offline_config` and `api.preview_config` ([Pages without a socket](#offline-pages-hosts)).

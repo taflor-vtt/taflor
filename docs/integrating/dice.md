@@ -86,4 +86,5 @@ nothing.
 
 [Dice beyond the spec](../extending/dice.md) covers what this page leaves out: the `ext` data a
 system sends to its own client plugin, the browser's half, and a Powered by the Apocalypse system as
-a second example. The [dice reference](../extending/reference/host.md#dice) has the contract of each member.
+a second example. The [dice reference](../extending/reference/host.md#dice) has the contract of each
+member.

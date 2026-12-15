@@ -138,7 +138,8 @@ urlpatterns = [
 
 The table page is then `/table/<id>/`. The URLs keep their namespace `table`, so
 `reverse("table:detail", args=[table.pk])` finds it. A host can also serve the table page at an
-address of its own ([The table page at a host address](../extending/reference/host.md#host-address)).
+address of its own
+([The table page at a host address](../extending/reference/host.md#host-address)).
 
 ## Static files and uploads { #files }
 
@@ -146,8 +147,8 @@ Run `manage.py collectstatic` on every deploy, as for any Django app. The bundle
 come along through the finder above.
 
 Uploads from the table go to `MEDIA_ROOT` and are read at `MEDIA_URL`. Serve them as you serve
-your other uploads, with a web server or a storage service. Taflor checks every upload, and you should
-still serve them with a policy that runs no script, as the standalone server does:
+your other uploads, with a web server or a storage service. Taflor checks every upload, and you
+should still serve them with a policy that runs no script, as the standalone server does:
 
 ```text
 Content-Security-Policy: default-src 'none'; sandbox
@@ -168,7 +169,7 @@ is your host class's decision (`role_for`).
 - `TABLE_TRUSTED_PROXIES`: the reverse proxies in front of the server, so that Taflor's limits
   per client count browsers, not the proxy.
 - `CSRF_FAILURE_VIEW = "taflor_server.csrf.csrf_failure"` lets the table tell a stale CSRF token
-  from other errors and reload for a new one. It is optional, and we recommend it.
+  from other errors and reload for a new one. It is optional, but set it.
 - `TABLE_CSP` keeps the table page's Content Security Policy enforced (the default). Route the
   logger `taflor_server.csp` into your logs to see violations.
 
