@@ -6,6 +6,19 @@ release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 1.5.0 (2026-12-15)
+
+### Removed
+
+- Hosts upgrading from 1.4: Taflor no longer switches a plugin off when the official index blocks it as malware. A block of any reason type refuses new installs and new games, and warns the admin and the game masters, who switch the plugin off everywhere or uninstall it. The undo screen, the audit rows `plugin.switch_off` and `plugin.switch_off_undo` and the reload of open tables through `plugins.changed` are gone. `plugins.changed` stays in the protocol schema, and no server sends it. `manage.py migrate` runs `table.0018_drop_switched_off`, which removes the pins of a plugin that 1.2 to 1.4 switched off as malware from its games, so it stays off, and then drops `PluginRecord.switched_off` ("Upgrading a host" explains it).
+- Hosts upgrading from 1.4: server extensions no longer install from the registry. The source `registry:<id>`, the list *From the catalogue* on the *Server extensions* screen, `extensions/blocked.json` and the audit row `extension.block` are gone, and the registry lists plugins and systems only. An extension installs from `pip:`, `git+https:` or `path:`, and one already installed from `registry:` keeps running from the wheel its lock holds. Breaking for hosts: Taflor 1.5 doesn't start while `[extensions.sources]` in `taflor.toml` names a `registry:` source. Name the extension's `pip:`, `git+https:` or `path:` source instead ("Upgrading" explains it).
+
+### Changed
+
+- Taflor reads the official registry's index unsigned over https, like any other catalogue, and ships no registry key. Each plugin is still checked against the index's sha256. The registry no longer signs its index, so Taflor 1.2 to 1.4 refuse it and offer nothing from the registry until they update. An operator who sets the registry's public keys in `TABLE_REGISTRY_KEYS` keeps the signed mode. Yanks and blocks work without a signature, and the yanks of an unsigned index don't lapse.
+- The registry on taflor.org is now a service in the folder `registry/` of the Taflor repository. Authors submit the https URL of a release zip at taflor.org/registry/submit/, a maintainer reviews every version, and the service writes the index from its database. The index names the authors' download URLs with the sha256 and size the registry computed. It has no mirror, no pictures, no server extensions and no `manifest`, so Taflor 1.1 installs nothing from it. The install dialog and the plugins page at taflor.org/plugins/ show no icons or screenshots and no "needs Taflor 1.2" mark, and the plugins page shows a listing's first letter in place of its icon.
+
+
 ## 1.4.0 (2026-12-12)
 
 ### Added
