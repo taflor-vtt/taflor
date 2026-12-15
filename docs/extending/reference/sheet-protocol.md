@@ -83,4 +83,5 @@ A plugin's sheet runs in `<iframe sandbox="allow-scripts allow-forms allow-popup
 response carries the same flags in its Content Security Policy. The page has an opaque origin: no
 cookies, no storage that lasts and no access to the table page. It loads its own files from
 `/plugin-frames/<id>/<version>/`, which allows that across origins. Nothing secret goes into
-`hello`, and a sandboxed page never gets a token: it reaches its documents through the table.
+`hello`, and a sandboxed page never gets an access token: it reaches its documents through the
+table.

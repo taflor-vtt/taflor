@@ -124,7 +124,7 @@ allow those keys too.
 The check runs on every change, so the schema has limits, and the install refuses a schema
 outside them:
 
-- JSON Schema draft 2020-12, at most 16 KB and 16 levels deep
+- JSON Schema draft 2020-12, at most 16 KiB and 16 levels deep
 - no `pattern`, `patternProperties`, `unevaluatedItems`, `unevaluatedProperties`, `$id`,
   `$dynamicRef` or keywords outside the specification
 - `$ref` only to `#` or `#/$defs/<name>`, without cycles, and at most 512 subschemas when each
@@ -170,6 +170,8 @@ The check holds the game while it runs, so a page does it only for games of a fe
 objects. In a larger game the page refuses the change and names a command line for the server,
 `taflor plugin enable <plugin> --version <version> --game <key>`, which has no such limit.
 
-The table documents that a host serves, such as an object list, create only the core's and the
-bundled kinds. They list an object of a plugin's kind under "Other", with the fields every object
-has.
+The table documents a host serves, such as the object list, know the core's kinds and those of
+the bundled plugins, and create objects of those kinds only. They list an object of another
+plugin's kind under "Other", with the fields every object has. A server extension or the host
+can teach them a kind with `api.docs.register_kind` and `register_creator`
+([What a host adds](reference/server-api.md#docs-hooks)).
