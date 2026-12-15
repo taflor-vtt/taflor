@@ -79,7 +79,7 @@ spec:
         fsGroup: 10001
       containers:
         - name: taflor
-          image: lorebase.eu/sven/taflor:1.6.0
+          image: lorebase.eu/sven/taflor:1.7.0
           ports:
             - name: http
               containerPort: 8000

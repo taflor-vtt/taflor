@@ -1,5 +1,5 @@
 {
- "release": "1.6.0",
+ "release": "1.7.0",
  "surface": {
   "hooks": {
    "access.changed": {
@@ -394,7 +394,7 @@
    },
    "objects/kind.js:Kind": {
     "experimental": true,
-    "text": "export class Kind {\n    constructor(id: string, def: KindDef, owner?: string | undefined, trusted?: boolean | undefined);\n    id: string;\n    def: KindDef;\n    Class: ObjectClass | null;\n    label: string | null;\n    layer: \"objects\" | \"map\" | \"tokens\";\n    container: KindDef[\"container\"] | null;\n    _doubleClick: KindDef[\"doubleClick\"] | null;\n    _accessChanged: KindDef[\"accessChanged\"] | null;\n    attach: KindDef[\"attach\"] | null;\n    gmOnly: boolean;\n    readOnlyClick: boolean;\n    offline: KindOffline | null;\n    carried: KindCarry | null;\n    boxData: KindBoxData | null;\n    square: boolean;\n    guides: boolean;\n    layerFixed: boolean;\n    toggleHandles: boolean;\n    sizedByGrid: boolean;\n    portrait: boolean;\n    rollsWhenTossed: boolean;\n    ownMenu: boolean;\n    menu: KindDef[\"menu\"] | null;\n    inspector: KindDef[\"inspector\"] | null;\n    noInspector: boolean;\n    snaps(data: Record<string, any>): boolean;\n    minSize(object: TableObject): any;\n    maxSize(object: TableObject): any;\n    fixedSize(object: TableObject): boolean;\n    frame(object: TableObject): boolean;\n    widthOnly(data: Record<string, any>): boolean;\n    afterResize(object: TableObject): Partial<Omit<import(\"../types.js\").ObjectData, \"id\" | \"kind\" | \"url\">> | null;\n    doubleClick(table: any, object: TableObject, at: {\n        target: EventTarget | null;\n        clientX: number;\n        clientY: number;\n    }): boolean;\n    accessChanged(table: any, object: TableObject): void;\n    dragHandle(object: TableObject, role: string): ((at: {\n        x: number;\n        y: number;\n    }) => Transform) | null;\n    scaledData(data: Record<string, any>, sx: number, sy: number): Record<string, any> | null;\n    boxDataOf(data: Record<string, any>): Record<string, any> | null;\n}"
+    "text": "export class Kind {\n    constructor(id: string, def: KindDef, owner?: string | undefined, trusted?: boolean | undefined);\n    id: string;\n    def: KindDef;\n    Class: ObjectClass | null;\n    label: string | null;\n    layer: \"objects\" | \"map\" | \"tokens\";\n    container: KindDef[\"container\"] | null;\n    _doubleClick: KindDef[\"doubleClick\"] | null;\n    _accessChanged: KindDef[\"accessChanged\"] | null;\n    attach: KindDef[\"attach\"] | null;\n    gmOnly: boolean;\n    readOnlyClick: boolean;\n    offline: KindOffline | null;\n    carried: KindCarry | null;\n    boxData: KindBoxData | null;\n    square: boolean;\n    freeResize: boolean;\n    guides: boolean;\n    layerFixed: boolean;\n    toggleHandles: boolean;\n    sizedByGrid: boolean;\n    portrait: boolean;\n    rollsWhenTossed: boolean;\n    ownMenu: boolean;\n    menu: KindDef[\"menu\"] | null;\n    inspector: KindDef[\"inspector\"] | null;\n    noInspector: boolean;\n    snaps(data: Record<string, any>): boolean;\n    minSize(object: TableObject): any;\n    maxSize(object: TableObject): any;\n    fixedSize(object: TableObject): boolean;\n    frame(object: TableObject): boolean;\n    widthOnly(data: Record<string, any>): boolean;\n    afterResize(object: TableObject): Partial<Omit<import(\"../types.js\").ObjectData, \"id\" | \"kind\" | \"url\">> | null;\n    doubleClick(table: any, object: TableObject, at: {\n        target: EventTarget | null;\n        clientX: number;\n        clientY: number;\n    }): boolean;\n    accessChanged(table: any, object: TableObject): void;\n    dragHandle(object: TableObject, role: string): ((at: {\n        x: number;\n        y: number;\n    }) => Transform) | null;\n    scaledData(data: Record<string, any>, sx: number, sy: number): Record<string, any> | null;\n    boxDataOf(data: Record<string, any>): Record<string, any> | null;\n}"
    },
    "objects/kind.js:KindBoxData": {
     "experimental": true,
@@ -406,7 +406,7 @@
    },
    "objects/kind.js:KindDef": {
     "experimental": true,
-    "text": "export type KindDef = {\n    Class: ObjectClass | null;\n    label?: string | undefined;\n    layer?: \"objects\" | \"map\" | \"tokens\" | undefined;\n    snap?: \"none\" | \"cell\" | ((data: Record<string, any>) => \"cell\" | \"none\") | undefined;\n    carriedByMaps?: boolean | KindCarry | undefined;\n    minSize?: number | ((object: TableObject) => number) | undefined;\n    maxSize?: number | ((object: TableObject) => number) | undefined;\n    fixedSize?: boolean | ((object: TableObject) => boolean) | undefined;\n    handles?: \"toggle\" | \"all\" | undefined;\n    playerFields?: {\n        create?: boolean;\n        update?: string[];\n    } | undefined;\n    inspector?: false | {\n        id: string;\n        label: string;\n        when?: (objects: TableObject[], access: any) => boolean;\n        mount: (element: HTMLElement, objects: TableObject[], update: (patch: Record<string, any>, final?: boolean) => void) => any;\n    }[] | undefined;\n    menu?: ((object: TableObject, selection: TableObject[], at: {\n        x: number;\n        y: number;\n    }, access: import(\"../access.js\").Access) => import(\"../ContextMenu.js\").MenuItem[]) | undefined;\n    ownMenu?: boolean | undefined;\n    offline?: KindOffline | undefined;\n    container?: string | undefined;\n    attach?: ((table: any) => (() => void) | void) | undefined;\n    gmOnly?: boolean | undefined;\n    readOnlyClick?: boolean | undefined;\n    boxData?: KindBoxData | undefined;\n    square?: boolean | undefined;\n    widthOnly?: ((data: Record<string, any>) => boolean) | undefined;\n    afterResize?: ((object: TableObject) => ObjectPatch | null | undefined) | undefined;\n    frame?: boolean | ((object: TableObject) => boolean) | undefined;\n    guides?: boolean | undefined;\n    layerFixed?: boolean | undefined;\n    dragHandle?: ((object: TableObject, role: string) => ((at: {\n        x: number;\n        y: number;\n    }) => Transform) | null) | undefined;\n    sizedByGrid?: boolean | undefined;\n    portrait?: boolean | undefined;\n    rollsWhenTossed?: boolean | undefined;\n    doubleClick?: ((table: any, object: TableObject, at: {\n        target: EventTarget | null;\n        clientX: number;\n        clientY: number;\n    }) => boolean) | undefined;\n    accessChanged?: ((table: any, object: TableObject) => void) | undefined;\n};"
+    "text": "export type KindDef = {\n    Class: ObjectClass | null;\n    label?: string | undefined;\n    layer?: \"objects\" | \"map\" | \"tokens\" | undefined;\n    snap?: \"none\" | \"cell\" | ((data: Record<string, any>) => \"cell\" | \"none\") | undefined;\n    carriedByMaps?: boolean | KindCarry | undefined;\n    minSize?: number | ((object: TableObject) => number) | undefined;\n    maxSize?: number | ((object: TableObject) => number) | undefined;\n    fixedSize?: boolean | ((object: TableObject) => boolean) | undefined;\n    handles?: \"toggle\" | \"all\" | undefined;\n    playerFields?: {\n        create?: boolean;\n        update?: string[];\n    } | undefined;\n    inspector?: false | {\n        id: string;\n        label: string;\n        when?: (objects: TableObject[], access: any) => boolean;\n        mount: (element: HTMLElement, objects: TableObject[], update: (patch: Record<string, any>, final?: boolean) => void) => any;\n    }[] | undefined;\n    menu?: ((object: TableObject, selection: TableObject[], at: {\n        x: number;\n        y: number;\n    }, access: import(\"../access.js\").Access) => import(\"../ContextMenu.js\").MenuItem[]) | undefined;\n    ownMenu?: boolean | undefined;\n    offline?: KindOffline | undefined;\n    container?: string | undefined;\n    attach?: ((table: any) => (() => void) | void) | undefined;\n    gmOnly?: boolean | undefined;\n    readOnlyClick?: boolean | undefined;\n    boxData?: KindBoxData | undefined;\n    square?: boolean | undefined;\n    freeResize?: boolean | undefined;\n    widthOnly?: ((data: Record<string, any>) => boolean) | undefined;\n    afterResize?: ((object: TableObject) => ObjectPatch | null | undefined) | undefined;\n    frame?: boolean | ((object: TableObject) => boolean) | undefined;\n    guides?: boolean | undefined;\n    layerFixed?: boolean | undefined;\n    dragHandle?: ((object: TableObject, role: string) => ((at: {\n        x: number;\n        y: number;\n    }) => Transform) | null) | undefined;\n    sizedByGrid?: boolean | undefined;\n    portrait?: boolean | undefined;\n    rollsWhenTossed?: boolean | undefined;\n    doubleClick?: ((table: any, object: TableObject, at: {\n        target: EventTarget | null;\n        clientX: number;\n        clientY: number;\n    }) => boolean) | undefined;\n    accessChanged?: ((table: any, object: TableObject) => void) | undefined;\n};"
    },
    "objects/kind.js:KindOffline": {
     "experimental": true,
@@ -1127,7 +1127,7 @@
   "server-api": {
    "API_VERSION": {
     "params": null,
-    "text": "API_VERSION = '1.2.0'"
+    "text": "API_VERSION = '1.3.0'"
    },
    "AlreadyKept": {
     "params": null,
@@ -7211,6 +7211,17 @@
     ],
     "text": "def members_changed(table)"
    },
+   "note_html": {
+    "params": [
+     [
+      "text",
+      "POSITIONAL_OR_KEYWORD",
+      false,
+      "text"
+     ]
+    ],
+    "text": "def note_html(text)"
+   },
    "object_changed": {
     "params": [
      [
@@ -9219,7 +9230,7 @@
  },
  "versions": {
   "plugin": "1.0.0",
-  "product": "1.6.0",
-  "server": "1.2.0"
+  "product": "1.7.0",
+  "server": "1.3.0"
  }
 }

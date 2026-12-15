@@ -6,6 +6,17 @@ release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 1.7.0 (2026-12-15)
+
+### Added
+
+- A host's sandbox can roll with its own dice system: the config key `dice_system` names an entry of the `diceSystems` registry (`<plugin>:<name>`), and the bar's roll, the dice log's field and initiative roll with it. Without the key, or until its plugin registers it, the sandbox rolls with `standard` as before. `api.note_html(text)` renders a note's or GM info's text as the table shows it, for the `html` of the notes in a sandbox's scene, so a host no longer imports a private module for it. The server API is now 1.3.0. The bar of a sandbox or a preview takes the skin's colours, as the table does.
+
+### Changed
+
+- Hosts upgrading from 1.6: a paper note grows until its whole text shows, on every page and for every table, and it never shrinks. It keeps its top edge and its width, and nobody can make it lower than its text. A host that sized its notes for one language or one font can give them a smaller height ("Upgrading a host" explains it). A paper note also resizes freely, without keeping its aspect ratio, and Shift changes nothing. A kind's new optional field `freeResize` does the same for a plugin's kind, and its `afterResize` now also runs after a resize that changed only the height. Text labels fit their text as before.
+
+
 ## 1.6.0 (2026-12-15)
 
 ### Added
