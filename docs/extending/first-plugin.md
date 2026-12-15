@@ -101,8 +101,8 @@ zip -r sea-patterns.zip sea-patterns -x 'sea-patterns/tests/*'
 ```
 
 The `-x` keeps a `tests/` folder out of the zip, as the finished example has one ([Testing a
-plugin](testing.md)). Test modules are code, and a plugin with code is no longer a content plugin, so
-a game master couldn't install it.
+plugin](testing.md)). Test modules are code, and a plugin with code is no longer a content plugin,
+so a game master couldn't install it.
 
 At a table of your game, open *Settings*, tab *Table*, and click *Plugins and skin of this game*.
 On the game's page, click *Install a plugin into this game*, choose the zip and click *Fetch and

@@ -65,10 +65,11 @@ a minimum a player sends is only the player's claim.
   `fail`, the first of them that matches in that order, and pass other names on.
 - `detail` is the system's breakdown. `detail["modifier"]` shows in the roll's line.
 - `ext` is the system's own data for its client plugin, a JSON object keyed by system ids, such
-  as `{"pbta": {"move": "Go aggro"}}`. It may be at most 4,096 bytes encoded and 16 levels deep,
-  and anything else is refused with `ValueError`. It goes with the roll in `dice.rolled` and into the
-  roll log. Players get `ext` as `null` for a roll on a token hidden from them, because a system's
-  data can tell whose roll it was. Rolls from older servers have no `ext`, so read it as `{}`.
+  as `{"pbta": {"move": "Go aggro"}}`. It may be at most 4,096 bytes encoded and 16 levels
+  deep, and anything else is refused with `ValueError`. It goes with the roll in `dice.rolled` and
+  into the roll log. Players get `ext` as `null` for a roll on a token hidden from them, because a
+  system's data can tell whose roll it was. Rolls from older servers have no `ext`, so read it as
+  `{}`.
 - `summary` is the line under the total in every language you have, such as `{"en": "Weak hit",
   "de": "Teilerfolg"}`. `en` is required. It is `None` by default, so a host system shows no line
   unless it sets one or its client plugin's `dice.summary` gives one. The core collapses the

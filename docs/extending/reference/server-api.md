@@ -437,8 +437,9 @@ the copy.
 
 `api.docs` serves a table, its object list and each object as Markdown documents, for a host's MCP
 server or another agent tool. The document store of system plugins is another layer,
-`api.documents`, in [The document API](documents.md). Only the table's game master reads and writes the table documents: a player or a
-viewer gets `PermissionDenied`, anyone else `Http404`. Writes go through the operations above.
+`api.documents`, in [The document API](documents.md). Only the table's game master reads and
+writes the table documents: a player or a viewer gets `PermissionDenied`, anyone else `Http404`.
+Writes go through the operations above.
 
 ### Mounting { #docs-mounting }
 
@@ -546,7 +547,7 @@ core's checks:
 | `data(table, own)` | the object's `data` besides what the kind always gets, such as a map's grid and fog |
 
 `intro`, `size` and `create` answer the object list with the host's `upload_hint` and stay as
-they are. Anything the host keeps besides the object it builds itself, from the object `upload`
+they are. Anything the host keeps besides the object, it builds itself from the object `upload`
 returns and the fields it signed.
 
 ```python
