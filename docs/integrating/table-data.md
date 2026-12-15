@@ -50,8 +50,8 @@ transaction, before it stores anything:
 
 The provider writes the value to the character and returns the patch the core should store. The
 character clamps health between 0 and its maximum, and the token stores the clamped value, so a
-token set to -2 health stores 0. A reference that no longer resolves
-drops the mirrored keys from the patch, and the rest of it goes through.
+token set to -2 health stores 0. A reference that no longer resolves drops the mirrored keys from
+the patch, and the rest of it goes through.
 
 The character's other tokens, on this table and on the game's other tables, follow after the
 commit through `sync.values_changed_on_commit`, the same call the sheet uses.
@@ -90,7 +90,7 @@ arguments and the lock order in full.
 
 The name, the picture and the owner aren't `data`. The picture and the owner come from the cached
 record, so the app tells the core to send the tokens again. The name is the token's own, copied
-from the record when the token is placed, so a new name is written to the tokens first
+from the record when the token is placed, so the app writes a new name to the tokens first
 (`api.rename_source`). A token numbered after the old name keeps its number, "Goblin 3" becomes
 "Orc 3", and every other token gets the new name, one the GM gave it by hand included:
 

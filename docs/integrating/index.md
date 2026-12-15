@@ -32,7 +32,7 @@ and every seam it uses is in it once:
 - the dice of the `standard` system, with two rules of the app's own, roll every roll of the table,
   which a roll log keeps across reloads
 - a library offers the NPCs and keeps a picture from the table as a new NPC
-- a new table starts with a token of each player character.
+- a new table starts with a token of each player character
 
 The app is the standalone server's own feature, and the walkthrough reads its code because it
 uses every seam a host has. A character has a handful of values, and the sheet has three buttons.

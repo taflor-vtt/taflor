@@ -10,7 +10,7 @@ applies_to: pre-release
 
 A library is content the game master adds to a table from *Add > From the library*: plot elements,
 handouts, a pack of maps. `library_providers(table)` returns the libraries, and each one answers
-two questions, what it holds and what an entry becomes on the table. The characters app has one
+two questions: what it holds and what an entry becomes on the table. The characters app has one
 library, *Characters*, with the game's NPCs. Player characters come from the
 [token picker](token-sources.md#picker) instead.
 

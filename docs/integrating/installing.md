@@ -45,8 +45,8 @@ INSTALLED_APPS = [
 TABLE_HOST = "campaigns.table_host.CampaignHost"
 ```
 
-Without `TABLE_HOST`, Taflor uses `DefaultHost`, which lets only superusers in, as game master. Writing the host class is
-the subject of the walkthrough, starting at [The host class](host-class.md).
+Without `TABLE_HOST`, Taflor uses `DefaultHost`, which lets only superusers in, as game master.
+The walkthrough covers writing the host class, starting at [The host class](host-class.md).
 
 Taflor's bundled plugins come as static files through a finder of its own. Without it,
 `manage.py check` reports `taflor_server.E001`:
@@ -146,8 +146,8 @@ Run `manage.py collectstatic` on every deploy, as for any Django app. The bundle
 come along through the finder above.
 
 Uploads from the table go to `MEDIA_ROOT` and are read at `MEDIA_URL`. Serve them as you serve
-your other uploads, with a web server or a storage service. Taflor checks every upload, but it is
-good practice to serve them with a policy that runs no script, as the standalone server does:
+your other uploads, with a web server or a storage service. Taflor checks every upload, and you should
+still serve them with a policy that runs no script, as the standalone server does:
 
 ```text
 Content-Security-Policy: default-src 'none'; sandbox
@@ -168,7 +168,7 @@ is your host class's decision (`role_for`).
 - `TABLE_TRUSTED_PROXIES`: the reverse proxies in front of the server, so that Taflor's limits
   per client count browsers, not the proxy.
 - `CSRF_FAILURE_VIEW = "taflor_server.csrf.csrf_failure"` lets the table tell a stale CSRF token
-  from other errors and reload for a new one. Optional, recommended.
+  from other errors and reload for a new one. It is optional, and we recommend it.
 - `TABLE_CSP` keeps the table page's Content Security Policy enforced (the default). Route the
   logger `taflor_server.csp` into your logs to see violations.
 
