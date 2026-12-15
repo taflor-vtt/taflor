@@ -77,7 +77,7 @@ The core asks two parties how a token rolls initiative, in this order:
 2. the dice system, through `initiative(record, token)`, which sees that record and decides.
 
 Both systems on this page keep a character's spec, 1d20 plus the bonus, and give every other token
-a plain 1d20, a foe drawn as a plain token say. A system that returns `None` leaves it to the
+a plain 1d20, such as a foe drawn as a plain token. A system that returns `None` leaves it to the
 record, and a token with neither gets its initiative entered by hand. Before the core rolls, it
 checks the host's `manual_rolls`: in a game that rolls initiative with real dice, it rolls
 nothing.

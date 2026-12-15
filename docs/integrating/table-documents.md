@@ -116,8 +116,8 @@ A kind the agent should create, not only change, also needs a creator
 Maps, images, audio and video come from a file, so writing the object list refuses them and shows
 the `DocHost`'s `upload_hint`. The host serves the upload itself, usually as a signed upload URL
 its MCP hands out. Its view checks the game master and the fields with `api.docs.gm_table` and
-`api.docs.check_upload`, and the arriving file goes through `api.docs.upload`. [Uploads](../extending/reference/server-api.md#docs-uploads)
-gives the order of the calls.
+`api.docs.check_upload`, and the arriving file goes through `api.docs.upload`.
+[Uploads](../extending/reference/server-api.md#docs-uploads) gives the order of the calls.
 
 ## Test them { #test }
 

@@ -82,7 +82,7 @@ Where your accounts have an internal username, answer `display_name(user, table=
 1.1.0) with the name people know. The table's presence list, pings and cursors ask it with the
 table, and the audit log asks it without one and keeps the answer. `StandaloneHost` gives a game
 account its own name at its game's tables and the name with the game's name everywhere else,
-`anna (Nordlicht)`, so its synthesized `ga+` name never shows. `DefaultHost` returns the
+`anna (Nordlicht)`, so its synthesised `ga+` name never shows. `DefaultHost` returns the
 username.
 
 ## A new table { #table-created }
@@ -97,7 +97,6 @@ creates it. It is the place for a starting layout:
 `api.place_free` finds the free spot nearest the middle for the whole row, one box for all
 tokens. `api.create_objects` creates them all or none. `super().table_created` then lets
 `StandaloneHost` add its welcome notes beside the row (the game master's one hidden from the
-players), again through `api.place_free` and
-`api.create_objects`. A host that wants an empty table leaves out the call. The tokens link their characters with
-`source` only. Their name, picture and health come from the [token source](token-sources.md) when
+players), again through `api.place_free` and `api.create_objects`. A host that wants an empty
+table leaves out the call. The tokens link their characters with `source` only. Their name, picture and health come from the [token source](token-sources.md) when
 the core creates them.

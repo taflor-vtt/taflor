@@ -120,7 +120,7 @@ The bar's two elements are optional, and a page without them shows the table sea
   opaque. On, the table looks as its game master sees it. Nothing is stored.
 - `[data-preview-hint]` explains the silhouettes while the switch is off. Its
   `[data-preview-count]` gets "Hidden elements: N." (the label `preview.hiddenCount`). Give it an
-  `id`: the switch is described by it (`aria-describedby`) while it shows. Where `preview.css`
+  `id`: the switch names it in `aria-describedby` while the hint shows. Where `preview.css`
   hides the hint on a narrow bar, the table says it once as a toast.
 
 The bar's other texts and links are the host's.
@@ -135,7 +135,7 @@ middle of the table without one. A link to the same page is enough for a reset, 
 `sandbox-bar__views` class styles such a pair of links.
 
 The config is `api.offline_config(request.user, skin=..., labels=...)` with the scene over it. The
-page needs `table`, `me`, `objects`, `views`, `sources`, `players`, `looks` and `roll`, the rest
+page needs `table`, `me`, `objects`, `views`, `sources`, `players`, `looks` and `roll`. The rest
 is optional:
 
 | key | what |
