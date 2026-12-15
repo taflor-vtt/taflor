@@ -12,7 +12,7 @@ bundled assets still need entries.
 | file | source | licence |
 |---|---|---|
 | `server/taflor_server/static/table/sandbox/yavonian-folk-music.mp3` | Frank Kröner ("Yavonian Folk Music", credited as "efka" in the sandbox) | CC0 1.0 (`LICENSES/CC0-1.0.txt`) |
-| `server/taflor_server/static/taflor_manage/vendor/htmx-2.0.11.min.js` | htmx 2.0.11 from the npm package `htmx.org` (`dist/htmx.min.js`, unmodified), for the management UI | 0BSD, `LICENSE-htmx.txt` next to it |
+| `server/taflor_server/static/taflor_manage/vendor/htmx-2.0.11.min.js` | htmx 2.0.11 from the npm package `htmx.org` (`dist/htmx.min.js`, unmodified), for the management screens | 0BSD, `LICENSE-htmx.txt` next to it |
 
 ## Website
 
@@ -30,9 +30,9 @@ upstream repository before the first public release.
 
 ## Design system
 
-The server's own pages (standalone pages, setup wizard, management UI) share the design system in
-`server/taflor_server/static/taflor_ui/`. Its fonts are copies of the website's files above, with
-the same licence texts next to them:
+The server's own pages (standalone pages, setup wizard, management screens) share the design
+system in `server/taflor_server/static/taflor_ui/`. Its fonts are copies of the website's files
+above, with the same licence texts next to them:
 
 | file | source | licence |
 |---|---|---|
@@ -56,7 +56,7 @@ images to the public domain under CC0 1.0. The same holds for the demo table's a
 | `server/taflor_server/static/taflor_ui/img/empty.webp` | a board under a candle, for empty states | CC0 1.0 by Sven Bröckling (`LICENSES/CC0-1.0.txt`) |
 | `docs/using/img/games-*.webp`, `joining-*.webp`, `docs/hosting/img/*.webp` | screenshots of the pages, which show the hall and the covers | CC-BY-4.0 (the docs' licence, the images in them are CC0) |
 
-The icons (`server/taflor_server/templates/taflor_ui/icons.html`) are own drawings under the
+The icons (`server/taflor_server/templates/taflor_ui/icons.html`) are our own drawings under the
 REUSE.toml default, GPL-3.0-or-later.
 
 ## Note fonts
@@ -80,8 +80,9 @@ the CSS names them "Table Playfair", "Table MetaMorphous" and so on, not by the 
 
 ## Demo table
 
-The demo table at `/demo/` (`website/demo/`) uses the table client's fonts (the note fonts above) and cloth patterns listed
-below under "Still to inventory", and a battlemap and three pictures of its own. It has no
+The demo table at `/demo/` (`website/demo/`) uses the table client's fonts (the note fonts above)
+and cloth patterns listed below under "Still to inventory", and a battlemap and three pictures of
+its own. It has no
 music and no token pictures.
 
 Its battlemap and pictures are AI-generated in the same way as the design system's images above,

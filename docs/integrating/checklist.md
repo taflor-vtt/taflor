@@ -43,7 +43,7 @@ ones the characters app doesn't override:
 | `table_page_redirect` | `None` | the table lives at the core's address |
 | `table_props` | every active prop | the app has no rules for props |
 | `sheet_provider` | `None` | not stable, the core doesn't call it. `host.sheets` is the sheet contract |
-| `led_game_ids`, `health_checks` | `StandaloneHost`'s and the core's | they feed the management pages, not the table |
+| `led_game_ids`, `health_checks` | `StandaloneHost`'s and the core's | they feed the management screens, not the table |
 
 Each member's contract and default is in the
 [host interface](../extending/reference/host.md#tablehost).

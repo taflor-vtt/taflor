@@ -11,8 +11,8 @@ applies_to: pre-release
 Besides its tables, a game has a management page of its own, at `/g/<key>/manage/` under the
 game's address. There the game master chooses the game's [plugins](../glossary.md#plugin), its
 [skin](../glossary.md#skin) and its [system](../glossary.md#system), decides whether the players
-roll real dice, sets who may read the game's documents, exports the game and archives it. The instance admin sees the same page for every
-game, and more screens for the whole instance
+roll real dice, sets who may read the game's documents, exports the game and archives it. The
+instance admin sees the same page for every game, and more screens for the whole instance
 ([Management screens](../hosting/management-screens.md)).
 
 ## Opening the management page { #open }
@@ -92,8 +92,8 @@ The change counts from the next roll. Open tables show the new roll field after 
 then, the dice log's field answers a roll the game no longer allows with "This game rolls real
 dice: roll and enter the result", a sheet open since before the change refuses such a roll, and
 the combat tracker asks for initiative by hand. A game system can ask for more real dice than you
-chose. Its tables then follow the system, and the page says so. Where Taflor runs inside another site,
-that site may keep this setting itself, and the page doesn't show it.
+chose. Its tables then follow the system, and the page says so. Where Taflor runs inside another
+site, that site may keep this setting itself, and the page doesn't show it.
 
 ## Documents { #documents }
 

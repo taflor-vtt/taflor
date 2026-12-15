@@ -76,7 +76,7 @@ show the new layout there.
 
 `taflor_server.manage.games.urls` is new. It mounts the same screens under the game's own address,
 as the standalone server does at `/g/<key>/manage/`, and the core's links to them then lead there
-([The management pages](../extending/reference/host.md#manage)). A host that mounts it as well as
+([The management screens](../extending/reference/host.md#manage)). A host that mounts it as well as
 `manage.urls` has two working addresses for each screen, since `manage.urls` doesn't redirect. To
 send the old addresses to the new ones, put permanent redirects of your own before
 `include("taflor_server.manage.urls")`, as the standalone server does.
@@ -344,7 +344,7 @@ plugin without code. That matters only to pages without a server.
 
 ## From 0.8 to 0.9 { #from-0-8 }
 
-0.9.0 brings plugin installs, a lock per game and the management pages, and it enforces the
+0.9.0 brings plugin installs, a lock per game and the management screens, and it enforces the
 table page's Content Security Policy. It also removes what the core drew for PhaseSix alone, as
 announced with 0.8.0. Run `manage.py migrate` as always: it adds the install and audit tables and
 `Game.archived_at`, and changes no existing game.
@@ -367,7 +367,7 @@ The plugins a table loads now come from its game's lock (SPEC §7.4). A game sto
 differs from the bundled set, in `Game.settings["plugins"]`, and a game that stores nothing loads
 the bundled plugins as before, with no extra query. Your games need no data migration. If your
 host writes `Game.settings` itself, keep the `plugins` key as it is. GMs switch plugins on and off
-for their game on the management pages.
+for their game on the management screens.
 
 ### Decide what may be installed { #table-plugins }
 
@@ -389,7 +389,7 @@ TABLE_PLUGINS = {
 
 An unknown key or a value of the wrong type stops the start.
 
-### Mount the management pages { #manage-urls }
+### Mount the management screens { #manage-urls }
 
 Plugin installs, the games' plugins, the audit log and the dashboard live in
 `taflor_server.manage`, a package of views without models. Mount it under a path of your choice:

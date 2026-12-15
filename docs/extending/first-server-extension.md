@@ -168,7 +168,7 @@ the command with `docker compose exec taflor` in front, with `path:/tmp/clocks`.
 
 The extension loads at the next start. Every management screen now shows the banner "Restart
 required", whose button *Restart now* restarts the server ([Restarting](../hosting/extensions.md#restart)).
-Afterwards *Server extensions* in the management interface lists `clocks_table` as `active`.
+Afterwards *Server extensions* in the management screens lists `clocks_table` as `active`.
 
 Once you publish the package, on PyPI or as a tagged git repository, an instance admin installs it
 on that screen without a shell, with a source such as `pip:taflor-clocks==1.0.0` or

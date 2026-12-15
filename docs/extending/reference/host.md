@@ -17,12 +17,14 @@ the standalone server's characters app.
 ## What is stable { #stable }
 
 The parts below marked *stable* are frozen since the release the table names. After that they
-change only as an announced, versioned break: a MINOR release whose changelog marks the change
-as breaking and whose [Upgrading a host](../../integrating/upgrading.md) says what a host has to
-do. A host that pins a release (see
-[Pinning a release](../../integrating/versioning.md#pinning)) can build against them. Optional
-additions (a new method with a default in `DefaultHost`, a new optional argument, a new optional
-page config field) are not breaks.
+change only as an announced break in a MINOR release, whose changelog marks the change as breaking
+and whose section in [Upgrading a host](../../integrating/upgrading.md) says what a host has to do.
+Such a break changes behaviour, settings or screens. A name or signature of the host interface or of
+`taflor_server.api` changes only with a new MAJOR
+([Versions inside the product](../../integrating/versioning.md#interface-versions)). A host that
+pins a release ([Pinning a release](../../integrating/versioning.md#pinning)) can build against
+them. Optional additions (a new method with a default in `DefaultHost`, a new optional argument, a
+new optional page config field) are not breaks.
 
 | part | where | state |
 |---|---|---|
