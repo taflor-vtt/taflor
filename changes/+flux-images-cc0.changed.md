@@ -1,1 +1,0 @@
-The pictures of the server's pages (the hall, the eight default covers and the picture of empty states) are AI-generated with FLUX.3 [klein] and now come under CC0 1.0 by Sven Bröckling instead of the FLUX Kommunity License v1.0. The licence expression of `taflor-server` no longer names `LicenseRef-FLUX-Kommunity-1.0`.

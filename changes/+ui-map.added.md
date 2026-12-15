@@ -1,1 +1,0 @@
-The docs have a new page under Extending Taflor, "What changes where": pictures of the table, its bar, menus, inspector, settings, pickers, dice and a system's sheet with numbered elements, and for each element the registry, mount point, manifest field or host method that adds to it or changes it.

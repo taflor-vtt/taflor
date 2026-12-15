@@ -1,1 +1,0 @@
-The table names each thing one way: the permission for 3D props now says "3D objects" (German "3D-Objekte"), and the English labels use British spelling ("Licence", "centres"). The docs had a pass for style and are up to date with 1.5: what changed in which release, the server extensions, real dice and the upload limits.

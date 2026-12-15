@@ -6,6 +6,19 @@ release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 1.6.0 (2026-12-15)
+
+### Added
+
+- On the standalone server a game master sets a game's real dice on the game's management page: off, for initiative or for every roll. The change counts from the next roll, and open tables show the new roll field after a reload. A game system that asks for more real dice still wins, and the page says so. The Players tab of the table settings now says "Measurements", as the rest of the table does.
+- The docs have a new page under Extending Taflor, "What changes where": pictures of the table, its bar, menus, inspector, settings, pickers, dice and a system's sheet with numbered elements, and for each element the registry, mount point, manifest field or host method that adds to it or changes it.
+
+### Changed
+
+- The pictures of the server's pages (the hall, the eight default covers and the picture of empty states) are AI-generated with FLUX.3 [klein] and now come under CC0 1.0 by Sven Bröckling instead of the FLUX Kommunity License v1.0. The licence expression of `taflor-server` no longer names `LicenseRef-FLUX-Kommunity-1.0`.
+- The table names each thing one way: the permission for 3D props now says "3D objects" (German "3D-Objekte"), and the English labels use British spelling ("Licence", "centres"). The docs had a pass for style and are up to date with 1.5: what changed in which release, the server extensions, real dice and the upload limits.
+
+
 ## 1.5.0 (2026-12-15)
 
 ### Removed
