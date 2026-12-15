@@ -1,6 +1,6 @@
 ---
 id: managing-a-game
-summary: "The management screens of a game for its game master: plugins, skin, system, documents, export and archive."
+summary: "The management screens of a game for its game master: plugins, skin, system, real dice, documents, export and archive."
 kind: how-to
 since: 0.6.0
 applies_to: pre-release
@@ -10,8 +10,8 @@ applies_to: pre-release
 
 Besides its tables, a game has a management page of its own, at `/g/<key>/manage/` under the
 game's address. There the game master chooses the game's [plugins](../glossary.md#plugin), its
-[skin](../glossary.md#skin) and its [system](../glossary.md#system), sets who may read the game's
-documents, exports the game and archives it. The instance admin sees the same page for every
+[skin](../glossary.md#skin) and its [system](../glossary.md#system), decides whether the players
+roll real dice, sets who may read the game's documents, exports the game and archives it. The instance admin sees the same page for every
 game, and more screens for the whole instance
 ([Management screens](../hosting/management-screens.md)).
 
@@ -77,6 +77,20 @@ one and click *Save*.
 *System* sets the rules the game's character sheets and documents follow. A game changes its
 system only while it has no documents of the current one, so choose it before the players create
 their characters.
+
+## Real dice { #real-dice }
+
+*Real dice* decides whether the players roll their own dice and enter the results at the table:
+
+- *Off*: Taflor rolls every roll.
+- *For initiative*: the combat tracker asks for each initiative, and the sheet offers no
+  initiative roll ([Combat](combat.md#enter)).
+- *For every roll*: the combat tracker asks for each initiative as well, the dice log's field
+  gives way to a line that says so, and the sheets roll nothing ([Dice](dice.md#roll-field)).
+
+The tables follow the change at once. A game system can ask for more real dice than you chose.
+Its tables then follow the system, and the page says so. Where Taflor runs inside another site,
+that site may keep this setting itself, and the page doesn't show it.
 
 ## Documents { #documents }
 

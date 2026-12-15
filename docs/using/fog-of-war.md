@@ -21,8 +21,8 @@ the table:
 1. Make sure *Show grid* is on. Fog of war needs the grid.
 2. Tick *Fog of war*. The map is covered, except around the players' tokens on it.
 3. Choose a *Fog look*.
-4. Set the *Reveal range*, in the map's unit. The default is 6 cells, so with 1.5 m per cell the
-   field shows 9.
+4. Set the *Reveal range*, in the map's unit. The default is 6 cells, so with 1 m per cell the
+   field shows 6, with 1.5 m 9.
 
 ## What reveals the fog { #revealing }
 

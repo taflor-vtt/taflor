@@ -1,0 +1,1 @@
+On the standalone server a game master sets a game's real dice on the game's management page: off, for initiative or for every roll. The tables follow the change at once. A game system that asks for more real dice still wins, and the page says so. The Players tab of the table settings now says "Measurements", as the rest of the table does.

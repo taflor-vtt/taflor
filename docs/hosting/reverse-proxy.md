@@ -72,6 +72,8 @@ server {
 }
 ```
 
+A smaller limit, such as `60m`, is fine when you import large games on the server with
+`taflor game import` instead of the page ([Import a game](backup.md#import)).
 `proxy_read_timeout` keeps idle table connections open. Caddy sets no limit for either.
 
 ## HSTS { #hsts }

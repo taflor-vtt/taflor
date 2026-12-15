@@ -1,5 +1,5 @@
 """The Games screen on the standalone host (SPEC §11.1): who sees which game, a game's plugin
-lock and skin, archive and restore, "New game" and "update all games"."""
+lock, skin and real dice, archive and restore, "New game" and "update all games"."""
 
 import shutil
 import tempfile
@@ -11,7 +11,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from taflor_server import locks
+from taflor_server import dice, locks
 from taflor_server.consumers import CLOSE_DENIED
 from taflor_server.installs import staging, validate
 from taflor_server.installs.storage import plugins_root
@@ -39,6 +39,17 @@ def page(game):
 
 def plugin_url(game):
     return reverse("manage_game:plugin", args=[game.key])
+
+
+def dice_url(game):
+    return reverse("manage_game:dice", args=[game.key])
+
+
+class KeepsDiceHost(StandaloneHost):
+    """A host that keeps the real dice itself, as PhaseSix does."""
+
+    def manual_rolls(self, table):
+        return "all"
 
 
 def skin_plugin(version="1.0.0"):
@@ -275,6 +286,109 @@ class SkinTests(GamesTestCase):
         self.assertEqual(self.pins(self.game), {"harbour-skin": "1.0.0"})
         self.client.post(url, {"skin": ""})
         self.assertEqual(Game.objects.get(pk=self.game.pk).skin, "")
+
+
+class RealDiceTests(GamesTestCase):
+    def stored(self, game):
+        return Game.objects.get(pk=game.pk).settings.get("manual_rolls")
+
+    def shown(self, game):
+        return self.client.get(page(game)).context["dice_form"]["manual_rolls"].value()
+
+    def table_reads(self):
+        config = self.client.get(reverse("table:detail", args=[self.table.pk])).context[
+            "config"
+        ]
+        return config["host"]["dice"]["manualRolls"]
+
+    def test_the_gm_sets_and_changes_the_real_dice(self):
+        Game.objects.filter(pk=self.game.pk).update(
+            settings={"skin": "harbour-skin:harbour"}
+        )
+        self.log_in(self.gm)
+        self.assertEqual(self.shown(self.game), "none")
+        self.assertContains(self.client.get(page(self.game)), "Real dice")
+        response = self.client.post(dice_url(self.game), {"manual_rolls": "all"})
+        self.assertRedirects(response, f"{page(self.game)}?saved=dice")
+        self.assertEqual(self.stored(self.game), "all")
+        self.assertEqual(self.shown(self.game), "all")
+        # The tables follow at once: the socket and the page read the setting afresh.
+        self.assertEqual(dice.manual_rolls(Table.objects.get(pk=self.table.pk)), "all")
+        self.assertEqual(self.table_reads(), "all")
+        row = AuditEntry.objects.get(action="setting.change")
+        self.assertEqual(
+            (row.target, row.game, row.actor, row.detail),
+            ("manual_rolls", self.game, self.gm, {"from": "none", "to": "all"}),
+        )
+        self.client.post(dice_url(self.game), {"manual_rolls": "initiative"})
+        self.assertEqual(self.stored(self.game), "initiative")
+        self.assertEqual(self.table_reads(), "initiative")
+        # Off leaves no key behind, and the other settings stay.
+        self.client.post(dice_url(self.game), {"manual_rolls": "none"})
+        self.assertEqual(
+            Game.objects.get(pk=self.game.pk).settings, {"skin": "harbour-skin:harbour"}
+        )
+        self.assertEqual(self.table_reads(), "none")
+        # Saving the same value again writes nothing.
+        self.client.post(dice_url(self.game), {"manual_rolls": "none"})
+        self.assertEqual(AuditEntry.objects.filter(action="setting.change").count(), 3)
+
+    def test_a_value_the_form_doesnt_offer_is_refused(self):
+        self.log_in(self.gm)
+        for data in ({"manual_rolls": "sometimes"}, {}):
+            with self.subTest(data=data):
+                response = self.client.post(dice_url(self.game), data)
+                self.assertEqual(response.status_code, 400)
+                self.assertTrue(response.context["dice_form"].errors)
+        self.assertIsNone(self.stored(self.game))
+        self.assertFalse(AuditEntry.objects.filter(action="setting.change").exists())
+
+    def test_only_the_games_gm_or_an_admin_sets_them(self):
+        url = dice_url(self.game)
+        response = self.client.post(url, {"manual_rolls": "all"})
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("login", response["Location"])
+        for user in (self.player, self.stranger, self.account.user):
+            self.log_in(user)
+            with self.subTest(user=user.username):
+                self.assertEqual(
+                    self.client.post(url, {"manual_rolls": "all"}).status_code, 403
+                )
+        # A GM of another game learns nothing of this one.
+        self.log_in(self.gm)
+        other = dice_url(self.other_game)
+        self.assertEqual(
+            self.client.post(other, {"manual_rolls": "all"}).status_code, 404
+        )
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.assertIsNone(self.stored(self.game))
+        self.assertIsNone(self.stored(self.other_game))
+        # The instance admin sets them for any game.
+        self.log_in(self.admin)
+        self.assertEqual(
+            self.client.post(other, {"manual_rolls": "initiative"}).status_code, 302
+        )
+        self.assertEqual(self.stored(self.other_game), "initiative")
+
+    def test_the_page_says_when_the_system_asks_for_more(self):
+        self.log_in(self.gm)
+        self.assertIsNone(self.client.get(page(self.game)).context["dice_forced"])
+        with mock.patch.object(dice, "manual_rolls", return_value="all"):
+            response = self.client.get(page(self.game))
+        self.assertEqual(response.context["dice_forced"], "for every roll")
+        self.assertContains(response, "asks for real dice for every roll")
+
+    @override_settings(TABLE_HOST=f"{__name__}.KeepsDiceHost")
+    def test_a_host_that_keeps_the_real_dice_itself_gets_no_setting(self):
+        self.log_in(self.gm)
+        response = self.client.get(page(self.game))
+        self.assertIsNone(response.context["dice_form"])
+        self.assertNotContains(response, 'id="dice"')
+        self.assertEqual(
+            self.client.post(dice_url(self.game), {"manual_rolls": "all"}).status_code,
+            404,
+        )
+        self.assertIsNone(self.stored(self.game))
 
 
 class ArchiveTests(TableSocketTestMixin, GamesTestCase):

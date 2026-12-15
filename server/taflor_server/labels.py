@@ -892,7 +892,7 @@ def table_labels() -> dict[str, str]:
         ),
         "perm.create": pgettext("table", "May create"),
         "perm.change": pgettext("table", "May change"),
-        "perm.measure": pgettext("table", "Measures"),
+        "perm.measure": pgettext("table", "Measurements"),
         "perm.note": pgettext("table", "Notes"),
         "perm.path": pgettext("table", "Paths"),
         "perm.die": pgettext("table", "Dice"),
@@ -918,7 +918,7 @@ def table_labels() -> dict[str, str]:
         "perm.editAllHint": pgettext(
             "table",
             "Players move, change, copy and delete everything they can see and add "
-            "notes, measures and paths freely. Hiding, locking, layers and who "
+            "notes, measurements and paths freely. Hiding, locking, layers and who "
             "controls what stay with you; locked objects stay locked.",
         ),
         "perm.gmOnly": pgettext("table", "Game master only"),

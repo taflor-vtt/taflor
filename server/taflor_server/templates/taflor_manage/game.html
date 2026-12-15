@@ -109,6 +109,24 @@
     <p><a href="{% manage_game_url game 'documents' %}">{% blocktranslate count counter=document_count %}{{ counter }} document: owners and access{% plural %}{{ counter }} documents: owners and access{% endblocktranslate %}</a></p>
   </section>
 
+  {% if dice_form %}
+    <section class="manage-card" id="dice" aria-labelledby="dice-title">
+      <h2 id="dice-title">{% translate "Real dice" %}</h2>
+      <p>{% translate "Whether the players roll their own dice and enter the results at the table, instead of Taflor rolling for them." %}</p>
+      {% if dice_forced %}<p class="manage-hint">{% blocktranslate with system=game.system forced=dice_forced %}The system {{ system }} asks for real dice {{ forced }}. That is more than the choice here, and the tables follow the system.{% endblocktranslate %}</p>{% endif %}
+      <form class="manage-form" method="post" action="{% manage_game_url game 'dice' %}">
+        {% csrf_token %}
+        {% with field=dice_form.manual_rolls %}
+          <div class="manage-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label> {{ field }}
+            {% for error in field.errors %}<span class="manage-error">{{ error }}</span>{% endfor %}
+          </div>
+        {% endwith %}
+        <div class="manage-actions"><button class="manage-button" type="submit">{% translate "Save" %}</button></div>
+      </form>
+    </section>
+  {% endif %}
+
   <section class="manage-card" id="skin" aria-labelledby="skin-title">
     <h2 id="skin-title">{% translate "Skin" %}</h2>
     <p>{% translate "How the game's tables look. The skins come from the plugins switched on above." %}</p>

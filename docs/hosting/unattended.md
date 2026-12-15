@@ -92,7 +92,7 @@ comes from:
 - Leave both out. On the first start Taflor generates a key into `secret-key` in the data
   directory (`/data/secret-key` in the image), readable for its own user only, and uses it from
   then on. A start that crashed while it wrote the key leaves the file empty: the next start
-  replaces it with a new key and says so in the log. A file of your own there ends with a line
+  replaces it with a new key and says so in the log. End a file of your own there with a line
   break. Without one, Taflor takes the key only when it has at least 32 characters, because a
   shorter key without a line break looks cut off.
 

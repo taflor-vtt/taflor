@@ -21,6 +21,7 @@ urlpatterns = [
     path("archive/", views.archive, name="archive"),
     path("export/", views.export_game, name="export"),
     path("system/", views.system, name="system"),
+    path("dice/", views.real_dice, name="dice"),
     path("documents/", views.documents, name="documents"),
     path(
         "documents/<uuid:document_id>/access/",

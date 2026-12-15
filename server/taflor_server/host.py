@@ -917,7 +917,8 @@ class DefaultHost:
     def manual_rolls(self, table):
         """Which rolls the players of ``table``'s game make with real dice
         (one of ``MANUAL_ROLLS``): the game's setting
-        ``Game.settings["manual_rolls"]``, "none" without one. A host that
+        ``Game.settings["manual_rolls"]``, which its GM sets on the game's
+        management page, "none" without one. A host that
         keeps this setting itself (PhaseSix: a campaign's "roll on site")
         answers from there.
 

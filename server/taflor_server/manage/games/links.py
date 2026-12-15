@@ -18,6 +18,7 @@ IN_MANAGE = {
     "archive": "manage:game_archive",
     "export": "manage:game_export",
     "system": "manage:game_system",
+    "dice": "manage:game_dice",
     "documents": "manage:game_documents",
     "document_access": "manage:game_document_access",
 }
