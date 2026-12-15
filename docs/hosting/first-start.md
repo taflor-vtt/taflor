@@ -46,7 +46,8 @@ settings before you finish.
    ([Users and sign-in](users.md#game-accounts)).
 6. The bundled plugins are listed. Every new game has them, and a game master can switch them off
    for their game.
-7. Create the first game and its first table, or skip that step. You lead the game.
+7. Create the first game and its first table, or skip that step. You lead the game. The table
+   starts with two welcome notes ([Creating a table](../using/games.md#new-table)).
 8. Create an invite link to that game, as on the game's page. The page shows the link once:
    copy it before you go on. A reload or the way back shows the invite without the link, and
    Taflor keeps only a fingerprint of it. When the link is lost, create a new one on the game's

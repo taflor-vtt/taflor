@@ -18,7 +18,8 @@ and adds the characters of a game to the table:
   picture on the table (``library.py``).
 - ``page_config``: the user's own characters (``myActors``), the link to the
   character list and the sheet in the table's panel (``host.sheets``).
-- ``table_created``: a new table starts with the players' characters.
+- ``table_created``: a new table starts with the players' characters, and the welcome notes
+  next to them (``StandaloneHost.table_created``).
 """
 
 from django.db.models.functions import Lower
@@ -77,8 +78,9 @@ class CharactersHost(StandaloneHost):
     # --8<-- [start:page_config]
     def page_config(self, request, table):
         """The standalone's way back, and for the GM and players: their own
-        characters, the link to the game's character list and the sheet
-        the table opens in its panel (``host.sheets``)."""
+        characters, the link to the game's character list (unless the game's
+        system has actors: the table's "Characters" drawer lists those) and
+        the sheet the table opens in its panel (``host.sheets``)."""
         config = super().page_config(request, table)
         user = getattr(request, "user", None)
         if rules.role_in(table.game_id, user) not in (ROLE_GM, ROLE_PLAYER):
@@ -98,10 +100,13 @@ class CharactersHost(StandaloneHost):
         ]
         identity = config.setdefault("identity", {})
         identity["myActors"] = actors
-        identity["links"] = [
-            *identity.get("links", []),
-            {"url": characters, "label": _("Characters")},
-        ]
+        # A game whose system has actors gets the table's "Characters" drawer
+        # instead of the link (``StandaloneHost``): one "Characters" in the bar.
+        if not config.get("host", {}).get("docs", {}).get("characters"):
+            identity["links"] = [
+                *identity.get("links", []),
+                {"url": characters, "label": _("Characters")},
+            ]
         # The table puts the character's id in for {id}. Same origin, so no
         # origins: the core allows 'self' in the page's frame-src.
         # --8<-- [start:sheets]
@@ -122,14 +127,18 @@ class CharactersHost(StandaloneHost):
         It runs inside the core's transaction that creates the table
         (``api.create_table``). The row goes to the free spot nearest the
         middle (``api.place_free``, one box for the whole row), so it keeps
-        clear of whatever the table already holds."""
+        clear of whatever the table already holds. The welcome notes follow
+        (``StandaloneHost``), beside the row."""
         characters = list(
             Character.objects.filter(
                 game_id=table.game_id, owner__in=rules.players(table.game_id)
             ).order_by(Lower("name"), "pk")
         )
-        if not characters:
-            return
+        if characters:
+            self._lay_out_tokens(table, characters)
+        super().table_created(table, user)
+
+    def _lay_out_tokens(self, table, characters):
         width = (len(characters) - 1) * TOKEN_SPACING + TOKEN_SIZE
         left, top = api.place_free(
             table, -width / 2, -TOKEN_SIZE / 2, width, TOKEN_SIZE, layers=["tokens"]

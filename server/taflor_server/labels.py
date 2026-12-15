@@ -526,6 +526,20 @@ def table_labels() -> dict[str, str]:
             "table", "Couldn't create the document: {reason}"
         ),
         "docs.noAnswer": pgettext("table", "the table got no answer"),
+        "characters.title": pgettext("table", "Characters"),
+        "characters.loading": pgettext("table", "Loading…"),
+        "characters.failed": pgettext("table", "Couldn't load the characters."),
+        "characters.empty": pgettext("table", "No characters yet."),
+        "characters.emptyCreate": pgettext(
+            "table", "No characters yet. Create one with a button above."
+        ),
+        "characters.placeHint": pgettext(
+            "table", "The game master puts your character on the table."
+        ),
+        "characters.yours": pgettext("table", "yours"),
+        "characters.open": pgettext("table", "Open the sheet of {name}"),
+        "characters.place": pgettext("table", "Put {name} on the table"),
+        "characters.unnamed": pgettext("table", "No name"),
         "dice.total": pgettext("table", "Total: {total}"),
         "dice.totalModifier": pgettext("table", "Total: {total} (incl. {modifier})"),
         "dice.crit": pgettext("table", "Critical success!"),

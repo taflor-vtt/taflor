@@ -228,7 +228,9 @@
                     }
                   }
                 },
-                "accessUrl": {"$ref": "#/$defs/idTemplate", "description": "The GM's only: a document's access (GET, protocol/v3/doc-access.json); {id} is the document's id. The access dialog reads it and changes it with the socket's doc.access."}
+                "accessUrl": {"$ref": "#/$defs/idTemplate", "description": "The GM's only: a document's access (GET, protocol/v3/doc-access.json); {id} is the document's id. The access dialog reads it and changes it with the socket's doc.access."},
+                "characters": {"const": true, "description": "Optional (since 1.4.0): the table has the 'Characters' button and drawer, which lists the actors of 'system' that the user may read (doc.subscribe), opens their sheets, creates new ones and lets the GM place them. Only where the host switches it on (its page_config's host.docs.characters)."},
+                "system": {"$ref": "https://taflor.org/schemas/common/v1.json#/$defs/pluginId", "description": "Optional (since 1.4.0), with 'characters': the game's system, whose actors the drawer lists."}
               }
             },
             "rolls": {

@@ -95,6 +95,9 @@ creates it. It is the place for a starting layout:
 ```
 
 `api.place_free` finds the free spot nearest the middle for the whole row, one box for all
-tokens. `api.create_objects` creates them all or none. The tokens link their characters with
+tokens. `api.create_objects` creates them all or none. `super().table_created` then lets
+`StandaloneHost` add its welcome notes beside the row (the game master's one hidden from the
+players), again through `api.place_free` and
+`api.create_objects`. A host that wants an empty table leaves out the call. The tokens link their characters with
 `source` only. Their name, picture and health come from the [token source](token-sources.md) when
 the core creates them.

@@ -582,6 +582,9 @@ import { GMINFO_KIND } from "./objects/kindIds.js";
  *   entries of the Add menu
  * @property {(id: string) => Promise<DocAccess>} [access]  the GM's only: who owns a document and
  *   who may read or write it, and the game's members (`protocol/v3/doc-access.json`)
+ * @property {boolean} [characters]  whether the table has the "Characters" drawer, the actors of
+ *   `system` (since 1.4.0, the host's `host.docs.characters`)
+ * @property {string} [system]  the game's system, with `characters`
  */
 
 /**

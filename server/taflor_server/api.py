@@ -167,6 +167,7 @@ __all__ = [
     "require_gm",
     "reset_fog",
     "roll_log_entry",
+    "rename_source",
     "rolls",
     "save_file",
     "shape_objects",
@@ -303,6 +304,46 @@ def sync_source(ref, values, *, keys=None, for_table=None, dry_run=False):
             # One UPDATE for all of them; bulk_update sets no auto_now field.
             TableObject.objects.bulk_update(changed, ["data", "modified_at"])
             hooks.objects_changed(changed, ["data", "modified_at"])
+            _publish(changed)
+    return changed
+
+
+def rename_source(ref, name, *, old=None):
+    """The source ``ref`` is called ``name`` now: every token that links it
+    takes the name (``operations.renamed_token_name``). A token numbered
+    after the old name ``old`` keeps its number, so "Ghoul 3" becomes
+    "Ghast 3". Every other name, one the GM gave a token by hand included,
+    becomes ``name``: the source's name wins, and a token renamed by hand
+    keeps its own name until the source is renamed again. Without ``old``
+    only tokens numbered after ``name`` already keep theirs.
+
+    Locks as ``sync_source`` does, writes the changed tokens with one
+    UPDATE and returns them, and clients get them after the commit. The
+    cached record of ``ref`` is forgotten too, so call it instead of
+    ``object_changed`` for a new name."""
+    max_length = TableObject._meta.get_field("name").max_length
+    name = str(name)[:max_length]
+    changed = []
+    now = timezone.now()
+    with transaction.atomic():
+        _forget_source(ref)
+        _lock_tables(TableObject.objects.with_source(ref))
+        tokens = (
+            TableObject.objects.with_source(ref)
+            .select_for_update(of=("self",))
+            .select_related("table")
+            .order_by("pk")
+        )
+        for token in tokens:
+            wanted = operations.renamed_token_name(token.name, name, old)
+            if wanted == token.name:
+                continue
+            token.name = wanted
+            token.modified_at = now
+            changed.append(token)
+        if changed:
+            TableObject.objects.bulk_update(changed, ["name", "modified_at"])
+            hooks.objects_changed(changed, ["name", "modified_at"])
             _publish(changed)
     return changed
 

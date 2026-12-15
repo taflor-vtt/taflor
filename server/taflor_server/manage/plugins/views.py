@@ -1,11 +1,15 @@
 """The plugin screens (SPEC §10.5, §10.7, §11.1).
 
 - ``installed``: the instance's plugins with their versions, sources, hashes and the games
-  that use them, and the games' own installs. A GM reads it, limited to their games.
+  that use them, and the games' own installs. A GM reads it, limited to their games. A plugin
+  that a catalogue lists a newer version of has the catalogue browser's "Update to" button
+  (``services.listed_updates``).
 - ``detail``: one plugin, with update, rollback, "disable everywhere" and uninstall (admin),
   and what the catalogues say of its versions: yanked or blocked (§10.12).
-- ``install``: the catalogue browser and the forms of the sources ``install_options`` allows.
-  A source the policy leaves out isn't shown. A GM installs into a game they lead.
+- ``install``: the catalogue browser first, then the forms of the other sources
+  ``install_options`` allows. A source the policy leaves out isn't shown. A GM installs into a
+  game they lead. The admin installs a catalogue's plugin with one click: the job commits it
+  right after its checks, unless it asks for more than its card showed (``jobs.held``).
 - ``job``: an install runs as a ``PluginInstallJob``. Its page polls the status part (htmx)
   until the plugin is staged, then shows the review (§10.5) and the commit.
 
@@ -25,7 +29,8 @@ from django.views.decorators.http import (
 
 from taflor_server import bundled
 from taflor_server.host import get_host
-from taflor_server.installs import jobs, services
+from taflor_server.installs import catalogues, jobs, services
+from taflor_server.installs.policy import policy
 from taflor_server.manage.access import manage_view
 from taflor_server.manage.plugins.forms import (
     SOURCE_FORMS,
@@ -79,11 +84,15 @@ def installed(request):
     for game in _games(access):
         plugins = services.installed(game=game, game_ids=game_ids)
         if plugins:
-            own.append({"game": game, "plugins": plugins})
+            own.append(
+                {"game": game, "plugins": _with_updates(plugins, request.user, game)}
+            )
     may_install = _may_install(request)
     context = {
         "section": "plugins",
-        "plugins": services.installed(game_ids=game_ids),
+        "plugins": _with_updates(
+            services.installed(game_ids=game_ids), request.user, None
+        ),
         "own": own,
         # By title, as the setup wizard and the cockpit name them, with the id as a tooltip.
         "bundled": sorted(
@@ -99,6 +108,15 @@ def installed(request):
         # The install dialog holds what the install screen holds.
         context.update(_install_context(request, *_install_forms(request)))
     return render_page(request, "taflor_manage/plugins/installed.html", context)
+
+
+def _with_updates(plugins, actor, game):
+    """``plugins`` with ``update`` on each: the newer version a catalogue lists that ``actor``
+    may install into the namespace of ``game`` (``services.listed_updates``), or None."""
+    updates = services.listed_updates(plugins, actor=actor, game=game)
+    for plugin in plugins:
+        plugin["update"] = updates.get(plugin["id"])
+    return plugins
 
 
 def _may_install(request):
@@ -406,21 +424,36 @@ def install(request):
             )
         if form.is_valid():
             game = form.cleaned_data.get("game")
-            job = jobs.start(form.source(), actor=request.user, game=game)
+            # One click installs for the admin and for the whole instance only: a GM's
+            # install and one into a game keep their review.
+            one_click = (
+                form.one_click_tier()
+                if source_type == "catalog" and access.is_admin and game is None
+                else None
+            )
+            job = jobs.start(
+                form.source(), actor=request.user, game=game, one_click=one_click
+            )
             return redirect("manage:plugin_job", job.pk)
         bound = {source_type: form}
     else:
         forms_, allowed = _install_forms(request)
         bound = {}
     forms_.update(bound)
+    context = {
+        "section": "plugins",
+        **_install_context(request, forms_, allowed),
+        "bound_source": next(iter(bound), ""),
+    }
+    if context["catalogue"]:
+        # The page shows the catalogues' plugins at once, without a script: they come
+        # first (the dialog of the plugin list loads them when it opens).
+        context.update(_catalogue_context(request))
+        context["catalogue_now"] = True
     return render_page(
         request,
         "taflor_manage/plugins/install.html",
-        {
-            "section": "plugins",
-            **_install_context(request, forms_, allowed),
-            "bound_source": next(iter(bound), ""),
-        },
+        context,
         status=400 if bound else 200,
     )
 
@@ -430,9 +463,20 @@ def _install_context(request, forms_, allowed):
     the catalogue browser and its filter."""
     access = request.manage
     games = list(_games(access))
+    pol = policy()
+    if "catalog" in allowed:
+        catalogue_off = ""
+    elif not pol.allows_source("catalog"):
+        catalogue_off = "source"
+    elif not pol.catalogs:
+        catalogue_off = "none"
+    else:
+        catalogue_off = "role"
     return {
-        "forms": list(forms_.values()),
+        "forms": [form for form in forms_.values() if form.source_type != "catalog"],
         "catalogue": "catalog" in allowed,
+        "catalogue_off": catalogue_off,
+        "registry": catalogues.OFFICIAL_INDEX in pol.catalogs,
         "filters": CatalogueFilterForm(request.GET or None),
         "query": request.GET.urlencode(),
         "games": games if not access.is_admin else [],
@@ -446,6 +490,21 @@ def _install_context(request, forms_, allowed):
 @manage_view(gm=True)
 def catalogue(request):
     """The catalogue browser's list, on its own for htmx and as a page without it."""
+    template = (
+        "taflor_manage/plugins/_catalogue.html"
+        if request.headers.get("HX-Request")
+        else "taflor_manage/plugins/catalogue.html"
+    )
+    return render_page(
+        request,
+        template,
+        {"section": "plugins", **_catalogue_context(request)},
+    )
+
+
+def _catalogue_context(request):
+    """The catalogue browser's cards for ``?q=``, ``?kind=``, ``?tier=`` and ``?game=``, and
+    whether their install button installs with one click: for the admin, instance-wide."""
     access = request.manage
     filters = CatalogueFilterForm(request.GET or None)
     data = filters.cleaned_data if filters.is_valid() else {}
@@ -464,23 +523,14 @@ def catalogue(request):
         actor=request.user,
         game=game,
     )
-    template = (
-        "taflor_manage/plugins/_catalogue.html"
-        if request.headers.get("HX-Request")
-        else "taflor_manage/plugins/catalogue.html"
-    )
-    return render_page(
-        request,
-        template,
-        {
-            "section": "plugins",
-            "entries": found["entries"],
-            "problems": found["problems"],
-            "game": game,
-            "games": games if not access.is_admin else [],
-            "filters": filters,
-        },
-    )
+    return {
+        "entries": found["entries"],
+        "problems": found["problems"],
+        "game": game,
+        "games": games if not access.is_admin else [],
+        "filters": filters,
+        "one_click": access.is_admin and game is None,
+    }
 
 
 # -- install jobs and the review ------------------------------------------------------------
@@ -501,6 +551,10 @@ def _job_context(request, job):
         "stale": jobs.is_stale(job),
         "poll": POLL_SECONDS,
         "review": review,
+        # Whether this server meets each requirement, as the one-click install checks it.
+        "requirements": jobs.requirements(review, services.available_versions(job.game))
+        if review
+        else [],
     }
     if job.status == PluginInstallJob.STAGED:
         context["form"] = CommitForm(

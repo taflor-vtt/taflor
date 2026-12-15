@@ -32,6 +32,9 @@ urlpatterns = [
     ),
     # - The restart request of the "restart required" banner: manage/restart/
     path("", include("taflor_server.standalone.restart")),
+    # - Where a game's management screens were before 1.3.0: manage/games/g/<game>/...,
+    #   redirects to g/<game>/manage/...
+    path("manage/games/g/<slug:key>/", include("taflor_server.standalone.games.moved")),
     path("manage/", include("taflor_server.manage.urls")),
     # - Invites: i/<token>/
     path("i/", include("taflor_server.standalone.invites.urls")),
@@ -42,6 +45,8 @@ urlpatterns = [
         "g/<slug:game>/characters/",
         include("taflor_server.standalone.characters.urls"),
     ),
+    # - A game's management screens (SPEC §11.1): g/<game>/manage/
+    path("g/<slug:key>/manage/", include("taflor_server.manage.games.urls")),
     # - Games: the home page and g/<game>/...
     path("", include("taflor_server.standalone.games.urls")),
     # The core: the table page and its APIs.

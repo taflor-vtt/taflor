@@ -231,14 +231,41 @@ class StatusTests(CleanStatusMixin, StandaloneWorld, TestCase):
             self.client.get(reverse("manage:audit"))
         self.assertEqual(run.call_count, 1)
 
-    def test_the_icon_bar_on_other_pages_for_admins_only(self):
+    def test_a_management_page_works_the_status_out_once(self):
+        # The tabs and the bar both show it.
         self.log_in(self.admin)
+        with mock.patch.object(
+            status, "for_request", wraps=status.for_request
+        ) as worked:
+            self.client.get(reverse("manage:audit"))
+        self.assertEqual(worked.call_count, 1)
+
+    def test_the_icon_bar_on_other_pages_for_admins_only(self):
+        # Management carries the count, the Status tab too. The bar has no Status button. With a
+        # count, Management leads to the Status tab.
+        failing = health.Check("disk", health.FAIL, "1 MB free")
+        self.log_in(self.admin)
+        with mock.patch.object(health, "run", return_value=[failing]):
+            page = self.client.get(reverse("manage:audit")).content.decode()
+        self.assertIn(
+            f'class="ui-iconbtn ui-iconbtn--fail" href="{reverse("manage:dashboard")}"',
+            page,
+        )
+        self.assertIn('class="ui-iconbtn-count">1<', page)
+        self.assertIn('class="manage-nav-count manage-nav-count--fail">1<', page)
+        self.assertNotIn("#ui-i-pulse", page)
+        cache.clear()
         with mock.patch.object(health, "run", return_value=[]):
-            self.assertContains(
-                self.client.get(reverse("manage:audit")), "ui-iconbtn--ok"
-            )
+            page = self.client.get(reverse("manage:audit")).content.decode()
+        self.assertIn(f'class="ui-iconbtn" href="{reverse("manage:index")}"', page)
+        self.assertNotIn("ui-iconbtn--", page)
+        self.assertNotIn("ui-iconbtn-count", page)
+        self.assertNotIn("manage-nav-count", page)
         self.log_in(self.gm)
-        self.assertNotContains(self.client.get(reverse("manage:audit")), "ui-iconbtn--")
+        with mock.patch.object(health, "run", return_value=[failing]):
+            page = self.client.get(reverse("manage:audit")).content.decode()
+        self.assertNotIn("ui-iconbtn--", page)
+        self.assertNotIn("manage-nav-count", page)
 
 
 CHANGELOG = """# Changelog

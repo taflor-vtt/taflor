@@ -3,7 +3,8 @@ files: the image has no web server of its own. A ``MEDIA_URL`` on another origin
 server in front) is served there, and nothing here.
 
 Uploads are checked images, audio, video and 3D props, but each answer also carries a policy that
-runs no script and loads nothing, should a file ever be opened as a page.
+runs no script and loads nothing, should a file ever be opened as a page. Under ASGI a file
+streams in chunks (``responses.streaming``).
 """
 
 import logging
@@ -14,6 +15,7 @@ from django.conf import settings
 from django.urls import re_path
 from django.views.static import serve
 
+from taflor_server.responses import streaming
 from taflor_server.standalone import checks
 
 logger = logging.getLogger(__name__)
@@ -23,7 +25,7 @@ MEDIA_CSP = "default-src 'none'; sandbox"
 
 
 def media(request, path):
-    response = serve(request, path, document_root=settings.MEDIA_ROOT)
+    response = streaming(serve(request, path, document_root=settings.MEDIA_ROOT))
     response["Content-Security-Policy"] = MEDIA_CSP
     response["X-Content-Type-Options"] = "nosniff"
     return response

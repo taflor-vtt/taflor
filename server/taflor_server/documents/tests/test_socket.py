@@ -106,6 +106,37 @@ class SubscribeTest(DocSocketTestCase):
         alice = self.subscribe(self.join(self.alice), ids=[str(sheet.pk)])
         self.assertEqual(alice["docs"][0]["data"], {"look": "scarred"})
 
+    def test_the_characters_drawers_query(self):
+        """The table's "Characters" drawer asks for the system's actors
+        (``CharactersDrawer.js``): the store's levels decide who sees which."""
+        wren = self.create(name="Wren", user=self.alice, role=PLAYER)
+        dremmer = self.create(name="Dremmer", user=self.bob, role=PLAYER)
+        shared = self.create(name="Shared")
+        self.set_access(self.gm, GM, shared.pk, users={self.alice.pk: access.LIMITED})
+        npc = self.create(name="Raider", subtype="npc", data={})
+        self.create(name="Rope", type="item", subtype="move", data={})
+        self.create(name="Move", parent=wren.pk, type="item", subtype="move", data={})
+        query = {"system": "pbta", "type": "actor"}
+        for user, expected in (
+            (
+                self.gm,
+                {wren.pk: 3, dremmer.pk: 3, shared.pk: 3, npc.pk: 3},
+            ),
+            (self.alice, {wren.pk: 3, shared.pk: 1}),
+            (self.bob, {dremmer.pk: 3}),
+            (self.viewer, {}),
+        ):
+            with self.subTest(user=user.username):
+                answer = self.subscribe(self.join(user), **query)
+                top = {
+                    doc["id"]: doc["access"]
+                    for doc in answer["docs"]
+                    if doc["parent"] is None
+                }
+                self.assertEqual(
+                    top, {str(pk): level for pk, level in expected.items()}
+                )
+
     def test_a_viewer_reads_only_their_own_row(self):
         sheet = self.create()
         self.set_access(self.gm, GM, sheet.pk, default_access=access.OWNER)

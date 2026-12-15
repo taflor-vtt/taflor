@@ -1038,3 +1038,31 @@ class NumberedNamesTests(SimpleTestCase):
         self.assertEqual(
             operations.numbered_names(long, 1, [first, second])[0][-2:], " 3"
         )
+
+
+class RenamedTokenNameTests(SimpleTestCase):
+    def test_a_number_after_the_old_name_stays(self):
+        name = operations.renamed_token_name
+        self.assertEqual(name("Ghoul", "Ghast", "Ghoul"), "Ghast")
+        self.assertEqual(name("Ghoul 3", "Ghast", "Ghoul"), "Ghast 3")
+        self.assertEqual(name("Ghoul 0", "Ghast", "Ghoul"), "Ghast 0")
+        # The source's name wins over one given by hand, and over another number.
+        self.assertEqual(name("Scout", "Ghast", "Ghoul"), "Ghast")
+        self.assertEqual(name("Ghoul king 2", "Ghast", "Ghoul"), "Ghast")
+        self.assertEqual(name("Ghoul 3", "Ghast"), "Ghast")
+        # A name that is the new one already, plain or numbered, stays.
+        self.assertEqual(name("Ghast", "Ghast", "Ghoul"), "Ghast")
+        self.assertEqual(name("Ghast 4", "Ghast", "Ghoul"), "Ghast 4")
+        self.assertEqual(name("Ghast 4", "Ghast"), "Ghast 4")
+        # A name that ends in a number is a name, not a numbered one.
+        self.assertEqual(name("Agent 47", "Bond", "Agent 47"), "Bond")
+        self.assertEqual(name("Agent 47 2", "Bond", "Agent 47"), "Bond 2")
+
+    def test_a_long_name_is_cut_for_its_number(self):
+        length = TableObject._meta.get_field("name").max_length
+        old, new = "x" * length, "y" * (length + 5)
+        (numbered,) = operations.numbered_names(old, 1, [old])
+        self.assertEqual(operations.renamed_token_name(old, new, old), new[:length])
+        renamed = operations.renamed_token_name(numbered, new, old)
+        self.assertEqual((len(renamed), renamed[-2:]), (length, " 1"))
+        self.assertEqual(operations.renamed_token_name(renamed, new, old), renamed)

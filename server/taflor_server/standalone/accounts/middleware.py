@@ -12,7 +12,9 @@ A game account gets 403 on every path but these:
 - ``/favicon.ico``, which every browser asks for on every page;
 - the logout and the game-account pages (``g/<game>/login/`` of any game, so
   someone else can log in on a shared computer; the password change of its own);
-- ``/g/<game>/…`` of its game;
+- ``/g/<game>/…`` of its game, but not the game's management screens
+  (``/g/<game>/manage/…``), which stay closed to game accounts as the rest of
+  the management UI does;
 - the table endpoints of its game's tables (the core's ``table`` URLs with a
   ``pk``, ``/api/v<n>/tables/<id>/…``) and ``/api/v<n>/games/<game>/…``;
 - the core's per-user endpoints the table page posts to (dice and table
@@ -37,6 +39,7 @@ from taflor_server.models import Table
 from taflor_server.standalone.accounts.backends import is_game_account
 
 _GAME_PAGE = re.compile(r"^/g/(?P<game>[^/]+)/")
+_GAME_MANAGE = re.compile(r"^/g/[^/]+/manage/")
 _GAME_API = re.compile(r"^/api/v\d+/games/(?P<game>[^/]+)/")
 _TABLE_API = re.compile(r"^/api/v\d+/tables/(?P<table>\d+)/")
 _GAME_PLUGIN = re.compile(r"^/plugins/g/(?P<game>[^/]+)/")
@@ -77,7 +80,7 @@ def path_allowed(account, path):
         match = pattern.match(path)
         if match:
             if match["game"] == account.game.key:
-                return True
+                return not _GAME_MANAGE.match(path)
             # Another game's login page, nothing else of it.
             return _url_name(path) == ("accounts", "login")
     match = _TABLE_API.match(path)

@@ -1,5 +1,5 @@
 {% extends "taflor_manage/base.html" %}
-{% load i18n static %}
+{% load i18n static taflor_manage %}
 {% block title %}{% translate "Games" %}{% endblock %}
 {% block heading %}{% translate "Games" %}{% endblock %}
 {% block content %}
@@ -35,7 +35,7 @@
     <ul class="ui-grid manage-games">
       {% for game in games %}
         <li class="ui-card ui-card--link">
-          <h2 class="ui-card-title"><a href="{% url 'manage:game' game.key %}">{{ game.name }}</a></h2>
+          <h2 class="ui-card-title"><a href="{% manage_game_url game %}">{{ game.name }}</a></h2>
           <p><code>{{ game.key }}</code></p>
           <p class="ui-actions"><span class="ui-badge"><span class="ui-visually-hidden">{% translate "System:" %} </span>{{ game.system }}</span> <span class="ui-soft">{% blocktranslate count counter=game.table_count %}{{ counter }} table{% plural %}{{ counter }} tables{% endblocktranslate %}</span></p>
         </li>
@@ -114,8 +114,8 @@
       <ul>
         {% for game in archived %}
           <li>
-            <a href="{% url 'manage:game' game.key %}">{{ game.name }}</a>
-            <form class="manage-inline" method="post" action="{% url 'manage:game_archive' game.key %}">{% csrf_token %}<input type="hidden" name="action" value="restore"><button class="manage-button manage-button--quiet" type="submit" aria-label="{% blocktranslate with name=game.name %}Restore {{ name }}{% endblocktranslate %}">{% translate "Restore" %}</button></form>
+            <a href="{% manage_game_url game %}">{{ game.name }}</a>
+            <form class="manage-inline" method="post" action="{% manage_game_url game 'archive' %}">{% csrf_token %}<input type="hidden" name="action" value="restore"><button class="manage-button manage-button--quiet" type="submit" aria-label="{% blocktranslate with name=game.name %}Restore {{ name }}{% endblocktranslate %}">{% translate "Restore" %}</button></form>
           </li>
         {% endfor %}
       </ul>

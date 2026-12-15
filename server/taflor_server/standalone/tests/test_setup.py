@@ -13,7 +13,7 @@ from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from taflor_server.models import Game
+from taflor_server.models import Game, TableObject
 from taflor_server.standalone import checks, language, time_zone
 from taflor_server.standalone.models import (
     ROLE_GM,
@@ -494,12 +494,22 @@ class PluginsStepTests(SetupTestCase):
 
 
 class GameStepTests(SetupTestCase):
+    @override_settings(TABLE_HOST="taflor_server.standalone.host.StandaloneHost")
     def test_creates_the_first_game_and_table(self):
         self.through("game")
         response = self.client.post(url("game"), {"game": "Harbour", "table": "Pier"})
         self.assertRedirects(response, url("invite"), fetch_redirect_response=False)
         game = Game.objects.get()
         self.assertEqual((game.name, game.tables.get().name), ("Harbour", "Pier"))
+        # The table starts with the welcome notes (games.welcome), by the new admin.
+        self.assertEqual(
+            list(
+                TableObject.objects.filter(
+                    table=game.tables.get(), kind="note"
+                ).values_list("created_by__username", flat=True)
+            ),
+            ["ada", "ada"],
+        )
         membership = Membership.objects.get(game=game)
         self.assertEqual((membership.user.username, membership.role), ("ada", ROLE_GM))
         # Back on the step, it shows the game and creates no second one.

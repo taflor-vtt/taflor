@@ -6,6 +6,62 @@ release from the fragments in `changes/`.
 
 <!-- towncrier release notes start -->
 
+## 1.4.0 (2026-12-12)
+
+### Added
+
+- *Manage > Plugins* says when a catalogue lists a newer version of an installed plugin: its card has *Update to* with the version, which leads to the same review of what changed as the button in the catalogue. The list takes this from the last index Taflor read and never reads a catalogue itself, so nothing shows while a catalogue can't be read.
+- Hosts upgrading from 1.3: the server API is 1.2.0. `api.rename_source(ref, name, *, old=None)` gives the tokens of a renamed source the new name, and the document store's `Change` has `old_name`. A host whose own token sources can be renamed calls it where it called `api.object_changed` for a new name ("Upgrading a host" explains it).
+- In a game whose system has its own character sheets, *Characters* at the top of the table opens a drawer with the system's characters instead of the standalone characters page. The game master sees all of them, a player their own and the ones shared with them. It creates new ones, opens their sheets, and the game master places their tokens from it. A host switches the drawer on with `host.docs.characters` in its `page_config` (page config schema: `host.docs.characters` and `host.docs.system`, since 1.4.0).
+- On the standalone server a new table starts with two welcome notes in the creator's language: one for everyone on moving around and adding things, one for the game master on invites, hiding objects, GM info and fog of war, hidden from the players. They are ordinary notes, so the game master changes, shows or deletes them, and imported or copied tables get none.
+- The example system pbta-system 1.1.0 has an edit mode on its sheet, where the character's owner and the GM change its name, look, stats, harm clock and notes. A click on a stat rolls only in play. A new character opens in edit mode, so its owner names it first.
+
+### Fixed
+
+- A token linked to a document or a character now takes its new name when the document or the character is renamed, on every table and for everyone at once: the label, the properties panel, the sheet panel's title and the dice tray. A token numbered after the old name keeps its number ("Ghoul 3" becomes "Ghast 3"), and every other token gets the new name, one the game master gave it by hand included, until it is renamed again.
+
+
+## 1.3.0 (2026-12-12)
+
+### Changed
+
+- A game's management page moved from the management screens to the game: `/g/<key>/manage/` on the standalone server, with the game's name, *Back to the game* and the tabs *Settings* and *Documents* in place of the management tabs. The game page's *Manage* cards and the games under *Games* lead there, and on *Your games* the card of a game you may manage has a button for it. The old addresses under `/manage/games/g/<key>/` redirect to the new ones. Who may open the page is unchanged: the game's game masters and the instance admins, never a game account. On *Games*, the panel for no games yet and *Import a game* have space between them again.
+- Hosts upgrading from 1.2: a game's management screens show the game's own layout instead of the management tabs, and `taflor_server.manage.games.urls` gives them a second address under the host's game address, as the standalone server's `/g/<key>/manage/`. A host that mounts only `manage.urls` keeps its addresses, and one that mounts both gets two working addresses per screen ("Upgrading a host" explains both).
+- The management tabs start with *Games*, and the dashboard is now *Status*, the last tab. The top bar
+  drops *Status*, whose count moves onto *Management*, and *Change password*, which is on the account
+  page. While something needs a look, *Management* leads to *Status*. Plugin cards show what a plugin
+  gets as chips, and *Server extensions* says how to install one.
+
+### Fixed
+
+- After *Restart now* in the banner "Restart required", `taflor extension list` showed a newly installed server extension as `pending-restart` until the next start of the container, although it was running. The restart now notes each extension's state as a start does. On *Server extensions*, a catalogue entry's *Needs* no longer breaks a requirement such as `taflor-server>=1.0.0.dev0` at its hyphen. The review of a plugin install says for each requirement whether this server has it: in range, missing, or at another version, server extensions included.
+
+
+## 1.2.0 (2026-12-11)
+
+### Added
+
+- "Install a plugin" opens on the registry: the cards of the instance's catalogues come first, and the zip upload, manifest URL, GitHub and folder follow under "Other sources". The instance admin installs a listed plugin for the whole instance with one click. The install job fetches the plugin, checks its hash against the catalogue and validates it as before, then installs it without the review step. It stops at the review when the plugin asks for more than its card showed: permissions, table capabilities, CSP origins, code for the table page (T3), another tier than listed, a required plugin the instance lacks or a conflicting one it has, or an update of an installed plugin. One click is for the instance only: an install into a game keeps its review. Each card says what its tier gets. A card the policy rules out says why and has no install button. An installed plugin shows its version and, when the catalogue has a newer one, "Update to" with the review. When a catalogue can't be read or its index is refused (signature, expiry), or the operator switched catalogues off, the screen says which, and the other sources stay usable. A GM's installs into a game keep their review.
+- Plugin manifests may describe a plugin for the coming Taflor registry: `icon`, `media` (screenshots, a cover, videos), `category`, `tags`, `systems`, `languages`, `bugs`, `changelog`, `readme`, `source` and `compatibility.verified`, all optional. Taflor 1.1 refuses a manifest that uses them. The new JSON Schema `catalogue/v1.json` describes a catalogue, with listings, version statuses (`stable`, `yanked`, `blocked` with a reason type such as `malware`), server extensions as wheels and the signature envelope of the official index. Catalogues written for 1.1 stay valid, and Taflor 1.1 installs from the official index the versions whose manifest uses none of the new fields. The reference "Plugin registry" and "Publishing" describe the registry, its entries and what a listing needs.
+- Server extensions install from the official registry: `taflor extension install registry:<id>[@<version>]`, or the new *From the catalogue* list on the *Server extensions* screen, which shows each listed extension's licence, compatibility with the server's extension API, dependencies and the registry's notes. Taflor downloads the wheel from the registry's mirror, checked against the hash of the signed index. A yanked version installs only when named, a blocked one never, from any source. An installed extension that the signed index blocks as malware stays out from the next start, with a banner and the audit row `extension.block`. An install over another version of the same extension is now audited as `extension.update`.
+- Taflor reads the official registry, `https://taflor.org/registry/index.json`, which new instances list in `plugins.catalogs` (remove it to switch the registry off). It checks the index's ed25519 signature with the keys it ships, its expiry, and that it is no older than the last one it accepted. The install dialog shows each plugin's icon, screenshots, category, systems, licence and whether it needs Taflor 1.2, with pictures only from the registry's mirror. A yanked version is no longer offered as the newest. A blocked one is refused from every source and in new games. A version the registry blocks as malware is switched off in every game at once, with audit rows and a banner, until an admin switches it back on after the registry lifts the block. Each blocked install counts in the status count of the icon bar. `taflor_catalogues_check` reads the catalogues again from cron. A catalogue version without an `api` range counts as compatible.
+- The Docker guide says where installed plugins and server extensions live in the container (`/data/plugins/` and `/data/extensions/`, so they stay when the container is recreated), which connections an install needs, and how to install a plugin from a zip file where the registry can't be reached.
+- The guide "Publishing a plugin" explains one repository per plugin or a monorepo with `<id>@<version>` tags, the release manifest `<id>-<version>.json`, a fixed URL for the newest manifest, the submission form at taflor.org/registry/submit/, the review of new versions, and yanking and blocking. The plugins page's "Suggest a plugin" leads to the form.
+- The testkit's browser helpers have `retryOnNetworkChange`: a smoke step whose page loads a network change on the machine broke (Chromium's `net::ERR_NETWORK_CHANGED`, for example when a container starts or stops) runs again in a fresh browser context, and every other failure still ends the smoke. The repository's browser smoke uses it for its page loads.
+- When the registry switches a plugin off as malware, or the admin switches it on again, the open tables of the games that use it show a notice and reload at once, through the new server message `plugins.changed`.
+- taflor.org has a plugins page at /plugins/ (German at /de/plugins/): it searches the catalogue of plugins, game systems and server extensions by name, description, tag or id, filters it by kind, category, game system, tier, language and whether it works with the current release, and shows one listing with its screenshots, versions, licence and install steps at a link of its own. It reads the registry's index, and says so while there is none yet.
+
+### Changed
+
+- Releases no longer attach the docs' example plugins as `example-<id>-<version>.zip`. The examples are released one by one in the repository taflor/plugins, with tags `<id>@<version>`, and the docs link those releases. The files on the releases up to 1.1 stay. The example system `pbta-system` is now 1.0.1: its manifest names `CC0-1.0 AND MPL-2.0`, since its copy of `taflor-sheet.js` is MPL-2.0, and it ships the MPL's text as `LICENSES/MPL-2.0.txt`.
+
+### Fixed
+
+- A table page whose scripts didn't load, for example because the Wi-Fi or a VPN changed while it loaded, reloads once on its own. When that fails too, it says so and offers "Reload now" instead of staying blank.
+- The docs and the example plugins' tests say to run a plugin's tests with `node --test tests/*.mjs`. The `node --test tests/` they named before fails on Node 22.
+- `taflor serve` streams installed plugins' files, uploads and the game export in chunks. Before, it read each file whole into memory before sending it and logged Django's warning "StreamingHttpResponse must consume synchronous iterators".
+
+
 ## 1.1.0 (2026-12-10)
 
 ### Added

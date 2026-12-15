@@ -3,12 +3,43 @@
 from django.db import migrations
 
 
+def disable_switched_off(apps, schema_editor):
+    """Taflor 1.2 to 1.4 switched a plugin that the official index blocks as malware off by
+    leaving it out of the games' locks while it kept their pins (``switched_off``). Without
+    that field the kept pins would bring it back, so the games it was switched off in lose
+    the pin, as "Disable everywhere" does. The admin can switch it on again once no
+    catalogue blocks it."""
+    PluginRecord = apps.get_model("table", "PluginRecord")
+    Game = apps.get_model("table", "Game")
+    for record in PluginRecord.objects.exclude(switched_off={}).iterator():
+        off = record.switched_off if isinstance(record.switched_off, dict) else {}
+        game_ids = [pk for pk in off.get("games") or () if isinstance(pk, int)]
+        if record.game_id is not None:
+            game_ids = [pk for pk in game_ids if pk == record.game_id]
+        for game in Game.objects.filter(pk__in=game_ids):
+            settings = game.settings if isinstance(game.settings, dict) else {}
+            value = settings.get("plugins")
+            pins = value.get("pins") if isinstance(value, dict) else None
+            if not isinstance(pins, dict) or pins.get(record.plugin_id) != record.version:
+                continue
+            pins = {key: item for key, item in pins.items() if key != record.plugin_id}
+            value = {**value, "pins": pins}
+            settings = dict(settings)
+            if value.get("off") or pins:
+                settings["plugins"] = value
+            else:
+                settings.pop("plugins", None)
+            game.settings = settings
+            game.save(update_fields=["settings"])
+
+
 class Migration(migrations.Migration):
     dependencies = [
         ("table", "0017_registry_statuses"),
     ]
 
     operations = [
+        migrations.RunPython(disable_switched_off, migrations.RunPython.noop),
         migrations.RemoveField(
             model_name="pluginrecord",
             name="switched_off",

@@ -10,8 +10,6 @@
       <li><span aria-current="page">{% translate "Install a plugin" %}</span></li>
     </ol>
   </nav>
-  <section class="ui-card" aria-label="{% translate 'Install a plugin' %}">
-    {% include "taflor_manage/plugins/_install.html" %}
-  </section>
+  {% include "taflor_manage/plugins/_install.html" with heading_level="2" %}
 </div>
 {% endblock %}

@@ -164,7 +164,9 @@ resolves nothing.
   `{value, max}`, the one mirrored key. `initiative` is an expression of the system's dice whose
   modifiers may name whole numbers of the actor's data (`1d20+@{/abilities/dex}`, 0 where there
   is none).
-- A change of the actor reaches its tokens after the commit. A change of a token's `health` goes
+- A change of the actor reaches its tokens after the commit. A new name becomes the tokens' own
+  (`api.rename_source`): "Rook 2" of an actor renamed to "Raven" becomes "Raven 2", any other
+  name "Raven". A change of a token's `health` goes
   to the actor through the store, with the access level of whoever changed the token: a player
   below `owner` gets `doc.forbidden`, a value the schema refuses `doc.invalid`, and the token
   stays as it was. A player changes tokens' data only where the table lets them (`edit_all`), as
@@ -267,6 +269,7 @@ gives the host's part, a fragment with only these keys:
 | `identity.me.locked` | the table opens locked (a master table) |
 | `host.sheets` | the sheet and panel pages (§7.14): URL templates `character`, `foe`, `pet` and `vehicle` with `{id}` (a character's id, or the token's id for the others), and `origins`, the origins the sheets may come from besides the table's own. `v1: true` (since 0.11) greets the host's sheets with the sheet protocol v1, and `kinds` (since 0.11) names more sheets by provider and kind: `[{"provider", "kind", "url", "by"}]`, `url` with `{id}`, the source's id for `"by": "source"` or the token's for `"by": "token"`. The provider `docs` is never the host's. Only the GM and players get it. A kind without a URL has no panel. This is the sheet contract, in place of `SheetProvider` |
 | `host.theme` | `{"skin": "<plugin>:<name>"}`, a skins registry entry, or an empty `skin` for the core's own look. Without it, the page wears the skin the game's GM chose on the Games screen (`Game.skin`, since 0.9.0) |
+| `host.docs` | `{"characters": true}` (since 1.4.0) gives a table with the capability `docs` the *Characters* button beside the way back and its drawer: the actors of the game's system that the user may read, with a *New …* button for each actor subtype they may create. A row opens the sheet, and the GM places a token of it. Without it there is no button, and a host that links its own characters page keeps that link alone. Only the GM and players get it. A host that switches it on leaves its own "Characters" link out for such a game, so the bar shows one |
 | `host.dice` | `{"roller": true}` (since 0.12.0) gives the [dice log](../../glossary.md#dice-log) its roll field, where the GM and the players type rolls. Without it there is none, the page config has no `host.dice`, and the key T stays free for your tools and plugins. The rolls go through the socket's `roll` with your `DiceSystem`, like a sheet's. Only the GM and players get it. The core adds the game's `manual_rolls` and how your dice system reads a roll (`notation`). With your own `DiceSystem` the browser can't check a roll before it sends it, and your refusal shows in the field |
 
 `backUrl` and every link's `url` are a path or an http(s) URL. Another scheme (`javascript:`,
@@ -372,6 +375,25 @@ neither the table client nor a plugin. These `DefaultHost` methods, outside `Tab
 | `led_game_ids(user) -> list[int]` | the games `user` leads as GM, for the pages a GM sees (the Games screen, the audit log). The install services ask it too: a GM changes the plugins of these games only | `[]`: only instance admins open the pages |
 | `manage_create_game(request, name) -> Game` | "New game" on the Games screen: creates the game and returns it. `PermissionDenied` for a user who may not create games, `ValidationError` for a name that doesn't fit. The standalone host lets instance admins and the users of `games.creators` create games, and the creator leads the new game. Since 0.9.0 | missing: the screen offers no "New game" |
 | `health_checks() -> list` | the dashboard's checks, callables without arguments that return an object with `name`, `status` (`ok`, `warn` or `fail`), `detail` and `hint` | the core's: the database, the migrations, the cache and the channel layer |
+
+A game's screens (its plugins, skin, system, documents, export and archive) are also in
+`taflor_server.manage.games.urls`, which a host can mount under the game's own address, as the
+standalone host does since 1.3.0. The path names the game as `key`:
+
+```python
+path("g/<slug:key>/manage/", include("taflor_server.manage.games.urls")),
+```
+
+Where the host mounts it, the core's links to a game's screens lead there, else to `games/g/<key>/`
+under the management path (`taflor_server.manage.games.links.screen_url` gives the address either
+way). Both addresses show the game's own layout since 1.3.0: its name, the way back (`game_url`,
+else the *Games* list) and the tabs *Settings* and *Documents*, without the management tabs. A host
+that mounts only `manage.urls` keeps its addresses and gets that layout there.
+
+A host that mounts both has two working addresses for each screen of a game, with the same views
+and the same checks. `manage.urls` doesn't redirect its `games/g/<key>/` addresses. The standalone
+host does that itself, with permanent redirects of its own in front of `manage.urls`. A host that
+wants the same puts such redirects before its `include("taflor_server.manage.urls")`.
 
 `taflor_server.manage.sections.register(Section(...))` adds a page of the host's own to their
 navigation, from its `AppConfig.ready`. The audit log keeps rows until the core command

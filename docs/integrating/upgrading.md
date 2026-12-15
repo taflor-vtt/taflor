@@ -1,6 +1,6 @@
 ---
 id: upgrading
-summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7, from 0.7 to 0.8, from 0.8 to 0.9, from 0.10 to 0.11, from 0.12 to 1.0 and from 1.0 to 1.1.
+summary: What a host checks and changes when it moves its pin to the next Taflor release, from 0.5 to 0.6, from 0.6 to 0.7, from 0.7 to 0.8, from 0.8 to 0.9, from 0.10 to 0.11, from 0.12 to 1.0, from 1.0 to 1.1, from 1.2 to 1.3, from 1.3 to 1.4 and from 1.4 to 1.5.
 kind: how-to
 since: 0.6.0
 applies_to: pre-release
@@ -13,6 +13,74 @@ Moving the pin always takes the same steps: read the changelog sections between 
 bump the pin, run `manage.py migrate` and `manage.py collectstatic`. This page adds what a host
 checks for each minor release. In the changelog, the entries a host has to look at start with
 "Hosts upgrading from X.Y:".
+
+## From 1.4 to 1.5 { #from-1-4 }
+
+### The official registry { #registry-1-5 }
+
+The official index at `https://taflor.org/registry/index.json` is no longer signed, and Taflor
+1.5 reads it unsigned, like any other catalogue in `plugins.catalogs`. Taflor 1.2 to 1.4 refuse
+it, so a host offers nothing from the registry until it moves to 1.5. A host that sets
+`TABLE_REGISTRY_KEYS` requires a signature, which the index doesn't have now, so leave the
+setting out. Server extensions no longer install from the registry
+(`registry:<id>`). A host installs its extensions as Python packages anyway, so this changes
+nothing for it.
+
+A block from a catalogue no longer switches a plugin off, `malware` included. The plugin keeps
+running where it is on, new installs and new games refuse it, and the admin and the game masters
+see a warning. The server message `plugins.changed` stays in the protocol schema, and no server
+sends it.
+
+### Migrations { #migrations-1-5 }
+
+`manage.py migrate` runs `table.0018_drop_switched_off`. Before it drops
+`PluginRecord.switched_off`, it removes the pin of every plugin that 1.2 to 1.4 switched off as
+malware from the games it was switched off in, as "Disable everywhere" does, so it stays off.
+A game master or the admin can switch it on again once no catalogue blocks it.
+
+## From 1.3 to 1.4 { #from-1-3 }
+
+### The server API is 1.2.0 { #api-1-2 }
+
+`api.API_VERSION` is `"1.2.0"`. An extension that needs what 1.2 adds names the range
+`>=1.2,<2`. What is new:
+
+- `api.rename_source(ref, name, *, old=None)` gives the tokens of a renamed source the new name
+  ([Keeping tables in step with the host](../extending/reference/server-api.md#sync)). A token
+  numbered after the old name keeps its number, every other token gets the new name, one the GM
+  gave it by hand included. A host whose provider's sources can be renamed calls it where it
+  called `api.object_changed` for a new name. Without it, its tokens keep the name they were
+  placed with, as before.
+- The document store's `Change` has `old_name`, the name before a change that renamed the
+  document.
+
+### The table's Characters drawer { #characters-drawer-1-4 }
+
+A table with the capability `docs` can have a *Characters* button beside the way back. It opens a
+drawer with the actors of the game's system that the user may read, a *New …* button for each
+actor subtype they may create, and for the GM a button that places a token of one
+([Host reference](../extending/reference/host.md), `host.docs`). It is off unless your
+`page_config` returns `{"host": {"docs": {"characters": True}}}`, so a host with a characters page
+of its own changes nothing. A host that switches it on should leave its own "Characters" link out
+of `identity.links` for such a game, or the bar shows both. The standalone server does this for a
+game whose system has actor types.
+
+## From 1.2 to 1.3 { #from-1-2 }
+
+### A game's management screens { #game-screens-1-3 }
+
+A game's screens (its plugins, skin, system, documents, export and archive) have a layout of their
+own: the game's name, the way back to the game (`TableHost.game_url`, else the *Games* list) and
+the tabs *Settings* and *Documents*, without the management tabs. A host that mounts only
+`manage.urls` changes nothing: the screens stay at `games/g/<key>/` below its management path and
+show the new layout there.
+
+`taflor_server.manage.games.urls` is new. It mounts the same screens under the game's own address,
+as the standalone server does at `/g/<key>/manage/`, and the core's links to them then lead there
+([The management pages](../extending/reference/host.md#manage)). A host that mounts it as well as
+`manage.urls` has two working addresses for each screen, since `manage.urls` doesn't redirect. To
+send the old addresses to the new ones, put permanent redirects of your own before
+`include("taflor_server.manage.urls")`, as the standalone server does.
 
 ## From 1.0 to 1.1 { #from-1-0 }
 

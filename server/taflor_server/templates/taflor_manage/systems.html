@@ -1,5 +1,5 @@
 {% extends "taflor_manage/base.html" %}
-{% load i18n static %}
+{% load i18n static taflor_manage %}
 {% block title %}{% translate "Systems" %}{% endblock %}
 {% block heading %}{% translate "Systems" %}{% endblock %}
 {% block content %}
@@ -54,7 +54,7 @@
           <tbody>
             {% for row in games %}
               <tr>
-                <th scope="row"><a href="{% url 'manage:game' row.game.key %}">{{ row.game.name }}</a></th>
+                <th scope="row"><a href="{% manage_game_url row.game %}">{{ row.game.name }}</a></th>
                 <td>
                   {% if row.system %}<span title="{{ row.system }}">{{ row.system_title }}</span>
                     {% if row.version %} {{ row.version }}{% else %} <span class="ui-soft">{% translate "the host's own, nothing read" %}</span>{% endif %}

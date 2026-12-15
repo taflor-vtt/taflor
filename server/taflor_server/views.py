@@ -59,6 +59,7 @@ from taflor_server.host import (
 )
 from taflor_server.installs.validate import frames_prefix
 from taflor_server.labels import table_labels
+from taflor_server.manage.games.links import screen_url
 from taflor_server.markup import websocket_url
 from taflor_server.models import Table, TableObject
 from taflor_server.uploads import (
@@ -167,15 +168,20 @@ def object_url(name, table):
 #: config with only these keys. ``identity.me`` takes only ``locked``.
 HOST_PAGE_CONFIG_KEYS = {
     "identity": {"me", "backUrl", "backLabel", "links", "myActors"},
-    "host": {"sheets", "theme", "dice"},
+    "host": {"sheets", "theme", "dice", "docs"},
 }
 
 #: The parts of the host's fragment only participants (GM, players) get.
-PARTICIPANT_ONLY = {"identity": {"myActors"}, "host": {"sheets", "dice"}}
+PARTICIPANT_ONLY = {"identity": {"myActors"}, "host": {"sheets", "dice", "docs"}}
 
 #: What a host's ``host.dice`` may say (since 0.12.0): whether the dice log
 #: has the roll field. The core fills the rest of ``host.dice``.
 HOST_DICE_KEYS = {"roller"}
+
+#: What a host's ``host.docs`` may say (since 1.4.0): whether the table has the
+#: "Characters" button and drawer, the actors of the game's system. The core
+#: fills the rest of ``host.docs``.
+HOST_DOCS_KEYS = {"characters"}
 
 
 #: The schemes a host's link may have (``identity.backUrl``, ``identity.links``,
@@ -246,6 +252,15 @@ def host_page_config(host, request, table, participant):
     ):
         raise ImproperlyConfigured(
             f"{name}: host.dice takes only 'roller', a boolean, not {host_dice!r}"
+        )
+    host_docs = fragment.get("host", {}).get("docs", {})
+    if (
+        not isinstance(host_docs, dict)
+        or set(host_docs) - HOST_DOCS_KEYS
+        or not all(isinstance(value, bool) for value in host_docs.values())
+    ):
+        raise ImproperlyConfigured(
+            f"{name}: host.docs takes only 'characters', a boolean, not {host_docs!r}"
         )
     identity = fragment.get("identity", {})
     if "backUrl" in identity and not host_url_ok(identity["backUrl"]):
@@ -392,11 +407,11 @@ def host_page_head(host, request, table):
 
 def manage_link(table, role):
     """``host.manage`` for the GM: the game's page of the management screens (§11.2), where
-    the host mounts them (``taflor_server.manage.urls`` under ``manage``)."""
+    the host mounts them (``manage.games.links.screen_url``)."""
     if role != ROLE_GM:
         return {}
     try:
-        url = reverse("manage:game", args=[table.game.key])
+        url = screen_url(table.game)
     except NoReverseMatch:
         return {}
     return {"manage": {"url": url}}
@@ -497,6 +512,10 @@ class TableDetailView(TemplateView):
         context["back_url"] = identity.get("backUrl")
         context["back_label"] = identity.get("backLabel")
         context["back_links"] = identity.get("links", [])
+        # The "Characters" button beside them, for the drawer (``host.docs.characters``).
+        context["characters_button"] = bool(
+            context["config"].get("host", {}).get("docs", {}).get("characters")
+        )
         # A denied visitor gets no head links: an href can name what the
         # visitor may not know (a campaign's slug), and the access dialog
         # needs none of the host's styles.
@@ -595,6 +614,10 @@ class TableDetailView(TemplateView):
             docs = {"creatable": doc_creatable(table.game, self.plugin_lock, self.role)}
             if self.role == ROLE_GM:
                 docs["accessUrl"] = doc_access_url(table)
+            # The "Characters" drawer (since 1.4.0), where the host switches it on.
+            if host_part.get("docs", {}).get("characters", False):
+                docs["characters"] = True
+                docs["system"] = table.game.system
             providers["docs"] = docs
         return {
             "table_id": table.pk,
@@ -628,7 +651,11 @@ class TableDetailView(TemplateView):
                 # What the pickers say when they list nothing (since 1.1.0), for the GM and
                 # the players: the host's hints, by place.
                 **self.empty_hints(participant),
-                **{key: value for key, value in host_part.items() if key != "dice"},
+                **{
+                    key: value
+                    for key, value in host_part.items()
+                    if key not in ("dice", "docs")
+                },
             },
             # The game's plugin lock (§7.4, §10.6) as ``state.plugins`` has
             # it, with the manifest fields the client's loader needs.

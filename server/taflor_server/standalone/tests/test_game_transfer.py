@@ -9,6 +9,8 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
+from asgiref.sync import sync_to_async
+from django.conf import settings
 from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -17,11 +19,12 @@ from taflor_server.host import TRANSFER_NONE, DefaultHost
 from taflor_server.models import AuditEntry, Game
 from taflor_server.standalone.host import StandaloneHost
 from taflor_server.standalone.tests.test_host import HOST, StandaloneWorld
+from taflor_server.tests.asgi import asgi_request
 from taflor_server.transfer import export
 
 
 def export_url(game):
-    return reverse("manage:game_export", args=[game.key])
+    return reverse("manage_game:export", args=[game.key])
 
 
 def no_transfer():
@@ -74,6 +77,32 @@ class ExportViewTest(StandaloneWorld, TestCase):
             AuditEntry.objects.filter(action="game.export", game=self.game).count(), 2
         )
 
+    async def test_asgi_streams_the_archive_without_the_sync_iterator_warning(self):
+        await sync_to_async(self.log_in)(self.gm)
+        session = self.client.cookies[settings.SESSION_COOKIE_NAME].value
+        answer = await asgi_request(
+            export_url(self.game), method="POST", session=session, csrf=True
+        )
+        self.assertEqual(answer.status, 200)
+        self.assertEqual(answer.iterator_warnings, [])
+        with zipfile.ZipFile(io.BytesIO(answer.body)) as archive:
+            meta = json.loads(archive.read("export.json"))
+        self.assertEqual(meta["game"]["key"], "nordlicht")
+        # The same headers as through WSGI. The two archives differ in their time stamps,
+        # and so may in their length: each Content-Length is its own body's.
+        wsgi = await sync_to_async(self.client.post)(export_url(self.game))
+        wsgi_body = b"".join(wsgi.streaming_content)
+        wsgi.close()
+        wsgi_headers = dict(wsgi.items())
+        self.assertEqual(wsgi_headers.pop("Content-Length"), str(len(wsgi_body)))
+        self.assertEqual(answer.headers.pop("Content-Length"), str(len(answer.body)))
+        self.assertEqual(answer.headers, wsgi_headers)
+        self.assertEqual(
+            answer.headers["Content-Disposition"],
+            'attachment; filename="nordlicht.taflor.zip"',
+        )
+        self.assertEqual(answer.headers["Content-Type"], "application/zip")
+
     def test_the_archive_is_written_in_the_data_directory(self):
         made = []
         real = tempfile.TemporaryFile
@@ -115,13 +144,13 @@ class ExportViewTest(StandaloneWorld, TestCase):
 
     def test_the_game_page_offers_it(self):
         self.log_in(self.gm)
-        page = self.client.get(reverse("manage:game", args=[self.game.key]))
+        page = self.client.get(reverse("manage_game:index", args=[self.game.key]))
         self.assertContains(page, export_url(self.game))
 
     def test_nothing_while_the_host_doesnt_offer_it(self):
         with no_transfer():
             self.assertEqual(self.download(self.admin).status_code, 404)
-            page = self.client.get(reverse("manage:game", args=[self.game.key]))
+            page = self.client.get(reverse("manage_game:index", args=[self.game.key]))
         self.assertNotContains(page, export_url(self.game))
 
 
@@ -220,7 +249,7 @@ class ImportViewTest(StandaloneWorld, TestCase):
         )
         self.assertEqual(list(game.tables.values_list("name", flat=True)), ["Harbour"])
         page = self.client.get(reverse("manage:game_import_job", args=[job.pk]))
-        self.assertContains(page, reverse("manage:game", args=[game.key]))
+        self.assertContains(page, reverse("manage_game:index", args=[game.key]))
         self.assertEqual(self.left_behind(), [])
         self.assertTrue(
             AuditEntry.objects.filter(action="game.import", game=game).exists()
@@ -306,7 +335,9 @@ class ImportViewTest(StandaloneWorld, TestCase):
         self.log_in(self.stranger)
         listing = self.client.get(reverse("manage:games"))
         self.assertContains(listing, IMPORT)
-        self.assertNotContains(listing, reverse("manage:game", args=["nordlicht"]))
+        self.assertNotContains(
+            listing, reverse("manage_game:index", args=["nordlicht"])
+        )
         self.client.post(IMPORT, {"archive": upload(archive_of(self.game))})
         job = GameImportJob.objects.get(actor=self.stranger)
         self.assertEqual(job.status, GameImportJob.DONE, job.message)

@@ -196,28 +196,55 @@ class ProviderTest(TokensMixin, TestCase):
 
 
 class ShownTest(TokensMixin, TestCase):
-    def test_a_renamed_actor_sends_its_tokens_again(self):
-        rook = self.actor(owner=self.alice)
-        token = self.token(rook)
-        rook.refresh_from_db()
+    def rename(self, document, name):
+        document.refresh_from_db()
         with (
             mock.patch.object(api, "object_changed") as changed,
+            mock.patch.object(api, "_broadcast_upserted") as sent,
             self.captureOnCommitCallbacks(execute=True),
         ):
             api.documents.update(
                 self.game,
                 self.gm,
                 GM,
-                rook.pk,
-                base=rook.revision,
-                operations=[{"op": "replace", "path": "/name", "value": "Raven"}],
+                document.pk,
+                base=document.revision,
+                operations=[{"op": "replace", "path": "/name", "value": name}],
             )
+        return changed, [call.args[0].pk for call in sent.call_args_list]
+
+    def test_a_renamed_actor_renames_its_tokens(self):
+        rook = self.actor(owner=self.alice)
+        token = self.token(rook)
+        other_table = self.seated_table()
+        second, third = self.token(rook, other_table), self.token(rook, other_table)
+        TableObject.objects.filter(pk=second.pk).update(name="Rook 2")
+        TableObject.objects.filter(pk=third.pk).update(name="Scout")
+        changed, sent = self.rename(rook, "Raven")
+        # The tokens are sent once, with their new names.
+        changed.assert_not_called()
+        self.assertCountEqual(sent, [token.pk, second.pk, third.pk])
+        names = dict(TableObject.objects.values_list("pk", "name"))
         self.assertEqual(
-            [call.args[0].pk for call in changed.call_args_list], [token.pk]
+            [names[t.pk] for t in (token, second, third)],
+            ["Raven", "Raven 2", "Raven"],
         )
         record = shaping.Shaper(self.table).record(token)
         self.assertEqual(record.name, "Raven")
-        # A change that keeps the name sends health only.
+        # A token renamed by hand keeps its name until the next rename.
+        TableObject.objects.filter(pk=token.pk).update(name="Big bird")
+        _changed, sent = self.rename(rook, "Raven")
+        self.assertEqual(sent, [])
+        self.assertEqual(TableObject.objects.get(pk=token.pk).name, "Big bird")
+        self.rename(rook, "Crow")
+        names = dict(TableObject.objects.values_list("pk", "name"))
+        self.assertEqual(
+            [names[t.pk] for t in (token, second, third)], ["Crow", "Crow 2", "Crow"]
+        )
+
+    def test_a_change_that_keeps_the_name_sends_health_only(self):
+        rook = self.actor(owner=self.alice)
+        token = self.token(rook)
         rook.refresh_from_db()
         with (
             mock.patch.object(api, "object_changed") as changed,
@@ -234,6 +261,7 @@ class ShownTest(TokensMixin, TestCase):
         changed.assert_not_called()
         token.refresh_from_db()
         self.assertEqual(token.data["health"], {"value": 2, "max": 6})
+        self.assertEqual(token.name, "Rook")
 
     def test_a_write_back_without_a_writer_is_refused(self):
         rook = self.actor(owner=self.alice, harm=1)
@@ -324,6 +352,46 @@ class MirrorTest(TokensMixin, DocSocketTestCase):
         self.assertEqual(
             [o["data"]["health"] for o in seen if o["id"] == str(self.rook_token.pk)],
             [{"value": 4, "max": 6}],
+        )
+
+    def test_a_rename_on_the_sheet_reaches_every_client(self):
+        second = self.token(self.rook, self.seated_table())
+        gm, alice = self.join(self.gm), self.join(self.alice)
+        self.subscribe(alice, system="pbta")
+        alice.send_json_to(
+            {
+                "type": "doc.update",
+                "id": str(self.rook.pk),
+                "base": self.rook.revision,
+                "patch": [{"op": "replace", "path": "/name", "value": "Dremmer"}],
+                "request": "rename",
+            }
+        )
+        # The writer's socket gets the answer and the token in one go.
+        got = {"gm": gm.receive_all(), "alice": alice.receive_all()}
+        self.assertEqual(
+            [m["type"] for m in got["alice"] if m.get("request") == "rename"],
+            ["doc.upserted"],
+        )
+        for token in (self.rook_token, second):
+            token.refresh_from_db()
+            self.assertEqual(token.name, "Dremmer")
+        for who, messages in got.items():
+            with self.subTest(who=who):
+                self.assertEqual(
+                    [
+                        m["object"]["name"]
+                        for m in messages
+                        if m["type"] == "object.upserted"
+                        and m["object"]["id"] == str(self.rook_token.pk)
+                    ],
+                    ["Dremmer"],
+                )
+        # After a reload too.
+        state = api.snapshot(self.table, "player")["objects"]
+        self.assertEqual(
+            [o["name"] for o in state if o["id"] == str(self.rook_token.pk)],
+            ["Dremmer"],
         )
 
     def test_a_change_on_a_token_reaches_the_document_and_the_open_sheet(self):

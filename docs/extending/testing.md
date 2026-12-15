@@ -27,7 +27,7 @@ These are the tests of the `lantern` example from [Writing a plugin](plugins.md)
 --8<-- "plugins/lantern/tests/test_lantern.mjs"
 ```
 
-Run them with `node --test tests/`. Taflor's own checks run them too
+Run them with `node --test tests/*.mjs`. Taflor's own checks run them too
 (`server/taflor_server/tests/js/test_docs_examples.mjs`), so this page can't drift from what the
 kit does.
 

@@ -11,7 +11,8 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone, translation
 
-from taflor_server.manage import plugin_errors
+from taflor_server.manage import plugin_errors, sections
+from taflor_server.manage.access import access_of
 from taflor_server.manage.forms import DateInput
 from taflor_server.models import AuditEntry
 from taflor_server.standalone.tests.test_host import HOST, StandaloneWorld
@@ -64,12 +65,38 @@ class AccessTests(StrictPolicyMixin, StandaloneWorld, TestCase):
 
     def test_an_admin_opens_every_screen(self):
         self.log_in(self.admin)
-        self.assertRedirects(self.client.get(INDEX), DASHBOARD)
+        # /manage/ opens the first tab, Games, for an admin too.
+        self.assertRedirects(self.client.get(INDEX), reverse("manage:games"))
         for url in (DASHBOARD, HEALTH, AUDIT):
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 200)
                 self.assert_strict(response)
+
+    def test_the_tabs_games_first_and_status_last(self):
+        self.log_in(self.admin)
+        nav = self.client.get(AUDIT).content.decode()
+        nav = nav[nav.index('class="ui-nav manage-nav"') : nav.index("</nav>")]
+        titles = re.findall(r'<a href="[^"]+"[^>]*>([^<]+)', nav)
+        self.assertEqual(titles[0], "Games")
+        # Status is last: after the audit log and the screens the standalone host adds.
+        self.assertEqual(titles[-2:], ["Audit log", "Status"])
+        self.assertIn("Users", titles)
+        self.assertIn("Server extensions", titles)
+        self.assertNotIn("Dashboard", titles)
+        self.assertContains(self.client.get(DASHBOARD), "<h1>Status</h1>", html=True)
+        with translation.override("de"):
+            self.assertEqual(
+                str(sections.visible(access_of(self.admin))[-1].title), "Status"
+            )
+            self.assertEqual(
+                str(sections.visible(access_of(self.admin))[0].title), "Spiele"
+            )
+
+    def test_the_tabs_of_a_gm(self):
+        self.log_in(self.gm)
+        keys = [section.key for section in sections.visible(access_of(self.gm))]
+        self.assertEqual(keys, ["games", "plugins", "systems", "users", "audit"])
 
     def test_the_manage_instance_permission_is_an_admin(self):
         from django.contrib.auth.models import Permission
@@ -82,8 +109,8 @@ class AccessTests(StrictPolicyMixin, StandaloneWorld, TestCase):
 
     def test_a_gm_opens_the_plugins_games_users_and_audit_log_only(self):
         self.log_in(self.gm)
-        # The first screen a GM sees is the plugins list (M2-10), before the users.
-        self.assertRedirects(self.client.get(INDEX), reverse("manage:plugins"))
+        # The first screen a GM sees is their games, the first tab.
+        self.assertRedirects(self.client.get(INDEX), reverse("manage:games"))
         self.assertEqual(self.client.get(reverse("manage:games")).status_code, 200)
         self.assertEqual(self.client.get(AUDIT).status_code, 200)
         for url in (DASHBOARD, HEALTH):

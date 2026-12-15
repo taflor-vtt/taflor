@@ -1,9 +1,7 @@
-{% extends "taflor_manage/base.html" %}
-{% load i18n %}
+{% extends "taflor_manage/game_base.html" %}
+{% load i18n taflor_manage %}
 {% block title %}{% blocktranslate with name=game.name %}Documents of {{ name }}{% endblocktranslate %}{% endblock %}
-{% block heading %}{% blocktranslate with name=game.name %}Documents of {{ name }}{% endblocktranslate %}{% endblock %}
 {% block content %}
-  <p><a href="{% url 'manage:game' game.key %}">{{ game.name }}</a></p>
   {% if saved %}<p class="manage-summary manage-status--ok" role="status">{% translate "Saved." %}</p>{% endif %}
   {% if refused %}{% include "taflor_manage/_refused.html" %}{% endif %}
   <p>{% translate "Who owns each document and who may read it. Embedded documents follow the document they belong to. Players without a level of their own get the default." %}</p>
@@ -17,7 +15,7 @@
               <th scope="row">{{ document.name }}{% if document.embedded %} <span class="manage-hint">{% blocktranslate count counter=document.embedded %}{{ counter }} embedded{% plural %}{{ counter }} embedded{% endblocktranslate %}</span>{% endif %}</th>
               <td><code>{{ document.system }}</code> <code>{{ document.type }}/{{ document.subtype }}</code></td>
               <td>
-                <form class="manage-form" method="post" action="{% url 'manage:game_document_access' game.key document.pk %}{% if page.number > 1 %}?page={{ page.number }}{% endif %}">
+                <form class="manage-form" method="post" action="{% manage_game_url game 'document_access' document.pk %}{% if page.number > 1 %}?page={{ page.number }}{% endif %}">
                   {% csrf_token %}
                   {% for error in form.non_field_errors %}<p class="manage-error">{{ error }}</p>{% endfor %}
                   {% for field in form %}
