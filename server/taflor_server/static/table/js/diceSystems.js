@@ -10,6 +10,10 @@ import { registries } from "./plugins/registry.js";
  * `standard` (`NdS±M` with the spec's suffixes, no classes), as the server's `dice_spec` reads it.
  * Without a spec the core has no initiative.
  *
+ * A page names the system it rolls with (an offline config's `dice_system`, `OfflineSync`'s
+ * `diceSystem`): a registered entry `<plugin>:<name>`. Until one registers under that id, the
+ * page rolls as without it, with `standard:standard` or the spec.
+ *
  * @typedef {Object} DieFace  a face drawn (`host.DieFace`)
  * @property {number} sides
  * @property {number} value
@@ -54,15 +58,27 @@ export function diceSystem(id = DEFAULT_DICE_SYSTEM) {
 }
 
 /**
- * Roll `expression` with the browser's dice system, else by the declarative `spec` (the plain
+ * The system a page rolls with: `id` once it is registered, else the default one, else null.
+ * @param {unknown} id
+ * @returns {DiceSystemDef | null}
+ */
+function rollingSystem(id) {
+  const chosen = typeof id === "string" && id && id !== DEFAULT_DICE_SYSTEM ? diceSystem(id) : null;
+  return chosen ?? diceSystem();
+}
+
+/**
+ * Roll `expression` with the page's dice system, else by the declarative `spec` (the plain
  * one by default, as `standard`); null when it can't be rolled.
  * @param {string} expression
  * @param {() => number} [random]
  * @param {Record<string, any>} [spec]
+ * @param {string} [systemId]  the page's system (`<plugin>:<name>`); one nobody registered
+ *   counts as none
  * @returns {RollResult | null}
  */
-export function rollExpression(expression, random = Math.random, spec = {}) {
-  const system = diceSystem();
+export function rollExpression(expression, random = Math.random, spec = {}, systemId = DEFAULT_DICE_SYSTEM) {
+  const system = rollingSystem(systemId);
   if (!system) {
     const result = specRoll(spec, expression, random);
     return result && { ...result, ext: {} };
@@ -176,10 +192,11 @@ function strictJson(value, depth) {
  * How a token's source rolls initiative in the browser: as the dice system says, else as the
  * source's record says (`combat.initiative_spec`), else null (entered by hand).
  * @param {import("./types.js").TokenSource | null} record
+ * @param {string} [systemId]  the page's system, as for `rollExpression`
  * @returns {InitiativeSpec | null}
  */
-export function initiativeSpec(record) {
-  const system = diceSystem();
+export function initiativeSpec(record, systemId = DEFAULT_DICE_SYSTEM) {
+  const system = rollingSystem(systemId);
   if (typeof system?.initiative === "function") {
     try {
       const spec = system.initiative(record);
