@@ -89,14 +89,19 @@ class ExportViewTest(StandaloneWorld, TestCase):
             meta = json.loads(archive.read("export.json"))
         self.assertEqual(meta["game"]["key"], "nordlicht")
         # The same headers as through WSGI. The two archives differ in their time stamps,
-        # and so may in their length: each Content-Length is its own body's.
+        # and so may in their length: each Content-Length is its own body's. Headers that
+        # carry the time of the response differ when the two straddle a second.
         wsgi = await sync_to_async(self.client.post)(export_url(self.game))
         wsgi_body = b"".join(wsgi.streaming_content)
         wsgi.close()
         wsgi_headers = dict(wsgi.items())
         self.assertEqual(wsgi_headers.pop("Content-Length"), str(len(wsgi_body)))
         self.assertEqual(answer.headers.pop("Content-Length"), str(len(answer.body)))
-        self.assertEqual(answer.headers, wsgi_headers)
+        timed = {"date", "expires", "last-modified"}
+        self.assertEqual(
+            {k: v for k, v in answer.headers.items() if k.lower() not in timed},
+            {k: v for k, v in wsgi_headers.items() if k.lower() not in timed},
+        )
         self.assertEqual(
             answer.headers["Content-Disposition"],
             'attachment; filename="nordlicht.taflor.zip"',

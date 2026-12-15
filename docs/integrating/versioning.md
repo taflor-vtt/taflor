@@ -32,8 +32,11 @@ allows, and security reports go to the contact in `SECURITY.md` (§13.5).
   plain `X.Y.Z`.
 - Each release gets an annotated tag of the plain number, `1.5.0`, without a `v`.
 
-From 1.0.0 on, the first standalone release (§14.5), the usual semver rules hold: MINOR adds and
-deprecates, only MAJOR removes or breaks. The releases before it were `0.x`:
+From 1.0.0 on, the first standalone release (§14.5), releases follow semver: PATCH only fixes,
+MINOR adds and deprecates, and MAJOR removes. A MINOR release may also break what a host relies
+on, but only as an announced break: its changelog marks the change as breaking, in an entry that
+starts with "Hosts upgrading from X.Y:", and [Upgrading a host](upgrading.md) says what to do.
+The releases before 1.0.0 were `0.x`:
 
 | release | content |
 |---|---|
@@ -83,8 +86,8 @@ with hashes or from the tag on lorebase (§14.4). With such a pin it can rely on
   `collectstatic` installs the client of the same release, and the protocol versions agree.
 - The public surface is `taflor_server.api` (and the `TableHost` interface it implements).
   Imports from anywhere else in `taflor_server` may break in any release.
-  [Host interface](../extending/reference/host.md) lists what is stable since 0.5: it changes only
-  as an announced break in a MINOR release.
+  [Host interface](../extending/reference/host.md) lists what is stable since 0.5. It changes only
+  as an announced break ([The product version](#product-version)).
 - PATCH releases are safe to take: no change to an interface, no breaking change, no
   migration that changes existing data in a way the release before didn't expect.
 - Every other change is in the changelog, with breaking changes marked, deprecations with
@@ -96,6 +99,6 @@ with hashes or from the tag on lorebase (§14.4). With such a pin it can rely on
 - Development is table-first: a change that needs both sides lands in Taflor first,
   backwards-compatible, in a release. The host then bumps its pin and adapts (§14.4).
 
-What a pin doesn't give: a MINOR release may still change what a host sees, as 1.3 changed a
-game's management screens and 1.5 the official registry. The changelog's entries that start with
-"Hosts upgrading from X.Y:" say how. Hosts take MINOR releases deliberately, not automatically.
+What a pin doesn't give is a MINOR release without announced breaks: 1.3 changed a game's
+management screens, and 1.5 the official registry. Hosts take MINOR releases deliberately, not
+automatically.
