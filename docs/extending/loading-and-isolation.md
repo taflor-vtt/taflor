@@ -14,7 +14,7 @@ everything else is a plugin: effects, frames, papers, dice skins, paths, markers
 object, GM info, audio and video, the standard dice system. The core uses the same registries a
 third-party plugin uses, so a bundled plugin and yours are written the same way.
 
-!!! note "State in 0.9.0"
+!!! note "Status"
     The plugin system is built and the core's own features run on it (see
     [Bundled plugins](reference/bundled-plugins.md)). Since 0.9.0 a table also loads the
     plugins a game enables from those installed on the instance or in the game
