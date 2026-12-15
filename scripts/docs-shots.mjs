@@ -6,9 +6,11 @@
 // The game master and the players open the table on the sea cave in headless Chromium (English,
 // 1440 × 900 at 1:1, a phone at 390 × 844 at 2:1) and the script writes each picture under the name
 // the pages use. Pictures of the whole window keep its size, and the others are cut around what
-// they show with the same margin. The pages around the table are shown whole, 900 px wide. Names
-// given after the options make only those pictures. The pictures run in order, and the later ones
-// change the table (fog, rolls, a combat), so each one sets up what it needs itself.
+// they show with the same margin. Panels, dialogs and menus lie on a dark ground there, as in
+// scripts/docs-ui-map.mjs, and a crop of the table cuts no object. The pages around the table are
+// shown whole, 900 px wide. Names given after the options make only those pictures. The pictures
+// run in order, and the later ones change the table (fog, rolls, a combat), so each one sets up
+// what it needs itself.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -40,9 +42,14 @@ const PHONE = { width: 390, height: 844 };
 const PAGE = { width: 900, height: 600 };
 /** The room around what a cut picture shows, CSS px. */
 const MARGIN = 24;
+/** The dark ground around panels and dialogs, as in scripts/docs-ui-map.mjs. */
+const GROUND = "#11161d";
+/** The corner radius of the holes in the ground that show the table. */
+const WINDOW_RADIUS = 10;
 
 /** @typedef {import("playwright-core").Page} Page */
 /** @typedef {{x: number, y: number, width: number, height: number}} Box */
+/** @typedef {Box & {radius?: number}} Hole */
 
 /** @param {string} text */
 const log = (text) => console.log(`docs-shots: ${text}`);
@@ -186,6 +193,153 @@ async function shoot(page, name, around = [], margin = MARGIN) {
 }
 
 /**
+ * The box of the first visible element `selector` finds, with its corner radius.
+ * @param {Page} page
+ * @param {string} selector
+ * @returns {Promise<Hole>}
+ */
+async function panel(page, selector) {
+  const element = page.locator(selector).locator("visible=true").first();
+  const found = await box(page, selector);
+  const radius = await element.evaluate((node) => parseFloat(getComputedStyle(node).borderTopLeftRadius) || 0);
+  return { ...found, radius };
+}
+
+/**
+ * Writes the picture `name` of the boxes `shown` on the dark ground: it covers the page but for a
+ * hole with rounded corners for each box, so that nothing cut off shows around them. Unless
+ * `table` keeps it, the table empties first: its objects but those in `keep`, the 3D dice, the
+ * links at its top left and the cloth go, so that nothing shows through a panel's translucent
+ * background and the table is the colour of the ground.
+ * @param {Page} page
+ * @param {string} name
+ * @param {Hole[]} shown
+ * @param {{table?: boolean, keep?: string[]}} [options]
+ */
+async function shootOnGround(page, name, shown, { table = false, keep = [] } = {}) {
+  if (!table) {
+    const kept = keep.map((id) => `:not([data-object-id="${id}"])`).join("");
+    await page.addStyleTag({
+      content: `[data-object-id]${kept}, .table-props, .table-back-links, .table-back-link, .table-dots, .table-cloth, .table-cloth-pattern { visibility: hidden !important; }
+        .table-viewport { background: ${GROUND} !important; }`,
+    });
+    await page.waitForTimeout(300);
+  }
+  await page.evaluate(
+    ({ shown, ground }) => {
+      const ns = "http://www.w3.org/2000/svg";
+      const make = (/** @type {string} */ tag, /** @type {Record<string, string | number>} */ attributes) => {
+        const element = document.createElementNS(ns, tag);
+        for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, String(value));
+        return element;
+      };
+      const svg = make("svg", { width: innerWidth, height: innerHeight });
+      svg.id = "docs-shots-ground";
+      svg.style.cssText = "position:fixed;inset:0;z-index:2147483646;pointer-events:none";
+      // A mask, not holes cut into one path: boxes that overlap stay open.
+      const mask = make("mask", { id: "docs-shots-holes", maskUnits: "userSpaceOnUse" });
+      mask.append(make("rect", { x: 0, y: 0, width: innerWidth, height: innerHeight, fill: "white" }));
+      for (const { x, y, width, height, radius = 0 } of shown) {
+        const r = Math.min(radius, width / 2, height / 2);
+        mask.append(make("rect", { x, y, width, height, rx: r, ry: r, fill: "black" }));
+      }
+      const defs = make("defs", {});
+      defs.append(mask);
+      svg.append(defs, make("rect", { x: 0, y: 0, width: innerWidth, height: innerHeight, fill: ground, mask: "url(#docs-shots-holes)" }));
+      document.body.append(svg);
+    },
+    { shown, ground: GROUND },
+  );
+  await shoot(page, name, shown);
+  await page.evaluate(() => document.getElementById("docs-shots-ground")?.remove());
+}
+
+/**
+ * The boxes of the objects on the table by id, each with everything the object draws (name,
+ * badges, a line's label).
+ * @param {Page} page
+ * @returns {Promise<Record<string, Box>>}
+ */
+async function drawnBoxes(page) {
+  return page.evaluate(() => {
+    /** @type {Record<string, {x: number, y: number, width: number, height: number}>} */
+    const found = {};
+    for (const element of document.querySelectorAll("[data-object-id]")) {
+      if (!(element instanceof HTMLElement)) continue;
+      let left = Infinity;
+      let top = Infinity;
+      let right = -Infinity;
+      let bottom = -Infinity;
+      for (const part of [element, ...element.querySelectorAll("*")]) {
+        const rect = part.getBoundingClientRect();
+        const style = getComputedStyle(part);
+        if (!rect.width || !rect.height || style.display === "none" || style.visibility === "hidden") continue;
+        left = Math.min(left, rect.left);
+        top = Math.min(top, rect.top);
+        right = Math.max(right, rect.right);
+        bottom = Math.max(bottom, rect.bottom);
+      }
+      if (left < right) found[element.dataset.objectId ?? ""] = { x: left, y: top, width: right - left, height: bottom - top };
+    }
+    return found;
+  });
+}
+
+/**
+ * The box of the selected token `id`: what it draws and the buttons beside it.
+ * @param {Page} page
+ * @param {string} id
+ * @returns {Promise<Box>}
+ */
+async function selectedToken(page, id) {
+  const buttons = await page.evaluate(() =>
+    [...document.querySelectorAll(".table-token-transform-toggle, .table-token-portrait-action")]
+      .map((element) => element.getBoundingClientRect())
+      .filter((rect) => rect.width && rect.height)
+      .map(({ x, y, width, height }) => ({ x, y, width, height })),
+  );
+  return union((await drawnBoxes(page))[id], ...buttons);
+}
+
+/**
+ * `region` grown until no object on the table crosses its edge: each one it touches lies inside
+ * whole, with everything the object draws, and 8 px of room. The battlemap and the pictures don't
+ * count.
+ * @param {Page} page
+ * @param {Box} region
+ * @returns {Promise<Box>}
+ */
+async function uncut(page, region) {
+  const skip = [seed.battlemap, ...seed.pictures];
+  const boxes = Object.entries(await drawnBoxes(page))
+    .filter(([id]) => !skip.includes(id))
+    .map(([, b]) => grow(b, 8));
+  const touches = (/** @type {Box} */ a, /** @type {Box} */ b) =>
+    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  const holds = (/** @type {Box} */ a, /** @type {Box} */ b) =>
+    b.x >= a.x && b.y >= a.y && b.x + b.width <= a.x + a.width && b.y + b.height <= a.y + a.height;
+  let grown = region;
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const b of boxes) {
+      if (touches(grown, b) && !holds(grown, b)) {
+        grown = union(grown, b);
+        changed = true;
+      }
+    }
+  }
+  return grown;
+}
+
+/**
+ * Takes the focus off whatever has it: a button the focus went back to shows as highlighted.
+ * @param {Page} page
+ */
+async function blur(page) {
+  await page.evaluate(() => /** @type {HTMLElement | null} */ (document.activeElement)?.blur());
+}
+
+/**
  * Moves the view by `dx`, `dy` screen pixels, as a drag with the middle button does.
  * @param {Page} page
  * @param {number} dx
@@ -201,22 +355,6 @@ async function pan(page, dx, dy) {
   }
   await page.mouse.up({ button: "middle" });
   await page.waitForTimeout(500);
-}
-
-/**
- * Zooms in on the sea at the battlemap's bottom right, for the pictures of what opens from the bar:
- * only water lies behind them, no labels cut at the edge.
- * @param {Page} page
- */
-async function seaBehindBar(page) {
-  const map = await object(page, seed.battlemap);
-  const at = { x: map.x + map.width * 0.92, y: map.y + map.height * 0.86 };
-  await page.mouse.move(at.x, at.y);
-  for (let i = 0; i < 2; i += 1) {
-    await page.mouse.wheel(0, -200);
-    await page.waitForTimeout(400);
-  }
-  await page.waitForTimeout(600);
 }
 
 /**
@@ -337,11 +475,9 @@ const SHOTS = [
     "table-add-menu.png",
     async () => {
       const page = await open("gm", seed.table);
-      await seaBehindBar(page);
-      const menu = await addMenu(page);
-      const menuBox = await menu.boundingBox();
-      if (!menuBox) throw new Error("the Add menu has no box");
-      await shoot(page, "table-add-menu.png", [menuBox, await box(page, ".table-hud__bar")]);
+      await addMenu(page);
+      await park(page);
+      await shootOnGround(page, "table-add-menu.png", [await panel(page, "#table-add-menu"), await panel(page, ".table-hud__bar")]);
       await close(page);
     },
   ],
@@ -349,22 +485,25 @@ const SHOTS = [
     "table-context-menu.png",
     async () => {
       const page = await open("gm", seed.table);
-      // Closer in, so that the heroes and the hidden Maud stay out of the picture.
+      // One step closer in, so that the token is a little larger.
       const near = await object(page, seed.wrecker);
       await page.mouse.move(centre(near).x, centre(near).y);
       await page.mouse.wheel(0, -200);
       await page.waitForTimeout(1000);
       const token = await object(page, seed.wrecker);
-      // On the token's left side, so that the menu opens a little further left.
       await page.mouse.click(token.x + token.width * 0.2, centre(token).y, { button: "right" });
       const menu = page.locator(".table-context-menu, [role=menu]:visible").first();
       await menu.waitFor({ timeout: TIMEOUT_MS });
+      // The menu opens with its first entry focused and under the pointer: neither shows.
+      await blur(page);
+      await page.mouse.move(4, DESKTOP.height / 2);
       await page.waitForTimeout(400);
+      // The wrecker alone on the table, with its name, and the menu.
       const menuBox = await menu.boundingBox();
       if (!menuBox) throw new Error("the context menu has no box");
-      // The ruler's label beside the menu goes in whole.
-      const label = await box(page, `[data-object-id="${seed.measure}"] .table-measure__label`);
-      await shoot(page, "table-context-menu.png", [menuBox, grow(token, 40), label]);
+      const radius = await menu.evaluate((node) => parseFloat(getComputedStyle(node).borderTopLeftRadius) || 0);
+      const selected = await selectedToken(page, seed.wrecker);
+      await shootOnGround(page, "table-context-menu.png", [{ ...menuBox, radius }, grow(selected, 16)], { keep: [seed.wrecker] });
       await close(page);
     },
   ],
@@ -375,9 +514,14 @@ const SHOTS = [
       const token = await object(page, seed.wrecker);
       await page.mouse.click(centre(token).x, centre(token).y);
       await page.locator(".table-inspector").first().waitFor({ timeout: TIMEOUT_MS });
+      // The wrecker alone on the table, with its buttons, moved up to the inspector.
+      const inspector = await panel(page, ".table-inspector");
+      const before = await selectedToken(page, seed.wrecker);
+      await pan(page, inspector.x - 120 - (before.x + before.width), 0);
       await park(page);
       await page.waitForTimeout(600);
-      await shoot(page, "table-inspector.png", [await box(page, ".table-inspector"), token]);
+      const selected = await selectedToken(page, seed.wrecker);
+      await shootOnGround(page, "table-inspector.png", [await panel(page, ".table-inspector"), grow(selected, 16)], { keep: [seed.wrecker] });
       await close(page);
     },
   ],
@@ -391,7 +535,7 @@ const SHOTS = [
       await unclip(page);
       await park(page);
       await page.waitForTimeout(600);
-      await shoot(page, "table-settings.png", [await box(page, ".table-settings__dialog")]);
+      await shootOnGround(page, "table-settings.png", [await panel(page, ".table-settings__dialog")]);
       await close(page);
     },
   ],
@@ -405,7 +549,7 @@ const SHOTS = [
       await unclip(page);
       await park(page);
       await page.waitForTimeout(1200);
-      await shoot(page, "dice-settings.png", [await box(page, ".table-settings__dialog")]);
+      await shootOnGround(page, "dice-settings.png", [await panel(page, ".table-settings__dialog")]);
       await close(page);
     },
   ],
@@ -413,12 +557,15 @@ const SHOTS = [
     "dice-bag.png",
     async () => {
       const page = await open("gm", seed.table);
-      await seaBehindBar(page);
       await addMenu(page);
       await page.getByRole("menuitem", { name: "Dice" }).click();
       await park(page);
       await page.waitForTimeout(1500);
-      await shoot(page, "dice-bag.png", [await box(page, "#table-dice-bag"), await box(page, ".table-hud__bar")]);
+      // The focus goes back to Add when the menu closes. Add stays marked while the bag is open
+      // (DiceBag), as it is while the Add menu is.
+      await blur(page);
+      await page.waitForTimeout(300);
+      await shootOnGround(page, "dice-bag.png", [await panel(page, "#table-dice-bag"), await panel(page, ".table-hud__bar")]);
       await close(page);
     },
   ],
@@ -426,16 +573,16 @@ const SHOTS = [
     "tokens-picker.png",
     async () => {
       // The drawer reaches from the top to the bottom of the window: in a lower one it ends below
-      // the list. The note moves out from behind it.
+      // the list.
       const page = await open("gm", seed.table, { viewport: { width: 1440, height: 700 } });
-      await pan(page, 300, 0);
       await addMenu(page);
       await page.getByRole("menuitem", { name: "Tokens" }).click();
       const picker = ".table-token-picker:not(.table-prop-picker)";
       await page.locator(picker).first().waitFor({ timeout: TIMEOUT_MS });
+      await blur(page);
       await park(page);
       await page.waitForTimeout(900);
-      await shoot(page, "tokens-picker.png", [await box(page, picker)]);
+      await shootOnGround(page, "tokens-picker.png", [await panel(page, picker)]);
       await close(page);
     },
   ],
@@ -448,7 +595,7 @@ const SHOTS = [
       await page.getByRole("button", { name: "Position" }).click();
       await park(page);
       await page.waitForTimeout(900);
-      await shoot(page, "measuring-markers.png", [await box(page, ".table-marker-picker__dialog")]);
+      await shootOnGround(page, "measuring-markers.png", [await panel(page, ".table-marker-picker__dialog")]);
       await close(page);
     },
   ],
@@ -462,7 +609,8 @@ const SHOTS = [
       await page.locator(".table-library-picker__dialog").waitFor({ timeout: TIMEOUT_MS });
       await park(page);
       await page.waitForTimeout(1200);
-      await shoot(page, "images-library.png", [await box(page, ".table-library-picker__dialog")]);
+      await blur(page);
+      await shootOnGround(page, "images-library.png", [await panel(page, ".table-library-picker__dialog")]);
       await close(page);
     },
   ],
@@ -481,7 +629,7 @@ const SHOTS = [
       await dialog.locator("input[type=text], input:not([type])").first().evaluate((input) => input.blur());
       await park(page);
       await page.waitForTimeout(900);
-      await shoot(page, "images-upload.png", [await box(page, ".table-file-dialog__box")]);
+      await shootOnGround(page, "images-upload.png", [await panel(page, ".table-file-dialog__box")]);
       await close(page);
     },
   ],
@@ -489,12 +637,11 @@ const SHOTS = [
     "moving-saved-views.png",
     async () => {
       const page = await open("gm", seed.table);
-      await seaBehindBar(page);
       await page.click(".table-hud__views");
       await page.locator(".table-views").first().waitFor({ timeout: TIMEOUT_MS });
       await park(page);
       await page.waitForTimeout(600);
-      await shoot(page, "moving-saved-views.png", [await box(page, ".table-views"), await box(page, ".table-hud__bar")]);
+      await shootOnGround(page, "moving-saved-views.png", [await panel(page, ".table-views"), await panel(page, ".table-hud__bar")]);
       await close(page);
     },
   ],
@@ -508,7 +655,8 @@ const SHOTS = [
       await page.locator(".table-inspector").first().waitFor({ timeout: TIMEOUT_MS });
       await park(page);
       await page.waitForTimeout(600);
-      await shoot(page, "notes-note.png", [await box(page, ".table-inspector"), grow(note, 30)]);
+      // The note with its handles, alone on the table, and the inspector beside it.
+      await shootOnGround(page, "notes-note.png", [grow(note, 30), await panel(page, ".table-inspector")], { keep: [seed.note] });
       await close(page);
     },
   ],
@@ -535,7 +683,12 @@ const SHOTS = [
       await page.locator(".table-path-bar").first().waitFor({ timeout: TIMEOUT_MS });
       await park(page);
       await page.waitForTimeout(600);
-      await shoot(page, "measuring-path-bar.png", [await box(page, ".table-path-bar"), grow(route, 30)]);
+      // The path in a window of the table, with the tokens and the ruler near its end. The bar
+      // floats just below the path, and the window ends above it.
+      const bar = await panel(page, ".table-path-bar");
+      const around = await uncut(page, grow(route, 30));
+      around.height = Math.min(around.y + around.height, bar.y - 6) - around.y;
+      await shootOnGround(page, "measuring-path-bar.png", [{ ...around, radius: WINDOW_RADIUS }, bar], { table: true });
       await close(page);
     },
   ],
@@ -543,12 +696,14 @@ const SHOTS = [
     "measuring-ruler.png",
     async () => {
       const page = await open("gm", seed.table);
-      // From Tobin Ash three cells right and four down, into the sea: five cells, 7.5 m.
-      const heroes = await Promise.all(seed.heroes.map((id) => object(page, id)));
-      const from = centre(heroes[2]);
+      // On the open sea south of the boat, four cells right and three down: five cells, 7.5 m. The
+      // view moves up first, so that the bar stays clear of it.
+      await pan(page, 0, -150);
       const map = await object(page, seed.battlemap);
       const cell = map.width / 20;
-      const to = { x: from.x + 3 * cell, y: from.y + 4 * cell };
+      const at = (/** @type {number} */ column, /** @type {number} */ row) => ({ x: map.x + column * cell, y: map.y + row * cell });
+      const from = at(15.5, 10.5);
+      const to = at(19.5, 13.5);
       await page.keyboard.press("m");
       await page.mouse.move(from.x, from.y);
       await page.mouse.down();
@@ -557,7 +712,8 @@ const SHOTS = [
         await page.waitForTimeout(30);
       }
       await page.waitForTimeout(500);
-      await shoot(page, "measuring-ruler.png", [...heroes.map((hero) => grow(hero, 30)), grow({ ...to, width: 0, height: 0 }, 70)]);
+      const around = await uncut(page, grow(union(grow({ ...from, width: 0, height: 0 }, 40), grow({ ...to, width: 0, height: 0 }, 70)), MARGIN));
+      await shoot(page, "measuring-ruler.png", [around], 0);
       await page.mouse.up();
       await close(page);
     },
@@ -623,12 +779,11 @@ const SHOTS = [
     async () => {
       fight();
       const page = await open("gm", seed.table);
-      await seaBehindBar(page);
       await page.click(".table-hud__dice-log");
       await page.locator(".table-dice-log").first().waitFor({ timeout: TIMEOUT_MS });
       await park(page);
       await page.waitForTimeout(800);
-      await shoot(page, "dice-log.png", [await box(page, ".table-dice-log"), await box(page, ".table-hud__bar")]);
+      await shootOnGround(page, "dice-log.png", [await panel(page, ".table-dice-log"), await panel(page, ".table-hud__bar")]);
       await close(page);
     },
   ],
@@ -639,15 +794,13 @@ const SHOTS = [
       await endCombat(page);
       const map = await object(page, seed.battlemap);
       await page.mouse.click(map.x + map.width * 0.3, map.y + map.height * 0.45);
-      const panel = page.locator(".table-map-panel").first();
-      await panel.waitFor({ timeout: TIMEOUT_MS });
-      const fog = panel.getByLabel("Fog of war");
+      const mapPanel = page.locator(".table-map-panel").first();
+      await mapPanel.waitFor({ timeout: TIMEOUT_MS });
+      const fog = mapPanel.getByLabel("Fog of war");
       if (!(await fog.isChecked())) await fog.check();
       await park(page);
       await page.waitForTimeout(1500);
-      // The panel and the map's left part, up to just before the wrecker.
-      const wrecker = await object(page, seed.wrecker);
-      await shoot(page, "battlemaps-panel.png", [await box(page, ".table-map-panel"), { x: 0, y: 0, width: wrecker.x - 40, height: 1 }], 16);
+      await shootOnGround(page, "battlemaps-panel.png", [await panel(page, ".table-map-panel")]);
       await close(page);
     },
   ],

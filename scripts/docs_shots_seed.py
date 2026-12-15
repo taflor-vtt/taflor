@@ -9,7 +9,7 @@ Its table "The wreckers' cave" has the demo's sea cave as a battlemap, without f
 - the three heroes on the jetty, each a character of a player (jonas, mira and pia), the wrecker
   by the lantern and Maud Garrow hidden in the tunnel; Bram the cooper waits in the library;
 - a note left of the battlemap with two dice below it, a GM info pin by the tunnel, a measured
-  bow shot, a path of boot prints out of the tunnel and two markers;
+  bow shot, a dotted path out of the tunnel and two markers;
 - right of the battlemap the demo's three pictures, framed, which a saved view shows.
 
 Two more games fill the list of games, and two invites the game page. Prints what the script
@@ -296,7 +296,7 @@ specs = [
         "data": {"group": "position", "style": "markers:waypoint"},
     },
 ]
-# Boot prints from the tunnel past the hatch cover to the jetty, as the pen tool draws them: nodes
+# A dotted line from the tunnel past the hatch cover to the jetty, as the pen tool draws them: nodes
 # in the path's box, smooth with automatic handles.
 route = [
     cell(6.3, 10.6),
