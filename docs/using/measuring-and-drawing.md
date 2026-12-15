@@ -20,7 +20,7 @@ places and effects, and pings to draw everyone's eyes to a spot. Distances use t
    for example "4.5 m".
 3. Let go. The line fades after a moment.
 
-![The ruler while it is dragged, showing 12.5 m](img/measuring-ruler.png)
+![The ruler while it is dragged, showing 7.5 m](img/measuring-ruler.png)
 
 Everyone at the table sees your ruler live, with your name, in your colour. ++shift++ while
 dragging snaps the end to the middle of a cell. A right click or ++esc++ cancels a measurement, a
