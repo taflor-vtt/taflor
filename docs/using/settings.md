@@ -27,8 +27,8 @@ they follow you to every table and every device.
 | *Movement trail* | what the tokens you move leave behind, such as *Footsteps*, *Sparks* or *Ship's wake* |
 | *Cursor* | *Share my cursor (on this device)* and the *Cursor style* others see, such as *Quill* or *Lantern* |
 
-Pointers are shared only when the game master switches on *Show everyone's mouse pointer* in the
-table's settings. Viewers never share theirs.
+Taflor shares pointers only when the game master switches on *Show everyone's mouse pointer* in
+the table's settings. Viewers never share theirs.
 
 ## Dice { #dice }
 

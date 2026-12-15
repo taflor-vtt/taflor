@@ -19,32 +19,32 @@ The start page of the site, *Your games*, shows the games you are a member of as
 has the game's cover, when someone last played at one of its tables, its system and your role in
 it. The game played most recently comes first, and a click on the card opens the [game
 page](#game-page). *Filter your games* above the cards narrows them to the names that match what
-you type. The card of a game you may manage, as its game master or the instance's admin, has a
+you type. The card of a game you may manage, as its game master or the instance admin, has a
 button with the management icon that opens the game's management page ([Managing a
-game](managing-a-game.md)). A game account skips this page and opens its game directly. Archived games don't appear
-here ([Managing a game](managing-a-game.md) explains archiving).
+game](managing-a-game.md)). A game account skips this page and opens its game directly. Archived
+games don't appear here ([Managing a game](managing-a-game.md) explains archiving).
 
 ![Your games, with three games and New game](img/games-your-games.webp)
 
 The button *New game* shows when you may create games. By default every account of the site may,
-but the instance's admin can limit it to admins. Without a game yet, the page says so and offers
+but the instance admin can limit it to admins. Without a game yet, the page says so and offers
 *New game*, or tells you that a game master can invite you.
 
-The instance's admin also gets the tabs *Systems* and *Plugins* and a panel *This server* with the
+The instance admin also gets the tabs *Systems* and *Plugins* and a panel *This server* with the
 server's state ([Management screens](../hosting/management-screens.md#home)). Beside the games, the
 admin's panel *What's new* lists the main changes of the Taflor version the instance runs, and
 *Read all changes* opens the whole list.
 
-The bar at the top holds *Management* for game masters
-and the instance's admin ([Managing a game](managing-a-game.md)), *Account* for the logins and the
-password of an account of the site, *Change password* for a game account, and *Log out*.
+The bar at the top holds *Management* for game masters and the instance admin ([Managing a
+game](managing-a-game.md)), *Account* for the logins and the password of an account of the site,
+*Change password* for a game account, and *Log out*.
 
 ### A game's cover { #cover }
 
 The game master of a game has a picture button on its card. It opens the dialog *Cover of* and the
 game's name. Under *Choose a cover*, pick one of the eight pictures that come with Taflor, or
-under *Or upload your own* a JPEG, PNG, GIF or WebP file, then click *Save cover*. Taflor cuts an
-uploaded picture to 16:9. The cover goes with the game when it is
+under *Or upload your own* a JPEG, PNG, GIF or WebP file, then click *Save cover*. Taflor crops
+an uploaded picture to 16:9. The cover goes with the game when it is
 [exported](managing-a-game.md#export).
 
 ![The cover dialog with the eight pictures and an upload](img/games-cover-dialog.webp)
@@ -68,7 +68,7 @@ You become the [game master](../glossary.md#game-master) of the new game, and it
 
 The game page shows the game's cover and name, your role, its system and how many tables and
 members it has. The game master changes the cover with *Change cover* on it, as on *Your games*.
-For the game master and the instance's admin, *Manage* at the top opens the game's
+For the game master and the instance admin, *Manage* at the top opens the game's
 management page ([Managing a game](managing-a-game.md)). Below are these parts:
 
 ![The game page of a game master, with its cover, tables, members, characters, invites and the settings cards](img/games-game-page.webp)
@@ -133,9 +133,10 @@ In the *Members* table, the game master's view has a role list in each row: game
 or viewer. Choose the new role and click *Change*. A member made game master leads the game as
 well: they create and delete tables, invite people and change roles. A member's open
 tables reconnect with the new role within a few seconds. A [game
-account](../glossary.md#game-account) made game master does this on the game's page and at its
+account](../glossary.md#game-account) made game master does this on the game page and at its
 tables, but it can't open the game's management page ([Managing a game](managing-a-game.md)),
-which only accounts of the instance reach. Plugins, skin, system and export stay with them.
+which only accounts of the site reach. Plugins, skin, system and export stay with the game
+masters who have an account of the site, and with the instance admin.
 
 A game always keeps at least one game master, so the last one has no role list. With a second game
 master, a game master can step down to player.
@@ -147,7 +148,7 @@ forgotten password itself. The game master sets a new one:
 
 1. In the *Members* table, click *New password* in the player's row.
 2. In the dialog, enter the new password twice. It has to pass the instance's password rules.
-   A password it refuses opens a page of its own that says why.
+   A password the rules refuse opens a page of its own that says why.
 3. Click *Set password*.
 
 The account's open sessions end. Tell the player the new password yourself. Taflor doesn't send

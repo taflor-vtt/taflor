@@ -45,7 +45,8 @@ ones the characters app doesn't override:
 | `sheet_provider` | `None` | not stable, the core doesn't call it. `host.sheets` is the sheet contract |
 | `led_game_ids`, `health_checks` | `StandaloneHost`'s and the core's | they feed the management pages, not the table |
 
-Each member's contract and default is in the [host interface](../extending/reference/host.md#tablehost).
+Each member's contract and default is in the
+[host interface](../extending/reference/host.md#tablehost).
 
 ## Testing a host { #testing }
 
@@ -83,5 +84,5 @@ does, for the core's tests, and is the next thing to read:
 - Its libraries are the plots' handouts, locations and foes, and the world's wiki pages, and a
   picture can be kept as a handout or a location.
 
-PhaseSix also rolls with a dice system of its own ([Dice beyond the spec](../extending/dice.md) shows
-the parts such a system has), and its panel opens sheets of its own for characters and foes.
+PhaseSix also rolls with a dice system of its own ([Dice beyond the spec](../extending/dice.md)
+shows the parts such a system has), and its panel opens sheets of its own for characters and foes.

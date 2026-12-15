@@ -8,8 +8,8 @@ applies_to: pre-release
 
 # Game export and import { #game-transfer }
 
-A [game](../glossary.md#game) can be exported as one archive, `<key>.taflor.zip`, and imported as a
-new game on another instance. The management screens offer both on the game's page and under
+You can export a [game](../glossary.md#game) as one archive, `<key>.taflor.zip`, and import it as
+a new game on another instance. The management screens offer both on the game's page and under
 *Games* ([Backup and restore](../hosting/backup.md#export) shows them on a standalone instance). In
 a host, both are off until the host switches them on, because an imported game has none of the
 host's own links: no campaign, no characters in the host's tables, no members.

@@ -14,11 +14,12 @@ AI agents, mounts them in its own document tree. An agent then reads a table, pl
 writes GM info or rolls a die by reading and writing these documents, under the game master's
 name and with the same checks as the table itself.
 
-Only the table's [game master](../glossary.md#game-master) reads and writes them. A player or a viewer gets
-`PermissionDenied`, anyone else `Http404`.
+Only the table's [game master](../glossary.md#game-master) reads and writes them. A player or a
+viewer gets `PermissionDenied`, anyone else `Http404`.
 
-This page builds the mounting step by step. [Table documents](../extending/reference/server-api.md#docs)
-in the server API lists every name with its contract.
+This page builds the mounting step by step.
+[Table documents](../extending/reference/server-api.md#docs) in the server API lists every name with
+its contract.
 
 ## The three documents { #documents }
 
@@ -116,8 +117,8 @@ A kind the agent should create, not only change, also needs a creator
 Maps, images, audio and video come from a file, so writing the object list refuses them and shows
 the `DocHost`'s `upload_hint`. The host serves the upload itself, usually as a signed upload URL
 its MCP hands out. Its view checks the game master and the fields with `api.docs.gm_table` and
-`api.docs.check_upload`, and the arriving file goes through `api.docs.upload`. [Uploads](../extending/reference/server-api.md#docs-uploads)
-gives the order of the calls.
+`api.docs.check_upload`, and the arriving file goes through `api.docs.upload`.
+[Uploads](../extending/reference/server-api.md#docs-uploads) gives the order of the calls.
 
 ## Test them { #test }
 

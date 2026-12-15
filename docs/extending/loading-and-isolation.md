@@ -14,7 +14,7 @@ everything else is a plugin: effects, frames, papers, dice skins, paths, markers
 object, GM info, audio and video, the standard dice system. The core uses the same registries a
 third-party plugin uses, so a bundled plugin and yours are written the same way.
 
-!!! note "State in 0.9.0"
+!!! note "Status"
     The plugin system is built and the core's own features run on it (see
     [Bundled plugins](reference/bundled-plugins.md)). Since 0.9.0 a table also loads the
     plugins a game enables from those installed on the instance or in the game
@@ -35,8 +35,8 @@ tier says what it can do in the browser, and so how much an admin has to trust i
 
 A pack of data and CSS without code is a `skin`, not a `client` plugin: the bundled `papers` and
 `trails` plugins are skins. Declare `client` only when the plugin has a real
-module. The rule is checked: the manifest schema refuses `entry`, `sheets`, `frames` and `csp` in
-a skin (and anything but data in a content plugin), on the server and in the testkit, and the
+module. Taflor checks the rule: the manifest schema refuses `entry`, `sheets`, `frames` and `csp`
+in a skin (and anything but data in a content plugin), on the server and in the testkit, and the
 page's loader refuses a content or skin plugin that names an entry, without importing it.
 
 Data files are limited to seven registries, whose defs the core checks and uses as text, numbers,
@@ -50,9 +50,9 @@ not from its manifest: an `entry` or any JS outside `frames/` is T3, sheets are 
 ## Names and namespaces { #namespaces }
 
 A plugin registers short names (`glow`), and the core stores them as `<plugin>:<name>`
-(`lantern:glow`). Its labels, its per-device keys, its Performance switches, its menu entries and
-tools are namespaced the same way, by the core, so plugin code never writes the prefix and can't
-write another plugin's names. A name has to be declared in the manifest's `contributes` before
+(`lantern:glow`). The core namespaces its labels, its per-device keys, its Performance switches,
+its menu entries and tools the same way, so plugin code never writes the prefix and can't write
+another plugin's names. A name has to be declared in the manifest's `contributes` before
 the code registers it, and an undeclared name throws.
 
 A bare name always belongs to the core: its own entries (the `classic` token frame, the `ripple`
@@ -87,10 +87,10 @@ again.
 ## Failure isolation { #isolation }
 
 Every call from the core into plugin code goes through a guard: render and frame callbacks, menu
-builders, tool handlers, hook handlers, mounts. A thrown error is caught, logged with the plugin
-id and reported to the server (`plugin.error`, rate-limited). A plugin that throws more than 20
-times within 60 seconds is switched off for this page load, and the GM is told. A broken filter is
-skipped, and the chain goes on with the value it was given.
+builders, tool handlers, hook handlers, mounts. The guard catches a thrown error, logs it with the
+plugin id and reports it to the server (`plugin.error`, rate-limited). A plugin that throws more
+than 20 times within 60 seconds is switched off for this page load, and the GM is told. A broken
+filter is skipped, and the chain goes on with the value it was given.
 
 ## Performance rules { #performance }
 

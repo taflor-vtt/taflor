@@ -11,8 +11,8 @@ applies_to: pre-release
 An instance can start ready to use, without anyone clicking through the [setup
 wizard](first-start.md). You put the first administrator and the instance settings into the
 environment, and the first start creates the administrator and completes setup. There is no setup
-token then, and `/setup/` answers 404. This suits a deployment from a script, Docker Swarm
-([Docker Swarm](swarm.md)) and Kubernetes ([Kubernetes](kubernetes.md)).
+token then, and `/setup/` answers 404. This suits a deployment from a script,
+[Docker Swarm](swarm.md) and [Kubernetes](kubernetes.md).
 
 ## The variables { #variables }
 
@@ -40,9 +40,8 @@ The same instance settings can go into [taflor.toml](configuration.md#taflor-tom
 under `[instance]` and `[auth]`. A setting the environment or the file sets is locked: the
 management screens show it as set by the operator and offer no change. A setting you leave out
 keeps its default until you set it, with a variable, in the file or in the wizard after
-`taflor setup reset`. Set
-`TAFLOR_INSTANCE_PUBLIC_URL` in any case: without it the password reset by mail stays off
-([Mail](configuration.md#mail)).
+`taflor setup reset`. Set `TAFLOR_INSTANCE_PUBLIC_URL` in any case: without it the password reset
+by mail stays off ([Mail](configuration.md#mail)).
 
 ## What happens at the start { #start }
 
@@ -93,8 +92,9 @@ comes from:
 - Leave both out. On the first start Taflor generates a key into `secret-key` in the data
   directory (`/data/secret-key` in the image), readable for its own user only, and uses it from
   then on. A start that crashed while it wrote the key leaves the file empty: the next start
-  replaces it with a new key and says so in the log. A file of your own there has to hold a key
-  of at least 32 characters, or end with a line break.
+  replaces it with a new key and says so in the log. A file of your own there ends with a line
+  break. Without one, Taflor takes the key only when it has at least 32 characters, because a
+  shorter key without a line break looks cut off.
 
 The generated key is not part of the archives of `taflor backup`, which hold the database and the
 uploads ([Backup and restore](backup.md)). When it is lost, everyone has to log in again and

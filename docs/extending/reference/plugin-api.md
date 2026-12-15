@@ -80,10 +80,11 @@ rejects with a `MessageError`, whose `code` is the refusal's (`message.unregiste
 be sent (no connection, no answer within 15 s). Nothing is queued while the table is offline. A
 viewer sends the messages whose `roles` name `viewer`.
 
-`query` (an answer from another user) comes with 1.x: a manifest may declare one, and the server
-refuses it with `message.unregistered` until then. On an offline page `OfflineSync` is the
-authority: it takes the messages the plugins' manifests declare, relays them and checks the role
-and rate, and the payload only where the page gives it a check. A command needs the server.
+`query` (an answer from another user) is planned for a later 1.x release: a manifest may declare
+one, and the server refuses it with `message.unregistered` until then. On an offline page
+`OfflineSync` is the authority: it takes the messages the plugins' manifests declare, relays them
+and checks the role and rate, and the payload only where the page gives it a check. A command
+needs the server.
 
 ## `@taflor/api` { #api-module }
 

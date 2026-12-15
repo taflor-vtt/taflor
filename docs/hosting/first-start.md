@@ -44,15 +44,15 @@ settings before you finish.
    password reset mail.
 5. Choose the sign-in methods. The password login is always on. Game accounts can be switched off
    ([Users and sign-in](users.md#game-accounts)).
-6. The bundled plugins are listed. Every new game has them, and a game master can switch them off
-   for their game.
+6. The wizard lists the bundled plugins. Every new game has them, and a game master can switch
+   them off for their game.
 7. Create the first game and its first table, or skip that step. You lead the game. The table
    starts with two welcome notes ([Creating a table](../using/games.md#new-table)).
 8. Create an invite link to that game, as on the game's page. The page shows the link once:
    copy it before you go on. A reload or the way back shows the invite without the link, and
    Taflor keeps only a fingerprint of it. When the link is lost, create a new one on the game's
    page later.
-9. Finish. The wizard locks itself, the setup token is deleted, and `/setup/` answers 404.
+9. Finish. The wizard locks itself, the setup token is deleted and `/setup/` answers 404.
 
 The wizard stores its values as [instance settings](configuration.md#instance-settings) in the
 database. A setting that is set in the environment or in `taflor.toml` shows as set by the operator
@@ -79,9 +79,8 @@ administrator account. If nobody knows its password any more, create another one
 ## Next steps { #next }
 
 After the wizard, the start page *Your games* shows the first game, if you created one. As the
-administrator you also
-see the server's state and the installed systems and plugins there, and *Management* leads to the
-management screens ([Management screens](management-screens.md#home)).
+administrator you also see the server's state and the installed systems and plugins there, and
+*Management* leads to the management screens ([Management screens](management-screens.md#home)).
 
 - Create the accounts of your players, or let them join with game accounts ([Users and
   sign-in](users.md)).

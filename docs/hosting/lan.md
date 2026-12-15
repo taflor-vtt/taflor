@@ -9,7 +9,7 @@ applies_to: pre-release
 # In a local network { #lan }
 
 For a game night at one place, one computer runs Taflor and the players join from their laptops
-and tablets in the same network. No domain and no TLS are needed. Passwords and sessions then
+and tablets in the same network. You need no domain and no TLS. Passwords and sessions then
 travel unencrypted, so do this only in a network you trust, such as your home network, and not
 in a café's Wi-Fi.
 
@@ -27,7 +27,8 @@ The examples below use `192.168.1.20`.
 
 ## Install { #install }
 
-As in [Try it on your own computer](docker.md#local), with four more lines in `.env`:
+As in [Try it on your own computer](docker.md#local), with two more lines in `.env` and the
+computer's address in `ALLOWED_HOSTS`:
 
 ```sh
 mkdir taflor && cd taflor
@@ -47,7 +48,7 @@ docker compose up -d --wait
 - `TAFLOR_BIND=0.0.0.0` publishes the port on every network of the computer, not only on
   `localhost`.
 - `ALLOWED_HOSTS` lists every name and address the players and you type. Taflor answers 400 to
-  any other, also to `127.0.0.1` when the list doesn't name it.
+  any other, including `127.0.0.1` when the list doesn't name it.
 - `TABLE_SECURE_COOKIES=false` lets the browsers keep the login over plain HTTP. Without it every
   login on `http://192.168.1.20:8000/` ends back on the login page, because browsers keep such
   cookies over plain HTTP only for `localhost`.

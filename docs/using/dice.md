@@ -8,10 +8,10 @@ applies_to: pre-release
 
 # Dice { #dice }
 
-Taflor has two kinds of dice. Rolls from a character's sheet or typed into the dice log are rolled
-by the server, shown to everyone and kept in the game's [dice log](../glossary.md#dice-log). Dice
-on the table are objects like a token: you place them, roll them and turn them to a value by hand,
-and nothing keeps a record of them.
+Taflor has two kinds of dice. The server rolls what comes from a character's sheet or is typed
+into the dice log. Everyone sees these rolls, and the game's [dice log](../glossary.md#dice-log)
+keeps them. Dice on the table are objects like a token: you place them, roll them and turn them
+to a value by hand, and nothing keeps a record of them.
 
 ## Rolls from a sheet { #rolls }
 
@@ -75,8 +75,12 @@ and the roll is that character's: the dice land on the token, and the dice log n
 character. Tick *Roll as myself* to roll as yourself instead. The game master can roll this way
 for any character, NPC or foe.
 
-When the game master has set the game to roll real dice for everything, the field gives way to a
-line that says so. Roll your own dice and tell the table the result.
+When the game rolls real dice for everything, the field gives way to a line that says so. Roll
+your own dice and tell the table the result. A game rolls real dice for everything, for
+initiative only or not at all. On the standalone server the instance admin sets this per game,
+as `"manual_rolls": "all"` or `"initiative"` in the game's *Settings* in the
+[Django admin](../hosting/management-screens.md#admin). A game system can also ask for real
+dice.
 
 ## Dice on the table { #table-dice }
 

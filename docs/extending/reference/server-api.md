@@ -126,8 +126,8 @@ def lay_out_harbour(table, user, harbour_png):
 Since 0.7.0 a host can put a token into the table's combat tracker, as the game master does at the
 table: a sheet that sends a pet into combat, say. These functions act as the game master and
 check no role, like the operations above. They change the same combat the table's `combat.add`,
-`combat.set_initiative` and `combat.remove` messages change, and every change reaches the table
-as one `combat` message per group, players never learning of hidden tokens.
+`combat.set_initiative` and `combat.remove` messages change. Every change reaches the table as one
+`combat` message per group, and players never learn of hidden tokens.
 
 | function | what it does | returns |
 |---|---|---|
@@ -391,7 +391,7 @@ it is active, and the game has the plugin its descriptor names, if it names one 
 | `token_providers` | `register(provider, *, extension)` | a `TokenSourceProvider` ([Host interface](host.md)). A table lists the host's providers first, then those of the extensions enabled for its game. A provider whose id the host's list has is left out of that table's list and logged once. The core finds a provider through `DefaultHost.token_provider` and `resolve`, so a host that overrides them looks the provider up in `token_providers_for(table, self)` (since 1.0.0), the merged list |
 | `library_providers` | `register(provider, *, extension)` | a `LibraryProvider`, merged after the host's in the same way: `library_providers_for(table, self)` |
 | `dice_systems` | `register(system, *, extension)` | a `DiceSystem`, the Python form of a system plugin's dice: only from an extension whose descriptor names a plugin of kind `system`, one per plugin. `DefaultHost.dice_system` gives it in place of the plugin's declarative `dice` for a game whose `Game.system` is that plugin. A host that overrides `dice_system` keeps its own, one that falls back to `super()` gets it |
-| `messages` | `register(message_type, handler=None, *, mode="command", roles, schema, to=None, rate=None, extension)` | a namespaced message `x.<id>.<name>` (SPEC §6.6). A `command` takes `handler(message)`, which gets an `api.registry.Message` (`type`, `payload`, `table`, `user`, `role`), runs in one transaction, returns a JSON reply of at most 64 KiB or None, and refuses with `ProtocolError`. A refusal or an exception rolls back what the handler changed. `get_object` gives hidden objects too, so a handler checks what the sender may see: for a `role` other than `gm`, an object with `hidden_from_players` (hidden, in unexplored fog or GM info) is refused with `object.unknown`, as the socket does. A `relay` takes `to` (`all`, `gm` or `others`) and no handler. `query` comes with 1.x. `roles` lists `gm`, `player` and `viewer`, `schema` is a JSON Schema or the path of one in the extension's app folder, `rate` is `"<n>/s"` or `"<n>/m"` (default 10 a second) |
+| `messages` | `register(message_type, handler=None, *, mode="command", roles, schema, to=None, rate=None, extension)` | a namespaced message `x.<id>.<name>` (SPEC §6.6). A `command` takes `handler(message)`, which gets an `api.registry.Message` (`type`, `payload`, `table`, `user`, `role`), runs in one transaction, returns a JSON reply of at most 64 KiB or None, and refuses with `ProtocolError`. A refusal or an exception rolls back what the handler changed. `get_object` gives hidden objects too, so a handler checks what the sender may see: for a `role` other than `gm`, an object with `hidden_from_players` (hidden, in unexplored fog or GM info) is refused with `object.unknown`, as the socket does. A `relay` takes `to` (`all`, `gm` or `others`) and no handler. `query` is planned for a later 1.x release. `roles` lists `gm`, `player` and `viewer`, `schema` is a JSON Schema or the path of one in the extension's app folder, `rate` is `"<n>/s"` or `"<n>/m"` (default 10 a second) |
 | `auth_methods` | `register(method, *, extension)` | a login method with `id` (`<id>:<name>`) and `label`, and the rest of the `AuthMethod` interface. The slot holds it. The prefixes `oidc`, `password`, `game-account` and `host-session` belong to the host and are refused. On a standalone instance the method is off until `auth.methods` lists it (the *Users* screen switches it). Its `urls()` are mounted at `/auth/<id>/` at the start, and they answer 404 while the method is off. Once it is on, the login and invite pages offer it, and `login_url(request, next)` gets the page to return to |
 
 Each call returns what it registered, or None when it left it out.
@@ -430,15 +430,16 @@ def count_moves(sender, obj, table_id, fields, **kwargs):
 The receivers run in the request or the socket that made the change, after the commit, so a slow
 one slows that request. Keep them short and hand longer work to a queue.
 
-`objects_duplicated` (below) is a signal of its own: it runs inside the transaction and can refuse
-the copy.
+`objects_duplicated` ([Signals](#signals)) is a signal of its own: it runs inside the transaction
+and can refuse the copy.
 
 ## Table documents (`api.docs`) { #docs }
 
 `api.docs` serves a table, its object list and each object as Markdown documents, for a host's MCP
 server or another agent tool. The document store of system plugins is another layer,
-`api.documents`, in [The document API](documents.md). Only the table's game master reads and writes them: a player or a
-viewer gets `PermissionDenied`, anyone else `Http404`. Writes go through the operations above.
+`api.documents`, in [The document API](documents.md). Only the table's game master reads and
+writes the table documents: a player or a viewer gets `PermissionDenied`, anyone else `Http404`.
+Writes go through the operations above.
 
 ### Mounting { #docs-mounting }
 
@@ -546,8 +547,8 @@ core's checks:
 | `data(table, own)` | the object's `data` besides what the kind always gets, such as a map's grid and fog |
 
 `intro`, `size` and `create` answer the object list with the host's `upload_hint` and stay as
-they are. What the host keeps besides the object it does with the object `upload` returns, from
-the fields it signed.
+they are. Anything the host keeps besides the object, it builds itself from the object `upload`
+returns and the fields it signed.
 
 ```python
 class HandoutImageCreator(api.docs.ImageCreator):

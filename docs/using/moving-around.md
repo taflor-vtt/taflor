@@ -10,7 +10,7 @@ applies_to: pre-release
 
 The [table](../glossary.md#table) has no edges: maps, tokens and notes can lie anywhere on it.
 Your browser shows one part of it, your view, and you move the view without changing anything for
-the others. This page describes how to move it, how to keep places you return to, and how the
+the others. This page describes how to move it, how to keep places you return to and how the
 game master shows everyone the same place.
 
 ## Panning and zooming { #pan-and-zoom }
@@ -73,8 +73,8 @@ straight there.
 ## Finding your token { #my-token }
 
 Players have a card with their character at the top left of the table: portrait, name and
-health. Its *Go to my token* moves the view to your token. With
-more than one token on the table, each click shows the next one.
+health. Its *Go to my token* moves the view to your token. With more than one token on the
+table, each click shows the next one.
 
 ## Showing everyone a place { #bring-view }
 
@@ -90,5 +90,4 @@ A player can move away again at once. Taflor doesn't keep the players' views loc
 master's.
 
 *Gather party tokens here* in the context menu of the empty table moves the players' tokens to
-that spot instead.
-Locked tokens stay where they are.
+that spot instead. Locked tokens stay where they are.

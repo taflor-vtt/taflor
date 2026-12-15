@@ -10,8 +10,8 @@ applies_to: pre-release
 
 `@taflor/testkit` starts a plugin the way the table page does: it checks the manifest, registers
 the data, then calls `activate(ctx)` with the real context, registries and loader. It does that in
-Node, without a browser. Every bundled plugin is tested with it, and the checks it runs on yours are the
-same ones.
+Node, without a browser. Taflor tests every bundled plugin with it, and the kit runs the same checks
+on yours.
 
 !!! note "Not published on npm"
     The kit is `testkit/` in the Taflor repository. It isn't published on npm, because it imports
@@ -20,7 +20,7 @@ same ones.
 
 ## A plugin's tests { #plugin-tests }
 
-These are the tests of the `lantern` example from [Writing a plugin](plugins.md), in its
+These are the tests of the `lantern` example from [Client plugins](plugins.md), in its
 `tests/` folder:
 
 ```js
@@ -56,7 +56,7 @@ With `bundle: true` (and `dir`), the kit starts the plugin from its bundle in `<
 instead of its source entry (SPEC §10.8). Pass a path instead of `true` to take the bundle from
 another folder that holds its `bundle.json`, such as one that `bundle-plugins.mjs --out DIR`
 wrote. The kit reads `bundle.json` first and throws if the bundle is missing, belongs to another
-plugin, lacks a file or is stale, i.e. built from sources that have changed since. So a test
+plugin, lacks a file or is stale, that is, built from sources that have changed since. So a test
 never runs an old bundle by mistake. For Taflor's bundled plugins, `scripts/bundle` builds the
 bundles, and its equivalence test mounts every code plugin both ways and compares what each
 registers. For your own plugin, build with your bundler first and mount the result the same way.
@@ -126,4 +126,4 @@ Two runners exist:
   (`server/taflor_server/tests/js/test_conformance_offline.mjs`), which lists the scenarios only a
   server can pass, with the reason.
 
-A network runner against any running server comes with 1.x.
+A network runner against any running server is planned for a later 1.x release.

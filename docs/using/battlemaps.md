@@ -48,7 +48,7 @@ world map. The game master can always hold ++alt++ to place without snapping.
 
 Everything on the battlemap moves with it: tokens, measurements, paths and 3D objects keep their
 place on the map when you move, resize or rotate it. Resizing the map scales its grid, so the
-tokens stay in their cells. Notes and images are not carried.
+tokens stay in their cells. Notes and images don't move with the map.
 
 A [locked](the-table.md#context-menu) map can't be moved by accident. Lock a map once it is set
 up.

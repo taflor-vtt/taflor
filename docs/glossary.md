@@ -175,8 +175,8 @@ paths and pings, is made of bundled plugins. See
 ### Tier { #tier }
 
 The trust level of a plugin, computed from what it contains: content (T0), skin (T1), iframe (T2)
-or module (T3). Server extensions (T4) are not available yet. See
-[Plugins](hosting/plugins.md#tiers).
+or module (T3). A server extension counts as T4: Python in the server, which only an instance
+admin installs. See [Plugins](hosting/plugins.md#tiers).
 
 ### Skin { #skin }
 
@@ -218,7 +218,9 @@ A named point at which the table calls the plugins that listen for it. See
 
 ### Server extension { #server-extension }
 
-A Django app that extends the server. Server extensions are planned and not available yet.
+A Django app that extends the server through `taflor_server.api`, available since 1.0. On a standalone
+instance an instance admin installs it, and it runs after a restart. See
+[Server extensions](extending/server-extensions.md).
 
 ## Hosts and integration { #hosts-and-integration }
 

@@ -8,7 +8,7 @@ applies_to: pre-release
 
 # Server extensions { #server-extensions }
 
-A server extension is an ordinary Django app, installed from pip, a Git URL or a local path. It runs
+A server extension is an ordinary Django app, installed from pip, a git URL or a local path. It runs
 with the server's full rights, talks to the core only through `taflor_server.api` and its
 registries, and needs a restart to activate. What a host implements and calls, and which of it is
 stable, is on [Host interface](reference/host.md). §9 of the [design
@@ -63,8 +63,8 @@ class PbtaConfig(AppConfig):
 `api` is a PEP 440 range of the [server API's version](reference/server-api.md#version), and
 `protocol` lists the table protocol versions the extension works with. `plugin` names the plugin it
 belongs to: the extension is then on in exactly the games that use that plugin, and otherwise in
-every game. `urls` is a URL module, mounted at `x/<id>/` below the table's URLs. Unknown fields are
-refused, and extras go in fields named `x-<name>`.
+every game. `urls` is a URL module, mounted at `x/<id>/` below the table's URLs. The server
+refuses unknown fields, and extras go in fields named `x-<name>`.
 
 The server checks every descriptor at startup. A descriptor with a mistake, or an id that a bundled
 plugin or another extension has, makes the extension *failed*. An `api` range without the server's
@@ -113,7 +113,7 @@ same for all of them:
   already is a conflict, and so is a name outside the extension's own: object kinds are
   `<id>:<name>`, capabilities `<id>.<name>`, where `<id>` is the extension's id or the plugin its
   descriptor names. A conflict fails the extension that registers it. Everything it registered
-  goes again, the management screen *Status* shows the reason, and the server keeps running.
+  is removed again, the management screen *Status* shows the reason, and the server keeps running.
 - An `extension` that names no installed extension raises `LookupError` at startup, so a typo
   shows at once.
 - An extension with a `plugin` counts only in the games that use the plugin: its object kinds,
@@ -144,7 +144,7 @@ table's game, that the sender's role is one of `roles`, that the socket stays wi
 second without one) and that the payload is at most 64 KiB and valid against `schema`. `schema` is
 a JSON Schema as a dict, or the path of a file in the app's folder.
 
-A message is one of two modes:
+A message has one of two modes:
 
 - `command` (the default): `handler(message)` is the authority. It gets the message's `type`,
   `payload`, `table`, `user` and `role`, and runs in one database transaction. It changes the table
@@ -183,7 +183,7 @@ roles ([Server API](reference/server-api.md#operations)).
 An extension may have models and migrations like any Django app. On a standalone instance the
 start after the install applies its migrations, and removing the extension can undo them after a
 backup ([Server extensions](../hosting/extensions.md#remove) in the hosting part). Name your
-tables after the app, as Django does by default, so they don't meet the core's.
+tables after the app, as Django does by default, so they don't clash with the core's.
 
 ## Listener hooks { #hooks }
 

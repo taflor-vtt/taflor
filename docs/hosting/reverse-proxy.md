@@ -30,8 +30,8 @@ gateway of the Compose network, not `127.0.0.1`:
 docker network inspect taflor_default --format '{{(index .IPAM.Config 0).Gateway}}'
 ```
 
-Name only the proxy, never a network that clients share. Left empty, Taflor can't tell the
-browsers apart, so its limits per address can't protect the logins.
+Name only the proxy, never a network that clients share. When the setting is empty, Taflor can't
+tell the browsers apart, so its limits per address can't protect the logins.
 
 ## Caddy { #caddy }
 
@@ -45,14 +45,18 @@ table.example.org {
 
 ## nginx { #nginx }
 
-nginx needs the upgrade headers for the WebSocket, and a body size for the largest upload, 50 MB:
+nginx needs the upgrade headers for the WebSocket, and a body size above the largest upload.
+The largest is a game archive on the import page, up to 2,000 MB by default
+(`import.max_archive_mb`, [Settings](settings-reference.md#instance-settings)). A file on the
+table or a plugin archive may be up to 50 MB. When you change the import limit, change
+`client_max_body_size` with it:
 
 ```nginx
 server {
     listen 443 ssl;
     server_name table.example.org;
     # ssl_certificate and ssl_certificate_key as usual
-    client_max_body_size 60m;
+    client_max_body_size 2100m;
 
     location / {
         proxy_pass http://127.0.0.1:8000;

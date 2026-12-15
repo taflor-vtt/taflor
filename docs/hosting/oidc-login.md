@@ -11,7 +11,7 @@ applies_to: pre-release
 An [instance](../glossary.md#instance) can offer logins at other sites next to the password, such
 as "Log in with PhaseSix". The other site is an OpenID Connect provider, and Taflor uses the
 authorization code flow with PKCE. This page sets one up. The provider has to offer OpenID Connect
-Discovery at `<issuer>/.well-known/openid-configuration`, and it has to be reachable over https at
+Discovery at `<issuer>/.well-known/openid-configuration`, and it has to be reachable over HTTPS at
 a public address: Taflor doesn't connect to addresses in private networks.
 
 ## Registering the instance at the provider { #register }
@@ -73,7 +73,8 @@ create_accounts = false
 
 `methods` decides which logins are offered. Without it the *Users* screen switches them, as
 *Offer this login* on the provider's page. A provider the file doesn't name can still come from
-the screen. A wrong table stops the start with the file, the line and what is wrong.
+the screen. A mistake in `[auth]` or in an `[auth.oidc.<name>]` section stops the start with the
+file, the line and what is wrong.
 
 ## Who gets an account { #accounts }
 
@@ -97,14 +98,14 @@ create games. Set `games.creators` to `admins` where that is too much.
 ## Connected logins { #connected }
 
 Someone who has an account here already connects the provider's login to it on *Your logins*
-(`/accounts/logins/`, *Account* in the bar at the top). The provider asks them to log in again for that,
-so the login that gets connected is theirs. After that both work. They disconnect it there as
-well, as long as they keep a way in: their password, or another connected login at a provider
-that is on.
+(`/accounts/logins/`, *Account* in the bar at the top). The provider asks them to log in again
+for that, so the login that gets connected is theirs. After that both work. They disconnect it
+there as well, as long as they keep a way in: their password, or another connected login at a
+provider that is on.
 
 On the *Users* screen an instance admin sees each account's connected logins and removes one with
-*Remove*. Linking, unlinking and every login write a row to the audit log, which names the login
-method, such as `oidc:phasesix`.
+*Remove*. Connecting, disconnecting and every login write a row to the audit log, which names
+the login method, such as `oidc:phasesix`.
 
 Logging out ends the session on this instance only. The person stays logged in at the provider.
 

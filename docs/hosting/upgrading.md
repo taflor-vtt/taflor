@@ -82,7 +82,7 @@ it. Check `taflor.toml` before you switch, because one point there stops the sta
   it again from one of the other sources.
 - The registry's index isn't signed any more, and Taflor reads it over https like any other
   catalogue. Leave `TABLE_REGISTRY_KEYS` out. Set it only if you want the signed mode back, for a
-  registry that signs its index, and then Taflor refuses an unsigned one.
+  registry that signs its index. Taflor then refuses an unsigned one.
 - The migration `table.0018` runs at the first start. A plugin that 1.2 to 1.4 switched off as
   malware stays off: the migration takes it out of the games it was switched off in, as
   *Disable everywhere* does. Once no catalogue blocks it any more, a game master switches it on
@@ -132,9 +132,9 @@ Nothing in 1.1 breaks an instance that runs 1.0.
 Nothing in `compose.yaml`, `.env`, `taflor.toml` or `taflor.env` has to change, and an instance
 that uses neither feature runs as before.
 
-- Two new migrations, both create empty tables: `table.0014` the records of the server
-  extensions, and `taflor_standalone.0004` the logins at OIDC providers. They take a moment at the
-  first start.
+- Two new migrations create empty tables: `table.0014` for the records of the server extensions
+  and `taflor_standalone.0004` for the logins at OIDC providers. They take a moment at the first
+  start.
 - The image now contains `uv` and `git`, which `taflor extension` uses to install server
   extensions. Before every start it runs `taflor extension sync`, which does nothing while no
   extension is installed. Without Docker, `taflor extension` needs `uv` in the `PATH` of the
@@ -147,10 +147,11 @@ that uses neither feature runs as before.
   management screen installs ([Server extensions](extensions.md#taflor-toml)).
   `[auth.oidc.<name>]` sets an OIDC provider, and `auth.methods` offers it as `oidc:<name>`
   ([OIDC login](oidc-login.md)). The preset `hosted` now also sets `extensions.ui_install = false`.
-- Safe mode also keeps out the server extensions installed with `taflor extension install`, from
-  the next start on. An extension that fails while the server loads it stops every start, and the
-  container then restarts again and again. `taflor safe-mode on` still works in that state, with
-  `docker compose run --rm taflor safe-mode on` ([Safe mode](extensions.md#safe-mode)).
+- From the next start on, safe mode also keeps out the server extensions installed with
+  `taflor extension install`. An extension that fails while the server loads it stops every
+  start, and the container then restarts again and again. `taflor safe-mode on` still works in
+  that state, with `docker compose run --rm taflor safe-mode on`
+  ([Safe mode](extensions.md#safe-mode)).
 
 Nothing in 1.0 breaks an instance that runs 0.12.
 
@@ -168,13 +169,13 @@ migrated database.
 
 ## Server extensions after an upgrade { #extensions }
 
-The server extensions stay at their version. Their dependencies are resolved again for the new
-release, and an extension that doesn't fit it any more is marked `incompatible` and left out
-until a version that fits is installed. `taflor extension list` shows which and why
+The server extensions stay at their version. Taflor resolves their dependencies again for the new
+release. An extension that doesn't fit it any more is marked `incompatible` and left out until a
+version that fits is installed. `taflor extension list` shows which and why
 ([Server extensions](extensions.md#upgrade)).
 
 ## Plugins after an upgrade { #plugins }
 
 Bundled plugins update with Taflor. Installed plugins stay at their version. Each plugin names the
-range of the plugin API it works with, and the update check of a plugin's page under *Plugins*
+range of the plugin API it works with, and the update check on a plugin's page under *Plugins*
 offers the versions that fit the new release ([Plugins](plugins.md)).
