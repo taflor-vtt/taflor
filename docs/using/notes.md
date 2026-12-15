@@ -31,8 +31,8 @@ In the [inspector](the-table.md#inspector) you choose the note's look:
 - *Text size*, from *Small* to *Huge*.
 - *Alignment*: *Left*, *Centred*, *Right* or *Justified*.
 
-By default only the game master writes notes. The game master can allow it for players ([What
-players may do](player-permissions.md)).
+By default only the game master writes notes, but the game master can allow it for players
+([What players may do](player-permissions.md)).
 
 ## Text labels { #text }
 
@@ -53,7 +53,7 @@ their browsers.
 2. Fill in the *Heading*, choose an *Icon* (*Info*, *Clue*, *Person*, *Secret*, *Creature* or
    *Danger*) and write the *Text (Markdown)*.
 3. Click *Save*, or press ++ctrl+enter++. If you close the form of a new pin without saving
-   (*Cancel*, ++esc++ or the cross), the pin goes again.
+   (*Cancel*, ++esc++ or the cross), the pin disappears again.
 
 *Show as a section* makes the GM info the heading of a part of the table, such as a chapter or a
 room. Its heading stays readable when you zoom out, and the pins near it fold into it.
@@ -61,8 +61,8 @@ room. Its heading stays readable when you zoom out, and the pins near it fold in
 Pins keep their size on screen at every zoom. Pins that lie close together group, and a click on
 the group lists them.
 
-*Copy as note* on the card puts a hidden note with the same text next to the pin, which the game
-master can show to the players when they find the clue.
+*Copy as note* on the card puts a hidden note with the same text next to the pin. The game master
+can show this note to the players when they find the clue.
 
 The context menu turns a note into GM info and back: *Convert to GM info* and *Convert to note*.
 

@@ -9,7 +9,7 @@ applies_to: pre-release
 # Images and media { #images-and-media }
 
 The game master puts pictures, maps, music and video on the table. Images lie on the table like
-any other [object](../glossary.md#object), audio and video play for everyone at the same time.
+any other [object](../glossary.md#object). Audio and video play for everyone at the same time.
 This page also covers the [showcase](../glossary.md#showcase), which shows one picture large on
 every screen, and the [library](../glossary.md#library), from which the game master adds prepared
 content. Only the game master adds images, audio and video.
@@ -33,8 +33,8 @@ with ++ctrl+v++. A dropped file lands where you drop it.
 | audio | MP3, OGG, WAV, WEBM, M4A, AAC, FLAC |
 | video | MP4, WEBM, OGV |
 
-A file may have up to 50 MB. Images larger than 4096 pixels on their longest side are scaled down
-to that size.
+A file may be up to 50 MB. Taflor scales images larger than 4096 pixels on their longest side
+down to that size.
 
 Where the game has a library that keeps pictures, the dialog offers *Keep in* and the library's
 name, to keep the image there as well as putting it on the table. The dialog remembers your
@@ -44,9 +44,9 @@ picture into an NPC as well.
 
 ## Images { #images }
 
-An image is moved, resized and rotated like any object. In the [inspector](the-table.md#inspector)
+You move, resize and rotate an image like any object. In the [inspector](the-table.md#inspector)
 the game master gives it an *Animated effect* or a *Frame* ([Decorating the
-table](decorating.md)). An image becomes a map with a grid with *Use as battlemap*
+table](decorating.md)). *Use as battlemap* turns an image into a map with a grid
 ([Battlemaps](battlemaps.md)).
 
 New images are visible to everyone. To prepare something in secret, hide it first with *Hide from
@@ -83,9 +83,10 @@ also has *Hide for everyone*.
 
 ## The library { #library }
 
-*Add* and *From the library* opens the game's libraries, with a tab for each when there are several. On the standalone server
-there is one library, *Characters*, with the game's NPCs. A system or a site with Taflor built in
-can offer more, such as handouts, locations or the foes of an adventure.
+*Add* and *From the library* opens the game's libraries, with a tab for each when there are
+several. On the standalone server there is one library, *Characters*, with the game's NPCs. A
+system or a site with Taflor built in can offer more, such as handouts, locations or the foes of
+an adventure.
 
 ![Add from the library, with the NPCs of the Characters library](img/images-library.png)
 

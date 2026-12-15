@@ -15,7 +15,7 @@ with a player is that player's character. A character without one is an
 
 The characters of the standalone server are deliberately simple: a name, a picture, health, an
 initiative bonus and a condition. A game whose [system](../glossary.md#system) brings its own
-character sheets uses those instead, see [A system's characters](#system-characters). A site
+character sheets uses those instead ([A system's characters](#system-characters)). A site
 that has Taflor built in may bring its own characters too.
 
 ## A system's characters { #system-characters }
@@ -26,7 +26,7 @@ table opens a drawer with the system's characters instead of the characters page
 - The game master sees all of them. A player sees their own, marked *yours*, and the ones the game
   master shared with them.
 - *New Character*, or a similar button of the system, creates a character you own and opens its
-  sheet. The new character is called after the button, for example "Character (new)", and you give
+  sheet. The new character is named after the button, for example "Character (new)", and you give
   it its name on its sheet.
 - A click on a character opens its sheet.
 - The game master puts a character's token on the table with the button beside it. A player asks
@@ -63,7 +63,7 @@ other players' characters, with name and picture only.
 1. On the characters page, click *New character* (*New character or NPC* for the game master).
 2. Fill in the form:
     - *Name*, up to 80 characters.
-    - *Picture*, a JPEG, PNG, GIF or WEBP file, optional. The token shows it.
+    - *Picture*, a JPEG, PNG, GIF or WebP file, optional. The token shows it.
     - *Maximum health*, from 1 to 999. A new character starts with full health.
     - *Initiative bonus*, from −20 to +20, which is added to the character's initiative roll
       ([Combat](combat.md)).
@@ -85,8 +85,8 @@ they are, without a character behind them.
 
 The mini sheet is a small page for one character. It opens next to the table: with *Open
 character sheet* in the token's context menu, a double click on the token, or the portrait on your
-character's card at the top left of the table ([Moving around](moving-around.md#my-token)). It also opens on its own from *Sheet* on the characters
-page.
+character's card at the top left of the table ([Moving around](moving-around.md#my-token)). It
+also opens on its own from *Sheet* on the characters page.
 
 ![A player's table with the mini sheet of their character open](img/characters-sheet.png)
 
@@ -106,5 +106,5 @@ token of the character always show the same values.
 An initiative roll from the sheet enters the result into a running combat, for each of the
 character's tokens that has no initiative yet ([Combat](combat.md)).
 
-The rolls hide when the game rolls with real dice instead, which the instance's admin sets per
+The rolls hide when the game rolls with real dice instead, which the instance admin sets per
 game. With real dice for initiative only, the sheet offers the 1d20 roll and the roll field.

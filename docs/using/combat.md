@@ -26,7 +26,7 @@ soon as the first token joins, and everyone at the table sees it.
 The combat also starts by itself when the last token without an initiative gets one. Until the
 start, the tracker lists the tokens in the order they joined. After it, the order is by
 initiative, highest first. On the standalone server, initiative is 1d20 plus the character's
-initiative bonus ([Characters](characters.md)), and a tie is decided at random when the token
+initiative bonus ([Characters](characters.md)), and Taflor breaks a tie at random when the token
 joins.
 
 Every initiative roll shows like any other roll and goes into the [dice log](dice.md#dice-log).
