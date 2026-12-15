@@ -75,8 +75,12 @@ and the roll is that character's: the dice land on the token, and the dice log n
 character. Tick *Roll as myself* to roll as yourself instead. The game master can roll this way
 for any character, NPC or foe.
 
-When the game master has set the game to roll real dice for everything, the field gives way to a
-line that says so. Roll your own dice and tell the table the result.
+When the game rolls real dice for everything, the field gives way to a line that says so. Roll
+your own dice and tell the table the result. A game rolls real dice for everything, for
+initiative only or not at all. On the standalone server the instance admin sets this per game,
+as `"manual_rolls": "all"` or `"initiative"` in the game's *Settings* in the
+[Django admin](../hosting/management-screens.md#admin). A game system can also ask for real
+dice.
 
 ## Dice on the table { #table-dice }
 

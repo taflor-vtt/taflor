@@ -135,7 +135,8 @@ well: they create and delete tables, invite people and change roles. A member's 
 tables reconnect with the new role within a few seconds. A [game
 account](../glossary.md#game-account) made game master does this on the game page and at its
 tables, but it can't open the game's management page ([Managing a game](managing-a-game.md)),
-which only accounts of the site reach. Plugins, skin, system and export stay with them.
+which only accounts of the site reach. Plugins, skin, system and export stay with the game
+masters who have an account of the site, and with the instance admin.
 
 A game always keeps at least one game master, so the last one has no role list. With a second game
 master, a game master can step down to player.

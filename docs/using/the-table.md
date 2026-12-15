@@ -73,7 +73,7 @@ depend on the object and on your role. The game master's menu has, among others:
 ![The context menu of an NPC token](img/table-context-menu.png)
 
 - *Hide from players* and *Show to players*
-- *Lock* and *Unlock*, which keeps an object from being moved by accident
+- *Lock*, which keeps an object from being moved by accident, and *Unlock*
 - *Bring to front*, *Send to back* and *Move to layer* ([layers](../glossary.md#layer))
 - arranging several objects in a line, a circle or a grid
 - *Bring players' view here* and *Gather party tokens here*

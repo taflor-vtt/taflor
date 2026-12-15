@@ -76,8 +76,9 @@ chmod 600 .env
 docker compose up -d --wait
 ```
 
-`TABLE_SECURE_COOKIES=false` lets the browser keep its login over plain HTTP, which is fine on your
-own computer and nowhere else. Open `http://localhost:8000/` and follow [The first
+`TABLE_SECURE_COOKIES=false` lets the browser keep its login over plain HTTP. Use it only where
+nobody else can listen in: on your own computer, or in a network you trust
+([In a local network](lan.md)). Open `http://localhost:8000/` and follow [The first
 start](first-start.md). `ALLOWED_HOSTS=localhost` lets in only that name: `http://127.0.0.1:8000/`
 answers 400 unless you add `127.0.0.1` to the list. To try the table with players, open the
 invite link in a private window or another browser, so each player has a login of their own.

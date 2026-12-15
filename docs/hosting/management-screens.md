@@ -59,6 +59,8 @@ have yet:
 - *Users*: creating instance accounts, superusers and the permission `table.manage_instance`.
 - *Memberships*: to look into and correct. Game masters change roles on the game page.
 - *Invites*, *Game accounts* and *Characters*, to look into and correct.
+- *Games*: a game's *Settings*, where `"manual_rolls"` makes it roll real dice
+  ([Dice](../using/dice.md#roll-field)).
 
 ## 3D objects { #props }
 

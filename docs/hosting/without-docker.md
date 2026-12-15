@@ -110,8 +110,9 @@ wizard ([The first start](first-start.md)).
   `sudo -u taflor sh -c 'set -a && . /etc/taflor/taflor.env && /var/lib/taflor/venv/bin/taflor doctor'`,
   where the Docker pages write `docker compose exec taflor taflor <command>`
   ([The taflor command](commands.md)).
-- `taflor doctor` works before the first start too. When the data directory fails, its fix names
-  the directory to create for the taflor user, where in the image it names the volume.
+- `taflor doctor` works before the first start too. When its check of the data directory fails,
+  its fix names the directory to create for the taflor user, where in the image it names the
+  volume.
 - `taflor backup` calls `pg_dump`. Install the client tools of your PostgreSQL version.
 - An upgrade is `pip install "taflor-server==<version>"`, `collectstatic` and a restart
   ([Upgrading](upgrading.md)).

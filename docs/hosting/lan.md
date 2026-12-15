@@ -27,7 +27,8 @@ The examples below use `192.168.1.20`.
 
 ## Install { #install }
 
-As in [Try it on your own computer](docker.md#local), with four more lines in `.env`:
+As in [Try it on your own computer](docker.md#local), with two more lines in `.env` and the
+computer's address in `ALLOWED_HOSTS`:
 
 ```sh
 mkdir taflor && cd taflor
