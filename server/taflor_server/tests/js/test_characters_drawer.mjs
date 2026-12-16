@@ -126,3 +126,19 @@ test("a newer revision that comes with another subscription's answer shows too",
   sync.push({ type: "doc.subscribed", request: "r2", docs: [doc("a", "Renamed", { revision: 2 }), doc("i", "Rope", { type: "item" })], cursor: null });
   assert.deepEqual(names(body), ["Renamed"]);
 });
+
+test("an answer with nothing new leaves the list as it is, so the keyboard's focus stays", async () => {
+  const docs = [doc("a", "Dremmer"), doc("b", "Wren")];
+  const { body, drawer, sync } = drawerFor({ docs });
+  await settle();
+  const row = body.querySelector("[data-doc-id]");
+  let drawn = 0;
+  const render = drawer.render.bind(drawer);
+  drawer.render = () => (drawn += 1, render());
+  sync.push({ type: "doc.subscribed", request: "r2", docs, cursor: null });
+  sync.push({ type: "doc.got", request: "r3", doc: doc("a", "Dremmer") });
+  assert.equal(drawn, 0);
+  assert.equal(body.querySelector("[data-doc-id]"), row);
+  sync.push({ type: "doc.upserted", doc: doc("a", "Dremmer", { revision: 2, access: 3 }) });
+  assert.equal(drawn, 1);
+});

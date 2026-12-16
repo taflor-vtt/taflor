@@ -126,7 +126,7 @@ export class CharactersDrawer {
       return this.docs.delete(shape.id);
     }
     const known = this.docs.get(shape.id);
-    if (known && typeof known.revision === "number" && known.revision > shape.revision) return false;
+    if (known && typeof known.revision === "number" && known.revision >= shape.revision) return false;
     this.docs.set(shape.id, shape);
     return true;
   }
