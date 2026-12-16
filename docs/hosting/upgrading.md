@@ -160,12 +160,13 @@ Nothing in 1.0 breaks an instance that runs 0.12.
 To go back to the older release, restore the backup you took before the upgrade, with the older
 `TAFLOR_VERSION` ([Restore](backup.md#restore)). This is the supported way back.
 
-Without Docker, install the older package and collect the static files with `--clear`, then start
-Taflor again:
+Without Docker, install the older package, collect the static files with `--clear` and install the
+server extensions again for the older version, then start Taflor again:
 
 ```sh
 sudo -u taflor /var/lib/taflor/venv/bin/pip install "taflor-server==<older version>"
 sudo -u taflor sh -c 'set -a && . /etc/taflor/taflor.env && /var/lib/taflor/venv/bin/taflor manage collectstatic --noinput --clear'
+sudo -u taflor sh -c 'set -a && . /etc/taflor/taflor.env && /var/lib/taflor/venv/bin/taflor extension sync'
 ```
 
 `--clear` empties the folder of the static files first. Taflor 1.9 and later keep a compressed copy
