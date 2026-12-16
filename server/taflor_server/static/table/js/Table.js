@@ -2286,6 +2286,7 @@ export class Table {
     const system = docs.system;
     this.mounts.drawers.register("characters", {
       label: t("characters.title"),
+      opener: () => this._charactersButton ?? null,
       mount: (body) => {
         const drawer = new CharactersDrawer({
           sync: { request: (message, options) => sync.request(message, options), send: (message) => sync.send(message), on: (event, handler) => sync.on(event, handler) },

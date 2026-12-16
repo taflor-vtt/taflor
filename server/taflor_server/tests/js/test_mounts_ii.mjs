@@ -271,3 +271,50 @@ test("a mount that returns a promise is warned about: its teardown would be lost
   mounts.settingsTabs.get("weather:late").mount(new Element("div"));
   assert.match(warned[0], /must be synchronous/);
 });
+
+test("the \"Characters\" drawer closes with ×, Escape and its button, and opens again", async () => {
+  const { Table } = await import("../../static/table/js/Table.js");
+  const mounts = new Mounts();
+  const root = new Element("div");
+  const focused = [];
+  const drawers = new Drawers({ root, mounts, focusTable: () => focused.push("table") });
+  const toggle = /** @type {any} */ (new Element("button"));
+  toggle.focus = () => focused.push("button");
+  const { querySelector } = document;
+  document.querySelector = /** @type {any} */ ((selector) => (selector === "[data-table-characters]" ? toggle : null));
+  const listening = new Set();
+  const sync = {
+    request: async () => ({ type: "doc.subscribed", request: "r1", docs: [], cursor: null }),
+    send: () => true,
+    on: (_event, handler) => (listening.add(handler), () => listening.delete(handler)),
+  };
+  const table = { mounts, drawers, sync, host: { docs: { characters: true, system: "saga", creatable: [] } }, access: { isGm: true }, mayCreateDocuments: () => true, _docTitle: () => "", tokenPicker: null, _charactersButton: null };
+  try {
+    /** @type {any} */ (Table.prototype)._mountCharacters.call(table);
+  } finally {
+    document.querySelector = querySelector;
+  }
+  const escape = () => ({ key: "Escape", defaultPrevented: false, isComposing: false, preventDefault() {} });
+  const picker = { open: false };
+  mounts.drawers.register("tokens", { label: "Tokens", open: () => (picker.open = true), close: () => (picker.open = false), isOpen: () => picker.open });
+  const ways = {
+    "×": [() => root.children.at(-1).children[0].children[1].click(), ["button"]],
+    "Escape in the drawer": [() => root.children.at(-1).listeners.keydown[0](escape()), ["button"]],
+    "Escape on the table or the button": [() => assert.equal(drawers.closeOpen(), true), []],
+    "its button": [() => toggle.click(), []],
+    "another drawer": [() => drawers.show("tokens"), []],
+    "a plugin's drawer": [() => mounts.forPlugin({ id: "weather" }).drawer.open({ id: "side", label: "Side", mount() {} }), []],
+    "all": [() => drawers.closeAll(), []],
+  };
+  for (const [way, [close, focus]] of Object.entries(ways)) {
+    toggle.click();
+    assert.equal(drawers.openId, "characters", `open before: ${way}`);
+    assert.deepEqual([toggle.getAttribute("aria-expanded"), listening.size, picker.open], ["true", 1, false]);
+    const panel = root.children.at(-1);
+    focused.length = 0;
+    close();
+    assert.notEqual(drawers.openId, "characters", way);
+    assert.deepEqual([panel.parentElement, toggle.getAttribute("aria-expanded"), listening.size, focused], [null, "false", 0, focus], way);
+    assert.equal(mounts.drawers.has("characters"), true, "it can open again");
+  }
+});

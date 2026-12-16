@@ -122,8 +122,10 @@ import { CORE_OWNER, Registry, RegistryError, RESERVED_PLUGIN_IDS, SHORT_NAME_RE
  * @typedef {Object} DrawerDef
  * @property {string} label
  * @property {(access: Access) => boolean} [gate]  closes when this turns false
- * @property {(element: HTMLElement) => (void | (() => void))} [mount]  a plugin's: fills the
+ * @property {(element: HTMLElement) => (void | (() => void))} [mount]  without `open`: fills the
  *   drawer's body when it opens; returns its teardown
+ * @property {() => HTMLElement | null} [opener]  core only: the button that gets the focus back
+ *   when the drawer is closed with its close button or with Escape in it
  * @property {() => void} [open]  core only: open the ready-made panel
  * @property {() => void} [close]  core only
  * @property {() => boolean} [isOpen]  core only
@@ -220,6 +222,7 @@ export class Mounts extends Emitter {
 
   /**
    * Close and remove a plugin's drawer (its close button, its gate, `ui.drawer.open`'s return).
+   * The core's are not its business (`Drawers`).
    * @param {string} id
    */
   closeDrawer(id) {
